@@ -37,12 +37,14 @@ Releases are tag-driven (`vX.Y.Z` stable, `vX.Y.Z-beta.N` beta) — see
 
 ## Hard invariants
 
-- **IPC 4-layer lockstep:** Every Tauri command lands in one change across (1) impl under
-  `src-tauri/src/git/` (or its owning module for non-git domains like `terminal`, `updater`,
-  `remote`), (2) `#[tauri::command]` in `src-tauri/src/commands/<domain>.rs` +
-  `generate_handler!` in `src-tauri/src/lib.rs`, (3) camelCase serde types in `git/types/` (or
-  the non-git domain's module), and (4) typed `invoke()` wrapper in `src/lib/api/git/<name>.ts`
-  (flat `src/lib/api/<domain>.ts` for non-git domains). Enforced by
+- **IPC 4-layer lockstep + remote classification:** Every Tauri command lands in one change
+  across (1) impl under `src-tauri/src/git/` (or its owning module for non-git domains like
+  `terminal`, `updater`, `remote`), (2) `#[tauri::command]` in
+  `src-tauri/src/commands/<domain>.rs` + `generate_handler!` in `src-tauri/src/lib.rs`,
+  (3) camelCase serde types in `git/types/` (or the non-git domain's module), and (4) typed
+  `invoke()` wrapper in `src/lib/api/git/<name>.ts` (flat `src/lib/api/<domain>.ts` for
+  non-git domains). Also classify every command as remote-capable (`agent/dispatch.rs`) or
+  `LOCAL_ONLY` (`commands/registration_tests/remote_split.rs`). Enforced by
   `src-tauri/src/commands/registration_tests/`.
 - **Read/write split:** Reads use `libgit2` (`git2`, `default-features = false` — no network).
   Writes shell out to real `git` via `git/write/<module>` (no re-export facade). Forges go
@@ -51,8 +53,10 @@ Releases are tag-driven (`vX.Y.Z` stable, `vX.Y.Z-beta.N` beta) — see
 - **Async commands:** Every Tauri command is `async fn` wrapping blocking/git2 work in
   `blocking(move || …)` (opening/dropping `git2::Repository` inside the closure). Only
   `SYNC_BY_DESIGN` is exempt.
-- **Secrets:** Only `approve_https_credential`, `save_provider_token`, and `answer_ssh_prompt`
-  may accept a user-entered secret; never persist, log, echo, or return one.
+- **Secrets:** Only `approve_https_credential` (pipes to Git's credential helper),
+  `save_provider_token` (writes to the OS keychain), and `answer_ssh_prompt` (hands to the
+  asking `ssh` askpass helper) may accept a user-entered secret; never persist one in
+  GitLane-managed state or settings, and never log, echo, or return one.
 - **Tauri plugins:** Kept intentionally narrow (`dialog`, `opener`, `window-state`, `updater`,
   `process:allow-restart`). Check [`docs/tauri-plugin-decisions.md`](docs/tauri-plugin-decisions.md)
   before adding plugins, capabilities, or CSP entries.

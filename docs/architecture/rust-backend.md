@@ -68,8 +68,9 @@ adapts those to `AppHandle` and `events::emit`.
   `WriteError` and `CaptureError` implement `From` in their own modules) inside
   `commands::blocking` / `commands::sync`, which redacts once. Never expose `Result<_, String>`
   on a `#[tauri::command]`.
-- **Fresh `git2::Repository` per call:** `git2::Repository` is `!Send`; every read opens via
-  `Repository::discover`, reads, and drops inside `commands::blocking(move || …)`.
+- **Fresh `git2::Repository` per call:** Never cache or share a `git2::Repository` handle
+  across calls (`Repository` is `!Sync` and repo state changes externally); every read opens
+  via `Repository::discover`, reads, and drops inside `commands::blocking(move || …)`.
 
 ## Idiomatic Rust conventions (enforced by `Cargo.toml` lints)
 
