@@ -1,33 +1,90 @@
 # AGENTS.md
 
-Guidance for Codex (and any other coding agent) working in this repository.
+Canonical guidance for coding agents working in `GitLane/`. Keep this file lean as a routing map;
+put deep subsystem docs in `docs/architecture/` and enforceable checklists in `docs/rules/`.
 
-> **This file is intentionally thin to avoid drift.** The canonical guidance lives in
-> two files — read them before making changes; they are the source of truth:
->
-> - **[`CLAUDE.md`](CLAUDE.md)** — what GitLane is, the build/verify commands, and the
->   full architecture (the Tauri IPC contract, the read/write split, the Rust gotchas,
->   the Zustand store layout, and the frontend structure).
-> - **[`docs/rules/architecture-rules.md`](docs/rules/architecture-rules.md)** — the enforceable
->   checklist to follow when implementing new functionality (the cross-cutting IPC contract,
->   read/write split, definition of done, anti-patterns), with side-specific rules in
->   [`architecture-rules-rust.md`](docs/rules/architecture-rules-rust.md) and
->   [`architecture-rules-react.md`](docs/rules/architecture-rules-react.md) (the latter covers
->   SOLID / module decomposition).
->
-> Keep this file thin: when guidance changes, edit `CLAUDE.md` / the `docs/rules/architecture-rules*.md` files, not this file.
+## What this is
 
-## The non-negotiables (full detail in the files above)
+GitLane is a Tauri 2 desktop git client (macOS, Windows, Linux): visual swimlane commit graph,
+drag-and-drop branch operations, staging/commit, stash/worktree management, and pull requests
+(GitHub, GitLab, Bitbucket, Cursor Origin). Rust core (`src-tauri/`) + React/TypeScript frontend (`src/`).
 
-- **OpenSpec lives in this repo** (`openspec/`, store id `gitlane`). From `GitLane/` the nearest
-  root wins; from the GitLaneProject parent pass `--store gitlane`. Site specs are `--store landing`.
-  See `CLAUDE.md` § Planning.
-- **Package manager is `bun`**, never npm/yarn. Verify a change with the check suite in
-  `CLAUDE.md` § Commands (`bun check`, cargo fmt/clippy, `bun run test`, `sizes`, `cycles`).
-- **Rust core (`src-tauri/`) + React/TS frontend (`src/`), bridged by Tauri IPC.** An IPC
-  change touches four layers in lockstep — see `docs/rules/architecture-rules.md` §1.
-- **Reads use libgit2; writes shell out to real `git`; forges shell out to `gh` / `glab` / `origin`.** Don't
-  reimplement writes with libgit2 — see `docs/rules/architecture-rules.md` §2.
-- **Frontend tests run on vitest + Testing Library** (`bun run test`); the IPC boundary is
-  mocked inline per test file with `vi.hoisted` + `vi.mock` (see `src/test/README.md`). Coverage
-  is partial, so the typechecks are still the primary safety net.
+## Commands
+
+Package manager is **bun** (never npm/yarn). Requires **Git >= 2.36.0** and the Rust toolchain
+pinned in `rust-toolchain.toml`.
+
+```bash
+bun install
+bun run tauri dev             # launch app (first Rust build ~1 min); `bun run dev` has no Rust IPC
+bun run build                 # frontend only: bun check + vite build
+bun check                     # frontend typecheck (Bun TS 7; primary safety net)
+bun run lint                  # oxlint (enforces frontend layer & store import boundaries)
+bun run test                  # vitest (node + happy-dom); `test:watch` for watch; see src/test/README.md
+bun run sizes                 # file-size ceiling ratchet
+bun run cycles                # runtime import-cycle ratchet
+bun run coverage              # per-file line-coverage ratchet (after `bun run test:coverage`)
+(cd src-tauri && cargo check)
+(cd src-tauri && cargo fmt --all -- --check)
+(cd src-tauri && cargo clippy --all-targets --all-features -- -D warnings)
+(cd src-tauri && cargo clippy --all-targets --no-default-features --features agent -- -D warnings)
+(cd src-tauri && cargo test)
+(cd src-tauri && cargo build)
+```
+
+Releases are tag-driven (`vX.Y.Z` stable, `vX.Y.Z-beta.N` beta) — see
+[`docs/release-channels.md`](docs/release-channels.md).
+
+## Hard invariants
+
+- **IPC 4-layer lockstep:** Every Tauri command lands in one change across (1) impl under
+  `src-tauri/src/git/` (or its owning module for non-git domains like `terminal`, `updater`,
+  `remote`), (2) `#[tauri::command]` in `src-tauri/src/commands/<domain>.rs` +
+  `generate_handler!` in `src-tauri/src/lib.rs`, (3) camelCase serde types in `git/types/` (or
+  the non-git domain's module), and (4) typed `invoke()` wrapper in `src/lib/api/git/<name>.ts`
+  (flat `src/lib/api/<domain>.ts` for non-git domains). Enforced by
+  `src-tauri/src/commands/registration_tests/`.
+- **Read/write split:** Reads use `libgit2` (`git2`, `default-features = false` — no network).
+  Writes shell out to real `git` via `git/write/<module>` (no re-export facade). Forges go
+  through `git/forge/` (`gh` >= 2.95.0, `glab`/REST, Bitbucket REST, `origin` CLI). **Never
+  reimplement writes with libgit2.**
+- **Async commands:** Every Tauri command is `async fn` wrapping blocking/git2 work in
+  `blocking(move || …)` (opening/dropping `git2::Repository` inside the closure). Only
+  `SYNC_BY_DESIGN` is exempt.
+- **Secrets:** Only `approve_https_credential`, `save_provider_token`, and `answer_ssh_prompt`
+  may accept a user-entered secret; never persist, log, echo, or return one.
+- **Tauri plugins:** Kept intentionally narrow (`dialog`, `opener`, `window-state`, `updater`,
+  `process:allow-restart`). Check [`docs/tauri-plugin-decisions.md`](docs/tauri-plugin-decisions.md)
+  before adding plugins, capabilities, or CSP entries.
+
+## Routing map
+
+Read only the doc your task touches:
+
+| Topic | Source of truth |
+| --- | --- |
+| Cross-cutting IPC, read/write split, DoD | [`docs/rules/architecture-rules.md`](docs/rules/architecture-rules.md) |
+| Rust backend rules & threading | [`docs/rules/architecture-rules-rust.md`](docs/rules/architecture-rules-rust.md) |
+| Rust crate layout, feature split, idioms & lints | [`docs/architecture/rust-backend.md`](docs/architecture/rust-backend.md) |
+| React frontend rules, SOLID, import direction | [`docs/rules/architecture-rules-react.md`](docs/rules/architecture-rules-react.md) |
+| Remote SSH repos & `gitlane-agent` | [`docs/architecture/remote-ssh.md`](docs/architecture/remote-ssh.md) |
+| GitHub/multi-account, keychain, OAuth, identities | [`docs/architecture/auth-and-identities.md`](docs/architecture/auth-and-identities.md) |
+| Zustand stores, layout, graph canvas, watcher, DnD | [`docs/architecture/frontend.md`](docs/architecture/frontend.md) |
+| Design tokens & color roles | [`DESIGN.md`](DESIGN.md) |
+| Frontend tests (vitest, happy-dom, IPC mocking) | [`src/test/README.md`](src/test/README.md) |
+| Provider OAuth setup | [`docs/provider-oauth-setup.md`](docs/provider-oauth-setup.md) |
+| Release channels | [`docs/release-channels.md`](docs/release-channels.md) |
+
+## Planning (OpenSpec)
+
+Spec-driven planning lives in [`openspec/`](openspec/) + [`openspec/config.yaml`](openspec/config.yaml)
+(store id `gitlane`; pass `--store gitlane` from `GitLaneProject/`, omit inside `GitLane/`).
+Landing is `--store landing` (referenced read-only). Capability IDs are nested (`graph/search`).
+Requires `openspec >= 2.1.0`; skills live globally in `~/.agents/skills/openspec-*` (don't select
+per-tool adapters in `openspec init`/`update`). Docs-only or pure-refactor changes may `skip_specs`.
+
+## Jira & commits
+
+Tracked in Jira under project key `GL`. Prefix branches, commit messages, and PR titles with the
+issue key when one exists (`GL-12 Short summary` or `GL-12 feat(scope): Short summary`); omit the
+key otherwise. Atlassian site/board connection details live in uncommitted `CLAUDE.local.md`.

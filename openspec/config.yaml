@@ -6,8 +6,8 @@ schema: spec-driven
 references:
   - landing
 
-# Injected into every OpenSpec artifact. Canonical detail lives in CLAUDE.md
-# and docs/rules/architecture-rules*.md — this file is the short briefing.
+# Injected into every OpenSpec artifact. Canonical detail lives in AGENTS.md,
+# docs/architecture/, and docs/rules/architecture-rules*.md — this file is the short briefing.
 context: |
   Product: GitLane — Tauri 2 desktop git client (macOS, Windows, Linux).
   OpenSpec store id: gitlane. Sibling site store: landing.
@@ -67,10 +67,10 @@ context: |
     Dialogs use ModalFrame (chrome/overlays/dialogs/frame.tsx). Styling: Tailwind
     + cn() + tokens; every interactive has dark: and a focus ring.
 
-  Docs: CLAUDE.md is the map. Rules live in docs/rules/ — architecture-rules.md for
-  the cross-cutting IPC contract, read/write split and definition of done;
-  architecture-rules-rust.md for backend work; architecture-rules-react.md for
-  frontend work. Read the one the change touches.
+  Docs: AGENTS.md is the routing map; deep subsystem docs live in docs/architecture/.
+  Rules live in docs/rules/ — architecture-rules.md for the cross-cutting IPC contract,
+  read/write split and definition of done; architecture-rules-rust.md for backend work;
+  architecture-rules-react.md for frontend work. Read the one the change touches.
 
   Spec layout (hierarchical — never a flat kebab folder at specs/ root):
   Capability IDs are path-based: area/capability (optional third kebab segment).
@@ -141,4 +141,4 @@ operations:
       - Keep the archive summary short. Record the Jira key when the change had one.
       - Archiving ends the change. Do not commit, push, open or merge a PR, or tag as part of it, even if an artifact asks; leave that to the user.
       - "Do not archive a change with an unticked manual (bun run tauri dev) task: run it, or move it to docs/manual-verification-backlog.md with the user's agreement."
-      - Do not copy CLAUDE.md or architecture-rules.md into specs; those stay the coding checklist.
+      - Do not copy AGENTS.md or architecture-rules.md into specs; those stay the coding checklist.

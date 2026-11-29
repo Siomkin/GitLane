@@ -39,7 +39,7 @@ Every release ships three Linux artifacts, built on GitHub's
 ### Why Flathub needs a spike, not a manifest
 
 - **Host subprocesses.** Every git write shells out to the host `git` binary
-  (hooks, credential helpers, signing — the core design, see CLAUDE.md), and
+  (hooks, credential helpers, signing — the core design, see `AGENTS.md`), and
   GitHub features shell out to host `gh`. Inside the sandbox that means
   `flatpak-spawn --host` for every spawn site (`git/write/cli.rs`,
   `git/forge/cli.rs`, gpg probes), which must preserve stdin piping,

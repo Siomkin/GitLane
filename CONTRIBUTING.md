@@ -16,7 +16,7 @@ split, and the definition of done).
 
 ## Development
 
-See [README.md](README.md) and [CLAUDE.md](CLAUDE.md) for setup. In short:
+See [README.md](README.md) and [AGENTS.md](AGENTS.md) for setup. In short:
 
 ```bash
 bun install

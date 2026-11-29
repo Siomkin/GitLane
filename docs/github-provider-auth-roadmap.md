@@ -45,8 +45,8 @@ Long term
 > command now resolves its authorised context once via `forge::context()` and calls
 > the returned `GithubProvider` directly. Read `GithubService` below as "the provider
 > boundary" — the boundary is what mattered and it still stands; only the object in
-> the middle is gone. See `CLAUDE.md` and `docs/rules/architecture-rules.md` for the
-> current shape.
+> the middle is gone. See `AGENTS.md`, `docs/architecture/auth-and-identities.md`, and
+> `docs/rules/architecture-rules.md` for the current shape.
 
 ## Why keep `gh` now
 
