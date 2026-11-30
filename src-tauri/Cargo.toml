@@ -97,7 +97,7 @@ flate2 = "1"
 minisign-verify = { version = "0.3", optional = true }
 # Reads ~/.ssh/config (Include included) for the open-remote dialog's host list.
 ssh2-config = { version = "0.9", optional = true }
-notify = "8.2.0"
+notify = "9.0.0"
 # Pseudo-terminal for the in-app integrated terminal (xterm.js frontend).
 portable-pty = { version = "0.9", optional = true }
 # Tokenizes a user-configured agent command (honoring quotes) so the executable
