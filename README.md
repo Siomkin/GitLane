@@ -425,7 +425,7 @@ welcome in [issues](https://github.com/Siomkin/GitLane/issues).
   `gitlane-agent`, reached over the user's own `ssh`
 
 The deeper map — module layout, IPC contract, read/write split — lives in
-[CLAUDE.md](CLAUDE.md) (the contributor briefing that doubles as the
+[AGENTS.md](AGENTS.md) (the contributor briefing that doubles as the
 architecture guide) and [docs/](docs/).
 
 ## License

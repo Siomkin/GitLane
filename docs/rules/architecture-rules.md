@@ -1,8 +1,8 @@
 # Architecture Rules
 
 The rules to follow when adding functionality to GitLane, so the codebase stays
-consistent and avoids architecture drift. `CLAUDE.md` explains *how the system is
-shaped*; these rules are the *checklist you apply while coding*.
+consistent and avoids architecture drift. `AGENTS.md` and `docs/architecture/` explain *how
+the system is shaped*; these rules are the *checklist you apply while coding*.
 
 This file holds the **cross-cutting contract both processes must honor**. The
 side-specific rules live in two siblings — read the one(s) your change touches:
@@ -249,7 +249,7 @@ bun run test:coverage && bun run coverage   # per-file line-coverage ratchet (CI
   does not satisfy `CommandArg<MockRuntime>`, so the real handler list cannot boot
   against the mock runtime without making the command layer generic over `R`. Anything
   those audits miss still fails at runtime, so the in-app check above stands.
-- After editing these rules (or CLAUDE.md), **verify quoted paths resolve**: every
+- After editing these rules (or `AGENTS.md` / `docs/architecture/`), **verify quoted paths resolve**: every
   backtick-quoted `*.ts` / `*.tsx` / `*.rs` / `*.md` / `*.json` / `*.toml` path in the
   touched file must exist on disk. Nothing in CI checks this yet.
 

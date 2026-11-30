@@ -356,7 +356,7 @@ the architecture.
   library: no native capability, no Tauri plugin, no storage, no subprocess, and it
   never touches secrets — so it sits outside the native-plugin allow/defer/avoid
   matrix above, but is recorded here because every JS dependency is logged in this
-  file (see `CLAUDE.md`).
+  file (see `AGENTS.md`).
 - **What it does:** `lib/api/schemas.ts` holds zod schemas for the high-traffic /
   highest-risk responses, and `lib/api/validate.ts` parses each `invoke` result
   through its schema, throwing a named `IpcValidationError` (command + offending
