@@ -341,7 +341,7 @@ fn create_credential_command_scope() -> Result<CredentialCommandScope, String> {
         // the binding is never mutated (`create` takes `&self`).
         #[cfg_attr(
             not(unix),
-            allow(unused_mut, reason = "only the unix branch sets the directory mode")
+            expect(unused_mut, reason = "only the unix branch sets the directory mode")
         )]
         let mut builder = std::fs::DirBuilder::new();
         #[cfg(unix)]

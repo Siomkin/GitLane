@@ -13,6 +13,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::OnceLock;
+#[cfg(not(windows))]
 use std::time::Duration;
 
 mod timed;
@@ -21,10 +22,7 @@ pub(crate) use timed::{ChildSlot, output_within, reap, watchdog};
 /// How long the login shell gets to print PATH. A profile that hangs (a
 /// prompt waiting on input, a network mount) would otherwise pin the first
 /// spawn of every external CLI; past this the Homebrew fallback is used.
-#[cfg_attr(
-    windows,
-    allow(dead_code, reason = "Windows has no login shell to read PATH from")
-)]
+#[cfg(not(windows))]
 const LOGIN_PATH_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// Directories Homebrew installs into. Apple Silicon uses `/opt/homebrew`,

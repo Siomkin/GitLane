@@ -120,10 +120,6 @@ cap-fs-ext = "4.0.2"
 ureq = { version = "3", default-features = false, features = ["rustls"] }
 sha2 = "0.11"
 getrandom = "0.4"
-# Atomic no-replace rename for publishing a completed clone without overwriting
-# a destination created concurrently. Windows' std rename already fails when the
-# destination exists; Unix needs renameat2/renamex_np flags.
-rustix = { version = "1.1", default-features = false, features = ["fs"] }
 
 # OS-native secret storage for GitLane-owned provider transport tokens (GL-132).
 # Secrets live only in the platform keychain — never in IPC, localStorage, repo
@@ -151,6 +147,9 @@ keyring = { version = "4", default-features = false, features = ["v1"], optional
 # binary misparsed `-<pgid>` as `-1` on hosted Ubuntu. Already in the lockfile.
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
+# Atomic no-replace rename (`renameat2`/`renamex_np`) for publishing clones and
+# `O_NONBLOCK` flags for worktree file opens on Unix.
+rustix = { version = "1.1", default-features = false, features = ["fs"] }
 
 # Every `unsafe` block states why it is sound; clippy fails on one that does not.
 [lints.clippy]
