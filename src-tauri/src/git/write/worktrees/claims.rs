@@ -53,7 +53,7 @@ pub(in crate::git::write) fn branch_claim(
             kind: ClaimKind::CheckedOut,
         }));
     }
-    let common = git2::Repository::discover(repo)
+    let common = crate::git::read::open(repo)
         .map_err(|error| format!("Cannot open {repo}: {}", error.message()))?
         .commondir()
         .to_path_buf();

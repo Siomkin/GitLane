@@ -1,7 +1,7 @@
 //! Preconditions for rewriting a branch without checking it out.
 
 pub(super) fn ensure_target(repo: &str, branch: &str, expected: &str) -> Result<(), String> {
-    let repository = git2::Repository::discover(repo).map_err(|e| e.to_string())?;
+    let repository = crate::git::read::open(repo).map_err(|e| e.to_string())?;
     let reference = repository
         .find_reference(&format!("refs/heads/{branch}"))
         .map_err(|e| read_error(branch, &e))?;

@@ -9,8 +9,10 @@ use crate::git::types::{RepoGraph, RepoOpenError, RepoOpenErrorKind, RepoSummary
 
 /// Open the repository containing `path` (searches upward for `.git`), reading
 /// the config files Git would (`GIT_CONFIG_GLOBAL` & co., see `config_env`).
-/// Use this for any read whose result depends on config: ignore rules,
-/// attributes, remotes.
+/// Every repository open goes through this: config drives ignore rules,
+/// attributes and remotes, and libgit2's ownership check reads
+/// `safe.directory` from it, so a direct `Repository::discover` could refuse a
+/// repository this opens.
 pub fn open(path: &str) -> Result<Repository, git2::Error> {
     open_path(Path::new(path))
 }
@@ -52,7 +54,7 @@ impl Presence {
     }
 }
 
-/// Probe a remembered path: directory on disk, then `Repository::discover`.
+/// Probe a remembered path: directory on disk, then [`open`].
 pub(super) fn repo_presence(path: &str) -> Presence {
     if !std::path::Path::new(path).is_dir() {
         return Presence::Gone;
@@ -101,7 +103,7 @@ pub(super) fn main_worktree_path(repo: &git2::Repository) -> Option<String> {
         return None;
     }
     let common = repo.commondir();
-    let main = Repository::open(common).ok()?;
+    let main = open_path(common).ok()?;
     main.workdir()
         .and_then(|p| p.to_str())
         .map(|s| s.trim_end_matches('/').to_string())

@@ -173,7 +173,7 @@ pub(super) fn path_label(path: &OsStr) -> String {
 
 /// Open the repository containing `repo` and capture its scope.
 pub(super) fn discover_scope(repo: &str) -> Result<(Repository, RepositoryScope), LeaseError> {
-    let repository = Repository::discover(repo).map_err(LeaseError::OpenRepository)?;
+    let repository = crate::git::read::open(repo).map_err(LeaseError::OpenRepository)?;
     let workdir = repository
         .workdir()
         .ok_or(LeaseError::BareRepository)?

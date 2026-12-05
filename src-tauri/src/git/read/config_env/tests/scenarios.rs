@@ -6,7 +6,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use super::super::{CONFIG_LOCATION_VARS, REDIRECT_VARS};
+use super::super::{ACROSS_FS_VAR, CONFIG_LOCATION_VARS, REDIRECT_VARS};
 
 const CHILD_MARKER: &str = "GITLANE_CONFIG_ENV_CHILD_REPO";
 const CHILD_TEST: &str = "git::read::config_env::tests::scenarios::open_env_child";
@@ -46,6 +46,7 @@ fn child_view(repo: &Path, home: &Path, envs: &[(&str, &Path)]) -> ChildView {
         .iter()
         .chain(REDIRECT_VARS)
         .chain(crate::git::REPOSITORY_LOCAL_ENV_VARS)
+        .chain(&["GIT_CEILING_DIRECTORIES", ACROSS_FS_VAR])
     {
         cmd.env_remove(key);
     }
@@ -215,4 +216,27 @@ fn inherited_git_common_dir_never_redirects_the_open() {
         ("GIT_COMMON_DIR", other_git.as_path()),
     ];
     assert_eq!(child_view(&repo, &fx.home(), &envs).head, "repo-branch");
+}
+
+/// Exported `GIT_CEILING_DIRECTORIES` / `GIT_DIR` cannot redirect an open of a
+/// named path, so the override still applies and the right repository opens.
+#[test]
+fn exported_ceiling_and_git_dir_keep_the_override() {
+    let fx = Fixture::new("ceiling");
+    let repo = fx.repo("repo", "repo-branch");
+    let other = fx.repo("other", "other-branch");
+    let global = fx.excludes_config("global.gitconfig");
+    let other_git = other.join(".git");
+    let envs = [
+        ("GIT_CONFIG_GLOBAL", global.as_path()),
+        ("GIT_CEILING_DIRECTORIES", repo.as_path()),
+        ("GIT_DIR", other_git.as_path()),
+    ];
+    let view = child_view(&repo, &fx.home(), &envs);
+    assert!(
+        view.hides_untracked(),
+        "override must apply: {:?}",
+        view.unstaged
+    );
+    assert_eq!(view.head, "repo-branch");
 }
