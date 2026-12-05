@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Graph data on the frontend: less work per load and per frame</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-accent:  #bf4520;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1360px; width: 100%; padding: 24px; background: var(--color-paper); }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+    svg { width: 100%; min-width: 1280px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <figure class="frame" data-export>
+    <p class="eyebrow">Graph performance · Flowchart</p>
+    <h1>Graph data on the frontend: less work per load and per frame</h1>
+    <div class="diagram-container">
+      <svg data-diagram="flowchart" viewBox="0 0 1280 508" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="graph-frontend-title graph-frontend-desc">
+        <title id="graph-frontend-title">Graph data on the frontend: less work per load and per frame</title>
+        <desc id="graph-frontend-desc">A commit_graph payload first goes through repoGraphFastSchema, a hand-written check; a valid payload is used without a deep copy, and an invalid one re-runs the Zod schema so the error names the bad field. buildHistoryRows skips stash work when there are no stashes and buildGraphPaintIndex skips sorting rows that are already in order. On every scroll frame queryGraphPaintIndex returns the visible rows and GraphLayer paints them with cached theme colours, edges batched by colour, and a per-commit identity cache.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+        <text x="40" y="40" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="start" letter-spacing="0.14em">ONCE PER GRAPH LOAD</text>
+        <line x1="40" y1="268" x2="1240" y2="268" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <text x="40" y="292" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="start" letter-spacing="0.14em">EVERY SCROLL FRAME</text>
+        <path d="M208 104 L250 104" fill="none" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <path d="M410 104 L490 104" fill="none" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <path d="M330 144 L330 184" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <path d="M670 104 L740 104" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <path d="M830 136 L830 312" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <path d="M670 344 L740 344" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <path d="M920 344 L1000 344" fill="none" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <g data-kind="component">
+<rect x="40" y="72" width="168" height="64" rx="6" fill="#f5f5f5"/>
+<rect data-role="bounds" x="40" y="72" width="168" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="124.0" y="101.0" fill="#2d3142" font-size="12" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">commit_graph</text>
+<text x="124.0" y="117.0" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">IPC JSON payload</text>
+</g>
+        <g data-kind="decision"><polygon points="330,64 410,104 330,144 250,104" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.2"/><text x="330" y="102" fill="#2d3142" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle" font-weight="600">Fast check</text><text x="330" y="117" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">repoGraphFastSchema</text></g>
+        <g data-kind="component">
+<rect x="250" y="184" width="160" height="56" rx="6" fill="#f5f5f5"/>
+<rect data-role="bounds" x="250" y="184" width="160" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="330.0" y="209.0" fill="#2d3142" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle" font-weight="600">Zod safeParse</text>
+<text x="330.0" y="225.0" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">names the bad field</text>
+</g>
+        <g data-kind="component">
+<rect x="490" y="72" width="180" height="64" rx="6" fill="#f5f5f5"/>
+<rect data-role="bounds" x="490" y="72" width="180" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="648" y="78" width="14" height="12" rx="2" fill="none" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="655" y="87" fill="#2d3142" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">Δ</text>
+<text x="580.0" y="101.0" fill="#2d3142" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle" font-weight="600">buildHistoryRows</text>
+<text x="580.0" y="117.0" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">stash work only if stashes</text>
+</g>
+        <g data-kind="component">
+<rect x="740" y="72" width="180" height="64" rx="6" fill="#f5f5f5"/>
+<rect data-role="bounds" x="740" y="72" width="180" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="898" y="78" width="14" height="12" rx="2" fill="none" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="905" y="87" fill="#2d3142" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">Δ</text>
+<text x="830.0" y="101.0" fill="#2d3142" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle" font-weight="600">buildGraphPaintIndex</text>
+<text x="830.0" y="117.0" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">sort skipped if ordered</text>
+</g>
+        <g data-kind="component">
+<rect x="490" y="312" width="180" height="64" rx="6" fill="#f5f5f5"/>
+<rect data-role="bounds" x="490" y="312" width="180" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="580.0" y="341.0" fill="#2d3142" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle" font-weight="600">Scroll or repaint</text>
+<text x="580.0" y="357.0" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">viewport moves</text>
+</g>
+        <g data-kind="component">
+<rect x="740" y="312" width="180" height="64" rx="6" fill="#f5f5f5"/>
+<rect data-role="bounds" x="740" y="312" width="180" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="898" y="318" width="14" height="12" rx="2" fill="none" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="905" y="327" fill="#2d3142" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">Δ</text>
+<text x="830.0" y="341.0" fill="#2d3142" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle" font-weight="600">queryGraphPaintIndex</text>
+<text x="830.0" y="357.0" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">sort skipped if ordered</text>
+</g>
+        <g data-kind="component">
+<rect x="1000" y="298" width="240" height="92" rx="6" fill="#f5f5f5"/>
+<rect data-role="bounds" x="1000" y="298" width="240" height="92" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.2"/>
+<rect x="1218" y="304" width="14" height="12" rx="2" fill="none" stroke="rgba(191,69,32,0.55)" stroke-width="0.8"/>
+<text x="1225" y="313" fill="#bf4520" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">Δ</text>
+<text x="1120.0" y="327.0" fill="#2d3142" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle" font-weight="600">GraphLayer paint</text>
+<text x="1120.0" y="343.0" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">theme colours cached</text>
+<text x="1120.0" y="357.0" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">edges batched by colour</text>
+<text x="1120.0" y="371.0" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">identity cached per commit</text>
+</g>
+        <rect x="432" y="87" width="37" height="12" rx="2" fill="#f5f5f5"/><text x="450" y="96" fill="#bf4520" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">VALID</text>
+        <rect x="335" y="159" width="48" height="12" rx="2" fill="#f5f5f5"/><text x="359" y="168" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">INVALID</text>
+        <rect x="689" y="87" width="32" height="12" rx="2" fill="#f5f5f5"/><text x="705" y="96" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">ROWS</text>
+        <rect x="850" y="213" width="37" height="12" rx="2" fill="#f5f5f5"/><text x="869" y="222" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">INDEX</text>
+        <rect x="936" y="327" width="48" height="12" rx="2" fill="#f5f5f5"/><text x="960" y="336" fill="#bf4520" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">VISIBLE</text>
+        <text x="1000" y="88" font-size="9" font-family="'Geist', sans-serif" fill="#4f5d75"><tspan fill="#bf4520" font-weight="600" font-family="'Geist Mono', monospace">CHANGED fast check</tspan><tspan x="1000" dy="15">A valid payload is used as is,</tspan><tspan x="1000" dy="13">with no deep copy. Any failure</tspan><tspan x="1000" dy="13">re-runs Zod for the exact path.</tspan></text>
+        <text x="40" y="424" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif" text-anchor="start">The fast check rejects everything the Zod schema rejects; a test keeps the two field lists in step.</text>
+        <text x="40" y="440" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif" text-anchor="start">Commit rows reuse one shared date formatter, and the node hover card reads the same identity cache as the canvas.</text>
+        <line x1="40" y1="460" x2="1240" y2="460" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<text x="40" y="476" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="start" letter-spacing="0.14em">LEGEND</text>
+<rect x="40" y="492" width="16" height="12" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="64" y="502" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif" text-anchor="start">Unchanged</text>
+<rect x="149" y="492" width="16" height="12" rx="2" fill="none" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="157" y="501" fill="#2d3142" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">Δ</text>
+<text x="173" y="502" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif" text-anchor="start">Changed</text>
+<rect x="248" y="492" width="16" height="12" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.2"/>
+<text x="272" y="502" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif" text-anchor="start">Main change</text>
+      </svg>
+    </div>
+  </figure>
+</body>
+</html>
