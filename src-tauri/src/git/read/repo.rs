@@ -1,13 +1,23 @@
 //! Repository opening, summary, and graph entry points.
 
+use std::path::Path;
+
 use git2::Repository;
 
 use crate::git::graph;
 use crate::git::types::{RepoGraph, RepoOpenError, RepoOpenErrorKind, RepoSummary};
 
-/// Open the repository containing `path` (searches upward for `.git`).
+/// Open the repository containing `path` (searches upward for `.git`), reading
+/// the config files Git would (`GIT_CONFIG_GLOBAL` & co., see `config_env`).
+/// Use this for any read whose result depends on config: ignore rules,
+/// attributes, remotes.
 pub fn open(path: &str) -> Result<Repository, git2::Error> {
-    Repository::discover(path)
+    open_path(Path::new(path))
+}
+
+/// [`open`] for a path that is already a `Path`.
+pub fn open_path(path: &Path) -> Result<Repository, git2::Error> {
+    super::config_env::open_repo_path(path)
 }
 
 /// [`summary`] with the failure classified (GL-108): the frontend swaps a
@@ -47,7 +57,7 @@ pub(super) fn repo_presence(path: &str) -> Presence {
     if !std::path::Path::new(path).is_dir() {
         return Presence::Gone;
     }
-    match Repository::discover(path) {
+    match open(path) {
         Ok(repo) => Presence::Repository(repo),
         Err(_) => Presence::NotARepository,
     }
