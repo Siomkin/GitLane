@@ -35,6 +35,7 @@ const PERSON_KEY = /(?:-by|^cc)$/i;
 
 /** All person-valued trailers in the body, in order of appearance. */
 export function parsePersonTrailers(body: string): CommitTrailer[] {
+  if (!body || !body.includes("@") || !body.includes("<")) return [];
   const trailers: CommitTrailer[] = [];
   for (const match of body.matchAll(TRAILER_LINE)) {
     const rawKey = match[1];

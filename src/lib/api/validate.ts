@@ -26,7 +26,7 @@ export class IpcValidationError extends Error {
  * or throwing {@link IpcValidationError} with a single-line summary of the bad
  * fields. The schema is the source of runtime truth; the matching hand-written
  * interface is held to it by a compile-time `assertEqual` guard in `schemas/`. */
-export function parse<T>(schema: ZodType<T>, value: unknown, command: string): T {
+export function parse<T>(schema: Pick<ZodType<T>, "safeParse">, value: unknown, command: string): T {
   const result = schema.safeParse(value);
   if (result.success) return result.data;
   const issues = result.error.issues

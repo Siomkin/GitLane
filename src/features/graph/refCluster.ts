@@ -32,6 +32,7 @@ export function buildClusterItems(
   refs: RefLabel[],
   currentBranch: string | null,
 ): ClusterItem[] {
+  if (refs.length === 0) return [];
   const visible = refs.filter((r) => r.kind !== RefKind.Head);
   const branches = visible.filter((r) => r.kind === RefKind.Branch);
   const remotes = visible.filter((r) => r.kind === RefKind.Remote);

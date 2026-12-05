@@ -116,6 +116,8 @@ export function buildGraphPaintIndex({
   const stashNodeRows = new Set<number>();
   const commitsByRow: IndexedPaintCommit[] = [];
   let headCommit: CommitNode | undefined;
+  let commitsSorted = true;
+  let prevVisualRow = -Infinity;
 
   graph.commits.forEach((commit, sourceOrder) => {
     if (commit.stash) {
@@ -123,15 +125,20 @@ export function buildGraphPaintIndex({
       return;
     }
     if (!headCommit && commit.id === graph.head) headCommit = commit;
+    const visualRow = mappedVisualRow(commit.row, visualRowByGraphRow, hasWip);
+    if (visualRow < prevVisualRow) commitsSorted = false;
+    prevVisualRow = visualRow;
     commitsByRow.push({
       commit,
-      visualRow: mappedVisualRow(commit.row, visualRowByGraphRow, hasWip),
+      visualRow,
       sourceOrder,
     });
   });
-  commitsByRow.sort(
-    (a, b) => a.visualRow - b.visualRow || a.sourceOrder - b.sourceOrder,
-  );
+  if (!commitsSorted) {
+    commitsByRow.sort(
+      (a, b) => a.visualRow - b.visualRow || a.sourceOrder - b.sourceOrder,
+    );
+  }
 
   const edgeIntervals = graph.edges.map((edge, sourceOrder) => {
     const fromVisualRow = mappedVisualRow(edge.fromRow, visualRowByGraphRow, hasWip);
@@ -337,10 +344,19 @@ const pointIntersects = (point: number, min: number, max: number) =>
   point >= min && point <= max;
 
 /** Stable four-pass integer radix ordering keeps query work linear in returned
- * candidates while restoring the graph/connector arrays' original paint order. */
-function sourceOrder<T extends SourceOrdered>(candidates: readonly T[]): T[] {
-  if (candidates.length < 2) return [...candidates];
-  let from = [...candidates];
+ * candidates while restoring the graph/connector arrays' original paint order.
+ * Callers pass freshly allocated arrays, so this may reorder `candidates` in place. */
+function sourceOrder<T extends SourceOrdered>(candidates: T[]): T[] {
+  if (candidates.length < 2) return candidates;
+  let ordered = true;
+  for (let i = 1; i < candidates.length; i += 1) {
+    if (candidates[i].sourceOrder < candidates[i - 1].sourceOrder) {
+      ordered = false;
+      break;
+    }
+  }
+  if (ordered) return candidates;
+  let from = candidates;
   let to: T[] = new Array(candidates.length);
   for (let shift = 0; shift < 32; shift += 8) {
     const counts = new Uint32Array(256);
