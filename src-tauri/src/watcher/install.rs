@@ -45,7 +45,7 @@ pub(super) fn build_private_watcher(
     // `Sync`, so it stays owned by this single closure — never shared with the
     // common-dir watcher (whose paths never consult ignore rules) — and never
     // crosses the async command boundary.
-    let ignore_repo = git2::Repository::discover(fingerprint_root).ok();
+    let ignore_repo = crate::git::read::open_path(fingerprint_root).ok();
     let mut watcher = notify::recommended_watcher(move |res: notify::Result<notify::Event>| {
         let Ok(event) = res else { return };
         handle_event(

@@ -42,7 +42,7 @@ pub(super) fn lock_index_writes(repo: &str) -> Result<MutexGuard<'static, ()>, S
 
 /// Resolve the per-worktree `index.lock` path for `repo`.
 fn index_lock_path(repo: &str) -> Result<PathBuf, String> {
-    let repository = git2::Repository::discover(repo)
+    let repository = crate::git::read::open(repo)
         .map_err(|error| format!("Failed to resolve the repository: {error}"))?;
     Ok(repository.path().join("index.lock"))
 }

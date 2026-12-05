@@ -19,7 +19,7 @@ const COMPARED_EXTENDED_FLAGS: u16 = (1 << 13) | (1 << 14);
 /// Hash of the index entries a status depends on, leaving out stat data. `None`
 /// when the repository or its index cannot be read.
 pub(in crate::watcher) fn index_fingerprint(root: &Path) -> Option<u64> {
-    let repo = git2::Repository::discover(root).ok()?;
+    let repo = crate::git::read::open_path(root).ok()?;
     let index = repo.index().ok()?;
     let mut hasher = DefaultHasher::new();
     index.len().hash(&mut hasher);
@@ -47,7 +47,7 @@ pub(super) fn index_entries_changed(previous: &mut Option<u64>, current: Option<
 /// Hash of HEAD and every ref target, so an ambiguous event refreshes the graph
 /// only when a ref actually moved.
 pub(in crate::watcher) fn graph_fingerprint(root: &Path) -> Option<u64> {
-    let repo = git2::Repository::discover(root).ok()?;
+    let repo = crate::git::read::open_path(root).ok()?;
     let mut entries = Vec::new();
     if let Ok(references) = repo.references() {
         for reference in references.flatten() {

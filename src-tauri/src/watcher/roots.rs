@@ -52,7 +52,7 @@ impl WatchRoots {
 /// discovery failure degrades to watching just the opened directory (matching
 /// the pre-worktree behaviour, and `classify_paths` stays conservative).
 pub(super) fn resolve_watch_roots(open_path: &Path) -> WatchRoots {
-    let Ok(repo) = git2::Repository::discover(open_path) else {
+    let Ok(repo) = crate::git::read::open_path(open_path) else {
         return WatchRoots::plain(open_path);
     };
     let workdir = repo

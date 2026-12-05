@@ -4,15 +4,13 @@
 //! fetch and push URLs; provider classification of those URLs lives on the
 //! frontend so it's shared with the add/edit validation.
 
-use git2::Repository;
-
 use crate::git::forge;
 use crate::git::types::RemoteInfo;
 
 /// List the repo's configured remotes with their fetch/push URLs, flagging the
 /// default (fetch/upstream) remote.
 pub fn list_remotes(path: &str) -> Result<Vec<RemoteInfo>, String> {
-    let repo = Repository::discover(path).map_err(|e| e.to_string())?;
+    let repo = super::open(path).map_err(|e| e.to_string())?;
     let names = repo.remotes().map_err(|e| e.to_string())?;
     // Shared with the toolbar provider detection so both agree on "default".
     let default = forge::default_remote_name(&repo);

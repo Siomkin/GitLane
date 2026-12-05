@@ -23,7 +23,7 @@ pub fn summary(path: &str) -> RepoForge {
     let mut has_remote = false;
     let mut first_host: Option<String> = None;
     let mut first_web: Option<String> = None;
-    if let Ok(repo) = Repository::discover(path) {
+    if let Ok(repo) = crate::git::read::open(path) {
         // The default push remote comes first, so it drives the reported provider
         // — matching the Remotes panel and the "default push remote drives
         // pull-request availability" copy. The remaining remotes stay in config
@@ -187,7 +187,7 @@ fn configured_remote_name(repo: &Repository) -> Option<String> {
 /// keeps the answer the one git would pick — a repo whose only remote is
 /// "upstream" must not be told "origin".
 pub fn default_push_remote(path: &str) -> Option<String> {
-    let repo = Repository::discover(path).ok()?;
+    let repo = crate::git::read::open(path).ok()?;
     match default_remote_name(&repo) {
         Some(name) if name != "." => Some(name),
         _ => configured_remote_name(&repo),
@@ -205,7 +205,7 @@ pub fn remote_credential_host_for(
     remote: &str,
     direction: RemoteTransportDirection,
 ) -> Option<String> {
-    let repo = Repository::discover(path).ok()?;
+    let repo = crate::git::read::open(path).ok()?;
     let remote = repo.find_remote(remote).ok()?;
     let urls = match direction {
         RemoteTransportDirection::Fetch => [remote.url().ok().map(str::to_string), None],
@@ -220,7 +220,7 @@ pub fn remote_credential_host_for(
 }
 
 pub fn detect(path: &str) -> Option<RemoteForge> {
-    let repo = Repository::discover(path).ok()?;
+    let repo = crate::git::read::open(path).ok()?;
     // Default push remote first (same ordering as `summary`), so error
     // classification reflects the remote that actually drives the operation
     // rather than whichever remote happens to be listed first in config.
@@ -245,7 +245,7 @@ pub fn detect(path: &str) -> Option<RemoteForge> {
 /// HTTP(S) authorities preserve an explicit port. SSH/scp/git remotes return a
 /// bare transport hostname because an SSH port is not an HTTPS API port.
 pub fn github_project(path: &str) -> Option<(String, String)> {
-    let repo = Repository::discover(path).ok()?;
+    let repo = crate::git::read::open(path).ok()?;
     github_project_in(&repo)
 }
 
@@ -286,7 +286,7 @@ pub(crate) fn remote_api_authority_for_project(
     repository_host: &ApiAuthority,
     project: &str,
 ) -> Option<RemoteApiAuthority> {
-    let repo = Repository::discover(path).ok()?;
+    let repo = crate::git::read::open(path).ok()?;
     let repository_hostname = repository_host.hostname();
     for url in remote_urls(&repo) {
         let url = url.as_str();
@@ -321,7 +321,7 @@ pub(crate) fn remote_api_authority_for_project(
 /// Follows the same default-push-remote-first ordering as [`detect`] so it
 /// names the remote that drives the operation.
 pub fn project_for(path: &str, kind: ForgeKind) -> Option<(String, String)> {
-    let repo = Repository::discover(path).ok()?;
+    let repo = crate::git::read::open(path).ok()?;
     project_for_in(&repo, kind)
 }
 
@@ -352,7 +352,7 @@ pub(super) fn project_for_in(repo: &Repository, kind: ForgeKind) -> Option<(Stri
 /// here). Pure libgit2 read of the remote URLs; no network. Follows the same
 /// default-push-remote-first ordering as [`detect`].
 pub fn bitbucket_repo(path: &str) -> Option<(String, String, String)> {
-    let repo = Repository::discover(path).ok()?;
+    let repo = crate::git::read::open(path).ok()?;
     bitbucket_repo_in(&repo)
 }
 

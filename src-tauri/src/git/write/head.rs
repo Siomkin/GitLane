@@ -126,7 +126,7 @@ pub(super) fn switch_detached(repo: &str, revision: &str) -> Result<String, Stri
 /// Git's messages are in the pinned C locale, so their shapes are stable.
 /// HEAD is read in-process, so choosing costs no extra git spawn.
 pub(super) fn run_switch(repo: &str, args: &[&str]) -> Result<String, String> {
-    let detached = git2::Repository::open(repo)
+    let detached = crate::git::read::open(repo)
         .and_then(|repo| repo.head_detached())
         .unwrap_or(false);
     let mut argv = vec!["switch"];

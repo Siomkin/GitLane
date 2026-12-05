@@ -25,7 +25,7 @@ pub(super) fn commondir_lock(
     let resolve_error = |error: &dyn std::fmt::Display| {
         format!("Failed to resolve the repository {what} lock: {error}")
     };
-    let repository = git2::Repository::discover(repo).map_err(|error| resolve_error(&error))?;
+    let repository = crate::git::read::open(repo).map_err(|error| resolve_error(&error))?;
     let common_dir = repository
         .commondir()
         .canonicalize()

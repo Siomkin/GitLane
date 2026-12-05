@@ -162,7 +162,7 @@ pub(super) fn capture_discard_semantics(
     previous_file: Option<&str>,
     side: IndexSide,
 ) -> Result<DiscardSemanticSnapshot, WriteError> {
-    let repository = git2::Repository::discover(repo)
+    let repository = crate::git::read::open(repo)
         .map_err(|error| format!("Could not inspect {file} before discarding it: {error}"))?;
     let workdir = repository
         .workdir()
