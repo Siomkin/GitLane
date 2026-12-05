@@ -1,78 +1,230 @@
-//! Ref and HEAD labels for visible graph commits.
+//! Ref and HEAD labels for visible graph commits, plus single-pass revwalk seeding.
 
 use std::collections::{HashMap, HashSet};
 
-use git2::{Oid, Repository};
+use git2::{ObjectType, Oid, Repository};
 
 use crate::git::types::RefLabel;
 
-/// Map each commit oid to the refs (branches/remotes/tags/HEAD) pointing at it.
-pub(super) fn collect_refs(
-    repo: &Repository,
-    visible_oids: &HashSet<Oid>,
-) -> HashMap<Oid, Vec<RefLabel>> {
-    let mut map: HashMap<Oid, Vec<RefLabel>> = HashMap::new();
+#[derive(Clone, Copy)]
+enum RefKindTag {
+    Branch,
+    Remote,
+    Tag,
+}
+
+impl RefKindTag {
+    fn as_str(self) -> &'static str {
+        match self {
+            RefKindTag::Branch => "branch",
+            RefKindTag::Remote => "remote",
+            RefKindTag::Tag => "tag",
+        }
+    }
+}
+
+struct RawRef {
+    oid: Oid,
+    name: String,
+    kind: RefKindTag,
+    target_oid: Option<Oid>,
+}
+
+/// Refs and HEAD collected during the single `repo.references()` pass that seeds
+/// the revwalk, ready to filter against `visible_oids` once the walk finishes.
+pub(super) struct ScannedRefs {
+    refs: Vec<RawRef>,
+    head_oid: Option<Oid>,
+    head_label: Option<String>,
+}
+
+impl ScannedRefs {
+    pub(super) fn head_oid(&self) -> Option<Oid> {
+        self.head_oid
+    }
+
+    pub(super) fn into_ref_map(
+        self,
+        visible_oids: &HashSet<Oid>,
+        hex: fn(Oid) -> String,
+    ) -> HashMap<Oid, Vec<RefLabel>> {
+        let mut map: HashMap<Oid, Vec<RefLabel>> = HashMap::new();
+        for entry in self.refs {
+            if !visible_oids.contains(&entry.oid) {
+                continue;
+            }
+            map.entry(entry.oid).or_default().push(RefLabel {
+                name: entry.name,
+                kind: entry.kind.as_str().to_string(),
+                target_oid: entry.target_oid.map(hex),
+            });
+        }
+
+        // Mark HEAD so the renderer can highlight the checked-out tip.
+        if let Some(oid) = self.head_oid
+            && visible_oids.contains(&oid)
+        {
+            map.entry(oid).or_default().push(RefLabel {
+                name: self.head_label.unwrap_or_else(|| "HEAD".to_string()),
+                kind: "head".to_string(),
+                target_oid: None,
+            });
+        }
+
+        map
+    }
+}
+
+/// Seed `walk` with exactly the tips the commit graph walks: every branch,
+/// remote-tracking ref and tag, HEAD, and each linked worktree's detached
+/// HEAD. History search seeds through this too, so every search hit can be
+/// revealed by paging the graph.
+pub(crate) fn seed_walk(repo: &Repository, walk: &mut git2::Revwalk<'_>) {
+    let _ = seed_from_refs(repo, walk, false);
+}
+
+/// Single-pass seeding + ref metadata collection for [`super::layout::build_profiled`].
+pub(super) fn scan_refs_and_seed(repo: &Repository, walk: &mut git2::Revwalk<'_>) -> ScannedRefs {
+    seed_from_refs(repo, walk, true)
+}
+
+/// Seed from every branch and remote-tracking tip so branches outside HEAD's
+/// history still show. Tags are also seeds: release tags can point at commits
+/// that were never merged back to a branch. They still compete inside the same
+/// `limit` window as branch tips, but tag-only commits should be eligible to
+/// appear. Every seed failure is tolerated; an empty walk simply yields an
+/// empty graph rather than aborting the read.
+fn seed_from_refs(repo: &Repository, walk: &mut git2::Revwalk<'_>, collect: bool) -> ScannedRefs {
+    let mut seeded: HashSet<Oid> = HashSet::new();
+    let mut collected: Vec<RawRef> = Vec::new();
+    let odb = repo.odb().ok();
 
     if let Ok(refs) = repo.references() {
         for r in refs.flatten() {
-            let name = r.shorthand().ok().unwrap_or("").to_string();
-            if name.is_empty() || name.ends_with("/HEAD") {
-                continue;
-            }
-            let (kind, oid, target_oid) = if r.is_remote() {
-                ("remote", r.target(), None)
+            let kind = if r.is_branch() {
+                RefKindTag::Branch
+            } else if r.is_remote() {
+                RefKindTag::Remote
             } else if r.is_tag() {
-                // Lightweight tags have a direct commit target; annotated tags
-                // need one peel through the tag object. Keep the unpeeled target
-                // too: deletion must CAS the exact tag object the user saw.
-                let target = r.target();
-                let oid = target
-                    .filter(|target| repo.find_commit(*target).is_ok())
-                    .or_else(|| r.peel_to_commit().ok().map(|commit| commit.id()));
-                ("tag", oid, target.map(|oid| oid.to_string()))
-            } else if r.is_branch() {
-                ("branch", r.target(), None)
+                RefKindTag::Tag
             } else {
                 continue;
             };
-            let Some(oid) = oid else { continue };
-            if !visible_oids.contains(&oid) {
-                continue;
+
+            let shorthand = r.shorthand().ok().unwrap_or("");
+            let keep_label = collect && !shorthand.is_empty() && !shorthand.ends_with("/HEAD");
+
+            match kind {
+                RefKindTag::Branch | RefKindTag::Remote => {
+                    let direct_target = r.target();
+                    let seed_oid =
+                        direct_target.or_else(|| r.resolve().ok().and_then(|res| res.target()));
+                    if let Some(oid) = seed_oid
+                        && seeded.insert(oid)
+                    {
+                        let _ = walk.push(oid);
+                    }
+                    if keep_label && let Some(oid) = direct_target {
+                        collected.push(RawRef {
+                            oid,
+                            name: shorthand.to_string(),
+                            kind,
+                            target_oid: None,
+                        });
+                    }
+                }
+                RefKindTag::Tag => {
+                    // Lightweight tags have a direct commit target; annotated tags
+                    // need one peel through the tag object. Use ODB header lookup
+                    // first so lightweight tags never decompress commit objects.
+                    // Keep the unpeeled target too: deletion must CAS the exact
+                    // tag object the user saw.
+                    let target = r.target();
+                    let commit_oid = if let Some(t) = target {
+                        match odb.as_ref().and_then(|o| o.read_header(t).ok()) {
+                            Some((_, ObjectType::Commit)) => Some(t),
+                            Some((_, ObjectType::Tag)) | None => {
+                                r.peel_to_commit().ok().map(|c| c.id())
+                            }
+                            Some(_) => None,
+                        }
+                    } else {
+                        r.peel_to_commit().ok().map(|c| c.id())
+                    };
+                    if let Some(oid) = commit_oid {
+                        if seeded.insert(oid) {
+                            let _ = walk.push(oid);
+                        }
+                        if keep_label {
+                            collected.push(RawRef {
+                                oid,
+                                name: shorthand.to_string(),
+                                kind: RefKindTag::Tag,
+                                target_oid: target,
+                            });
+                        }
+                    }
+                }
             }
-            map.entry(oid).or_default().push(RefLabel {
-                name,
-                kind: kind.to_string(),
-                target_oid,
-            });
         }
     }
 
-    // Mark HEAD so the renderer can highlight the checked-out tip.
-    if let Some(oid_str) = head_oid(repo)
-        && let Ok(oid) = Oid::from_str(&oid_str)
-    {
-        if !visible_oids.contains(&oid) {
-            return map;
-        }
-        let label = repo
-            .head()
-            .ok()
-            .and_then(|h| h.shorthand().ok().map(|s| s.to_string()))
-            .unwrap_or_else(|| "HEAD".to_string());
-        map.entry(oid).or_default().push(RefLabel {
-            name: label,
-            kind: "head".to_string(),
-            target_oid: None,
-        });
-    }
-
-    map
-}
-
-/// Resolve HEAD to a commit oid string.
-pub(super) fn head_oid(repo: &Repository) -> Option<String> {
-    repo.head()
-        .ok()
+    // Resolve HEAD once for both seeding and the "head" label.
+    let head_ref = repo.head().ok();
+    let head_oid = head_ref
+        .as_ref()
         .and_then(|h| h.peel_to_commit().ok())
-        .map(|c| c.id().to_string())
+        .map(|c| c.id());
+    let head_label = if collect {
+        head_ref.as_ref().map(|h| {
+            h.shorthand()
+                .ok()
+                .map(str::to_string)
+                .unwrap_or_else(|| "HEAD".to_string())
+        })
+    } else {
+        None
+    };
+    if let Some(oid) = head_oid
+        && seeded.insert(oid)
+    {
+        let _ = walk.push(oid);
+    }
+
+    // Linked worktrees' HEADs are seeds too: a *detached* worktree can park on
+    // a commit no ref reaches any more (e.g. its branch was rebased away).
+    // Without this seed that commit never enters the graph, so its worktree
+    // pill can't render and navigating to it from the branch popup pages to the
+    // end of history and gives up. A worktree HEAD on a branch resolves through
+    // the refs/heads pass above; only the raw-oid (detached) form needs an
+    // explicit push. Failures (stale worktree metadata, pruned commits) are
+    // tolerated like the other seeds.
+    if let Ok(names) = repo.worktrees() {
+        for name in names.iter() {
+            let Ok(Some(name)) = name else { continue };
+            let head_path = repo.commondir().join("worktrees").join(name).join("HEAD");
+            if let Ok(contents) = std::fs::read_to_string(head_path)
+                && let Ok(oid) = Oid::from_str(contents.trim())
+                && seeded.insert(oid)
+            {
+                let _ = walk.push(oid);
+            }
+        }
+    }
+    // Seen from a linked worktree, `repo.head()` is that worktree's HEAD and the
+    // loop above lists only the linked ones, so the main checkout's HEAD
+    // (`<commondir>/HEAD`) needs the same detached-form seed.
+    if repo.is_worktree()
+        && let Ok(contents) = std::fs::read_to_string(repo.commondir().join("HEAD"))
+        && let Ok(oid) = Oid::from_str(contents.trim())
+        && seeded.insert(oid)
+    {
+        let _ = walk.push(oid);
+    }
+
+    ScannedRefs {
+        refs: collected,
+        head_oid,
+        head_label,
+    }
 }

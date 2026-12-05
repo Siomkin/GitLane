@@ -14,15 +14,6 @@ pub(super) struct StashMeta {
     pub(super) message: String,
 }
 
-/// One node in the merged, date-ordered layout sequence: either a real commit
-/// (by oid — the handle is re-opened once in the layout loop, a cheap ODB-cache
-/// hit, so we don't retain every `git2::Commit` for the whole window) or an
-/// injected in-window stash.
-pub(super) enum Entry<'a> {
-    Commit(Oid),
-    Stash(&'a StashMeta),
-}
-
 /// Read the stash reflog (`refs/stash`) via libgit2 and keep only the stashes
 /// whose base (first parent) is inside `visible_oids`, so they can be laid out
 /// inline. Out-of-window stashes are left to the frontend, which floats them by

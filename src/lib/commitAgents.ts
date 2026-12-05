@@ -121,12 +121,33 @@ export type CommitNodeIdentity =
 
 const UNKNOWN_AUTOMATION = /(?:\[bot\]\s*$|\b(?:bot|automation)\b)/i;
 
+const NO_OVERRIDES_KEY: IdentityColorOverrides = {};
+const identityCache = new WeakMap<IdentityColorOverrides, WeakMap<object, CommitNodeIdentity>>();
+
 /** Resolve the visual identity for a graph node — the node IS the author:
  * a known agent author gets its icon, a human author their initials on the
  * per-identity colour. Co-authored-by trailers become the small companion
  * badge instead of replacing the author. The caller invokes this only for
  * visible rows. */
 export function commitNodeIdentity(
+  commit: Pick<CommitNode, "authorName" | "authorEmail" | "body">,
+  overrides?: IdentityColorOverrides,
+): CommitNodeIdentity {
+  const overrideKey = overrides ?? NO_OVERRIDES_KEY;
+  let byCommit = identityCache.get(overrideKey);
+  if (byCommit) {
+    const cached = byCommit.get(commit);
+    if (cached) return cached;
+  } else {
+    byCommit = new WeakMap();
+    identityCache.set(overrideKey, byCommit);
+  }
+  const result = computeCommitNodeIdentity(commit, overrides);
+  byCommit.set(commit, result);
+  return result;
+}
+
+function computeCommitNodeIdentity(
   commit: Pick<CommitNode, "authorName" | "authorEmail" | "body">,
   overrides?: IdentityColorOverrides,
 ): CommitNodeIdentity {

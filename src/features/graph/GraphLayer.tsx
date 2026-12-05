@@ -14,6 +14,19 @@ import type { StashConnector } from "./historyRows";
  * nodes) while a search/kind filter is active — matches the dimmed commit rows. */
 const DIM_ALPHA = 0.25;
 const STASH_CONNECTOR = "#f59e0b";
+const SOLID_DASH: number[] = [];
+const WIP_DASH = [2, 3];
+const STASH_DASH = [3, 4];
+
+interface ResolvedThemeColors {
+  canvas: HTMLCanvasElement;
+  theme: string;
+  accent: string;
+  nodeStroke: string;
+  headRing: string;
+  selectedRing: string;
+  surface: string;
+}
 
 interface GraphLayerProps {
   /** Absolute top of the bounded canvas inside the full history surface. */
@@ -59,6 +72,9 @@ export function GraphLayer({
   // Same for the accent, which the selected-node ring is sampled from.
   const accent = useUi((state) => state.accent);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const themeColorsRef = useRef<ResolvedThemeColors | null>(null);
+  const canvasHeight = Math.max(viewportHeight, 1);
+  const selectedSet = useMemo(() => new Set(selectedCommits), [selectedCommits]);
   const paintIndex = useMemo(
     () =>
       graph
@@ -71,11 +87,11 @@ export function GraphLayer({
       paintIndex
         ? queryGraphPaintIndex(paintIndex, {
             viewportTop,
-            viewportHeight: Math.max(viewportHeight, 1),
+            viewportHeight: canvasHeight,
             rowHeight,
           })
         : null,
-    [paintIndex, viewportTop, viewportHeight, rowHeight],
+    [paintIndex, viewportTop, canvasHeight, rowHeight],
   );
 
   useEffect(() => {
@@ -84,7 +100,6 @@ export function GraphLayer({
 
     const dpr = window.devicePixelRatio || 1;
     const width = graphWidth;
-    const canvasHeight = Math.max(viewportHeight, 1);
     const deviceWidth = Math.round(width * dpr);
     const deviceHeight = Math.round(canvasHeight * dpr);
     // Assigning `width`/`height` resets the bitmap — per spec even when the value
@@ -99,26 +114,30 @@ export function GraphLayer({
       canvas.width = deviceWidth;
       canvas.height = deviceHeight;
     }
-    canvas.style.width = `${width}px`;
-    canvas.style.height = `${canvasHeight}px`;
 
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const root = canvas.closest(".gp-root") ?? document.documentElement;
-    const styles = getComputedStyle(root);
-    const nodeStroke = cssVar(styles, "--nodeStroke", "#ffffff");
-    const headRing = cssVar(styles, "--headRing", "#0d1117");
-    // The accent, like the selected row's tint, so the two never disagree.
-    const selectedRing = cssVar(styles, "--accent", "#2f9e7e");
+    let colors = themeColorsRef.current;
+    if (!colors || colors.canvas !== canvas || colors.theme !== theme || colors.accent !== accent) {
+      const root = canvas.closest(".gp-root") ?? document.documentElement;
+      const styles = getComputedStyle(root);
+      const nodeStroke = cssVar(styles, "--nodeStroke", "#ffffff");
+      const headRing = cssVar(styles, "--headRing", "#0d1117");
+      // The accent, like the selected row's tint, so the two never disagree.
+      const selectedRing = cssVar(styles, "--accent", "#2f9e7e");
+      // The colour actually painted behind the canvas — the workspace surface, not
+      // a token. Merge nodes punch a hole filled with this so the centre reads as a
+      // clean cut-out (a donut) rather than a dot, regardless of theme.
+      const surfaceEl = canvas.closest("section");
+      const surface = surfaceEl
+        ? getComputedStyle(surfaceEl).backgroundColor
+        : cssVar(styles, "--bg", "#16181d");
+      colors = { canvas, theme, accent, nodeStroke, headRing, selectedRing, surface };
+      themeColorsRef.current = colors;
+    }
+    const { nodeStroke, headRing, selectedRing, surface } = colors;
     const head = graph.head;
-    // The colour actually painted behind the canvas — the workspace surface, not
-    // a token. Merge nodes punch a hole filled with this so the centre reads as a
-    // clean cut-out (a donut) rather than a dot, regardless of theme.
-    const surfaceEl = canvas.closest("section");
-    const surface = surfaceEl
-      ? getComputedStyle(surfaceEl).backgroundColor
-      : cssVar(styles, "--bg", "#16181d");
 
     // Clear the intrinsic bitmap under the identity transform, not the CSS box
     // under the dpr transform: the backing store is `Math.round(css * dpr)`, so a
@@ -157,7 +176,7 @@ export function GraphLayer({
       const yWip = rowY(0, rowHeight);
       ctx.strokeStyle = laneColor(indexedWip.lane);
       ctx.lineWidth = 2;
-      ctx.setLineDash([2, 3]);
+      ctx.setLineDash(WIP_DASH);
       if (paintCandidates.wipConnector) {
         ctx.beginPath();
         ctx.moveTo(x, yWip + 7 - viewportTop);
@@ -174,47 +193,64 @@ export function GraphLayer({
         ctx.arc(x, yWip - viewportTop, 5.5, 0, Math.PI * 2);
         ctx.stroke();
       }
-      ctx.setLineDash([]);
+      ctx.setLineDash(SOLID_DASH);
     }
 
     const clampY = (value: number) =>
       Math.max(-rowHeight, Math.min(canvasHeight + rowHeight, value));
-    for (const indexedEdge of paintCandidates.edges) {
-      const edge = indexedEdge.edge;
-      const x1 = graphLaneX(edge.fromLane);
-      const y1 = rowY(indexedEdge.fromVisualRow, rowHeight);
-      const x2 = graphLaneX(edge.toLane);
-      const y2 = rowY(indexedEdge.toVisualRow, rowHeight);
-      const isStashEdge = indexedEdge.stash;
-      ctx.strokeStyle = isStashEdge ? STASH_CONNECTOR : laneColor(edge.color);
+    if (paintCandidates.edges.length > 0) {
       ctx.lineWidth = 2.4;
-      ctx.setLineDash(isStashEdge ? [3, 4] : []);
-      ctx.beginPath();
-      const localY1 = clampY(y1 - viewportTop);
-      const localY2 = clampY(y2 - viewportTop);
-      ctx.moveTo(x1, localY1);
-      if (x1 === x2) {
-        ctx.lineTo(x2, localY2);
-      } else {
-        // Keep the elbow curvature stable while scrolling. The endpoints are
-        // clamped to bound canvas coordinates, but the geometric radius should
-        // still describe the full edge rather than the visible fragment.
-        const radius = Math.min(Math.abs(x2 - x1), Math.abs(y2 - y1), 18);
-        if ((edge.parentIndex ?? 0) > 0) {
-          ctx.arcTo(x2, localY1, x2, localY2, radius);
-        } else {
-          ctx.arcTo(x1, localY2, x2, localY2, radius);
+      let activeStroke: string | null = null;
+      let activeDashed = false;
+      let batchOpen = false;
+      for (const indexedEdge of paintCandidates.edges) {
+        const edge = indexedEdge.edge;
+        const x1 = graphLaneX(edge.fromLane);
+        const y1 = rowY(indexedEdge.fromVisualRow, rowHeight);
+        const x2 = graphLaneX(edge.toLane);
+        const y2 = rowY(indexedEdge.toVisualRow, rowHeight);
+        const isStashEdge = indexedEdge.stash;
+        const nextStroke = isStashEdge ? STASH_CONNECTOR : laneColor(edge.color);
+        if (nextStroke !== activeStroke || isStashEdge !== activeDashed) {
+          if (batchOpen) ctx.stroke();
+          if (nextStroke !== activeStroke) {
+            ctx.strokeStyle = nextStroke;
+            activeStroke = nextStroke;
+          }
+          if (isStashEdge !== activeDashed) {
+            ctx.setLineDash(isStashEdge ? STASH_DASH : SOLID_DASH);
+            activeDashed = isStashEdge;
+          }
+          ctx.beginPath();
+          batchOpen = true;
         }
-        ctx.lineTo(x2, localY2);
+        const localY1 = clampY(y1 - viewportTop);
+        const localY2 = clampY(y2 - viewportTop);
+        ctx.moveTo(x1, localY1);
+        if (x1 === x2) {
+          ctx.lineTo(x2, localY2);
+        } else {
+          // Keep the elbow curvature stable while scrolling. The endpoints are
+          // clamped to bound canvas coordinates, but the geometric radius should
+          // still describe the full edge rather than the visible fragment.
+          const radius = Math.min(Math.abs(x2 - x1), Math.abs(y2 - y1), 18);
+          if ((edge.parentIndex ?? 0) > 0) {
+            ctx.arcTo(x2, localY1, x2, localY2, radius);
+          } else {
+            ctx.arcTo(x1, localY2, x2, localY2, radius);
+          }
+          ctx.lineTo(x2, localY2);
+        }
       }
-      ctx.stroke();
+      if (batchOpen) ctx.stroke();
+      if (activeDashed) ctx.setLineDash(SOLID_DASH);
     }
-    ctx.setLineDash([]);
 
     if (paintCandidates.stashConnectors.length > 0) {
       ctx.lineWidth = 2.4;
-      ctx.setLineDash([3, 4]);
+      ctx.setLineDash(STASH_DASH);
       ctx.strokeStyle = STASH_CONNECTOR;
+      ctx.beginPath();
       for (const indexedConnector of paintCandidates.stashConnectors) {
         const connector = indexedConnector.connector;
         const x = graphLaneX(connector.anchorLane);
@@ -222,7 +258,6 @@ export function GraphLayer({
         const yAnchor = rowY(connector.anchorRow, rowHeight);
         const yStash = rowY(connector.stashRow, rowHeight);
         const towardAnchor = yAnchor > yStash ? 1 : -1;
-        ctx.beginPath();
         ctx.moveTo(stashX, yStash + towardAnchor * 7 - viewportTop);
         ctx.lineTo(stashX, yAnchor - towardAnchor * 12 - viewportTop);
         ctx.quadraticCurveTo(
@@ -231,15 +266,11 @@ export function GraphLayer({
           x,
           yAnchor - viewportTop,
         );
-        ctx.stroke();
       }
-      ctx.setLineDash([]);
+      ctx.stroke();
+      ctx.setLineDash(SOLID_DASH);
     }
     ctx.globalAlpha = 1;
-
-    // Build a membership set once per paint — `selectedCommits.includes()`
-    // inside the per-commit loop would be O(n*m) for large graphs.
-    const selectedSet = new Set(selectedCommits);
 
     // The avatar is the node, so let it dominate the row. We deliberately fill
     // more of the compact row than the (taller, airier) design mock does, since
@@ -310,8 +341,8 @@ export function GraphLayer({
     graph,
     paintCandidates,
     viewportTop,
-    viewportHeight,
-    selectedCommits,
+    canvasHeight,
+    selectedSet,
     rowHeight,
     graphWidth,
     theme,
@@ -326,7 +357,7 @@ export function GraphLayer({
     <canvas
       ref={canvasRef}
       className="pointer-events-none absolute z-0 block"
-      style={{ left: branchOffset, top: viewportTop }}
+      style={{ left: branchOffset, top: viewportTop, width: graphWidth, height: canvasHeight }}
       aria-hidden="true"
     />
   );
