@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { CheckIcon, CopyIcon, PlusIcon, PushIcon, WarningIcon } from "@/components/ui/icons";
+import { localized } from "@/lib/i18n";
 import { defaultRemoteName } from "@/lib/remoteAccounts";
 import { useRepo } from "@/store/repo";
 import { useUi, tagMenuOf } from "@/store/ui";
@@ -78,9 +79,9 @@ export function TagContextMenu() {
           danger: true,
           onClick: () =>
             requestConfirm({
-              title: t("menus.tag.deleteLocalTitle", { name }),
-              message: t("menus.tag.deleteLocalMessage", { remote: defaultRemote }),
-              confirmLabel: t("menus.tag.deleteLocal"),
+              title: localized("navigation:menus.tag.deleteLocalTitle", { name }),
+              message: localized("navigation:menus.tag.deleteLocalMessage", { remote: defaultRemote }),
+              confirmLabel: localized("navigation:menus.tag.deleteLocal"),
               danger: true,
               onConfirm: () => void run(() => deleteTag(name, refOid)),
             }),
@@ -90,9 +91,9 @@ export function TagContextMenu() {
           danger: true,
           onClick: () =>
             requestConfirm({
-              title: t("menus.tag.deleteEverywhereTitle", { name }),
-              message: t("menus.tag.deleteEverywhereMessage", { remote: defaultRemote }),
-              confirmLabel: t("menus.tag.deleteEverywhere", { remote: defaultRemote }),
+              title: localized("navigation:menus.tag.deleteEverywhereTitle", { name }),
+              message: localized("navigation:menus.tag.deleteEverywhereMessage", { remote: defaultRemote }),
+              confirmLabel: localized("navigation:menus.tag.deleteEverywhere", { remote: defaultRemote }),
               danger: true,
               onConfirm: () => void run(() => deleteTag(name, refOid, true, defaultRemote)),
             }),

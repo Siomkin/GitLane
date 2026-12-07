@@ -1,5 +1,5 @@
 import { api } from "@/lib/api";
-import { i18n } from "@/lib/i18n";
+import { i18n, localized } from "@/lib/i18n";
 import { validateBranchName } from "@/lib/refName";
 import { WarningIcon } from "@/components/ui/icons";
 import { type MenuItem } from "@/components/chrome/overlays/shared";
@@ -21,7 +21,7 @@ export function resetItems(ctx: BranchMenuContext): MenuItem[] {
           icon: <WarningIcon className="h-4 w-4" />,
           tone: "danger",
           submenu: resetSubmenu({
-            title: i18n.t("navigation:menus.branch.resetBranchToTitle", { current: cur, target: b }),
+            title: localized("navigation:menus.branch.resetBranchToTitle", { current: cur, target: b }),
             branch: cur,
             oid: tip,
             repoPath,
@@ -36,7 +36,7 @@ export function resetItems(ctx: BranchMenuContext): MenuItem[] {
 }
 
 const remoteDeleteWarning = (remote: string) =>
-  i18n.t("navigation:menus.branch.deleteOnRemoteWarning", { remote });
+  localized("navigation:menus.branch.deleteOnRemoteWarning", { remote });
 
 // ---- danger zone: the rarer branch-only destructive verbs (rename, force
 // push, upstream, delete) — Reset lives above it, not inside. ----
@@ -138,9 +138,9 @@ export function dangerZoneItems(ctx: BranchMenuContext): MenuItem[] {
       onClick: () =>
         void previewConfirm({
           requestConfirm,
-          title: i18n.t("navigation:menus.branch.deleteOnRemoteTitle", { branch: remoteBranch, remote }),
+          title: localized("navigation:menus.branch.deleteOnRemoteTitle", { branch: remoteBranch, remote }),
           message: remoteDeleteWarning(remote),
-          confirmLabel: i18n.t("navigation:menus.branch.deleteOnRemoteConfirm"),
+          confirmLabel: localized("navigation:menus.branch.deleteOnRemoteConfirm"),
           danger: true,
           preview: () =>
             repoPath

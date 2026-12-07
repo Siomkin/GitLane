@@ -1,4 +1,4 @@
-import { i18n } from "@/lib/i18n";
+import { localized } from "@/lib/i18n";
 import type { ConfirmRequest } from "@/store/ui";
 
 interface RevertConfirmBase {
@@ -20,21 +20,21 @@ export function confirmRevert(request: RevertConfirmRequest): void {
   request.requestConfirm(
     "count" in request
       ? {
-          title: i18n.t("navigation:menus.revertConfirm.manyTitle", { count: request.count }),
-          message: i18n.t("navigation:menus.revertConfirm.manyMessage", {
+          title: localized("navigation:menus.revertConfirm.manyTitle", { count: request.count }),
+          message: localized("navigation:menus.revertConfirm.manyMessage", {
             count: request.count,
             branch: request.branch,
           }),
-          confirmLabel: i18n.t("navigation:menus.revertConfirm.confirmLabel"),
+          confirmLabel: localized("navigation:menus.revertConfirm.confirmLabel"),
           onConfirm: request.proceed,
         }
       : {
-          title: i18n.t("navigation:menus.revertConfirm.singleTitle", { shortSha: request.shortSha }),
-          message: i18n.t("navigation:menus.revertConfirm.singleMessage", {
+          title: localized("navigation:menus.revertConfirm.singleTitle", { shortSha: request.shortSha }),
+          message: localized("navigation:menus.revertConfirm.singleMessage", {
             branch: request.branch,
             shortSha: request.shortSha,
           }),
-          confirmLabel: i18n.t("navigation:menus.revertConfirm.confirmLabel"),
+          confirmLabel: localized("navigation:menus.revertConfirm.confirmLabel"),
           onConfirm: request.proceed,
         },
   );

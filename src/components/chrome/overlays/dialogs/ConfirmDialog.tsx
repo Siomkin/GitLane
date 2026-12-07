@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
+import { resolveText } from "@/lib/i18n";
 import { focusRing } from "@/lib/ui";
 import { useUi, type ConfirmRequest } from "@/store/ui";
 import {
@@ -35,6 +36,13 @@ export function ConfirmDialog() {
 
   if (!confirm) return null;
 
+  // Resolve app-owned text on render so language changes during an async preview
+  // or while the dialog is open update the visible copy immediately.
+  const title = resolveText(confirm.title);
+  const message = confirm.message !== undefined ? resolveText(confirm.message) : undefined;
+  const confirmLabel =
+    confirm.confirmLabel !== undefined ? resolveText(confirm.confirmLabel) : t("dialogs.common.confirm");
+
   // Close first: an action that raises its own confirm must not have it cleared.
   const accept = () => {
     closeConfirm();
@@ -42,7 +50,7 @@ export function ConfirmDialog() {
   };
 
   return (
-    <ModalFrame z={DIALOG_LAYER.Top} label={confirm.title} onDismiss={closeConfirm}>
+    <ModalFrame z={DIALOG_LAYER.Top} label={title} onDismiss={closeConfirm}>
       <div className="flex gap-3">
         <div
           aria-hidden
@@ -62,10 +70,10 @@ export function ConfirmDialog() {
         {/* Trimmed to cap height on top and the baseline at the bottom, a title
             plus one message line is 36px: exactly the tile's height. */}
         <div className="min-w-0 flex-1 [overflow-wrap:anywhere] [text-box-edge:cap_alphabetic] [text-box-trim:trim-both]">
-          <DialogTitle>{confirm.title}</DialogTitle>
-          {confirm.message && (
+          <DialogTitle>{title}</DialogTitle>
+          {message && (
             <div className="mt-[5.5px] text-[12.5px] leading-relaxed text-neutral-500 dark:text-neutral-400">
-              {confirm.message}
+              {message}
             </div>
           )}
         </div>
@@ -75,13 +83,15 @@ export function ConfirmDialog() {
           {/* Facts are a fixed snapshot for this modal; they never reorder. */}
           {confirm.facts.map((fact, i) => (
             <div key={i} className="min-w-0">
-              <div className="text-[11.5px] text-neutral-500 dark:text-neutral-400">{fact.label}</div>
+              <div className="text-[11.5px] text-neutral-500 dark:text-neutral-400">{resolveText(fact.label)}</div>
               <FactValue {...fact} />
             </div>
           ))}
         </div>
       )}
-      {confirm.details && confirm.details.length > 0 && <ImpactPanel lines={confirm.details} />}
+      {confirm.details && confirm.details.length > 0 && (
+        <ImpactPanel lines={confirm.details.map(resolveText)} />
+      )}
       {confirm.warnings && confirm.warnings.length > 0 && (
         <div
           tabIndex={0}
@@ -92,7 +102,7 @@ export function ConfirmDialog() {
           <div className="min-w-0 space-y-1">
             {/* Snapshot text has no identity and never reorders while this modal is mounted. */}
             {confirm.warnings.map((line, i) => (
-              <div key={i}>{line}</div>
+              <div key={i}>{resolveText(line)}</div>
             ))}
           </div>
         </div>
@@ -111,11 +121,11 @@ export function ConfirmDialog() {
               focusRing,
             )}
           >
-            {confirm.secondary.label}
+            {resolveText(confirm.secondary.label)}
           </button>
         )}
         <DialogPrimaryButton autoFocus onClick={accept} danger={confirm.danger}>
-          {confirm.confirmLabel ?? t("dialogs.common.confirm")}
+          {confirmLabel}
         </DialogPrimaryButton>
       </DialogFooter>
     </ModalFrame>

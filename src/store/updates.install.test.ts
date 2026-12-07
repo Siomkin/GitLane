@@ -13,6 +13,7 @@ vi.mock("@/lib/platform", async (load) => ({
 const invokeMock = vi.hoisted(() => vi.fn());
 vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
 
+import { resolveText } from "@/lib/i18n";
 import type { Update } from "@/lib/updater";
 import { useRepo } from "./repo";
 import type { FileViewState } from "./repoTypes";
@@ -44,7 +45,7 @@ describe("downloadAndInstall with a dirty draft", () => {
     platform.isWindows = true;
     await useUpdates.getState().downloadAndInstall();
     expect(install).not.toHaveBeenCalled();
-    expect(useUi.getState().confirm?.title).toBe("Discard unsaved changes?");
+    expect(resolveText(useUi.getState().confirm!.title)).toBe("Discard unsaved changes?");
     useUi.getState().confirm?.onConfirm();
     expect(install).toHaveBeenCalledTimes(1);
   });

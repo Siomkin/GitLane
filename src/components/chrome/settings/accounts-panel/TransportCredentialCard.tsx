@@ -2,6 +2,7 @@ import { useReducer, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ForgeAuthProvider } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { localized } from "@/lib/i18n";
 import {
   defaultsToProviderTokenForPullRequests,
   isForgeAuthProvider,
@@ -174,18 +175,18 @@ export function TransportCredentialCard({ account }: { account: TransportCredent
   };
   const forget = () =>
     requestConfirm({
-      title: t("settings:accounts.card.forgetTitle", { forge }),
-      message: t("settings:accounts.card.forgetMessage"),
-      confirmLabel: t("settings:accounts.card.forget"),
+      title: localized("settings:accounts.card.forgetTitle", { forge }),
+      message: localized("settings:accounts.card.forgetMessage"),
+      confirmLabel: localized("settings:accounts.card.forget"),
       danger: true,
       onConfirm: () =>
         void forgetHttpsCredential(account.credentialHost, account.credentialPath, account.login, trackedProvider),
     });
   const remove = () =>
     requestConfirm({
-      title: t("settings:accounts.card.removeTitle", { login: account.login, remote: account.remoteName }),
-      message: t("settings:accounts.card.removeMessage"),
-      confirmLabel: t("settings:accounts.card.remove"),
+      title: localized("settings:accounts.card.removeTitle", { login: account.login, remote: account.remoteName }),
+      message: localized("settings:accounts.card.removeMessage"),
+      confirmLabel: localized("settings:accounts.card.remove"),
       danger: true,
       onConfirm: () => void setRemoteUsername(account.remoteName, null),
     });

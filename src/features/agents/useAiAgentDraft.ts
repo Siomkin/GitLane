@@ -5,7 +5,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { AcpAdapter, AcpAgent } from "@/lib/api";
-import { t } from "@/lib/i18n";
+import { localized, t } from "@/lib/i18n";
 import { useDraftPersist } from "@/hooks/useDraftPersist";
 import { useAcpAgents } from "@/store/acpAgents";
 import { useRepo } from "@/store/repo";
@@ -251,11 +251,11 @@ export function useAiAgentDraft(): AiAgentDraft {
 
   const confirmDelete = (agent: AcpAgent) =>
     requestConfirm({
-      title: t("terminal:aiAgents.confirmDeleteTitle", {
-        name: agent.name || t("terminal:aiAgents.thisAgent"),
+      title: localized("terminal:aiAgents.confirmDeleteTitle", {
+        name: agent.name || localized("terminal:aiAgents.thisAgent"),
       }),
-      message: t("terminal:aiAgents.confirmDeleteMessage"),
-      confirmLabel: t("terminal:aiAgents.confirmDeleteButton"),
+      message: localized("terminal:aiAgents.confirmDeleteMessage"),
+      confirmLabel: localized("terminal:aiAgents.confirmDeleteButton"),
       danger: true,
       onConfirm: () => {
         apply((d) => d.filter((a) => a.id !== agent.id));
@@ -305,9 +305,9 @@ export function useAiAgentDraft(): AiAgentDraft {
 
   const reset = () =>
     requestConfirm({
-      title: t("terminal:aiAgents.confirmResetTitle"),
-      message: t("terminal:aiAgents.confirmResetMessage"),
-      confirmLabel: t("terminal:aiAgents.confirmResetButton"),
+      title: localized("terminal:aiAgents.confirmResetTitle"),
+      message: localized("terminal:aiAgents.confirmResetMessage"),
+      confirmLabel: localized("terminal:aiAgents.confirmResetButton"),
       danger: true,
       onConfirm: () => {
         setEditing(null);

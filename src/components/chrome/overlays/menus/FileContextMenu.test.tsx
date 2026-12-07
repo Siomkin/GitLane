@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { resolveText } from "@/lib/i18n";
 import { useRepo } from "@/store/repo";
 import { useUi, fileMenuOf, FileMenuKind, MenuKind } from "@/store/ui";
 import { emptyChanges } from "@/store/repoTypes";
@@ -162,7 +163,7 @@ describe("FileContextMenu", () => {
     render(<FileContextMenu />);
 
     fireEvent.click(screen.getByRole("menuitem", { name: "Stash this file" }));
-    expect(useUi.getState().confirm?.title).toContain("Stash App.tsx");
+    expect(resolveText(useUi.getState().confirm!.title)).toContain("Stash App.tsx");
     expect(stashFile).not.toHaveBeenCalled();
     useUi.getState().confirm!.onConfirm();
     expect(stashFile).toHaveBeenCalledWith("src/App.tsx");
@@ -489,7 +490,7 @@ describe("FileContextMenu", () => {
 
     fireEvent.click(screen.getByRole("menuitem", { name: "Restore from this commit…" }));
     await waitFor(() => expect(useUi.getState().confirm).not.toBeNull());
-    expect(useUi.getState().confirm?.title).toContain("Restore src/App.tsx");
+    expect(resolveText(useUi.getState().confirm!.title)).toContain("Restore src/App.tsx");
     expect(restorePathFromCommit).not.toHaveBeenCalled();
 
     useUi.getState().confirm!.onConfirm();

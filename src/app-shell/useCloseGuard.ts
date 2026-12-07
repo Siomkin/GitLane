@@ -2,7 +2,7 @@ import { useEffect } from "react";
 
 import { currentWindow } from "@/components/chrome/useWindowMaximized";
 import { acknowledgeCloseRequest } from "@/lib/api/events";
-import { i18n } from "@/lib/i18n";
+import { localized } from "@/lib/i18n";
 import { isTauri } from "@/lib/platform";
 import { useRepo } from "@/store/repo";
 import { fileViewHoldsDraft } from "@/store/repoFilesActions";
@@ -27,9 +27,9 @@ export const useCloseGuard = () => {
             // Unlike navigation this can't wait for a retry: a save that never
             // returns would otherwise leave the window impossible to close.
             useUi.getState().requestConfirm({
-              title: i18n.t("chrome:shell.closeGuard.title"),
-              message: i18n.t("chrome:shell.closeGuard.message"),
-              confirmLabel: i18n.t("chrome:shell.closeGuard.confirm"),
+              title: localized("chrome:shell.closeGuard.title"),
+              message: localized("chrome:shell.closeGuard.message"),
+              confirmLabel: localized("chrome:shell.closeGuard.confirm"),
               danger: true,
               onConfirm: destroy,
             });

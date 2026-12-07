@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { Difference } from "@/lib/api";
 import { fileWriteGuard } from "@/lib/advancedRepoState";
 import { cn } from "@/lib/cn";
+import { localized } from "@/lib/i18n";
 import { isMac } from "@/lib/platform";
 import { matchesEvent, SHORTCUTS, ShortcutId } from "@/lib/shortcuts";
 import { focusRing } from "@/lib/ui";
@@ -144,9 +145,9 @@ export function IncludeReview({
   };
   const revert = (d: Difference) =>
     requestConfirm({
-      title: t("include.revertTitle"),
-      message: t("include.revertMessage"),
-      confirmLabel: t("include.revertConfirm"),
+      title: localized("review:include.revertTitle"),
+      message: localized("review:include.revertMessage"),
+      confirmLabel: localized("review:include.revertConfirm"),
       danger: true,
       onConfirm: () => run(() => revertLineRange(path, d.stage)),
     });

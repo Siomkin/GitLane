@@ -130,8 +130,8 @@
     "closeFilterAria": "Close filter"
   },
   "workingInspector": {
-    "changesOn_one": "{{count}} change on ",
-    "changesOn_other": "{{count}} changes on ",
+    "changesOn_one": "{{count}} change on <branch>{{branch}}</branch>",
+    "changesOn_other": "{{count}} changes on <branch>{{branch}}</branch>",
     "discardAllAria": "Discard all changes",
     "discardAll": "Discard all",
     "conflictsHeading": "Conflicts",

@@ -4,6 +4,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { emptyAdvancedState } from "@/lib/advancedRepoState";
+import { resolveText } from "@/lib/i18n";
 import type { RemoveWorktreePreview, WorktreeDirtyState } from "@/lib/api";
 import { useRepo } from "@/store/repo";
 import { useUi, worktreeMenuOf, MenuKind } from "@/store/ui";
@@ -192,7 +193,7 @@ describe("WorktreeContextMenu", () => {
     render(<WorktreeContextMenu />);
     fireEvent.click(screen.getByRole("menuitem", { name: "Remove worktree" }));
     const confirm = await openConfirm();
-    expect(confirm.warnings?.join(" ")).toContain("locked");
+    expect(confirm.warnings?.map(resolveText).join(" ")).toContain("locked");
     expect(confirm.danger).toBe(true);
     expect(removeWorktree).not.toHaveBeenCalled();
     confirm.onConfirm();
@@ -208,9 +209,9 @@ describe("WorktreeContextMenu", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "Remove worktree" }));
     const confirm = await openConfirm();
     expect(confirm.danger).toBe(true);
-    expect(confirm.details?.join(" ")).toContain("/work/repo-feat");
+    expect(confirm.details?.map(resolveText).join(" ")).toContain("/work/repo-feat");
     expect(confirm.warnings ?? []).toHaveLength(0);
-    expect(confirm.confirmLabel).toBe("Remove worktree");
+    expect(resolveText(confirm.confirmLabel!)).toBe("Remove worktree");
     confirm.onConfirm();
     expect(removeWorktree).toHaveBeenCalledWith("/work/repo-feat", "v1:lease-test");
   });
@@ -221,7 +222,7 @@ describe("WorktreeContextMenu", () => {
     render(<WorktreeContextMenu />);
     fireEvent.click(screen.getByRole("menuitem", { name: "Remove worktree" }));
     const confirm = await openConfirm();
-    expect(confirm.details?.join(" ")).toContain("Its branch feat and that branch's commits are kept.");
+    expect(confirm.details?.map(resolveText).join(" ")).toContain("Its branch feat and that branch's commits are kept.");
   });
 
   it("removal confirm warns a detached worktree's commit may become unreachable", async () => {
@@ -245,11 +246,11 @@ describe("WorktreeContextMenu", () => {
     render(<WorktreeContextMenu />);
     fireEvent.click(screen.getByRole("menuitem", { name: "Remove worktree" }));
     const confirm = await openConfirm();
-    const warnings = confirm.warnings?.join(" ") ?? "";
+    const warnings = confirm.warnings?.map(resolveText).join(" ") ?? "";
     expect(warnings).toContain("detached");
     expect(warnings).toContain("abc1234");
     expect(warnings).toContain("may become unreachable");
-    expect(confirm.details?.join(" ")).not.toContain("kept");
+    expect(confirm.details?.map(resolveText).join(" ")).not.toContain("kept");
   });
 
   // GL-296: the dirty case used to dead-end on git's `fatal: ... use --force`
@@ -262,12 +263,12 @@ describe("WorktreeContextMenu", () => {
     render(<WorktreeContextMenu />);
     fireEvent.click(screen.getByRole("menuitem", { name: "Remove worktree" }));
     const confirm = await openConfirm();
-    const warnings = confirm.warnings?.join(" ") ?? "";
+    const warnings = confirm.warnings?.map(resolveText).join(" ") ?? "";
     expect(warnings).toContain("29 modified files and 3 untracked files");
     expect(warnings).toContain("cannot be recovered");
     // The destruction must be named in the button, not ride along on a generic
     // "Remove worktree".
-    expect(confirm.confirmLabel).toBe("Remove and discard changes");
+    expect(resolveText(confirm.confirmLabel!)).toBe("Remove and discard changes");
     confirm.onConfirm();
     expect(removeWorktree).toHaveBeenCalledWith("/work/repo-feat", "v1:lease-test");
   });
@@ -278,7 +279,7 @@ describe("WorktreeContextMenu", () => {
     render(<WorktreeContextMenu />);
     fireEvent.click(screen.getByRole("menuitem", { name: "Remove worktree" }));
     const confirm = await openConfirm();
-    const warnings = confirm.warnings?.join(" ") ?? "";
+    const warnings = confirm.warnings?.map(resolveText).join(" ") ?? "";
     expect(warnings).toContain("1 modified file ");
     expect(warnings).not.toContain("untracked");
   });

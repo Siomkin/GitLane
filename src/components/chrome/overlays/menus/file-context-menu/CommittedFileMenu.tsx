@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { ClockIcon, FileTextIcon, FolderIcon, RefreshIcon } from "@/components/ui/icons";
+import { localized } from "@/lib/i18n";
 import { remoteUnavailableLabel, useIsRemoteRepo } from "@/hooks/useIsRemoteRepo";
 import { openFileHistoryGuarded as openFileHistory } from "@/store/guardedExits";
 import { useRepo } from "@/store/repo";
@@ -48,9 +49,9 @@ export function CommittedFileMenu({
               return;
             }
             requestConfirm({
-              title: t("menus.file.restoreTitle", { path }),
-              message: t("menus.file.restoreMessage", { shortOid }),
-              confirmLabel: t("menus.file.restoreConfirm"),
+              title: localized("navigation:menus.file.restoreTitle", { path }),
+              message: localized("navigation:menus.file.restoreMessage", { shortOid }),
+              confirmLabel: localized("navigation:menus.file.restoreConfirm"),
               danger: true,
               onConfirm: () => {
                 void restorePathFromCommit(commitOid, path);

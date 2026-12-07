@@ -1,4 +1,4 @@
-import { i18n } from "@/lib/i18n";
+import { localized, type ResolvableText } from "@/lib/i18n";
 import type { ConfirmRequest } from "@/store/ui";
 
 export interface CheckoutPrereqRequest {
@@ -7,10 +7,10 @@ export interface CheckoutPrereqRequest {
   /** Local branch the operation must check out before it can run. */
   branch: string;
   /** The requested operation (e.g. `rebase feature onto main`). */
-  operation: string;
+  operation: ResolvableText;
   /** Confirm-button label naming the combined action (e.g. "Check out and
    * rebase") — never a generic "Yes". */
-  confirmLabel: string;
+  confirmLabel: ResolvableText;
   requestConfirm: (req: ConfirmRequest) => void;
   /** Runs the approved flow: the checkout prerequisite, then the operation. */
   proceed: () => void;
@@ -27,10 +27,10 @@ export function confirmCheckoutPrereq(req: CheckoutPrereqRequest): void {
     return;
   }
   req.requestConfirm({
-    title: i18n.t("navigation:menus.checkoutPrereq.title"),
-    message: i18n.t("navigation:menus.checkoutPrereq.message", { operation: req.operation }),
+    title: localized("navigation:menus.checkoutPrereq.title"),
+    message: localized("navigation:menus.checkoutPrereq.message", { operation: req.operation }),
     icon: "branch",
-    facts: [{ label: i18n.t("navigation:menus.checkoutPrereq.factLabel"), value: req.branch, kind: "ref" }],
+    facts: [{ label: localized("navigation:menus.checkoutPrereq.factLabel"), value: req.branch, kind: "ref" }],
     confirmLabel: req.confirmLabel,
     onConfirm: req.proceed,
   });

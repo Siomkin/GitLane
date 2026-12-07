@@ -2,7 +2,7 @@
 // tree — including the "that branch lives in another worktree" hand-off dialog.
 
 import { api, type RepoSummary } from "@/lib/api";
-import { t } from "@/lib/i18n";
+import { localized, t } from "@/lib/i18n";
 import { trimTrailingSeparators } from "@/lib/paths";
 import { worktreeName } from "@/lib/worktrees";
 import {
@@ -106,16 +106,16 @@ export function createCheckoutActions(
       if (holder && here && handoffSourceValid(worktrees, holder.path)) {
         const ui = useUi.getState();
         ui.requestConfirm({
-          title: t("errors:checkout.branchInOtherWorktreeTitle"),
-          message: t("errors:checkout.branchInOtherWorktreeMessage", {
+          title: localized("errors:checkout.branchInOtherWorktreeTitle"),
+          message: localized("errors:checkout.branchInOtherWorktreeMessage", {
             worktree: worktreeName(holder, worktrees),
           }),
           icon: "worktree",
           facts: [
-            { label: t("errors:checkout.factBranch"), value: name, kind: "ref" },
-            { label: t("errors:checkout.factWorktree"), value: holder.path, kind: "path" },
+            { label: localized("errors:checkout.factBranch"), value: name, kind: "ref" },
+            { label: localized("errors:checkout.factWorktree"), value: holder.path, kind: "path" },
           ],
-          confirmLabel: t("errors:checkout.checkOutHere"),
+          confirmLabel: localized("errors:checkout.checkOutHere"),
           onConfirm: () => {
             // The confirm can sit open while a watcher refresh prunes the
             // holder, moves the branch, or invalidates the destination — the
@@ -161,7 +161,7 @@ export function createCheckoutActions(
             });
           },
           secondary: {
-            label: t("errors:checkout.openThatWorktree"),
+            label: localized("errors:checkout.openThatWorktree"),
             onClick: () => {
               if (!ownerMayNavigate(get, owner)) return;
               void get()

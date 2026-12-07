@@ -148,7 +148,7 @@
     },
     "forcePushConfirm": {
       "title": "强制推送 {{branch}}？",
-      "message": "使用本地历史覆盖远程分支（--force-with-lease：若远程在此预览后有新提交则中止）。适用于修订或变基已推送的提交后。",
+      "message": "使用本地历史覆盖远程分支（--force-with-lease：如果远程目标引用与预览时的状态不一致，推送将中止）。适用于修订或变基已推送的提交后。",
       "confirmLabel": "强制推送"
     },
     "resetSubmenu": {

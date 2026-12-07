@@ -8,6 +8,7 @@ import { seedPrResource } from "@/test/prResources";
 import { PR_RESOURCE } from "@/store/pullsResource";
 import { usePulls } from "@/store/pulls";
 import { emptyAdvancedState } from "@/lib/advancedRepoState";
+import { resolveText } from "@/lib/i18n";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
 // Mock the IPC boundary so the store's async actions run headlessly. `vi.mock`
@@ -575,10 +576,10 @@ describe("repo store — loadRepo progressive open", () => {
       expect(openWorktree).not.toHaveBeenCalled();
       expect(invokeMock).not.toHaveBeenCalledWith("checkout", expect.anything());
       const confirm = useUi.getState().confirm;
-      expect(confirm?.title).toBe("Branch is in another worktree");
+      expect(resolveText(confirm!.title)).toBe("Branch is in another worktree");
       // The holding worktree is named with its full path — the user must be
       // able to SEE what blocks the checkout.
-      expect(confirm?.facts).toEqual([
+      expect(confirm!.facts?.map((f) => ({ ...f, label: resolveText(f.label) }))).toEqual([
         { label: "Branch", value: "develop", kind: "ref" },
         { label: "Worktree", value: "/repo/.claude/worktrees/zen-chaum-e0e8aa", kind: "path" },
       ]);
@@ -595,7 +596,7 @@ describe("repo store — loadRepo progressive open", () => {
 
       // Secondary: open the holding worktree (the old reroute, now opt-in).
       confirm?.secondary?.onClick();
-      expect(confirm?.secondary?.label).toBe("Open that worktree");
+      expect(resolveText(confirm!.secondary!.label)).toBe("Open that worktree");
       expect(openWorktree).toHaveBeenCalledWith("/repo/.claude/worktrees/zen-chaum-e0e8aa");
     } finally {
       useRepo.setState({ openWorktree: realOpenWorktree });
@@ -621,7 +622,7 @@ describe("repo store — loadRepo progressive open", () => {
     try {
       await useRepo.getState().checkoutBranch("develop");
       const confirm = useUi.getState().confirm;
-      expect(confirm?.title).toBe("Branch is in another worktree");
+      expect(resolveText(confirm!.title)).toBe("Branch is in another worktree");
 
       // The confirm sits open while a watcher refresh moves the branch out of
       // the holder — accepting must NOT start a handoff from the stale snapshot.
@@ -703,7 +704,7 @@ describe("repo store — loadRepo progressive open", () => {
       expect(useRepo.getState().worktrees).toHaveLength(2);
       // The freshly-discovered holder raises the same reclaim dialog.
       expect(openWorktree).not.toHaveBeenCalled();
-      expect(useUi.getState().confirm?.title).toBe("Branch is in another worktree");
+      expect(resolveText(useUi.getState().confirm!.title)).toBe("Branch is in another worktree");
       expect(invokeMock).not.toHaveBeenCalledWith("checkout", expect.anything());
     } finally {
       useRepo.setState({ openWorktree: realOpenWorktree });

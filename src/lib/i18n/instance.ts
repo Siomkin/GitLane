@@ -1,8 +1,8 @@
-import i18next, { type i18n as I18nInstance } from "i18next";
+import i18next, { type i18n as I18nInstance, type ParseKeys } from "i18next";
 import { initReactI18next } from "react-i18next";
 
 import "./types";
-import { en, I18N_NAMESPACES, type LocaleCatalog } from "./en";
+import { en, I18N_NAMESPACES, type I18nNamespace, type LocaleCatalog } from "./en";
 import { loadLocaleCatalog } from "./loaders";
 import { DEFAULT_LOCALE, isSupportedLocale, type SupportedLocale } from "./locales";
 
@@ -69,9 +69,7 @@ export async function applyLocale(locale: SupportedLocale): Promise<SupportedLoc
   }
 
   if (token !== applyToken) return getActiveLocale();
-  if (i18n.language !== locale) {
-    await i18n.changeLanguage(locale);
-  }
+  await i18n.changeLanguage(locale);
   if (token !== applyToken) return getActiveLocale();
 
   syncDocumentLang(locale);
@@ -100,3 +98,42 @@ export function unloadLocaleForTests(locale: Exclude<SupportedLocale, "en">): vo
 }
 
 export const t: typeof i18n.t = i18n.t.bind(i18n);
+
+/** Namespaced i18n key (`"<ns>:<key>"`), compile-time checked against `en`. */
+export type NamespacedKey = {
+  [N in I18nNamespace]: `${N}:${ParseKeys<N>}`;
+}[I18nNamespace];
+
+/** Serializable descriptor for app-owned copy resolved at render time. */
+export interface LocalizedText {
+  readonly key: NamespacedKey;
+  readonly params?: Record<string, unknown>;
+}
+
+/** App-owned copy passed as a static string or a render-time `LocalizedText`
+ * descriptor so modals and async previews resolve against the active locale
+ * instead of freezing the language at invocation time. */
+export type ResolvableText = string | LocalizedText;
+
+function isLocalizedText(value: unknown): value is LocalizedText {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "key" in value &&
+    typeof (value as { key: unknown }).key === "string"
+  );
+}
+
+export function localized(key: NamespacedKey, params?: Record<string, unknown>): LocalizedText {
+  return params ? { key, params } : { key };
+}
+
+export function resolveText(value: ResolvableText): string {
+  if (typeof value === "string") return value;
+  if (!value.params) return String(i18n.t(value.key as never));
+  const resolved: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(value.params)) {
+    resolved[k] = isLocalizedText(v) ? resolveText(v) : v;
+  }
+  return String(i18n.t(value.key as never, resolved as never));
+}

@@ -6,6 +6,7 @@ const invokeMock = vi.hoisted(() => vi.fn());
 vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
 vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn() }));
 
+import { resolveText } from "@/lib/i18n";
 import { MissingRepoScreen } from "./MissingRepoScreen";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
@@ -113,13 +114,11 @@ describe("MissingRepoScreen", () => {
     render(<MissingRepoScreen />);
 
     fireEvent.click(screen.getByRole("button", { name: /Initialize as git repo/ }));
-    expect(requestConfirm).toHaveBeenCalledWith(
-      expect.objectContaining({
-        title: "Initialize as git repo?",
-        confirmLabel: "Initialize",
-      }),
-    );
-    requestConfirm.mock.calls[0][0].onConfirm();
+    expect(requestConfirm).toHaveBeenCalledTimes(1);
+    const req = requestConfirm.mock.calls[0][0];
+    expect(resolveText(req.title)).toBe("Initialize as git repo?");
+    expect(resolveText(req.confirmLabel)).toBe("Initialize");
+    req.onConfirm();
     expect(initMissingRepo).toHaveBeenCalled();
   });
 

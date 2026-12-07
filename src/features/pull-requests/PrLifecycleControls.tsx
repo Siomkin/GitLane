@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { localized } from "@/lib/i18n";
 import { PR_PENDING_ACTION, anyPrActionPending, isPrActionPending, usePulls } from "@/store/pulls";
 import { useUi } from "@/store/ui";
 import { InlineSpinner } from "@/components/ui/Loading";
@@ -32,9 +33,9 @@ export const PrLifecycleControls = ({ pr }: { pr: PrSummary }) => {
         aria-busy={reopening}
         onClick={() =>
           requestConfirm({
-            title: t("lifecycle.reopenTitle", { num: pr.num }),
-            message: t("lifecycle.reopenMessage"),
-            confirmLabel: t("lifecycle.reopen"),
+            title: localized("pulls:lifecycle.reopenTitle", { num: pr.num }),
+            message: localized("pulls:lifecycle.reopenMessage"),
+            confirmLabel: localized("pulls:lifecycle.reopen"),
             onConfirm: () => void start(PR_ACTION_KEY.Reopen, () => setPrState(pr.num, pr.url, "reopen")),
           })
         }
@@ -57,9 +58,9 @@ export const PrLifecycleControls = ({ pr }: { pr: PrSummary }) => {
         aria-busy={markingReady}
         onClick={() =>
           requestConfirm({
-            title: t("lifecycle.readyTitle", { num: pr.num }),
-            message: t("lifecycle.readyMessage"),
-            confirmLabel: t("lifecycle.readyConfirm"),
+            title: localized("pulls:lifecycle.readyTitle", { num: pr.num }),
+            message: localized("pulls:lifecycle.readyMessage"),
+            confirmLabel: localized("pulls:lifecycle.readyConfirm"),
             onConfirm: () => void start(PR_ACTION_KEY.Ready, () => setPrState(pr.num, pr.url, "ready")),
           })
         }

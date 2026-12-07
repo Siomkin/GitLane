@@ -10,6 +10,7 @@ import { ShortcutId, shortcutParts } from "@/lib/shortcuts";
 import { useNotifications } from "@/store/notifications";
 import { useRepo } from "@/store/repo";
 import { useUi, commitMenuOf, MenuKind } from "@/store/ui";
+import { resolveText } from "@/lib/i18n";
 import { AiActionScopeKind } from "@/features/agents/ai-actions";
 import { CommitContextMenu } from "./CommitContextMenu";
 
@@ -271,7 +272,9 @@ describe("CommitContextMenu (single commit)", () => {
 
     openGroup("Reset main to here");
     fireEvent.click(screen.getByRole("menuitem", { name: "Soft — keep changes staged" }));
-    await waitFor(() => expect(useUi.getState().confirm?.title).toBe("Reset main to c2abcde?"));
+    await waitFor(() =>
+      expect(useUi.getState().confirm && resolveText(useUi.getState().confirm!.title)).toBe("Reset main to c2abcde?"),
+    );
   });
 
   it("spells a detached HEAD as HEAD in the reset confirm, not null", async () => {
@@ -285,7 +288,9 @@ describe("CommitContextMenu (single commit)", () => {
 
     openGroup("Reset HEAD to here");
     fireEvent.click(screen.getByRole("menuitem", { name: "Soft — keep changes staged" }));
-    await waitFor(() => expect(useUi.getState().confirm?.title).toBe("Reset HEAD to c2abcde?"));
+    await waitFor(() =>
+      expect(useUi.getState().confirm && resolveText(useUi.getState().confirm!.title)).toBe("Reset HEAD to c2abcde?"),
+    );
     // The op operand stays null — only the label falls back.
     useUi.getState().confirm!.onConfirm();
     await waitFor(() =>
@@ -383,10 +388,10 @@ describe("CommitContextMenu (single commit)", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "Revert commit" }));
     expect(revertCommit).not.toHaveBeenCalled();
     const confirm = useUi.getState().confirm;
-    expect(confirm?.title).toBe("Revert commit c2abcde?");
+    expect(resolveText(confirm!.title)).toBe("Revert commit c2abcde?");
     // The message names the branch the new commit lands on.
-    expect(confirm?.message).toContain('"main"');
-    expect(confirm?.confirmLabel).toBe("Revert");
+    expect(resolveText(confirm!.message!)).toContain('"main"');
+    expect(resolveText(confirm!.confirmLabel!)).toBe("Revert");
     // Revert adds history rather than destroying it — not danger-toned.
     expect(confirm?.danger).toBeFalsy();
     confirm!.onConfirm();
@@ -449,8 +454,8 @@ describe("CommitContextMenu (batch selection)", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "Revert 2 commits" }));
     // Revert writes commits, so the menu click only raises the confirm.
     expect(revertMany).not.toHaveBeenCalled();
-    expect(useUi.getState().confirm?.title).toBe("Revert 2 commits?");
-    expect(useUi.getState().confirm?.message).toContain('2 new commits to "main"');
+    expect(resolveText(useUi.getState().confirm!.title)).toBe("Revert 2 commits?");
+    expect(resolveText(useUi.getState().confirm!.message!)).toContain('2 new commits to "main"');
     useUi.getState().confirm!.onConfirm();
     expect(revertMany).toHaveBeenCalledWith(["c1abcdef", "c2abcdef"]);
   });

@@ -4,7 +4,7 @@
 // Closing it mid-run is safe: the move keeps going and its result lands as a
 // toast (see useHandoffRun).
 
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import {
   DIALOG_LAYER,
@@ -65,10 +65,7 @@ function HandoffDialogBody({ req }: { req: HandoffRequest }) {
   const { t } = useTranslation("graph");
   const closeHandoff = useUi((s) => s.closeHandoff);
   const worktrees = useRepo((s) => s.worktrees);
-  const options = useMemo(
-    () => handoffDestinationOptions(worktrees, req.sourcePath),
-    [worktrees, req.sourcePath],
-  );
+  const options = handoffDestinationOptions(worktrees, req.sourcePath);
   // The user's raw pick. A live worktree refresh (FS watcher) can drop it from
   // `options` while the dialog is still on the configure screen, so it is not
   // necessarily a valid destination — read `selectedDest` (below), never this,

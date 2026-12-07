@@ -130,8 +130,8 @@
     "closeFilterAria": "关闭筛选"
   },
   "workingInspector": {
-    "changesOn_one": "{{count}} 处更改位于 ",
-    "changesOn_other": "{{count}} 处更改位于 ",
+    "changesOn_one": "<branch>{{branch}}</branch> 上的 {{count}} 处更改",
+    "changesOn_other": "<branch>{{branch}}</branch> 上的 {{count}} 处更改",
     "discardAllAria": "放弃所有更改",
     "discardAll": "放弃全部",
     "conflictsHeading": "冲突",

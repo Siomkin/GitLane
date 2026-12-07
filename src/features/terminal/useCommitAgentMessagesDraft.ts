@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { AiActionCommand, CommitAgentMessages } from "@/lib/api";
-import { t } from "@/lib/i18n";
+import { localized } from "@/lib/i18n";
 import { useDraftPersist } from "@/hooks/useDraftPersist";
 import {
   DEFAULT_COMMIT_AGENT_MESSAGES,
@@ -139,13 +139,13 @@ export function useCommitAgentMessagesDraft() {
   const confirmReset = (id: string) => {
     const label =
       id === COMMIT_PROMPT_ID
-        ? t("terminal:prompts.commitMessageTitle")
+        ? localized("terminal:prompts.commitMessageTitle")
         : (draftRef.current.aiActions.find((row) => row.id === id)?.title.trim() ||
-          t("terminal:prompts.thisCommand"));
+          localized("terminal:prompts.thisCommand"));
     requestConfirm({
-      title: t("terminal:prompts.confirmResetTitle"),
-      message: t("terminal:prompts.confirmResetMessage", { label }),
-      confirmLabel: t("terminal:prompts.confirmResetButton"),
+      title: localized("terminal:prompts.confirmResetTitle"),
+      message: localized("terminal:prompts.confirmResetMessage", { label }),
+      confirmLabel: localized("terminal:prompts.confirmResetButton"),
       onConfirm: () => {
         if (id === COMMIT_PROMPT_ID) resetField();
         else resetCommand(id);
@@ -181,11 +181,11 @@ export function useCommitAgentMessagesDraft() {
   const confirmDelete = (command: AiActionCommand) => {
     if (isBuiltinAiAction(command.id)) return;
     requestConfirm({
-      title: t("terminal:prompts.confirmDeleteTitle"),
-      message: t("terminal:prompts.confirmDeleteMessage", {
-        name: command.title.trim() || t("terminal:prompts.untitledCommand"),
+      title: localized("terminal:prompts.confirmDeleteTitle"),
+      message: localized("terminal:prompts.confirmDeleteMessage", {
+        name: command.title.trim() || localized("terminal:prompts.untitledCommand"),
       }),
-      confirmLabel: t("terminal:prompts.confirmDeleteButton"),
+      confirmLabel: localized("terminal:prompts.confirmDeleteButton"),
       danger: true,
       onConfirm: () => {
         apply((current) => ({

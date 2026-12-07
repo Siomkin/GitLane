@@ -1,5 +1,5 @@
 import type { WorktreeDirtyState } from "@/lib/api";
-import { i18n } from "@/lib/i18n";
+import { localized, resolveText, type LocalizedText, type ResolvableText } from "@/lib/i18n";
 
 /** What the removal is acting on, gathered from the live worktree entry / lease preview. */
 export interface RemoveWorktreeSubject {
@@ -16,11 +16,11 @@ export interface RemoveWorktreeSubject {
 
 /** The confirm content. Execute derives force from the lease, not from here. */
 export interface RemoveWorktreeConfirm {
-  title: string;
-  message: string;
-  details: string[];
-  warnings: string[];
-  confirmLabel: string;
+  title: ResolvableText;
+  message: ResolvableText;
+  details: ResolvableText[];
+  warnings: ResolvableText[];
+  confirmLabel: ResolvableText;
 }
 
 /** True when the probe found work that a removal would destroy.
@@ -32,6 +32,13 @@ export function hasUncommittedWork(dirty: WorktreeDirtyState | null): dirty is W
   return !!dirty && dirty.modified + dirty.untracked > 0;
 }
 
+function localizedIgnoredEntries(dirty: WorktreeDirtyState | null): LocalizedText | null {
+  if (!dirty || dirty.ignored <= 0) return null;
+  return localized("navigation:menus.removeWorktreeConfirm.ignoredSentence", {
+    entries: localized("navigation:menus.removeWorktreeConfirm.ignoredEntry", { count: dirty.ignored }),
+  });
+}
+
 /** A sentence disclosing ignored entries a removal would delete, or null when
  * there are none.
  *
@@ -41,26 +48,29 @@ export function hasUncommittedWork(dirty: WorktreeDirtyState | null): dirty is W
  * not "worthless": a local `.env` is ignored too. Naming the count is the
  * difference between a cleanup and a silent loss. */
 export function describeIgnoredEntries(dirty: WorktreeDirtyState | null): string | null {
-  if (!dirty || dirty.ignored <= 0) return null;
-  const entries = i18n.t("navigation:menus.removeWorktreeConfirm.ignoredEntry", { count: dirty.ignored });
-  return i18n.t("navigation:menus.removeWorktreeConfirm.ignoredSentence", { entries });
+  const note = localizedIgnoredEntries(dirty);
+  return note ? resolveText(note) : null;
+}
+
+function localizedUncommittedWork(dirty: WorktreeDirtyState): ResolvableText {
+  const modified =
+    dirty.modified > 0
+      ? localized("navigation:menus.removeWorktreeConfirm.modifiedFile", { count: dirty.modified })
+      : null;
+  const untracked =
+    dirty.untracked > 0
+      ? localized("navigation:menus.removeWorktreeConfirm.untrackedFile", { count: dirty.untracked })
+      : null;
+  if (modified && untracked) {
+    return localized("navigation:menus.removeWorktreeConfirm.uncommittedBoth", { modified, untracked });
+  }
+  return modified ?? untracked ?? "";
 }
 
 /** One phrase naming the uncommitted work, e.g. "29 modified files and 3
  * untracked files". Only the non-zero halves appear. */
 export function describeUncommittedWork(dirty: WorktreeDirtyState): string {
-  const modified =
-    dirty.modified > 0
-      ? i18n.t("navigation:menus.removeWorktreeConfirm.modifiedFile", { count: dirty.modified })
-      : null;
-  const untracked =
-    dirty.untracked > 0
-      ? i18n.t("navigation:menus.removeWorktreeConfirm.untrackedFile", { count: dirty.untracked })
-      : null;
-  if (modified && untracked) {
-    return i18n.t("navigation:menus.removeWorktreeConfirm.uncommittedBoth", { modified, untracked });
-  }
-  return modified ?? untracked ?? "";
+  return resolveText(localizedUncommittedWork(dirty));
 }
 
 /** Build the removal confirm.
@@ -75,20 +85,20 @@ export function buildRemoveWorktreeConfirm(
   subject: RemoveWorktreeSubject,
 ): RemoveWorktreeConfirm {
   const { name, path, branch, head, locked, dirty } = subject;
-  const details = [i18n.t("navigation:menus.removeWorktreeConfirm.detailPath", { path })];
-  const warnings: string[] = [];
+  const details: ResolvableText[] = [localized("navigation:menus.removeWorktreeConfirm.detailPath", { path })];
+  const warnings: ResolvableText[] = [];
 
   // "Its branch and commits are kept" only holds when a branch anchors them. A
   // detached worktree's HEAD is the last thing keeping its commit reachable.
   if (branch) {
-    details.push(i18n.t("navigation:menus.removeWorktreeConfirm.detailBranchKept", { branch }));
+    details.push(localized("navigation:menus.removeWorktreeConfirm.detailBranchKept", { branch }));
   } else {
     warnings.push(
       head
-        ? i18n.t("navigation:menus.removeWorktreeConfirm.warningDetachedWithHead", {
+        ? localized("navigation:menus.removeWorktreeConfirm.warningDetachedWithHead", {
             shortSha: head.slice(0, 7),
           })
-        : i18n.t("navigation:menus.removeWorktreeConfirm.warningDetached"),
+        : localized("navigation:menus.removeWorktreeConfirm.warningDetached"),
     );
   }
 
@@ -98,15 +108,15 @@ export function buildRemoveWorktreeConfirm(
     // commit (reflog) or a deleted branch (reflog), it was never in the object
     // database at all. Say so explicitly.
     warnings.push(
-      i18n.t("navigation:menus.removeWorktreeConfirm.warningUncommitted", {
-        work: describeUncommittedWork(dirty),
+      localized("navigation:menus.removeWorktreeConfirm.warningUncommitted", {
+        work: localizedUncommittedWork(dirty),
       }),
     );
   }
-  const ignoredNote = describeIgnoredEntries(dirty);
+  const ignoredNote = localizedIgnoredEntries(dirty);
   if (ignoredNote) warnings.push(ignoredNote);
   if (locked) {
-    warnings.push(i18n.t("navigation:menus.removeWorktreeConfirm.warningLocked"));
+    warnings.push(localized("navigation:menus.removeWorktreeConfirm.warningLocked"));
   }
 
   // A lock forces the removal on its own (`--force --force`), which also
@@ -119,22 +129,22 @@ export function buildRemoveWorktreeConfirm(
   // nothing can be lost silently there.)
   const unknownWork = dirty === null && locked;
   if (unknownWork) {
-    warnings.push(i18n.t("navigation:menus.removeWorktreeConfirm.warningUnknownWork"));
+    warnings.push(localized("navigation:menus.removeWorktreeConfirm.warningUnknownWork"));
   }
 
   const mayDestroyWork = uncommitted || unknownWork;
   return {
-    title: i18n.t("navigation:menus.removeWorktreeConfirm.title", { name }),
+    title: localized("navigation:menus.removeWorktreeConfirm.title", { name }),
     message: uncommitted
-      ? i18n.t("navigation:menus.removeWorktreeConfirm.messageDirty", { name })
-      : i18n.t("navigation:menus.removeWorktreeConfirm.messageClean", { name }),
+      ? localized("navigation:menus.removeWorktreeConfirm.messageDirty", { name })
+      : localized("navigation:menus.removeWorktreeConfirm.messageClean", { name }),
     details,
     warnings,
     // Naming the destruction in the button keeps the discard from riding along
     // invisibly on a generic "Remove worktree" — including when the loss is
     // possible-but-unconfirmed.
     confirmLabel: mayDestroyWork
-      ? i18n.t("navigation:menus.removeWorktreeConfirm.confirmDiscard")
-      : i18n.t("navigation:menus.removeWorktreeConfirm.confirmClean"),
+      ? localized("navigation:menus.removeWorktreeConfirm.confirmDiscard")
+      : localized("navigation:menus.removeWorktreeConfirm.confirmClean"),
   };
 }

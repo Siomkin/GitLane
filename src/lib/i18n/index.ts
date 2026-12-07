@@ -13,7 +13,18 @@ export {
 } from "./locales";
 export { I18N_NAMESPACES, en, type I18nNamespace, type LocaleCatalog } from "./en";
 export { LOCALE_LOADERS, loadLocaleCatalog, type LazyLocale, type LocaleLoader } from "./loaders";
-export { applyLocale, getActiveLocale, i18n, resetToDefaultLocale, t } from "./instance";
+export {
+  applyLocale,
+  getActiveLocale,
+  i18n,
+  localized,
+  resetToDefaultLocale,
+  resolveText,
+  t,
+  type LocalizedText,
+  type NamespacedKey,
+  type ResolvableText,
+} from "./instance";
 export {
   DATE_FORMAT_PRESETS,
   formatDate,

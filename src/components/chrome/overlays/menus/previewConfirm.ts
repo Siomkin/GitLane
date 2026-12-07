@@ -1,5 +1,5 @@
 import type { DestructivePreview } from "@/lib/api";
-import { i18n } from "@/lib/i18n";
+import { i18n, type ResolvableText } from "@/lib/i18n";
 import { useRepo } from "@/store/repo";
 import { openIntent, publishedRepoSession } from "@/store/repoRequests";
 import { useUi, type ConfirmRequest } from "@/store/ui";
@@ -53,13 +53,13 @@ export const previewConfirm = async <T extends DestructivePreview>({
   hideSummary,
 }: {
   requestConfirm: ConfirmFn;
-  title: string;
-  message: string;
+  title: ResolvableText;
+  message: ResolvableText;
   icon?: ConfirmRequest["icon"];
   facts?: ConfirmRequest["facts"];
   /** Leave the preview's summary line out when the title already says it. */
   hideSummary?: boolean;
-  confirmLabel: string;
+  confirmLabel: ResolvableText;
   danger?: boolean;
   preview: () => Promise<T>;
   onConfirm: (preview: T) => void;

@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { CheckIcon, CopyIcon, FileTextIcon, TrashIcon } from "@/components/ui/icons";
+import { localized } from "@/lib/i18n";
 import { useRepo } from "@/store/repo";
 import { useUi, stashMenuOf } from "@/store/ui";
 import { MenuPanel, useBranchOp, type MenuItem } from "@/components/chrome/overlays/shared";
@@ -63,11 +64,11 @@ export function StashContextMenu() {
       danger: true,
       onClick: () =>
         requestConfirm({
-          title: t("menus.stash.dropTitle"),
-          message: t("menus.stash.dropMessage"),
+          title: localized("navigation:menus.stash.dropTitle"),
+          message: localized("navigation:menus.stash.dropMessage"),
           icon: "stash",
-          facts: [{ label: t("menus.stash.dropFactLabel"), value: message }],
-          confirmLabel: t("menus.stash.dropConfirm"),
+          facts: [{ label: localized("navigation:menus.stash.dropFactLabel"), value: message }],
+          confirmLabel: localized("navigation:menus.stash.dropConfirm"),
           danger: true,
           onConfirm: () => void run(() => dropStash(oid)),
         }),

@@ -71,7 +71,7 @@
     "thisHost": "此主机",
     "enterUrl": "请输入 https 或 SSH git URL。",
     "invalidUrl": "不是有效的 git 远程仓库 URL。",
-    "prsEnabled": "{{provider}} · {{host}} — 已启用{{noun}}",
+    "prsEnabled": "{{provider}} · {{host}} — 已启用 {{noun}}",
     "prsUnavailable": "{{host}} — {{provider}} · Pull Request 不可用"
   },
   "graphActions": {

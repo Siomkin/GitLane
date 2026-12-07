@@ -6,6 +6,7 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
 
 import type { DiffLine, DiffLineRange, FileDifferences, FileChange } from "@/lib/api";
 import { emptyAdvancedState } from "@/lib/advancedRepoState";
+import { resolveText } from "@/lib/i18n";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
 import { emptyIpcInvoke } from "@/test/ipcFixtures";
@@ -127,7 +128,7 @@ describe("IncludeReview", () => {
     expect(included).toHaveAttribute("title", expect.stringMatching(/Exclude/));
     fireEvent.click(excluded);
     const confirm = useUi.getState().confirm;
-    expect(confirm?.title).toBe("Revert this difference?");
+    expect(resolveText(confirm!.title)).toBe("Revert this difference?");
     expect(invokeMock).not.toHaveBeenCalledWith("revert_line_range", expect.anything());
     confirm?.onConfirm();
     await waitFor(() =>

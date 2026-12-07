@@ -130,9 +130,9 @@
   },
   "advancedRepo": {
     "submodulesDirty_one": "{{count}} submodule has changes. Use git submodule commands or the terminal to update submodule internals.",
-    "submodulesDirty_other": "{{count}} submodule have changes. Use git submodule commands or the terminal to update submodule internals.",
+    "submodulesDirty_other": "{{count}} submodules have changes. Use git submodule commands or the terminal to update submodule internals.",
     "submodulesConfigured_one": "{{count}} submodule is configured. GitLane shows submodule state but does not update submodules yet.",
-    "submodulesConfigured_other": "{{count}} submodule are configured. GitLane shows submodule state but does not update submodules yet.",
+    "submodulesConfigured_other": "{{count}} submodules are configured. GitLane shows submodule state but does not update submodules yet.",
     "sparseEnabled": "Sparse checkout is enabled. The working tree is limited to selected paths; committed files outside the sparse set can still appear in history.",
     "sparseTruncated": "This sparse checkout has more patterns than GitLane inspects, so some outside-checkout warnings may be missing. Git still applies the sparse rules when you stage or commit.",
     "submoduleGuard": "{{message}}. Use the terminal for submodule updates.",

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { afterEach, describe, it, expect, beforeEach, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
@@ -9,6 +9,7 @@ import type { DiscardAllPreview, FileChange } from "@/lib/api";
 import { emptyAdvancedState } from "@/lib/advancedRepoState";
 import { useRepo } from "@/store/repo";
 import { useUi, fileMenuOf, FileMenuKind, MenuKind } from "@/store/ui";
+import { applyLocale, resetToDefaultLocale, resolveText } from "@/lib/i18n";
 import { FileListView } from "@/lib/ui";
 import { useAcpAgents } from "@/store/acpAgents";
 import { useTerminalAgents } from "@/store/terminalAgents";
@@ -254,7 +255,40 @@ describe("WorkingInspector", () => {
     fireEvent.contextMenu(screen.getByText("a.ts"));
     expect(screen.getByText("a.ts").closest("button")!.className).toMatch(/ring-1\b/);
   });
+
+  it("renders natural branch-first Chinese word order for the changes header", async () => {
+    useRepo.setState({
+      summary: {
+        path: "/repo",
+        workdir: "/repo",
+        headBranch: "main",
+        headOid: "abc1234",
+        detached: false,
+        unborn: false,
+        isWorktree: false,
+      },
+      changes: {
+        staged: [staged("src/a.ts")],
+        unstaged: [staged("src/b.ts")],
+        conflicted: [],
+        advanced: emptyAdvancedState,
+      },
+    });
+    render(<WorkingInspector onOpenChanges={() => {}} />);
+
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("2 changes on main");
+
+    await act(async () => {
+      await applyLocale("zh-CN");
+    });
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("main 上的 2 处更改");
+    });
+  });
 });
+
+afterEach(() => resetToDefaultLocale());
 
 describe("FileContextMenu", () => {
   it("labels the discard item 'Discard changes' for an unstaged file", () => {
@@ -380,7 +414,8 @@ describe("WorkingInspector — discard all", () => {
 
     await waitFor(() => expect(requestConfirm).toHaveBeenCalledTimes(1));
     const req = requestConfirm.mock.calls[0][0];
-    expect(req).toMatchObject({ confirmLabel: "Discard all", danger: true });
+    expect(resolveText(req.confirmLabel)).toBe("Discard all");
+    expect(req.danger).toBe(true);
     expect(invokeMock).toHaveBeenCalledWith("preview_discard_all", { path: "/r" });
     expect(invokeMock).not.toHaveBeenCalledWith("discard_all", expect.anything());
 

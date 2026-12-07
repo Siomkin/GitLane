@@ -9,6 +9,7 @@
 
 import { useTranslation } from "react-i18next";
 import { FolderIcon, PlusIcon, RefreshIcon, WarningIcon } from "@/components/ui/icons";
+import { localized } from "@/lib/i18n";
 import { remoteHost, remoteOrigin, repoLabel } from "@/lib/paths";
 import { remoteSessionOf, useRemoteSessions } from "@/store/remoteSessions";
 import { useRepo } from "@/store/repo";
@@ -87,10 +88,10 @@ export const MissingRepoScreen = () => {
                 disabled={initMissingRepoRunning}
                 onClick={() =>
                   requestConfirm({
-                    title: t("missingRepo.initConfirmTitle"),
-                    message: t("missingRepo.initConfirmMessage"),
-                    warnings: [t("missingRepo.initConfirmWarning")],
-                    confirmLabel: t("missingRepo.initConfirmAction"),
+                    title: localized("onboarding:missingRepo.initConfirmTitle"),
+                    message: localized("onboarding:missingRepo.initConfirmMessage"),
+                    warnings: [localized("onboarding:missingRepo.initConfirmWarning")],
+                    confirmLabel: localized("onboarding:missingRepo.initConfirmAction"),
                     onConfirm: () => void initMissingRepo(),
                   })
                 }

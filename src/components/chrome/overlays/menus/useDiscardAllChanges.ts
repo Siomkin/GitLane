@@ -5,7 +5,7 @@
 // and the changes-workspace header call this instead of duplicating the flow.
 
 import { api } from "@/lib/api";
-import { i18n } from "@/lib/i18n";
+import { i18n, localized } from "@/lib/i18n";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
 import { useBranchOp } from "@/components/chrome/overlays/shared";
@@ -20,12 +20,12 @@ export function useDiscardAllChanges(repoPath: string | null): () => void {
   return () =>
     void previewConfirm({
       requestConfirm,
-      title: i18n.t("navigation:menus.wip.discardAllTitle"),
-      message: i18n.t("navigation:menus.wip.discardAllMessage"),
+      title: localized("navigation:menus.wip.discardAllTitle"),
+      message: localized("navigation:menus.wip.discardAllMessage"),
       icon: "trash",
       // The summary only restates the title and message.
       hideSummary: true,
-      confirmLabel: i18n.t("navigation:menus.wip.discardAllConfirm"),
+      confirmLabel: localized("navigation:menus.wip.discardAllConfirm"),
       danger: true,
       preview: () =>
         repoPath

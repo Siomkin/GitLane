@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { localized } from "@/lib/i18n";
 import type { PrSummary } from "@/lib/prs";
 import { PR_PENDING_ACTION, anyPrActionPending, isPrActionPending, usePulls } from "@/store/pulls";
 import { useRepo } from "@/store/repo";
@@ -98,9 +99,9 @@ export const PrMoreMenu = ({ pr, canClose }: { pr: PrSummary; canClose: boolean 
               onClick={() => {
                 setOpen(false);
                 requestConfirm({
-                  title: t("more.closeTitle", { num: pr.num }),
-                  message: t("more.closeMessage"),
-                  confirmLabel: t("more.closeConfirm"),
+                  title: localized("pulls:more.closeTitle", { num: pr.num }),
+                  message: localized("pulls:more.closeMessage"),
+                  confirmLabel: localized("pulls:more.closeConfirm"),
                   danger: true,
                   onConfirm: () => void start(PR_ACTION_KEY.Close, () => setPrState(pr.num, pr.url, "close")),
                 });

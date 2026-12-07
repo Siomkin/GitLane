@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { resolveText } from "@/lib/i18n";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
 import { isFileViewDirty } from "@/store/repoFilesActions";
@@ -223,7 +224,7 @@ describe("RepoFileWorkspace — editing", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Close file" }));
     // A confirm is requested rather than closing immediately.
-    expect(useUi.getState().confirm?.title).toBe("Discard unsaved changes?");
+    expect(resolveText(useUi.getState().confirm!.title)).toBe("Discard unsaved changes?");
     expect(useRepo.getState().fileView).not.toBeNull();
   });
 
@@ -234,7 +235,7 @@ describe("RepoFileWorkspace — editing", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "File contents" }), { target: { value: "dirty" } });
     fireEvent.click(screen.getByRole("button", { name: "Close file" }));
     const confirm = useUi.getState().confirm;
-    expect(confirm?.title).toBe("Discard unsaved changes?");
+    expect(resolveText(confirm!.title)).toBe("Discard unsaved changes?");
     // A save starts (via ⌘S) after the dialog is open.
     useRepo.setState((s) => ({ fileView: { ...s.fileView!, edit: { ...s.fileView!.edit!, saving: true } } }));
     confirm!.onConfirm();

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { afterEach, describe, it, expect, beforeEach, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 // The dialog subscribes to the backend's `handoff-progress` events; capture the
@@ -16,6 +16,7 @@ vi.mock("@tauri-apps/api/event", () => ({
   }),
 }));
 
+import { applyLocale, resetToDefaultLocale } from "@/lib/i18n";
 import { HandoffDialog } from "./HandoffDialog";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
@@ -336,4 +337,21 @@ describe("HandoffDialog", () => {
       expect(useNotifications.getState().toasts.slice(-1)[0]?.title).toBe("Moved feature to main"),
     );
   });
+
+  it("updates the destination main-checkout hint live when the language changes while open", async () => {
+    openDialog();
+    render(<HandoffDialog />);
+
+    expect(screen.getByText("main · /work/repo")).toBeInTheDocument();
+
+    await act(async () => {
+      await applyLocale("zh-CN");
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText("主工作树 · /work/repo")).toBeInTheDocument();
+    });
+  });
 });
+
+afterEach(() => resetToDefaultLocale());

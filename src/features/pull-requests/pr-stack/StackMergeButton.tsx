@@ -5,6 +5,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
+import { localized } from "@/lib/i18n";
 import { Select } from "@/components/ui/Select";
 import type { MergeMethod } from "@/lib/api";
 import { anyPrActionPending, usePulls } from "@/store/pulls";
@@ -39,16 +40,16 @@ export function StackMergeButton({
 
   const doMerge = () => {
     const entry = MERGE_METHODS.find((m) => m.key === method);
-    const label = entry ? t(entry.labelKey) : t("merge.merge");
+    const label = entry ? localized(`pulls:${entry.labelKey}`) : localized("pulls:merge.merge");
     requestConfirm({
-      title: t("stack.confirmTitle", { count: mergeCount }),
+      title: localized("pulls:stack.confirmTitle", { count: mergeCount }),
       // Spell out the all-or-nothing contract — it's the whole reason to use
       // this instead of merging each PR by hand.
       message:
         mergeCount === 1
-          ? t("stack.confirmMessageSingle", { method: label, num: prNum, branch })
-          : t("stack.confirmMessageMulti", { method: label, num: prNum, branch }),
-      confirmLabel: t("stack.mergeButton"),
+          ? localized("pulls:stack.confirmMessageSingle", { method: label, num: prNum, branch })
+          : localized("pulls:stack.confirmMessageMulti", { method: label, num: prNum, branch }),
+      confirmLabel: localized("pulls:stack.mergeButton"),
       onConfirm: () => void run(() => mergeStack(prNum, prUrl, method)),
     });
   };

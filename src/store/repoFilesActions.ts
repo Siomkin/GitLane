@@ -1,5 +1,5 @@
 import { api, toCommandError } from "@/lib/api";
-import { t } from "@/lib/i18n";
+import { localized, t } from "@/lib/i18n";
 import { isRemoteLocator } from "@/lib/paths";
 import { lineEndingOf, toLf, withLineEnding } from "@/lib/lineEndings";
 import { useUi } from "./ui";
@@ -10,9 +10,9 @@ import { requestLease } from "@/store/requestLease";
  * closing/leaving the editor and when opening another file over a dirty one. */
 export const discardUnsavedConfirm = () =>
   ({
-    title: t("errors:files.discardUnsavedTitle"),
-    message: t("errors:files.discardUnsavedMessage"),
-    confirmLabel: t("errors:files.discardUnsavedConfirm"),
+    title: localized("errors:files.discardUnsavedTitle"),
+    message: localized("errors:files.discardUnsavedMessage"),
+    confirmLabel: localized("errors:files.discardUnsavedConfirm"),
     danger: true,
   }) as const;
 

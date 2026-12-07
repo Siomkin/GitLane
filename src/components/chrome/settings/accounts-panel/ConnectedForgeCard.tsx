@@ -13,6 +13,7 @@ import { useTranslation } from "react-i18next";
 import type { ForgeAuthStatus } from "@/lib/api";
 import { accountHandle, providerInitials } from "./providers";
 import { cn } from "@/lib/cn";
+import { localized } from "@/lib/i18n";
 import { supportsForgeCliSignOut, supportsPullRequestsViaForgeAuth } from "@/lib/forgeHelp";
 import { focusRing } from "@/lib/ui";
 import { useAccounts } from "@/store/accounts";
@@ -37,11 +38,11 @@ export function ConnectedForgeCard({
   const canSignOut = supportsForgeCliSignOut(status.provider) || savedCredentialSignIn;
   const signOut = () =>
     requestConfirm({
-      title: t("accounts.card.signOutForgeTitle", { forge: status.forge }),
+      title: localized("settings:accounts.card.signOutForgeTitle", { forge: status.forge }),
       message: savedCredentialSignIn
-        ? t("accounts.card.signOutSavedCredMessage")
-        : t("accounts.card.signOutCliMessage"),
-      confirmLabel: t("accounts.card.signOut"),
+        ? localized("settings:accounts.card.signOutSavedCredMessage")
+        : localized("settings:accounts.card.signOutCliMessage"),
+      confirmLabel: localized("settings:accounts.card.signOut"),
       danger: true,
       onConfirm: () =>
         void (savedCredentialSignIn

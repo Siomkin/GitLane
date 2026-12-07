@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { localized } from "@/lib/i18n";
 import { fileWriteGuard } from "@/lib/advancedRepoState";
 import { remoteUnavailableLabel, useIsRemoteRepo } from "@/hooks/useIsRemoteRepo";
 import type { DiscardFilePreview } from "@/lib/api";
@@ -78,9 +79,11 @@ export function WorkingFileMenu({
       onClick: () =>
         void previewConfirm<DiscardFilePreview>({
           requestConfirm,
-          title: t("menus.file.discardTitle", { fileName }),
-          message: t("menus.file.discardMessage"),
-          confirmLabel: staged ? t("menus.file.unstageAndDiscardConfirm") : t("menus.file.discardChanges"),
+          title: localized("navigation:menus.file.discardTitle", { fileName }),
+          message: localized("navigation:menus.file.discardMessage"),
+          confirmLabel: localized(
+            staged ? "navigation:menus.file.unstageAndDiscardConfirm" : "navigation:menus.file.discardChanges",
+          ),
           danger: true,
           preview: () =>
             repoPath
@@ -104,9 +107,9 @@ export function WorkingFileMenu({
       onClick: () => {
         close();
         requestConfirm({
-          title: t("menus.file.stashFileTitle", { fileName }),
-          message: t("menus.file.stashFileMessage"),
-          confirmLabel: t("menus.file.stashFileConfirm"),
+          title: localized("navigation:menus.file.stashFileTitle", { fileName }),
+          message: localized("navigation:menus.file.stashFileMessage"),
+          confirmLabel: localized("navigation:menus.file.stashFileConfirm"),
           onConfirm: () => {
             void stashFile(path);
           },
@@ -133,9 +136,9 @@ export function WorkingFileMenu({
       onClick: () => {
         close();
         requestConfirm({
-          title: t("menus.file.stopTrackingTitle", { fileName }),
-          message: t("menus.file.stopTrackingMessage"),
-          confirmLabel: t("menus.file.stopTracking"),
+          title: localized("navigation:menus.file.stopTrackingTitle", { fileName }),
+          message: localized("navigation:menus.file.stopTrackingMessage"),
+          confirmLabel: localized("navigation:menus.file.stopTracking"),
           danger: true,
           onConfirm: () => {
             void stopTracking(path);
@@ -205,9 +208,9 @@ export function WorkingFileMenu({
       onClick: () =>
         void previewConfirm<DiscardFilePreview>({
           requestConfirm,
-          title: t("menus.file.deleteFileTitle", { fileName }),
-          message: t("menus.file.deleteFileMessage"),
-          confirmLabel: t("menus.file.deleteFile"),
+          title: localized("navigation:menus.file.deleteFileTitle", { fileName }),
+          message: localized("navigation:menus.file.deleteFileMessage"),
+          confirmLabel: localized("navigation:menus.file.deleteFile"),
           danger: true,
           preview: () =>
             repoPath

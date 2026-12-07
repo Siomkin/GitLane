@@ -133,8 +133,8 @@
   },
   "diff": {
     "empty": "此 PR 没有文件更改。",
-    "loading": "正在加载 Diff…",
-    "truncated": "为保证性能已截断大型 PR Diff — 其余行未显示。"
+    "loading": "正在加载差异…",
+    "truncated": "为保证性能已截断大型 PR 差异 — 其余行未显示。"
   },
   "forge": {
     "invalidUrl": "此 {{noun}} 的 {{forge}} URL 无效",
@@ -147,7 +147,7 @@
   "info": {
     "comments": "评论",
     "description": "描述",
-    "diff": "Diff",
+    "diff": "差异",
     "files": "文件",
     "noDescription": "未提供描述。"
   },
@@ -294,7 +294,7 @@
   "tabs": {
     "checks": "检查",
     "commits": "提交",
-    "diff": "Diff",
+    "diff": "差异",
     "info": "信息"
   },
   "threads": {

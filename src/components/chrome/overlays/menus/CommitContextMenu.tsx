@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { localized } from "@/lib/i18n";
 import { fullCommitMessage, splitCommitMessage } from "@/lib/commitMessage";
 import { openExternalUrl } from "@/lib/openExternal";
 import { ShortcutId } from "@/lib/shortcuts";
@@ -302,7 +303,7 @@ export function CommitContextMenu() {
     tone: "danger",
     submenu: resetSubmenu({
       // `cur` spells a detached HEAD as "HEAD"; `branch` stays null for the op.
-      title: t("menus.commit.resetCurrentToTitle", { branch: cur, shortSha }),
+      title: localized("navigation:menus.commit.resetCurrentToTitle", { branch: cur, shortSha }),
       branch: summary?.headBranch ?? null,
       oid: sha,
       repoPath,

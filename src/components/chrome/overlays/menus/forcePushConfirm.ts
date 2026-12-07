@@ -1,6 +1,6 @@
 import { api } from "@/lib/api";
 import type { ForcePushPreview } from "@/lib/api";
-import { i18n } from "@/lib/i18n";
+import { i18n, localized } from "@/lib/i18n";
 import { previewConfirm } from "./previewConfirm";
 import type { ConfirmFn } from "./previewConfirm";
 
@@ -21,9 +21,9 @@ export function confirmLeasedForcePush({
 }): void {
   void previewConfirm({
     requestConfirm,
-    title: i18n.t("navigation:menus.forcePushConfirm.title", { branch }),
-    message: i18n.t("navigation:menus.forcePushConfirm.message"),
-    confirmLabel: i18n.t("navigation:menus.forcePushConfirm.confirmLabel"),
+    title: localized("navigation:menus.forcePushConfirm.title", { branch }),
+    message: localized("navigation:menus.forcePushConfirm.message"),
+    confirmLabel: localized("navigation:menus.forcePushConfirm.confirmLabel"),
     danger: true,
     preview: () =>
       repoPath

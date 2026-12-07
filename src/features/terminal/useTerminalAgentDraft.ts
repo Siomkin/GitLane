@@ -6,7 +6,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useDraftState } from "@/hooks/useDraftState";
-import { t } from "@/lib/i18n";
+import { localized } from "@/lib/i18n";
 import { useUi } from "@/store/ui";
 import { useTerminalAgents } from "@/store/terminalAgents";
 // eslint-disable-next-line no-restricted-imports -- feature hook owning the terminal-agent probe (architecture-rules-react.md §1)
@@ -168,11 +168,11 @@ export function useTerminalAgentDraft(): TerminalAgentDraft {
 
   const confirmDelete = (agent: TerminalAgent) => {
     requestConfirm({
-      title: t("terminal:terminalAgents.confirmDeleteTitle"),
-      message: t("terminal:terminalAgents.confirmDeleteMessage", {
-        name: agent.name.trim() || t("terminal:terminalAgents.untitled"),
+      title: localized("terminal:terminalAgents.confirmDeleteTitle"),
+      message: localized("terminal:terminalAgents.confirmDeleteMessage", {
+        name: agent.name.trim() || localized("terminal:terminalAgents.untitled"),
       }),
-      confirmLabel: t("terminal:terminalAgents.confirmDeleteButton"),
+      confirmLabel: localized("terminal:terminalAgents.confirmDeleteButton"),
       danger: true,
       onConfirm: () => {
         apply((d) => removeAgent(d, agent.id));
@@ -196,9 +196,9 @@ export function useTerminalAgentDraft(): TerminalAgentDraft {
 
   const reset = () => {
     requestConfirm({
-      title: t("terminal:terminalAgents.confirmResetTitle"),
-      message: t("terminal:terminalAgents.confirmResetMessage"),
-      confirmLabel: t("terminal:terminalAgents.confirmResetButton"),
+      title: localized("terminal:terminalAgents.confirmResetTitle"),
+      message: localized("terminal:terminalAgents.confirmResetMessage"),
+      confirmLabel: localized("terminal:terminalAgents.confirmResetButton"),
       danger: true,
       onConfirm: async () => {
         try {

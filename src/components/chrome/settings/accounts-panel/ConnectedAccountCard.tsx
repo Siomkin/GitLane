@@ -5,6 +5,7 @@
 
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
+import { localized } from "@/lib/i18n";
 import { focusRing } from "@/lib/ui";
 import { useAccounts, type Account } from "@/store/accounts";
 import { useUi } from "@/store/ui";
@@ -15,9 +16,9 @@ export function ConnectedAccountCard({ account }: { account: Account }) {
   const requestConfirm = useUi((s) => s.requestConfirm);
   const signOut = () =>
     requestConfirm({
-      title: t("accounts.card.signOutGithubTitle", { username: account.username }),
-      message: t("accounts.card.signOutGithubMessage"),
-      confirmLabel: t("accounts.card.signOut"),
+      title: localized("settings:accounts.card.signOutGithubTitle", { username: account.username }),
+      message: localized("settings:accounts.card.signOutGithubMessage"),
+      confirmLabel: localized("settings:accounts.card.signOut"),
       danger: true,
       onConfirm: () => void signOutGithub(account),
     });

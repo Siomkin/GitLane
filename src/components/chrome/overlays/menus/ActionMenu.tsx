@@ -5,6 +5,7 @@
 // it can: `menuAction`, `previewConfirm`, and the confirm modules.
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { localized } from "@/lib/i18n";
 import { api, BranchKind, headStateOf } from "@/lib/api";
 import {
   buildGraphActionSpecs,
@@ -104,23 +105,25 @@ export function ActionMenu() {
     const needsCheckout = headBranch !== branch;
     void previewConfirm({
       requestConfirm,
-      title: t("menus.actionMenu.resetTitle"),
-      message: t("menus.actionMenu.resetMixedMessage"),
+      title: localized("navigation:menus.actionMenu.resetTitle"),
+      message: localized("navigation:menus.actionMenu.resetMixedMessage"),
       icon: "branch",
       // Refs go in facts, as in `confirmRebase`: a long branch name in the
       // title or button has no spaces to wrap at.
       facts: needsCheckout
         ? [
-            { label: t("menus.actionMenu.factStepCheckout"), value: branch, kind: "ref" },
-            { label: t("menus.actionMenu.factStepResetTo"), value: targetLabel, kind: "ref" },
+            { label: localized("navigation:menus.actionMenu.factStepCheckout"), value: branch, kind: "ref" },
+            { label: localized("navigation:menus.actionMenu.factStepResetTo"), value: targetLabel, kind: "ref" },
           ]
         : [
-            { label: t("menus.actionMenu.factReset"), value: branch, kind: "ref" },
-            { label: t("menus.actionMenu.factTo"), value: targetLabel, kind: "ref" },
+            { label: localized("navigation:menus.actionMenu.factReset"), value: branch, kind: "ref" },
+            { label: localized("navigation:menus.actionMenu.factTo"), value: targetLabel, kind: "ref" },
           ],
-      confirmLabel: needsCheckout
-        ? t("menus.actionMenu.checkoutAndResetMixed")
-        : t("menus.actionMenu.resetMixed"),
+      confirmLabel: localized(
+        needsCheckout
+          ? "navigation:menus.actionMenu.checkoutAndResetMixed"
+          : "navigation:menus.actionMenu.resetMixed",
+      ),
       preview: () =>
         repoPath
           ? // `branch` (not HEAD) is the ref being reset — it's checked out in
@@ -173,8 +176,8 @@ export function ActionMenu() {
           confirmCheckoutPrereq({
             headBranch,
             branch: to.name,
-            operation: t("menus.actionMenu.mergeOperation", { from: from.name, to: to.name }),
-            confirmLabel: t("menus.actionMenu.checkoutAndMerge"),
+            operation: localized("navigation:menus.actionMenu.mergeOperation", { from: from.name, to: to.name }),
+            confirmLabel: localized("navigation:menus.actionMenu.checkoutAndMerge"),
             requestConfirm,
             proceed: () => act(() => mergeInto(from.name, to.name)),
           });

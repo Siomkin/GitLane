@@ -13,7 +13,7 @@ export function DropMenuHeader({ from, to }: { from: Ref; to: Ref }) {
         ["onto", t("menus.actionMenu.onto"), to],
       ] as const).map(([key, label, ref]) => (
         <div key={key} className="flex min-w-0 items-center gap-2">
-          <span className="w-[30px] flex-none text-[11px] font-medium text-neutral-400">{label}</span>
+          <span className="min-w-[30px] flex-none whitespace-nowrap text-[11px] font-medium text-neutral-400">{label}</span>
           <RefChip name={ref.name} kind={ref.kind} />
         </div>
       ))}

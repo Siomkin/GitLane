@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
+import { localized } from "@/lib/i18n";
 import type { MergeMethod } from "@/lib/api";
 import type { PrSummary } from "@/lib/prs";
 import { PR_PENDING_ACTION, anyPrActionPending, isPrActionPending, usePulls } from "@/store/pulls";
@@ -66,13 +67,13 @@ export const PrMergeMenu = ({
   const doMerge = (method: MergeMethod) => {
     setOpen(false);
     const entry = MERGE_METHODS.find((m) => m.key === method);
-    const label = entry ? t(entry.labelKey) : t("merge.merge");
+    const label = entry ? localized(`pulls:${entry.labelKey}`) : localized("pulls:merge.merge");
     requestConfirm({
-      title: t("merge.confirmTitle", { num: pr.num }),
+      title: localized("pulls:merge.confirmTitle", { num: pr.num }),
       message: deleteBranch
-        ? t("merge.confirmMessageWithDelete", { method: label, branch: pr.branch })
-        : t("merge.confirmMessage", { method: label }),
-      confirmLabel: t("merge.merge"),
+        ? localized("pulls:merge.confirmMessageWithDelete", { method: label, branch: pr.branch })
+        : localized("pulls:merge.confirmMessage", { method: label }),
+      confirmLabel: localized("pulls:merge.merge"),
       // Success is silent (the PR list updates). Depending on branch protection,
       // gh may merge now, enable auto-merge, or enqueue — so nothing here claims
       // "Merged"; the store only speaks up when a *confirmed* merge left the head

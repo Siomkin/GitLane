@@ -8,7 +8,7 @@
 // test is one edit away from not holding, so it lives here instead.
 
 import { api } from "@/lib/api";
-import { i18n } from "@/lib/i18n";
+import { i18n, localized, type ResolvableText } from "@/lib/i18n";
 import type { MenuItem } from "@/components/chrome/overlays/shared";
 import type { ResetMode, ResetPreview } from "@/lib/api";
 import { previewConfirm, type ConfirmFn, type HeadPrecondition } from "./previewConfirm";
@@ -42,7 +42,7 @@ export interface ResetSubmenuOptions {
   /** Confirm-dialog title, e.g. `Reset main to c2abcde?`. Display only, and
    * deliberately not derived from `branch`: a detached checkout resets with a
    * null branch but must still read "HEAD" rather than "null". */
-  title: string;
+  title: ResolvableText;
   /** Branch being moved, or null when detached — the `resetBranchTo` operand. */
   branch: string | null;
   /** Commit the branch is reset to. */
@@ -73,8 +73,8 @@ export function resetSubmenu(opts: ResetSubmenuOptions): MenuItem[] {
       void previewConfirm<ResetPreview>({
         requestConfirm,
         title,
-        message: i18n.t(messageKey),
-        confirmLabel: i18n.t(confirmKey),
+        message: localized(messageKey),
+        confirmLabel: localized(confirmKey),
         danger: mode === "hard",
         preview: () =>
           repoPath

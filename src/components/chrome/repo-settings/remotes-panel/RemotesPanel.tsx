@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ForgeKind, type RemoteInfo } from "@/lib/api";
+import { localized } from "@/lib/i18n";
 import { defaultRemote as defaultRemoteOf } from "@/lib/remoteAccounts";
 import { detectRemoteUrl } from "@/lib/remotes";
 import { useRepo } from "@/store/repo";
@@ -120,9 +121,9 @@ export const RemotesPanel = () => {
     run(() => setRemoteUrl(name, url), t("repoSettings.remotes.updateFailure", { name }));
   const handleRemove = (remote: RemoteInfo) =>
     requestConfirm({
-      title: t("repoSettings.remotes.removeConfirmTitle", { name: remote.name }),
-      message: t("repoSettings.remotes.removeConfirmMessage"),
-      confirmLabel: t("repoSettings.remotes.removeConfirmButton"),
+      title: localized("settings:repoSettings.remotes.removeConfirmTitle", { name: remote.name }),
+      message: localized("settings:repoSettings.remotes.removeConfirmMessage"),
+      confirmLabel: localized("settings:repoSettings.remotes.removeConfirmButton"),
       danger: true,
       onConfirm: () =>
         void run(() => removeRemote(remote.name), t("repoSettings.remotes.removeFailure", { name: remote.name })),

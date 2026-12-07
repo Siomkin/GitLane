@@ -7,6 +7,7 @@
 import { useTranslation } from "react-i18next";
 import type { TokenProvider } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { localized } from "@/lib/i18n";
 import { focusRing } from "@/lib/ui";
 import { useAccounts } from "@/store/accounts";
 import { useUi } from "@/store/ui";
@@ -37,9 +38,9 @@ export function KeychainAccountCard({ account }: { account: KeychainAccount }) {
 
   const signOut = () =>
     requestConfirm({
-      title: t("accounts.card.signOutForgeTitle", { forge }),
-      message: t("accounts.card.signOutKeychainMessage"),
-      confirmLabel: t("accounts.card.signOut"),
+      title: localized("settings:accounts.card.signOutForgeTitle", { forge }),
+      message: localized("settings:accounts.card.signOutKeychainMessage"),
+      confirmLabel: localized("settings:accounts.card.signOut"),
       danger: true,
       onConfirm: () => void signOutProviderToken(account.provider, account.credentialHost, keyLogin),
     });

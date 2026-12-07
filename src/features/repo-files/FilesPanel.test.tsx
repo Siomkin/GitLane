@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { RepoFiles } from "@/lib/api/git/types";
+import { resolveText } from "@/lib/i18n";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
 import { FilesPanel } from "./FilesPanel";
@@ -314,7 +315,7 @@ describe("FilesPanel", () => {
     // No open yet — a confirm is pending and the dirty file is still shown.
     expect(invokeMock).not.toHaveBeenCalled();
     expect(useRepo.getState().fileView?.path).toBe("a.ts");
-    expect(useUi.getState().confirm?.title).toBe("Discard unsaved changes?");
+    expect(resolveText(useUi.getState().confirm!.title)).toBe("Discard unsaved changes?");
 
     // Confirming discards and opens the new file.
     invokeMock.mockResolvedValueOnce({ text: "B", size: 1, truncated: false, binary: false });
@@ -456,7 +457,7 @@ describe("FilesPanel", () => {
     // Dirty but not saving → a discard confirm is offered.
     useRepo.getState().requestOpenRepoFile("b.ts");
     const confirm = useUi.getState().confirm;
-    expect(confirm?.title).toBe("Discard unsaved changes?");
+    expect(resolveText(confirm!.title)).toBe("Discard unsaved changes?");
     // A save starts before the user confirms.
     useRepo.setState((s) => ({
       fileView: { ...s.fileView!, edit: { ...s.fileView!.edit!, saving: true } },

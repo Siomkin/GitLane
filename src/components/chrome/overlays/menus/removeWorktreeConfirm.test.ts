@@ -1,6 +1,7 @@
 // GL-296: the removal confirm's wording. Pure — the
 // menus' own tests cover the probe/await wiring.
 import { describe, it, expect } from "vitest";
+import { resolveText } from "@/lib/i18n";
 import {
   buildRemoveWorktreeConfirm,
   describeIgnoredEntries,
@@ -45,12 +46,12 @@ describe("buildRemoveWorktreeConfirm", () => {
   it("leaves a clean unlocked removal unwarned", () => {
     const confirm = buildRemoveWorktreeConfirm(subject());
     expect(confirm.warnings).toHaveLength(0);
-    expect(confirm.confirmLabel).toBe("Remove worktree");
-    expect(confirm.details.join(" ")).toContain("/work/repo-feat");
+    expect(resolveText(confirm.confirmLabel)).toBe("Remove worktree");
+    expect(confirm.details.map(resolveText).join(" ")).toContain("/work/repo-feat");
   });
 
   it("names the branch that survives the removal", () => {
-    expect(buildRemoveWorktreeConfirm(subject()).details.join(" ")).toContain(
+    expect(buildRemoveWorktreeConfirm(subject()).details.map(resolveText).join(" ")).toContain(
       "Its branch feat and that branch's commits are kept",
     );
   });
@@ -59,39 +60,39 @@ describe("buildRemoveWorktreeConfirm", () => {
     const confirm = buildRemoveWorktreeConfirm(
       subject({ branch: null, head: "abc1234def567890000000000000000000000fff" }),
     );
-    expect(confirm.warnings.join(" ")).toContain("abc1234");
-    expect(confirm.warnings.join(" ")).toContain("may become unreachable");
-    expect(confirm.details.join(" ")).not.toContain("kept");
+    expect(confirm.warnings.map(resolveText).join(" ")).toContain("abc1234");
+    expect(confirm.warnings.map(resolveText).join(" ")).toContain("may become unreachable");
+    expect(confirm.details.map(resolveText).join(" ")).not.toContain("kept");
   });
 
   it("warns when the worktree holds uncommitted work", () => {
     const confirm = buildRemoveWorktreeConfirm(subject({ dirty: { modified: 29, untracked: 3, ignored: 0 } }));
-    expect(confirm.confirmLabel).toBe("Remove and discard changes");
-    expect(confirm.warnings.join(" ")).toContain("29 modified files and 3 untracked files");
+    expect(resolveText(confirm.confirmLabel)).toBe("Remove and discard changes");
+    expect(confirm.warnings.map(resolveText).join(" ")).toContain("29 modified files and 3 untracked files");
     // The irreversibility is the point — uncommitted work has no reflog.
-    expect(confirm.warnings.join(" ")).toContain("cannot be recovered");
+    expect(confirm.warnings.map(resolveText).join(" ")).toContain("cannot be recovered");
   });
 
   it("warns about the lock on a clean locked worktree", () => {
     const confirm = buildRemoveWorktreeConfirm(subject({ locked: true }));
-    expect(confirm.warnings.join(" ")).toContain("override the lock");
+    expect(confirm.warnings.map(resolveText).join(" ")).toContain("override the lock");
     // Clean, so the button keeps the plain label.
-    expect(confirm.confirmLabel).toBe("Remove worktree");
+    expect(resolveText(confirm.confirmLabel)).toBe("Remove worktree");
   });
 
   it("warns about both the lock and the uncommitted work when it is dirty and locked", () => {
     const confirm = buildRemoveWorktreeConfirm(
       subject({ locked: true, dirty: { modified: 2, untracked: 0, ignored: 0 } }),
     );
-    expect(confirm.warnings.join(" ")).toContain("override the lock");
-    expect(confirm.warnings.join(" ")).toContain("2 modified files");
+    expect(confirm.warnings.map(resolveText).join(" ")).toContain("override the lock");
+    expect(confirm.warnings.map(resolveText).join(" ")).toContain("2 modified files");
   });
 
   // A failed probe must degrade to the ordinary unforced confirm, never block
   // the removal or silently claim the worktree is clean.
   it("treats an unavailable probe as an ordinary unforced removal", () => {
     const confirm = buildRemoveWorktreeConfirm(subject({ dirty: null }));
-    expect(confirm.confirmLabel).toBe("Remove worktree");
+    expect(resolveText(confirm.confirmLabel)).toBe("Remove worktree");
   });
 
   // Review finding (high): a lock forces the removal on its own, which also
@@ -101,16 +102,16 @@ describe("buildRemoveWorktreeConfirm", () => {
   // away, which is exactly when the probe fails — this is not a corner case.
   it("discloses possible data loss when a locked worktree's probe failed", () => {
     const confirm = buildRemoveWorktreeConfirm(subject({ locked: true, dirty: null }));
-    const warnings = confirm.warnings.join(" ");
+    const warnings = confirm.warnings.map(resolveText).join(" ");
     expect(warnings).toContain("could not check this worktree for uncommitted changes");
     expect(warnings).toContain("permanently delete");
     // Must not read as a routine removal when work may be destroyed.
-    expect(confirm.confirmLabel).toBe("Remove and discard changes");
+    expect(resolveText(confirm.confirmLabel)).toBe("Remove and discard changes");
   });
 
   it("does not cry data loss for an unlocked failed probe, which stays unforced", () => {
     const confirm = buildRemoveWorktreeConfirm(subject({ locked: false, dirty: null }));
-    expect(confirm.warnings.join(" ")).not.toContain("could not check");
+    expect(confirm.warnings.map(resolveText).join(" ")).not.toContain("could not check");
   });
 });
 
@@ -123,12 +124,12 @@ describe("ignored entries", () => {
     const dirty = { modified: 0, untracked: 0, ignored: 4 };
     expect(hasUncommittedWork(dirty)).toBe(false);
     const confirm = buildRemoveWorktreeConfirm(subject({ dirty }));
-    expect(confirm.confirmLabel).toBe("Remove worktree");
+    expect(resolveText(confirm.confirmLabel)).toBe("Remove worktree");
   });
 
   it("is still disclosed in the warnings so nothing vanishes unmentioned", () => {
     const confirm = buildRemoveWorktreeConfirm(subject({ dirty: { modified: 0, untracked: 0, ignored: 4 } }));
-    const warnings = confirm.warnings.join(" ");
+    const warnings = confirm.warnings.map(resolveText).join(" ");
     expect(warnings).toContain("4 ignored entries");
     expect(warnings).toContain(".env");
   });

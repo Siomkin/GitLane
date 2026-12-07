@@ -1,5 +1,5 @@
 import { useEffect, type MouseEvent } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import type { FileChange } from "@/lib/api";
 import {
   advancedNotices,
@@ -129,8 +129,15 @@ export function WorkingInspector({ onOpenChanges }: { onOpenChanges: (all?: bool
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto pb-5 pt-1.5">
         <div className="flex items-center gap-2 px-2">
           <h1 className="min-w-0 truncate text-[16px] font-semibold text-neutral-800 dark:text-neutral-100">
-            <span>{t("workingInspector.changesOn", { count: total })}</span>
-            <span className="text-[color:var(--accent)]">{summary?.headBranch ?? "HEAD"}</span>
+            <Trans
+              t={t}
+              i18nKey="workingInspector.changesOn"
+              count={total}
+              values={{ branch: summary?.headBranch ?? "HEAD" }}
+              components={{
+                branch: <span className="text-[color:var(--accent)]" />,
+              }}
+            />
           </h1>
           {canFilter && !filter.open && (
             <button

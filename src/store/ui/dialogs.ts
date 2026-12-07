@@ -6,6 +6,7 @@
 
 import type { AiActionScope } from "@/lib/aiActionScope";
 import type { ForgeAuthProvider, WorktreeInfo } from "@/lib/api";
+import type { ResolvableText } from "@/lib/i18n";
 import type { PromptOption } from "@/lib/ui";
 import type { HandoffRequest } from "@/lib/worktreeHandoff";
 import type { MenuSlice } from "./menus";
@@ -33,21 +34,21 @@ export type AiActionsRequest = AiActionScope & {
  * branch, hard reset, …). Rendered as an in-app modal — native `window.confirm`
  * is unreliable in the Tauri webview, so we never use it. */
 export interface ConfirmRequest {
-  title: string;
+  title: ResolvableText;
   /** Optional second line with detail / the irreversible consequence. */
-  message?: string;
+  message?: ResolvableText;
   /** Glyph in the tone tile beside the title (default "alert"). */
   icon?: "alert" | "trash" | "stash" | "branch" | "worktree";
   /** Labelled subjects of the action, shown above the details: a `ref` value
    * renders as a branch chip, a `path` in monospace. Keeps long ref names out
    * of the title and button, which have no room to wrap them. */
-  facts?: { label: string; value: string; kind?: "ref" | "path" | "text" }[];
+  facts?: { label: ResolvableText; value: string; kind?: "ref" | "path" | "text" }[];
   /** Concrete impact lines shown before the action runs. */
-  details?: string[];
+  details?: ResolvableText[];
   /** High-risk consequences or recovery limitations. */
-  warnings?: string[];
+  warnings?: ResolvableText[];
   /** Confirm-button label (default "Confirm"). */
-  confirmLabel?: string;
+  confirmLabel?: ResolvableText;
   /** Style the confirm button as destructive (red). */
   danger?: boolean;
   /** Run when the user confirms. */
@@ -55,7 +56,7 @@ export interface ConfirmRequest {
   /** Optional alternative action rendered between Cancel and the confirm
    * button (e.g. blocked checkout: "Check out here" vs "Open that worktree").
    * Choosing it closes the dialog like a confirm. */
-  secondary?: { label: string; onClick: () => void };
+  secondary?: { label: ResolvableText; onClick: () => void };
 }
 
 /** A pending text-input prompt (rename branch, tag name, squash message, …).

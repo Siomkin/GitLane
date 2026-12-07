@@ -2,6 +2,7 @@
 // approval and opening the provider page for authored collaboration.
 
 import { useTranslation } from "react-i18next";
+import { localized } from "@/lib/i18n";
 import type { PrComment, PrDetail } from "@/lib/prs";
 import { PR_PENDING_ACTION, anyPrActionPending, isPrActionPending, usePulls } from "@/store/pulls";
 import { useUi } from "@/store/ui";
@@ -78,11 +79,11 @@ function ConversationActions({ pr }: { pr: PrDetail }) {
           type="button"
           onClick={() =>
             requestConfirm({
-              title: t("conversation.approveTitle", { num: pr.num }),
+              title: localized("pulls:conversation.approveTitle", { num: pr.num }),
               message: writer
-                ? t("conversation.approveMessageWithWriter", { writer: writer.label })
-                : t("conversation.approveMessage"),
-              confirmLabel: t("conversation.approve"),
+                ? localized("pulls:conversation.approveMessageWithWriter", { writer: writer.label })
+                : localized("pulls:conversation.approveMessage"),
+              confirmLabel: localized("pulls:conversation.approve"),
               onConfirm: () => start(PR_ACTION_KEY.Approve, () => approvePr(pr.num, pr.url)),
             })
           }
