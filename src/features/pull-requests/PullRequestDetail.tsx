@@ -4,6 +4,7 @@
 // checks, commits) via `gh`. Tab bodies live in sibling Pr*Tab files.
 
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import type { PrStack } from "@/lib/api";
 import { selectVisiblePrs, type PrDetail, type PrSummary } from "@/lib/prs";
 import { usePulls } from "@/store/pulls";
@@ -20,6 +21,7 @@ import { PrCommitsTab } from "./PrCommitsTab";
 const CHECK_REFRESH_MS = 30_000;
 
 export function PullRequestDetail() {
+  const { t } = useTranslation("pulls");
   const prFilter = useUi((s) => s.prFilter);
   const prSelected = useUi((s) => s.prSelected);
   const pullRequests = usePulls((s) => s.pullRequests);
@@ -76,7 +78,7 @@ export function PullRequestDetail() {
     return (
       <main className="flex min-h-0 min-w-0 flex-col items-center justify-center gap-2.5 overflow-hidden rounded-xl border border-black/5 bg-white text-neutral-400 shadow-sm dark:border-white/5 dark:bg-neutral-800">
         <PullRequestIcon className="h-8 w-8" />
-        <span className="text-[13px]">No pull requests in this view</span>
+        <span className="text-[13px]">{t("detail.empty")}</span>
       </main>
     );
   }

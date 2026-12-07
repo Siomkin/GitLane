@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode, type RefObject } from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import { useBackdropDismiss } from "@/hooks/useBackdropDismiss";
@@ -171,6 +172,7 @@ export function DialogCloseRow({
   /** For a dialog that moves focus here when its last footer button goes away. */
   closeRef?: RefObject<HTMLButtonElement | null>;
 }) {
+  const { t } = useTranslation("graph");
   return (
     <div className="flex items-start justify-between">
       {badge}
@@ -178,7 +180,7 @@ export function DialogCloseRow({
         ref={closeRef}
         type="button"
         onClick={onClose}
-        aria-label="Close dialog"
+        aria-label={t("dialogs.common.closeDialogAriaLabel")}
         className={cn(
           "grid h-7 w-7 place-items-center rounded-lg text-neutral-400 hover:bg-black/5 hover:text-neutral-600 dark:hover:bg-white/5 dark:hover:text-neutral-200",
           focusRing,
@@ -202,13 +204,14 @@ export function DialogFooter({ children }: { children: ReactNode }) {
 
 export function DialogCancelButton({
   onClick,
-  children = "Cancel",
+  children,
 }: {
   onClick: () => void;
   /** Override the label where "Cancel" would misread — the abort confirm's
    * decline is "Keep resolving", not a cancel of the dialog. */
   children?: ReactNode;
 }) {
+  const { t } = useTranslation("graph");
   return (
     <button
       type="button"
@@ -218,7 +221,7 @@ export function DialogCancelButton({
         focusRing,
       )}
     >
-      {children}
+      {children ?? t("dialogs.common.cancel")}
     </button>
   );
 }

@@ -3,6 +3,7 @@
 // terminal alternative is hidden when the screen opened from a failure.
 
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import { openExternalUrl } from "@/lib/openExternal";
@@ -14,24 +15,29 @@ import { MethodPanel, sectionLabelCls } from "@/components/chrome/settings/accou
 import { githubCapabilities } from "./methods";
 
 export function CliMethod({ refresh, showTerminal }: { refresh: React.ReactNode; showTerminal: boolean }) {
+  const { t } = useTranslation("settings");
   const openGithubSignin = useUi((s) => s.openGithubSignin);
   const [remoteName] = useState(() => openGithubRemote()?.name ?? null);
   return (
     <MethodPanel
       capabilities={githubCapabilities("cli")}
-      title="GitHub CLI"
-      badge={{ label: "Recommended", accent: true }}
-      intro="Sign in once in your browser with a one-time code. GitLane uses that account for pull requests and for clone, fetch, pull and push."
+      title={t("accounts.connect.methods.githubCli")}
+      badge={{ label: t("accounts.connect.recommended"), accent: true }}
+      intro={t("accounts.connect.githubCli.intro")}
     >
       <div className="flex flex-col gap-1.5">
-        <span className={sectionLabelCls}>What happens</span>
+        <span className={sectionLabelCls}>{t("accounts.connect.githubCli.whatHappens")}</span>
         <ol className="flex list-decimal flex-col gap-1 pl-[18px] text-[12.5px] leading-relaxed text-neutral-600 dark:text-neutral-300">
-          <li>GitLane shows a one-time code and opens github.com/login/device.</li>
-          <li>You approve GitLane there with the account that owns or can push to this repository.</li>
+          <li>{t("accounts.connect.githubCli.step1")}</li>
+          <li>{t("accounts.connect.githubCli.step2")}</li>
           <li>
-            The account appears under Accounts; pick it for{" "}
-            {remoteName ? <span className="font-mono">{remoteName}</span> : "your remote"} in Repository settings ›
-            Remotes.
+            {t("accounts.connect.githubCli.step3Before")}{" "}
+            {remoteName ? (
+              <span className="font-mono">{remoteName}</span>
+            ) : (
+              t("accounts.connect.githubCli.step3YourRemote")
+            )}{" "}
+            {t("accounts.connect.githubCli.step3After")}
           </li>
         </ol>
       </div>
@@ -44,17 +50,17 @@ export function CliMethod({ refresh, showTerminal }: { refresh: React.ReactNode;
             focusRing,
           )}
         >
-          Sign in with GitHub
+          {t("accounts.connect.githubCli.signInButton")}
         </button>
         {refresh}
         <button type="button" onClick={() => openExternalUrl("https://cli.github.com")} className={cn(linkCls, "px-1")}>
-          GitHub CLI isn't installed — get it
+          {t("accounts.connect.githubCli.notInstalled")}
         </button>
       </div>
       {showTerminal && (
         <details className="text-[12px] text-neutral-500 dark:text-neutral-400">
           <summary className="cursor-pointer select-none hover:text-neutral-700 dark:hover:text-neutral-200">
-            Prefer the terminal?
+            {t("accounts.connect.githubCli.preferTerminal")}
           </summary>
           <div className="mt-2">
             <CopyCommand command="gh auth login" />

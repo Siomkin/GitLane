@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { GITHUB_METHODS, githubCapabilities, initialMethod } from "./methods";
+import { githubCapabilities, githubMethods, initialMethod } from "./methods";
 
 describe("Connect GitHub methods", () => {
   it("lists CLI, Access token and SSH key in switch order", () => {
-    expect(GITHUB_METHODS.map((m) => m.label)).toEqual(["GitHub CLI", "Access token", "SSH key"]);
+    expect(githubMethods().map((m) => m.label)).toEqual(["GitHub CLI", "Access token", "SSH key"]);
   });
 
   it("opens on the token method from a failure, GitHub CLI otherwise", () => {
@@ -14,7 +14,7 @@ describe("Connect GitHub methods", () => {
   });
 
   it("gives every method the same four capability tiles", () => {
-    for (const method of GITHUB_METHODS) {
+    for (const method of githubMethods()) {
       expect(githubCapabilities(method.value).map((c) => c.label)).toEqual(["Fetch, pull", "Push", "Pull requests", "Stored by"]);
     }
     expect(githubCapabilities("cli")[2]).toMatchObject({ value: "Yes", tone: "yes" });

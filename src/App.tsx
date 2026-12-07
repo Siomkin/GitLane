@@ -1,5 +1,6 @@
 import { useRemoteSessionEvents } from "@/hooks/useRemoteSessionEvents";
 import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { AppOverlays, CenterWorkspace, ErrorBanner, useAppBootstrap, useCenterView } from "./app-shell";
 import { SHELL_VIEW, shellView } from "./app-shell/shellView";
 import { deriveShellLayout, shellLayoutColumns } from "./app-shell/shellLayout";
@@ -27,6 +28,7 @@ import { useAutoFetch } from "./hooks/useAutoFetch";
 import "./App.css";
 
 const App = () => {
+  const { t } = useTranslation("chrome");
   const summary = useRepo((state) => state.summary);
   const missingRepo = useRepo((state) => state.missingRepo);
   const restoringSession = useRepo((state) =>
@@ -114,7 +116,7 @@ const App = () => {
                     resetKeys={[summary?.path]}
                     fallback={({ reset }) => (
                       <ErrorFallback
-                        message="The pull request list hit an error."
+                        message={t("shell.prListError")}
                         onRetry={reset}
                         className="rounded-xl border border-black/5 bg-white shadow-sm dark:border-white/5 dark:bg-neutral-800"
                       />
@@ -141,7 +143,7 @@ const App = () => {
         ) : shell.view === SHELL_VIEW.Restoring ? (
           // A restored open that outlasts the overlay delay says what it waits
           // on (host, phase, Cancel); a quick one never shows more than this.
-          <OpeningOverlay fallback={<Loading label="Restoring workspace…" className="flex-1" />} />
+          <OpeningOverlay fallback={<Loading label={t("shell.restoringWorkspace")} className="flex-1" />} />
         ) : (
           <RepoOnboarding mode={ONBOARDING_MODE.Inline} />
         )}
@@ -153,7 +155,7 @@ const App = () => {
         <ErrorBoundary
           resetKeys={[summary?.path]}
           fallback={({ reset }) => (
-            <ErrorFallback message="The terminal panel hit an error." onRetry={reset} />
+            <ErrorFallback message={t("shell.terminalError")} onRetry={reset} />
           )}
         >
           <TerminalLayer />

@@ -4,6 +4,7 @@
 // commits appears once per commit). Refetches after a manual refresh
 // (prsFetchedAt bumps, caches cleared).
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import type { PrSummary } from "@/lib/prs";
 import { usePulls } from "@/store/pulls";
 import { Loading, LoadError } from "@/components/ui/Loading";
@@ -11,6 +12,7 @@ import { HandToAgentBar } from "@/features/review/comments";
 import { PrDiffList } from "./PrDiffList";
 
 export function PrDiffTab({ pr }: { pr: PrSummary }) {
+  const { t } = useTranslation("pulls");
   const diffs = usePulls((s) => s.prResources.diff.data[pr.num]);
   const diffError = usePulls((s) => s.prResources.diff.errors[pr.num]);
   const loadPrDiff = usePulls((s) => s.loadPrDiff);
@@ -28,13 +30,13 @@ export function PrDiffTab({ pr }: { pr: PrSummary }) {
     return diffError ? (
       <LoadError message={diffError} onRetry={() => void loadPrDiff(pr.num, true)} />
     ) : (
-      <Loading label="Loading diff…" />
+      <Loading label={t("diff.loading")} />
     );
   }
   if (diffs.length === 0) {
     return (
       <div className="py-10 text-center text-[13px] text-neutral-400">
-        No file changes in this PR.
+        {t("diff.empty")}
       </div>
     );
   }

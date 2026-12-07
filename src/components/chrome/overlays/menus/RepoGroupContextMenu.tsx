@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { ChevronDownIcon, ChevronRightIcon, EditIcon, TrashIcon } from "@/components/ui/icons";
 import {
@@ -16,6 +17,7 @@ import { MenuPanel, type MenuItem } from "@/components/chrome/overlays/shared";
  * is also the only menu a collapsed group has, since its members' tabs are
  * folded away and there is nothing else left to right-click. */
 export function RepoGroupContextMenu() {
+  const { t } = useTranslation("navigation");
   const menu = useUi(repoGroupMenuOf);
   const close = useUi((s) => s.closeOverlays);
   const requestPrompt = useUi((s) => s.requestPrompt);
@@ -34,7 +36,7 @@ export function RepoGroupContextMenu() {
 
   const rows: MenuItem[] = [
     {
-      label: collapsed ? "Expand group" : "Collapse group",
+      label: collapsed ? t("menus.repoGroup.expand") : t("menus.repoGroup.collapse"),
       icon: collapsed ? (
         <ChevronRightIcon className="h-4 w-4" />
       ) : (
@@ -46,14 +48,14 @@ export function RepoGroupContextMenu() {
       },
     },
     {
-      label: "Rename group…",
+      label: t("menus.repoGroup.rename"),
       icon: <EditIcon className="h-4 w-4" />,
       onClick: () =>
         requestPrompt({
-          title: `Rename ${group.name}`,
+          title: t("menus.repoGroup.renameTitle", { name: group.name }),
           placeholder: group.name,
           defaultValue: group.name,
-          confirmLabel: "Rename group",
+          confirmLabel: t("menus.repoGroup.renameConfirm"),
           onSubmit: (name) => renameRepoGroup(group.id, name),
         }),
     },
@@ -61,7 +63,7 @@ export function RepoGroupContextMenu() {
 
   const destructive: MenuItem[] = [
     {
-      label: "Delete group",
+      label: t("menus.repoGroup.delete"),
       icon: <TrashIcon className="h-4 w-4" />,
       danger: true,
       onClick: () => {

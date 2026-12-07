@@ -22,6 +22,7 @@ import {
   hasMalformedHunk,
   parseConflict,
 } from "@/features/conflicts/conflictModel";
+import { i18n } from "@/lib/i18n";
 
 export interface ResolveTarget {
   path: string;
@@ -143,7 +144,7 @@ export function splitResolvedAnswer(
     const body = bodies.get(path);
     out[path] =
       body === undefined
-        ? { error: "The agent didn't return this file." }
+        ? { error: i18n.t("conflicts:ai.errors.missingFile") }
         : body.some((line) => HUNK.test(line))
           ? rebuild(body, sources[path])
           : // Every body line ended in a newline, including a final blank one.
@@ -180,16 +181,16 @@ function rebuild(lines: string[], source: string): FileAnswer {
       continue;
     }
     const hunk = hunks.get(++n);
-    if (!hunk) return { error: "The agent didn't resolve every conflict in this file." };
+    if (!hunk) return { error: i18n.t("conflicts:ai.errors.incompleteResolution") };
     const sides = [...region.ours, ...region.theirs];
     // Match the conflict's own line endings, whatever the agent's lines carry.
     const crlf = sides.length > 0 ? sides.some((line) => line.endsWith("\r")) : source.includes("\r\n");
     out.push(...unfence(hunk, sides).map((line) => line.replace(/\r$/, "") + (crlf ? "\r" : "")));
   }
-  if (out.length === 0) return { error: "The agent returned no file content." };
+  if (out.length === 0) return { error: i18n.t("conflicts:ai.errors.noContent") };
   const text = out.join("\n") + (endsWithNewline(source) ? "\n" : "");
   if (MARKERS.test(text))
-    return { error: "The agent left conflict markers in the file — resolve it by hand." };
+    return { error: i18n.t("conflicts:ai.errors.markersRemaining") };
   return { text };
 }
 
@@ -207,11 +208,11 @@ function unfence(hunk: string[], sides: string[]): string[] {
  * extent to replace, and a literal `<<<<<<<` line inside a side would shift the
  * conflict numbers so answers land in the wrong conflicts. */
 export function unsendableReason(content: string): string | null {
-  if (holdsSentinel(content)) return SENTINEL_IN_FILE;
+  if (holdsSentinel(content)) return i18n.t("conflicts:ai.errors.sentinelInFile");
   const regions = parseConflict(content);
-  if (hasMalformedHunk(regions)) return "This file's conflict markers are incomplete — resolve it by hand.";
+  if (hasMalformedHunk(regions)) return i18n.t("conflicts:ai.errors.markersIncomplete");
   if (content.split("\n").filter(isOursMarker).length !== conflictRegionCount(regions))
-    return "This file's conflict markers are ambiguous — resolve it by hand.";
+    return i18n.t("conflicts:ai.errors.markersAmbiguous");
   return null;
 }
 
@@ -227,9 +228,9 @@ function checkBody(body: string, source: string): FileAnswer {
   // fence may be the file's own (a conflict on line 1 hides a leading one).
   const fenced = /^```/m.test(source) ? null : FENCED.exec(withTrailingNewline(body));
   const text = withTrailingNewline(fenced ? fenced[1] : body);
-  if (!text.trim()) return { error: "The agent returned no file content." };
+  if (!text.trim()) return { error: i18n.t("conflicts:ai.errors.noContent") };
   if (MARKERS.test(text))
-    return { error: "The agent left conflict markers in the file — resolve it by hand." };
+    return { error: i18n.t("conflicts:ai.errors.markersRemaining") };
   return { text };
 }
 

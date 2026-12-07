@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RefObject } from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import type { FileEdit } from "./conflict-workspace/conflictWorkspaceModel";
 import type { LineEditor, PaneRow } from "./conflictModel";
@@ -85,6 +86,7 @@ const Pane = ({
   onSetBlock: (regionIdx: number, side: Side, on: boolean) => void;
   onSelectAll: (side: Side, on: boolean) => void;
 }) => {
+  const { t } = useTranslation("conflicts");
   const accent = side === "a";
   return (
     <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-black/5 dark:border-white/10">
@@ -128,7 +130,7 @@ const Pane = ({
           )}
         >
           {all && <Check w="w-3 h-3" />}
-          {all ? "All accepted" : "Accept all"}
+          {all ? t("split.allAccepted") : t("split.acceptAll")}
         </button>
       </div>
       <div ref={scrollRef} className="flex-1 overflow-auto py-1">
@@ -146,8 +148,8 @@ const Pane = ({
               {ln.blockFirst && (
                 <button type="button"
                   onClick={() => onSetBlock(ln.regionIdx, side, !ln.blockAll)}
-                  title="Select whole conflict block"
-                  aria-label="Select whole conflict block"
+                  title={t("split.selectWholeBlock")}
+                  aria-label={t("split.selectWholeBlock")}
                   className={cn(
                     "absolute left-1.5 top-1/2 -translate-y-1/2",
                     box(side, ln.blockAll, ln.blockSome),
@@ -162,8 +164,8 @@ const Pane = ({
               {ln.conflict && (
                 <button type="button"
                   onClick={() => onToggleLine(ln.regionIdx, side, ln.lineIdx)}
-                  title="Toggle line selection"
-                  aria-label="Toggle line selection"
+                  title={t("split.toggleLine")}
+                  aria-label={t("split.toggleLine")}
                   className={box(side, ln.picked)}
                 >
                   {ln.picked ? <Check /> : null}
@@ -206,6 +208,7 @@ export const SplitConflict = ({
   /** Present when the whole file was rewritten and can't be shown hunk by hunk. */
   fileEdit?: FileEdit | null;
 }) => {
+  const { t } = useTranslation("conflicts");
   const aRef = useRef<HTMLDivElement>(null);
   const bRef = useRef<HTMLDivElement>(null);
   const outRef = useRef<HTMLDivElement>(null);
@@ -282,7 +285,7 @@ export const SplitConflict = ({
       <div className="flex min-h-0 flex-[1.1] gap-2">
         <Pane
           side="a"
-          title="Current (ours)"
+          title={t("inline.currentOurs")}
           sub={oursSub}
           rows={editor.aRows}
           all={editor.aAll}
@@ -293,7 +296,7 @@ export const SplitConflict = ({
         />
         <Pane
           side="b"
-          title="Incoming (theirs)"
+          title={t("inline.incomingTheirs")}
           sub={theirsSub}
           rows={editor.bRows}
           all={editor.bAll}
@@ -309,9 +312,9 @@ export const SplitConflict = ({
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" className="h-3.5 w-3.5 text-neutral-400">
             <path d="M4 6h16M4 12h16M4 18h10" />
           </svg>
-          <span className="text-[11.5px] font-semibold text-neutral-700 dark:text-neutral-200">Output</span>
+          <span className="text-[11.5px] font-semibold text-neutral-700 dark:text-neutral-200">{t("split.output")}</span>
           <span className="hidden text-[10.5px] text-neutral-400 lg:inline">
-            merged result — tick lines from A or B, or edit below
+            {t("split.outputHint")}
           </span>
           {total > 0 && (
             <div className="ml-auto flex shrink-0 items-center gap-1.5">
@@ -319,12 +322,12 @@ export const SplitConflict = ({
                 aria-live="polite"
                 className="text-[10.5px] font-medium tabular-nums text-neutral-400"
               >
-                conflict {activeInRange + 1} of {total}
+                {t("split.conflictCounter", { current: activeInRange + 1, total })}
               </span>
               <button type="button"
                 onClick={() => go(-1)}
                 disabled={activeInRange === 0}
-                aria-label="Previous conflict"
+                aria-label={t("split.previousConflict")}
                 className={navBtn(activeInRange > 0)}
               >
                 <ChevronIcon dir="up" />
@@ -332,7 +335,7 @@ export const SplitConflict = ({
               <button type="button"
                 onClick={() => go(1)}
                 disabled={activeInRange >= total - 1}
-                aria-label="Next conflict"
+                aria-label={t("split.nextConflict")}
                 className={navBtn(activeInRange < total - 1)}
               >
                 <ChevronIcon dir="down" />

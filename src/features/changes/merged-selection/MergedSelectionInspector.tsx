@@ -1,4 +1,5 @@
 import { type MouseEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { summarizeFiles } from "@/lib/changeSummary";
 import { openCompareGuarded, selectFileGuarded } from "@/store/guardedExits";
 import { useRepo } from "@/store/repo";
@@ -16,6 +17,7 @@ import { mergedCommitRows, selectionCountLabel, workingUnionReview, workingUnion
  * (contiguous or not); the backend `selection_diff` composes it. With the WIP
  * row in the pick the range instead ends at the working tree (`workingBase`). */
 export function MergedSelectionInspector() {
+  const { t } = useTranslation("changes");
   const graph = useRepo((s) => s.graph);
   const selectedCommits = useRepo((s) => s.selectedCommits);
   const selectionDiff = useRepo((s) => s.selectionDiff);
@@ -46,7 +48,7 @@ export function MergedSelectionInspector() {
       void openCompareGuarded(workingUnionReview({ graph, selectionDiff, selectedCommits }, workingBase));
       return;
     }
-    const label = `Reviewing ${files.length} file${files.length === 1 ? "" : "s"} · ${count} commits`;
+    const label = t("mergedSelection.reviewTitle", { count: files.length, commits: count });
     openSelectionReview(selectionDiff?.commits ?? selectedCommits, label);
   };
   // Committed files (ADR 0003): Restore from the newest selected commit still
@@ -87,11 +89,20 @@ export function MergedSelectionInspector() {
         </h1>
         <p className="mt-0.5 text-xs text-neutral-400">
           {workingBase
-            ? `Viewing everything since ${workingBase.slice(0, 7)} — ${spanned} commit${spanned === 1 ? "" : "s"}${spanned > count ? ` (${spanned - count} not selected)` : ""} and the uncommitted changes`
-            : `Viewing merged diff of ${count} commits`}
+            ? spanned > count
+              ? t("mergedSelection.viewingSinceExtra", {
+                  base: workingBase.slice(0, 7),
+                  count: spanned,
+                  extra: spanned - count,
+                })
+              : t("mergedSelection.viewingSince", {
+                  base: workingBase.slice(0, 7),
+                  count: spanned,
+                })
+            : t("mergedSelection.viewingMerged", { count })}
           {/* The list can only show commits in the loaded graph window; note any
               selected commit that isn't, so the count never silently disagrees. */}
-          {rows.length < count ? ` · ${count - rows.length} not shown` : ""}
+          {rows.length < count ? t("mergedSelection.notShown", { count: count - rows.length }) : ""}
         </p>
       </div>
 
@@ -103,14 +114,15 @@ export function MergedSelectionInspector() {
 
       <div className="flex items-center justify-between px-2">
         <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
-          Changed files{files.length > 0 ? ` (${files.length})` : ""}
+          {t("commitInspector.changedFiles")}
+          {files.length > 0 ? ` (${files.length})` : ""}
         </span>
         {files.length > 0 && (
           <button type="button"
             className="text-xs font-medium text-[color:var(--accent)] hover:underline"
             onClick={reviewAll}
           >
-            review all →
+            {t("commitInspector.reviewAll")}
           </button>
         )}
       </div>
@@ -125,9 +137,9 @@ export function MergedSelectionInspector() {
       {error ? (
         <p className="px-2 text-[13px] text-rose-500">{error}</p>
       ) : loading ? (
-        <p className="px-2 text-[13px] text-neutral-400">Loading merged diff…</p>
+        <p className="px-2 text-[13px] text-neutral-400">{t("mergedSelection.loading")}</p>
       ) : files.length === 0 ? (
-        <p className="px-2 text-[13px] text-neutral-400">No file changes across the selection.</p>
+        <p className="px-2 text-[13px] text-neutral-400">{t("mergedSelection.empty")}</p>
       ) : (
         <ChangedFileList
           files={files}

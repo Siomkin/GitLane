@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import type { CompareScope } from "@/store/repoTypes";
 import type { FileChange } from "@/lib/api";
 import { basename, dirname } from "@/lib/paths";
@@ -12,16 +13,12 @@ import { CloseIcon } from "@/components/ui/icons";
 /** Cap on rendered file rows so a huge compare result stays bounded in the DOM. */
 const FILE_RENDER_CAP = 400;
 
-const SCOPES: { key: CompareScope; label: string }[] = [
-  { key: "upstream", label: "Upstream" },
-  { key: "branch", label: "Branch" },
-  { key: "commit", label: "Commit" },
-  { key: "working", label: "Working" },
-];
+const SCOPES: readonly CompareScope[] = ["upstream", "branch", "commit", "working"];
 
 /** Compare mode: a range bar, the selected file's diff, and a filterable
  * changed-files list. */
 export function CompareView() {
+  const { t } = useTranslation("review");
   const compare = useRepo((s) => s.compare);
   const selectFile = useRepo((s) => s.selectCompareFile);
   const setFilter = useRepo((s) => s.setComparePathFilter);
@@ -52,8 +49,8 @@ export function CompareView() {
         <button type="button"
           onClick={() => void swap()}
           disabled={compare.head === null}
-          title={compare.head === null ? "Working-tree comparison can't be swapped" : "Swap direction"}
-          aria-label={compare.head === null ? "Working-tree comparison can't be swapped" : "Swap direction"}
+          title={compare.head === null ? t("compare.cannotSwapWorking") : t("compare.swapDirection")}
+          aria-label={compare.head === null ? t("compare.cannotSwapWorking") : t("compare.swapDirection")}
           className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-neutral-400 hover:bg-black/5 disabled:opacity-40 dark:hover:bg-white/5"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" className="h-4 w-4">
@@ -69,17 +66,17 @@ export function CompareView() {
           {compare.headLabel}
         </span>
         <div className="ml-2 flex shrink-0 rounded-lg bg-black/[0.06] p-0.5 text-[11.5px] dark:bg-white/[0.06]">
-          {SCOPES.map((s) => (
+          {SCOPES.map((scope) => (
             <span
-              key={s.key}
+              key={scope}
               className={cn(
                 "h-6 whitespace-nowrap rounded-md px-2.5 leading-6",
-                s.key === compare.scope
+                scope === compare.scope
                   ? "bg-white font-medium text-neutral-800 shadow-sm dark:bg-neutral-700 dark:text-neutral-100"
                   : "text-neutral-400 dark:text-neutral-500",
               )}
             >
-              {s.label}
+              {t(`compare.scopes.${scope}`)}
             </span>
           ))}
         </div>
@@ -109,7 +106,7 @@ export function CompareView() {
                 </span>
               </>
             ) : (
-              <span className="text-[12px] text-neutral-400">Select a file to view its diff.</span>
+              <span className="text-[12px] text-neutral-400">{t("compare.selectFileDiff")}</span>
             )}
           </div>
           {/* Bounded + positioned: the pane's windowed diff list fills it and
@@ -119,7 +116,7 @@ export function CompareView() {
               loading={compare.diffLoading}
               diff={compare.selectedDiff}
               error={compare.diffError}
-              emptyLabel="Select a file."
+              emptyLabel={t("compare.selectFile")}
               onShowFull={
                 compare.selectedPath ? () => void selectFile(compare.selectedPath!, true) : undefined
               }
@@ -137,13 +134,13 @@ export function CompareView() {
               <input
                 value={compare.pathFilter}
                 onChange={(e) => setFilter(e.target.value)}
-                placeholder="Filter by path…"
+                placeholder={t("compare.filterPlaceholder")}
                 className="min-w-0 flex-1 bg-transparent text-[12.5px] outline-none placeholder:text-neutral-400"
               />
               {hasFilter && (
                 <button type="button"
                   onClick={() => setFilter("")}
-                  aria-label="Clear path filter"
+                  aria-label={t("compare.clearFilter")}
                   className="grid h-5 w-5 shrink-0 place-items-center rounded text-neutral-400 hover:bg-black/10 dark:hover:bg-white/10"
                 >
                   <CloseIcon strokeWidth="2" className="h-3 w-3" />
@@ -151,7 +148,7 @@ export function CompareView() {
               )}
             </div>
             <div className="flex items-center justify-between px-0.5 text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
-              <span>{hasFilter ? "Matching files" : "Changed files"}</span>
+              <span>{hasFilter ? t("compare.matchingFiles") : t("compare.changedFiles")}</span>
               <span className="font-mono normal-case tracking-normal">
                 {hasFilter ? `${filtered.length} / ${compare.files.length}` : compare.files.length}
               </span>
@@ -168,7 +165,9 @@ export function CompareView() {
               <div className="px-3 py-6 text-center text-[12.5px] text-rose-500">{compare.error}</div>
             ) : filtered.length === 0 ? (
               <div className="px-3 py-6 text-center text-[12.5px] text-neutral-400">
-                {hasFilter ? `No files match "${compare.pathFilter}".` : "No changes between these endpoints."}
+                {hasFilter
+                  ? t("compare.noMatchingFiles", { filter: compare.pathFilter })
+                  : t("compare.noChanges")}
               </div>
             ) : (
               <>
@@ -177,7 +176,7 @@ export function CompareView() {
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" className="h-3.5 w-3.5 shrink-0">
                       <path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
                     </svg>
-                    {filtered.length} files — showing first {FILE_RENDER_CAP}. Filter to narrow.
+                    {t("compare.tooManyFiles", { count: filtered.length, cap: FILE_RENDER_CAP })}
                   </div>
                 )}
                 {shown.map((file) => (

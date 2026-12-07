@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   groupTrailers,
   parsePersonTrailers,
@@ -16,6 +17,7 @@ import { ChevronDownIcon } from "@/components/ui/icons";
  * A single person shows inline with their role; several collapse into an
  * expandable People row grouped by trailer role. */
 export function CommitPeople({ body }: { body: string }) {
+  const { t } = useTranslation("changes");
   const [open, setOpen] = useState(false);
   const overrides = useUi((state) => state.identityColors);
   const trailers = parsePersonTrailers(body);
@@ -44,7 +46,7 @@ export function CommitPeople({ body }: { body: string }) {
         aria-expanded={open}
       >
         <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
-          People
+          {t("commitInspector.people")}
         </span>
         <span className="flex items-center -space-x-1.5">
           {people.slice(0, 4).map((person) => (

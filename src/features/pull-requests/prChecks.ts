@@ -1,4 +1,5 @@
 import type { PrCheck } from "@/lib/api";
+import { t } from "@/lib/i18n";
 
 export interface PrCheckCounts {
   failed: number;
@@ -25,27 +26,27 @@ export const checkSummary = (counts: PrCheckCounts): PrCheckSummary => {
   if (counts.failed > 0) {
     return {
       tone: "fail",
-      label: `${counts.failed} ${counts.failed === 1 ? "check" : "checks"} failing`,
+      label: t("pulls:checks.summary.failing", { count: counts.failed }),
     };
   }
   if (counts.pending > 0) {
     return {
       tone: "pending",
-      label: `${counts.pending} ${counts.pending === 1 ? "check" : "checks"} running`,
+      label: t("pulls:checks.summary.running", { count: counts.pending }),
     };
   }
   if (counts.skipped > 0) {
     return {
       tone: "skipped",
-      label: `${counts.skipped} ${counts.skipped === 1 ? "check" : "checks"} skipped`,
+      label: t("pulls:checks.summary.skipped", { count: counts.skipped }),
     };
   }
   // No checks at all (empty rollup: no configured CI, or commits predating it) is
   // neutral, not passing — don't imply CI ran and succeeded.
   if (counts.passed === 0) {
-    return { tone: "none", label: "No checks" };
+    return { tone: "none", label: t("pulls:checks.summary.none") };
   }
-  return { tone: "pass", label: "All checks have passed" };
+  return { tone: "pass", label: t("pulls:checks.summary.passed") };
 };
 
 export const checkProgressLabel = (counts: PrCheckCounts): string => {
@@ -55,9 +56,11 @@ export const checkProgressLabel = (counts: PrCheckCounts): string => {
   return `${finished}/${total}`;
 };
 
-export const CHECK_STATUS_LABEL: Record<PrCheck["state"], string> = {
-  pass: "passed",
-  fail: "failed",
-  pending: "pending",
-  skipped: "skipped",
-};
+const CHECK_STATUS_KEY = {
+  pass: "pulls:checks.status.pass",
+  fail: "pulls:checks.status.fail",
+  pending: "pulls:checks.status.pending",
+  skipped: "pulls:checks.status.skipped",
+} as const satisfies Record<PrCheck["state"], string>;
+
+export const checkStatusLabel = (state: PrCheck["state"]): string => t(CHECK_STATUS_KEY[state]);

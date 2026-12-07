@@ -5,6 +5,7 @@
 // before/after) for previewable image types. Read-only: no editing of bytes.
 
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import type { BinaryFileKind } from "@/lib/binaryFile";
 import { binaryFileKind, changeVerb, formatBytes, formatDelta } from "@/lib/binaryFile";
 // eslint-disable-next-line no-restricted-imports -- local binary-blob image preview probe (architecture-rules-react.md §1)
@@ -61,6 +62,7 @@ const BinaryCard = ({ diff, kind }: { diff: FileDiff; kind: BinaryFileKind }) =>
 /** "old → new (±delta)" for a modified binary; a single size for add/delete; a
  * plain "Binary file" when no size is known (e.g. a GitHub PR patch). */
 const SizeSummary = ({ diff }: { diff: FileDiff }) => {
+  const { t } = useTranslation("review");
   const { oldSize, newSize } = diff;
   if (oldSize != null && newSize != null) {
     return (
@@ -72,7 +74,7 @@ const SizeSummary = ({ diff }: { diff: FileDiff }) => {
   }
   if (newSize != null) return <span>{formatBytes(newSize)}</span>;
   if (oldSize != null) return <span>{formatBytes(oldSize)}</span>;
-  return <span>Binary file — no text diff.</span>;
+  return <span>{t("binary.noTextDiff")}</span>;
 };
 
 /** The two blob sources for an image diff. `before` is read only via an oid (we
@@ -97,6 +99,7 @@ const ImageComparison = ({
   mime: string;
   sources: { before: BlobSource | null; after: BlobSource | null };
 }) => {
+  const { t } = useTranslation("review");
   const both = sources.before && sources.after;
   return (
     <div
@@ -106,10 +109,20 @@ const ImageComparison = ({
       )}
     >
       {sources.before ? (
-        <ImagePane repoPath={repoPath} mime={mime} source={sources.before} label={both ? "Before" : "Removed"} />
+        <ImagePane
+          repoPath={repoPath}
+          mime={mime}
+          source={sources.before}
+          label={both ? t("binary.before") : t("binary.removed")}
+        />
       ) : null}
       {sources.after ? (
-        <ImagePane repoPath={repoPath} mime={mime} source={sources.after} label={both ? "After" : "Preview"} />
+        <ImagePane
+          repoPath={repoPath}
+          mime={mime}
+          source={sources.after}
+          label={both ? t("binary.after") : t("binary.preview")}
+        />
       ) : null}
     </div>
   );
@@ -130,6 +143,7 @@ const ImagePane = ({
   source: BlobSource;
   label: string;
 }) => {
+  const { t } = useTranslation("review");
   const state = useImageBlob(repoPath, mime, source);
   return (
     <figure className="flex min-w-0 flex-col gap-1.5">
@@ -141,7 +155,7 @@ const ImagePane = ({
         style={{ background: CHECKER }}
       >
         {state.loading ? (
-          <span className="text-[12px] text-neutral-400">Loading preview…</span>
+          <span className="text-[12px] text-neutral-400">{t("binary.loadingPreview")}</span>
         ) : state.url ? (
           <img
             src={state.url}
@@ -150,10 +164,10 @@ const ImagePane = ({
           />
         ) : state.tooLarge ? (
           <span className="px-2 text-center text-[12px] text-neutral-400">
-            {formatBytes(state.size ?? 0)} — too large to preview
+            {t("binary.tooLargePreview", { size: formatBytes(state.size ?? 0) })}
           </span>
         ) : (
-          <span className="text-[12px] text-neutral-400">Couldn't load preview.</span>
+          <span className="text-[12px] text-neutral-400">{t("binary.loadFailed")}</span>
         )}
       </div>
     </figure>

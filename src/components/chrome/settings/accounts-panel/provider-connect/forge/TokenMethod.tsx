@@ -4,6 +4,7 @@
 // token (GitLab, Bitbucket) beside the credential-helper form.
 
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { openExternalUrl } from "@/lib/openExternal";
 import type { ForgeAuthStatus } from "@/lib/api";
 import { DEFAULT_CREDENTIAL_HOST, supportsProviderTokenAuth, tokenHelp } from "@/lib/forgeHelp";
@@ -19,18 +20,16 @@ import {
 } from "@/components/chrome/settings/accounts-panel/provider-connect/methods";
 import { forgeCapabilities } from "./methods";
 
-const SUGGESTIONS = "Suggestions, not requirements: choose what fits how you work.";
-
 function Needs({ status }: { status: ForgeAuthStatus }) {
+  const { t } = useTranslation("settings");
+  const suggestions = t("accounts.connect.tokenMethod.suggestions");
   if (status.provider === "gitlab") {
     return (
       <>
-        <p className={mutedTextCls}>{SUGGESTIONS}</p>
-        <Setting name={mono("read_repository")}>To fetch and pull.</Setting>
-        <Setting name={mono("write_repository")}>To push.</Setting>
-        <Setting name={mono("api")}>
-          Only if you want merge requests in GitLane without GitLab CLI. It is much broader than the two above.
-        </Setting>
+        <p className={mutedTextCls}>{suggestions}</p>
+        <Setting name={mono("read_repository")}>{t("accounts.connect.tokenMethod.gitlabReadRepo")}</Setting>
+        <Setting name={mono("write_repository")}>{t("accounts.connect.tokenMethod.gitlabWriteRepo")}</Setting>
+        <Setting name={mono("api")}>{t("accounts.connect.tokenMethod.gitlabApi")}</Setting>
       </>
     );
   }
@@ -38,25 +37,31 @@ function Needs({ status }: { status: ForgeAuthStatus }) {
     return (
       <>
         <p className={mutedTextCls}>
-          {SUGGESTIONS} Bitbucket takes an API token with scopes, created in your Atlassian account.
+          {suggestions} {t("accounts.connect.tokenMethod.bitbucketIntro")}
         </p>
-        <Setting name="Repositories">Read access to fetch and pull; write access to push.</Setting>
-        <Setting name="Pull requests">Only if you want pull requests in GitLane.</Setting>
-        <Setting name="Username">
-          With an API token Git sends {mono("x-bitbucket-api-token-auth")}, which GitLane fills in.
+        <Setting name={t("accounts.connect.tokenMethod.bitbucketRepos")}>
+          {t("accounts.connect.tokenMethod.bitbucketReposDesc")}
+        </Setting>
+        <Setting name={t("accounts.connect.tokenMethod.bitbucketPrs")}>
+          {t("accounts.connect.tokenMethod.bitbucketPrsDesc")}
+        </Setting>
+        <Setting name={t("accounts.connect.tokenMethod.bitbucketUsername")}>
+          {t("accounts.connect.tokenMethod.bitbucketUsernameBefore")}{" "}
+          {mono("x-bitbucket-api-token-auth")}
+          {t("accounts.connect.tokenMethod.bitbucketUsernameAfter")}
         </Setting>
       </>
     );
   }
   return (
     <p className={mutedTextCls}>
-      {SUGGESTIONS} Read and write access to repositories: read to fetch and pull, write to push. {status.forge}'s docs
-      name the exact settings.
+      {suggestions} {t("accounts.connect.tokenMethod.genericNeeds", { forge: status.forge })}
     </p>
   );
 }
 
 export function TokenMethod({ status, recommended }: { status: ForgeAuthStatus; recommended: boolean }) {
+  const { t } = useTranslation("settings");
   const keychainSupported = supportsProviderTokenAuth(status.provider);
   const [host, setHost] = useState(
     () => openProviderRemote(status.provider)?.credentialHost ?? DEFAULT_CREDENTIAL_HOST[status.provider] ?? "",
@@ -68,16 +73,16 @@ export function TokenMethod({ status, recommended }: { status: ForgeAuthStatus; 
       forge={status.forge}
       keychainSupported={keychainSupported}
       capabilities={(storage) => forgeCapabilities(status, "token", storage)}
-      badge={recommended ? { label: "Recommended", accent: true } : undefined}
+      badge={recommended ? { label: t("accounts.connect.recommended"), accent: true } : undefined}
       createLinks={
         <div className="flex flex-wrap gap-2">
           {createUrl ? (
             <button type="button" onClick={() => openExternalUrl(createUrl)} className={linkButtonCls}>
-              Personal access tokens ↗
+              {t("accounts.connect.tokenMethod.personalAccessTokensLink")}
             </button>
           ) : (
             <button type="button" onClick={() => openExternalUrl(status.docsUrl)} className={linkButtonCls}>
-              {status.forge} token docs ↗
+              {t("accounts.connect.tokenMethod.forgeTokenDocsLink", { forge: status.forge })}
             </button>
           )}
         </div>
@@ -90,7 +95,7 @@ export function TokenMethod({ status, recommended }: { status: ForgeAuthStatus; 
       helperExtra={
         status.provider === "bitbucket" && (
           <p className="text-[11.5px] leading-relaxed text-neutral-400 dark:text-neutral-500">
-            Bitbucket documents GCM as an HTTPS alternative to SSH. Use an HTTPS URL such as{" "}
+            {t("accounts.connect.tokenMethod.bitbucketGcmBefore")}{" "}
             <code className="font-mono">https://username@bitbucket.org/workspace/repo.git</code>.
           </p>
         )

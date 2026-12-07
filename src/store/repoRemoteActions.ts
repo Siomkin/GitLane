@@ -9,6 +9,7 @@
 // which generation-guards them against a repo switch landing mid-await.
 
 import { api, type RemoteInfo } from "@/lib/api";
+import { t } from "@/lib/i18n";
 import { useAccounts } from "./accounts";
 import { usePulls } from "./pulls";
 import { readRequestIsCurrent } from "./repoGuards";
@@ -30,7 +31,7 @@ export function createRepoRemoteActions(
   // repo open, mirroring the `No repository` guard the write actions use.
   const repoPath = (): string => {
     const { summary } = get();
-    if (!summary) throw new Error("No repository");
+    if (!summary) throw new Error(t("errors:repo.noRepository"));
     return summary.path;
   };
   // `async` so the `repoPath()` guard surfaces as a rejected promise, not a

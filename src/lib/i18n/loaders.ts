@@ -1,0 +1,20 @@
+import { en, type LocaleCatalog } from "./en";
+import type { SupportedLocale } from "./locales";
+
+export type LazyLocale = Exclude<SupportedLocale, "en">;
+
+export type LocaleLoader = () => Promise<LocaleCatalog>;
+
+/**
+ * Lazy Vite dynamic-import loaders for non-English locales. Each locale barrel
+ * bundles all 12 namespaces into a single on-demand chunk so English startup
+ * pays zero non-English catalog weight.
+ */
+export const LOCALE_LOADERS: Record<LazyLocale, LocaleLoader> = {
+  "zh-CN": async () => (await import("./locales/zh-CN/index")).zhCN,
+};
+
+export async function loadLocaleCatalog(locale: SupportedLocale): Promise<LocaleCatalog> {
+  if (locale === "en") return en;
+  return LOCALE_LOADERS[locale]();
+}

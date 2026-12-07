@@ -1,4 +1,5 @@
 import { BranchKind } from "./api";
+import { i18n } from "./i18n/instance";
 import { trimTrailingSeparators } from "./paths";
 
 /** A drag source is always a local or remote-tracking branch — same vocabulary
@@ -100,19 +101,19 @@ export function buildGraphActionSpecs(
       ...(ff.sourceToTarget
         ? [{
             kind: "fast-forward-source" as const,
-            label: `Fast-forward ${source.name} to ${at}`,
-            sub: "Advance dragged branch, no merge",
+            label: i18n.t("common:graphActions.fastForward", { from: source.name, to: at }),
+            sub: i18n.t("common:graphActions.fastForwardSourceSub"),
           }]
         : []),
       {
         kind: "rebase-source",
-        label: `Rebase ${source.name} onto ${at}`,
-        sub: "Replay dragged commits on target",
+        label: i18n.t("common:graphActions.rebase", { from: source.name, to: at }),
+        sub: i18n.t("common:graphActions.rebaseSourceSub"),
       },
       {
         kind: "reset-source",
-        label: `Reset ${source.name} to ${at}`,
-        sub: "Point dragged branch at target",
+        label: i18n.t("common:graphActions.reset", { from: source.name, to: at }),
+        sub: i18n.t("common:graphActions.resetSourceSub"),
       },
     ];
   }
@@ -124,24 +125,24 @@ export function buildGraphActionSpecs(
       ...(ff.sourceToTarget
         ? [{
             kind: "fast-forward-source" as const,
-            label: `Fast-forward ${source.name} to ${target.name}`,
-            sub: "Advance dragged branch, no merge",
+            label: i18n.t("common:graphActions.fastForward", { from: source.name, to: target.name }),
+            sub: i18n.t("common:graphActions.fastForwardSourceSub"),
           }]
         : []),
       {
         kind: "merge-target",
-        label: `Merge ${source.name} into ${target.name}`,
-        sub: "Merge commit on the target",
+        label: i18n.t("common:graphActions.merge", { from: source.name, to: target.name }),
+        sub: i18n.t("common:graphActions.mergeSub"),
       },
       {
         kind: "rebase-source",
-        label: `Rebase ${source.name} onto ${target.name}`,
-        sub: "Replay dragged commits on target",
+        label: i18n.t("common:graphActions.rebase", { from: source.name, to: target.name }),
+        sub: i18n.t("common:graphActions.rebaseSourceSub"),
       },
       {
         kind: "reset-source",
-        label: `Reset ${source.name} to ${target.name}`,
-        sub: "Point dragged branch at target",
+        label: i18n.t("common:graphActions.reset", { from: source.name, to: target.name }),
+        sub: i18n.t("common:graphActions.resetSourceSub"),
       },
     ];
   }
@@ -156,30 +157,30 @@ export function buildGraphActionSpecs(
     ...(ff.targetToSource
       ? [{
           kind: "fast-forward-target" as const,
-          label: `Fast-forward ${target.name} to ${source.name}`,
-          sub: "Advance target, no merge commit",
+          label: i18n.t("common:graphActions.fastForward", { from: target.name, to: source.name }),
+          sub: i18n.t("common:graphActions.fastForwardTargetSub"),
         }]
       : []),
     {
       kind: "merge-target",
-      label: `Merge ${source.name} into ${target.name}`,
-      sub: "Merge commit on the target",
+      label: i18n.t("common:graphActions.merge", { from: source.name, to: target.name }),
+      sub: i18n.t("common:graphActions.mergeSub"),
     },
     rebaseCounterpart
       ? {
           kind: "rebase-source" as const,
-          label: `Rebase ${sourceLocalName} onto ${target.name}`,
-          sub: `Replay local ${sourceLocalName} on target`,
+          label: i18n.t("common:graphActions.rebase", { from: sourceLocalName, to: target.name }),
+          sub: i18n.t("common:graphActions.rebaseCounterpartSub", { branch: sourceLocalName }),
         }
       : {
           kind: "rebase-target" as const,
-          label: `Rebase ${target.name} onto ${source.name}`,
-          sub: "Replay target's commits on top",
+          label: i18n.t("common:graphActions.rebase", { from: target.name, to: source.name }),
+          sub: i18n.t("common:graphActions.rebaseTargetSub"),
         },
     {
       kind: "reset-target",
-      label: `Reset ${target.name} to ${source.name}`,
-      sub: "Point target at dragged ref",
+      label: i18n.t("common:graphActions.reset", { from: target.name, to: source.name }),
+      sub: i18n.t("common:graphActions.resetTargetSub"),
     },
   ];
 }

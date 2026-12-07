@@ -1,4 +1,5 @@
 import { memo, type MouseEvent as ReactMouseEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { BranchKind, type CommitNode } from "@/lib/api";
 import { GraphTargetKind } from "@/lib/graphActions";
 import { cn } from "@/lib/cn";
@@ -40,6 +41,7 @@ export const CommitRow = memo(function CommitRow({
   graphColW: number;
   onSelect: (id: string, mods: { shift?: boolean; additive?: boolean }) => void;
 }) {
+  useTranslation("graph");
   const openMenu = useUi((s) => s.openMenu);
   const showCommitNodeIcons = useUi((state) => state.showCommitNodeIcons);
 

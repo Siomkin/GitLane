@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { RefKind, type RefLabel } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { CheckoutBusyError, pendingMatchesLabel } from "@/lib/checkoutPending";
@@ -22,6 +23,7 @@ const toastCheckoutError = (label: RefLabel) => (err: unknown) => {
 };
 
 export function RefPill({ refLabel, current, targetSha }: { refLabel: RefLabel; current: boolean; targetSha: string }) {
+  useTranslation("graph");
   const openMenu = useUi((s) => s.openMenu);
   const checkoutBranch = useRepo((state) => state.checkoutBranch);
   const checkoutRemoteBranch = useRepo((state) => state.checkoutRemoteBranch);

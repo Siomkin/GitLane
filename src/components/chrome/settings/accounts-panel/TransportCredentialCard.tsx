@@ -1,6 +1,8 @@
 import { useReducer, useState } from "react";
+import { useTranslation } from "react-i18next";
 import type { ForgeAuthProvider } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { localized } from "@/lib/i18n";
 import {
   defaultsToProviderTokenForPullRequests,
   isForgeAuthProvider,
@@ -11,9 +13,9 @@ import { useAccounts } from "@/store/accounts";
 import { useUi } from "@/store/ui";
 import {
   CredentialSaveError,
-  GITHUB_READ_ONLY_NOTE,
   RemoteCheckResults,
   githubPasswordWarning,
+  githubReadOnlyNote,
   secretPlaceholder,
   useCredentialSave,
 } from "./provider-connect/credential-entry";
@@ -83,6 +85,7 @@ function credentialDraftReducer(
 }
 
 export function TransportCredentialCard({ account }: { account: TransportCredentialAccount }) {
+  const { t } = useTranslation(["settings", "common"]);
   const [draft, dispatchDraft] = useReducer(
     credentialDraftReducer,
     account.provider,
@@ -130,7 +133,7 @@ export function TransportCredentialCard({ account }: { account: TransportCredent
     void run(() => saveGithubToken(account.credentialHost, user, draft.password)).then(async (next) => {
       if (!next.ok) return;
       if (user !== account.login) await setRemoteUsername(account.remoteName, user);
-      dispatchDraft({ type: "saved", value: { tone: "ok", text: "Saved as a GitLane token." } });
+      dispatchDraft({ type: "saved", value: { tone: "ok", text: t("settings:accounts.card.savedGitlaneToken") } });
     });
   };
 
@@ -156,36 +159,34 @@ export function TransportCredentialCard({ account }: { account: TransportCredent
             type: "message",
             value: {
               tone: "warn",
-              text: "Saved for git transport, but the PR token could not be stored. The token is still here so you can retry.",
+              text: t("settings:accounts.card.savedTransportPrFailed"),
             },
           });
           return;
         }
         dispatchDraft({
           type: "saved",
-          value: { tone: "ok", text: "Saved for git transport and pull requests." },
+          value: { tone: "ok", text: t("settings:accounts.card.savedTransportAndPrs") },
         });
         return;
       }
-      dispatchDraft({ type: "saved", value: { tone: "ok", text: "Saved for git transport." } });
+      dispatchDraft({ type: "saved", value: { tone: "ok", text: t("settings:accounts.card.savedTransport") } });
     });
   };
   const forget = () =>
     requestConfirm({
-      title: `Forget ${forge} credential?`,
-      message:
-        "Removes the saved secret from your Git credential helper. The remote username stays configured.",
-      confirmLabel: "Forget",
+      title: localized("settings:accounts.card.forgetTitle", { forge }),
+      message: localized("settings:accounts.card.forgetMessage"),
+      confirmLabel: localized("settings:accounts.card.forget"),
       danger: true,
       onConfirm: () =>
         void forgetHttpsCredential(account.credentialHost, account.credentialPath, account.login, trackedProvider),
     });
   const remove = () =>
     requestConfirm({
-      title: `Remove @${account.login} from ${account.remoteName}?`,
-      message:
-        "Removes the username from the remote URL so this remote goes back to system git credentials. Saved helper credentials are not deleted.",
-      confirmLabel: "Remove",
+      title: localized("settings:accounts.card.removeTitle", { login: account.login, remote: account.remoteName }),
+      message: localized("settings:accounts.card.removeMessage"),
+      confirmLabel: localized("settings:accounts.card.remove"),
       danger: true,
       onConfirm: () => void setRemoteUsername(account.remoteName, null),
     });
@@ -200,11 +201,14 @@ export function TransportCredentialCard({ account }: { account: TransportCredent
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-[13.5px] font-semibold text-neutral-900 dark:text-white">@{account.login}</span>
             <span className="grid h-[17px] place-items-center rounded-full bg-blue-500/12 px-2 text-[10px] font-semibold text-blue-600 dark:text-blue-400">
-              GCM/helper
+              {t("settings:accounts.card.gcmHelperBadge")}
             </span>
           </div>
           <div className="mt-0.5 truncate text-[12px] text-neutral-500 dark:text-neutral-400">
-            {account.remoteName} · {account.credentialHost} · git transport only
+            {t("settings:accounts.card.transportOnlyLine", {
+              remote: account.remoteName,
+              host: account.credentialHost,
+            })}
           </div>
         </div>
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
@@ -216,7 +220,7 @@ export function TransportCredentialCard({ account }: { account: TransportCredent
               focusRing,
             )}
           >
-            {draft.editing ? "Cancel" : "Update"}
+            {draft.editing ? t("common:actions.cancel") : t("settings:accounts.card.update")}
           </button>
           <button
             type="button"
@@ -226,7 +230,7 @@ export function TransportCredentialCard({ account }: { account: TransportCredent
               focusRing,
             )}
           >
-            Forget
+            {t("settings:accounts.card.forget")}
           </button>
           <button
             type="button"
@@ -236,7 +240,7 @@ export function TransportCredentialCard({ account }: { account: TransportCredent
               focusRing,
             )}
           >
-            Remove
+            {t("settings:accounts.card.remove")}
           </button>
         </div>
       </div>
@@ -246,7 +250,7 @@ export function TransportCredentialCard({ account }: { account: TransportCredent
             <input
               value={username}
               onChange={(e) => dispatchDraft({ type: "username", value: e.target.value })}
-              placeholder="HTTPS username"
+              placeholder={t("settings:accounts.credentials.httpsUsernamePlaceholder")}
               spellCheck={false}
               className={inputCls}
             />
@@ -272,7 +276,7 @@ export function TransportCredentialCard({ account }: { account: TransportCredent
                 }
                 className="h-4 w-4 accent-[var(--accent)]"
               />
-              Try this token for pull requests too
+              {t("settings:accounts.card.tryForPullRequests")}
             </label>
           )}
           <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -285,17 +289,23 @@ export function TransportCredentialCard({ account }: { account: TransportCredent
                 focusRing,
               )}
             >
-              Save credential
+              {t("settings:accounts.card.saveCredential")}
             </button>
             <span className="text-[11.5px] leading-snug text-neutral-400 dark:text-neutral-500">
               {github ? (
                 <>
-                  Stores the token in GitLane's keychain for <span className="font-mono">{account.remoteName}</span>.
+                  {t("settings:accounts.card.storeKeychainHintBefore")}{" "}
+                  <span className="font-mono">{account.remoteName}</span>.
                 </>
               ) : (
                 <>
-                  Updates <span className="font-mono">{account.remoteName}</span> and stores the token in your
-                  configured Git helper{canTryPullRequests && draft.useForPullRequests ? " and GitLane keychain" : ""}.
+                  {t("settings:accounts.card.storeHelperHintBefore")}{" "}
+                  <span className="font-mono">{account.remoteName}</span>{" "}
+                  {t("settings:accounts.card.storeHelperHintMiddle")}
+                  {canTryPullRequests && draft.useForPullRequests
+                    ? ` ${t("settings:accounts.card.storeHelperHintKeychain")}`
+                    : ""}
+                  .
                 </>
               )}
             </span>
@@ -321,7 +331,7 @@ export function TransportCredentialCard({ account }: { account: TransportCredent
         <RemoteCheckResults
           checks={outcome.checks}
           note={outcome.note}
-          readOnlyNote={github ? GITHUB_READ_ONLY_NOTE : undefined}
+          readOnlyNote={github ? githubReadOnlyNote() : undefined}
         />
       )}
       {draft.message && (

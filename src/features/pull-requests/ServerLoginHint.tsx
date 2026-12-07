@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import { serverLoginFixCommand, useServerLogin, useServerName } from "@/hooks/useServerLogin";
@@ -20,21 +21,35 @@ const buttonClass = cn(
  * GitLane never runs the sign-in or asks for a secret. Renders nothing when
  * the server is ready, or for a local repository. */
 export function ServerLoginHint() {
+  const { t } = useTranslation("pulls");
   const login = useServerLogin();
   const path = useRepo((s) => s.summary?.path ?? "");
   const expandTerminal = useUi((s) => s.expandTerminal);
   const server = useServerName(path);
   if (!login?.provider || !login.host || !server) return null;
   const tool = TOOL_NAME[login.provider];
+  const forge = FORGE_NAME[login.provider];
   const command = serverLoginFixCommand(login);
   let message: string;
-  const needs = login.requiredVersion ? ` GitLane needs ${login.requiredVersion} or newer.` : "";
   if (!login.installed) {
-    message = `The ${tool} is not installed on ${server}. Install it there to use ${FORGE_NAME[login.provider]} pull requests.${needs}`;
+    message = login.requiredVersion
+      ? t("serverLogin.notInstalledWithVersion", {
+          tool,
+          server,
+          forge,
+          version: login.requiredVersion,
+        })
+      : t("serverLogin.notInstalled", { tool, server, forge });
   } else if (!login.supported) {
-    message = `The ${tool} on ${server} is too old.${needs} Upgrade it there.`;
+    message = login.requiredVersion
+      ? t("serverLogin.tooOldWithVersion", {
+          tool,
+          server,
+          version: login.requiredVersion,
+        })
+      : t("serverLogin.tooOld", { tool, server });
   } else if (command) {
-    message = `${server} is not signed in to ${FORGE_NAME[login.provider]} on ${login.host}. Run this in the terminal on ${server}:`;
+    message = t("serverLogin.notSignedIn", { server, forge, host: login.host });
   } else {
     return null;
   }
@@ -52,10 +67,10 @@ export function ServerLoginHint() {
       )}
       <div className="flex gap-1.5">
         <button type="button" className={buttonClass} onClick={expandTerminal}>
-          Open terminal
+          {t("serverLogin.openTerminal")}
         </button>
         <button type="button" className={buttonClass} onClick={() => void retry()}>
-          Retry
+          {t("actions.retry")}
         </button>
       </div>
     </div>

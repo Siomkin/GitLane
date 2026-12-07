@@ -3,6 +3,7 @@
 // last-used agent is highlighted with a check so the button reads as "draft
 // with <agent>" at a glance.
 
+import { useTranslation } from "react-i18next";
 import type { AcpAgent } from "@/lib/api";
 import { AgentActionControl } from "@/features/changes/AgentActionControl";
 
@@ -24,15 +25,16 @@ export function DraftAgentControl({
   disabledTitle: string;
   onPick: (agent: AcpAgent) => void;
 }) {
-  const label = improve ? "Improve" : "Draft";
+  const { t } = useTranslation("changes");
+  const label = improve ? t("composer.improve") : t("composer.draft");
   return (
     <AgentActionControl
       agents={agents}
       activeAgentId={activeAgentId}
       label={label}
-      actionTitle={`${label} the commit message with an agent`}
-      menuLabel={`${label} with`}
-      menuAriaLabel={`${label} with agent`}
+      actionTitle={t("composer.draftActionTitle", { label })}
+      menuLabel={t("composer.draftMenuLabel", { label })}
+      menuAriaLabel={t("composer.draftMenuAria", { label })}
       disabled={disabled}
       disabledTitle={disabledTitle}
       onPick={onPick}

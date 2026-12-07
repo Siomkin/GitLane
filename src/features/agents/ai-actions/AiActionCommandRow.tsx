@@ -3,6 +3,7 @@
 // uses the same shell without those controls — it is always on.
 // Drag lives on the list container via `useListReorder`.
 
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import type { AiActionCommand } from "@/lib/api";
@@ -54,8 +55,9 @@ export function AiActionCommandRow({
   dirty?: boolean;
   resetDisabled?: boolean;
 }) {
+  const { t } = useTranslation("terminal");
   const builtin = pinned || isBuiltinAiAction(command.id);
-  const label = command.title.trim() || "Untitled command";
+  const label = command.title.trim() || t("prompts.untitledCommand");
   const dim = !editing && !pinned && !command.enabled;
   const incomplete = (pinned || command.enabled) && (!command.title.trim() || !command.instruction.trim());
   const saveDisabled = disabled || incomplete || !dirty;
@@ -83,7 +85,7 @@ export function AiActionCommandRow({
               <EnableSwitch
                 enabled={command.enabled}
                 label={label}
-                title={command.enabled ? "Shown in the AI actions popup" : "Hidden from the AI actions popup"}
+                title={command.enabled ? t("prompts.shownInPopup") : t("prompts.hiddenFromPopup")}
                 onClick={onToggleEnabled}
               />
             )}
@@ -95,8 +97,8 @@ export function AiActionCommandRow({
               <input
                 value={command.title}
                 onChange={(event) => onTitle(event.target.value)}
-                placeholder="Title"
-                aria-label="Command title"
+                placeholder={t("prompts.titlePlaceholder")}
+                aria-label={t("prompts.titleAria")}
                 disabled={disabled}
                 spellCheck={false}
                 className={cn(
@@ -110,7 +112,7 @@ export function AiActionCommandRow({
               {onReset && (
                 <button
                   type="button"
-                  aria-label={`Reset ${label}`}
+                  aria-label={t("prompts.resetItem", { label })}
                   disabled={disabled || resetDisabled}
                   onClick={onReset}
                   className={cn(
@@ -118,11 +120,11 @@ export function AiActionCommandRow({
                     focusRing,
                   )}
                 >
-                  Reset to default
+                  {t("prompts.resetToDefault")}
                 </button>
               )}
               {onDelete && !builtin && (
-                <RowIconButton label={`Delete ${label}`} title="Delete" onClick={onDelete} danger>
+                <RowIconButton label={t("row.deleteItem", { label })} title={t("row.delete")} onClick={onDelete} danger>
                   <TrashIcon strokeWidth={1.7} className="h-4 w-4" />
                 </RowIconButton>
               )}
@@ -132,8 +134,8 @@ export function AiActionCommandRow({
             <textarea
               value={command.instruction}
               onChange={(event) => onInstruction(event.target.value)}
-              placeholder="Prompt sent to the agent"
-              aria-label={`Prompt for ${label}`}
+              placeholder={t("prompts.promptPlaceholder")}
+              aria-label={t("prompts.promptForAria", { label })}
               disabled={disabled}
               className={cn(
                 "min-h-20 w-full resize-y rounded-lg border border-black/10 bg-white px-3 py-2.5 text-[12.5px] font-normal leading-5 text-neutral-800 outline-none placeholder:text-neutral-400 focus:border-[color:var(--accent)] dark:border-white/10 dark:bg-neutral-800 dark:text-neutral-100",
@@ -143,18 +145,18 @@ export function AiActionCommandRow({
             <div className="mt-2 flex items-center justify-end gap-2">
               <button
                 type="button"
-                aria-label={`Cancel ${label}`}
+                aria-label={t("aiAgents.cancelItem", { label })}
                 onClick={onCancel}
                 className={cn(
                   "h-8 shrink-0 rounded-lg px-3.5 text-[12.5px] font-semibold text-neutral-500 transition hover:bg-black/[0.05] hover:text-neutral-800 dark:text-neutral-400 dark:hover:bg-white/[0.06] dark:hover:text-neutral-200",
                   focusRing,
                 )}
               >
-                Cancel
+                {t("aiAgents.cancel")}
               </button>
               <button
                 type="button"
-                aria-label={`Save ${label}`}
+                aria-label={t("aiAgents.saveItem", { label })}
                 disabled={saveDisabled}
                 onClick={onSave}
                 className={cn(
@@ -162,7 +164,7 @@ export function AiActionCommandRow({
                   focusRing,
                 )}
               >
-                Save
+                {t("aiAgents.menuSave")}
               </button>
             </div>
           </div>
@@ -174,7 +176,7 @@ export function AiActionCommandRow({
             <EnableSwitch
               enabled={command.enabled}
               label={label}
-              title={command.enabled ? "Shown in the AI actions popup" : "Hidden from the AI actions popup"}
+              title={command.enabled ? t("prompts.shownInPopup") : t("prompts.hiddenFromPopup")}
               onClick={onToggleEnabled}
             />
           )}
@@ -191,25 +193,25 @@ export function AiActionCommandRow({
                   : "italic text-neutral-400 dark:text-neutral-500",
               )}
             >
-              {command.title.trim() || "Untitled command"}
+              {command.title.trim() || t("prompts.untitledCommand")}
             </span>
           </button>
           {incomplete && (
             <span
               role="img"
-              aria-label="Incomplete command — title and prompt are required"
-              title="Title and prompt are required"
+              aria-label={t("prompts.incompleteAria")}
+              title={t("prompts.requiredWarning")}
               className="grid h-4 w-4 shrink-0 place-items-center text-amber-500"
             >
               <WarningIcon strokeWidth={1.9} className="h-3.5 w-3.5" />
             </span>
           )}
           <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover/row:opacity-100 group-focus-within/row:opacity-100">
-            <RowIconButton label={`Edit ${label}`} title="Edit" onClick={onEdit}>
+            <RowIconButton label={t("row.editItem", { label })} title={t("row.edit")} onClick={onEdit}>
               <EditIcon strokeWidth={1.7} className="h-4 w-4" />
             </RowIconButton>
             {onDelete && !builtin && (
-              <RowIconButton label={`Delete ${label}`} title="Delete" onClick={onDelete} danger>
+              <RowIconButton label={t("row.deleteItem", { label })} title={t("row.delete")} onClick={onDelete} danger>
                 <TrashIcon strokeWidth={1.7} className="h-4 w-4" />
               </RowIconButton>
             )}

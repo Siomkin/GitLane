@@ -2,6 +2,7 @@
 // handing a branch over to another worktree, and switching the tab into one.
 
 import { api } from "@/lib/api";
+import { t } from "@/lib/i18n";
 import { withLocator } from "@/lib/paths";
 import { isActiveWorktreePath } from "@/lib/worktrees";
 import { fileViewHoldsDraft } from "@/store/repoFilesActions";
@@ -39,13 +40,13 @@ export function createWorktreeActions(
 
     previewRemoveWorktree: (worktreePath) => {
       const { summary } = get();
-      if (!summary) return Promise.reject(new Error("No repository"));
+      if (!summary) return Promise.reject(new Error(t("errors:repo.noRepository")));
       return api.previewRemoveWorktree(summary.path, worktreePath);
     },
 
     moveBranchToWorktree: async (branch, fromWorktreePath, toWorktreePath, carry) => {
       const { summary, loading } = get();
-      if (!summary) throw new Error("No repository");
+      if (!summary) throw new Error(t("errors:repo.noRepository"));
       // A path typed for a repository opened over SSH is on its host; refuse a
       // relative one before the move runs, not after.
       const destination = withLocator(summary.path, toWorktreePath);
@@ -54,7 +55,7 @@ export function createWorktreeActions(
       // pop) is slow and the IPC runs before loadRepo raises `loading`, so a second
       // trigger could launch a concurrent move on the shared stash. Hold `loading`
       // across the IPC ourselves; loadRepo takes it over on success.
-      if (loading) throw new Error("Another operation is in progress");
+      if (loading) throw new Error(t("errors:repo.anotherOpInProgress"));
       set({ loading: true, error: null });
       try {
         const message = await api.moveBranchToWorktree(
@@ -96,7 +97,7 @@ export function createWorktreeActions(
 
     createWorktreeAt: async (worktreePath, reference, newBranch) => {
       const { summary } = get();
-      if (!summary) throw new Error("No repository");
+      if (!summary) throw new Error(t("errors:repo.noRepository"));
       // Refuse a relative path on a remote repository before anything is created.
       const opened = withLocator(summary.path, worktreePath);
       const owner = captureOwner(summary);
@@ -107,8 +108,8 @@ export function createWorktreeActions(
       if (ownerMayNavigate(get, owner))
         await get().guardDirtyFileView(() => get().loadRepo(opened));
       return newBranch
-        ? `Created ${newBranch} in a worktree at ${worktreePath}`
-        : `Created worktree at ${worktreePath}`;
+        ? t("errors:worktrees.createdWithBranch", { branch: newBranch, path: worktreePath })
+        : t("errors:worktrees.created", { path: worktreePath });
     },
 
     openWorktree: async (worktreePath, opts) => {

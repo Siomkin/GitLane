@@ -2,6 +2,7 @@
 // can take a few seconds, so these surface a clear spinner instead of a blank
 // or misleading "empty" state.
 
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { ErrorFallback } from "./ErrorFallback";
 
@@ -55,5 +56,6 @@ export function Loading({ label, className }: { label: string; className?: strin
  * single resource's `gh` failure shows here (with a way to retry) instead of
  * sitting on a spinner forever or blanking the surrounding view. */
 export function LoadError(props: { message: string; onRetry: () => void; className?: string }) {
-  return <ErrorFallback retryLabel="Retry" {...props} />;
+  const { t } = useTranslation("common");
+  return <ErrorFallback retryLabel={t("actions.retry")} {...props} />;
 }

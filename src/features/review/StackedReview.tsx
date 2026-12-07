@@ -3,6 +3,7 @@
 // on a commit and by the stash viewer.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 // eslint-disable-next-line no-restricted-imports -- local read-only multi-file review fetch, disposable probe (architecture-rules-react.md §1)
 import { api, type FileChange } from "@/lib/api";
 import { summarizeFiles } from "@/lib/changeSummary";
@@ -43,6 +44,7 @@ function startsCollapsed(file: FileChange): boolean {
 }
 
 export function StackedReview() {
+  const { t, i18n } = useTranslation("review");
   const review = useUi((s) => s.stackedReview);
   const openAiActions = useUi((s) => s.openAiActions);
   // The changed-files list view (shared with the inspectors). In Tree mode the
@@ -247,7 +249,9 @@ export function StackedReview() {
   );
   const model = useMemo(
     () => buildStackedReviewModel(orderedFiles, collapsed, diffs, fullFiles, placeholderSizes),
-    [collapsed, diffs, orderedFiles, fullFiles, placeholderSizes],
+    // Re-derive localized row messages when the active UI language changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [collapsed, diffs, orderedFiles, fullFiles, placeholderSizes, i18n.language],
   );
   const toggleFile = useCallback(
     (filePath: string) =>
@@ -281,7 +285,7 @@ export function StackedReview() {
             }
           >
             <SparkleIcon className="h-3.5 w-3.5 text-[color:var(--accent)]" />
-            AI actions
+            {t("stacked.aiActions")}
           </button>
           <button type="button"
             className="flex h-8 items-center gap-1 rounded-lg border border-black/10 px-2.5 text-[12px] font-medium text-neutral-600 hover:bg-black/5 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/5"
@@ -293,26 +297,26 @@ export function StackedReview() {
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-3 h-3">
             <path d="m15 18-6-6 6-6" />
           </svg>
-          Graph
+          {t("header.graph")}
           </button>
         </div>
       </div>
 
       {loading ? (
         <div className="grid min-h-0 flex-1 place-content-center text-sm text-neutral-400">
-          Loading diffs…
+          {t("stacked.loadingDiffs")}
         </div>
       ) : listError ? (
         <div className="min-h-0 flex-1">
           <ErrorState
-            title="Couldn't load changes"
+            title={t("stacked.loadChangesError")}
             message={listError}
             onRetry={() => setListAttempt((n) => n + 1)}
           />
         </div>
       ) : files.length === 0 ? (
         <div className="grid min-h-0 flex-1 place-content-center text-sm text-neutral-400">
-          No changes.
+          {t("stacked.noChanges")}
         </div>
       ) : (
         <StackedReviewList

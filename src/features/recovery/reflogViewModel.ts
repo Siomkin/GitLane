@@ -1,19 +1,11 @@
 import type { ReflogEntry } from "@/lib/api";
-
-const REFLOG_TIME_FORMAT = new Intl.DateTimeFormat(undefined, {
-  month: "short",
-  day: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-});
+import { formatUnixDate } from "@/lib/i18n/format";
 
 export const reflogLabel = (entry: ReflogEntry) =>
   entry.shortSelector || entry.selector || entry.refName || entry.shortOid;
 
-export const reflogTime = (entry: ReflogEntry) => {
-  if (!entry.timestamp) return "";
-  return REFLOG_TIME_FORMAT.format(new Date(entry.timestamp * 1000));
-};
+export const reflogTime = (entry: ReflogEntry) =>
+  formatUnixDate(entry.timestamp, "reflogDateTime");
 
 export const recoveryBranchName = (entry: ReflogEntry) => {
   const base = (entry.refName || "head")

@@ -3,6 +3,7 @@
 // one the dialog uses.
 
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import type { SshConnection } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { REMOTE_LOCATOR_PREFIX } from "@/lib/paths";
@@ -18,6 +19,7 @@ const smallButton = cn(
 );
 
 export function SshConnectionsPanel() {
+  const { t } = useTranslation("settings");
   const connections = useRemoteSessions((s) => s.connections);
   const loadConnections = useRemoteSessions((s) => s.loadConnections);
   const deleteConnection = useRemoteSessions((s) => s.deleteConnection);
@@ -32,7 +34,7 @@ export function SshConnectionsPanel() {
   if (editing) {
     return (
       <div className="max-w-[520px]">
-        <SectionLabel>{editing === "new" ? "ADD SSH CONNECTION" : "EDIT SSH CONNECTION"}</SectionLabel>
+        <SectionLabel>{editing === "new" ? t("ssh.addSection") : t("ssh.editSection")}</SectionLabel>
         <ConnectionForm
           editing={editing === "new" ? null : editing}
           onSaved={() => setEditing(null)}
@@ -44,13 +46,12 @@ export function SshConnectionsPanel() {
 
   return (
     <div className="max-w-[560px]">
-      <SectionLabel>SSH CONNECTIONS</SectionLabel>
+      <SectionLabel>{t("ssh.section")}</SectionLabel>
       <p className="mb-4 text-[12.5px] leading-relaxed text-neutral-500 dark:text-neutral-400">
-        Servers you open repositories on over SSH. A connection's key file is used every time GitLane
-        connects to that server, and its name appears in the toolbar for that server's repositories.
+        {t("ssh.description")}
       </p>
       {connections.length > 0 ? (
-        <ul aria-label="SSH connections" className="rounded-lg border border-black/10 dark:border-white/10">
+        <ul aria-label={t("ssh.listAria")} className="rounded-lg border border-black/10 dark:border-white/10">
           {connections.map((c) => {
             const origin = connectionOrigin(c);
             return (
@@ -67,12 +68,12 @@ export function SshConnectionsPanel() {
                   </div>
                 </div>
                 <button type="button" className={smallButton} onClick={() => setEditing(c)}>
-                  Edit
+                  {t("ssh.edit")}
                 </button>
                 <button
                   type="button"
                   className={smallButton}
-                  aria-label={`Remove ${c.name}`}
+                  aria-label={t("ssh.removeAria", { name: c.name })}
                   onClick={() => {
                     setError(null);
                     deleteConnection(origin).catch((e: unknown) =>
@@ -80,7 +81,7 @@ export function SshConnectionsPanel() {
                     );
                   }}
                 >
-                  Remove
+                  {t("ssh.remove")}
                 </button>
               </li>
             );
@@ -88,7 +89,7 @@ export function SshConnectionsPanel() {
         </ul>
       ) : (
         <div className="rounded-lg border border-dashed border-black/10 px-4 py-5 text-[12.5px] text-neutral-400 dark:border-white/10">
-          No saved connections yet.
+          {t("ssh.empty")}
         </div>
       )}
       {error && <div className="mt-2 text-[12px] text-rose-500">{error}</div>}
@@ -101,7 +102,7 @@ export function SshConnectionsPanel() {
         )}
       >
         <PlusIcon className="h-3.5 w-3.5" />
-        Add SSH connection
+        {t("ssh.addButton")}
       </button>
     </div>
   );

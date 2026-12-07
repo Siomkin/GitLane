@@ -1,17 +1,25 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { applyLocale, resetToDefaultLocale } from "@/lib/i18n";
 import {
   SHORTCUTS,
   ShortcutId,
   ShortcutKind,
+  ShortcutScope,
   bindingParts,
   formatBinding,
   formatShortcut,
   keysFor,
   matchesEvent,
+  shortcutDescription,
   shortcutParts,
+  shortcutScopeLabel,
   type KeyChord,
   type Shortcut,
 } from "./shortcuts";
+
+afterEach(() => {
+  resetToDefaultLocale();
+});
 
 const chord = (over: Partial<KeyChord>): KeyChord => ({
   code: "KeyA",
@@ -135,6 +143,23 @@ describe("registry", () => {
           seen.set(signature, s.id);
         }
       }
+    }
+  });
+
+  it("resolves localized descriptions and scopes in both en and zh-CN", async () => {
+    expect(shortcutDescription(ShortcutId.OpenSettings)).toBe("Open Settings");
+    expect(shortcutScopeLabel(ShortcutScope.Global)).toBe("Global");
+
+    await applyLocale("zh-CN");
+    expect(shortcutDescription(ShortcutId.OpenSettings)).toBe("打开设置");
+    expect(shortcutScopeLabel(ShortcutScope.Global)).toBe("全局");
+
+    for (const s of SHORTCUTS) {
+      const enText = shortcutDescription(s.id, "en");
+      const zhText = shortcutDescription(s.id, "zh-CN");
+      expect(enText.length).toBeGreaterThan(0);
+      expect(zhText.length).toBeGreaterThan(0);
+      expect(zhText).not.toBe(`shortcuts.items.${s.id}`);
     }
   });
 });

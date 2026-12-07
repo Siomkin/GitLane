@@ -4,6 +4,7 @@
 // owns storage.
 
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import { defaultTransportUsername, isForgeAuthProvider } from "@/lib/forgeHelp";
@@ -18,11 +19,12 @@ import {
   secretPlaceholder,
 } from "./credentialEntry";
 import { CredentialSaveError } from "./CredentialSaveError";
-import { GITHUB_READ_ONLY_NOTE, RemoteCheckResults } from "./RemoteCheckResults";
+import { githubReadOnlyNote, RemoteCheckResults } from "./RemoteCheckResults";
 import type { CredentialSaveOutcome } from "@/store/accounts/credentialChecks";
 import { useCredentialSave } from "./useCredentialSave";
 
 export function CredentialEntryForm({ provider, usernameHint }: { provider: string; usernameHint?: string | null }) {
+  const { t } = useTranslation("settings");
   const saveHttpsCredential = useAccounts((s) => s.saveHttpsCredential);
   const saveGithubToken = useAccounts((s) => s.saveGithubToken);
   const { outcome, busy, run, forgetThenRetry } = useCredentialSave();
@@ -55,17 +57,17 @@ export function CredentialEntryForm({ provider, usernameHint }: { provider: stri
     <div>
       <div className="mb-2 inline-flex items-center gap-1 rounded-lg border border-black/10 p-0.5 dark:border-white/[0.12]">
         <span className="px-2.5 py-1 text-[11.5px] font-semibold text-neutral-500 dark:text-neutral-400">
-          Git Credential Manager / helper
+          {t("accounts.credentials.gcmTitle")}
         </span>
       </div>
       <p className="mb-2 text-[11.5px] leading-relaxed text-neutral-400 dark:text-neutral-500">
-        Save or update the HTTPS credential Git will request from GCM or your configured helper for this host.
+        {t("accounts.credentials.gcmSubtitle")}
       </p>
       <div className="grid gap-2 sm:grid-cols-2">
         <input
           value={username}
           onChange={(e) => setUsername(e.target.value)}
-          placeholder="HTTPS username"
+          placeholder={t("accounts.credentials.httpsUsernamePlaceholder")}
           spellCheck={false}
           className={inputCls}
         />
@@ -73,7 +75,7 @@ export function CredentialEntryForm({ provider, usernameHint }: { provider: stri
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           placeholder={secretPlaceholder(provider)}
-          aria-label={github ? "Personal access token" : "Token or password"}
+          aria-label={github ? t("accounts.credentials.patAria") : t("accounts.credentials.tokenOrPasswordAria")}
           type="password"
           spellCheck={false}
           className={cn(
@@ -82,13 +84,13 @@ export function CredentialEntryForm({ provider, usernameHint }: { provider: stri
           )}
         />
         {hostEditable && (
-          <input value={host} onChange={(e) => setHost(e.target.value)} placeholder="Host" spellCheck={false} className={inputCls} />
+          <input value={host} onChange={(e) => setHost(e.target.value)} placeholder={t("accounts.credentials.hostPlaceholder")} spellCheck={false} className={inputCls} />
         )}
         {advanced && (
           <input
             value={path}
             onChange={(e) => setPath(e.target.value)}
-            placeholder="Path scope (optional)"
+            placeholder={t("accounts.credentials.pathScopePlaceholder")}
             spellCheck={false}
             className={inputCls}
           />
@@ -96,7 +98,7 @@ export function CredentialEntryForm({ provider, usernameHint }: { provider: stri
       </div>
       <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] text-neutral-400 dark:text-neutral-500">
         <span>
-          on{" "}
+          {t("accounts.credentials.onPrefix")}{" "}
           <span className="font-mono text-neutral-500 dark:text-neutral-400">{hostEditable ? host || "…" : host}</span>
         </span>
         {!hostEditable && (
@@ -105,7 +107,7 @@ export function CredentialEntryForm({ provider, usernameHint }: { provider: stri
             onClick={() => setHostEditable(true)}
             className="font-semibold text-neutral-500 hover:text-neutral-700 dark:text-neutral-400 dark:hover:text-neutral-200"
           >
-            Edit
+            {t("accounts.credentials.edit")}
           </button>
         )}
         {!advanced && (
@@ -114,7 +116,7 @@ export function CredentialEntryForm({ provider, usernameHint }: { provider: stri
             onClick={() => setAdvanced(true)}
             className="font-semibold text-neutral-500 hover:text-neutral-700 dark:text-neutral-400 dark:hover:text-neutral-200"
           >
-            Advanced…
+            {t("accounts.credentials.advanced")}
           </button>
         )}
       </div>
@@ -128,14 +130,14 @@ export function CredentialEntryForm({ provider, usernameHint }: { provider: stri
             focusRing,
           )}
         >
-          Save credential
+          {t("accounts.card.saveCredential")}
         </button>
         <span className="text-[11.5px] leading-snug text-neutral-400 dark:text-neutral-500">
-          GitLane hands this once to your Git credential helper, which stores it.
+          {t("accounts.credentials.handOffNote")}
         </span>
       </div>
       <p className="mt-1.5 text-[11.5px] leading-snug text-neutral-400 dark:text-neutral-500">
-        Git finds this credential by the exact username in the remote URL, including case.
+        {t("accounts.credentials.exactCaseNote")}
       </p>
       {warning && <p className="mt-1.5 text-[12px] font-medium text-amber-600 dark:text-amber-400">{warning}</p>}
       {outcome?.ok === false && (
@@ -150,7 +152,7 @@ export function CredentialEntryForm({ provider, usernameHint }: { provider: stri
         <RemoteCheckResults
           checks={outcome.checks}
           note={outcome.note}
-          readOnlyNote={github ? GITHUB_READ_ONLY_NOTE : undefined}
+          readOnlyNote={github ? githubReadOnlyNote() : undefined}
           onUseGitlaneToken={github && password ? useGitlaneToken : undefined}
         />
       )}

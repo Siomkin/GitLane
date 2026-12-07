@@ -6,7 +6,9 @@
 // separate operations against the stacks REST API and are not wired up here.
 
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
+import { t as i18nT } from "@/lib/i18n";
 import type { PrStack } from "@/lib/api";
 import type { PrSummary } from "@/lib/prs";
 import { StackMergeButton } from "./StackMergeButton";
@@ -39,36 +41,38 @@ function headline(view: StackView, merging: boolean): {
   // stack" above rows marked Merging is the same contradiction the copy below
   // avoids, and the readiness that was true a moment ago is now moot.
   if (merging) {
-    const layers = view.mergeCount === 1 ? "1 pull request is" : `${view.mergeCount} pull requests are`;
-    return { title: "Merging stack…", detail: `${layers} being merged.`, blocked: false };
+    return {
+      title: i18nT("pulls:stack.headline.mergingTitle"),
+      detail: i18nT("pulls:stack.headline.mergingDetail", { count: view.mergeCount }),
+      blocked: false,
+    };
   }
   if (view.blockReason === "layer") {
     return {
-      title: "Unable to merge as a stack",
-      detail: "Some of the pull requests in this stack cannot be merged.",
+      title: i18nT("pulls:stack.headline.blockedTitle"),
+      detail: i18nT("pulls:stack.headline.blockedLayerDetail"),
       blocked: true,
     };
   }
   if (view.blockReason === "partial") {
     return {
-      title: "Unable to merge as a stack",
+      title: i18nT("pulls:stack.headline.blockedTitle"),
       // Not the same claim as "cannot be merged" — we simply can't see every
       // layer, and an unseen one could block an all-or-nothing merge.
-      detail: "Some layers of this stack aren't visible, so it can't be merged from here.",
+      detail: i18nT("pulls:stack.headline.blockedPartialDetail"),
       blocked: true,
     };
   }
   if (view.belowCount === 0) {
     return {
-      title: "Bottom of a stack",
-      detail: "This is the lowest unmerged layer — merging it lands only this pull request.",
+      title: i18nT("pulls:stack.headline.bottomTitle"),
+      detail: i18nT("pulls:stack.headline.bottomDetail"),
       blocked: false,
     };
   }
-  const layers = view.belowCount === 1 ? "1 pull request" : `${view.belowCount} pull requests`;
   return {
-    title: "Able to merge as a stack",
-    detail: `Merging this pull request will also merge ${layers} below it.`,
+    title: i18nT("pulls:stack.headline.readyTitle"),
+    detail: i18nT("pulls:stack.headline.readyDetail", { count: view.belowCount }),
     blocked: false,
   };
 }
@@ -76,6 +80,7 @@ function headline(view: StackView, merging: boolean): {
 // No `basic` provider flag here, unlike `PrMergeMenu`: stacks are GitHub-only,
 // so this card never renders for GitLab or Bitbucket and all merge methods apply.
 export function PrStackCard({ stack, pr }: { stack: PrStack; pr: PrSummary }) {
+  const { t } = useTranslation("pulls");
   const [open, setOpen] = useState(true);
   // `mergeStack` holds one IPC call open for the whole poll, so this flag tracks
   // the real operation for its whole duration.
@@ -117,7 +122,7 @@ export function PrStackCard({ stack, pr }: { stack: PrStack; pr: PrSummary }) {
           type="button"
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
-          aria-label={open ? "Collapse stack" : "Expand stack"}
+          aria-label={open ? t("stack.collapse") : t("stack.expand")}
           className="grid h-6 w-6 flex-none place-items-center rounded-md text-neutral-400 hover:bg-black/5 hover:text-neutral-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--accent)] dark:hover:bg-white/10 dark:hover:text-neutral-200"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className={cn("h-4 w-4 transition-transform", !open && "rotate-180")}>
@@ -143,7 +148,7 @@ export function PrStackCard({ stack, pr }: { stack: PrStack; pr: PrSummary }) {
           </div>
           {view.partial && (
             <div className="px-3 pb-2 pt-1 text-[11.5px] text-neutral-400">
-              Showing {view.rows.length} of {stack.size} layers.
+              {t("stack.showingPartial", { shown: view.rows.length, total: stack.size })}
             </div>
           )}
         </div>

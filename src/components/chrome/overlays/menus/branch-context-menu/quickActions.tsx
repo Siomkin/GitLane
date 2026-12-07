@@ -2,6 +2,7 @@ import {
   publishUsesConfiguredUpstream,
   resolveDefaultPublishTarget,
 } from "@/lib/branchSync";
+import { i18n } from "@/lib/i18n";
 import { ShortcutId } from "@/lib/shortcuts";
 import {
   CheckIcon,
@@ -53,11 +54,11 @@ export function quickActionItems(ctx: BranchMenuContext): MenuItem[] {
       info?.upstreamRemote,
     );
     requestPrompt({
-      title: `Publish ${b}`,
-      message: `Remote branch for ${b} to push to and pull from.`,
-      placeholder: "origin/branch",
+      title: i18n.t("navigation:menus.branch.publishTitle", { branch: b }),
+      message: i18n.t("navigation:menus.branch.publishMessage", { branch: b }),
+      placeholder: i18n.t("navigation:menus.branch.publishPlaceholder"),
       defaultValue,
-      confirmLabel: "Publish",
+      confirmLabel: i18n.t("navigation:menus.branch.publishConfirm"),
       onSubmit: (up) =>
         void run(() => publishBranch(b, up, up === defaultValue ? defaultRemote : undefined)),
     });
@@ -73,32 +74,40 @@ export function quickActionItems(ctx: BranchMenuContext): MenuItem[] {
   const top: MenuItem[] = [];
   if (isLocal && isCurrent) {
     top.push({
-      label: "Pull (fast-forward only)",
+      label: i18n.t("navigation:menus.branch.pullFastForward"),
       icon: <PullIcon className="h-4 w-4" />,
       shortcut: ShortcutId.Pull,
       onClick: () => { close(); void pull(); },
     });
     top.push({
-      label: "Push",
+      label: i18n.t("navigation:menus.branch.push"),
       icon: <PushIcon className="h-4 w-4" />,
       shortcut: ShortcutId.Push,
       onClick: needsPublishPrompt ? promptPublishBranch : () => { close(); void push(); },
     });
   } else if (isLocal) {
-    top.push({ label: `Push ${b}`, icon: <PushIcon className="h-4 w-4" />, onClick: pushLocalBranch });
+    top.push({
+      label: i18n.t("navigation:menus.branch.pushBranch", { branch: b }),
+      icon: <PushIcon className="h-4 w-4" />,
+      onClick: pushLocalBranch,
+    });
   }
   // Open worktree stays a promoted one-click; the rest of worktree management is
   // grouped in the Worktree fan below.
   if (existingWt) {
     top.push({
-      label: "Open worktree",
+      label: i18n.t("navigation:menus.branch.openWorktree"),
       icon: <FolderIcon className="h-4 w-4 text-[color:var(--accent)]" />,
       onClick: () => { close(); void openWorktree(existingWt.path); },
     });
   }
   if (!isCurrent && !existingWt) {
     top.push({
-      label: remoteCheckout ? `Checkout ${remoteCheckout.branch}` : isRemote ? `Checkout ${b} (detached)` : `Checkout ${b}`,
+      label: remoteCheckout
+        ? i18n.t("navigation:menus.branch.checkoutBranch", { branch: remoteCheckout.branch })
+        : isRemote
+          ? i18n.t("navigation:menus.branch.checkoutDetachedParen", { branch: b })
+          : i18n.t("navigation:menus.branch.checkoutBranch", { branch: b }),
       icon: <CheckIcon className="h-4 w-4" />,
       onClick: remoteCheckout
         ? () => act(() => checkoutRemoteBranch(remoteCheckout.remote, remoteCheckout.branch))
@@ -106,7 +115,7 @@ export function quickActionItems(ctx: BranchMenuContext): MenuItem[] {
     });
     if (isRemote && remoteCheckoutHasLocal) {
       top.push({
-        label: `Checkout ${b} detached`,
+        label: i18n.t("navigation:menus.branch.checkoutDetached", { branch: b }),
         icon: <HashIcon className="h-4 w-4" />,
         onClick: () => act(() => checkoutBranch(b)),
       });
@@ -123,7 +132,7 @@ export function quickActionItems(ctx: BranchMenuContext): MenuItem[] {
   // list's own gate.
   if (isLocal && !prsUnsupported) {
     top.push({
-      label: "Open a pull request…",
+      label: i18n.t("navigation:menus.branch.openPullRequest"),
       icon: <PullRequestIcon className="h-4 w-4" />,
       onClick: () => openCreatePr(b),
     });

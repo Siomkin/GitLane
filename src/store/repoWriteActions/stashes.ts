@@ -3,6 +3,7 @@
 
 import { api } from "@/lib/api";
 import { guardedAdvancedWriteMessage } from "@/lib/advancedRepoState";
+import { t } from "@/lib/i18n";
 import type { RepoGet, RepoState } from "@/store/repoTypes";
 import {
   captureOwner,
@@ -26,19 +27,19 @@ export function createStashActions(
         } else {
           await api.stashApply(summary.path, summary.headBranch, summary.headOid, oid);
         }
-        return pop ? "Popped stash" : "Applied stash";
+        return pop ? t("errors:stashes.popped") : t("errors:stashes.applied");
       }),
 
     branchFromStash: (oid, branch) =>
       runOp(get, async (summary) => {
         await api.stashBranch(summary.path, branch, oid);
-        return `Applied stash to new branch ${branch}`;
+        return t("errors:stashes.branched", { branch });
       }),
 
     dropStash: (oid) =>
       runOp(get, async (summary) => {
         await api.stashDrop(summary.path, oid);
-        return "Dropped stash";
+        return t("errors:stashes.dropped");
       }),
 
     stashFile: async (path) => {

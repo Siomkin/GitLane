@@ -4,6 +4,8 @@
 // own event→row mapping (`STEP_EVENTS`) and labels; this module only derives a
 // row's status from how far the backend has progressed.
 
+import { i18n } from "@/lib/i18n";
+
 export type StepStatus = "pending" | "active" | "done" | "failed";
 
 /** Row index a backend step id belongs to, or -1 for an unknown id (a newer
@@ -27,13 +29,17 @@ export function stepStatus(index: number, reached: number, finished: boolean): S
 export function deviceFlowStepLabel(index: number, host: string, done: boolean): string {
   switch (index) {
     case 0:
-      return "Code copied to clipboard";
+      return i18n.t("graph:dialogs.deviceFlow.codeCopied");
     case 1:
-      return done ? `Opened ${host}` : `Opening ${host} in your browser`;
+      return done
+        ? i18n.t("graph:dialogs.deviceFlow.openedHost", { host })
+        : i18n.t("graph:dialogs.deviceFlow.openingHost", { host });
     case 2:
-      return done ? "Authorized" : "Waiting for authorization…";
+      return done
+        ? i18n.t("graph:dialogs.deviceFlow.authorized")
+        : i18n.t("graph:dialogs.deviceFlow.waitingForAuth");
     default:
-      return "Account added";
+      return i18n.t("graph:dialogs.deviceFlow.accountAdded");
   }
 }
 

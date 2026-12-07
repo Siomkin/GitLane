@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { useKeyedState } from "@/hooks/useKeyedState";
 import { SearchIcon } from "@/components/ui/icons";
 import { useRepo } from "@/store/repo";
@@ -17,12 +18,13 @@ const NO_EXPANDED: Record<string, boolean> = {};
  * the history search's path field goes through `suggestTreePaths`, which walks
  * the whole worktree and is unaffected. */
 function PartialListingBadge() {
+  const { t } = useTranslation("changes");
   return (
     <span
-      title="This repository has more files than the listing cap, so only the first part of the tree is shown here — the filter above searches those paths only. The path field in the history search still covers the whole repository."
+      title={t("repoFiles.partialTitle")}
       className="flex-none rounded bg-black/[0.06] px-[7px] py-0.5 text-[10px] font-bold tracking-[0.03em] text-neutral-500 dark:bg-white/10"
     >
-      Partial
+      {t("repoFiles.partialBadge")}
     </span>
   );
 }
@@ -30,6 +32,7 @@ function PartialListingBadge() {
 /** Right-panel Files tab: the repository file tree with a path filter. Rows
  * open a read-only view of the file in the center pane. */
 export function FilesPanel() {
+  const { t } = useTranslation("changes");
   const repoPath = useRepo((s) => s.summary?.path);
   const repoFiles = useRepo((s) => s.repoFiles);
   const loadRepoFiles = useRepo((s) => s.loadRepoFiles);
@@ -65,8 +68,8 @@ export function FilesPanel() {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Filter files…"
-            aria-label="Filter repository files"
+            placeholder={t("repoFiles.filterPlaceholder")}
+            aria-label={t("repoFiles.filterAria")}
             className="w-full bg-transparent text-[12.5px] text-neutral-800 outline-none placeholder:text-neutral-400 dark:text-neutral-100"
           />
         </label>
@@ -76,14 +79,14 @@ export function FilesPanel() {
       <div className="min-h-0 flex-1 overflow-auto py-1">
         {repoFiles?.error ? (
           <div className="flex flex-col items-center gap-2 px-6 py-8 text-center">
-            <p className="text-[12.5px] text-neutral-500 dark:text-neutral-400">Couldn't list files.</p>
+            <p className="text-[12.5px] text-neutral-500 dark:text-neutral-400">{t("repoFiles.listError")}</p>
             <p className="max-w-full truncate text-[11.5px] text-neutral-400">{repoFiles.error}</p>
             <button
               type="button"
               onClick={() => void loadRepoFiles()}
               className="mt-1 h-7 rounded-lg bg-[color:var(--accent)] px-3 text-[11.5px] font-semibold text-white hover:brightness-110"
             >
-              Retry
+              {t("repoFiles.retry")}
             </button>
           </div>
         ) : !repoFiles || (repoFiles.loading && files.length === 0) ? (
@@ -94,12 +97,12 @@ export function FilesPanel() {
           </div>
         ) : files.length === 0 ? (
           <div className="grid h-full place-content-center px-6 text-center text-[12.5px] text-neutral-400">
-            No files in this repository.
+            {t("repoFiles.emptyRepo")}
           </div>
         ) : filtering ? (
           matches.length === 0 ? (
             <div className="px-4 py-8 text-center text-[12.5px] text-neutral-400">
-              No files match “{query.trim()}”.
+              {t("repoFiles.noMatch", { query: query.trim() })}
             </div>
           ) : (
             <>
@@ -115,7 +118,7 @@ export function FilesPanel() {
               ))}
               {matches.length > MAX_FILTER_MATCHES && (
                 <p className="px-3 py-2 text-[11.5px] text-neutral-400">
-                  +{matches.length - MAX_FILTER_MATCHES} more — refine the filter.
+                  {t("repoFiles.moreMatches", { count: matches.length - MAX_FILTER_MATCHES })}
                 </p>
               )}
             </>

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Markdown } from "@/components/ui/Markdown";
 import { FileTextIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
@@ -28,6 +29,7 @@ export function AiActionsBody({
   onRun: () => void;
   onChangeOut: (value: string) => void;
 }) {
+  const { t } = useTranslation("terminal");
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
       {!hasOutput && (
@@ -37,7 +39,7 @@ export function AiActionsBody({
               <FileTextIcon className="h-6 w-6" />
             </div>
             <div className="mt-4 text-[17px] font-semibold text-neutral-800 dark:text-neutral-100">
-              {def.label} — not generated yet
+              {t("aiActions.notGeneratedYet", { label: def.label })}
             </div>
             <p className="mt-2 text-[13.5px] leading-relaxed text-pretty text-neutral-500 dark:text-neutral-400">
               {hint}
@@ -56,10 +58,10 @@ export function AiActionsBody({
                 focusRing,
               )}
             >
-              Run {def.label.toLowerCase()}
+              {t("aiActions.runAction", { label: def.label.toLowerCase() })}
             </button>
             <div className="mt-3 text-[12px] text-neutral-500 dark:text-neutral-400">
-              Nothing leaves your machine beyond the agent you picked.
+              {t("aiActions.privacyNote")}
             </div>
           </div>
         </div>

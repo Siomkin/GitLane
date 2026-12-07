@@ -3,6 +3,7 @@
 // body. Presentational — all state and dispatch come in as props (GL-174).
 
 import type { MouseEvent } from "react";
+import { useTranslation } from "react-i18next";
 import type { FileChange, FileDiff, WorkingChanges } from "@/lib/api";
 import { fileWriteGuard } from "@/lib/advancedRepoState";
 import { cn } from "@/lib/cn";
@@ -41,6 +42,7 @@ export function ReviewFileSection({
   onToggle: () => void;
   onContextMenu?: (e: MouseEvent) => void;
 }) {
+  const { t } = useTranslation("changes");
   const staged = source === "staged";
   const disabledReason = fileWriteGuard(file, changes);
   return (
@@ -52,7 +54,11 @@ export function ReviewFileSection({
         role="button"
         tabIndex={0}
         aria-expanded={expanded}
-        aria-label={`${expanded ? "Collapse" : "Expand"} ${file.path}`}
+        aria-label={
+          expanded
+            ? t("changesWorkspace.collapsePath", { path: file.path })
+            : t("changesWorkspace.expandPath", { path: file.path })
+        }
         className={cn(
           "group flex items-center gap-2 px-4 h-11 w-full sticky top-0 z-10 cursor-pointer text-left bg-white/95 dark:bg-neutral-800/95 backdrop-blur border-b border-black/5 dark:border-white/5 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)]",
           menuActive && "ring-2 ring-inset ring-[var(--accent)]",
@@ -91,7 +97,11 @@ export function ReviewFileSection({
         <span className="flex" onKeyDown={(e) => e.stopPropagation()}>
           <TriStateCheckbox
             checked={staged}
-            label={staged ? `Unstage ${file.path}` : `Stage ${file.path}`}
+            label={
+              staged
+                ? t("changesWorkspace.unstagePath", { path: file.path })
+                : t("changesWorkspace.stagePath", { path: file.path })
+            }
             onChange={onToggle}
             disabledReason={disabledReason}
           />
@@ -100,7 +110,7 @@ export function ReviewFileSection({
       {expanded && (
         <div className="bg-white dark:bg-neutral-800">
           {loading ? (
-            <div className="px-4 py-3 text-xs text-neutral-400">Loading diff…</div>
+            <div className="px-4 py-3 text-xs text-neutral-400">{t("changesWorkspace.loadingDiff")}</div>
           ) : diff && diff.binary ? (
             <BinaryDiff diff={diff} />
           ) : diff && !diff.binary && diff.hunks.length > 0 ? (
@@ -108,10 +118,10 @@ export function ReviewFileSection({
           ) : (
             <div className="px-4 py-3 text-xs text-neutral-400">
               {diff === null
-                ? "Couldn't load diff."
+                ? t("changesWorkspace.loadDiffError")
                 : diff
                   ? emptyDiffNotice(diff.status)
-                  : "No visible diff."}
+                  : t("changesWorkspace.noVisibleDiff")}
             </div>
           )}
         </div>

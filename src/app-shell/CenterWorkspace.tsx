@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import { ErrorFallback } from "@/components/ui/ErrorFallback";
 import { ChangesWorkspace } from "@/features/changes/changes-workspace";
@@ -37,6 +38,7 @@ const backToGraph = () => void returnToGraphGuarded();
  * switch. The boundary only acts on these while it's actually errored
  * (componentDidUpdate), so the extra entries are inert in the happy path. */
 export const CenterWorkspace = () => {
+  const { t } = useTranslation("chrome");
   const view = useCenterView();
   const summaryPath = useRepo((state) => state.summary?.path);
   const selectedFilePath = useRepo((state) => state.selectedFile?.path);
@@ -65,9 +67,9 @@ export const CenterWorkspace = () => {
       ]}
       fallback={({ error, reset }) => (
         <ErrorFallback
-          message={`Something went wrong in this view.\n${error.message}`}
+          message={t("shell.viewError", { message: error.message })}
           onRetry={reset}
-          secondary={{ label: "Back to graph", onClick: backToGraph }}
+          secondary={{ label: t("shell.backToGraph"), onClick: backToGraph }}
           className="h-full rounded-xl border border-black/5 bg-white shadow-sm dark:border-white/5 dark:bg-neutral-800"
         />
       )}

@@ -7,6 +7,7 @@ import { emptyIpcInvoke } from "@/test/ipcFixtures";
 const invokeMock = vi.hoisted(() => vi.fn());
 vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
 
+import { resolveText } from "@/lib/i18n";
 import { useRepo } from "@/store/repo";
 import type { FileViewState, RepoState } from "@/store/repoTypes";
 import { useUi } from "@/store/ui";
@@ -76,7 +77,7 @@ describe.each<[keyof RepoState, () => Promise<void>, unknown[]]>([
   it("asks before leaving a dirty draft, and leaves on confirm", () => {
     useRepo.setState({ fileView: DIRTY });
     void exit();
-    expect(confirmDialog()?.title).toBe("Discard unsaved changes?");
+    expect(resolveText(confirmDialog()!.title)).toBe("Discard unsaved changes?");
     expect(spy).not.toHaveBeenCalled();
     confirmDiscard();
     expect(spy).toHaveBeenCalledWith(...args);
@@ -203,7 +204,7 @@ describe("worktree landings", () => {
 
     it("does not claim it opened while the discard dialog is up", async () => {
       expect(await useRepo.getState().checkoutBranch("feat")).toBe("");
-      expect(confirmDialog()?.title).toBe("Discard unsaved changes?");
+      expect(resolveText(confirmDialog()!.title)).toBe("Discard unsaved changes?");
       expect(loadRepo).not.toHaveBeenCalled();
     });
 
@@ -313,7 +314,10 @@ describe("UI call sites", () => {
     const code = source
       .split("\n")
       .filter((line) => !/^\s*(\/\/|\*|\/\*)/.test(line))
-      .join("\n");
+      .join("\n")
+      // Ignore string literals so i18n keys like "review:compare.selectFile" don't
+      // read as member access `.selectFile`.
+      .replace(/(["'])(?:\\.|(?!\1)[^\\\n])*\1/g, '""');
     const accessed = [...code.matchAll(/\.(\w+)\b/g)].map((match) => match[1]);
     const destructured = [
       ...code.matchAll(/\{([^{}]*)\}\s*=\s*(?:useRepo\.getState\(\)|state\b)/g),
@@ -347,6 +351,7 @@ describe("UI call sites", () => {
     expect(rawExits("const { loadRepo, summary } = useRepo.getState();")).toEqual(["loadRepo"]);
     expect(rawExits("const { openCompare: open } = state;")).toEqual(["openCompare"]);
     expect(rawExits("// s.selectFile in a comment")).toEqual([]);
+    expect(rawExits('t("review:compare.selectFile")')).toEqual([]);
   });
 
   it("leave store code reselecting without closing the editor", () => {

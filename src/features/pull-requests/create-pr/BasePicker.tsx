@@ -2,6 +2,7 @@
 // because a repository with dozens of branches makes an OS dropdown unusable —
 // GitHub's own base dropdown has a filter field for the same reason.
 
+import { useTranslation } from "react-i18next";
 import { type BranchInfo } from "@/lib/api";
 import { ChevronDownIcon } from "@/components/ui/icons";
 import { SuggestInput } from "@/components/ui/SuggestInput";
@@ -19,6 +20,7 @@ export function BasePicker({
   /** Excluded from the list — a pull request cannot target its own branch. */
   head: string;
 }) {
+  const { t } = useTranslation("pulls");
   const items = baseItems(branches, head);
   // Typing filters; a value that exactly names a branch does not, so clicking
   // into a settled field shows the whole list instead of the one row matching
@@ -37,8 +39,8 @@ export function BasePicker({
         onChange={onChange}
         onPick={onChange}
         items={shown}
-        ariaLabel="Base branch"
-        placeholder="Base branch"
+        ariaLabel={t("createPr.target.baseBranch")}
+        placeholder={t("createPr.target.baseBranch")}
         className="h-8 w-full rounded-lg border border-black/10 bg-transparent pl-2.5 pr-7 font-mono text-[12.5px] text-neutral-700 outline-none focus:border-[color:var(--accent)] dark:border-white/10 dark:text-neutral-200"
       />
       <ChevronDownIcon

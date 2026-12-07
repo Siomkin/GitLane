@@ -2,12 +2,15 @@
 // (file history, blame, compare). No React, no store, no IPC.
 
 import { LANE_COLORS } from "@/features/graph/palette";
+import { i18n } from "@/lib/i18n";
+
+type ShortAgeUnit = "y" | "mo" | "wk" | "d" | "h" | "m";
 
 /** Very compact relative age for the dense blame gutter ("2d", "3wk"). */
 export function shortAge(unixSeconds: number): string {
   if (!unixSeconds) return "";
   const diff = Date.now() / 1000 - unixSeconds;
-  const units: [number, string][] = [
+  const units: [number, ShortAgeUnit][] = [
     [31557600, "y"],
     [2629800, "mo"],
     [604800, "wk"],
@@ -15,10 +18,10 @@ export function shortAge(unixSeconds: number): string {
     [3600, "h"],
     [60, "m"],
   ];
-  for (const [secs, label] of units) {
-    if (diff >= secs) return `${Math.floor(diff / secs)}${label}`;
+  for (const [secs, unit] of units) {
+    if (diff >= secs) return i18n.t(`review:blame.shortAge.${unit}`, { count: Math.floor(diff / secs) });
   }
-  return "now";
+  return i18n.t("review:blame.shortAge.now");
 }
 
 /** Deterministic lane color for an oid, so blame runs read like graph lanes. */

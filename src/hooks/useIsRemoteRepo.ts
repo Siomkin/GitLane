@@ -1,7 +1,7 @@
 import { isRemoteLocator } from "@/lib/paths";
 import { useRepo } from "@/store/repo";
 
-export { REMOTE_UNAVAILABLE } from "@/lib/paths";
+export { remoteUnavailableLabel } from "@/lib/paths";
 
 /** Whether the active repository is opened over SSH. */
 export const useIsRemoteRepo = () =>

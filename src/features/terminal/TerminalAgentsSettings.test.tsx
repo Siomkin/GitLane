@@ -5,6 +5,7 @@ const invokeMock = vi.hoisted(() => vi.fn());
 vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
 
 import type { TerminalAgent } from "@/lib/api";
+import { resolveText } from "@/lib/i18n";
 import {
   DEFAULT_COMMIT_AGENT_MESSAGES,
   useCommitAgentMessages,
@@ -191,7 +192,7 @@ describe("TerminalAgentsSettings", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Reset to defaults" }));
     const confirm = useUi.getState().confirm;
-    expect(confirm?.title).toBe("Reset terminal agents to defaults?");
+    expect(resolveText(confirm!.title)).toBe("Reset terminal agents to defaults?");
 
     await act(async () => {
       confirm!.onConfirm();
@@ -250,7 +251,7 @@ describe("TerminalAgentsSettings", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Delete Claude" }));
     const confirm = useUi.getState().confirm;
-    expect(confirm?.title).toBe("Delete agent?");
+    expect(resolveText(confirm!.title)).toBe("Delete agent?");
 
     act(() => confirm!.onConfirm());
 

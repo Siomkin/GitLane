@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { isMac } from "@/lib/platform";
 import { ShortcutId, formatShortcut } from "@/lib/shortcuts";
@@ -10,6 +11,7 @@ import { COMMIT_PROMPT_ID, useCommitAgentMessagesDraft } from "./useCommitAgentM
 import { PlusIcon } from "@/components/ui/icons";
 
 export function CommitAgentMessagesSettings() {
+  const { t } = useTranslation("terminal");
   const editor = useCommitAgentMessagesDraft();
   const layoutKey = [
     editor.isEditing(COMMIT_PROMPT_ID) ? "c*" : "c",
@@ -26,7 +28,7 @@ export function CommitAgentMessagesSettings() {
 
   const commitCommand = {
     id: COMMIT_PROMPT_ID,
-    title: "Commit message",
+    title: t("prompts.commitMessageTitle"),
     instruction: editor.draft.draftInstruction,
     enabled: true,
   };
@@ -39,7 +41,7 @@ export function CommitAgentMessagesSettings() {
         </div>
       )}
 
-      <PromptSection title="Commit message" hint="Draft, Improve, and Commit with agent share this prompt. Always on — it cannot be hidden.">
+      <PromptSection title={t("prompts.commitMessageTitle")} hint={t("prompts.commitMessageHint")}>
         <AiActionCommandRow
           command={commitCommand}
           editing={editor.isEditing(COMMIT_PROMPT_ID)}
@@ -56,8 +58,8 @@ export function CommitAgentMessagesSettings() {
       </PromptSection>
 
       <PromptSection
-        title="AI actions"
-        hint={`Commands in the popup from the commit / WIP menu, Review all, and ${formatShortcut(ShortcutId.AiActions, isMac)}. Disable a built-in to hide it; add your own for repeats. Custom prompt is still typed at run time. Save keeps the prompt; Cancel discards it.`}
+        title={t("prompts.aiActionsTitle")}
+        hint={t("prompts.aiActionsHint", { shortcut: formatShortcut(ShortcutId.AiActions, isMac) })}
       >
         <div className="flex flex-col gap-1">
           {editor.draft.aiActions.map((command) => (
@@ -91,7 +93,7 @@ export function CommitAgentMessagesSettings() {
           )}
         >
           <PlusIcon strokeWidth={1.8} className="h-4 w-4" />
-          Add command
+          {t("prompts.addCommand")}
         </button>
       </PromptSection>
     </div>

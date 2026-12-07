@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 import type { CommitNode } from "@/lib/api";
 import { commitNodeIdentity, type CommitCoAuthor } from "@/lib/commitAgents";
 import { graphLaneX } from "@/features/graph/palette";
@@ -72,6 +73,7 @@ function HoverCard({
   iconUrl: string | null;
   coAuthors: CommitCoAuthor[];
 }) {
+  const { t } = useTranslation("graph");
   const cardRef = useRef<HTMLDivElement>(null);
   // Start beside/centred on the node; a layout pass (before paint, so no flash)
   // clamps the card into the viewport on both axes once its real size is known.
@@ -111,7 +113,7 @@ function HoverCard({
       {coAuthors.length > 0 && (
         <div className="mt-2.5 flex flex-col gap-1.5 border-t border-black/[0.06] pt-2.5 dark:border-white/[0.08]">
           <div className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
-            Co-authored · {coAuthors.length}
+            {t("rows.coAuthored", { count: coAuthors.length })}
           </div>
           {coAuthors.map((coAuthor) => (
             <div key={coAuthor.email} className="flex items-center gap-2">

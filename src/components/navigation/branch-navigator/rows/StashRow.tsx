@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import type { StashEntry } from "@/lib/api";
@@ -18,6 +19,7 @@ export function StashRow({
   stash: StashEntry;
   query?: string;
 }) {
+  const { t } = useTranslation("navigation");
   const navigate = useRevealStashNavigate();
   const openMenu = useUi((s) => s.openMenu);
   const tip = useTruncatedTooltip(stash.message);
@@ -26,7 +28,7 @@ export function StashRow({
       {...tip}
       role="button"
       tabIndex={0}
-      aria-label={`Reveal stash ${stash.message}`}
+      aria-label={t("navigator.stashRow.revealAriaLabel", { message: stash.message })}
       className={cn(ROW_CLASS, focusRing)}
       onClick={() => navigate(stash.oid)}
       onKeyDown={(e) => {

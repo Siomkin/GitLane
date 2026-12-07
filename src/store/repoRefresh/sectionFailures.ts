@@ -13,17 +13,14 @@
 // Ownership: callers decide *which* outcomes apply — a superseded request must
 // not mutate state, so only the lanes still current contribute outcomes here.
 
+import { t } from "@/lib/i18n";
 import { useNotifications } from "@/store/notifications";
 import type { RefreshSection, UnavailableSections } from "@/store/repoTypes";
 
-/** Human labels for the "Couldn't read <section>" notification. */
-export const SECTION_LABELS: Record<RefreshSection, string> = {
-  worktrees: "worktrees",
-  stashes: "stashes",
-  forge: "the hosting provider",
-  operation: "the operation status",
-  remotes: "remotes",
-};
+/** Human label for the "Couldn't read <section>" notification. */
+export function sectionLabel(section: RefreshSection): string {
+  return t(`errors:sections.${section}`);
+}
 
 /** Settle a section read into a `PromiseSettledResult` so a rejection never
  * rejects the enclosing `Promise.all` and the caller can decide what to keep. */
@@ -42,7 +39,7 @@ export function sectionErrorMessage(error: unknown): string {
   }
   if (error instanceof Error) return error.message;
   const text = String(error);
-  return text === "[object Object]" ? "Unknown error" : text;
+  return text === "[object Object]" ? t("errors:sections.unknownError") : text;
 }
 
 /** What a settled section read publishes: the fresh value on success, the
@@ -115,7 +112,7 @@ export function planSectionAvailability(
           section,
           notifications.notify({
             kind: "warning",
-            title: `Couldn't read ${SECTION_LABELS[section]}`,
+            title: t("errors:sections.couldNotRead", { section: sectionLabel(section) }),
             body: message,
           }),
         );

@@ -18,6 +18,7 @@ const DOM_TEST_TS = [
   "src/hooks/useBranchRefDrag.test.ts",
   "src/hooks/useLazyDiffs.test.ts",
   "src/hooks/useRepoWatcher.test.ts",
+  "src/lib/i18n/instance.test.ts",
   "src/lib/openExternal.tauri.test.ts",
   "src/lib/openExternal.test.ts",
   "src/store/accountsMigrations.test.ts",

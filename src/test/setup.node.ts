@@ -1,6 +1,12 @@
 // Vitest setup for the `node` project — pure-logic *.test.ts files that never
-// touch the DOM. Only the localStorage shim is installed; jest-dom and RTL
-// cleanup live in setup.ts, which the `dom` project uses.
+// touch the DOM. Installs the localStorage shim and initializes the i18n
+// singleton to `"en"` so pure tests never depend on the host OS locale.
+import { afterEach } from "vitest";
+import { resetToDefaultLocale } from "@/lib/i18n/instance";
 import { installLocalStorage } from "./local-storage";
 
 installLocalStorage();
+
+afterEach(() => {
+  resetToDefaultLocale();
+});

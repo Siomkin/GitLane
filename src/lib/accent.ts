@@ -7,6 +7,7 @@
 // is that colour at low alpha (a touch stronger in dark mode so the wash reads).
 
 import type { CSSProperties } from "react";
+import { getActiveLocale, i18n, type SupportedLocale } from "@/lib/i18n";
 
 export type AccentColor =
   | "green"
@@ -21,27 +22,32 @@ export type AccentColor =
 
 export interface AccentDef {
   id: AccentColor;
-  label: string;
   hex: string;
 }
 
 // Display order = a loose spectrum (green → cool → magenta → warm). The first
 // six are the design's canonical values; the rest are GitLane additions.
 export const ACCENTS: AccentDef[] = [
-  { id: "green", label: "Green", hex: "#2e9e62" },
-  { id: "teal", label: "Teal", hex: "#0e9b8a" },
-  { id: "cyan", label: "Cyan", hex: "#16a6c9" },
-  { id: "blue", label: "Blue", hex: "#3b7ff5" },
-  { id: "indigo", label: "Indigo", hex: "#5b6ef0" },
-  { id: "purple", label: "Purple", hex: "#7a5af0" },
-  { id: "pink", label: "Pink", hex: "#db4d8a" },
-  { id: "red", label: "Red", hex: "#db4d4d" },
-  { id: "orange", label: "Orange", hex: "#e07b39" },
+  { id: "green", hex: "#2e9e62" },
+  { id: "teal", hex: "#0e9b8a" },
+  { id: "cyan", hex: "#16a6c9" },
+  { id: "blue", hex: "#3b7ff5" },
+  { id: "indigo", hex: "#5b6ef0" },
+  { id: "purple", hex: "#7a5af0" },
+  { id: "pink", hex: "#db4d8a" },
+  { id: "red", hex: "#db4d4d" },
+  { id: "orange", hex: "#e07b39" },
 ];
 
 const BY_ID: Record<AccentColor, AccentDef> = Object.fromEntries(
   ACCENTS.map((a) => [a.id, a]),
 ) as Record<AccentColor, AccentDef>;
+
+/** Localized display label for an accent colour, resolved dynamically from the active locale. */
+export function accentLabel(accent: AccentColor, locale: SupportedLocale = getActiveLocale()): string {
+  const id = BY_ID[accent]?.id ?? "green";
+  return i18n.t(`common:accents.${id}`, { lng: locale });
+}
 
 /** Resolve an accent id to its hex, falling back to green for unknown values. */
 export function accentHex(accent: AccentColor): string {

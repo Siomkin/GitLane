@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { FileChange } from "@/lib/api";
 import { FileIcon } from "@/components/ui/FileIcon";
 import { StatusPill } from "@/components/ui/StatusBadge";
@@ -13,12 +14,13 @@ export function StackedFileBreadcrumb({
   file: FileChange;
   onCollapse: () => void;
 }) {
+  const { t } = useTranslation("review");
   return (
     <button
       type="button"
       data-testid="stacked-file-breadcrumb"
-      aria-label={`Collapse ${file.path}`}
-      title="Collapse this file"
+      aria-label={t("stacked.collapseFileAria", { path: file.path })}
+      title={t("stacked.collapseFileTitle")}
       onClick={onCollapse}
       className="pointer-events-auto flex h-8 w-full items-center gap-2 border-b border-black/10 bg-white px-4 text-left shadow-sm hover:bg-black/[0.03] dark:border-white/10 dark:bg-neutral-800 dark:hover:bg-white/[0.04]"
     >

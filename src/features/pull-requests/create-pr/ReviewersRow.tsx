@@ -4,6 +4,7 @@
 // would be a dead control rather than a feature.
 
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { initials } from "@/lib/ui";
 import type { PrReviewerCandidate } from "@/lib/api";
 import { PlusIcon } from "@/components/ui/icons";
@@ -18,6 +19,7 @@ export function ReviewersRow({
   selected: string[];
   onSelected: (logins: string[]) => void;
 }) {
+  const { t } = useTranslation("pulls");
   const [open, setOpen] = useState(false);
   if (candidates.length === 0) return null;
 
@@ -29,7 +31,7 @@ export function ReviewersRow({
   return (
     <div className="flex items-center gap-2">
       <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-neutral-400">
-        Reviewers
+        {t("meta.reviewers")}
       </span>
       <div className="flex flex-wrap items-center gap-1.5">
         {selected.map((login) => {
@@ -45,7 +47,7 @@ export function ReviewersRow({
               </span>
               <button
                 type="button"
-                aria-label={`Remove ${login}`}
+                aria-label={t("createPr.reviewers.remove", { login })}
                 onClick={() => toggle(login)}
                 className="text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200"
               >
@@ -72,7 +74,7 @@ export function ReviewersRow({
             className="inline-flex h-[26px] items-center gap-1 rounded-full border border-dashed border-black/20 px-2.5 text-[12.5px] text-neutral-500 hover:border-[color:var(--accent)] hover:text-[color:var(--accent)] dark:border-white/20 dark:text-neutral-400"
           >
             <PlusIcon className="h-3 w-3" />
-            Add
+            {t("createPr.reviewers.add")}
           </button>
           {open && (
             <div className="absolute bottom-8 left-0 z-30 max-h-[220px] w-[220px] overflow-auto rounded-xl border border-black/10 bg-white p-1 shadow-[0_18px_44px_-8px_rgba(0,0,0,0.38)] dark:border-white/10 dark:bg-neutral-800">

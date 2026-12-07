@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { ForgeAuthStatus } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
@@ -33,6 +34,7 @@ export const RemoteAccountPicker = ({
   /** Hand off to Settings → Accounts on this provider's connect view. */
   onConnect: (intent: AccountsConnectIntent) => void;
 }) => {
+  const { t } = useTranslation("settings");
   const chosenTokenKey = useAccounts((s) => s.remoteTokenChoice(remote.name));
   // A repository opened over SSH authenticates with the server's credentials,
   // so this computer's keychain tokens are never used there.
@@ -53,7 +55,7 @@ export const RemoteAccountPicker = ({
       (t) => t.credentialHost.toLowerCase() === model.credentialHost!.toLowerCase(),
     ) &&
     !model.matching.some((a) => a.id === model.selected);
-  const note = hasKeychainToken ? "Authenticates with a token stored in your OS keychain." : model.note;
+  const note = hasKeychainToken ? t("repoSettings.remotes.accountPicker.keychainNote") : model.note;
   const hasPicker = model.options.length > 1;
   // SSH authenticates by key, and an unknown forge has no connect view; a
   // keychain token already authenticates this host, unless the picker offers
@@ -63,11 +65,11 @@ export const RemoteAccountPicker = ({
   return (
     <div className="mt-3 flex flex-wrap items-center gap-2.5 border-t border-black/[0.05] pt-3 dark:border-white/[0.06]">
       <span className="shrink-0 text-[11px] font-semibold uppercase tracking-[0.08em] text-neutral-400 dark:text-neutral-500">
-        Account
+        {t("repoSettings.remotes.accountPicker.label")}
       </span>
       {hasPicker ? (
         <Select
-          aria-label={`Account for ${remote.name}`}
+          aria-label={t("repoSettings.remotes.accountPicker.ariaLabel", { name: remote.name })}
           value={model.selected}
           disabled={busy}
           onChange={(e) => onPick(e.target.value === SYSTEM_ACCOUNT ? null : e.target.value)}
@@ -94,7 +96,7 @@ export const RemoteAccountPicker = ({
               focusRing,
             )}
           >
-            Connect another…
+            {t("repoSettings.remotes.accountPicker.connectAnother")}
           </button>
         ) : (
           <button type="button"
@@ -105,7 +107,9 @@ export const RemoteAccountPicker = ({
             )}
           >
             <PlusIcon className="h-3.5 w-3.5" />
-            Connect {providerLabel(model.provider)} account…
+            {t("repoSettings.remotes.accountPicker.connectProvider", {
+              provider: providerLabel(model.provider),
+            })}
           </button>
         ))}
     </div>

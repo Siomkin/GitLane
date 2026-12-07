@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import { localized } from "@/lib/i18n";
 import { PR_PENDING_ACTION, anyPrActionPending, isPrActionPending, usePulls } from "@/store/pulls";
 import { useUi } from "@/store/ui";
 import { InlineSpinner } from "@/components/ui/Loading";
@@ -8,6 +10,7 @@ import { CheckIcon, RefreshIcon } from "@/components/ui/icons";
 
 /** Reopen (closed) / Ready (draft) state buttons. Close lives in PrMoreMenu. */
 export const PrLifecycleControls = ({ pr }: { pr: PrSummary }) => {
+  const { t } = useTranslation("pulls");
   const setPrState = usePulls((s) => s.setPrState);
   const pending = usePulls(anyPrActionPending());
   const expectedStateAction = pr.state === "closed" ? "reopen" : pr.state === "open" && pr.draft ? "ready" : null;
@@ -30,9 +33,9 @@ export const PrLifecycleControls = ({ pr }: { pr: PrSummary }) => {
         aria-busy={reopening}
         onClick={() =>
           requestConfirm({
-            title: `Reopen pull request #${pr.num}?`,
-            message: "This will move the PR back to open.",
-            confirmLabel: "Reopen",
+            title: localized("pulls:lifecycle.reopenTitle", { num: pr.num }),
+            message: localized("pulls:lifecycle.reopenMessage"),
+            confirmLabel: localized("pulls:lifecycle.reopen"),
             onConfirm: () => void start(PR_ACTION_KEY.Reopen, () => setPrState(pr.num, pr.url, "reopen")),
           })
         }
@@ -43,7 +46,7 @@ export const PrLifecycleControls = ({ pr }: { pr: PrSummary }) => {
         ) : (
           <RefreshIcon className="h-4 w-4" />
         )}
-        {reopening ? "Reopening…" : "Reopen"}
+        {reopening ? t("lifecycle.reopening") : t("lifecycle.reopen")}
       </button>
     );
   }
@@ -55,9 +58,9 @@ export const PrLifecycleControls = ({ pr }: { pr: PrSummary }) => {
         aria-busy={markingReady}
         onClick={() =>
           requestConfirm({
-            title: `Mark #${pr.num} ready for review?`,
-            message: "This takes the PR out of draft so it can be reviewed and merged.",
-            confirmLabel: "Ready for review",
+            title: localized("pulls:lifecycle.readyTitle", { num: pr.num }),
+            message: localized("pulls:lifecycle.readyMessage"),
+            confirmLabel: localized("pulls:lifecycle.readyConfirm"),
             onConfirm: () => void start(PR_ACTION_KEY.Ready, () => setPrState(pr.num, pr.url, "ready")),
           })
         }
@@ -68,7 +71,7 @@ export const PrLifecycleControls = ({ pr }: { pr: PrSummary }) => {
         ) : (
           <CheckIcon strokeWidth="1.8" className="h-4 w-4" />
         )}
-        {markingReady ? "Marking ready…" : "Ready"}
+        {markingReady ? t("lifecycle.markingReady") : t("lifecycle.ready")}
       </button>
     );
   }

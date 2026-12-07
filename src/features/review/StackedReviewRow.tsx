@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { BinaryDiff } from "./BinaryDiff";
 import { DiffTruncatedNotice, HunkCardHeader, UnifiedLine } from "./DiffBody";
 import type { LineCommentsController } from "./comments";
@@ -17,6 +18,7 @@ export function StackedReviewRow({
   onToggle: (path: string) => void;
   onShowFull: (path: string) => void;
 }) {
+  const { t } = useTranslation("review");
   switch (row.kind) {
     case "file-header":
       return (
@@ -44,11 +46,11 @@ export function StackedReviewRow({
     case "truncated":
       return <DiffTruncatedNotice onShowFull={() => onShowFull(row.file.path)} />;
     case "loading":
-      return <RowMessage>Loading diff…</RowMessage>;
+      return <RowMessage>{t("stacked.loadingDiff")}</RowMessage>;
     case "placeholder":
       return (
         <div style={{ height: row.size }}>
-          <RowMessage>Loading diff…</RowMessage>
+          <RowMessage>{t("stacked.loadingDiff")}</RowMessage>
         </div>
       );
     case "message":

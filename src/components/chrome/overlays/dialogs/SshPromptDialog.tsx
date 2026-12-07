@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { REMOTE_LOCATOR_PREFIX } from "@/lib/paths";
 import { focusRing } from "@/lib/ui";
@@ -31,6 +32,7 @@ export function SshPromptDialog() {
 }
 
 function PromptPanel({ prompt }: { prompt: SshPromptEvent }) {
+  const { t } = useTranslation("graph");
   const answerPrompt = useRemoteSessions((s) => s.answerPrompt);
   const [answer, setAnswer] = useState("");
   const host = prompt.origin.slice(REMOTE_LOCATOR_PREFIX.length);
@@ -38,13 +40,12 @@ function PromptPanel({ prompt }: { prompt: SshPromptEvent }) {
 
   if (prompt.kind === "hostKey") {
     const fingerprint = fingerprintOf(prompt.prompt);
+    const trustTitle = t("dialogs.sshPrompt.trustTitle", { host });
     return (
-      <ModalFrame z={DIALOG_LAYER.Top} label={`Trust ${host}?`} backdropDismiss={false} onDismiss={cancel}>
-        <DialogTitle>Trust {host}?</DialogTitle>
+      <ModalFrame z={DIALOG_LAYER.Top} label={trustTitle} backdropDismiss={false} onDismiss={cancel}>
+        <DialogTitle>{trustTitle}</DialogTitle>
         <div className="mt-2 text-[13px] leading-relaxed text-neutral-500 dark:text-neutral-400">
-          This computer hasn't connected to {host} before. If you can, check that the server's key
-          fingerprint matches before trusting it. GitLane adds it to your SSH known hosts, the same
-          as answering “yes” in a terminal.
+          {t("dialogs.sshPrompt.trustMessage", { host })}
         </div>
         {fingerprint && (
           <div className="mt-3 break-all rounded-lg bg-black/[0.04] px-3 py-2 font-mono text-[12px] text-neutral-700 dark:bg-white/[0.06] dark:text-neutral-200">
@@ -52,13 +53,13 @@ function PromptPanel({ prompt }: { prompt: SshPromptEvent }) {
           </div>
         )}
         <details className="mt-2 text-[12px] text-neutral-400">
-          <summary className={cn("cursor-pointer select-none", focusRing)}>What ssh said</summary>
+          <summary className={cn("cursor-pointer select-none", focusRing)}>{t("dialogs.sshPrompt.whatSshSaid")}</summary>
           <pre className="mt-1 whitespace-pre-wrap font-mono text-[11.5px]">{prompt.prompt.trim()}</pre>
         </details>
         <DialogFooter>
           <DialogCancelButton onClick={cancel} />
           <DialogPrimaryButton autoFocus onClick={() => void answerPrompt(prompt.id, "yes")}>
-            Trust and connect
+            {t("dialogs.sshPrompt.trustAndConnect")}
           </DialogPrimaryButton>
         </DialogFooter>
       </ModalFrame>
@@ -66,9 +67,10 @@ function PromptPanel({ prompt }: { prompt: SshPromptEvent }) {
   }
 
   const submit = () => void answerPrompt(prompt.id, answer);
+  const signInTitle = t("dialogs.sshPrompt.signInTitle", { host });
   return (
-    <ModalFrame z={DIALOG_LAYER.Top} label={`Sign in to ${host}`} backdropDismiss={false} onDismiss={cancel}>
-      <DialogTitle>Sign in to {host}</DialogTitle>
+    <ModalFrame z={DIALOG_LAYER.Top} label={signInTitle} backdropDismiss={false} onDismiss={cancel}>
+      <DialogTitle>{signInTitle}</DialogTitle>
       <form
         className="mt-3"
         onSubmit={(e) => {
@@ -91,12 +93,12 @@ function PromptPanel({ prompt }: { prompt: SshPromptEvent }) {
           />
         </label>
         <div className="mt-2 text-[12px] text-neutral-400">
-          GitLane passes this to ssh for this connection only and doesn't save it.
+          {t("dialogs.sshPrompt.notSavedHint")}
         </div>
       </form>
       <DialogFooter>
         <DialogCancelButton onClick={cancel} />
-        <DialogPrimaryButton onClick={submit}>Continue</DialogPrimaryButton>
+        <DialogPrimaryButton onClick={submit}>{t("dialogs.common.continue")}</DialogPrimaryButton>
       </DialogFooter>
     </ModalFrame>
   );

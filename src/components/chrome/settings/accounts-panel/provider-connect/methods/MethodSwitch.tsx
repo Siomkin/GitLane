@@ -1,10 +1,9 @@
 // "How do you want to connect?" — the method switch every Connect screen opens
 // with. Only the chosen method's panel renders below it.
 
+import { useTranslation } from "react-i18next";
 import { SegmentedControl, type SegmentedOption } from "@/components/ui/SegmentedControl";
 import { sectionLabelCls } from "./MethodPanel";
-
-const QUESTION = "How do you want to connect?";
 
 export function MethodSwitch<T extends string>({
   value,
@@ -15,10 +14,12 @@ export function MethodSwitch<T extends string>({
   options: readonly SegmentedOption<T>[];
   onChange: (value: T) => void;
 }) {
+  const { t } = useTranslation("settings");
+  const question = t("accounts.connect.question");
   return (
     <div className="flex flex-col gap-1.5">
-      <span className={sectionLabelCls}>{QUESTION}</span>
-      <SegmentedControl value={value} options={options} onChange={onChange} ariaLabel={QUESTION} />
+      <span className={sectionLabelCls}>{question}</span>
+      <SegmentedControl value={value} options={options} onChange={onChange} ariaLabel={question} />
     </div>
   );
 }

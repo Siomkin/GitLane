@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { OnboardingApi } from "@/features/onboarding/flows/useOnboarding";
 import { parseRepoName } from "@/features/onboarding/onboarding";
 import { SpinnerRing } from "@/features/onboarding/icons";
@@ -5,6 +6,7 @@ import { SpinnerRing } from "@/features/onboarding/icons";
 /** The clone-in-progress screen: a determinate bar driven by the backend's live
  * `clone-progress` events, plus a cancel control. */
 export const CloneProgress = ({ ob }: { ob: OnboardingApi }) => {
+  const { t } = useTranslation("onboarding");
   const repo = parseRepoName(ob.cloneForm.url);
   const pct = Math.round(ob.cloneRun.progress.pct);
 
@@ -15,7 +17,7 @@ export const CloneProgress = ({ ob }: { ob: OnboardingApi }) => {
           <SpinnerRing className="h-7 w-7 animate-spin text-[color:var(--accent)]" />
         </div>
         <div className="text-[18px] font-semibold text-neutral-900 dark:text-neutral-50">
-          Cloning {repo}
+          {t("cloneProgress.cloning", { repo })}
         </div>
         <div className="mt-1 truncate font-mono text-[13.5px] text-neutral-500 dark:text-neutral-400">
           {ob.cloneForm.url}
@@ -38,7 +40,7 @@ export const CloneProgress = ({ ob }: { ob: OnboardingApi }) => {
           onClick={ob.cloneRun.cancel}
           className="mt-8 h-9 rounded-xl border border-black/10 px-4 text-[13px] font-medium text-neutral-600 hover:bg-black/5 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/5"
         >
-          Cancel
+          {t("actions.cancel")}
         </button>
       </div>
     </div>

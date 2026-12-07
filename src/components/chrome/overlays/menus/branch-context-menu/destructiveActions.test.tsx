@@ -5,6 +5,7 @@ const invokeMock = vi.hoisted(() => vi.fn());
 vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
 
 import type { MenuItem } from "@/components/chrome/overlays/shared";
+import { resolveText } from "@/lib/i18n";
 import { useRepo } from "@/store/repo";
 import type { BranchMenuContext } from "./context";
 import { dangerZoneItems } from "./destructiveActions";
@@ -86,7 +87,7 @@ describe("dangerZoneItems", () => {
     item(dangerZoneItems(c), "Delete origin/feature on remote").onClick!();
     await waitFor(() => expect(c.requestConfirm).toHaveBeenCalled());
     const confirm = (c.requestConfirm as ReturnType<typeof vi.fn>).mock.calls[0][0];
-    expect(confirm.message).toMatch(/affects everyone using it/);
+    expect(resolveText(confirm.message)).toMatch(/affects everyone using it/);
     confirm.onConfirm();
     await waitFor(() => expect(c.deleteRemoteBranch).toHaveBeenCalledWith("origin", "feature", "feature-oid"));
   });

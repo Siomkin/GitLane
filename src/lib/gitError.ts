@@ -15,6 +15,7 @@ import type { ForgeAuthProvider } from "./api/providers";
 import { ForgeKind } from "./api/git/types/repo";
 import { toCommandError } from "./api/invoke";
 import type { RemoteFailure } from "./api/git/types/error";
+import { t } from "./i18n";
 import { forgeAuthProviderFor, providerForHost, type RemoteProvider } from "./remotes";
 
 export interface FriendlyGitErrorOptions {
@@ -38,8 +39,10 @@ const LINK = /Get help:|Visit https?:|yarnpkg\.com|conventional-changelog/i;
 const EPILOGUE =
   /husky\s*-\s*[\w-]+\s+(?:hook|script)\s+(?:failed|declined)|command failed with exit code/i;
 
+type HookActionKey = "commit" | "merge" | "push" | "rebase" | "change";
+
 // What the user was trying to do, inferred from which hook fired.
-const HOOK_ACTION: Record<string, string> = {
+const HOOK_ACTION: Record<string, HookActionKey> = {
   "pre-commit": "commit",
   "commit-msg": "commit",
   "prepare-commit-msg": "commit",
@@ -48,9 +51,6 @@ const HOOK_ACTION: Record<string, string> = {
   "pre-push": "push",
   "pre-rebase": "rebase",
 };
-
-const INDEX_LOCK_COPY =
-  "Git couldn't update the index because a lock file exists. Another git process may still be running, or a previous operation left the lock behind.";
 
 /**
  * Which provider's Accounts connect view fixes an auth failure, from the host
@@ -105,13 +105,13 @@ export function friendlyStepError(error: unknown, options: FriendlyGitErrorOptio
 export function friendlyGitError(error: unknown, options: FriendlyGitErrorOptions = {}): string {
   const err = toCommandError(error);
   const text = err.message.replace(/\r\n/g, "\n").trim();
-  if (!text) return "The git command failed without any output.";
+  if (!text) return t("errors:gitError.emptyOutput");
   switch (err.kind) {
     case "auth":
     case "network":
       return friendlyTransportError(text, err.code ?? null, err.remoteFailures ?? [], options) ?? text;
     case "indexLock":
-      return INDEX_LOCK_COPY;
+      return t("errors:gitError.indexLock");
     case "hookRejected":
       return friendlyHookError(text, err.hook ?? null);
     default:
@@ -126,10 +126,13 @@ function friendlyHookError(text: string, hook: string | null): string {
     .filter(Boolean)
     .filter((line) => !NOISE.test(line) && !LINK.test(line) && !EPILOGUE.test(line));
 
-  const action = hook ? (HOOK_ACTION[hook] ?? "change") : "change";
+  const actionKey: HookActionKey = hook ? (HOOK_ACTION[hook] ?? "change") : "change";
   const headline = hook
-    ? `Your ${action} was blocked by the repository’s “${hook}” Git hook:`
-    : "Your change was blocked by a Git hook:";
+    ? t("errors:gitError.hookBlockedNamed", {
+        action: t(`errors:gitError.hookAction.${actionKey}`),
+        hook,
+      })
+    : t("errors:gitError.hookBlockedGeneric");
 
   return reasons.length ? `${headline}\n\n${reasons.join("\n")}` : headline;
 }
@@ -147,7 +150,7 @@ function friendlyTransportError(
     .map(({ remote, code }) => friendlyRemoteFailure(remote, code ?? null, bodies.get(remote) ?? "", options))
     .filter(Boolean) as string[];
   if (failures.length > 1) {
-    return `Some remotes need attention:\n\n${dedupe(failures).join("\n")}`;
+    return `${t("errors:gitError.someRemotesNeedAttention")}\n\n${dedupe(failures).join("\n")}`;
   }
   if (failures.length === 1) return failures[0];
 
@@ -166,51 +169,78 @@ function friendlyRemoteFailure(
   const server = options.serverHost;
   switch (code) {
     case "credentialsMissing": {
-      if (server) {
-        const identity = credentialIdentity(body);
-        const name = CREDENTIAL_PROVIDER_NAME[providerForHost(identity?.host ?? "")];
-        const account = identity?.username ? ` for @${identity.username}` : "";
-        return `${prefix}${server} has no ${name} login git can use${account}. ${serverLoginFix(server, identity?.host)}`;
-      }
       const identity = credentialIdentity(body);
       const provider = providerForHost(identity?.host ?? "");
       const name = CREDENTIAL_PROVIDER_NAME[provider];
-      const account = identity?.username ? ` for @${identity.username}` : "";
-      const providerHint = credentialHint(provider, options.credentialHelp ?? "remoteAccess");
-      const reached = provider === "other" ? "the server" : name;
-      return `${prefix}Git found no saved ${name} credential${account}, so none reached ${reached}. ${providerHint}`;
+      const username = identity?.username;
+      if (server) {
+        const fix = serverLoginFix(server, identity?.host);
+        return `${prefix}${
+          username
+            ? t("errors:gitError.credentialsMissingServerAccount", { server, provider: name, username, fix })
+            : t("errors:gitError.credentialsMissingServer", { server, provider: name, fix })
+        }`;
+      }
+      const hint = credentialHint(provider, options.credentialHelp ?? "remoteAccess");
+      const reached = provider === "other" ? t("errors:gitError.theServer") : name;
+      return `${prefix}${
+        username
+          ? t("errors:gitError.credentialsMissingLocalAccount", { provider: name, username, reached, hint })
+          : t("errors:gitError.credentialsMissingLocal", { provider: name, reached, hint })
+      }`;
     }
     case "credentialsRejected": {
       const identity = credentialIdentity(body);
       const provider = providerForHost(identity?.host ?? "");
       const name = CREDENTIAL_PROVIDER_NAME[provider];
-      const account = identity?.username ? ` for @${identity.username}` : "";
+      const username = identity?.username;
       if (server) {
-        return `${prefix}${provider === "other" ? "The remote" : name} rejected the credential git on ${server} sent${account}. It may be expired or revoked. ${serverLoginFix(server, identity?.host)}`;
+        const providerLabel = provider === "other" ? t("errors:gitError.theRemote") : name;
+        const fix = serverLoginFix(server, identity?.host);
+        return `${prefix}${
+          username
+            ? t("errors:gitError.credentialsRejectedServerAccount", { provider: providerLabel, server, username, fix })
+            : t("errors:gitError.credentialsRejectedServer", { provider: providerLabel, server, fix })
+        }`;
       }
       if (provider !== "github") {
-        return `${prefix}${provider === "other" ? "The server" : name} rejected the saved credential${account}. It may be expired, revoked or mistyped; save a new one, then try again.`;
+        const providerLabel = provider === "other" ? t("errors:gitError.theServerCap") : name;
+        return `${prefix}${
+          username
+            ? t("errors:gitError.credentialsRejectedOtherAccount", { provider: providerLabel, username })
+            : t("errors:gitError.credentialsRejectedOther", { provider: providerLabel })
+        }`;
       }
       const slug = repositorySlug(body);
-      const owner = slug ? ` For ${slug} the resource owner must be ${slug.split("/")[0]}.` : "";
-      return `${prefix}GitHub rejected the saved token${account}. It may be expired, revoked, or a fine-grained token limited to another owner's repositories.${owner}`;
+      const owner = slug ? slug.split("/")[0] : null;
+      if (username && slug && owner) {
+        return `${prefix}${t("errors:gitError.credentialsRejectedGithubAccountOwner", { username, slug, owner })}`;
+      }
+      if (slug && owner) {
+        return `${prefix}${t("errors:gitError.credentialsRejectedGithubOwner", { slug, owner })}`;
+      }
+      return `${prefix}${
+        username
+          ? t("errors:gitError.credentialsRejectedGithubAccount", { username })
+          : t("errors:gitError.credentialsRejectedGithub")
+      }`;
     }
     case "forbidden":
       return server
-        ? `${prefix}The remote accepted the credential git on ${server} sent, but refused this operation. Give that account write access to this repository, or sign in on ${server} as one that has it.`
+        ? `${prefix}${t("errors:gitError.forbiddenServer", { server })}`
         : forbiddenCopy(prefix, body);
     case "sshPublickey":
       return server
-        ? `${prefix}SSH authentication from ${server} failed. Check that ${server} has an SSH key with access to this remote.`
-        : `${prefix}SSH authentication failed. Check that the correct SSH key is loaded and has access to this remote.`;
+        ? `${prefix}${t("errors:gitError.sshPublickeyServer", { server })}`
+        : `${prefix}${t("errors:gitError.sshPublickeyLocal")}`;
     case "sshHostKey":
       return server
-        ? `${prefix}Git on ${server} doesn't trust the remote's SSH host key yet. In the terminal on ${server}, connect to that host once with \`ssh -T\` (for example \`ssh -T git@github.com\`), check the key and accept it, then try again.`
-        : `${prefix}SSH host verification failed. Verify the remote host key, then try again.`;
+        ? `${prefix}${t("errors:gitError.sshHostKeyServer", { server })}`
+        : `${prefix}${t("errors:gitError.sshHostKeyLocal")}`;
     case "unreachable":
-      return `${prefix}Remote could not be reached. Check the remote URL, network connection, and host availability.`;
+      return `${prefix}${t("errors:gitError.unreachable")}`;
     case "notFoundOrDenied":
-      return `${prefix}Remote repository not found or access denied. Check the remote URL and your account permissions.`;
+      return `${prefix}${t("errors:gitError.notFoundOrDenied")}`;
     default:
       return null;
   }
@@ -268,9 +298,6 @@ function repositorySlug(text: string): string | null {
   return match ? `${match[1]}/${match[2]}` : null;
 }
 
-const TOKEN_PERMISSION_FIX =
-  "For a fine-grained token, set Contents: Read and write, with a resource owner and repository access that include the repository; for a classic token, add the repo scope. A GitHub CLI account needs write access to the repository.";
-
 /**
  * A 403 / `Permission to <repo> denied to <login>`: the credential worked but
  * lacks permission. GitHub prints the repo and login; SSH is told apart from
@@ -284,16 +311,18 @@ function forbiddenCopy(prefix: string, body: string): string {
   const ssh = !https && (!!denied || /could not read from remote repository/i.test(body));
   const github = ssh ? !!denied : providerForHost(https?.host ?? "") === "github";
   if (!github) {
-    return `${prefix}The server accepted the credential but refused this operation. Check that your account or token has write access to this repository.`;
+    return `${prefix}${t("errors:gitError.forbiddenOther")}`;
   }
   const repo = denied?.[1] ?? repositorySlug(body);
-  const target = repo ? `push to ${repo}` : "do this on this repository";
+  const login = denied?.[2] ?? null;
   if (ssh) {
-    const who = denied ? ` as @${denied[2]}` : "";
-    return `${prefix}Your SSH key signed in to GitHub${who}, but it may not ${target}. The account this key belongs to needs write access; a deploy key needs "Allow write access" on GitHub.`;
+    // When `ssh && github`, `denied` matched both `repo` and `login` above.
+    return `${prefix}${t("errors:gitError.forbiddenGithubSshLoginRepo", { login: login!, repo: repo! })}`;
   }
-  const who = denied ? ` as @${denied[2]}` : "";
-  return `${prefix}Your credential signed in to GitHub${who}, but it may not ${target}. ${TOKEN_PERMISSION_FIX}`;
+  const fix = t("errors:gitError.tokenPermissionFix");
+  if (login && repo) return `${prefix}${t("errors:gitError.forbiddenGithubHttpsLoginRepo", { login, repo, fix })}`;
+  if (repo) return `${prefix}${t("errors:gitError.forbiddenGithubHttpsRepo", { repo, fix })}`;
+  return `${prefix}${t("errors:gitError.forbiddenGithubHttps", { fix })}`;
 }
 
 function decodeURIComponentSafe(value: string): string {
@@ -324,8 +353,8 @@ function serverLoginCommand(host: string | null | undefined): string | null {
 function serverLoginFix(server: string, host: string | null | undefined): string {
   const command = serverLoginCommand(host);
   return command
-    ? `In the terminal on ${server}, run \`${command}\`, set up a git credential helper there, or switch the remote to an SSH URL. Then try again.`
-    : `On ${server}, set up a git credential helper or switch the remote to an SSH URL. Then try again.`;
+    ? t("errors:gitError.serverLoginFixWithCommand", { server, command })
+    : t("errors:gitError.serverLoginFixGeneric", { server });
 }
 
 const CREDENTIAL_PROVIDER_NAME: Record<RemoteProvider, string> = {
@@ -339,22 +368,23 @@ const CREDENTIAL_PROVIDER_NAME: Record<RemoteProvider, string> = {
   other: "Git",
 };
 
-const CREDENTIAL_HINT_STEM: Record<RemoteProvider, string> = {
-  github:
-    "Save a personal access token as a GitLane token (it doesn't depend on your credential helper), sign in with gh, or use SSH",
-  gitlab: "Sign in with glab, set up Git Credential Manager, or use SSH",
-  bitbucket: "Set up Git Credential Manager or SSH",
-  azure: "Set up Git Credential Manager or SSH",
-  gitea: "Set up Git Credential Manager, a Git credential helper, or SSH",
-  forgejo: "Set up Git Credential Manager, a Git credential helper, or SSH",
-  [ForgeKind.CursorOrigin]: "Sign in with origin, or use SSH",
-  other: "Set up Git Credential Manager, a Git credential helper, or SSH",
+type CredentialHintFamily = "github" | "gitlab" | "bitbucket" | "origin" | "other";
+
+const CREDENTIAL_HINT_FAMILY: Record<RemoteProvider, CredentialHintFamily> = {
+  github: "github",
+  gitlab: "gitlab",
+  bitbucket: "bitbucket",
+  azure: "bitbucket",
+  gitea: "other",
+  forgejo: "other",
+  [ForgeKind.CursorOrigin]: "origin",
+  other: "other",
 };
 
 function credentialHint(provider: RemoteProvider, help: "remoteAccess" | "generic"): string {
-  const suffix =
-    help === "remoteAccess" ? " in Repository settings > Remote access, then try again." : ", then try again.";
-  return `${CREDENTIAL_HINT_STEM[provider]}${suffix}`;
+  const family = CREDENTIAL_HINT_FAMILY[provider];
+  const suffix = help === "remoteAccess" ? "RemoteAccess" : "Generic";
+  return t(`errors:gitError.credentialHint.${family}${suffix}`);
 }
 
 function dedupe(lines: string[]): string[] {

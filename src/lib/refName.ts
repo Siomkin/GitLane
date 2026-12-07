@@ -4,6 +4,8 @@
 // remains the source of truth and will still reject anything this misses. Kept
 // pure (no React, no IPC) so it's trivially testable.
 
+import { i18n } from "./i18n/instance";
+
 /** Git pseudo-refs that must not be used as a branch's short name — a branch so
  * named collides with the real ref (`git check-ref-format --branch HEAD` fails). */
 const RESERVED_NAMES = new Set(["HEAD", "FETCH_HEAD", "ORIG_HEAD", "MERGE_HEAD", "CHERRY_PICK_HEAD"]);
@@ -24,38 +26,38 @@ const RESERVED_NAMES = new Set(["HEAD", "FETCH_HEAD", "ORIG_HEAD", "MERGE_HEAD",
  */
 export function validateBranchName(name: string): string | null {
   const value = name.trim();
-  if (!value) return "Enter a branch name.";
+  if (!value) return i18n.t("common:branchName.empty");
 
-  if (value.startsWith("-")) return "A branch name can't start with “-”.";
+  if (value.startsWith("-")) return i18n.t("common:branchName.leadingDash");
   if (value.startsWith("/") || value.endsWith("/"))
-    return "A branch name can't start or end with “/”.";
+    return i18n.t("common:branchName.outerSlash");
   if (value.endsWith("."))
-    return "A branch name can't end with “.”.";
+    return i18n.t("common:branchName.trailingDot");
   if (value.includes("//"))
-    return "A branch name can't contain “//”.";
+    return i18n.t("common:branchName.doubleSlash");
   if (value.includes(".."))
-    return "A branch name can't contain “..”.";
+    return i18n.t("common:branchName.doubleDot");
   if (value.includes("@{"))
-    return "A branch name can't contain “@{”.";
-  if (value === "@") return "A branch name can't be a single “@”.";
+    return i18n.t("common:branchName.atBrace");
+  if (value === "@") return i18n.t("common:branchName.loneAt");
   // Pseudo-refs: `git check-ref-format --branch HEAD` fails, and naming a
   // branch after one makes it ambiguous with the real ref.
-  if (RESERVED_NAMES.has(value)) return `“${value}” is a reserved git name.`;
+  if (RESERVED_NAMES.has(value)) return i18n.t("common:branchName.reserved", { name: value });
 
   // Control chars (incl. DEL), space, and git's reserved punctuation.
   for (const ch of value) {
     const code = ch.codePointAt(0) ?? 0;
-    if (code < 0x20 || code === 0x7f) return "A branch name can't contain control characters.";
-    if (ch === " ") return "A branch name can't contain spaces.";
-    if ("~^:?*[\\".includes(ch)) return `A branch name can't contain “${ch}”.`;
+    if (code < 0x20 || code === 0x7f) return i18n.t("common:branchName.controlChars");
+    if (ch === " ") return i18n.t("common:branchName.spaces");
+    if ("~^:?*[\\".includes(ch)) return i18n.t("common:branchName.invalidChar", { char: ch });
   }
 
   // Per-component rules (a name like `feature/x` has components `feature`, `x`).
   for (const part of value.split("/")) {
     if (part.startsWith("."))
-      return "No part of a branch name can start with “.”.";
+      return i18n.t("common:branchName.componentLeadingDot");
     if (part.endsWith(".lock"))
-      return "No part of a branch name can end with “.lock”.";
+      return i18n.t("common:branchName.componentDotLock");
   }
 
   return null;

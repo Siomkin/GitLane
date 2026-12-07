@@ -33,6 +33,7 @@ import {
   type CredentialSaveOutcome,
 } from "@/store/accounts/credentialChecks";
 import { friendlyGitError } from "@/lib/gitError";
+import { t } from "@/lib/i18n";
 import { storeLinks } from "@/store/links";
 import type { SliceSet } from "@/store/slice";
 import { refreshToolProbes } from "@/store/toolProbes";
@@ -170,9 +171,9 @@ export function createCredentialsSlice(
 
     saveHttpsCredential: async (credentialHost, path, username, password, provider) => {
       const cleanHost = credentialHost.trim();
-      if (!cleanHost) return failedOutcome("Credential host is missing.");
-      if (!username.trim()) return failedOutcome("Enter the HTTPS username for this provider.");
-      if (!password) return failedOutcome("Enter the token or password.");
+      if (!cleanHost) return failedOutcome(t("errors:accounts.missingHost"));
+      if (!username.trim()) return failedOutcome(t("errors:accounts.enterHttpsUsernameProvider"));
+      if (!password) return failedOutcome(t("errors:accounts.enterTokenOrPassword"));
       // Git looks the credential up by the remote URL's exact username, so a
       // case-only difference saves under the URL's spelling.
       const spelling = remoteSpellingFor(cleanHost, username.trim());
@@ -185,7 +186,7 @@ export function createCredentialsSlice(
             forgeAuth: withSavedForgeCredentials(s.forgeAuth),
           }));
         }
-        const note = spelling ? `Saved for @${spelling}, the spelling your remote URL uses.` : null;
+        const note = spelling ? t("errors:accounts.savedForSpelling", { spelling }) : null;
         return { ok: true, checks: await checkHelper(cleanHost), note };
       } catch (e) {
         return failedOutcome(e);
@@ -196,14 +197,14 @@ export function createCredentialsSlice(
       // Pinned to the repo that started the save (GL-167) — see setRemoteAccount.
       const ctx = captureRepoMutationTarget(get().repoBindingKey, remote);
       const target = ctx.remote;
-      if (!target) return failedOutcome(`Remote ${remote} is no longer configured.`);
+      if (!target) return failedOutcome(t("errors:accounts.remoteNoLongerConfigured", { remote }));
       const info = detectRemoteUrl(target.pushUrl || target.fetchUrl);
       if (!info.valid || info.ssh || !info.credentialHost) {
-        return failedOutcome(`${remote} must be an HTTPS remote to save credentials.`);
+        return failedOutcome(t("errors:accounts.mustBeHttpsRemote", { remote }));
       }
       const clean = username.trim();
-      if (!clean) return failedOutcome("Enter the HTTPS username for this remote.");
-      if (!password) return failedOutcome("Enter the token or password.");
+      if (!clean) return failedOutcome(t("errors:accounts.enterHttpsUsernameRemote"));
+      if (!password) return failedOutcome(t("errors:accounts.enterTokenOrPassword"));
       try {
         // Azure Repos uses the exact URL path with credential.useHttpPath=true;
         // other providers use Git's normal host-only matching.
@@ -212,7 +213,7 @@ export function createCredentialsSlice(
         // The captured repo's remote, not the then-current one (GL-167).
         await api.setRemoteUsername(ctx.path, remote, clean);
         if (!ctx.isCurrent()) {
-          return { ok: true, checks: [], note: "Saved. Not checked, because another repository was opened meanwhile." };
+          return { ok: true, checks: [], note: t("errors:accounts.savedNotCheckedRepoChanged") };
         }
         await storeLinks.listRemotes();
         return { ok: true, checks: await checkHelper(info.credentialHost, remote), note: null };
@@ -227,9 +228,9 @@ export function createCredentialsSlice(
       // The bridge looks the keychain item up by the remote's lowercased host.
       const host = credentialHost.trim().toLowerCase();
       const user = login.trim();
-      if (!host) return failedOutcome("Credential host is missing.");
-      if (!user) return failedOutcome(provider === "github" ? "Enter your GitHub username." : "Enter the HTTPS username.");
-      if (!token.trim()) return failedOutcome(provider === "github" ? "Paste a personal access token." : "Paste an access token.");
+      if (!host) return failedOutcome(t("errors:accounts.missingHost"));
+      if (!user) return failedOutcome(t(provider === "github" ? "errors:accounts.enterGithubUsername" : "errors:accounts.enterHttpsUsername"));
+      if (!token.trim()) return failedOutcome(t(provider === "github" ? "errors:accounts.pastePat" : "errors:accounts.pasteAccessToken"));
       // Stage under a fresh keychain id when a token for this account exists,
       // so a rejected paste can be dropped without losing the working one.
       // A token for the same account under another case would otherwise keep
@@ -257,11 +258,11 @@ export function createCredentialsSlice(
       if (everyCheckRejected(checks)) {
         await api.deleteProviderToken(provider, host, accountId).catch(() => {});
         const first = checks[0];
-        const kept = prior ? " Your previous token is still saved." : "";
-        return {
-          ...failedOutcome(`${host} did not accept this token.${kept} ${first.ok ? "" : first.message}`.trim()),
-          detail: first.ok ? null : first.detail,
-        };
+        const msg = first.ok ? "" : first.message;
+        const rejectedMessage = msg
+          ? t(prior ? "errors:accounts.tokenRejectedKeptWithMessage" : "errors:accounts.tokenRejectedWithMessage", { host, message: msg })
+          : t(prior ? "errors:accounts.tokenRejectedKept" : "errors:accounts.tokenRejected", { host });
+        return { ...failedOutcome(rejectedMessage), detail: first.ok ? null : first.detail };
       }
       const entry: StoredProviderToken = { provider, credentialHost: host, accountId, login: user, savedAt: Date.now() };
       const next = { ...get().providerTokens };
@@ -279,15 +280,15 @@ export function createCredentialsSlice(
       const host = credentialHost.trim().toLowerCase();
       const user = login.trim();
       if (!host) {
-        useUi.getState().showToast("Credential host is missing.", "error");
+        useUi.getState().showToast(t("errors:accounts.missingHost"), "error");
         return false;
       }
       if (!user) {
-        useUi.getState().showToast("Enter the account username for this token.", "error");
+        useUi.getState().showToast(t("errors:accounts.enterAccountUsernameForToken"), "error");
         return false;
       }
       if (!token) {
-        useUi.getState().showToast("Enter the token to store in your keychain.", "error");
+        useUi.getState().showToast(t("errors:accounts.enterTokenForKeychain"), "error");
         return false;
       }
       const error = await storeProviderToken(provider, host, user, token);
@@ -326,8 +327,8 @@ export function createCredentialsSlice(
         if (!inline) useUi.getState().showToast(error, "error");
         return typeof error === "string" ? error : friendlyGitError(error, { credentialHelp: "generic" });
       };
-      if (!host) return fail("Credential host is missing.");
-      if (!user) return fail("Enter the HTTPS username to forget.");
+      if (!host) return fail(t("errors:accounts.missingHost"));
+      if (!user) return fail(t("errors:accounts.enterHttpsUsernameToForget"));
       try {
         await api.rejectHttpsCredential(host, path, user);
         if (provider) {

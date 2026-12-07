@@ -8,6 +8,7 @@
 // drifts from the edited identity.
 
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import { useRepo } from "@/store/repo";
@@ -23,6 +24,7 @@ type Editing = { kind: "new"; prefill?: ProfileEditorPrefill } | { kind: "edit";
 type ProfileEditorPrefill = NonNullable<Parameters<typeof ProfileEditor>[0]["prefill"]>;
 
 export function ManualIdentitiesSection() {
+  const { t } = useTranslation("settings");
   const summary = useRepo((s) => s.summary);
   const repoIdentity = useAccounts((s) => s.repoIdentity);
   const manuals = useIdentities((s) => s.manualIdentities);
@@ -62,10 +64,10 @@ export function ManualIdentitiesSection() {
       <div className="flex items-start justify-between gap-3">
         <div>
           <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-neutral-400 dark:text-neutral-500">
-            Manual identities
+            {t("identities.manual.section")}
           </div>
           <p className="mt-1.5 max-w-[480px] text-[12.5px] leading-snug text-neutral-500 dark:text-neutral-400 text-pretty">
-            Saved name/email (+ optional signing) pairs for commit authorship. Network auth is configured per remote.
+            {t("identities.manual.description")}
           </p>
         </div>
         {editing?.kind !== "new" && manuals.length > 0 && (
@@ -79,7 +81,7 @@ export function ManualIdentitiesSection() {
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5">
               <path d="M12 5v14M5 12h14" />
             </svg>
-            New identity
+            {t("identities.manual.newButton")}
           </button>
         )}
       </div>
@@ -117,12 +119,14 @@ export function ManualIdentitiesSection() {
 }
 
 function EmptyState({ onAdd }: { onAdd: () => void }) {
+  const { t } = useTranslation("settings");
   return (
     <div className="rounded-xl border border-dashed border-black/15 bg-black/[0.015] p-5 text-center dark:border-white/[0.14] dark:bg-white/[0.02]">
-      <div className="text-[13px] font-semibold text-neutral-800 dark:text-neutral-100">No manual identities</div>
+      <div className="text-[13px] font-semibold text-neutral-800 dark:text-neutral-100">
+        {t("identities.manual.emptyTitle")}
+      </div>
       <p className="mx-auto mt-1 max-w-[380px] text-[12.5px] leading-relaxed text-neutral-500 dark:text-neutral-400 text-pretty">
-        Useful for work, personal, or noreply author addresses. Repos can also use this
-        computer's global git config.
+        {t("identities.manual.emptyDescription")}
       </p>
       <button type="button"
         onClick={onAdd}
@@ -134,7 +138,7 @@ function EmptyState({ onAdd }: { onAdd: () => void }) {
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5">
           <path d="M12 5v14M5 12h14" />
         </svg>
-        New identity
+        {t("identities.manual.newButton")}
       </button>
     </div>
   );

@@ -5,6 +5,7 @@
 
 import type { ForgeAuthProvider } from "./api/providers";
 import { CURSOR_ORIGIN_HOST, ForgeKind, type ForgeCapabilities, type RepoForge } from "./api/git/types/repo";
+import { t } from "./i18n";
 
 /** How each forge names itself and its review request — the words half of the
  * one per-forge presentation table (`components/chrome/forges.tsx` adds the icon).
@@ -68,7 +69,8 @@ export function prCapabilities(forge: RepoForge | null | undefined): ForgeCapabi
  * neither of which the server has. */
 export function remotePullRequestsUnavailable(forge: RepoForge | null | undefined): string | null {
   if (forge?.kind !== ForgeKind.Bitbucket && forge?.kind !== ForgeKind.CursorOrigin) return null;
-  return `${forge.forge ?? (forge.kind === ForgeKind.Bitbucket ? "Bitbucket" : "Cursor Origin")} pull requests are unavailable for remote repositories`;
+  const forgeName = forge.forge ?? (forge.kind === ForgeKind.Bitbucket ? "Bitbucket" : "Cursor Origin");
+  return t("pulls:forge.remoteUnavailable", { forge: forgeName });
 }
 
 /** Whether a pull request can be opened on the open repository's forge. */
@@ -101,7 +103,9 @@ export function supportsPullRequestsViaForgeAuth(provider: string | null | undef
 
 export function pullRequestLabel(provider: string | null | undefined): string {
   const noun = FORGE_NAMES[provider as ForgeKind]?.noun ?? "pull request";
-  return `${noun[0].toUpperCase()}${noun.slice(1)}s`;
+  return noun === "merge request"
+    ? t("pulls:forge.mergeRequests")
+    : t("pulls:forge.pullRequests");
 }
 
 export function isForgeAuthProvider(provider: string | null | undefined): provider is ForgeAuthProvider {

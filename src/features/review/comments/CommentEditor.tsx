@@ -3,6 +3,7 @@
 // under the code, matching the diff body's left rail.
 
 import { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { isMac } from "@/lib/platform";
 import { formatShortcut, ShortcutId } from "@/lib/shortcuts";
 import { MessageSquareIcon } from "@/components/ui/icons";
@@ -18,6 +19,7 @@ export const CommentEditor = ({
   /** Left/right inset so the card aligns under the code (unified vs split gutter). */
   indent?: string;
 }) => {
+  const { t } = useTranslation("review");
   const ref = useRef<HTMLTextAreaElement>(null);
   // Focus once on open; re-focusing on every keystroke would fight the caret.
   useEffect(() => {
@@ -32,7 +34,9 @@ export const CommentEditor = ({
         <span className="grid h-6 w-6 place-items-center rounded-full bg-neutral-500/15 text-neutral-600 dark:text-neutral-300">
           <MessageSquareIcon width={14} height={14} />
         </span>
-        <span className="text-[13px] font-semibold text-neutral-800 dark:text-neutral-100">Local comment</span>
+        <span className="text-[13px] font-semibold text-neutral-800 dark:text-neutral-100">
+          {t("comments.localComment")}
+        </span>
         <span className="ml-auto text-[12px] text-neutral-400">{scope}</span>
       </div>
       <textarea
@@ -42,7 +46,7 @@ export const CommentEditor = ({
         onKeyDown={controller.onDraftKey}
         autoCorrect="on"
         autoCapitalize="sentences"
-        placeholder={`Request change…  (${formatShortcut(ShortcutId.SubmitForm, isMac)} to comment · Esc to cancel)`}
+        placeholder={t("comments.placeholder", { shortcut: formatShortcut(ShortcutId.SubmitForm, isMac) })}
         className="h-16 w-full resize-none bg-transparent text-[13px] text-neutral-700 outline-none placeholder:text-neutral-400 dark:text-neutral-200"
       />
       <div className="flex justify-end gap-2">
@@ -51,7 +55,7 @@ export const CommentEditor = ({
           onClick={controller.cancel}
           className="h-8 rounded-lg px-3 text-[12px] font-medium text-neutral-500 hover:bg-black/5 dark:text-neutral-300 dark:hover:bg-white/10"
         >
-          Cancel
+          {t("comments.cancel")}
         </button>
         <button
           type="button"
@@ -59,7 +63,7 @@ export const CommentEditor = ({
           disabled={!controller.draft.trim()}
           className="h-8 rounded-lg bg-[color:var(--accent)] px-3 text-[12px] font-semibold text-white hover:brightness-110 disabled:opacity-45"
         >
-          Comment
+          {t("comments.comment")}
         </button>
       </div>
     </div>

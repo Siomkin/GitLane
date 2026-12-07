@@ -3,6 +3,7 @@
 // and labels, so the container only wires state and the logic stays testable.
 
 import type { RepoGraph } from "@/lib/api";
+import { i18n } from "@/lib/i18n";
 import type { CompareScope, RepoDataState } from "@/store/repoTypes";
 import { workingRange } from "@/store/selection";
 
@@ -41,8 +42,9 @@ export function mergedCommitRows(graph: RepoGraph | null, ids: string[]): Select
 /** Header count line, e.g. "12 commits selected". With the WIP row in the pick
  * the uncommitted work is part of the merged diff, so it's named too. */
 export function selectionCountLabel(count: number, withUncommitted = false): string {
-  const commits = `${count} commit${count === 1 ? "" : "s"}`;
-  return withUncommitted ? `${commits} + uncommitted` : `${commits} selected`;
+  return withUncommitted
+    ? i18n.t("changes:mergedSelection.commitsWithUncommitted", { count })
+    : i18n.t("changes:mergedSelection.commitsSelected", { count });
 }
 
 type WorkingUnionInput = Pick<RepoDataState, "graph" | "selectionDiff" | "selectedCommits">;
@@ -67,7 +69,6 @@ function workingUnionCompare(
   base: string,
   spanned: number,
 ): { base: string; head: null; baseLabel: string; headLabel: string; scope: CompareScope; title: string } {
-  const commits = `${spanned} commit${spanned === 1 ? "" : "s"}`;
   return {
     base,
     head: null,
@@ -75,8 +76,8 @@ function workingUnionCompare(
     // The compare view paints the two endpoint labels and drops `title`, so the
     // span has to ride on a label or the review loses the disclosure the
     // inspector makes — that a range covers rows the user didn't select.
-    headLabel: `Working tree (${commits})`,
+    headLabel: i18n.t("changes:mergedSelection.workingTreeLabel", { count: spanned }),
     scope: "working",
-    title: `Reviewing ${commits} + uncommitted changes`,
+    title: i18n.t("changes:mergedSelection.workingReviewTitle", { count: spanned }),
   };
 }

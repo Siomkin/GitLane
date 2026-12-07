@@ -7,6 +7,7 @@ import { useRef, useState } from "react";
 import { GITHUB_SIGNIN_PROGRESS, listenTyped, signInProgressSchema } from "@/lib/api";
 
 import { friendlyGitError } from "@/lib/gitError";
+import { i18n } from "@/lib/i18n";
 import { useAccounts } from "@/store/accounts";
 import { useStepRun } from "@/hooks/useStepRun";
 import { useUi } from "@/store/ui";
@@ -96,8 +97,8 @@ export function useGithubSigninRun(): GithubSigninRun {
               .getState()
               .showToast(
                 result.login
-                  ? `Signed in as @${result.login} — the account was added.`
-                  : "GitHub account added.",
+                  ? i18n.t("graph:dialogs.githubSignin.signedInToast", { login: result.login })
+                  : i18n.t("graph:dialogs.githubSignin.accountAddedToast"),
               );
             return;
           }

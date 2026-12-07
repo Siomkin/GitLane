@@ -1,4 +1,5 @@
 import type { RemoveWorktreePreview } from "@/lib/api";
+import { i18n } from "@/lib/i18n";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
 import { useBranchOp } from "@/components/chrome/overlays/shared";
@@ -31,7 +32,7 @@ export function useRemoveWorktree() {
     useUi.getState().closeOverlays();
 
     if (!useRepo.getState().summary) {
-      useUi.getState().showToast("No repository", "error");
+      useUi.getState().showToast(i18n.t("navigation:menus.common.noRepository"), "error");
       return;
     }
 

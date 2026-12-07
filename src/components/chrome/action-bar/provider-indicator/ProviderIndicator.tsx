@@ -1,10 +1,12 @@
 import { useRef, useState } from "react";
 import type { ComponentType } from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
+import { i18n } from "@/lib/i18n";
 import { focusRing } from "@/lib/ui";
 import { ForgeKind } from "@/lib/api";
 import type { RepoForge } from "@/lib/api";
-import { prCapabilities, pullRequestLabel } from "@/lib/forgeHelp";
+import { prCapabilities } from "@/lib/forgeHelp";
 import type { RepoSettingsSection } from "@/store/ui";
 import { useDismiss } from "@/hooks/useDismiss";
 import {
@@ -39,22 +41,40 @@ const buttonIcon = (state: ProviderState, forge: RepoForge): ComponentType<{ cla
 
 /** Concise tooltip / accessible name summarising the remote's status. */
 const buttonTitle = (state: ProviderState, forge: RepoForge): string => {
-  const slug = forge.webUrl ? forge.webUrl.replace(/^https?:\/\//, "") : forge.host ?? "remote";
+  const slug = forge.webUrl
+    ? forge.webUrl.replace(/^https?:\/\//, "")
+    : forge.host ?? i18n.t("chrome:provider.remoteFallback");
+  const isMr = forge.kind === ForgeKind.GitLab;
   switch (state) {
     case "missing":
-      return "No remote configured";
+      return i18n.t("chrome:provider.tooltip.missing");
     case "error":
-      return "GitHub CLI unavailable — pull requests unavailable";
+      return i18n.t("chrome:provider.tooltip.error");
     case "connected":
-      if (prCapabilities(forge) === null) return `${slug} · pull requests unavailable`;
-      return `${slug} · ${pullRequestLabel(forge.kind).toLowerCase()} enabled`;
+      if (prCapabilities(forge) === null) {
+        return i18n.t("chrome:provider.tooltip.pullRequestsUnavailable", { slug });
+      }
+      return i18n.t(
+        isMr ? "chrome:provider.tooltip.mergeRequestsEnabled" : "chrome:provider.tooltip.pullRequestsEnabled",
+        { slug },
+      );
     case "transport-auth":
-      return `${slug} · git auth configured, ${pullRequestLabel(forge.kind).toLowerCase()} unavailable`;
+      return i18n.t(
+        isMr
+          ? "chrome:provider.tooltip.transportMergeRequestsUnavailable"
+          : "chrome:provider.tooltip.transportPullRequestsUnavailable",
+        { slug },
+      );
     case "needs-auth":
-      if (forge.kind === ForgeKind.Bitbucket) return `${slug} · set up auth for pull requests`;
-      return `${slug} · sign in to view ${pullRequestLabel(forge.kind).toLowerCase()}`;
+      if (forge.kind === ForgeKind.Bitbucket) {
+        return i18n.t("chrome:provider.tooltip.bitbucketSetupAuth", { slug });
+      }
+      return i18n.t(
+        isMr ? "chrome:provider.tooltip.signInMergeRequests" : "chrome:provider.tooltip.signInPullRequests",
+        { slug },
+      );
     case "unsupported":
-      return `${slug} · pull requests unavailable`;
+      return i18n.t("chrome:provider.tooltip.pullRequestsUnavailable", { slug });
   }
 };
 
@@ -88,6 +108,7 @@ export const ProviderIndicator = ({
    * (e.g. the branch navigator) so only one popover is open at a time. */
   onOpen?: () => void;
 }) => {
+  const { t } = useTranslation("chrome");
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const close = () => setOpen(false);
@@ -113,21 +134,21 @@ export const ProviderIndicator = ({
         tabIndex={-1}
         aria-hidden="true"
         onClick={() => onOpenRepoSettings("identity")}
-        title="Repository settings — identity & remotes for this repo"
+        title={t("provider.repoSettingsTitle")}
         className={cn(
           "pointer-events-none absolute right-full top-1/2 h-8 -translate-y-1/2 whitespace-nowrap rounded-lg px-2.5 text-[13px] font-medium text-neutral-600 opacity-0 transition-opacity duration-150 ease-out",
           "hover:bg-black/5 hover:text-neutral-800 dark:text-neutral-300 dark:hover:bg-white/5 dark:hover:text-neutral-100",
           "group-hover/repo:pointer-events-auto group-hover/repo:opacity-100",
         )}
       >
-        Repo settings
+        {t("provider.repoSettings")}
       </button>
 
       <button
         type="button"
         onClick={toggle}
         title={title}
-        aria-label={`Remote provider: ${title}`}
+        aria-label={t("provider.ariaLabel", { title })}
         aria-haspopup="true"
         aria-expanded={open}
         className={cn(

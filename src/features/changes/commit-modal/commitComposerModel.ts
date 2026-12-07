@@ -17,7 +17,8 @@ import {
   resolveDefaultPublishTarget,
 } from "@/lib/branchSync";
 import { fullCommitMessage } from "@/lib/commitMessage";
-import { isRemoteLocator, REMOTE_UNAVAILABLE } from "@/lib/paths";
+import { i18n } from "@/lib/i18n";
+import { isRemoteLocator, remoteUnavailableLabel } from "@/lib/paths";
 import { ComposerMode, type ConventionalFields } from "@/lib/conventionalCommit";
 import { isCommitReachableFromRemote } from "@/store/selection";
 import { selectEnabledAgents } from "@/features/terminal/agents";
@@ -111,13 +112,13 @@ export function deriveCommitComposer({
   const commitDisabledTitle =
     commitBlocked ??
     (!hasStaged
-      ? "Stage files to commit"
+      ? i18n.t("changes:composer.blocked.stageToCommit")
       : !messageReady
         ? mode === ComposerMode.Conventional
-          ? "Write a short summary first"
-          : "Write a commit message first"
+          ? i18n.t("changes:composer.blocked.writeSummary")
+          : i18n.t("changes:composer.blocked.writeMessage")
         : !identityUsable
-          ? "Set a usable Git identity before committing"
+          ? i18n.t("changes:composer.blocked.needIdentity")
           : null);
 
   return {
@@ -137,24 +138,24 @@ export function deriveCommitComposer({
     commitDisabledTitle,
     pushBlockedTitle:
       amend && headPublished
-        ? "Amending a published commit requires Force push with lease from the branch menu"
+        ? i18n.t("changes:composer.blocked.amendPublishedPush")
         : summary?.headBranch
           ? null
-          : "Check out a branch to push",
+          : i18n.t("changes:composer.blocked.checkoutBranchToPush"),
     // Unlike the PR panel, the composer waits for detection before offering it.
     showOpenPr: forge != null && canCreatePullRequests(forge),
     draftDisabled: !hasStaged || Boolean(commitBlocked) || draftingAgent !== null,
     draftDisabledTitle: !hasStaged
-      ? "Stage files before drafting a commit message"
-      : commitBlocked ?? "Wait for the current agent draft",
+      ? i18n.t("changes:composer.blocked.stageBeforeDraft")
+      : commitBlocked ?? i18n.t("changes:composer.blocked.waitForDraft"),
     // A remote tab's terminal is on the server, where these agents were never
     // looked for (remote-server-terminal).
     agentsDisabled: remote || !hasStaged || Boolean(commitBlocked) || !identityUsable,
     agentsDisabledTitle: remote
-      ? REMOTE_UNAVAILABLE
+      ? remoteUnavailableLabel()
       : !hasStaged
-        ? "Stage files before committing with an agent"
-        : commitBlocked ?? "Set a usable Git identity before committing with an agent",
+        ? i18n.t("changes:composer.blocked.stageBeforeAgentCommit")
+        : commitBlocked ?? i18n.t("changes:composer.blocked.needIdentityForAgent"),
   };
 }
 
@@ -211,12 +212,12 @@ export function publishPromptDetails(
     info?.upstreamRemote,
   );
   return {
-    title: `Publish ${branch}`,
-    message: `Remote branch for ${branch} to push to and pull from.`,
-    placeholder: "origin/branch",
+    title: i18n.t("changes:composer.publish.title", { branch }),
+    message: i18n.t("changes:composer.publish.message", { branch }),
+    placeholder: i18n.t("changes:composer.publish.placeholder"),
     defaultValue,
     defaultRemote,
-    confirmLabel: "Publish",
+    confirmLabel: i18n.t("changes:composer.publish.confirmLabel"),
   };
 }
 

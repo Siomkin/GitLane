@@ -3,6 +3,7 @@
 // Repository settings › Remotes (GitLane does not rewrite the remote from here).
 
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { openExternalUrl } from "@/lib/openExternal";
 import { sshKeyHelp } from "@/lib/forgeHelp";
 import { openGithubRemote } from "@/store/accounts/credentialChecks";
@@ -11,6 +12,7 @@ import { MethodPanel, strongTextCls } from "@/components/chrome/settings/account
 import { githubCapabilities } from "./methods";
 
 export function SshMethod() {
+  const { t } = useTranslation("settings");
   const [remote] = useState(() => openGithubRemote());
   const host = remote?.host ?? "github.com";
   const { addUrl, docsUrl } = sshKeyHelp("github", host);
@@ -19,31 +21,38 @@ export function SshMethod() {
   return (
     <MethodPanel
       capabilities={githubCapabilities("ssh")}
-      title="SSH key"
-      intro={`Git authenticates with a key on this computer and ssh-agent. GitLane stores nothing. The remote's address changes from https:// to git@${host}.`}
+      title={t("accounts.connect.methods.sshKey")}
+      intro={t("accounts.connect.sshMethod.githubIntro", { host })}
     >
       <ol className="flex list-decimal flex-col gap-1.5 pl-[18px] text-[12.5px] leading-relaxed text-neutral-600 dark:text-neutral-300">
         <li>
-          <span className={strongTextCls}>Add your public key on GitHub.</span>{" "}
+          <span className={strongTextCls}>{t("accounts.connect.sshMethod.githubStep1Title")}</span>{" "}
           {addUrl && (
             <button type="button" onClick={() => openExternalUrl(addUrl)} className={linkCls}>
-              Add an SSH key on GitHub ↗
+              {t("accounts.connect.sshMethod.githubAddKey")}
             </button>
           )}
           {docsUrl && (
             <>
               {" · "}
               <button type="button" onClick={() => openExternalUrl(docsUrl)} className={linkCls}>
-                No key yet? How to make one ↗
+                {t("accounts.connect.sshMethod.githubMakeKey")}
               </button>
             </>
           )}
         </li>
         <li>
           <span className={strongTextCls}>
-            Switch {remote ? <span className="font-mono">{remote.name}</span> : "the remote"} to SSH.
+            {t("accounts.connect.sshMethod.githubStep2Before")}{" "}
+            {remote ? (
+              <span className="font-mono">{remote.name}</span>
+            ) : (
+              t("accounts.connect.sshMethod.githubStep2Default")
+            )}{" "}
+            {t("accounts.connect.sshMethod.githubStep2After")}
           </span>{" "}
-          In Repository settings › Remotes, change its address to <span className="font-mono">{sshUrl}</span>.
+          {t("accounts.connect.sshMethod.githubStep2BodyBefore")}{" "}
+          <span className="font-mono">{sshUrl}</span>.
         </li>
       </ol>
     </MethodPanel>

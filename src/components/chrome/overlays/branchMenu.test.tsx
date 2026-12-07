@@ -4,6 +4,7 @@ import { useRepo } from "@/store/repo";
 import { useUi, contextMenuOf, MenuKind } from "@/store/ui";
 import { useNotifications } from "@/store/notifications";
 import { emptyAdvancedState } from "@/lib/advancedRepoState";
+import { resolveText } from "@/lib/i18n";
 import { isMac } from "@/lib/platform";
 import { ShortcutId, shortcutParts } from "@/lib/shortcuts";
 import { BranchContextMenu, WorktreeContextMenu } from "./menus";
@@ -229,8 +230,8 @@ describe("BranchContextMenu", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "Revert commit" }));
     expect(revertCommit).not.toHaveBeenCalled();
     const confirm = useUi.getState().confirm;
-    expect(confirm?.title).toBe("Revert commit abc1234?");
-    expect(confirm?.message).toContain('"main"');
+    expect(resolveText(confirm!.title)).toBe("Revert commit abc1234?");
+    expect(resolveText(confirm!.message!)).toContain('"main"');
     confirm!.onConfirm();
     expect(revertCommit).toHaveBeenCalledWith("abc1234");
   });
@@ -557,7 +558,7 @@ describe("BranchContextMenu", () => {
 
     const confirm = useUi.getState().confirm;
     expect(confirm).not.toBeNull();
-    expect(confirm!.title).toBe("Rebase branch?");
+    expect(resolveText(confirm!.title)).toBe("Rebase branch?");
     expect(confirm!.facts?.map((f) => f.value)).toEqual(["main", "feature"]);
     expect(rebaseOnto).not.toHaveBeenCalled();
     confirm!.onConfirm();

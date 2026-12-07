@@ -1,6 +1,7 @@
 import { CURSOR_ORIGIN_HOST, ForgeKind } from "@/lib/api";
 import type { RepoForge } from "@/lib/api";
 import { FORGE_NAMES } from "@/lib/forgeHelp";
+import { i18n } from "@/lib/i18n";
 import type { ProviderState } from "./state";
 import type { ProviderPopoverModel } from "./popoverTypes";
 
@@ -22,123 +23,94 @@ const TRANSPORT_TONE = "text-blue-600 dark:text-blue-400 bg-blue-500/12";
 
 /** `owner/repo` from a web URL (scheme + host + trailing `.git` stripped),
  * falling back to the host when no path is available. */
-const slugOf = (webUrl: string | null, host: string | null): string =>
-  webUrl ? webUrlSlug(webUrl) || host || "remote" : (host ?? "remote");
+const slugOf = (webUrl: string | null, host: string | null): string => {
+  const fallback = i18n.t("chrome:provider.remoteFallback");
+  return webUrl ? webUrlSlug(webUrl) || host || fallback : (host ?? fallback);
+};
 
 type PrForge = typeof ForgeKind.GitHub | typeof ForgeKind.GitLab | typeof ForgeKind.Bitbucket | typeof ForgeKind.CursorOrigin;
 type PrVariant = "connected" | "transport-auth" | "needs-auth";
 type Links = Pick<ProviderPopoverModel, "hostEyebrow" | "hostLinks" | "settings">;
+type PrForgeI18nKey = "github" | "gitlab" | "bitbucket" | "cursorOrigin";
 
 const NO_LINKS: Links = { hostEyebrow: null, hostLinks: [], settings: null };
 
-/** Everything that differs between the PR-capable forges' popovers: default
- * host, the "On <host>" links, and the not-signed-in copy. The shape, the
- * header mark (the forge itself) and the connected copy are shared by
- * [`prForgeModel`]. */
 interface PrForgeSpec {
   defaultHost: string;
-  /** Short plural for the capability chip ("PRs" / "MRs"). */
-  abbr: string;
+  i18nKey: PrForgeI18nKey;
+  isMergeRequest: boolean;
   /** The links group for a repo web URL (the caller handles a missing URL). */
   links: (webUrl: string, host: string, prCount: number) => Links;
-  /** Copy for a remote whose git auth works but PRs are not signed in. */
-  transportNote: string;
   /** GitHub offers "sign in" here; the other forges link out to the repo. */
   transportSignIn: boolean;
-  needsAuth: { chip: string; note: string; primary: string };
 }
 
 const PR_FORGE_SPEC: Record<PrForge, PrForgeSpec> = {
   [ForgeKind.GitHub]: {
     defaultHost: "github.com",
-    abbr: "PRs",
+    i18nKey: "github",
+    isMergeRequest: false,
     links: (gh, host, prCount) => ({
-      hostEyebrow: `On ${host}`,
+      hostEyebrow: i18n.t("chrome:provider.popover.onHost", { host }),
       hostLinks: [
-        { icon: "pr", label: `Pull requests (${prCount})`, href: `${gh}/pulls` },
-        { icon: "issue", label: "Issues", href: `${gh}/issues` },
+        { icon: "pr", label: i18n.t("chrome:provider.popover.pullRequestsCount", { count: prCount }), href: `${gh}/pulls` },
+        { icon: "issue", label: i18n.t("chrome:provider.popover.issues"), href: `${gh}/issues` },
       ],
       settings: {
-        eyebrow: `Settings on ${host}`,
+        eyebrow: i18n.t("chrome:provider.popover.settingsOnHost", { host }),
         mono: "/settings",
         links: [
-          { icon: "gear", label: "General", href: `${gh}/settings` },
-          { icon: "branch", label: "Branches", href: `${gh}/settings/branches` },
-          { icon: "people", label: "Collaborators & teams", href: `${gh}/settings/access` },
-          { icon: "webhook", label: "Webhooks", href: `${gh}/settings/hooks` },
+          { icon: "gear", label: i18n.t("chrome:provider.popover.general"), href: `${gh}/settings` },
+          { icon: "branch", label: i18n.t("chrome:provider.popover.branches"), href: `${gh}/settings/branches` },
+          { icon: "people", label: i18n.t("chrome:provider.popover.collaboratorsTeams"), href: `${gh}/settings/access` },
+          { icon: "webhook", label: i18n.t("chrome:provider.popover.webhooks"), href: `${gh}/settings/hooks` },
         ],
       },
     }),
-    transportNote:
-      "Git fetch and push use this remote's HTTPS URL with GCM/helper, or SSH. Sign in with gh to enable GitHub pull requests in GitLane.",
     transportSignIn: true,
-    needsAuth: {
-      chip: "Sign in",
-      note: "A GitHub remote, but no gh account is bound. Sign in with gh for pull requests; GCM/helper or SSH can still handle git transport.",
-      primary: "Sign in to GitHub",
-    },
   },
-  // GitLab's links live under `/-/`; no settings sub-group (its settings paths
-  // differ from GitHub's and aren't part of this surface) (GL-145).
+  // GitLab's links live under `/-/`; no settings sub-group (GL-145).
   [ForgeKind.GitLab]: {
     defaultHost: "gitlab.com",
-    abbr: "MRs",
+    i18nKey: "gitlab",
+    isMergeRequest: true,
     links: (webUrl, host, prCount) => ({
-      hostEyebrow: `On ${host}`,
+      hostEyebrow: i18n.t("chrome:provider.popover.onHost", { host }),
       hostLinks: [
-        { icon: "pr", label: `Merge requests (${prCount})`, href: `${webUrl}/-/merge_requests` },
-        { icon: "issue", label: "Issues", href: `${webUrl}/-/issues` },
+        { icon: "pr", label: i18n.t("chrome:provider.popover.mergeRequestsCount", { count: prCount }), href: `${webUrl}/-/merge_requests` },
+        { icon: "issue", label: i18n.t("chrome:provider.popover.issues"), href: `${webUrl}/-/issues` },
       ],
       settings: null,
     }),
-    transportNote:
-      "Git fetch and push use this remote's HTTPS URL with GCM/helper, or SSH. Sign in with glab to enable merge requests in GitLane.",
     transportSignIn: false,
-    needsAuth: {
-      chip: "Sign in",
-      note: "A GitLab remote, but no git auth is configured yet. Add an HTTPS username for GCM/helper, use SSH, or sign in with glab.",
-      primary: "Sign in to GitLab",
-    },
   },
   // Bitbucket: `/pull-requests` and `/issues`; no settings sub-group (GL-141).
   [ForgeKind.Bitbucket]: {
     defaultHost: "bitbucket.org",
-    abbr: "PRs",
+    i18nKey: "bitbucket",
+    isMergeRequest: false,
     links: (webUrl, host, prCount) => ({
-      hostEyebrow: `On ${host}`,
+      hostEyebrow: i18n.t("chrome:provider.popover.onHost", { host }),
       hostLinks: [
-        { icon: "pr", label: `Pull requests (${prCount})`, href: `${webUrl}/pull-requests` },
-        { icon: "issue", label: "Issues", href: `${webUrl}/issues` },
+        { icon: "pr", label: i18n.t("chrome:provider.popover.pullRequestsCount", { count: prCount }), href: `${webUrl}/pull-requests` },
+        { icon: "issue", label: i18n.t("chrome:provider.popover.issues"), href: `${webUrl}/issues` },
       ],
       settings: null,
     }),
-    transportNote:
-      "Git fetch and push use this remote's HTTPS URL with GCM/helper, or SSH. Bitbucket pull requests are not enabled by GCM credentials alone.",
     transportSignIn: false,
-    needsAuth: {
-      chip: "Set up auth",
-      note: "A Bitbucket remote, but no git auth is configured yet. Add an HTTPS username for GCM/helper or use SSH.",
-      primary: "Set up Bitbucket auth",
-    },
   },
   // Cursor Origin uses the Cursor brand mark; never falls through to GitHub
   // copy or the "No PRs" forge model.
   [ForgeKind.CursorOrigin]: {
     defaultHost: CURSOR_ORIGIN_HOST,
-    abbr: "PRs",
+    i18nKey: "cursorOrigin",
+    isMergeRequest: false,
     links: (webUrl, host, prCount) => ({
-      hostEyebrow: `On ${host}`,
-      hostLinks: [{ icon: "pr", label: `Pull requests (${prCount})`, href: webUrl }],
+      hostEyebrow: i18n.t("chrome:provider.popover.onHost", { host }),
+      hostLinks: [{ icon: "pr", label: i18n.t("chrome:provider.popover.pullRequestsCount", { count: prCount }), href: webUrl }],
       settings: null,
     }),
-    transportNote:
-      "Git fetch and push use this remote's HTTPS URL with GCM/helper, or SSH. Sign in with origin to enable Cursor Origin pull requests in GitLane.",
     transportSignIn: false,
-    needsAuth: {
-      chip: "Sign in",
-      note: "A Cursor Origin remote, but origin is not signed in. Sign in with origin for pull requests; GCM/helper or SSH can still handle git transport.",
-      primary: "Sign in to Cursor Origin",
-    },
   },
 };
 
@@ -154,7 +126,7 @@ const prForgeModel = (
   variant: PrVariant,
 ): ProviderPopoverModel => {
   const spec = PR_FORGE_SPEC[kind];
-  const { label, noun } = FORGE_NAMES[kind];
+  const { label } = FORGE_NAMES[kind];
   const host = forge.host ?? spec.defaultHost;
   const base = {
     headerForge: kind,
@@ -166,13 +138,23 @@ const prForgeModel = (
     ...(forge.webUrl ? spec.links(forge.webUrl, host, prCount) : NO_LINKS),
   };
   if (variant === "connected") {
+    const viewLabel = spec.isMergeRequest
+      ? prCount > 0
+        ? i18n.t("chrome:provider.popover.viewMergeRequestsCount", { count: prCount })
+        : i18n.t("chrome:provider.popover.viewMergeRequests")
+      : prCount > 0
+        ? i18n.t("chrome:provider.popover.viewPullRequestsCount", { count: prCount })
+        : i18n.t("chrome:provider.popover.viewPullRequests");
     return {
       ...base,
-      capability: { label: `${spec.abbr} on`, tone: "text-emerald-600 dark:text-emerald-400 bg-emerald-500/12" },
+      capability: {
+        label: i18n.t(spec.isMergeRequest ? "chrome:provider.popover.mrsOn" : "chrome:provider.popover.prsOn"),
+        tone: "text-emerald-600 dark:text-emerald-400 bg-emerald-500/12",
+      },
       note: "",
       primary: {
         icon: "pr",
-        label: prCount > 0 ? `View ${prCount} ${noun}${prCount === 1 ? "" : "s"}` : `View ${noun}s`,
+        label: viewLabel,
         suffix: "→",
         action: { kind: "view-prs" },
       },
@@ -181,29 +163,51 @@ const prForgeModel = (
   if (variant === "transport-auth") {
     return {
       ...base,
-      capability: { label: "Git auth", tone: TRANSPORT_TONE },
-      note: spec.transportNote,
+      capability: { label: i18n.t("chrome:provider.popover.gitAuth"), tone: TRANSPORT_TONE },
+      note: i18n.t(`chrome:provider.popover.${spec.i18nKey}.transportNote`),
       primary: spec.transportSignIn
-        ? { icon: "key", label: `Sign in for ${noun}s`, suffix: "", action: { kind: "sign-in" } }
+        ? {
+            icon: "key",
+            label: i18n.t(
+              spec.isMergeRequest
+                ? "chrome:provider.popover.signInForMergeRequests"
+                : "chrome:provider.popover.signInForPullRequests",
+            ),
+            suffix: "",
+            action: { kind: "sign-in" },
+          }
         : forge.webUrl
-          ? { icon: "external", label: `Open on ${label}`, suffix: "↗", action: { kind: "open-url", url: forge.webUrl } }
+          ? {
+              icon: "external",
+              label: i18n.t("chrome:provider.popover.openOn", { label }),
+              suffix: "↗",
+              action: { kind: "open-url", url: forge.webUrl },
+            }
           : null,
       ...NO_LINKS,
     };
   }
   return {
     ...base,
-    capability: { label: spec.needsAuth.chip, tone: "text-amber-600 dark:text-amber-400 bg-amber-500/12" },
-    note: spec.needsAuth.note,
-    primary: { icon: "key", label: spec.needsAuth.primary, suffix: "", action: { kind: "sign-in" } },
+    capability: {
+      label: i18n.t(`chrome:provider.popover.${spec.i18nKey}.needsAuthChip`),
+      tone: "text-amber-600 dark:text-amber-400 bg-amber-500/12",
+    },
+    note: i18n.t(`chrome:provider.popover.${spec.i18nKey}.needsAuthNote`),
+    primary: {
+      icon: "key",
+      label: i18n.t(`chrome:provider.popover.${spec.i18nKey}.needsAuthPrimary`),
+      suffix: "",
+      action: { kind: "sign-in" },
+    },
   };
 };
 
 /** A non-PR forge: recognised (Azure/Gitea/Forgejo) or an unrecognised host. The
  * repo link still works; pull requests do not. */
 const forgeModel = (forge: RepoForge): ProviderPopoverModel => {
-  const host = forge.host ?? "remote";
-  const label = forge.forge ?? forge.host ?? "this remote";
+  const host = forge.host ?? i18n.t("chrome:provider.remoteFallback");
+  const label = forge.forge ?? forge.host ?? i18n.t("chrome:provider.thisRemoteFallback");
   return {
     headerForge: forge.kind,
     headerIcon: "cloud",
@@ -212,12 +216,17 @@ const forgeModel = (forge: RepoForge): ProviderPopoverModel => {
     host,
     headHref: forge.webUrl,
     capability: {
-      label: "No PRs",
+      label: i18n.t("chrome:provider.popover.noPrs"),
       tone: "text-neutral-500 dark:text-neutral-400 bg-black/[0.05] dark:bg-white/[0.07]",
     },
-    note: `Pull requests aren't available for ${label} remotes. Browsing, push, fetch and pull still work.`,
+    note: i18n.t("chrome:provider.popover.unsupportedNote", { label }),
     primary: forge.webUrl
-      ? { icon: "external", label: `Open on ${label}`, suffix: "↗", action: { kind: "open-url", url: forge.webUrl } }
+      ? {
+          icon: "external",
+          label: i18n.t("chrome:provider.popover.openOn", { label }),
+          suffix: "↗",
+          action: { kind: "open-url", url: forge.webUrl },
+        }
       : null,
     hostEyebrow: null,
     hostLinks: [],
@@ -229,34 +238,34 @@ const missingModel = (): ProviderPopoverModel => ({
   headerForge: null,
   headerIcon: "cloudOff",
   headerTone: MUTED,
-  title: "No remote",
-  host: "Local-only repository",
+  title: i18n.t("chrome:provider.popover.missingTitle"),
+  host: i18n.t("chrome:provider.popover.missingHost"),
   headHref: null,
   capability: null,
-  note: "This repository has no remote. Add one to enable push, fetch and pull requests.",
-  primary: { icon: "plus", label: "Add a remote…", suffix: "", action: { kind: "add-remote" } },
+  note: i18n.t("chrome:provider.popover.missingNote"),
+  primary: { icon: "plus", label: i18n.t("chrome:provider.popover.addRemote"), suffix: "", action: { kind: "add-remote" } },
   hostEyebrow: null,
   hostLinks: [],
   settings: null,
 });
 
-/** GitHub account discovery failed. The cause varies — `gh` not installed, a
- * version below the capability baseline, or an auth/parse failure — so the copy
- * stays generic ("unavailable", "install or update") and surfaces the actual
- * error as the subtitle when one is available, rather than always saying "not
- * found" / "install". */
 const errorModel = (detail?: string | null): ProviderPopoverModel => {
   const reason = detail?.trim().replace(/^Error:\s*/i, "");
   return {
     headerForge: null,
     headerIcon: "warning",
     headerTone: ROSE,
-    title: "GitHub CLI unavailable",
-    host: reason || "Provider unavailable",
+    title: i18n.t("chrome:provider.popover.errorTitle"),
+    host: reason || i18n.t("chrome:provider.popover.errorHostFallback"),
     headHref: null,
-    capability: { label: "Error", tone: "text-rose-600 dark:text-rose-400 bg-rose-500/12" },
-    note: "Pull requests need the GitHub CLI (gh). Install or update it to browse them — push, fetch and pull are unaffected.",
-    primary: { icon: "external", label: "Set up gh", suffix: "↗", action: { kind: "open-url", url: "https://cli.github.com" } },
+    capability: { label: i18n.t("chrome:provider.popover.error"), tone: "text-rose-600 dark:text-rose-400 bg-rose-500/12" },
+    note: i18n.t("chrome:provider.popover.errorNote"),
+    primary: {
+      icon: "external",
+      label: i18n.t("chrome:provider.popover.setupGh"),
+      suffix: "↗",
+      action: { kind: "open-url", url: "https://cli.github.com" },
+    },
     hostEyebrow: null,
     hostLinks: [],
     settings: null,

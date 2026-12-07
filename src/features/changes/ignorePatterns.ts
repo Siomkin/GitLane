@@ -1,5 +1,6 @@
 /** Pure helpers for the Ignore… submenu on uncommitted file rows (ADR 0002). */
 
+import { i18n } from "@/lib/i18n";
 import { basename } from "@/lib/paths";
 
 /** One concrete pattern the menu can append without prompting. */
@@ -54,12 +55,12 @@ export function ignorePatternChoices(
   if (opts?.dir) {
     const folder = anchoredIgnorePath(path) + "/";
     choices.push({
-      label: `Ignore folder “${name}/”`,
+      label: i18n.t("changes:ignore.folder", { name }),
       pattern: folder,
       local: false,
     });
     choices.push({
-      label: "Ignore folder locally (exclude)",
+      label: i18n.t("changes:ignore.folderLocal"),
       pattern: folder,
       local: true,
     });
@@ -68,7 +69,7 @@ export function ignorePatternChoices(
 
   const anchored = anchoredIgnorePath(path);
   choices.push({
-    label: `Ignore “${name}”`,
+    label: i18n.t("changes:ignore.file", { name }),
     pattern: anchored,
     local: false,
   });
@@ -76,7 +77,7 @@ export function ignorePatternChoices(
   const ext = ignoreExtension(name);
   if (ext) {
     choices.push({
-      label: `Ignore all *.${ext}`,
+      label: i18n.t("changes:ignore.extension", { ext }),
       pattern: `*.${escapeIgnoreLiteral(ext)}`,
       local: false,
     });
@@ -86,14 +87,14 @@ export function ignorePatternChoices(
   if (folder) {
     const folderName = basename(folder.replace(/\/$/, ""));
     choices.push({
-      label: `Ignore folder “${folderName}/”`,
+      label: i18n.t("changes:ignore.folder", { name: folderName }),
       pattern: folder,
       local: false,
     });
   }
 
   choices.push({
-    label: "Ignore locally (exclude)",
+    label: i18n.t("changes:ignore.fileLocal"),
     pattern: anchored,
     local: true,
   });

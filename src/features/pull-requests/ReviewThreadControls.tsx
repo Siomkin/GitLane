@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import type { ReviewThread } from "@/lib/api";
 import { usePulls } from "@/store/pulls";
 import { useRemotePrWriter } from "@/hooks/useServerLogin";
@@ -12,6 +13,7 @@ interface ReviewThreadControlsProps {
 }
 
 export const ReviewThreadControls = ({ prNum, prUrl, thread }: ReviewThreadControlsProps) => {
+  const { t } = useTranslation("pulls");
   const resolveThread = usePulls((s) => s.resolveThread);
   const run = useRunPrAction();
   const [pending, setPending] = useState(false);
@@ -37,10 +39,10 @@ export const ReviewThreadControls = ({ prNum, prUrl, thread }: ReviewThreadContr
           className="inline-flex items-center gap-1.5 rounded-md border border-black/10 px-2.5 py-1 text-[11.5px] font-medium text-neutral-700 hover:bg-black/5 disabled:opacity-45 dark:border-white/10 dark:text-neutral-200 dark:hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--accent)]"
         >
           {pending && <InlineSpinner className="h-3 w-3" />}
-          {thread.isResolved ? "Unresolve conversation" : "Resolve conversation"}
+          {thread.isResolved ? t("threads.unresolve") : t("threads.resolve")}
         </button>
         {thread.isResolved && (
-          <span className="truncate text-[12px] text-neutral-400">This conversation is resolved.</span>
+          <span className="truncate text-[12px] text-neutral-400">{t("threads.resolvedNotice")}</span>
         )}
     </div>
   );

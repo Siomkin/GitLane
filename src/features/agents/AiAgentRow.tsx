@@ -4,6 +4,7 @@
 // (architecture-rules-react.md §4).
 
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import type { AcpAdapter, AcpAgent } from "@/lib/api";
 import { DRAG_CARD_CLASS, DRAG_LIFT_STYLE, DragHandle, EnableSwitch } from "@/features/terminal/agentRowParts";
@@ -60,12 +61,13 @@ export function AiAgentRow({
   onAddAnother: () => void;
   onDelete: () => void;
 }) {
+  const { t } = useTranslation("terminal");
   const status = useAcpAgents(acpStatusOf(agent.command));
   const choice = adapterChoiceOf(agent.command, adapters);
   const isCustom = choice === CUSTOM_ADAPTER && agent.command.trim() !== "";
   const catalogue = adapters.find((a) => a.command === agent.command.trim());
   const readiness = readinessOf(agent.command, catalogue?.available ?? agent.available);
-  const label = agent.name.trim() || "agent";
+  const label = agent.name.trim() || t("terminalAgents.fallbackLabel");
   const effortPin = effortPinOf(agent.config);
 
   // Expanding is when the model list becomes worth having; a probe costs one
@@ -98,7 +100,7 @@ export function AiAgentRow({
         <EnableSwitch
           enabled={agent.enabled}
           label={label}
-          title={agent.enabled ? "Enabled in GitLane" : "Disabled in GitLane"}
+          title={agent.enabled ? t("aiAgents.enabledInApp") : t("aiAgents.disabledInApp")}
           onClick={() => onChange({ enabled: !agent.enabled })}
         />
         <button
@@ -116,16 +118,16 @@ export function AiAgentRow({
                 !agent.name.trim() && "italic",
               )}
             >
-              {agent.name.trim() || "Untitled agent"}
+              {agent.name.trim() || t("terminalAgents.untitled")}
             </span>
             {isDefault && (
               <span className="grid h-[18px] shrink-0 place-items-center rounded bg-[var(--accent-soft)] px-1.5 text-[10.5px] font-semibold tracking-wide text-[color:var(--accent)]">
-                DEFAULT
+                {t("aiAgents.defaultBadge")}
               </span>
             )}
             {isCustom && (
               <span className="grid h-[18px] shrink-0 place-items-center rounded bg-black/[0.06] px-1.5 text-[10.5px] font-semibold tracking-wide text-neutral-500 dark:bg-white/10 dark:text-neutral-400">
-                CUSTOM ADAPTER
+                {t("aiAgents.customAdapterBadge")}
               </span>
             )}
             {!editing && agent.model && (
@@ -155,7 +157,7 @@ export function AiAgentRow({
                   )))}
           </div>
           <div className="mt-0.5 truncate font-mono text-[12px] text-neutral-400 dark:text-neutral-500">
-            {agent.command.trim() || "No command yet"}
+            {agent.command.trim() || t("aiAgents.noCommandYet")}
           </div>
         </button>
         {!editing && <AcpStatusPill status={status} readiness={readiness} compact />}
@@ -177,13 +179,13 @@ export function AiAgentRow({
         <div className="border-t border-black/[0.05] px-2.5 pb-2.5 pt-2.5 dark:border-white/[0.06]">
           <div className="mb-2.5">
             <label className="mb-1 block text-[11px] font-semibold tracking-[0.08em] text-neutral-400 dark:text-neutral-500">
-              NAME
+              {t("aiAgents.nameLabel")}
             </label>
             <input
               value={agent.name}
               onChange={(e) => onChange({ name: e.target.value })}
-              placeholder="Name"
-              aria-label="Agent name"
+              placeholder={t("terminalAgents.namePlaceholder")}
+              aria-label={t("terminalAgents.nameAria")}
               spellCheck={false}
               className={cn(
                 "h-9 w-full rounded-lg border bg-black/[0.02] px-2.5 text-[13.5px] font-semibold text-neutral-900 outline-none focus:border-[var(--accent)] focus:bg-white dark:bg-white/[0.04] dark:text-white dark:focus:bg-neutral-800",

@@ -4,6 +4,7 @@
 // `identityColor(email, overrides)`. Scoped to the user's own identity cards —
 // arbitrary co-authors keep the deterministic hash colour.
 
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import { identityColor, IDENTITY_COLORS } from "@/lib/identityColor";
@@ -11,6 +12,7 @@ import { useUi } from "@/store/ui";
 import { useFixedPopover } from "@/features/changes/useFixedPopover";
 
 export function GraphColorPicker({ email }: { email: string }) {
+  const { t } = useTranslation("settings");
   const overrides = useUi((s) => s.identityColors);
   const setIdentityColor = useUi((s) => s.setIdentityColor);
   const { ref, menuRef, open, menuStyle, toggle, close, portal } = useFixedPopover({
@@ -29,14 +31,14 @@ export function GraphColorPicker({ email }: { email: string }) {
         type="button"
         onClick={toggle}
         aria-expanded={open}
-        title="Graph colour"
+        title={t("identities.graphColor.title")}
         className={cn(
           "inline-flex h-8 items-center gap-1.5 rounded-lg border border-black/10 px-2 text-[12px] font-medium text-neutral-600 transition hover:bg-black/[0.04] dark:border-white/[0.12] dark:text-neutral-300 dark:hover:bg-white/[0.06]",
           focusRing,
         )}
       >
         <span className="h-3.5 w-3.5 rounded-full ring-1 ring-black/10 dark:ring-white/15" style={{ background: color }} />
-        Colour
+        {t("identities.graphColor.button")}
       </button>
 
       {portal(() => (
@@ -54,14 +56,14 @@ export function GraphColorPicker({ email }: { email: string }) {
           className="fixed z-[90] w-[204px] rounded-xl border border-black/10 bg-white p-2.5 shadow-[0_18px_44px_-8px_rgba(0,0,0,0.28)] dark:border-white/10 dark:bg-neutral-900"
         >
           <div className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
-            Graph colour
+            {t("identities.graphColor.title")}
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             {IDENTITY_COLORS.map((swatch) => (
               <button
                 key={swatch}
                 type="button"
-                aria-label={`Use ${swatch}`}
+                aria-label={t("identities.graphColor.useColorAria", { color: swatch })}
                 aria-pressed={color.toLowerCase() === swatch.toLowerCase()}
                 onClick={() => setIdentityColor(email, swatch)}
                 className={cn(
@@ -83,11 +85,11 @@ export function GraphColorPicker({ email }: { email: string }) {
                     ? undefined
                     : "conic-gradient(#ef4444,#eab308,#22c55e,#3b82f6,#a855f7,#ef4444)",
               }}
-              title="Custom colour"
+              title={t("identities.graphColor.customColor")}
             >
               <input
                 type="color"
-                aria-label="Custom colour"
+                aria-label={t("identities.graphColor.customColor")}
                 value={/^#[0-9a-f]{6}$/i.test(color) ? color : "#3b7ff5"}
                 onChange={(event) => setIdentityColor(email, event.target.value)}
                 className="absolute inset-0 cursor-pointer opacity-0"
@@ -103,7 +105,7 @@ export function GraphColorPicker({ email }: { email: string }) {
               }}
               className="mt-2.5 text-[11px] text-neutral-400 hover:text-neutral-600 hover:underline dark:hover:text-neutral-200"
             >
-              Reset to default
+              {t("identities.graphColor.resetToDefault")}
             </button>
           )}
         </div>

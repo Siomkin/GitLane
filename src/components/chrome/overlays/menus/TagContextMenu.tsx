@@ -1,4 +1,6 @@
+import { useTranslation } from "react-i18next";
 import { CheckIcon, CopyIcon, PlusIcon, PushIcon, WarningIcon } from "@/components/ui/icons";
+import { localized } from "@/lib/i18n";
 import { defaultRemoteName } from "@/lib/remoteAccounts";
 import { useRepo } from "@/store/repo";
 import { useUi, tagMenuOf } from "@/store/ui";
@@ -15,6 +17,7 @@ import { promptCreateWorktree } from "./prompts";
  * configured, push becomes a per-remote submenu while delete-everywhere targets
  * the default remote. */
 export function TagContextMenu() {
+  const { t } = useTranslation("navigation");
   const menu = useUi(tagMenuOf);
   const close = useUi((s) => s.closeOverlays);
   const requestConfirm = useUi((s) => s.requestConfirm);
@@ -39,10 +42,10 @@ export function TagContextMenu() {
   // `name` stays only for labels and the default worktree path.
   // Groups: checkout + push · create · copy · danger zone.
   const groups: MenuItem[][] = [
-    [{ label: "Checkout tag (detached)", icon: <CheckIcon className="h-4 w-4" />, onClick: () => { close(); void run(() => checkoutDetached(sha)); } },
+    [{ label: t("menus.tag.checkoutDetached"), icon: <CheckIcon className="h-4 w-4" />, onClick: () => { close(); void run(() => checkoutDetached(sha)); } },
     remotes.length > 1
       ? {
-          label: "Push tag to",
+          label: t("menus.tag.pushTagTo"),
           icon: <PushIcon className="h-4 w-4" />,
           submenu: remotes.map((r) => ({
             label: r.name,
@@ -52,45 +55,45 @@ export function TagContextMenu() {
             },
           })),
         }
-      : { label: `Push tag to ${defaultRemote}`, icon: <PushIcon className="h-4 w-4" />, onClick: () => { close(); void run(() => pushTag(name, defaultRemote)); } }],
+      : { label: t("menus.tag.pushTagToRemote", { remote: defaultRemote }), icon: <PushIcon className="h-4 w-4" />, onClick: () => { close(); void run(() => pushTag(name, defaultRemote)); } }],
     [{
-      label: "Create",
+      label: t("menus.common.create"),
       icon: <PlusIcon className="h-4 w-4" />,
       submenu: [
-        { label: "Branch from here…", onClick: () => openCreateBranchFrom(sha) },
-        { label: "Worktree from tag…", onClick: () => promptCreateWorktree(requestPrompt, run, createWorktreeAt, sha, workdir, name, { detached: true }) },
+        { label: t("menus.tag.branchFromHere"), onClick: () => openCreateBranchFrom(sha) },
+        { label: t("menus.tag.worktreeFromTag"), onClick: () => promptCreateWorktree(requestPrompt, run, createWorktreeAt, sha, workdir, name, { detached: true }) },
       ],
     }],
     [{
-      label: "Copy tag name",
+      label: t("menus.tag.copyTagName"),
       icon: <CopyIcon className="h-4 w-4" />,
       onClick: () => { close(); void navigator.clipboard?.writeText(name); },
     }],
     [{
-      label: "Danger zone",
+      label: t("menus.common.dangerZone"),
       icon: <WarningIcon className="h-4 w-4" />,
       tone: "danger",
       submenu: [
         {
-          label: "Delete local tag",
+          label: t("menus.tag.deleteLocal"),
           danger: true,
           onClick: () =>
             requestConfirm({
-              title: `Delete tag ${name}?`,
-              message: `Only the local tag ref is removed. If the tag was pushed, the next fetch re-imports it from ${defaultRemote} — use “Delete from local and ${defaultRemote}” to remove it for good.`,
-              confirmLabel: "Delete local tag",
+              title: localized("navigation:menus.tag.deleteLocalTitle", { name }),
+              message: localized("navigation:menus.tag.deleteLocalMessage", { remote: defaultRemote }),
+              confirmLabel: localized("navigation:menus.tag.deleteLocal"),
               danger: true,
               onConfirm: () => void run(() => deleteTag(name, refOid)),
             }),
         },
         {
-          label: `Delete from local and ${defaultRemote}`,
+          label: t("menus.tag.deleteEverywhere", { remote: defaultRemote }),
           danger: true,
           onClick: () =>
             requestConfirm({
-              title: `Delete tag ${name} everywhere?`,
-              message: `The tag is deleted on ${defaultRemote} and then locally. Other clones keep their copy until they prune, but fetch will no longer restore it here.`,
-              confirmLabel: `Delete from local and ${defaultRemote}`,
+              title: localized("navigation:menus.tag.deleteEverywhereTitle", { name }),
+              message: localized("navigation:menus.tag.deleteEverywhereMessage", { remote: defaultRemote }),
+              confirmLabel: localized("navigation:menus.tag.deleteEverywhere", { remote: defaultRemote }),
               danger: true,
               onConfirm: () => void run(() => deleteTag(name, refOid, true, defaultRemote)),
             }),

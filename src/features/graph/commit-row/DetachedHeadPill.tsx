@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { PillGlyph } from "./PillGlyph";
 
 /** Marker for the checked-out commit while HEAD is detached. A branch checkout
@@ -10,13 +11,14 @@ import { PillGlyph } from "./PillGlyph";
  * would read as an ordinary checkout, hiding exactly the state that needs
  * flagging. */
 export function DetachedHeadPill() {
+  const { t } = useTranslation("graph");
   return (
     <span
       className="flex h-[22px] shrink-0 select-none items-center gap-1 whitespace-nowrap rounded-md bg-[var(--accent)] pl-1 pr-2 text-[11px] font-medium text-white shadow-sm"
-      title="Detached HEAD — no branch checked out"
+      title={t("rows.detachedHeadTitle")}
     >
       <PillGlyph icon="current" />
-      <span>detached HEAD</span>
+      <span>{t("rows.detachedHeadBadge")}</span>
     </span>
   );
 }

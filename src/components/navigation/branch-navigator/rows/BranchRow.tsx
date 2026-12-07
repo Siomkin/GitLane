@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { DROP_TARGET_RING, focusRing } from "@/lib/ui";
 import type { BranchSyncState } from "@/lib/api";
@@ -47,6 +48,7 @@ export function BranchRow({
   /** Name of the worktree holding this branch (when not the open one). */
   worktree?: string | null;
 }) {
+  const { t } = useTranslation("navigation");
   const navigate = useRevealNavigate();
   const openMenu = useUi((s) => s.openMenu);
   const toggleNavPin = useUi((s) => s.toggleNavPin);
@@ -81,7 +83,11 @@ export function BranchRow({
         {...dndProps}
         role="button"
         tabIndex={0}
-        aria-label={isCurrent ? `Current ${kind} ${name}` : `Reveal ${kind} ${name}`}
+        aria-label={
+          isCurrent
+            ? t(`navigator.branchRow.currentAriaLabel.${kind}`, { name })
+            : t(`navigator.branchRow.revealAriaLabel.${kind}`, { name })
+        }
         className={cn(
           "flex h-8 cursor-pointer items-center gap-2 rounded-lg px-2 text-[13px]",
           focusRing,
@@ -119,8 +125,8 @@ export function BranchRow({
             // place of the branch fork — the same icon as the Worktrees section,
             // so the two read as the same thing. The tooltip names which worktree.
             <span
-              title={`Checked out in worktree: ${worktree}`}
-              aria-label={`Checked out in worktree ${worktree}`}
+              title={t("navigator.branchRow.checkedOutInWorktreeTitle", { worktree })}
+              aria-label={t("navigator.branchRow.checkedOutInWorktreeAriaLabel", { worktree })}
               className="text-neutral-400"
             >
               <TreeIcon className="h-3.5 w-3.5" />
@@ -132,7 +138,7 @@ export function BranchRow({
         <span data-truncate className="min-w-0 flex-1 truncate">
           <HighlightMatch text={name} query={query} />
         </span>
-        {isCurrent && <span className="shrink-0 text-[10.5px] text-neutral-400">current</span>}
+        {isCurrent && <span className="shrink-0 text-[10.5px] text-neutral-400">{t("navigator.branchRow.currentBadge")}</span>}
         {syncLabel && (
           <span
             title={syncTitle(sync)}
@@ -157,8 +163,12 @@ export function BranchRow({
       <button
         type="button"
         draggable={false}
-        title={pinned ? "Unpin" : "Pin to top"}
-        aria-label={pinned ? `Unpin ${name}` : `Pin ${name} to top`}
+        title={pinned ? t("navigator.branchRow.unpinTitle") : t("navigator.branchRow.pinTitle")}
+        aria-label={
+          pinned
+            ? t("navigator.branchRow.unpinAriaLabel", { name })
+            : t("navigator.branchRow.pinAriaLabel", { name })
+        }
         aria-pressed={pinned}
         className={cn(
           "absolute left-2 top-1/2 grid h-3.5 w-3.5 -translate-y-1/2 place-items-center rounded",

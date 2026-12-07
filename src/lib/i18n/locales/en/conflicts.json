@@ -1,0 +1,224 @@
+{
+  "title": "Conflicts",
+  "operations": {
+    "merge": {
+      "label": "Merge",
+      "lower": "merge"
+    },
+    "rebase": {
+      "label": "Rebase",
+      "lower": "rebase"
+    },
+    "cherry-pick": {
+      "label": "Cherry-pick",
+      "lower": "cherry-pick"
+    },
+    "revert": {
+      "label": "Revert",
+      "lower": "revert"
+    },
+    "carry": {
+      "label": "Carry",
+      "lower": "carry"
+    }
+  },
+  "abort": {
+    "title": "Abort {{operation}}?",
+    "carryBody": "This restores the branch to its tip. Your carried work stays in a stash, and tracked changes, including unresolved conflicts, are saved to a backup stash before being discarded. If HEAD has moved since the carry, no files change.",
+    "defaultBody": "This runs git {{kind}} --abort and restores your branch to where it was before the {{operation}} started. Your staged resolutions will be discarded.",
+    "keepResolving": "Keep resolving",
+    "confirm": "Abort {{operation}}"
+  },
+  "banner": {
+    "inProgress": "{{operation}} in progress",
+    "abort": "Abort {{operation}}",
+    "skipCommit": "Skip commit",
+    "stageToContinue": "Stage your resolved files to continue",
+    "allResolved": "All conflicts resolved and staged — ready to {{action}}",
+    "unresolvedSingleFile": "{{unresolved}} of {{total}} file has unresolved conflicts",
+    "unresolvedOneOfMany": "{{unresolved}} of {{total}} files has unresolved conflicts",
+    "unresolvedMany": "{{unresolved}} of {{total}} files have unresolved conflicts",
+    "continue": {
+      "merge": "Commit merge",
+      "carry": "Finish carry",
+      "rebase": "Continue rebase",
+      "cherry-pick": "Continue cherry-pick",
+      "revert": "Continue revert"
+    },
+    "continueLower": {
+      "merge": "commit merge",
+      "carry": "finish carry",
+      "rebase": "continue rebase",
+      "cherry-pick": "continue cherry-pick",
+      "revert": "continue revert"
+    }
+  },
+  "advisory": {
+    "applyMailbox": {
+      "label": "Applying patches (git am)",
+      "detail": "A git am is in progress. Continue, skip, or abort it from the terminal."
+    },
+    "bisect": {
+      "label": "Bisect in progress",
+      "detail": "A git bisect session is active. Mark commits or end it from the terminal."
+    },
+    "withConflicts": "Conflicted files are listed under Changes; resolve them and continue this operation from the terminal.",
+    "readOnly": "Read-only"
+  },
+  "unavailable": {
+    "title": "Couldn't read the operation status",
+    "badge": "Unavailable"
+  },
+  "fileList": {
+    "title": "Conflicted files",
+    "stageAllResolved": "Stage all resolved"
+  },
+  "fileRow": {
+    "aiState": {
+      "resolving": "resolving this file",
+      "queued": "preparing to resolve this file",
+      "proposed": "has a resolution ready"
+    },
+    "openAria": "Open conflict in {{path}}",
+    "openAriaWithAi": "Open conflict in {{path}} — agent {{state}}",
+    "deletedByBoth": " · deleted by both",
+    "deletedOn": " · deleted on {{side}}",
+    "binary": " · binary",
+    "chipReady": "ready",
+    "chipQueued": "queued",
+    "chipDel": "del",
+    "chipBin": "bin",
+    "resolved": "resolved",
+    "acceptTitle": "Accept {{side}}",
+    "acceptAria": "Accept {{side}} for {{path}}",
+    "ours": "Ours",
+    "theirs": "Theirs"
+  },
+  "sideLabels": {
+    "rebasedOnto": "rebased onto (ours)",
+    "branchOurs": "{{branch}} (ours)",
+    "currentOurs": "current (ours)",
+    "yourCommit": "your commit (theirs)",
+    "carriedChanges": "carried changes (theirs)",
+    "incomingTheirs": "incoming (theirs)"
+  },
+  "editor": {
+    "status": {
+      "resolved": "Resolved",
+      "readyToStage": "Ready to stage",
+      "conflicted": "Conflicted"
+    },
+    "footer": {
+      "malformed": "Conflict markers look malformed — fix this file in your editor, then stage it",
+      "staged": "Resolved and staged",
+      "ready": "All conflicts resolved — stage to finish this file",
+      "progress_one": "{{decided}} of {{count}} conflict resolved",
+      "progress_other": "{{decided}} of {{count}} conflicts resolved"
+    },
+    "mode": {
+      "split": "Side by side",
+      "inline": "Inline"
+    },
+    "stagedLoading": "Loading the staged result…",
+    "stagedEmpty": "This file is resolved and staged. Unstage it below to make further edits.",
+    "loading": "Loading conflict…",
+    "unstage": "Unstage",
+    "stageCurrentVersion": "Stage current version",
+    "staged": "Staged",
+    "markResolvedAndStage": "Mark resolved & stage",
+    "wholeFile": {
+      "deletedBothTitle": "Deleted on both {{ours}} and {{theirs}}",
+      "deletedBothDetail": "Both sides removed {{path}} — there is no version to keep. Confirm the deletion to resolve it.",
+      "acceptDeletion": "Accept deletion",
+      "deletedOursTitle": "Deleted on {{ours}}, modified on {{theirs}}",
+      "deletedTheirsTitle": "Modified on {{ours}}, deleted on {{theirs}}",
+      "deletedDetail": "{{path}} cannot be auto-merged. Keep a version, or accept the deletion.",
+      "keepSide": "Keep {{side}}",
+      "takeSide": "Take {{side}}",
+      "tooLargeTitle": "Too large to merge line by line",
+      "binaryTitle": "Binary file — no line-level merge",
+      "bothChangedDetail": "Both sides changed {{name}}. Choose which version to keep.",
+      "resolvedExternally": "Resolved this file in another tool?"
+    }
+  },
+  "inline": {
+    "resolved": {
+      "ours": "Resolved — kept current",
+      "theirs": "Resolved — kept incoming",
+      "both": "Resolved — kept both",
+      "custom": "Resolved — rewritten",
+      "lines": "Resolved — edited by line"
+    },
+    "useThis": "Use this",
+    "currentOurs": "Current (ours)",
+    "incomingTheirs": "Incoming (theirs)",
+    "keepBoth": "Keep both",
+    "undo": "Undo"
+  },
+  "split": {
+    "allAccepted": "All accepted",
+    "acceptAll": "Accept all",
+    "selectWholeBlock": "Select whole conflict block",
+    "toggleLine": "Toggle line selection",
+    "output": "Output",
+    "outputHint": "merged result — tick lines from A or B, or edit below",
+    "conflictCounter": "conflict {{current}} of {{total}}",
+    "previousConflict": "Previous conflict",
+    "nextConflict": "Next conflict"
+  },
+  "outputHunk": {
+    "mergedFile": "Merged file — edit if this isn't right",
+    "conflictOpen": "Conflict {{number}} — pick lines above or type a resolution",
+    "conflictResolved": "Conflict {{number}} — edit if this isn't right",
+    "allA": "All A",
+    "allB": "All B",
+    "both": "Both",
+    "undo": "Undo",
+    "placeholder": "Type a merged result…",
+    "mergedFileAria": "Merged file resolution",
+    "conflictAria": "Conflict {{number}} resolution"
+  },
+  "workspace": {
+    "emptyState": "No conflicts left to resolve — continue the {{operation}}.",
+    "toasts": {
+      "loadFailed": "Couldn't load conflicts in {{path}}",
+      "rereadFailed": "Couldn't re-read {{target}} before staging",
+      "changedOnDisk": "{{target}} changed on disk — review the updated conflicts",
+      "reclassified": "{{target}} is no longer a text conflict — resolve it as a whole file"
+    }
+  },
+  "ai": {
+    "sectionAria": "AI conflict resolution",
+    "notePlaceholder": "Anything the agent should know about {{name}}? (optional)",
+    "noteAria": "Note for the agent",
+    "stop": "Stop",
+    "discard": "Discard",
+    "resolveAll": "Resolve all {{count}}",
+    "resolveAllTitle": "Resolve every unresolved text conflict in one agent session",
+    "resolveAllAria": "Resolve all {{count}} conflicted files with an agent",
+    "resolveAllMenu": "Resolve all with",
+    "waitTitle": "Wait for the current agent resolution",
+    "resolving": "Resolving…",
+    "tryAgain": "Try again",
+    "resolveAgain": "Resolve again",
+    "resolveWithAi": "Resolve with AI",
+    "resolveButtonAria": "{{label}} — resolve this conflict with an agent",
+    "resolveMenu": "Resolve with",
+    "preparing": "Preparing files for {{agent}}…",
+    "resolvedNotice": "{{agent}} resolved {{name}} — review it in Output, then apply.",
+    "errors": {
+      "missingFile": "The agent didn't return this file.",
+      "incompleteResolution": "The agent didn't resolve every conflict in this file.",
+      "noContent": "The agent returned no file content.",
+      "markersRemaining": "The agent left conflict markers in the file — resolve it by hand.",
+      "markersIncomplete": "This file's conflict markers are incomplete — resolve it by hand.",
+      "markersAmbiguous": "This file's conflict markers are ambiguous — resolve it by hand.",
+      "sentinelInFile": "This file can't be sent to the agent safely — resolve it by hand.",
+      "tooLargeSweep": "Too large for one pass — resolve files individually.",
+      "tooLargeSingle": "Too large for the agent — resolve it by hand.",
+      "binary": "This file is binary — resolve it as a whole file.",
+      "unreadable": "Couldn't read the file.",
+      "changedOnDisk": "The file changed on disk — resolve it again."
+    }
+  }
+}

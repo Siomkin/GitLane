@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { workingChangeCount } from "@/lib/changeSummary";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
@@ -22,6 +23,7 @@ import { ArrowLeftIcon, TreeIcon } from "@/components/ui/icons";
  * exist, but a permanent badge would just sit in the toolbar all the time; the
  * navigator is where you discover them. */
 export const WorktreeIndicator = ({ className }: { className?: string }) => {
+  const { t } = useTranslation("chrome");
   const summary = useRepo((s) => s.summary);
   const worktrees = useRepo((s) => s.worktrees);
   const changes = useRepo((s) => s.changes);
@@ -58,7 +60,7 @@ export const WorktreeIndicator = ({ className }: { className?: string }) => {
       worktrees,
       sourceChanges: workingChangeCount(changes),
       openHandoff,
-      onNoDestinations: () => showToast("No other worktree to hand off to.", "error"),
+      onNoDestinations: () => showToast(t("worktree.noDestinations"), "error"),
     });
   };
 
@@ -68,8 +70,8 @@ export const WorktreeIndicator = ({ className }: { className?: string }) => {
         <button
           type="button"
           onClick={backToMain}
-          title={`Back to main checkout · ${mainWt.path}`}
-          aria-label="Back to main checkout"
+          title={t("worktree.backToMainTitle", { path: mainWt.path })}
+          aria-label={t("worktree.backToMainLabel")}
           className={cn(
             "grid h-8 w-8 place-items-center rounded-lg border text-neutral-500",
             "border-black/10 bg-white/40 hover:bg-white/70 dark:border-white/10 dark:bg-white/[0.03] dark:text-neutral-300 dark:hover:bg-white/[0.06]",
@@ -83,8 +85,8 @@ export const WorktreeIndicator = ({ className }: { className?: string }) => {
         <button
           type="button"
           onClick={handoff}
-          title={`Hand off ${branch} to another workspace`}
-          aria-label={`Hand off ${branch} to another workspace`}
+          title={t("worktree.handoff", { branch })}
+          aria-label={t("worktree.handoff", { branch })}
           className={cn(
             "grid h-8 w-8 place-items-center rounded-lg border text-neutral-500",
             "border-black/10 bg-white/40 hover:bg-white/70 dark:border-white/10 dark:bg-white/[0.03] dark:text-neutral-300 dark:hover:bg-white/[0.06]",
@@ -109,8 +111,8 @@ export const WorktreeIndicator = ({ className }: { className?: string }) => {
       <button
         type="button"
         onClick={openNav}
-        title={`Current worktree: ${view.name} · ${view.path}`}
-        aria-label={`Current worktree ${view.name}. Show worktrees`}
+        title={t("worktree.currentTitle", { name: view.name, path: view.path })}
+        aria-label={t("worktree.currentLabel", { name: view.name })}
         className={cn(
           "grid h-8 w-8 place-items-center rounded-lg border",
           "border-[color:var(--accent)]/30 bg-[var(--accent-soft)] text-[color:var(--accent)]",

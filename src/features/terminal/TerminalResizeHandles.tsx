@@ -1,4 +1,5 @@
 import type { KeyboardEvent, MouseEvent as ReactMouseEvent, RefObject } from "react";
+import { useTranslation } from "react-i18next";
 import {
   resizeTerminalFromBottom,
   resizeTerminalInsets,
@@ -25,6 +26,7 @@ export function TerminalResizeHandles({
   setVertical: (bottomInset: number, height: number) => void;
   setInsets: (left: number, right: number) => void;
 }) {
+  const { t } = useTranslation("terminal");
   // Top-edge/corner growth must not push the top past the container: cap the
   // height to the room above the current floor (bottom gap fixed during a top
   // drag, so this is constant for the gesture).
@@ -164,21 +166,21 @@ export function TerminalResizeHandles({
       <div
         role="separator"
         aria-orientation="horizontal"
-        aria-label="Resize terminal height"
+        aria-label={t("resize.height")}
         tabIndex={0}
         onKeyDown={resizeHeightWithKeyboard}
         onMouseDown={beginHeightDrag}
-        title="Drag to resize height"
+        title={t("resize.dragHeight")}
         className="absolute inset-x-0 top-0 z-10 h-2 cursor-ns-resize outline-none focus-visible:bg-[color:var(--accent)]/40"
       />
       <div
         role="separator"
         aria-orientation="horizontal"
-        aria-label="Resize terminal from bottom"
+        aria-label={t("resize.fromBottom")}
         tabIndex={0}
         onKeyDown={resizeBottomWithKeyboard}
         onMouseDown={beginBottomDrag}
-        title="Drag to resize height"
+        title={t("resize.dragHeight")}
         className="absolute inset-x-0 bottom-0 z-10 h-2 cursor-ns-resize outline-none focus-visible:bg-[color:var(--accent)]/40"
       />
       {(["left", "right"] as const).map((side) => (
@@ -186,11 +188,11 @@ export function TerminalResizeHandles({
           key={side}
           role="separator"
           aria-orientation="vertical"
-          aria-label={`Resize terminal width from ${side}`}
+          aria-label={side === "left" ? t("resize.widthFromLeft") : t("resize.widthFromRight")}
           tabIndex={0}
           onKeyDown={(event) => resizeWidthWithKeyboard(side, event)}
           onMouseDown={(event) => beginWidthDrag(side, event)}
-          title="Drag to resize width"
+          title={t("resize.dragWidth")}
           className={`absolute inset-y-0 z-10 w-2 cursor-ew-resize outline-none focus-visible:bg-[color:var(--accent)]/40 ${side === "left" ? "left-0" : "right-0"}`}
         />
       ))}
@@ -202,7 +204,7 @@ export function TerminalResizeHandles({
         <div
           key={`corner-top-${side}`}
           role="button"
-          aria-label={`Resize terminal height and width from top ${side}`}
+          aria-label={side === "left" ? t("resize.topLeft") : t("resize.topRight")}
           tabIndex={0}
           onKeyDown={(event) => {
             if (event.key === "ArrowUp" || event.key === "ArrowDown") {
@@ -212,7 +214,7 @@ export function TerminalResizeHandles({
             resizeWidthWithKeyboard(side, event);
           }}
           onMouseDown={(event) => beginCornerDrag(side, event)}
-          title="Drag to resize"
+          title={t("resize.drag")}
           className={`absolute top-0 z-20 h-4 w-4 outline-none focus-visible:bg-[color:var(--accent)]/40 ${
             side === "left" ? "left-0 cursor-nwse-resize" : "right-0 cursor-nesw-resize"
           }`}
@@ -222,7 +224,7 @@ export function TerminalResizeHandles({
         <div
           key={`corner-bottom-${side}`}
           role="button"
-          aria-label={`Resize terminal height and width from bottom ${side}`}
+          aria-label={side === "left" ? t("resize.bottomLeft") : t("resize.bottomRight")}
           tabIndex={0}
           onKeyDown={(event) => {
             if (event.key === "ArrowUp" || event.key === "ArrowDown") {
@@ -232,7 +234,7 @@ export function TerminalResizeHandles({
             resizeWidthWithKeyboard(side, event);
           }}
           onMouseDown={(event) => beginBottomCornerDrag(side, event)}
-          title="Drag to resize"
+          title={t("resize.drag")}
           className={`absolute bottom-0 z-20 h-4 w-4 outline-none focus-visible:bg-[color:var(--accent)]/40 ${
             side === "left" ? "left-0 cursor-nesw-resize" : "right-0 cursor-nwse-resize"
           }`}

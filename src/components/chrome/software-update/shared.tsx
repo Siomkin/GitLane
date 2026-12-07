@@ -2,6 +2,7 @@
 // share: the card's button treatments, the download progress bar, and whether
 // the offered version is the one the user skipped. State lives in `useUpdates`.
 
+import { useTranslation } from "react-i18next";
 import { formatBytes } from "@/lib/binaryFile";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
@@ -35,6 +36,7 @@ export function useOfferedIsSkipped(): boolean {
 
 /** The download bar: a fill once the size is known, a moving segment before. */
 export const DownloadProgress = () => {
+  const { t } = useTranslation("chrome");
   const downloaded = useUpdates((s) => s.downloaded);
   const contentLength = useUpdates((s) => s.contentLength);
 
@@ -43,10 +45,14 @@ export const DownloadProgress = () => {
     contentLength != null ? Math.min(100, Math.round((downloaded / contentLength) * 100)) : null;
   const label =
     contentLength != null
-      ? `${pct}% — ${formatBytes(downloaded)} of ${formatBytes(contentLength)}`
+      ? t("softwareUpdate.progress", {
+          pct,
+          downloaded: formatBytes(downloaded),
+          total: formatBytes(contentLength),
+        })
       : downloaded > 0
         ? formatBytes(downloaded)
-        : "Starting download…";
+        : t("softwareUpdate.startingDownload");
 
   return (
     <div>

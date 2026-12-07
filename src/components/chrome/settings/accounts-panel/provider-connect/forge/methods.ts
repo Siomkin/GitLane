@@ -4,6 +4,7 @@
 
 import type { ForgeAuthStatus } from "@/lib/api";
 import { supportsProviderTokenAuth } from "@/lib/forgeHelp";
+import { i18n } from "@/lib/i18n";
 import { prSupportedFor } from "@/components/chrome/settings/accounts-panel/providers";
 import {
   capabilityRows,
@@ -15,8 +16,8 @@ export type ForgeMethod = "cli" | "token" | "ssh";
 
 export function forgeMethods(status: ForgeAuthStatus): { value: ForgeMethod; label: string }[] {
   const rest: { value: ForgeMethod; label: string }[] = [
-    { value: "token", label: "Access token" },
-    { value: "ssh", label: "SSH key" },
+    { value: "token", label: i18n.t("settings:accounts.connect.methods.accessToken") },
+    { value: "ssh", label: i18n.t("settings:accounts.connect.methods.sshKey") },
   ];
   return status.cli ? [{ value: "cli", label: status.authMethod }, ...rest] : rest;
 }
@@ -29,14 +30,32 @@ export function initialForgeMethod(status: ForgeAuthStatus): ForgeMethod {
 /** The pull-request tile: the same three cases the signed-in banner words,
  * plus a keychain token, which GitLane's GitLab and Bitbucket REST clients use. */
 function prCapability(status: ForgeAuthStatus, method: ForgeMethod, storage: TokenStorage): Capability {
-  const label = "Pull requests";
-  if (!prSupportedFor(status.provider)) return { label, value: "Not in GitLane yet", tone: "muted" };
-  if (method === "cli") return { label, value: "Yes", tone: "yes" };
-  if (method === "token" && storage === "keychain" && supportsProviderTokenAuth(status.provider)) {
-    return { label, value: status.provider === "gitlab" ? "With the api scope" : "With pull request access", tone: "yes" };
+  const label = i18n.t("settings:accounts.connect.tiles.pullRequests");
+  if (!prSupportedFor(status.provider)) {
+    return { label, value: i18n.t("settings:accounts.connect.tiles.notInGitLaneYet"), tone: "muted" };
   }
-  if (status.cli) return { label, value: `Needs ${status.authMethod}`, tone: "muted" };
-  return { label, value: "Needs an API credential", tone: "muted" };
+  if (method === "cli") {
+    return { label, value: i18n.t("settings:accounts.connect.tiles.yes"), tone: "yes" };
+  }
+  if (method === "token" && storage === "keychain" && supportsProviderTokenAuth(status.provider)) {
+    return {
+      label,
+      value: i18n.t(
+        status.provider === "gitlab"
+          ? "settings:accounts.connect.tiles.withApiScope"
+          : "settings:accounts.connect.tiles.withPrAccess",
+      ),
+      tone: "yes",
+    };
+  }
+  if (status.cli) {
+    return {
+      label,
+      value: i18n.t("settings:accounts.connect.tiles.needsMethod", { method: status.authMethod }),
+      tone: "muted",
+    };
+  }
+  return { label, value: i18n.t("settings:accounts.connect.tiles.needsApiCredential"), tone: "muted" };
 }
 
 export function forgeCapabilities(
@@ -49,17 +68,35 @@ export function forgeCapabilities(
     // Only glab answers Git's credential prompts (transport_auth's GitlabGlab);
     // other CLIs (az, origin) sign in for pull requests, and fetch/push still
     // go through the user's helper or SSH.
-    if (status.cli === "glab") return capabilityRows("Yes", prs, status.cli);
-    const viaHelper: Capability = { label: "", value: "Via helper or SSH", tone: "muted" };
+    if (status.cli === "glab") {
+      return capabilityRows(i18n.t("settings:accounts.connect.tiles.yes"), prs, status.cli);
+    }
+    const viaHelper: Capability = {
+      label: "",
+      value: i18n.t("settings:accounts.connect.tiles.viaHelperOrSsh"),
+      tone: "muted",
+    };
     return [
-      { ...viaHelper, label: "Fetch, pull" },
-      { ...viaHelper, label: "Push" },
+      { ...viaHelper, label: i18n.t("settings:accounts.connect.tiles.fetchPull") },
+      { ...viaHelper, label: i18n.t("settings:accounts.connect.tiles.push") },
       prs,
-      { label: "Stored by", value: status.cli ?? "", tone: "plain" },
+      { label: i18n.t("settings:accounts.connect.tiles.storedBy"), value: status.cli ?? "", tone: "plain" },
     ];
   }
   if (method === "token") {
-    return capabilityRows("With write access", prs, storage === "keychain" ? "GitLane (keychain)" : "Your helper");
+    return capabilityRows(
+      i18n.t("settings:accounts.connect.tiles.withWriteAccess"),
+      prs,
+      i18n.t(
+        storage === "keychain"
+          ? "settings:accounts.connect.tiles.gitlaneKeychain"
+          : "settings:accounts.connect.tiles.yourHelper",
+      ),
+    );
   }
-  return capabilityRows("Yes", prs, "Your key, ssh-agent");
+  return capabilityRows(
+    i18n.t("settings:accounts.connect.tiles.yes"),
+    prs,
+    i18n.t("settings:accounts.connect.tiles.yourKeySshAgent"),
+  );
 }

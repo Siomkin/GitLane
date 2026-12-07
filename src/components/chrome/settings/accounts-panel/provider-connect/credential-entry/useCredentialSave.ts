@@ -2,6 +2,7 @@
 // "forget the shadowing entry, then save again" recovery the helper path offers.
 
 import { useState } from "react";
+import { localized, t } from "@/lib/i18n";
 import { useAccounts } from "@/store/accounts";
 import type { CredentialSaveOutcome } from "@/store/accounts/credentialChecks";
 import { useUi } from "@/store/ui";
@@ -33,9 +34,12 @@ export function useCredentialSave() {
     retry: () => void,
   ) =>
     requestConfirm({
-      title: `Forget @${username} on ${scope.host}?`,
-      message: `Your Git credential helper returns a saved credential for @${username} before the one you are saving. GitLane asks Git to forget that one entry, then saves yours again.`,
-      confirmLabel: "Forget and save again",
+      title: localized("settings:accounts.credentials.forgetShadowedTitle", {
+        username,
+        host: scope.host,
+      }),
+      message: localized("settings:accounts.credentials.forgetShadowedMessage", { username }),
+      confirmLabel: localized("settings:accounts.credentials.forgetShadowedConfirm"),
       danger: true,
       onConfirm: () => {
         // No provider: this erases another helper's stale entry, not the
@@ -45,7 +49,7 @@ export function useCredentialSave() {
           if (error === null) return retry();
           setOutcome({
             ok: false,
-            message: `Git could not forget the saved credential for @${username}: ${error}`,
+            message: t("settings:accounts.credentials.forgetShadowedError", { username, error }),
             shadowedUsername: null,
             keychainUnavailable: false,
             noCredentialHelper: false,

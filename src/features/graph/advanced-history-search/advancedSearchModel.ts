@@ -4,18 +4,16 @@
 // construction and chip derivation are unit-testable in isolation.
 
 import type { HistorySearchQuery } from "@/lib/api";
+import { i18n } from "@/lib/i18n/instance";
 
 /** How the "Changed code" text is matched against each commit's diff: exact
  * text mirrors `git log -S` (occurrence count changed), regex mirrors `-G`
  * (pattern appears on an added/removed line). One field, two engines. */
-export const CHANGED_MODES = [
-  { key: "literal", label: "Exact text" },
-  { key: "regex", label: "Regex" },
-] as const;
+export const CHANGED_MODES = [{ key: "literal" }, { key: "regex" }] as const;
 export type ChangedMode = (typeof CHANGED_MODES)[number]["key"];
 
 export function changedModeLabel(mode: ChangedMode): string {
-  return CHANGED_MODES.find((entry) => entry.key === mode)?.label ?? "Exact text";
+  return i18n.t(`graph:advancedSearch.changedModes.${mode}`);
 }
 
 export interface FormFields {
@@ -133,20 +131,26 @@ export function activeFilterChips(fields: FormFields, changedMode: ChangedMode):
     const value = fields[key].trim();
     if (value) chips.push({ key, label: `${prefix}: ${value}` });
   };
-  push("message", "Message");
-  push("author", "Author");
-  push("path", "Path");
-  push("revision", "Revision");
+  push("message", i18n.t("graph:advancedSearch.chipPrefix.message"));
+  push("author", i18n.t("graph:advancedSearch.chipPrefix.author"));
+  push("path", i18n.t("graph:advancedSearch.chipPrefix.path"));
+  push("revision", i18n.t("graph:advancedSearch.chipPrefix.revision"));
   if (fields.changed.trim()) {
     chips.push({ key: "changed", label: `${changedModeLabel(changedMode)}: ${fields.changed.trim()}` });
   }
   // Only valid dates become chips — a chip asserts the filter is active, and
   // an unparseable date never reaches the query (the field shows the error).
   if (fields.since.trim() && isValidDateInput(fields.since)) {
-    chips.push({ key: "since", label: `After ${fields.since.trim()}` });
+    chips.push({
+      key: "since",
+      label: i18n.t("graph:advancedSearch.chipAfter", { date: fields.since.trim() }),
+    });
   }
   if (fields.until.trim() && isValidDateInput(fields.until)) {
-    chips.push({ key: "until", label: `Before ${fields.until.trim()}` });
+    chips.push({
+      key: "until",
+      label: i18n.t("graph:advancedSearch.chipBefore", { date: fields.until.trim() }),
+    });
   }
   return chips;
 }

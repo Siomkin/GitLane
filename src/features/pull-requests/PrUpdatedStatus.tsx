@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { relativeSince } from "@/lib/prs";
 
 type PrUpdatedStatusProps = {
@@ -7,6 +8,7 @@ type PrUpdatedStatusProps = {
 };
 
 export function PrUpdatedStatus({ loading, fetchedAt }: PrUpdatedStatusProps) {
+  const { t } = useTranslation("pulls");
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -20,10 +22,10 @@ export function PrUpdatedStatus({ loading, fetchedAt }: PrUpdatedStatusProps) {
   return (
     <span>
       {loading
-        ? "Updating…"
+        ? t("list.updating")
         : fetchedAt
-          ? `Updated ${relativeSince(fetchedAt, now)} ago`
-          : "Not loaded"}
+          ? t("list.updatedAgo", { age: relativeSince(fetchedAt, now) })
+          : t("list.notLoaded")}
     </span>
   );
 }

@@ -5,6 +5,7 @@
 // `*-progress` event. Pure (no React, no IPC): the run hook owns the loop.
 
 import type { WorktreeInfo } from "@/lib/api";
+import { i18n } from "@/lib/i18n";
 import { worktreeName } from "@/lib/worktrees";
 import type { StepStatus } from "@/components/chrome/overlays/progress";
 
@@ -39,7 +40,13 @@ export function removeDetachedSummary(
   firstError: string | null,
 ): string {
   const removed = outcomes.filter((o) => o === "ok").length;
-  const noun = total === 1 ? "detached worktree" : "detached worktrees";
-  if (!firstError) return `Removed ${removed} ${noun}`;
-  return `Removed ${removed} of ${total} ${noun} — ${firstError}`;
+  if (!firstError) {
+    return i18n.t("graph:dialogs.removeDetached.summaryOk", { count: total, removed });
+  }
+  return i18n.t("graph:dialogs.removeDetached.summaryPartial", {
+    count: total,
+    removed,
+    total,
+    error: firstError,
+  });
 }

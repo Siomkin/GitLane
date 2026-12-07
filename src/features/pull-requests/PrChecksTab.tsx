@@ -1,9 +1,10 @@
 // PR Checks tab: renders the selected PR's CI checks once the parent detail
 // container has loaded them, plus an inline retry on checks-load failure.
+import { useTranslation } from "react-i18next";
 import type { PrSummary } from "@/lib/prs";
 import { usePulls } from "@/store/pulls";
 import { Loading, LoadError } from "@/components/ui/Loading";
-import { CHECK_STATUS_LABEL, checkSummary, countChecks, type PrCheckTone } from "./prChecks";
+import { checkStatusLabel, checkSummary, countChecks, type PrCheckTone } from "./prChecks";
 
 const summaryToneClass: Record<PrCheckTone, string> = {
   pass: "text-emerald-600 dark:text-emerald-400",
@@ -22,6 +23,7 @@ const rowIconClass: Record<PrCheckTone, string> = {
 };
 
 export const PrChecksTab = ({ pr }: { pr: PrSummary }) => {
+  const { t } = useTranslation("pulls");
   const checks = usePulls((s) => s.prResources.checks.data[pr.num]);
   const checksError = usePulls((s) => s.prResources.checks.errors[pr.num]);
   const loadPrChecks = usePulls((s) => s.loadPrChecks);
@@ -30,12 +32,12 @@ export const PrChecksTab = ({ pr }: { pr: PrSummary }) => {
     return checksError ? (
       <LoadError message={checksError} onRetry={() => void loadPrChecks(pr.num, true)} />
     ) : (
-      <Loading label="Loading checks…" />
+      <Loading label={t("checks.loading")} />
     );
   }
   if (checks.length === 0) {
     return (
-      <div className="py-10 text-center text-[13px] text-neutral-400">No checks on this PR.</div>
+      <div className="py-10 text-center text-[13px] text-neutral-400">{t("checks.empty")}</div>
     );
   }
 
@@ -59,7 +61,7 @@ export const PrChecksTab = ({ pr }: { pr: PrSummary }) => {
               {check.name}
             </span>
             <span className="text-[12px] text-neutral-400">
-              {CHECK_STATUS_LABEL[check.state]}
+              {checkStatusLabel(check.state)}
             </span>
           </div>
         ))}

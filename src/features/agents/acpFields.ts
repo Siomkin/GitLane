@@ -5,6 +5,7 @@
 // comes from the adapter itself, never from a hard-coded table.
 
 import type { AcpAdapter, AcpModel } from "@/lib/api";
+import { t } from "@/lib/i18n";
 
 /** Sentinel for "not one of the catalogue adapters" in the adapter picker.
  *  A named const because it is compared, not just rendered. */
@@ -117,10 +118,10 @@ export function parseModelParams(modelId: string): Record<string, string> {
 }
 
 const BAKED_PARAM_CHIPS = [
-  { key: "effort", label: "Effort" },
-  { key: "reasoning", label: "Reasoning" },
-  { key: "fast", label: "Fast" },
-  { key: "thinking", label: "Thinking" },
+  { key: "effort", labelKey: "terminal:acp.params.effort" },
+  { key: "reasoning", labelKey: "terminal:acp.params.reasoning" },
+  { key: "fast", labelKey: "terminal:acp.params.fast" },
+  { key: "thinking", labelKey: "terminal:acp.params.thinking" },
 ] as const;
 
 /** Param keys already covered by an editable session config option — don't
@@ -162,7 +163,7 @@ export function bakedModelParamChips(
   const skip = new Set(covered);
   const params = parseModelParams(modelId);
   return BAKED_PARAM_CHIPS.filter(({ key }) => params[key] && !skip.has(key)).map(
-    ({ key, label }) => ({ key, label, value: params[key]! }),
+    ({ key, labelKey }) => ({ key, label: t(labelKey), value: params[key]! }),
   );
 }
 

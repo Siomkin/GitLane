@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
+import { resolveText } from "@/lib/i18n";
 import { confirmCheckoutPrereq } from "./checkoutPrereq";
 
 const base = {
@@ -23,10 +24,12 @@ describe("confirmCheckoutPrereq", () => {
     expect(proceed).not.toHaveBeenCalled();
     expect(requestConfirm).toHaveBeenCalledOnce();
     const req = requestConfirm.mock.calls[0][0];
-    expect(req.title).toBe("Check out branch?");
-    expect(req.message).toBe("Needed to rebase feature onto main.");
-    expect(req.facts).toEqual([{ label: "Check out", value: "feature", kind: "ref" }]);
-    expect(req.confirmLabel).toBe("Check out and rebase");
+    expect(resolveText(req.title)).toBe("Check out branch?");
+    expect(resolveText(req.message)).toBe("Needed to rebase feature onto main.");
+    expect(req.facts.map((f: { label: Parameters<typeof resolveText>[0] }) => ({ ...f, label: resolveText(f.label) }))).toEqual([
+      { label: "Check out", value: "feature", kind: "ref" },
+    ]);
+    expect(resolveText(req.confirmLabel)).toBe("Check out and rebase");
 
     // The combined flow runs only when the user approves.
     req.onConfirm();

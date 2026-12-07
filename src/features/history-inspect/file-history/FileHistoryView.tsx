@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { basename } from "@/lib/paths";
 import {
   openFileHistoryGuarded as openFileHistory,
@@ -19,6 +20,7 @@ export function FileHistoryView({
 }: {
   onBlameRevision: (oid: string, path: string) => void;
 }) {
+  const { t } = useTranslation("review");
   const history = useRepo((s) => s.fileHistory);
   const selectRevision = useRepo((s) => s.selectFileHistoryRevision);
   const loadMore = useRepo((s) => s.loadMoreFileHistory);
@@ -37,7 +39,7 @@ export function FileHistoryView({
       {/* revisions */}
       <div className="flex w-[320px] shrink-0 flex-col border-r border-black/5 dark:border-white/5">
         <div className="flex h-9 shrink-0 items-center gap-2 border-b border-black/5 px-3 text-[11px] font-semibold uppercase tracking-wider text-neutral-400 dark:border-white/5">
-          <span>Revisions</span>
+          <span>{t("fileHistory.revisions")}</span>
           <span className="font-mono normal-case tracking-normal text-neutral-300 dark:text-neutral-600">
             {revisionCountLabel(history.entries.length, history.truncated, history.loading)}
           </span>
@@ -61,7 +63,7 @@ export function FileHistoryView({
                     <path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
                   </svg>
                   <span className="text-[11.5px] leading-snug">
-                    Deleted in <span className="font-mono">{deleted.shortOid}</span> · history shown up to deletion
+                    {t("fileHistory.deletedPrefix")} <span className="font-mono">{deleted.shortOid}</span> {t("fileHistory.deletedSuffix")}
                   </span>
                 </div>
               )}
@@ -86,7 +88,7 @@ export function FileHistoryView({
                     disabled={history.loadingMore}
                     onClick={() => void loadMore()}
                   >
-                    {history.loadingMore ? "Loading…" : `Load more · showing ${history.entries.length}`}
+                    {history.loadingMore ? t("fileHistory.loading") : t("fileHistory.loadMore", { count: history.entries.length })}
                   </button>
                 )}
               </div>
@@ -108,13 +110,13 @@ export function FileHistoryView({
           )}
           {selected && (
             <div className="ml-auto flex items-center gap-2">
-              <span className="font-mono text-[11px] text-neutral-400">at {selected.shortOid}</span>
+              <span className="font-mono text-[11px] text-neutral-400">{t("fileHistory.atRevision", { oid: selected.shortOid })}</span>
               <button
                 type="button"
                 onClick={() => onBlameRevision(selected.oid, selected.path)}
                 className="h-7 rounded-md border border-black/10 px-2.5 text-[11.5px] font-medium text-neutral-600 hover:bg-black/5 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/5"
               >
-                Blame at this revision
+                {t("fileHistory.blameAtRevision")}
               </button>
             </div>
           )}
@@ -126,7 +128,7 @@ export function FileHistoryView({
             loading={history.diffLoading}
             diff={history.selectedDiff}
             error={history.diffError}
-            emptyLabel="Select a revision."
+            emptyLabel={t("fileHistory.selectRevision")}
             onShowFull={
               history.selectedOid
                 ? () => void selectRevision(history.selectedOid!, history.selectedPath, true)

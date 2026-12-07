@@ -8,6 +8,7 @@ import {
   DEFAULT_COMMIT_AGENT_MESSAGES,
   useCommitAgentMessages,
 } from "@/store/commitAgentMessages";
+import { resolveText } from "@/lib/i18n";
 import { useUi } from "@/store/ui";
 import { AgentPromptsSettings } from "./AgentPromptsSettings";
 
@@ -173,7 +174,7 @@ describe("AgentPromptsSettings", () => {
     render(<AgentPromptsSettings />);
     fireEvent.click(screen.getByRole("button", { name: /^Commit message$/ }));
     fireEvent.click(screen.getByRole("button", { name: "Reset Commit message" }));
-    expect(useUi.getState().confirm?.title).toBe("Reset to default?");
+    expect(resolveText(useUi.getState().confirm!.title)).toBe("Reset to default?");
     act(() => {
       useUi.getState().confirm?.onConfirm();
     });

@@ -4,6 +4,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ForgeKind } from "@/lib/api";
+import { resolveText } from "@/lib/i18n";
 import type { PrAuthor, PrDetail } from "@/lib/prs";
 import { PR_PENDING_ACTION, usePulls } from "@/store/pulls";
 import { useRepo } from "@/store/repo";
@@ -72,8 +73,8 @@ describe("PrHeaderActions merge", () => {
     expect(mergePr).not.toHaveBeenCalled();
     const confirm = useUi.getState().confirm;
     expect(confirm).not.toBeNull();
-    expect(confirm?.title).toContain("#42");
-    expect(confirm?.message).toContain("feat/thing");
+    expect(resolveText(confirm!.title)).toContain("#42");
+    expect(resolveText(confirm!.message!)).toContain("feat/thing");
 
     // Confirming runs the merge with the chosen strategy + delete-branch default.
     confirm?.onConfirm();
@@ -620,7 +621,7 @@ describe("PrHeaderActions — Cursor Origin", () => {
 
     await userEvent.click(screen.getByText("Squash and merge"));
     const confirm = useUi.getState().confirm;
-    expect(confirm?.message).not.toMatch(/delete/i);
+    expect(resolveText(confirm!.message!)).not.toMatch(/delete/i);
     confirm?.onConfirm();
     expect(mergePr).toHaveBeenCalledWith(42, "https://github.com/x/y/pull/42", "squash", false);
   });

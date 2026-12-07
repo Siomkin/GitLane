@@ -4,6 +4,8 @@
 // row under a header that names both refs once (`action-menu/`). It shares what
 // it can: `menuAction`, `previewConfirm`, and the confirm modules.
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { localized } from "@/lib/i18n";
 import { api, BranchKind, headStateOf } from "@/lib/api";
 import {
   buildGraphActionSpecs,
@@ -25,6 +27,7 @@ import { menuAction } from "./menuAction";
 import { DropActionRow, DropMenuHeader } from "./action-menu";
 
 export function ActionMenu() {
+  const { t } = useTranslation("navigation");
   const menu = useUi(actionMenuOf);
   const close = useUi((s) => s.closeOverlays);
   const requestConfirm = useUi((s) => s.requestConfirm);
@@ -102,27 +105,31 @@ export function ActionMenu() {
     const needsCheckout = headBranch !== branch;
     void previewConfirm({
       requestConfirm,
-      title: "Reset branch?",
-      message: "Mixed reset — changes are kept in the working tree, unstaged.",
+      title: localized("navigation:menus.actionMenu.resetTitle"),
+      message: localized("navigation:menus.actionMenu.resetMixedMessage"),
       icon: "branch",
       // Refs go in facts, as in `confirmRebase`: a long branch name in the
       // title or button has no spaces to wrap at.
       facts: needsCheckout
         ? [
-            { label: "1. Check out", value: branch, kind: "ref" },
-            { label: "2. Reset it to", value: targetLabel, kind: "ref" },
+            { label: localized("navigation:menus.actionMenu.factStepCheckout"), value: branch, kind: "ref" },
+            { label: localized("navigation:menus.actionMenu.factStepResetTo"), value: targetLabel, kind: "ref" },
           ]
         : [
-            { label: "Reset", value: branch, kind: "ref" },
-            { label: "To", value: targetLabel, kind: "ref" },
+            { label: localized("navigation:menus.actionMenu.factReset"), value: branch, kind: "ref" },
+            { label: localized("navigation:menus.actionMenu.factTo"), value: targetLabel, kind: "ref" },
           ],
-      confirmLabel: needsCheckout ? "Check out and reset (mixed)" : "Reset (mixed)",
+      confirmLabel: localized(
+        needsCheckout
+          ? "navigation:menus.actionMenu.checkoutAndResetMixed"
+          : "navigation:menus.actionMenu.resetMixed",
+      ),
       preview: () =>
         repoPath
           ? // `branch` (not HEAD) is the ref being reset — it's checked out in
             // onConfirm first — so the preview must be anchored on it. GL-42 review.
             api.previewReset(repoPath, target, "mixed", branch)
-          : Promise.reject(new Error("No repository")),
+          : Promise.reject(new Error(t("menus.common.noRepository"))),
       onConfirm: (preview) =>
         void run(async () => {
           return resetBranchTo(branch, target, "mixed", preview);
@@ -169,8 +176,8 @@ export function ActionMenu() {
           confirmCheckoutPrereq({
             headBranch,
             branch: to.name,
-            operation: `merge ${from.name} into ${to.name}`,
-            confirmLabel: "Check out and merge",
+            operation: localized("navigation:menus.actionMenu.mergeOperation", { from: from.name, to: to.name }),
+            confirmLabel: localized("navigation:menus.actionMenu.checkoutAndMerge"),
             requestConfirm,
             proceed: () => act(() => mergeInto(from.name, to.name)),
           });
@@ -266,7 +273,7 @@ export function ActionMenu() {
       disabled: !!heldElsewhere,
       heldBy,
       disabledReason: heldElsewhere
-        ? `${guarded} is checked out in worktree ${heldBy}`
+        ? t("menus.actionMenu.heldInWorktreeFull", { branch: guarded ?? "", worktree: heldBy ?? "" })
         : null,
     };
   });

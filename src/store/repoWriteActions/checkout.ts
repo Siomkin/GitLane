@@ -2,6 +2,7 @@
 // tree — including the "that branch lives in another worktree" hand-off dialog.
 
 import { api, type RepoSummary } from "@/lib/api";
+import { localized, t } from "@/lib/i18n";
 import { trimTrailingSeparators } from "@/lib/paths";
 import { worktreeName } from "@/lib/worktrees";
 import {
@@ -66,7 +67,7 @@ export function createCheckoutActions(
               isCurrent: () => ownerIsCurrent(get, owner),
               endProgress,
             });
-            return `Checked out ${short} (detached)`;
+            return t("errors:checkout.detached", { short });
           }),
       );
     },
@@ -83,7 +84,7 @@ export function createCheckoutActions(
     // resolves without that check — re-verify ownership after the await so a
     // concurrent tab switch can't pair this repo's dialog with another's state.
     if (!ownerMayNavigate(get, owner)) {
-      throw new Error("Repository changed while checking worktrees. Try again.");
+      throw new Error(t("errors:repo.repoChangedCheckingWorktrees"));
     }
     if (existingWorktree) {
       // Git refuses to check a branch out in two worktrees, so this checkout
@@ -105,14 +106,16 @@ export function createCheckoutActions(
       if (holder && here && handoffSourceValid(worktrees, holder.path)) {
         const ui = useUi.getState();
         ui.requestConfirm({
-          title: "Branch is in another worktree",
-          message: `Git checks a branch out in only one worktree at a time; this one is in "${worktreeName(holder, worktrees)}".`,
+          title: localized("errors:checkout.branchInOtherWorktreeTitle"),
+          message: localized("errors:checkout.branchInOtherWorktreeMessage", {
+            worktree: worktreeName(holder, worktrees),
+          }),
           icon: "worktree",
           facts: [
-            { label: "Branch", value: name, kind: "ref" },
-            { label: "Worktree", value: holder.path, kind: "path" },
+            { label: localized("errors:checkout.factBranch"), value: name, kind: "ref" },
+            { label: localized("errors:checkout.factWorktree"), value: holder.path, kind: "path" },
           ],
-          confirmLabel: "Check out here",
+          confirmLabel: localized("errors:checkout.checkOutHere"),
           onConfirm: () => {
             // The confirm can sit open while a watcher refresh prunes the
             // holder, moves the branch, or invalidates the destination — the
@@ -141,7 +144,7 @@ export function createCheckoutActions(
             ) {
               useUi
                 .getState()
-                .showToast(`${name} moved while the dialog was open. Try again.`, "error");
+                .showToast(t("errors:checkout.movedWhileDialogOpen", { name }), "error");
               return;
             }
             startWorktreeHandoff({
@@ -154,11 +157,11 @@ export function createCheckoutActions(
               destPath: liveHere.value,
               openHandoff: useUi.getState().openHandoff,
               onNoDestinations: () =>
-                useUi.getState().showToast("No worktree to check out into.", "error"),
+                useUi.getState().showToast(t("errors:checkout.noWorktreeToCheckOutInto"), "error"),
             });
           },
           secondary: {
-            label: "Open that worktree",
+            label: localized("errors:checkout.openThatWorktree"),
             onClick: () => {
               if (!ownerMayNavigate(get, owner)) return;
               void get()
@@ -174,7 +177,7 @@ export function createCheckoutActions(
       const landing = ownerMayNavigate(get, owner)
         ? await get().openWorktree(existingWorktree.path)
         : undefined;
-      return landing === "deferred" ? "" : `Opened ${name} worktree`;
+      return landing === "deferred" ? "" : t("errors:checkout.openedWorktree", { name });
     }
     set({ loading: true, error: null });
     try {
@@ -185,7 +188,7 @@ export function createCheckoutActions(
       });
       releaseLoadingIfCurrent(set, get, owner);
       await refreshIfCurrent(get, owner);
-      return `Checked out ${name}`;
+      return t("errors:checkout.checkedOut", { name });
     } catch (e) {
       // Reset the spinner but let the caller present the failure (toast), so a
       // failed checkout never leaves a stale success message behind. Replay any
@@ -206,7 +209,7 @@ export function createCheckoutActions(
     const existingWorktree = await findCheckoutWorktree(set, get, summary, owner, branch);
     if (existingWorktree) feedback.mode = "update";
     if (!ownerMayNavigate(get, owner)) {
-      throw new Error("Repository changed while checking worktrees. Try again.");
+      throw new Error(t("errors:repo.repoChangedCheckingWorktrees"));
     }
     // The update runs in that worktree, so hold its checkout slot as well: a
     // checkout started from that worktree's own tab must not run alongside it.
@@ -236,11 +239,11 @@ export function createCheckoutActions(
           ? await get().openWorktree(existingWorktree.path)
           : undefined;
         return landing === "deferred"
-          ? `Updated ${branch}`
-          : `Updated ${branch} and opened its worktree`;
+          ? t("errors:checkout.updated", { branch })
+          : t("errors:checkout.updatedAndOpenedWorktree", { branch });
       }
       await refreshIfCurrent(get, owner);
-      return `Checked out ${branch}`;
+      return t("errors:checkout.checkedOut", { name: branch });
     } catch (e) {
       releaseLoadingIfCurrent(set, get, owner);
       // The backend moves a branch that isn't checked out before switching

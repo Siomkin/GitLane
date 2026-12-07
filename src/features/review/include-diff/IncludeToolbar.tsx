@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import { ChevronDownIcon, ChevronRightIcon } from "@/components/ui/icons";
@@ -45,26 +46,30 @@ export function IncludeToolbar({
   /** Trailing controls (the edit toggle). */
   extra?: ReactNode;
 }) {
+  const { t } = useTranslation("review");
   return (
     <div
       role="toolbar"
-      aria-label="Include diff"
+      aria-label={t("include.toolbarAria")}
       className="flex h-9 flex-none items-center gap-1 border-b border-black/5 px-3 text-[12px] text-neutral-500 dark:border-white/5 dark:text-neutral-400"
     >
-      <IconButton label="Previous difference" onClick={() => onDifference(-1)}>
+      <IconButton label={t("include.previousDifference")} onClick={() => onDifference(-1)}>
         <ChevronDownIcon className="h-3.5 w-3.5 rotate-180" />
       </IconButton>
-      <IconButton label="Next difference" onClick={() => onDifference(1)}>
+      <IconButton label={t("include.nextDifference")} onClick={() => onDifference(1)}>
         <ChevronDownIcon className="h-3.5 w-3.5" />
       </IconButton>
       <span aria-hidden className="mx-1 h-4 w-px bg-black/10 dark:bg-white/10" />
-      <IconButton label="Previous file" onClick={() => onFile(-1)} disabled={!canPrevFile}>
+      <IconButton label={t("include.previousFile")} onClick={() => onFile(-1)} disabled={!canPrevFile}>
         <ChevronRightIcon className="h-3.5 w-3.5 rotate-180" />
       </IconButton>
-      <span className="tabular-nums" aria-label="File position">
-        {position.index >= 0 ? position.index + 1 : "–"}/{position.total} files
+      <span className="tabular-nums" aria-label={t("include.filePositionAria")}>
+        {t("include.filePosition", {
+          current: position.index >= 0 ? position.index + 1 : "–",
+          total: position.total,
+        })}
       </span>
-      <IconButton label="Next file" onClick={() => onFile(1)} disabled={!canNextFile}>
+      <IconButton label={t("include.nextFile")} onClick={() => onFile(1)} disabled={!canNextFile}>
         <ChevronRightIcon className="h-3.5 w-3.5" />
       </IconButton>
       {extra}

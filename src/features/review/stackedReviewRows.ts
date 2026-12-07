@@ -3,6 +3,7 @@
 // header, hunk header, diff line, and notice occupies one virtual row.
 
 import type { FileChange, FileDiff } from "@/lib/api";
+import { i18n } from "@/lib/i18n";
 import { buildLineMeta, type LineMeta } from "./comments";
 import { emptyDiffNotice, flattenUnified, type UnifiedRow } from "./diffRows";
 
@@ -73,7 +74,7 @@ export function buildStackedReviewModel(
               },
         );
       } else if (diff === null) {
-        rows.push({ kind: "message", key: `${prefix}:error`, file, message: "Couldn't load diff." });
+        rows.push({ kind: "message", key: `${prefix}:error`, file, message: i18n.t("review:stacked.loadDiffError") });
       } else if (diff.binary) {
         rows.push({ kind: "binary", key: `${prefix}:binary`, file, diff });
       } else if (diff.hunks.length === 0) {

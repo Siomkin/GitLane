@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { AcpAgent, FileChange } from "@/lib/api";
 import { ChangeCounts } from "@/components/ui/ChangeCounts";
 import { ChevronDownIcon, CloseIcon, SparkleIcon } from "@/components/ui/icons";
@@ -35,13 +36,14 @@ export function AiActionsHeader({
   onPickAgent: (id: string) => void;
   onClose: () => void;
 }) {
+  const { t } = useTranslation("terminal");
   return (
     <header className="relative flex h-[58px] shrink-0 items-center gap-3 border-b border-black/[0.07] pl-5 pr-4 dark:border-white/[0.07]">
       <span className="grid h-7 w-7 place-items-center rounded-lg bg-[var(--accent-soft)] text-[color:var(--accent)]">
         <SparkleIcon className="h-4 w-4" />
       </span>
       <h2 id="ai-actions-title" className="shrink-0 text-[15px] font-semibold text-neutral-800 dark:text-white">
-        AI actions
+        {t("aiActions.title")}
       </h2>
       <button
         type="button"
@@ -72,19 +74,19 @@ export function AiActionsHeader({
           variant="select"
           agents={agents}
           activeAgentId={selectedAgentId || null}
-          label={agent?.name ?? "No agent"}
-          buttonAriaLabel="Choose agent"
-          menuLabel="Agent"
+          label={agent?.name ?? t("aiActions.noAgent")}
+          buttonAriaLabel={t("aiActions.chooseAgent")}
+          menuLabel={t("aiActions.agentMenuLabel")}
           placement="down"
           disabled={streaming}
-          disabledTitle="Wait for the current run"
+          disabledTitle={t("aiActions.waitForRun")}
           onOpen={() => onToggleMenu(AiActionMenu.None)}
           onPick={(row) => onPickAgent(row.id)}
         />
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close dialog"
+          aria-label={t("aiActions.closeDialog")}
           className={cn(
             "grid h-8 w-8 place-items-center rounded-lg text-neutral-400 hover:bg-black/5 hover:text-neutral-600 dark:hover:bg-white/10 dark:hover:text-neutral-200",
             focusRing,

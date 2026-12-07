@@ -1,5 +1,7 @@
 // Small pure path/display helpers shared across file lists and the title bar.
 
+import { i18n } from "./i18n/instance";
+
 /** Last path segment — the file or repo name. */
 export function basename(path: string): string {
   return path.split("/").pop() ?? path;
@@ -14,7 +16,7 @@ export function dirname(path: string): string {
 
 /** Human-friendly repository label: the final path segment (either separator),
  * else `fallback`. */
-export function repoLabel(path: string, fallback = "Repository"): string {
+export function repoLabel(path: string, fallback = i18n.t("common:repository")): string {
   return trimTrailingSeparators(path).split(/[/\\]/).pop() || fallback;
 }
 
@@ -27,7 +29,7 @@ export function webUrlSlug(webUrl: string): string {
 /** A repository's display name: `owner/repo` from the remote web URL, else
  * the working-directory leaf. */
 export const repoSlug = (webUrl: string | null | undefined, workdir: string | null | undefined): string =>
-  (webUrl && webUrlSlug(webUrl)) || repoLabel(workdir ?? "", "this repository");
+  (webUrl && webUrlSlug(webUrl)) || repoLabel(workdir ?? "", i18n.t("common:thisRepository"));
 
 /** True for files the review surface can render as formatted Markdown. */
 export function isMarkdownPath(path: string): boolean {
@@ -54,7 +56,9 @@ export const REMOTE_LOCATOR_PREFIX = "ssh://";
 /** Why a feature is off for a repository opened over SSH (remote-ssh-repos):
  * it acts on this computer — the file manager, an app, an agent, a forge
  * session — or writes files the remote view keeps read-only. */
-export const REMOTE_UNAVAILABLE = "Unavailable for remote repositories";
+export function remoteUnavailableLabel(): string {
+  return i18n.t("common:remoteUnavailable");
+}
 
 /** True when `path` names a repository opened over SSH. */
 export function isRemoteLocator(path: string): boolean {

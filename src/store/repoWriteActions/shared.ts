@@ -6,6 +6,7 @@
 import { api, BranchKind, type FileChange, type RepoSummary } from "@/lib/api";
 import { fileWriteGuard } from "@/lib/advancedRepoState";
 import { findOtherBranchWorktree, type WorktreeRef } from "@/lib/graphActions";
+import { t } from "@/lib/i18n";
 import { stashWasRoutine } from "@/lib/stashOutcome";
 import {
   planSectionAvailability,
@@ -159,7 +160,7 @@ export async function runOp(
   opts?: { refreshOnError?: boolean },
 ): Promise<string> {
   const { summary } = get();
-  if (!summary) throw new Error("No repository");
+  if (!summary) throw new Error(t("errors:repo.noRepository"));
   const owner = captureOwner(summary);
   let message: string;
   try {
@@ -196,7 +197,7 @@ export async function runMaybeConflict(
   inProgressLabel: string,
 ): Promise<string> {
   const { summary } = get();
-  if (!summary) throw new Error("No repository");
+  if (!summary) throw new Error(t("errors:repo.noRepository"));
   const owner = captureOwner(summary);
   // Capture whether an operation was ALREADY active before we start: only a
   // *newly* entered operation means this op stopped on conflicts. If one was
@@ -221,7 +222,7 @@ export async function runMaybeConflict(
       // swaps the whole pane — a louder confirmation than a sentence, and it
       // shows even when the PRs tab is active. The string is for callers that
       // want to log or label the outcome.
-      return `${inProgressLabel} — resolve conflicts to continue`;
+      return t("errors:repo.resolveConflictsToContinue", { label: inProgressLabel });
     }
     throw e;
   }
@@ -279,9 +280,21 @@ export function guardedPathMessage(get: RepoGet, path: string): string | null {
   );
 }
 
-export function requireHeadOid(summary: RepoSummary, operation: string): string {
+export type HeadOperationKey =
+  | "createBranch"
+  | "merge"
+  | "cherryPick"
+  | "revert"
+  | "squashCommits"
+  | "createTag";
+
+export function requireHeadOid(summary: RepoSummary, operation: HeadOperationKey): string {
   if (!summary.headOid) {
-    throw new Error(`Cannot ${operation}: HEAD has no commit.`);
+    throw new Error(
+      t("errors:repo.cannotWithUnbornHead", {
+        operation: t(`errors:repo.headOp.${operation}`),
+      }),
+    );
   }
   return summary.headOid;
 }
@@ -292,12 +305,12 @@ export function revisionSnapshot(
 ): { revision: string; oid: string } {
   if (revision === "HEAD") {
     const summary = get().summary;
-    if (!summary?.headOid) throw new Error("HEAD has no commit. Refresh and try again.");
+    if (!summary?.headOid) throw new Error(t("errors:repo.headNoCommitRefresh"));
     return { revision, oid: summary.headOid };
   }
   const matches = get().branches.filter((candidate) => candidate.name === revision);
   if (matches.length > 1) {
-    throw new Error(`Cannot resolve ambiguous ref ${revision}. Refresh and choose it again.`);
+    throw new Error(t("errors:repo.ambiguousRef", { revision }));
   }
   const [branch] = matches;
   if (branch?.target) {
@@ -310,14 +323,14 @@ export function revisionSnapshot(
   }
   // Commit-menu and graph-row callers already carry an immutable oid.
   if (/^[0-9a-f]{7,64}$/i.test(revision)) return { revision, oid: revision };
-  throw new Error(`Cannot resolve ${revision}. Refresh and try again.`);
+  throw new Error(t("errors:repo.cannotResolveRef", { revision }));
 }
 
 export function localBranchOid(get: RepoGet, branch: string): string {
   const oid = get().branches.find(
     (candidate) => candidate.kind === BranchKind.Local && candidate.name === branch,
   )?.target;
-  if (!oid) throw new Error(`Cannot find branch ${branch}. Refresh and try again.`);
+  if (!oid) throw new Error(t("errors:repo.cannotFindBranch", { branch }));
   return oid;
 }
 
@@ -351,7 +364,7 @@ export async function findCheckoutWorktree(
     return null;
   }
   if (!ownerIsCurrent(get, owner)) {
-    throw new Error("Repository changed while checking worktrees. Try again.");
+    throw new Error(t("errors:repo.repoChangedCheckingWorktrees"));
   }
   const worktrees = read.value;
   if (readRequestIsCurrent(get, metadataRequests, lane)) {

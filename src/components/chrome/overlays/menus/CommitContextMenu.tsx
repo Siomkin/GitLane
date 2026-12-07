@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import { localized } from "@/lib/i18n";
 import { fullCommitMessage, splitCommitMessage } from "@/lib/commitMessage";
 import { openExternalUrl } from "@/lib/openExternal";
 import { ShortcutId } from "@/lib/shortcuts";
@@ -16,10 +18,6 @@ import {
 import { openCompareGuarded as openCompare } from "@/store/guardedExits";
 import { useRepo } from "@/store/repo";
 import { buildCommitBatchPlan } from "@/store/selection";
-
-/** Why a mixed merge/non-merge batch is not offered (the backend refuses it). */
-const mixedMergenessReason =
-  "Merge commits have to be applied on their own. Select only merges, or only ordinary commits.";
 import { useUi, commitMenuOf, type AiActionsRequest } from "@/store/ui";
 import { MenuPanel, useBranchOp, type MenuItem } from "@/components/chrome/overlays/shared";
 import { deriveCommitContextMenuPolicy } from "./commitContextMenuPolicy";
@@ -31,6 +29,7 @@ import { confirmRevert } from "./revertConfirm";
 import { menuAction } from "./menuAction";
 
 export function CommitContextMenu() {
+  const { t } = useTranslation("navigation");
   const menu = useUi(commitMenuOf);
   const close = useUi((s) => s.closeOverlays);
   const requestConfirm = useUi((s) => s.requestConfirm);
@@ -92,39 +91,40 @@ export function CommitContextMenu() {
     // separator that follows Compare. Cherry-pick always starts the tip cluster,
     // so it always carries a separator. Batch keeps Copy N SHAs — multi-select
     // has no right-panel copy.
+    const mixedReason = t("menus.commit.mixedMergenessReason");
     const groups: MenuItem[][] = [
       batch.compareRange
         ? [{
-            label: `Create patch from ${n} commits`,
+            label: t("menus.commit.createPatchFromMany", { count: n }),
             onClick: () => act(() => createPatchRangeAt(batch.compareRange!.base, batch.compareRange!.head)),
           }]
         : [],
       batch.compareRange
         ? [{
-            label: `Compare ${oldest.slice(0, 7)}…${newest.slice(0, 7)}`,
+            label: t("menus.commit.compareRange", { oldest: oldest.slice(0, 7), newest: newest.slice(0, 7) }),
             onClick: () => {
               close();
               openRangeReview(
                 batch.compareRange!.base,
                 batch.compareRange!.head,
-                `Comparing ${n} commits`,
+                t("menus.commit.comparingManyTitle", { count: n }),
               );
             },
           }]
         : [],
       [{
-        label: `Copy ${n} commit SHAs`,
+        label: t("menus.commit.copyManyShas", { count: n }),
         onClick: () => {
           close();
           void navigator.clipboard?.writeText(orderedSel.join("\n"));
         },
       }],
-      [aiActionsItem(openAiActions, orderedSel, wipSelected, selectionDiff?.workingBase ?? null)],
+      [aiActionsItem(t("menus.common.aiActions"), openAiActions, orderedSel, wipSelected, selectionDiff?.workingBase ?? null)],
       [
         {
-          label: `Cherry-pick ${n} commits onto ${cur}`,
+          label: t("menus.commit.cherryPickManyOnto", { count: n, branch: cur }),
           disabled: batch.mixedMergeness,
-          disabledReason: mixedMergenessReason,
+          disabledReason: mixedReason,
           onClick: () => {
             // git cherry-pick applies oldest-first; reverse the graph
             // (newest-first) order so the commits replay chronologically.
@@ -132,9 +132,9 @@ export function CommitContextMenu() {
           },
         },
         {
-          label: `Revert ${n} commits`,
+          label: t("menus.commit.revertMany", { count: n }),
           disabled: batch.mixedMergeness,
-          disabledReason: mixedMergenessReason,
+          disabledReason: mixedReason,
           onClick: () =>
             confirmRevert({
               branch: cur,
@@ -161,7 +161,7 @@ export function CommitContextMenu() {
         groups={groups}
         onClose={close}
         width={260}
-        heading={batchHeading(n)}
+        heading={batchHeading(t("menus.commit.batchHeading", { count: n }))}
       />
     );
   }
@@ -182,7 +182,7 @@ export function CommitContextMenu() {
   // Right-clicking the commit text gives the same git actions as its branch pill
   // (the pill just adds ref-level ops on top).
   const top: MenuItem[] = [
-    { label: "Checkout commit", icon: <CheckIcon className="h-4 w-4" />, onClick: () => act(() => checkoutDetached(sha)) },
+    { label: t("menus.commit.checkoutCommit"), icon: <CheckIcon className="h-4 w-4" />, onClick: () => act(() => checkoutDetached(sha)) },
   ];
 
   // Integrate: cherry-pick/revert stay flat (the everyday commit verbs); merge
@@ -196,14 +196,14 @@ export function CommitContextMenu() {
   const isHeadCommit = graph?.head === sha;
   const integrate: MenuItem[] = [];
   if (!isHeadCommit) {
-    integrate.push({ label: `Cherry-pick onto ${cur}`, onClick: () => act(() => cherryPickCommit(sha)) });
+    integrate.push({ label: t("menus.commit.cherryPickOnto", { branch: cur }), onClick: () => act(() => cherryPickCommit(sha)) });
     integrate.push({
-      label: "Integrate into current",
-      note: `into ${cur}`,
+      label: t("menus.commit.integrateIntoCurrent"),
+      note: t("menus.commit.integrateNote", { branch: cur }),
       submenu: [
-        { label: `Merge ${shortSha}`, onClick: () => act(() => mergeInto(sha, cur)) },
+        { label: t("menus.commit.mergeShortSha", { shortSha }), onClick: () => act(() => mergeInto(sha, cur)) },
         {
-          label: `Rebase onto ${shortSha}`,
+          label: t("menus.commit.rebaseOntoShortSha", { shortSha }),
           onClick: () =>
             confirmRebase({
               source: cur,
@@ -218,7 +218,7 @@ export function CommitContextMenu() {
   }
   // Revert last, so it sits right next to Reset in the assembled menu.
   integrate.push({
-    label: "Revert commit",
+    label: t("menus.commit.revertCommit"),
     onClick: () =>
       confirmRevert({
         shortSha,
@@ -232,30 +232,30 @@ export function CommitContextMenu() {
   // Create: branch stays flat (the common one); the rarer create targets fold
   // into one submenu.
   const create: MenuItem[] = [
-    { label: "Create branch here…", icon: <PlusIcon className="h-4 w-4" />, onClick: () => openCreateBranchFrom(sha) },
+    { label: t("menus.commit.createBranchHere"), icon: <PlusIcon className="h-4 w-4" />, onClick: () => openCreateBranchFrom(sha) },
     {
-      label: "Create",
+      label: t("menus.common.create"),
       submenu: [
-        { label: "Tag here…", onClick: () => requestPrompt({ title: `Create tag at ${shortSha}`, placeholder: "v1.0.0", confirmLabel: "Create tag", onSubmit: (name) => void run(() => createTagAt(name, sha)) }) },
-        { label: "Annotated tag here…", onClick: () => promptAnnotatedTag(requestPrompt, run, createAnnotatedTagAt, sha, shortSha) },
-        { label: "Worktree at commit…", onClick: () => promptCreateWorktree(requestPrompt, run, createWorktreeAt, sha, workdir, shortSha, { detached: true }) },
-        { label: "Worktree with branch…", onClick: () => promptNewBranchWorktree(requestPrompt, run, createWorktreeAt, sha, workdir, shortSha) },
-        { label: "Patch from commit", onClick: () => act(() => createPatchAt(sha)) },
+        { label: t("menus.commit.tagHere"), onClick: () => requestPrompt({ title: t("menus.commit.createTagTitle", { shortSha }), placeholder: t("menus.commit.createTagPlaceholder"), confirmLabel: t("menus.commit.createTagConfirm"), onSubmit: (name) => void run(() => createTagAt(name, sha)) }) },
+        { label: t("menus.commit.annotatedTagHere"), onClick: () => promptAnnotatedTag(requestPrompt, run, createAnnotatedTagAt, sha, shortSha) },
+        { label: t("menus.commit.worktreeAtCommit"), onClick: () => promptCreateWorktree(requestPrompt, run, createWorktreeAt, sha, workdir, shortSha, { detached: true }) },
+        { label: t("menus.commit.worktreeWithBranch"), onClick: () => promptNewBranchWorktree(requestPrompt, run, createWorktreeAt, sha, workdir, shortSha) },
+        { label: t("menus.commit.patchFromCommit"), onClick: () => act(() => createPatchAt(sha)) },
       ],
     },
     {
-      label: "Compare",
+      label: t("menus.common.compare"),
       icon: <CompareIcon className="h-4 w-4" />,
       submenu: [
-        { label: "With working tree", onClick: () => { close(); void openCompare({ base: sha, head: null, baseLabel: shortSha, headLabel: "Working tree", scope: "working", title: `Comparing ${shortSha} with the working tree` }); } },
+        { label: t("menus.commit.compareWithWorkingTree"), onClick: () => { close(); void openCompare({ base: sha, head: null, baseLabel: shortSha, headLabel: t("menus.commit.workingTreeLabel"), scope: "working", title: t("menus.commit.comparingWorkingTreeTitle", { shortSha }) }); } },
         {
-          label: otherSelected ? `With ${otherSelected.slice(0, 7)}` : "With selected commit…",
+          label: otherSelected ? t("menus.commit.compareWithOther", { shortSha: otherSelected.slice(0, 7) }) : t("menus.commit.compareWithSelected"),
           onClick: () => {
             close();
             if (otherSelected) {
-              void openCompare({ base: otherSelected, head: sha, baseLabel: otherSelected.slice(0, 7), headLabel: shortSha, scope: "commit", title: `Comparing ${shortSha} with ${otherSelected.slice(0, 7)}` });
+              void openCompare({ base: otherSelected, head: sha, baseLabel: otherSelected.slice(0, 7), headLabel: shortSha, scope: "commit", title: t("menus.commit.comparingCommitsTitle", { head: shortSha, base: otherSelected.slice(0, 7) }) });
             } else {
-              requestPrompt({ title: `Compare ${shortSha} with…`, message: "Another commit-ish to compare against (it becomes the base).", placeholder: "HEAD~1, a branch, or a SHA", confirmLabel: "Compare", onSubmit: (other) => { const base = other.trim(); if (!base) return; void openCompare({ base, head: sha, baseLabel: base.length > 12 ? base.slice(0, 7) : base, headLabel: shortSha, scope: "commit", title: `Comparing ${shortSha} with ${base}` }); } });
+              requestPrompt({ title: t("menus.commit.comparePromptTitle", { shortSha }), message: t("menus.commit.comparePromptMessage"), placeholder: t("menus.commit.comparePromptPlaceholder"), confirmLabel: t("menus.commit.comparePromptConfirm"), onSubmit: (other) => { const base = other.trim(); if (!base) return; void openCompare({ base, head: sha, baseLabel: base.length > 12 ? base.slice(0, 7) : base, headLabel: shortSha, scope: "commit", title: t("menus.commit.comparingCommitsTitle", { head: shortSha, base }) }); } });
             }
           },
         },
@@ -266,15 +266,15 @@ export function CommitContextMenu() {
   // Copy: SHA flat (the everyday one), subject/full-message/link folded into a
   // submenu. "Link to commit" only when the commit has a forge URL.
   const copy: MenuItem[] = [
-    { label: "Copy commit SHA", icon: <HashIcon className="h-4 w-4" />, onClick: () => { close(); void navigator.clipboard?.writeText(sha); } },
+    { label: t("menus.commit.copySha"), icon: <HashIcon className="h-4 w-4" />, onClick: () => { close(); void navigator.clipboard?.writeText(sha); } },
     {
-      label: "Copy",
+      label: t("menus.common.copy"),
       icon: <CopyIcon className="h-4 w-4" />,
       submenu: [
-        { label: "Subject", onClick: () => { close(); void navigator.clipboard?.writeText(subject); } },
-        { label: "Full message", onClick: () => { close(); void navigator.clipboard?.writeText(body ? `${subject}\n\n${body}` : subject); } },
+        { label: t("menus.commit.copySubject"), onClick: () => { close(); void navigator.clipboard?.writeText(subject); } },
+        { label: t("menus.commit.copyFullMessage"), onClick: () => { close(); void navigator.clipboard?.writeText(body ? `${subject}\n\n${body}` : subject); } },
         ...(forgeCommitUrl
-          ? [{ label: "Link to commit", onClick: () => { close(); void navigator.clipboard?.writeText(forgeCommitUrl); } }]
+          ? [{ label: t("menus.commit.copyLink"), onClick: () => { close(); void navigator.clipboard?.writeText(forgeCommitUrl); } }]
           : []),
       ],
     },
@@ -284,7 +284,7 @@ export function CommitContextMenu() {
   const openRemote: MenuItem[] = [];
   if (forgeCommitUrl) {
     openRemote.push({
-      label: forgeName ? `View on ${forgeName}` : "View on remote",
+      label: forgeName ? t("menus.common.viewOnForge", { forge: forgeName }) : t("menus.common.viewOnRemote"),
       icon: <ExternalLinkIcon className="h-4 w-4" />,
       onClick: () => { close(); openExternalUrl(forgeCommitUrl); },
     });
@@ -295,15 +295,15 @@ export function CommitContextMenu() {
   // the first level so Reset sits at the same depth as it does on the branch menu.
   const danger: MenuItem[] = [];
   if (canRewordHead) {
-    danger.push({ label: "Edit commit message…", onClick: () => requestEditCommitMessage({ message: `This commit has not been pushed: ${shortSha}.`, defaultValue: fullCommitMessage(subject, body), onSubmit: (msg) => { const next = splitCommitMessage(msg); void run(() => amendHeadMessage(next.summary, next.description)); } }) });
+    danger.push({ label: t("menus.commit.editCommitMessage"), onClick: () => requestEditCommitMessage({ message: t("menus.commit.editCommitMessageHint", { shortSha }), defaultValue: fullCommitMessage(subject, body), onSubmit: (msg) => { const next = splitCommitMessage(msg); void run(() => amendHeadMessage(next.summary, next.description)); } }) });
   }
   danger.push({
-    label: `Reset ${cur} to here`,
+    label: t("menus.commit.resetCurrentToHere", { branch: cur }),
     icon: <WarningIcon className="h-4 w-4" />,
     tone: "danger",
     submenu: resetSubmenu({
       // `cur` spells a detached HEAD as "HEAD"; `branch` stays null for the op.
-      title: `Reset ${cur} to ${shortSha}?`,
+      title: localized("navigation:menus.commit.resetCurrentToTitle", { branch: cur, shortSha }),
       branch: summary?.headBranch ?? null,
       oid: sha,
       repoPath,
@@ -325,6 +325,7 @@ export function CommitContextMenu() {
     // selected must not silently widen the scope to "commit + uncommitted".
     [
       aiActionsItem(
+        t("menus.common.aiActions"),
         openAiActions,
         [sha],
         wipSelected && selection.includes(sha),
@@ -353,17 +354,18 @@ function commitHeading(shortSha: string, subject: string) {
 }
 
 /** The batch heading, matching the single-commit menu's heading treatment. */
-function batchHeading(n: number) {
+function batchHeading(label: string) {
   return (
     <div className="flex w-full items-center gap-1.5">
       <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-neutral-700 dark:text-neutral-200">
-        {n} commits selected
+        {label}
       </span>
     </div>
   );
 }
 
 function aiActionsItem(
+  label: string,
   open: (scope: AiActionsRequest) => void,
   commits: string[],
   wipSelected: boolean,
@@ -378,7 +380,7 @@ function aiActionsItem(
     workingBase,
   });
   return {
-    label: "AI actions…",
+    label,
     icon: <SparkleIcon className="h-4 w-4 text-[color:var(--accent)]" />,
     shortcut: ShortcutId.AiActions,
     onClick: () => scope && open(scope),

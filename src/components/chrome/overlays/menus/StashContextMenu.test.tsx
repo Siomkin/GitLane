@@ -3,6 +3,7 @@
 // terminal touches the stash stack before the click lands (GL-117).
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
+import { resolveText } from "@/lib/i18n";
 import { useNotifications } from "@/store/notifications";
 import { useRepo } from "@/store/repo";
 import { useUi, stashMenuOf, MenuKind } from "@/store/ui";
@@ -100,7 +101,9 @@ describe("StashContextMenu", () => {
 
     fireEvent.click(screen.getByRole("menuitem", { name: "Drop" }));
     const confirm = useUi.getState().confirm;
-    expect(confirm?.facts).toEqual([{ label: "Stash", value: "WIP on main: abc fix" }]);
+    expect(confirm?.facts?.map((f) => ({ ...f, label: resolveText(f.label) }))).toEqual([
+      { label: "Stash", value: "WIP on main: abc fix" },
+    ]);
     expect(confirm?.danger).toBe(true);
     expect(dropStash).not.toHaveBeenCalled(); // nothing destructive before confirm
     confirm!.onConfirm();

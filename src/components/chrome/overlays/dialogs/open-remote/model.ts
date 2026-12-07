@@ -3,6 +3,7 @@
 // the folder browser's path steps. No React, no IPC.
 
 import type { SshConnection } from "@/lib/api";
+import { i18n } from "@/lib/i18n";
 
 /** The connection form as typed (remote-ssh-repos D11): `host` may carry a
  * user as `user@host`, like ssh's own destination. */
@@ -29,16 +30,16 @@ export function splitDestination(destination: string): { user: string | null; ho
 /** Why the form can't be saved or tested, or null. The backend checks again. */
 export function formProblem(form: ConnectionForm, { needName }: { needName: boolean }): string | null {
   const { user, host } = splitDestination(form.host);
-  if (needName && !form.name.trim()) return "Give the connection a name.";
-  if (!host) return "Enter a host: user@server, an address, or an alias from ~/.ssh/config.";
+  if (needName && !form.name.trim()) return i18n.t("graph:dialogs.openRemote.validation.nameRequired");
+  if (!host) return i18n.t("graph:dialogs.openRemote.validation.hostRequired");
   if (!WORD.test(host) || (user !== null && !WORD.test(user)))
-    return "Enter the host as user@server, an address, or an SSH config alias.";
+    return i18n.t("graph:dialogs.openRemote.validation.hostInvalid");
   const port = form.port.trim();
   if (port && !(/^\d+$/.test(port) && Number(port) >= 1 && Number(port) <= 65535))
-    return "Enter a port between 1 and 65535.";
+    return i18n.t("graph:dialogs.openRemote.validation.portInvalid");
   const key = form.identityFile.trim();
   if (key && (key.startsWith("-") || !(key.startsWith("/") || key.startsWith("~/") || /^[A-Za-z]:[\\/]/.test(key))))
-    return "Enter the key file's full path, or one starting with ~/.";
+    return i18n.t("graph:dialogs.openRemote.validation.keyPathInvalid");
   return null;
 }
 
@@ -68,7 +69,7 @@ export function formOf(connection: SshConnection): ConnectionForm {
 export function pathProblem(path: string): string | null {
   if (!path) return null;
   if (!path.startsWith("/") || path.startsWith("/~"))
-    return "Enter an absolute path on the server (starting with /, without ~).";
+    return i18n.t("graph:dialogs.openRemote.validation.pathNotAbsolute");
   return null;
 }
 

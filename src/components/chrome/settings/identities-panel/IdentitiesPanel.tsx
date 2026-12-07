@@ -6,11 +6,13 @@
 // wiring.
 
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { useIdentities } from "@/store/identities";
 import { ThisComputerRow } from "./ThisComputerRow";
 import { ManualIdentitiesSection } from "./ManualIdentitiesSection";
 
 export function IdentitiesPanel() {
+  const { t } = useTranslation("settings");
   const defaultIdentity = useIdentities((s) => s.defaultIdentity);
   const loadIdentities = useIdentities((s) => s.loadIdentities);
   const loadDefaultIdentity = useIdentities((s) => s.loadDefaultIdentity);
@@ -23,12 +25,15 @@ export function IdentitiesPanel() {
   return (
     <>
       <div>
-        <h2 className="text-[19px] font-bold tracking-tight text-neutral-900 dark:text-white">Identities</h2>
+        <h2 className="text-[19px] font-bold tracking-tight text-neutral-900 dark:text-white">
+          {t("identities.title")}
+        </h2>
         <p className="mt-1.5 max-w-[520px] text-[13px] leading-snug text-neutral-600 dark:text-neutral-300 text-pretty">
-          Who your commits are{" "}
-          <span className="font-semibold text-neutral-800 dark:text-neutral-100">authored and signed as</span> — plain
-          name/email cards, applied per repository (never to your global git config). Accounts
-          authenticate; identities author.
+          {t("identities.subtitleBefore")}{" "}
+          <span className="font-semibold text-neutral-800 dark:text-neutral-100">
+            {t("identities.subtitleEmphasis")}
+          </span>{" "}
+          {t("identities.subtitleAfter")}
         </p>
       </div>
 

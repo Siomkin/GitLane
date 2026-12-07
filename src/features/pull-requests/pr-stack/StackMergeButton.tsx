@@ -3,7 +3,9 @@
 // PR write is in flight so no concurrent merge can start.
 
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
+import { localized } from "@/lib/i18n";
 import { Select } from "@/components/ui/Select";
 import type { MergeMethod } from "@/lib/api";
 import { anyPrActionPending, usePulls } from "@/store/pulls";
@@ -28,6 +30,7 @@ export function StackMergeButton({
    * hidden, so the action stays visible next to the reason above it. */
   blocked: boolean;
 }) {
+  const { t } = useTranslation("pulls");
   const mergeStack = usePulls((s) => s.mergeStack);
   const merging = useStackMergePending(prNum);
   const busy = usePulls(anyPrActionPending());
@@ -36,18 +39,17 @@ export function StackMergeButton({
   const [method, setMethod] = useState<MergeMethod>(MERGE_METHODS[0]?.key ?? "merge");
 
   const doMerge = () => {
-    const label = MERGE_METHODS.find((m) => m.key === method)?.label ?? "Merge";
-    const layers = mergeCount === 1 ? "1 pull request" : `${mergeCount} pull requests`;
+    const entry = MERGE_METHODS.find((m) => m.key === method);
+    const label = entry ? localized(`pulls:${entry.labelKey}`) : localized("pulls:merge.merge");
     requestConfirm({
-      title: `Merge ${layers} as a stack?`,
+      title: localized("pulls:stack.confirmTitle", { count: mergeCount }),
       // Spell out the all-or-nothing contract — it's the whole reason to use
       // this instead of merging each PR by hand.
       message:
         mergeCount === 1
-          ? `${label} #${prNum} (${branch}). This can't be undone.`
-          : `${label} #${prNum} (${branch}) and every unmerged layer below it, in one operation. ` +
-            `If any layer can't merge, none of them do. This can't be undone.`,
-      confirmLabel: "Merge stack",
+          ? localized("pulls:stack.confirmMessageSingle", { method: label, num: prNum, branch })
+          : localized("pulls:stack.confirmMessageMulti", { method: label, num: prNum, branch }),
+      confirmLabel: localized("pulls:stack.mergeButton"),
       onConfirm: () => void run(() => mergeStack(prNum, prUrl, method)),
     });
   };
@@ -59,7 +61,7 @@ export function StackMergeButton({
         onClick={doMerge}
         disabled={busy || blocked}
         aria-busy={merging}
-        title={blocked ? "Some pull requests in this stack cannot be merged" : undefined}
+        title={blocked ? t("stack.mergeBlockedTitle") : undefined}
         className={cn(
           "flex h-8 items-center gap-2 rounded-lg px-3 text-[13px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--accent)]",
           blocked
@@ -67,7 +69,7 @@ export function StackMergeButton({
             : "bg-emerald-600 text-white hover:brightness-110 disabled:opacity-45 dark:bg-emerald-500",
         )}
       >
-        {merging ? "Merging stack…" : "Merge stack"}
+        {merging ? t("stack.headline.mergingTitle") : t("stack.mergeButton")}
         <span
           className={cn(
             "grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-[11px] font-semibold tabular-nums",
@@ -79,7 +81,7 @@ export function StackMergeButton({
       </button>
       {MERGE_METHODS.length > 1 && (
         <label className="flex items-center gap-1.5 text-[12px] text-neutral-500 dark:text-neutral-400">
-          <span className="sr-only">Merge method</span>
+          <span className="sr-only">{t("stack.mergeMethodAria")}</span>
           <Select
             value={method}
             onChange={(e) => setMethod(e.target.value as MergeMethod)}
@@ -88,7 +90,7 @@ export function StackMergeButton({
           >
             {MERGE_METHODS.map((m) => (
               <option key={m.key} value={m.key} className="dark:bg-neutral-800">
-                {m.label}
+                {t(m.labelKey)}
               </option>
             ))}
           </Select>

@@ -16,6 +16,7 @@ import type {
   RepoForge,
 } from "./api";
 import { commitWebUrl } from "./forgeUrls";
+import { i18n } from "./i18n/instance";
 import { ageParts } from "./relativeTime";
 import { initials } from "./ui";
 
@@ -148,9 +149,9 @@ export function relativeAge(iso: string): string {
 /** "2d" — the shared age boundaries (`lib/relativeTime`), unsuffixed for PR
  * list columns; seconds under a minute. */
 function formatRelativeSeconds(s: number): string {
-  if (s < 60) return `${Math.floor(s)}s`;
-  const { value, short } = ageParts(s);
-  return `${value}${short}`;
+  if (s < 60) return i18n.t("common:relativeTime.compact.second", { count: Math.floor(s) });
+  const { value, long: unit } = ageParts(s);
+  return i18n.t(`common:relativeTime.compact.${unit}`, { count: value });
 }
 
 function prStateLower(raw: PrStateRaw): PrState {
@@ -169,7 +170,7 @@ function prStateLower(raw: PrStateRaw): PrState {
 /** API person → UI author. Exported for review-thread comments, which arrive
  * login-only and must compare by `login` like every other PR person. */
 export function uiAuthor(a: ApiPrAuthor): PrAuthor {
-  const name = a.name || a.login || "unknown";
+  const name = a.name || a.login || i18n.t("common:pr.unknown");
   return { name, login: a.login, initials: initials(a.name || a.login) };
 }
 
@@ -227,7 +228,7 @@ function uiCommit(c: ApiPrCommit, forge: RepoForge | null): PrCommitView {
     headline: c.headline,
     age: relativeAge(c.authoredDate),
     author: {
-      name: c.authorName || c.authorLogin || "Unknown author",
+      name: c.authorName || c.authorLogin || i18n.t("common:pr.unknownAuthor"),
       login: c.authorLogin,
       initials: hasAuthor ? initials(c.authorName || c.authorLogin) : "?",
     },

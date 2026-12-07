@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { CheckIcon, StashIcon } from "@/components/ui/icons";
 import { useCopyFeedback } from "@/hooks/useCopyFeedback";
 import { cn } from "@/lib/cn";
@@ -10,6 +11,7 @@ import { useInspectorCommit } from "./useInspectorCommit";
  * commit id and its primary action sit on the header line next to the tabs,
  * while the inspector body owns the message, metadata, and file list. */
 export function CommitCheckoutBar() {
+  const { t } = useTranslation("changes");
   const checkoutDetached = useRepo((state) => state.checkoutDetached);
   const showToast = useUi((state) => state.showToast);
   const { selected, selectedStash, selectedOid, selectedShortLabel } = useInspectorCommit();
@@ -25,8 +27,8 @@ export function CommitCheckoutBar() {
       <button
         type="button"
         onClick={copySha}
-        title="Copy SHA"
-        aria-label={copied ? "SHA copied" : "Copy SHA"}
+        title={t("checkoutBar.copySha")}
+        aria-label={copied ? t("checkoutBar.shaCopied") : t("checkoutBar.copySha")}
         className={cn(
           "inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-mono text-xs transition-colors duration-200",
           copied
@@ -37,13 +39,15 @@ export function CommitCheckoutBar() {
         {copied ? (
           <>
             <CheckIcon className="h-3.5 w-3.5" />
-            Copied
+            {t("checkoutBar.copied")}
           </>
         ) : (
           <>
             {selectedStash && !selected ? <StashIcon className="h-3.5 w-3.5 text-amber-500" /> : null}
             <span className="truncate">
-              {selectedStash && !selected ? selectedShortLabel : `commit ${selectedShortLabel}`}
+              {selectedStash && !selected
+                ? selectedShortLabel
+                : t("checkoutBar.commitPrefix", { label: selectedShortLabel })}
             </span>
           </>
         )}
@@ -54,7 +58,7 @@ export function CommitCheckoutBar() {
           className="h-7 shrink-0 rounded-lg border border-black/10 px-3 text-[13px] text-neutral-600 hover:bg-black/5 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/5"
           onClick={() => void checkoutDetached(selected.id).catch((e) => showToast(e, "error"))}
         >
-          Checkout
+          {t("checkoutBar.checkout")}
         </button>
       ) : null}
     </div>

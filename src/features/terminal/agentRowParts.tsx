@@ -4,6 +4,7 @@
 // two states stay pixel-consistent. Pure props in, callbacks out.
 
 import type { CSSProperties } from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 
@@ -31,12 +32,13 @@ export function DragHandle({
   revealOnHover?: boolean;
   tall?: boolean;
 }) {
+  const { t } = useTranslation("terminal");
   return (
     <button
       type="button"
       onPointerDown={onPointerDown}
-      title="Drag to reorder"
-      aria-label={`Drag ${label} to reorder`}
+      title={t("row.dragToReorder")}
+      aria-label={t("row.dragItemToReorder", { label })}
       className={cn(
         "shrink-0 w-5 grid place-items-center rounded-md cursor-grab active:cursor-grabbing text-neutral-300 hover:bg-black/[0.04] hover:text-neutral-500 dark:text-neutral-600 dark:hover:bg-white/[0.06] dark:hover:text-neutral-400 touch-none transition-opacity",
         tall ? "h-8" : "h-7",
@@ -69,13 +71,14 @@ export function EnableSwitch({
   onClick: () => void;
   title?: string;
 }) {
+  const { t } = useTranslation("terminal");
   return (
     <button
       type="button"
       role="switch"
       aria-checked={enabled}
-      aria-label={enabled ? `Disable ${label}` : `Enable ${label}`}
-      title={title ?? (enabled ? "Shown in terminal panel" : "Hidden from terminal panel")}
+      aria-label={enabled ? t("row.disableItem", { label }) : t("row.enableItem", { label })}
+      title={title ?? (enabled ? t("row.shownInTerminal") : t("row.hiddenFromTerminal"))}
       onClick={onClick}
       className={cn(
         "flex h-5 w-9 shrink-0 rounded-full p-0.5 transition-colors",

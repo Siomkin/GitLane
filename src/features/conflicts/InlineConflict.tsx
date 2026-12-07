@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import {
   effectiveDecision,
@@ -14,29 +15,19 @@ import { Tokens } from "./ConflictLine";
 const ROW = "grid grid-cols-[46px_1fr] font-mono text-[12.5px] leading-[21px]";
 const NUM = "select-none pr-2 text-right text-neutral-300 dark:text-neutral-600";
 
-const RESOLVED_LABEL: Record<RegionDecision, string> = {
-  ours: "Resolved — kept current",
-  theirs: "Resolved — kept incoming",
-  both: "Resolved — kept both",
-  custom: "Resolved — rewritten",
-  lines: "Resolved — edited by line",
-};
-
-// An undecided hunk never reaches this label; "lines" is the honest fallback,
-// since only the line editor can leave a hunk resolved without a decision.
-const resolvedLabel = (dec: RegionDecision | undefined) => RESOLVED_LABEL[dec ?? "lines"];
-
 const SidePreview = ({
   title,
   sub,
   tone,
   lines,
+  useLabel,
   onUse,
 }: {
   title: string;
   sub: string;
   tone: "ours" | "theirs";
   lines: string[];
+  useLabel: string;
   onUse: () => void;
 }) => (
   <button type="button"
@@ -69,7 +60,7 @@ const SidePreview = ({
           tone === "ours" ? "text-[color:var(--accent)]" : "text-[color:var(--theirs)]",
         )}
       >
-        Use this
+        {useLabel}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" className="h-3 w-3">
           <path d="M5 12h14M13 6l6 6-6 6" />
         </svg>
@@ -104,7 +95,9 @@ export const InlineConflict = ({
   onDecide: (idx: number, decision: WholeDecision) => void;
   onUndo: (idx: number) => void;
 }) => {
+  const { t } = useTranslation("conflicts");
   const scrollRef = useRef<HTMLDivElement>(null);
+  const resolvedLabel = (dec: RegionDecision | undefined) => t(`inline.resolved.${dec ?? "lines"}`);
 
   // On open, land on the first still-undecided conflict instead of the file top.
   // The target is captured once per mounted file (the workspace remounts this
@@ -155,17 +148,19 @@ export const InlineConflict = ({
               className="mx-1.5 my-1 overflow-hidden rounded-md border border-amber-300/60 dark:border-amber-400/30"
             >
               <SidePreview
-                title="Current (ours)"
+                title={t("inline.currentOurs")}
                 sub={oursSub}
                 tone="ours"
                 lines={region.ours}
+                useLabel={t("inline.useThis")}
                 onUse={() => onDecide(idx, "ours")}
               />
               <SidePreview
-                title="Incoming (theirs)"
+                title={t("inline.incomingTheirs")}
                 sub={theirsSub}
                 tone="theirs"
                 lines={region.theirs}
+                useLabel={t("inline.useThis")}
                 onUse={() => onDecide(idx, "theirs")}
               />
               <div className="flex border-t border-black/5 dark:border-white/5">
@@ -173,7 +168,7 @@ export const InlineConflict = ({
                   onClick={() => onDecide(idx, "both")}
                   className="h-7 w-full text-[11px] font-medium text-neutral-500 hover:bg-black/5 dark:text-neutral-300 dark:hover:bg-white/5"
                 >
-                  Keep both
+                  {t("inline.keepBoth")}
                 </button>
               </div>
             </div>
@@ -209,7 +204,7 @@ export const InlineConflict = ({
                   <path d="M9 14 4 9l5-5" />
                   <path d="M4 9h11a5 5 0 0 1 0 10h-3" />
                 </svg>
-                Undo
+                {t("inline.undo")}
               </button>
             </div>
           </div>

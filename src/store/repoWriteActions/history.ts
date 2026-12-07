@@ -5,6 +5,7 @@
 import { api } from "@/lib/api";
 import { commitIdentityFields } from "@/lib/api/git/capturedIdentity";
 import { splitCommitMessage } from "@/lib/commitMessage";
+import { t } from "@/lib/i18n";
 import { mergeWasAlreadyUpToDate } from "@/lib/mergeOutcome";
 import { useAccounts } from "@/store/accounts";
 import { validateSquashRange } from "@/store/selection";
@@ -39,23 +40,28 @@ async function runBatchPick(
   get: RepoGet,
   shas: string[],
   call: typeof api.cherryPickMany,
-  op: "cherry-pick" | "revert",
-  done: string,
-  doing: string,
+  op: "cherryPick" | "revert",
 ): Promise<string> {
-  if (shas.length === 0) throw new Error("No commits selected");
+  if (shas.length === 0) throw new Error(t("errors:repo.noCommitsSelected"));
   const active = get().summary;
-  if (!active) throw new Error("No repository");
+  if (!active) throw new Error(t("errors:repo.noRepository"));
   const owner = captureOwner(active);
   const selectedCommits = get().selectedCommits;
-  const commits = `${shas.length} commit${shas.length === 1 ? "" : "s"}`;
+  const doneMsg =
+    op === "cherryPick"
+      ? t("errors:history.cherryPickedCount", { count: shas.length })
+      : t("errors:history.revertedCount", { count: shas.length });
+  const doingMsg =
+    op === "cherryPick"
+      ? t("errors:history.cherryPickingCount", { count: shas.length })
+      : t("errors:history.revertingCount", { count: shas.length });
   const msg = await runMaybeConflict(
     get,
     async (summary) => {
       await call(summary.path, summary.headBranch, requireHeadOid(summary, op), shas);
-      return `${done} ${commits}`;
+      return doneMsg;
     },
-    `${doing} ${commits}`,
+    doingMsg,
   );
   clearSelectionIfCurrent(get, owner, selectedCommits);
   return msg;
@@ -99,10 +105,10 @@ export function createHistoryActions(
           // is already reachable from HEAD (equal tips included) — the toast
           // must not claim a merge happened.
           return mergeWasAlreadyUpToDate(output)
-            ? `${to} is already up to date with ${from}`
-            : `Merged ${from} into ${to}`;
+            ? t("errors:history.alreadyUpToDate", { to, from })
+            : t("errors:history.merged", { from, to });
         },
-        `Merging ${from} into ${to}`,
+        t("errors:history.merging", { from, to }),
       )),
 
     // `from` is the rev to advance to; `to` is the branch being moved forward.
@@ -114,7 +120,7 @@ export function createHistoryActions(
       runOp(get, async (summary) => {
         const target = revisionSnapshot(get, from);
         await api.fastForwardBranch(summary.path, to, localBranchOid(get, to), target.oid);
-        return `Fast-forwarded ${to} to ${from}`;
+        return t("errors:history.fastForwarded", { to, from });
       }),
 
     rebaseOnto: (source, onto) =>
@@ -131,9 +137,9 @@ export function createHistoryActions(
             sourceSnapshot.oid,
             target.oid,
           );
-          return `Rebased ${source} onto ${onto}`;
+          return t("errors:history.rebased", { source, onto });
         },
-        `Rebasing ${source} onto ${onto}`,
+        t("errors:history.rebasing", { source, onto }),
       )),
 
     resetBranchTo: (source, target, mode, preview) =>
@@ -141,15 +147,13 @@ export function createHistoryActions(
         // Always pass the previewed tips — never live store OIDs that can drift
         // after the confirmation dialog opened and weaken the backend lease.
         if (!preview.targetOid) {
-          throw new Error("Reset requires the previewed target commit. Preview again.");
+          throw new Error(t("errors:history.resetNeedsPreviewTarget"));
         }
         if (source !== null && !preview.expectedSourceOid) {
-          throw new Error("The branch has no expected commit. Refresh and try again.");
+          throw new Error(t("errors:history.resetNeedsExpectedSource"));
         }
         if (mode === "hard" && !preview.expectedState) {
-          throw new Error(
-            "Hard reset requires the exact-state lease from its confirmation. Preview again.",
-          );
+          throw new Error(t("errors:history.hardResetNeedsLease"));
         }
         await api.resetTo(summary.path, {
           source: source ?? undefined,
@@ -160,7 +164,7 @@ export function createHistoryActions(
           expectedHeadBranch: preview.expectedHeadBranch ?? undefined,
           expectedHeadOid: preview.expectedHeadOid ?? undefined,
         });
-        return `Reset ${source ?? "HEAD"} to ${target}`;
+        return t("errors:history.resetDone", { source: source ?? "HEAD", target });
       })),
 
     cherryPickCommit: (sha) =>
@@ -170,12 +174,12 @@ export function createHistoryActions(
           await api.cherryPickMany(
             summary.path,
             summary.headBranch,
-            requireHeadOid(summary, "cherry-pick"),
+            requireHeadOid(summary, "cherryPick"),
             [sha],
           );
-          return `Cherry-picked ${sha.slice(0, 7)}`;
+          return t("errors:history.cherryPickedSha", { short: sha.slice(0, 7) });
         },
-        `Cherry-picking ${sha.slice(0, 7)}`,
+        t("errors:history.cherryPickingSha", { short: sha.slice(0, 7) }),
       ),
 
     revertCommit: (sha) =>
@@ -188,34 +192,31 @@ export function createHistoryActions(
             requireHeadOid(summary, "revert"),
             [sha],
           );
-          return `Reverted ${sha.slice(0, 7)}`;
+          return t("errors:history.revertedSha", { short: sha.slice(0, 7) });
         },
-        `Reverting ${sha.slice(0, 7)}`,
+        t("errors:history.revertingSha", { short: sha.slice(0, 7) }),
       ),
 
-    cherryPickMany: (shas) =>
-      runBatchPick(get, shas, api.cherryPickMany, "cherry-pick", "Cherry-picked", "Cherry-picking"),
+    cherryPickMany: (shas) => runBatchPick(get, shas, api.cherryPickMany, "cherryPick"),
 
-
-    revertMany: (shas) => runBatchPick(get, shas, api.revertMany, "revert", "Reverted", "Reverting"),
-
+    revertMany: (shas) => runBatchPick(get, shas, api.revertMany, "revert"),
 
     squashSelection: async (shas, message, target) => {
       const active = get().summary;
-      if (!active) throw new Error("No repository");
+      if (!active) throw new Error(t("errors:repo.noRepository"));
       const owner = captureOwner(active);
       const selectedCommits = get().selectedCommits;
       const msg = await runOp(
         get,
         async (summary) => {
           if (target && summary.path !== target.repoPath) {
-            throw new Error("Repository changed. Refresh and try again.");
+            throw new Error(t("errors:repo.repoChangedRefresh"));
           }
           const graph = get().graph;
           const { parent, newest, atTip } = validateSquashRange(
             target && graph ? { ...graph, head: target.oid } : graph, shas,
           );
-          const expectedOid = target?.oid ?? requireHeadOid(summary, "squash commits");
+          const expectedOid = target?.oid ?? requireHeadOid(summary, "squashCommits");
           const identity = useAccounts.getState().repoIdentity;
           const { summary: subject, description } = splitCommitMessage(message);
           const identityFields = commitIdentityFields(identity);
@@ -249,7 +250,7 @@ export function createHistoryActions(
                 description,
                 ...identityFields,
               }));
-          return `Squashed ${shas.length} commits`;
+          return t("errors:history.squashedCount", { count: shas.length });
         },
         // Squash preserves pre-staged work by restoring an index snapshot after
         // the commit (GL-307), so it can reject *after* the replacement commit

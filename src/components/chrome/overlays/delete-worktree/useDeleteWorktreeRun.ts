@@ -11,6 +11,7 @@ import {
 } from "@/lib/api";
 
 import { friendlyGitError } from "@/lib/gitError";
+import { i18n } from "@/lib/i18n";
 import { useRepo } from "@/store/repo";
 import { publishedRepoSession } from "@/store/repoRequests";
 import { useStepRun } from "@/hooks/useStepRun";
@@ -62,7 +63,7 @@ export function useDeleteWorktreeRun(req: DeleteWorktreeRequest): DeleteWorktree
     const started = startRun(
       async () => {
         try {
-          if (!repoAtStart) throw new Error("No repository");
+          if (!repoAtStart) throw new Error(i18n.t("graph:dialogs.common.noRepository"));
           const outcome = await useRepo
             .getState()
             .deleteBranchWithWorktree(

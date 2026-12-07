@@ -1,4 +1,6 @@
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
+import { localizePreviewLine, resolveText } from "@/lib/i18n";
 import { focusRing } from "@/lib/ui";
 import { useUi, type ConfirmRequest } from "@/store/ui";
 import {
@@ -25,6 +27,7 @@ import {
  * branch, hard reset). Replaces native `window.confirm`, which is unreliable in
  * the Tauri webview. The triggering action lives in `confirm.onConfirm`. */
 export function ConfirmDialog() {
+  const { t } = useTranslation("graph");
   const confirm = useUi((s) => s.confirm);
   const closeConfirm = useUi((s) => s.closeConfirm);
 
@@ -33,6 +36,13 @@ export function ConfirmDialog() {
 
   if (!confirm) return null;
 
+  // Resolve app-owned text on render so language changes during an async preview
+  // or while the dialog is open update the visible copy immediately.
+  const title = resolveText(confirm.title);
+  const message = confirm.message !== undefined ? resolveText(confirm.message) : undefined;
+  const confirmLabel =
+    confirm.confirmLabel !== undefined ? resolveText(confirm.confirmLabel) : t("dialogs.common.confirm");
+
   // Close first: an action that raises its own confirm must not have it cleared.
   const accept = () => {
     closeConfirm();
@@ -40,7 +50,7 @@ export function ConfirmDialog() {
   };
 
   return (
-    <ModalFrame z={DIALOG_LAYER.Top} label={confirm.title} onDismiss={closeConfirm}>
+    <ModalFrame z={DIALOG_LAYER.Top} label={title} onDismiss={closeConfirm}>
       <div className="flex gap-3">
         <div
           aria-hidden
@@ -60,10 +70,10 @@ export function ConfirmDialog() {
         {/* Trimmed to cap height on top and the baseline at the bottom, a title
             plus one message line is 36px: exactly the tile's height. */}
         <div className="min-w-0 flex-1 [overflow-wrap:anywhere] [text-box-edge:cap_alphabetic] [text-box-trim:trim-both]">
-          <DialogTitle>{confirm.title}</DialogTitle>
-          {confirm.message && (
+          <DialogTitle>{title}</DialogTitle>
+          {message && (
             <div className="mt-[5.5px] text-[12.5px] leading-relaxed text-neutral-500 dark:text-neutral-400">
-              {confirm.message}
+              {message}
             </div>
           )}
         </div>
@@ -73,24 +83,26 @@ export function ConfirmDialog() {
           {/* Facts are a fixed snapshot for this modal; they never reorder. */}
           {confirm.facts.map((fact, i) => (
             <div key={i} className="min-w-0">
-              <div className="text-[11.5px] text-neutral-500 dark:text-neutral-400">{fact.label}</div>
+              <div className="text-[11.5px] text-neutral-500 dark:text-neutral-400">{resolveText(fact.label)}</div>
               <FactValue {...fact} />
             </div>
           ))}
         </div>
       )}
-      {confirm.details && confirm.details.length > 0 && <ImpactPanel lines={confirm.details} />}
+      {confirm.details && confirm.details.length > 0 && (
+        <ImpactPanel lines={confirm.details.map(resolveText)} />
+      )}
       {confirm.warnings && confirm.warnings.length > 0 && (
         <div
           tabIndex={0}
-          aria-label="Warnings"
+          aria-label={t("dialogs.confirm.warningsAriaLabel")}
           className="mt-3 flex max-h-40 gap-2.5 overflow-y-auto rounded-lg border border-amber-500/25 bg-amber-500/[0.08] px-3 py-2.5 text-[12px] leading-relaxed text-neutral-700 dark:text-neutral-200"
         >
           <WarningIcon className="mt-0.5 h-4 w-4 flex-none text-amber-600 dark:text-amber-400" />
           <div className="min-w-0 space-y-1">
             {/* Snapshot text has no identity and never reorders while this modal is mounted. */}
             {confirm.warnings.map((line, i) => (
-              <div key={i}>{line}</div>
+              <div key={i}>{localizePreviewLine(resolveText(line))}</div>
             ))}
           </div>
         </div>
@@ -109,11 +121,11 @@ export function ConfirmDialog() {
               focusRing,
             )}
           >
-            {confirm.secondary.label}
+            {resolveText(confirm.secondary.label)}
           </button>
         )}
         <DialogPrimaryButton autoFocus onClick={accept} danger={confirm.danger}>
-          {confirm.confirmLabel ?? "Confirm"}
+          {confirmLabel}
         </DialogPrimaryButton>
       </DialogFooter>
     </ModalFrame>
@@ -147,13 +159,14 @@ function FactValue({ value, kind = "text" }: Fact) {
 /** The preview's details as one scrollable panel: section headers with a count,
  * file rows as status badge + monospace path, everything else as plain text. */
 export function ImpactPanel({ lines }: { lines: string[] }) {
+  const { t } = useTranslation("graph");
   return (
     <div
       // Long file/commit lists must scroll inside the panel instead of pushing
       // the confirm buttons off-screen; the region is focusable so a keyboard
       // user inside the modal's focus trap can still reach the overflow.
       tabIndex={0}
-      aria-label="Impact details"
+      aria-label={t("dialogs.confirm.impactDetailsAriaLabel")}
       className="mt-4 max-h-56 overflow-y-auto rounded-xl border border-black/10 bg-black/[0.025] py-1.5 text-[12px] leading-relaxed text-neutral-700 [overflow-wrap:anywhere] dark:border-white/10 dark:bg-white/[0.035] dark:text-neutral-200"
     >
       {/* Snapshot text has no identity and never reorders while this modal is mounted. */}
@@ -165,7 +178,7 @@ export function ImpactPanel({ lines }: { lines: string[] }) {
                 key={i}
                 className="flex items-center gap-1.5 px-3 pb-1 pt-1.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-neutral-500 dark:text-neutral-400"
               >
-                {line.text}
+                {localizePreviewLine(line.text)}
                 <span className="rounded-full bg-black/[0.06] px-1.5 text-[10px] tabular-nums dark:bg-white/10">
                   {line.count}
                 </span>
@@ -183,13 +196,13 @@ export function ImpactPanel({ lines }: { lines: string[] }) {
           case "more":
             return (
               <div key={i} className="px-3 pt-1 text-neutral-400">
-                {line.text}
+                {localizePreviewLine(line.text)}
               </div>
             );
           default:
             return (
               <div key={i} className="px-3 py-0.5">
-                {line.text}
+                {localizePreviewLine(line.text)}
               </div>
             );
         }

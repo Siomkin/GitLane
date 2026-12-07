@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useRepo } from "@/store/repo";
 import { useUi, MenuKind } from "@/store/ui";
+import { resolveText } from "@/lib/i18n";
 import { useNotifications } from "@/store/notifications";
 import { emptyAdvancedState } from "@/lib/advancedRepoState";
 import { ActionMenu } from "./menus";
@@ -164,12 +165,12 @@ describe("ActionMenu", () => {
     // Nothing ran yet — the confirm names the branch, prerequisite, and target.
     const confirm = useUi.getState().confirm;
     expect(confirm).not.toBeNull();
-    expect(confirm!.title).toBe("Rebase branch?");
-    expect(confirm!.facts).toEqual([
+    expect(resolveText(confirm!.title)).toBe("Rebase branch?");
+    expect(confirm!.facts?.map((f) => ({ ...f, label: resolveText(f.label) }))).toEqual([
       { label: "1. Check out", value: "feature", kind: "ref" },
       { label: "2. Replay its commits onto", value: "main", kind: "ref" },
     ]);
-    expect(confirm!.confirmLabel).toBe("Check out and rebase");
+    expect(resolveText(confirm!.confirmLabel!)).toBe("Check out and rebase");
     expect(checkoutBranch).not.toHaveBeenCalled();
     expect(rebaseOnto).not.toHaveBeenCalled();
 
@@ -194,8 +195,8 @@ describe("ActionMenu", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: /Rebase feature onto main/ }));
     const confirm = useUi.getState().confirm;
     expect(confirm).not.toBeNull();
-    expect(confirm!.title).toBe("Rebase branch?");
-    expect(confirm!.confirmLabel).toBe("Rebase");
+    expect(resolveText(confirm!.title)).toBe("Rebase branch?");
+    expect(resolveText(confirm!.confirmLabel!)).toBe("Rebase");
     confirm!.onConfirm();
     await waitFor(() => expect(rebaseOnto).toHaveBeenCalledWith("feature", "main"));
     expect(checkoutBranch).not.toHaveBeenCalled();
@@ -215,9 +216,11 @@ describe("ActionMenu", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: /Merge feature into main/ }));
     const confirm = useUi.getState().confirm;
     expect(confirm).not.toBeNull();
-    expect(confirm!.title).toBe("Check out branch?");
-    expect(confirm!.facts).toEqual([{ label: "Check out", value: "main", kind: "ref" }]);
-    expect(confirm!.confirmLabel).toBe("Check out and merge");
+    expect(resolveText(confirm!.title)).toBe("Check out branch?");
+    expect(confirm!.facts?.map((f) => ({ ...f, label: resolveText(f.label) }))).toEqual([
+      { label: "Check out", value: "main", kind: "ref" },
+    ]);
+    expect(resolveText(confirm!.confirmLabel!)).toBe("Check out and merge");
     expect(mergeInto).not.toHaveBeenCalled();
 
     confirm!.onConfirm();
@@ -330,8 +333,13 @@ describe("ActionMenu", () => {
     );
     // HEAD is main, so the single dialog also covers the checkout prerequisite
     // (GL-217) — no second popup stacks on top of the preview confirm.
-    expect(useUi.getState().confirm!.facts?.[0]).toEqual({ label: "1. Check out", value: "feature", kind: "ref" });
-    expect(useUi.getState().confirm!.confirmLabel).toBe("Check out and reset (mixed)");
+    const fact0 = useUi.getState().confirm!.facts?.[0];
+    expect(fact0 && { ...fact0, label: resolveText(fact0.label) }).toEqual({
+      label: "1. Check out",
+      value: "feature",
+      kind: "ref",
+    });
+    expect(resolveText(useUi.getState().confirm!.confirmLabel!)).toBe("Check out and reset (mixed)");
 
     useUi.getState().confirm!.onConfirm();
     await waitFor(() =>
@@ -371,8 +379,8 @@ describe("ActionMenu", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: /Rebase feature onto main/ }));
     const confirm = useUi.getState().confirm;
     expect(confirm).not.toBeNull();
-    expect(confirm!.title).toBe("Rebase branch?");
-    expect(confirm!.confirmLabel).toBe("Check out and rebase");
+    expect(resolveText(confirm!.title)).toBe("Rebase branch?");
+    expect(resolveText(confirm!.confirmLabel!)).toBe("Check out and rebase");
     confirm!.onConfirm();
     await waitFor(() => expect(rebaseOnto).toHaveBeenCalledWith("feature", "main"));
     expect(checkoutRemoteBranch).not.toHaveBeenCalled();
@@ -400,8 +408,12 @@ describe("ActionMenu", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: /Rebase feature onto main/ }));
     const confirm = useUi.getState().confirm;
     expect(confirm).not.toBeNull();
-    expect(confirm!.title).toBe("Rebase branch?");
-    expect(confirm!.facts?.[0]).toEqual({ label: "1. Check out", value: "feature", kind: "ref" });
+    expect(resolveText(confirm!.title)).toBe("Rebase branch?");
+    expect(confirm!.facts?.[0] && { ...confirm!.facts[0], label: resolveText(confirm!.facts[0].label) }).toEqual({
+      label: "1. Check out",
+      value: "feature",
+      kind: "ref",
+    });
     // Nothing runs until the confirm does.
     expect(checkoutRemoteBranch).not.toHaveBeenCalled();
     expect(rebaseOnto).not.toHaveBeenCalled();
@@ -461,8 +473,8 @@ describe("ActionMenu", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: /Rebase feature onto main/ }));
     const confirm = useUi.getState().confirm;
     expect(confirm).not.toBeNull();
-    expect(confirm!.title).toBe("Rebase branch?");
-    expect(confirm!.confirmLabel).toBe("Check out and rebase");
+    expect(resolveText(confirm!.title)).toBe("Rebase branch?");
+    expect(resolveText(confirm!.confirmLabel!)).toBe("Check out and rebase");
     confirm!.onConfirm();
     await waitFor(() => expect(rebaseOnto).toHaveBeenCalledWith("feature", "main"));
   });
@@ -481,8 +493,8 @@ describe("ActionMenu", () => {
 
     fireEvent.click(screen.getByRole("menuitem", { name: /Rebase feature onto main/ }));
     expect(useUi.getState().confirm).not.toBeNull();
-    expect(useUi.getState().confirm!.title).toBe("Rebase branch?");
-    expect(useUi.getState().confirm!.confirmLabel).toBe("Check out and rebase");
+    expect(resolveText(useUi.getState().confirm!.title)).toBe("Rebase branch?");
+    expect(resolveText(useUi.getState().confirm!.confirmLabel!)).toBe("Check out and rebase");
     expect(checkoutBranch).not.toHaveBeenCalled();
   });
 
@@ -599,7 +611,12 @@ describe("ActionMenu", () => {
     // The confirm shows the short sha; the write gets the full one.
     fireEvent.click(screen.getByRole("menuitem", { name: /Rebase feature onto deadbee/ }));
     const rebase = useUi.getState().confirm!;
-    expect(rebase.facts?.[1]).toEqual({ label: "2. Replay its commits onto", value: "deadbee", kind: "ref" });
+    const rebaseFact1 = rebase.facts?.[1];
+    expect(rebaseFact1 && { ...rebaseFact1, label: resolveText(rebaseFact1.label) }).toEqual({
+      label: "2. Replay its commits onto",
+      value: "deadbee",
+      kind: "ref",
+    });
     rebase.onConfirm();
     await waitFor(() => expect(rebaseOnto).toHaveBeenCalledWith("feature", "deadbeefcafe"));
     unmount();
@@ -609,7 +626,12 @@ describe("ActionMenu", () => {
     render(<ActionMenu />);
     fireEvent.click(screen.getByRole("menuitem", { name: /Reset feature to deadbee/ }));
     await waitFor(() => expect(useUi.getState().confirm).not.toBeNull());
-    expect(useUi.getState().confirm!.facts?.[1]).toEqual({ label: "2. Reset it to", value: "deadbee", kind: "ref" });
+    const fact1 = useUi.getState().confirm!.facts?.[1];
+    expect(fact1 && { ...fact1, label: resolveText(fact1.label) }).toEqual({
+      label: "2. Reset it to",
+      value: "deadbee",
+      kind: "ref",
+    });
     useUi.getState().confirm!.onConfirm();
     await waitFor(() =>
       expect(resetBranchTo).toHaveBeenCalledWith("feature", "deadbeefcafe", "mixed", expect.anything()),

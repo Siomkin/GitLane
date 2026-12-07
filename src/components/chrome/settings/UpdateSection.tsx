@@ -5,8 +5,10 @@
 // UpdateIndicator opens the other view of the same flow, the What's new dialog.
 
 import { useEffect, useState, type ComponentType } from "react";
+import { useTranslation } from "react-i18next";
 
 import { cn } from "@/lib/cn";
+import { i18n } from "@/lib/i18n";
 import { focusRing } from "@/lib/ui";
 import { useUpdates, type UpdateStatus } from "@/store/updates";
 import { CheckIcon, ChevronDownIcon, RefreshIcon, UpdateIcon, WarningIcon } from "@/components/ui/icons";
@@ -41,34 +43,75 @@ function presentation(
     return {
       tone: "accent",
       Icon: RefreshIcon,
-      title: "Source build",
-      sub: "Pull the latest source and rebuild GitLane to update.",
+      title: i18n.t("settings:update.sourceBuildTitle"),
+      sub: i18n.t("settings:update.sourceBuildSub"),
     };
   }
   switch (status) {
     case "checking":
-      return { tone: "accent", Icon: RefreshIcon, spin: true, title: "Checking for updates…", sub: "Contacting the update server." };
+      return {
+        tone: "accent",
+        Icon: RefreshIcon,
+        spin: true,
+        title: i18n.t("settings:update.checkingTitle"),
+        sub: i18n.t("settings:update.checkingSub"),
+      };
     case "available":
       return {
         tone: "accent",
         Icon: UpdateIcon,
-        title: "Update available",
-        sub: skipped ? `Version ${newVersion} — you skipped this version.` : `Version ${newVersion} is ready to install.`,
+        title: i18n.t("settings:update.availableTitle"),
+        sub: skipped
+          ? i18n.t("settings:update.availableSkippedSub", { version: newVersion ?? "" })
+          : i18n.t("settings:update.availableReadySub", { version: newVersion ?? "" }),
       };
     case "downloading":
-      return { tone: "accent", Icon: RefreshIcon, spin: true, title: "Downloading update…", sub: newVersion ? `Version ${newVersion}` : "Fetching the latest build." };
+      return {
+        tone: "accent",
+        Icon: RefreshIcon,
+        spin: true,
+        title: i18n.t("settings:update.downloadingTitle"),
+        sub: newVersion
+          ? i18n.t("settings:update.downloadingVersionSub", { version: newVersion })
+          : i18n.t("settings:update.downloadingFallbackSub"),
+      };
     case "ready":
-      return { tone: "ok", Icon: CheckIcon, title: "Update installed", sub: `Restart to finish updating${newVersion ? ` to ${newVersion}` : ""}.` };
+      return {
+        tone: "ok",
+        Icon: CheckIcon,
+        title: i18n.t("settings:update.readyTitle"),
+        sub: newVersion
+          ? i18n.t("settings:update.readyVersionSub", { version: newVersion })
+          : i18n.t("settings:update.readySub"),
+      };
     case "upToDate":
-      return { tone: "ok", Icon: CheckIcon, title: "You’re up to date", sub: `GitLane ${version || "—"} is the latest version.` };
+      return {
+        tone: "ok",
+        Icon: CheckIcon,
+        title: i18n.t("settings:update.upToDateTitle"),
+        sub: i18n.t("settings:update.upToDateSub", { version: version || "—" }),
+      };
     case "error":
-      return { tone: "danger", Icon: WarningIcon, title: canRetry ? "Download failed" : "Update check failed", sub: error ?? "Something went wrong." };
+      return {
+        tone: "danger",
+        Icon: WarningIcon,
+        title: i18n.t(canRetry ? "settings:update.downloadFailedTitle" : "settings:update.checkFailedTitle"),
+        sub: error ?? i18n.t("settings:update.errorFallback"),
+      };
     default:
-      return { tone: "accent", Icon: RefreshIcon, title: "Check for updates", sub: version ? `You’re running GitLane ${version}.` : "See whether a newer version is available." };
+      return {
+        tone: "accent",
+        Icon: RefreshIcon,
+        title: i18n.t("settings:update.idleTitle"),
+        sub: version
+          ? i18n.t("settings:update.idleVersionSub", { version })
+          : i18n.t("settings:update.idleFallbackSub"),
+      };
   }
 }
 
 export const UpdateSection = () => {
+  const { t } = useTranslation("settings");
   const supported = useUpdates((s) => s.supported);
   const status = useUpdates((s) => s.status);
   const version = useUpdates((s) => s.version);
@@ -102,22 +145,22 @@ export const UpdateSection = () => {
         </div>
         {!supported ? null : status === "ready" ? (
           <button type="button" className={accentButton} onClick={() => void restart()}>
-            Relaunch
+            {t("update.relaunch")}
           </button>
         ) : status === "available" || canRetry ? (
           <div className="flex shrink-0 gap-2">
             {status === "available" && !skipped && (
               <button type="button" className={secondaryButton} onClick={() => void skip()}>
-                Skip this version
+                {t("update.skipVersion")}
               </button>
             )}
             <button type="button" className={accentButton} onClick={() => void downloadAndInstall()}>
-              {canRetry ? "Retry download" : "Install update"}
+              {canRetry ? t("update.retryDownload") : t("update.installUpdate")}
             </button>
           </div>
         ) : status === "downloading" ? null : (
           <button type="button" className={secondaryButton} disabled={status === "checking"} onClick={() => void check()}>
-            {status === "checking" ? "Checking…" : "Check for updates"}
+            {status === "checking" ? t("update.checkingButton") : t("update.checkButton")}
           </button>
         )}
       </div>
@@ -140,7 +183,7 @@ export const UpdateSection = () => {
             )}
           >
             <ChevronDownIcon className={cn("h-3.5 w-3.5 transition-transform", !notesOpen && "-rotate-90")} />
-            What's new
+            {t("update.whatsNew")}
           </button>
           {/* Hidden, not unmounted: remounting would retry a failed load on every expand. */}
           <div hidden={!notesOpen}>

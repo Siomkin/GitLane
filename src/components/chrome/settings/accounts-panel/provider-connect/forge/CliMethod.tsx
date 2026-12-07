@@ -2,6 +2,7 @@
 // installed but not signed in — each state worded so none reads as a broken
 // account.
 
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import { openExternalUrl } from "@/lib/openExternal";
@@ -12,18 +13,21 @@ import { MethodPanel, mutedTextCls } from "@/components/chrome/settings/accounts
 import { forgeCapabilities } from "./methods";
 
 function CliState({ status }: { status: ForgeAuthStatus }) {
+  const { t } = useTranslation("settings");
   const cli = status.cli ?? "";
   if (status.authenticated) {
     return (
       <p className={mutedTextCls}>
-        Signed in via <code className="font-mono text-[12px]">{cli}</code>
+        {t("accounts.connect.forgeCli.signedInBefore")}{" "}
+        <code className="font-mono text-[12px]">{cli}</code>
         {status.account?.username ? (
           <>
             {" "}
-            as <span className="font-semibold">@{status.account.username}</span>
+            {t("accounts.connect.forgeCli.signedInAs")}{" "}
+            <span className="font-semibold">@{status.account.username}</span>
           </>
         ) : null}
-        . This is the preferred path for provider features in GitLane.
+        {t("accounts.connect.forgeCli.signedInAfter")}
       </p>
     );
   }
@@ -31,8 +35,9 @@ function CliState({ status }: { status: ForgeAuthStatus }) {
     return (
       <div>
         <p className={mutedTextCls}>
-          The <code className="font-mono text-[12px]">{cli}</code> command-line tool isn’t installed yet — a setup step,
-          not a broken account. Install it, then press Refresh.
+          {t("accounts.connect.forgeCli.notInstalledBefore")}{" "}
+          <code className="font-mono text-[12px]">{cli}</code>{" "}
+          {t("accounts.connect.forgeCli.notInstalledAfter")}
         </p>
         <button
           type="button"
@@ -42,14 +47,14 @@ function CliState({ status }: { status: ForgeAuthStatus }) {
             focusRing,
           )}
         >
-          Install {cli}
+          {t("accounts.connect.forgeCli.installButton", { cli })}
         </button>
       </div>
     );
   }
   return (
     <div>
-      <p className={mutedTextCls}>Run the login command in a terminal, then press Refresh.</p>
+      <p className={mutedTextCls}>{t("accounts.connect.forgeCli.runLoginHint")}</p>
       <div className="mt-2.5">
         <CopyCommand command={status.loginCommand} />
       </div>
@@ -58,18 +63,28 @@ function CliState({ status }: { status: ForgeAuthStatus }) {
 }
 
 export function CliMethod({ status, recommended }: { status: ForgeAuthStatus; recommended: boolean }) {
+  const { t } = useTranslation("settings");
   const cli = status.cli ?? "";
+  const prSupported = prSupportedFor(status.provider);
   return (
     <MethodPanel
       capabilities={forgeCapabilities(status, "cli")}
       title={status.authMethod}
-      badge={recommended ? { label: "Recommended", accent: true } : undefined}
+      badge={recommended ? { label: t("accounts.connect.recommended"), accent: true } : undefined}
       intro={
         <>
-          Sign in once with the <code className="font-mono">{cli}</code> command-line tool.{" "}
+          {t("accounts.connect.forgeCli.introBefore")}{" "}
+          <code className="font-mono">{cli}</code>{" "}
+          {t("accounts.connect.forgeCli.introAfterCli")}{" "}
           {cli === "glab"
-            ? `GitLane uses that sign-in for ${status.forge}${prSupportedFor(status.provider) ? ", including merge requests" : ""}.`
-            : `GitLane uses it for ${status.forge}${prSupportedFor(status.provider) ? " pull requests" : ""}; fetch and push still use your Git credential helper or SSH.`}
+            ? t(
+                prSupported ? "accounts.connect.forgeCli.introGlabPr" : "accounts.connect.forgeCli.introGlabNoPr",
+                { forge: status.forge },
+              )
+            : t(
+                prSupported ? "accounts.connect.forgeCli.introOtherPr" : "accounts.connect.forgeCli.introOtherNoPr",
+                { forge: status.forge },
+              )}
         </>
       }
     >

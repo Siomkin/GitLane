@@ -4,6 +4,7 @@
 // link-outs instead — there is nothing to type for SSH.
 
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { openExternalUrl } from "@/lib/openExternal";
 import { sshKeyHelp } from "@/lib/forgeHelp";
 import { cloneProviderFor } from "@/features/onboarding/flows/cloneAuth";
@@ -14,6 +15,7 @@ const linkCls =
   "font-semibold text-[color:var(--accent)] hover:underline";
 
 export const CloneAuthStatus = ({ ob }: { ob: OnboardingApi }) => {
+  const { t } = useTranslation("onboarding");
   const [open, setOpen] = useState(false);
   const plan = ob.cloneForm.authPlan;
 
@@ -24,12 +26,12 @@ export const CloneAuthStatus = ({ ob }: { ob: OnboardingApi }) => {
         <span>{ob.cloneForm.authStatus}</span>
         {help.addUrl && (
           <button type="button" onClick={() => openExternalUrl(help.addUrl!)} className={linkCls}>
-            Add an SSH key
+            {t("cloneAuth.addSshKey")}
           </button>
         )}
         {help.docsUrl && (
           <button type="button" onClick={() => openExternalUrl(help.docsUrl!)} className={linkCls}>
-            How to set up SSH
+            {t("cloneAuth.sshSetupDocs")}
           </button>
         )}
       </div>
@@ -44,7 +46,11 @@ export const CloneAuthStatus = ({ ob }: { ob: OnboardingApi }) => {
       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-neutral-500 dark:text-neutral-400">
         <span>{ob.cloneForm.authStatus}</span>
         <button type="button" onClick={() => setOpen((v) => !v)} className={linkCls}>
-          {open ? "Hide credentials" : nothingResolved ? "Add credentials…" : "Change…"}
+          {open
+            ? t("cloneAuth.hideCredentials")
+            : nothingResolved
+              ? t("cloneAuth.addCredentials")
+              : t("cloneAuth.changeCredentials")}
         </button>
       </div>
       {open && <CloneAuthOptions ob={ob} />}

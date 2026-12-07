@@ -3,6 +3,7 @@
 // the shared `../progress` primitive (extracted in GL-106); this file keeps only
 // the hand-off-specific event map and labels.
 
+import { i18n } from "@/lib/i18n";
 import { stepIndexIn, stepStatus, type StepStatus } from "@/components/chrome/overlays/progress";
 
 /** Display rows, in execution order. Each row owns one or more backend step ids
@@ -21,11 +22,11 @@ export type HandoffStepStatus = StepStatus;
 /** Labels for the checklist rows, in `STEP_EVENTS` order. */
 export function handoffStepLabels(branch: string, destLabel: string): string[] {
   return [
-    "Stashing uncommitted changes",
-    `Detaching ${branch} from the source worktree`,
-    `Checking out ${branch} in ${destLabel}`,
-    "Applying uncommitted changes",
-    `Opening ${destLabel}`,
+    i18n.t("graph:dialogs.handoff.stepStashing"),
+    i18n.t("graph:dialogs.handoff.stepDetaching", { branch }),
+    i18n.t("graph:dialogs.handoff.stepCheckingOut", { branch, dest: destLabel }),
+    i18n.t("graph:dialogs.handoff.stepApplying"),
+    i18n.t("graph:dialogs.handoff.stepOpening", { dest: destLabel }),
   ];
 }
 

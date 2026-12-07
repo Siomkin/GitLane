@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>How GitLane resolves the active interface language</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&family=Noto+Sans+SC:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-accent:  #bf4520;
+      --font-sans:     'Geist', 'Noto Sans SC', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+
+    .frame { max-width: 1120px; width: 100%; padding: 24px; background: var(--color-paper); }
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+
+    svg { width: 100%; min-width: 960px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <figure class="frame" data-export>
+    <p class="eyebrow">#680 · Flowchart</p>
+    <h1>How GitLane resolves the active interface language</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 676" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="i18n-locale-title i18n-locale-desc">
+        <title id="i18n-locale-title">How GitLane resolves the active interface language</title>
+        <desc id="i18n-locale-desc">Decision flow for sanitizeLanguagePreference and resolveLocale in locales.ts: an explicit supported preference (en or zh-CN) is returned verbatim; otherwise system or invalid values walk navigator.languages in priority order, mapping zh-CN, zh-SG, zh-Hans, and bare zh to zh-CN, skipping Traditional Chinese tags (zh-TW, zh-HK, zh-MO, zh-Hant) while unshipped, matching English tags to en, and falling back to en when no candidate matches.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+        <!-- LOOP FRAME: navigator.languages priority scan -->
+        <rect x="64" y="218" width="836" height="278" rx="6" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="4,3"/>
+        <rect x="64" y="218" width="52" height="18" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+        <text x="90" y="230" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">LOOP</text>
+        <text x="886" y="230" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', monospace" text-anchor="end">for each tag in navigator.languages (priority order)</text>
+
+        <!-- ARROWS -->
+        <!-- Start -> D1 -->
+        <line x1="300" y1="84" x2="300" y2="112" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- D1 YES -> Explicit locale -->
+        <line x1="452" y1="156" x2="588" y2="156" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <!-- D1 NO -> D2 -->
+        <line x1="300" y1="200" x2="300" y2="254" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- D2 YES -> zh-CN -->
+        <line x1="452" y1="298" x2="588" y2="298" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <!-- D2 NO -> D3 -->
+        <line x1="300" y1="342" x2="300" y2="378" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- D3 YES -> Skip / next tag (loops back up on left) -->
+        <path d="M148 422 H104 Q96 422 96 414 V306 Q96 298 104 298 H148" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- D3 NO -> D4 (right) -->
+        <line x1="452" y1="422" x2="554" y2="422" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- D4 NO (unsupported tag) -> rejoins left next-tag loop -->
+        <path d="M858 422 H874 Q882 422 882 430 V474 Q882 482 874 482 H104 Q96 482 96 474 V422" fill="none" stroke="#4f5d75" stroke-width="1.2"/>
+        <circle cx="96" cy="422" r="3.5" fill="#2d3142"/>
+        <!-- D4 YES -> en -->
+        <path d="M706 466 V538 Q706 546 698 546 H468" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <!-- Loop exhausted -> Fallback en -->
+        <line x1="300" y1="496" x2="300" y2="518" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+
+        <!-- ARROW LABELS (masked) -->
+        <g font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">
+          <rect x="498" y="138" width="32" height="12" rx="2" fill="#f5f5f5"/><text x="514" y="147" fill="#bf4520">YES</text>
+          <rect x="310" y="201" width="114" height="12" rx="2" fill="#f5f5f5"/><text x="367" y="210" fill="#4f5d75">"system" / invalid</text>
+          <rect x="498" y="280" width="32" height="12" rx="2" fill="#f5f5f5"/><text x="514" y="289" fill="#bf4520">YES</text>
+          <rect x="312" y="352" width="24" height="12" rx="2" fill="#f5f5f5"/><text x="324" y="361" fill="#4f5d75">NO</text>
+          <rect x="74" y="346" width="46" height="22" rx="2" fill="#f5f5f5"/>
+          <text x="97" y="355" fill="#4f5d75">YES</text>
+          <text x="97" y="365" fill="#4f5d75" font-size="7">next tag</text>
+          <rect x="488" y="404" width="24" height="12" rx="2" fill="#f5f5f5"/><text x="500" y="413" fill="#4f5d75">NO</text>
+          <rect x="746" y="476" width="118" height="12" rx="2" fill="#f5f5f5"/><text x="805" y="485" fill="#4f5d75">NO · skip, next tag</text>
+          <rect x="646" y="528" width="52" height="12" rx="2" fill="#f5f5f5"/><text x="672" y="537" fill="#4f5d75">YES · en*</text>
+          <rect x="176" y="501" width="116" height="12" rx="2" fill="#f5f5f5"/><text x="234" y="510" fill="#4f5d75">loop ends · no match</text>
+        </g>
+
+        <!-- START NODE -->
+        <rect x="156" y="36" width="288" height="48" rx="20" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="300" y="57" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Read stored language preference</text>
+        <text x="300" y="73" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', monospace" text-anchor="middle">gitlane.ui · sanitizeLanguagePreference</text>
+
+        <!-- DECISION 1: Explicit supported locale? -->
+        <polygon points="300,112 452,156 300,200 148,156" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="300" y="152" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Explicit supported locale?</text>
+        <text x="300" y="167" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', monospace" text-anchor="middle">isSupportedLocale ("en" | "zh-CN")</text>
+
+        <!-- OUTCOME 1: Explicit locale (accented focal 1) -->
+        <rect x="588" y="128" width="280" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="588" y="128" width="280" height="56" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.2"/>
+        <text x="728" y="152" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Use explicit locale</text>
+        <text x="728" y="168" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', monospace" text-anchor="middle">returns "en" or "zh-CN" verbatim</text>
+
+        <!-- DECISION 2: Simplified Chinese tag? -->
+        <polygon points="300,254 452,298 300,342 148,298" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="300" y="294" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Simplified Chinese tag?</text>
+        <text x="300" y="309" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">zh-CN · zh-SG · zh-Hans* · zh</text>
+
+        <!-- OUTCOME 2: zh-CN (accented focal 2) -->
+        <rect x="588" y="270" width="280" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="588" y="270" width="280" height="56" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.2"/>
+        <text x="728" y="294" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Resolve to zh-CN (简体中文)</text>
+        <text x="728" y="310" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', monospace" text-anchor="middle">loads lazy zh-CN catalog chunk</text>
+
+        <!-- DECISION 3: Traditional Chinese tag? -->
+        <polygon points="300,378 452,422 300,466 148,422" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="300" y="418" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Traditional Chinese tag?</text>
+        <text x="300" y="433" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">zh-TW · zh-HK · zh-MO · zh-Hant*</text>
+
+        <!-- DECISION 4: Matches en* tag? -->
+        <polygon points="706,378 858,422 706,466 554,422" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="706" y="418" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">English primary subtag?</text>
+        <text x="706" y="433" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">en · en-US · en-GB · …</text>
+
+        <!-- FALLBACK OUTCOME: en -->
+        <rect x="132" y="518" width="336" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="132" y="518" width="336" height="56" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.35)" stroke-width="1"/>
+        <text x="300" y="542" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Resolve to en (English)</text>
+        <text x="300" y="558" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', monospace" text-anchor="middle">DEFAULT_LOCALE · bundled synchronously</text>
+
+        <!-- FOOTNOTES -->
+        <text x="40" y="604" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">Unrecognized or non-string values in gitlane.ui are sanitized to "system" before resolveLocale runs, so corrupt storage never blocks launch.</text>
+        <text x="40" y="619" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">Traditional Chinese tags return null while zh-TW is unshipped: ["zh-Hant-TW", "en-US"] resolves to en rather than falling back to zh-CN.</text>
+
+        <!-- LEGEND -->
+        <line x1="40" y1="636" x2="920" y2="636" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <text x="40" y="652" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">LEGEND</text>
+        <rect x="108" y="643" width="22" height="12" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="138" y="652" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">Entry</text>
+        <polygon points="196,643 208,649 196,655 184,649" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="216" y="652" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">Match rule (matchLocaleTag)</text>
+        <rect x="376" y="643" width="16" height="12" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+        <text x="400" y="652" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">New resolution outcome</text>
+        <rect x="546" y="643" width="16" height="12" rx="2" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.35)" stroke-width="1"/>
+        <text x="570" y="652" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">Canonical English fallback</text>
+      </svg>
+    </div>
+  </figure>
+</body>
+</html>

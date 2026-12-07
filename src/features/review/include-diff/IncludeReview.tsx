@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import type { Difference } from "@/lib/api";
 import { fileWriteGuard } from "@/lib/advancedRepoState";
 import { cn } from "@/lib/cn";
+import { localized } from "@/lib/i18n";
 import { isMac } from "@/lib/platform";
 import { matchesEvent, SHORTCUTS, ShortcutId } from "@/lib/shortcuts";
 import { focusRing } from "@/lib/ui";
@@ -62,6 +64,7 @@ export function IncludeReview({
   onWholeFileChange: (wholeFile: boolean) => void;
   onBack: () => void;
 }) {
+  const { t } = useTranslation("review");
   const repoPath = useRepo((s) => s.summary?.path ?? null);
   const headOid = useRepo((s) => s.summary?.headOid ?? null);
   const changes = useRepo((s) => s.changes);
@@ -142,9 +145,9 @@ export function IncludeReview({
   };
   const revert = (d: Difference) =>
     requestConfirm({
-      title: "Revert this difference?",
-      message: "The working-tree lines go back to the index version. This can't be undone.",
-      confirmLabel: "Revert",
+      title: localized("review:include.revertTitle"),
+      message: localized("review:include.revertMessage"),
+      confirmLabel: localized("review:include.revertConfirm"),
       danger: true,
       onConfirm: () => run(() => revertLineRange(path, d.stage)),
     });
@@ -160,16 +163,16 @@ export function IncludeReview({
       <span className="flex items-center gap-1">
         <TriStateCheckbox
           checked={checked}
-          label={checked === true ? "Exclude this difference" : "Include this difference"}
+          label={checked === true ? t("include.excludeDifference") : t("include.includeDifference")}
           onChange={() => toggle(d)}
           disabledReason={
-            busy ? "Applying the last change" : stuck ? "Use the Staging area view for this change" : null
+            busy ? t("include.applyingLastChange") : stuck ? t("include.useStagingView") : null
           }
         />
         <button
           type="button"
-          aria-label="Revert this difference"
-          title={revertReason ?? "Revert this difference"}
+          aria-label={t("include.revertDifference")}
+          title={revertReason ?? t("include.revertDifference")}
           disabled={busy || !!revertReason}
           onClick={() => revert(d)}
           className={cn(
@@ -187,11 +190,11 @@ export function IncludeReview({
   const position = filePosition(order, path);
   const changeFile = [...changes.unstaged, ...changes.staged].find((f) => f.path === path);
   const editReason = !diff
-    ? "Loading the diff"
+    ? t("include.editDisabledLoading")
     : diff.binary
-      ? "Binary files can't be edited here"
+      ? t("include.editDisabledBinary")
       : diff.status === "D"
-        ? "Deleted files can't be edited"
+        ? t("include.editDisabledDeleted")
         : null;
   // The pencil opens the full-file editor (its save + unsaved-changes guards);
   // closing it returns here. A file the editor can't round-trip (mixed line
@@ -229,8 +232,8 @@ export function IncludeReview({
           <>
             <button
               type="button"
-              aria-label="Edit file"
-              title={editReason ?? "Edit file"}
+              aria-label={t("include.editFile")}
+              title={editReason ?? t("include.editFile")}
               disabled={!!editReason}
               onClick={() => void edit()}
               className={cn(
@@ -244,7 +247,7 @@ export function IncludeReview({
               type="button"
               aria-pressed={wholeFile}
               onClick={() => onWholeFileChange(!wholeFile)}
-              title="Show every line of the file"
+              title={t("include.wholeFileTitle")}
               className={cn(
                 "ml-1 h-7 rounded-md px-2 text-[12px]",
                 wholeFile
@@ -253,14 +256,14 @@ export function IncludeReview({
                 focusRing,
               )}
             >
-              Whole file
+              {t("include.wholeFile")}
             </button>
           </>
         }
       />
       {tooLong && (
         <div className="flex h-8 flex-none items-center border-b border-black/5 px-4 text-[12px] text-neutral-500 dark:border-white/5 dark:text-neutral-400">
-          This file is too long to show whole, so only its changes are shown.
+          {t("include.tooLongNotice")}
         </div>
       )}
       {reason && (
@@ -269,15 +272,15 @@ export function IncludeReview({
         </div>
       )}
       {loading ? (
-        <EmptyDiff title="Loading diff" />
+        <EmptyDiff title={t("workspace.loadingDiff")} />
       ) : error ? (
-        <EmptyDiff title={`Couldn't load this diff. ${error}`} />
+        <EmptyDiff title={t("include.loadDiffError", { error })} />
       ) : !diff ? (
-        <EmptyDiff title="Select a file to view its diff" />
+        <EmptyDiff title={t("workspace.selectFile")} />
       ) : diff.binary ? (
         <BinaryDiff diff={diff} className="min-h-0 flex-1 overflow-auto" />
       ) : diff.hunks.length === 0 ? (
-        <EmptyDiff title="No difference from HEAD. Staged changes show in the Staging area view." />
+        <EmptyDiff title={t("include.noDiffFromHead")} />
       ) : mode === "split" ? (
         <SplitDiff
           file={diff}
@@ -286,7 +289,10 @@ export function IncludeReview({
           gutter={reason ? undefined : gutter}
           focus={focus}
           hideHunkHeaders={showingWhole}
-          sideLabels={[headOid ? `HEAD · ${headOid.slice(0, 7)}` : "HEAD", "Working tree"]}
+          sideLabels={[
+            headOid ? t("include.headWithOid", { oid: headOid.slice(0, 7) }) : t("include.head"),
+            t("include.workingTree"),
+          ]}
         />
       ) : (
         <UnifiedDiff

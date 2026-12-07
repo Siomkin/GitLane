@@ -3,6 +3,7 @@
 // out of the component so the 2-field/advanced behaviour is unit-testable.
 
 import { DEFAULT_CREDENTIAL_HOST } from "@/lib/forgeHelp";
+import { i18n } from "@/lib/i18n";
 
 export interface CredentialEntryValues {
   host: string;
@@ -42,10 +43,14 @@ export function githubPasswordWarning(host: string, secret: string): string | nu
   const value = secret.trim();
   if (host.trim().toLowerCase() !== "github.com" || value === "") return null;
   if (GITHUB_TOKEN_PREFIXES.some((prefix) => value.startsWith(prefix))) return null;
-  return "This doesn't look like a GitHub token. GitHub doesn't accept your account password for Git — paste a personal access token.";
+  return i18n.t("settings:accounts.credentials.githubPasswordWarning");
 }
 
 /** The secret field's placeholder: GitHub takes a personal access token. */
 export function secretPlaceholder(provider: string): string {
-  return provider === "github" ? "Personal access token (fine-grained or classic)" : "Token / password";
+  return i18n.t(
+    provider === "github"
+      ? "settings:accounts.credentials.githubSecretPlaceholder"
+      : "settings:accounts.credentials.genericSecretPlaceholder",
+  );
 }

@@ -6,6 +6,7 @@
 // list-level view concerns: the pointer drag-to-reorder gesture and the FLIP
 // reorder animation.
 
+import { Trans, useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { useListReorder } from "@/components/ui/useListReorder";
 import { focusRing } from "@/lib/ui";
@@ -16,6 +17,7 @@ import { isAgentValid, previewAvailability, type PreviewAvailability } from "./a
 import { PlusIcon } from "@/components/ui/icons";
 
 export function TerminalAgentsSettings() {
+  const { t } = useTranslation("terminal");
   const editor = useTerminalAgentDraft();
   const { draft, saved, loading, error, saving, dirty, valid, checks } = editor;
 
@@ -36,11 +38,10 @@ export function TerminalAgentsSettings() {
       <div className="-mx-1 flex flex-none items-start justify-between gap-4 bg-white px-1 pb-5 pt-1 dark:bg-neutral-800">
         <div className="min-w-0">
           <h2 className="text-[30px] font-bold tracking-tight text-neutral-900 dark:text-white">
-            Terminal Agents
+            {t("terminalAgents.heading")}
           </h2>
           <p className="mt-2 max-w-[560px] text-[15px] text-neutral-500 text-pretty dark:text-neutral-400">
-            AI CLIs launched from the terminal panel. Toggle to show or hide; hover a row to
-            reorder, edit, or remove.
+            {t("terminalAgents.description")}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2 pt-1.5">
@@ -52,7 +53,7 @@ export function TerminalAgentsSettings() {
               focusRing,
             )}
           >
-            Reset to defaults
+            {t("terminalAgents.resetToDefaults")}
           </button>
           <button type="button"
             disabled={saveDisabled}
@@ -62,7 +63,7 @@ export function TerminalAgentsSettings() {
               focusRing,
             )}
           >
-            {saving ? "Saving…" : "Save agents"}
+            {saving ? t("terminalAgents.saving") : t("terminalAgents.saveAgents")}
           </button>
         </div>
       </div>
@@ -70,11 +71,11 @@ export function TerminalAgentsSettings() {
       <div className="min-h-0 flex-1 overflow-auto pb-9 pr-2">
         <div className="mb-7 rounded-xl border border-black/[0.07] bg-black/[0.02] p-4 dark:border-white/[0.08] dark:bg-black/20">
           <div className="mb-3 text-[11px] font-semibold tracking-[0.08em] text-neutral-400 dark:text-neutral-500">
-            TERMINAL PANEL PREVIEW
+            {t("terminalAgents.previewHeading")}
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="grid h-8 place-items-center rounded-md bg-black/[0.06] px-2.5 text-[12.5px] font-medium text-neutral-800 dark:bg-white/10 dark:text-neutral-100">
-              Terminal
+              {t("title")}
             </span>
             <span className="mx-1 h-4 w-px bg-black/10 dark:bg-white/10" />
             {previewAgents.map((a) => (
@@ -86,7 +87,7 @@ export function TerminalAgentsSettings() {
             ))}
             {previewAgents.length === 0 && (
               <span className="text-[12.5px] italic text-neutral-400 dark:text-neutral-500">
-                No agents enabled
+                {t("terminalAgents.noAgentsEnabled")}
               </span>
             )}
           </div>
@@ -100,8 +101,11 @@ export function TerminalAgentsSettings() {
 
         {!error && draft.length === 0 && !loading && (
           <div className="rounded-xl border border-black/[0.07] bg-black/[0.02] p-5 text-[13px] leading-relaxed text-neutral-500 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-neutral-400">
-            No agents configured. Click <span className="font-semibold">Add agent</span>, or reset to
-            the built-ins.
+            <Trans
+              t={t}
+              i18nKey="terminalAgents.empty"
+              components={{ strong: <span className="font-semibold" /> }}
+            />
           </div>
         )}
 
@@ -137,7 +141,7 @@ export function TerminalAgentsSettings() {
           )}
         >
           <PlusIcon strokeWidth={1.8} className="h-4 w-4" />
-          Add agent
+          {t("terminalAgents.addAgent")}
         </button>
 
       </div>
@@ -152,12 +156,13 @@ function PreviewAgent({
   agent: TerminalAgent;
   availability: PreviewAvailability;
 }) {
+  const { t } = useTranslation("terminal");
   const title =
     availability === "available"
       ? agent.description || agent.name
       : availability === "missing"
-        ? `${agent.command} was not found on PATH`
-        : `Check ${agent.command} to verify PATH availability`;
+        ? t("terminalAgents.previewMissing", { command: agent.command })
+        : t("terminalAgents.previewUnchecked", { command: agent.command });
   return (
     <span
       title={title}

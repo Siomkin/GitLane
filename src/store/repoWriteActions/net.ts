@@ -3,6 +3,7 @@
 // stateless — the mutex counter lives in the store — so they are plain
 // functions rather than a per-store context.
 
+import { t } from "@/lib/i18n";
 import { useAccounts } from "@/store/accounts";
 import type { RepoGet, RepoSet } from "@/store/repoTypes";
 
@@ -22,7 +23,7 @@ export function authFor(remote: string | null, direction: "fetch" | "push" = "pu
 // remotes slice and never try to acquire the mutex twice.
 export function trackNet<T>(set: RepoSet, get: RepoGet, work: () => Promise<T>): Promise<T> {
   if (get().netOps > 0) {
-    throw new Error("Another remote operation is already in progress. Try again when it finishes.");
+    throw new Error(t("errors:repo.anotherRemoteOpInProgress"));
   }
   set((s) => ({ netOps: s.netOps + 1 }));
   // Defer the actual IPC one microtask: fetch publishes `fetchTransport` and

@@ -3,6 +3,7 @@
 // credential helper when the keychain is unavailable, or switch to a GitLane
 // token. Rendered inside the form, never as a toast (Settings is a modal).
 
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import type { CredentialSaveOutcome } from "@/store/accounts/credentialChecks";
@@ -32,6 +33,7 @@ export function CredentialSaveError({
   onUseHelper?: () => void;
   onUseGitlaneToken?: () => void;
 }) {
+  const { t } = useTranslation("settings");
   const neither = failure.noCredentialHelper && keychainFailed;
   return (
     <div
@@ -40,9 +42,9 @@ export function CredentialSaveError({
     >
       <p>
         {failure.keychainUnavailable
-          ? `GitLane could not store the token in your system keychain: ${failure.message}`
+          ? t("accounts.credentials.keychainUnavailable", { message: failure.message })
           : neither
-            ? "This computer has neither secure storage nor a Git credential helper, so GitLane cannot save an HTTPS token here. Use an SSH key for this remote instead."
+            ? t("accounts.credentials.neitherStorage")
             : failure.message}
       </p>
       <GitOutputDetails detail={failure.detail} />
@@ -54,17 +56,17 @@ export function CredentialSaveError({
             onClick={() => onForgetShadowed(failure.shadowedUsername!)}
             className={actionCls}
           >
-            Forget @{failure.shadowedUsername} and save again
+            {t("accounts.credentials.forgetShadowed", { username: failure.shadowedUsername })}
           </button>
         )}
         {failure.keychainUnavailable && onUseHelper && (
           <button type="button" disabled={busy} onClick={onUseHelper} className={actionCls}>
-            Save with Git credential helper instead
+            {t("accounts.credentials.saveWithHelperInstead")}
           </button>
         )}
         {failure.shadowedUsername && onUseGitlaneToken && (
           <button type="button" disabled={busy} onClick={onUseGitlaneToken} className={actionCls}>
-            Use a GitLane token instead
+            {t("accounts.credentials.useGitlaneTokenInstead")}
           </button>
         )}
       </div>

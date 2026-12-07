@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { isMac, isTauri } from "@/lib/platform";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
@@ -23,6 +24,7 @@ const openHistorySearch = () => {
 };
 
 export const TitleBar = () => {
+  const { t } = useTranslation("chrome");
   const openPaths = useRepo((state) => state.openPaths);
   const onSettings = useUi((state) => state.openSettings);
   const openOnboarding = useUi((state) => state.openOnboarding);
@@ -51,8 +53,8 @@ export const TitleBar = () => {
           <button type="button"
             className="absolute left-0 top-1/2 z-10 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-md text-neutral-500 hover:bg-black/5 dark:text-neutral-400 dark:hover:bg-white/5"
             onClick={() => strip.page(-1)}
-            title="Scroll tabs left"
-            aria-label="Scroll tabs left"
+            title={t("titleBar.scrollTabsLeft")}
+            aria-label={t("titleBar.scrollTabsLeft")}
           >
             <ChevronRightIcon className="h-3.5 w-3.5 rotate-180" />
           </button>
@@ -61,8 +63,8 @@ export const TitleBar = () => {
           <button type="button"
             className="absolute right-0 top-1/2 z-10 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-md text-neutral-500 hover:bg-black/5 dark:text-neutral-400 dark:hover:bg-white/5"
             onClick={() => strip.page(1)}
-            title="Scroll tabs right"
-            aria-label="Scroll tabs right"
+            title={t("titleBar.scrollTabsRight")}
+            aria-label={t("titleBar.scrollTabsRight")}
           >
             <ChevronRightIcon className="h-3.5 w-3.5" />
           </button>
@@ -78,8 +80,8 @@ export const TitleBar = () => {
               <button type="button"
                 className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-neutral-400 hover:bg-black/5 dark:hover:bg-white/5"
                 onClick={openOnboarding}
-                title="Open or create a repository"
-                aria-label="Open or create a repository"
+                title={t("titleBar.openOrCreateRepo")}
+                aria-label={t("titleBar.openOrCreateRepo")}
               >
                 <PlusIcon className="h-3.5 w-3.5" />
               </button>
@@ -93,16 +95,16 @@ export const TitleBar = () => {
           className="grid h-8 w-8 place-items-center rounded-lg text-neutral-500 hover:bg-black/5 disabled:opacity-40 dark:text-neutral-400 dark:hover:bg-white/5"
           onClick={openHistorySearch}
           disabled={openPaths.length === 0}
-          title="Search history"
-          aria-label="Search"
+          title={t("titleBar.searchHistory")}
+          aria-label={t("titleBar.search")}
         >
           <SearchIcon className="h-4 w-4" />
         </button>
         <button type="button"
           className="grid h-8 w-8 place-items-center rounded-lg text-neutral-500 hover:bg-black/5 dark:text-neutral-400 dark:hover:bg-white/5"
           onClick={() => onSettings()}
-          title="Settings"
-          aria-label="Settings"
+          title={t("titleBar.settings")}
+          aria-label={t("titleBar.settings")}
         >
           <SettingsIcon className="h-4 w-4" />
         </button>

@@ -10,6 +10,7 @@ vi.mock("@/lib/platform", async (load) => ({
   isTauri: true,
 }));
 
+import { resolveText } from "@/lib/i18n";
 import { useRepo } from "@/store/repo";
 import type { FileViewState } from "@/store/repoTypes";
 import { useUi } from "@/store/ui";
@@ -52,7 +53,7 @@ describe("useCloseGuard", () => {
     useRepo.setState({ fileView: file("typed") });
     const event = requestClose();
     expect(event.preventDefault).toHaveBeenCalled();
-    expect(useUi.getState().confirm?.title).toBe("Discard unsaved changes?");
+    expect(resolveText(useUi.getState().confirm!.title)).toBe("Discard unsaved changes?");
     expect(win.destroy).not.toHaveBeenCalled();
   });
 
@@ -81,7 +82,7 @@ describe("useCloseGuard", () => {
     });
     const event = requestClose();
     expect(event.preventDefault).toHaveBeenCalled();
-    expect(useUi.getState().confirm?.confirmLabel).toBe("Close anyway");
+    expect(resolveText(useUi.getState().confirm!.confirmLabel!)).toBe("Close anyway");
     useUi.getState().confirm?.onConfirm();
     expect(win.destroy).toHaveBeenCalledTimes(1);
   });

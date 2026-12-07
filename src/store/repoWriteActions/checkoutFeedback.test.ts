@@ -3,6 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RepoGraph, RepoSummary, WorkingChanges, WorktreeInfo } from "@/lib/api";
 import { emptyAdvancedState } from "@/lib/advancedRepoState";
+import { resolveText } from "@/lib/i18n";
 import { emptyIpcInvoke } from "@/test/ipcFixtures";
 import { useNotifications } from "@/store/notifications";
 import { CheckoutBusyError } from "@/lib/checkoutPending";
@@ -320,9 +321,8 @@ describe("pending checkout", () => {
     useRepo.setState({ worktrees });
 
     await expect(useRepo.getState().checkoutBranch("feature/x")).resolves.toBe("");
-    expect(requestConfirm).toHaveBeenCalledWith(
-      expect.objectContaining({ title: "Branch is in another worktree" }),
-    );
+    expect(requestConfirm).toHaveBeenCalledTimes(1);
+    expect(resolveText(requestConfirm.mock.calls[0][0].title)).toBe("Branch is in another worktree");
     expect(pending()).toEqual({});
     requestConfirm.mockRestore();
   });

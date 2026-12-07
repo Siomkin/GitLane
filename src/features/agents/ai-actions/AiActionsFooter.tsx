@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import { AiActionView, type AiActionView as View } from "./aiActionsView";
@@ -24,6 +25,7 @@ export function AiActionsFooter({
   onCopy: () => void;
   onEdit: () => void;
 }) {
+  const { t } = useTranslation("terminal");
   return (
     <footer className="flex h-[60px] shrink-0 items-center gap-3 border-t border-black/[0.07] bg-black/[0.02] px-5 dark:border-white/[0.07] dark:bg-black/20">
       <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
@@ -45,15 +47,15 @@ export function AiActionsFooter({
                 focusRing,
               )}
             >
-              {tab === AiActionView.Formatted ? "Formatted" : "Raw"}
+              {tab === AiActionView.Formatted ? t("aiActions.viewFormatted") : t("aiActions.viewRaw")}
             </button>
           ))}
         </div>
         <button type="button" onClick={onCopy} className={copied ? posted : ghost}>
-          {copied ? "Copied" : "Copy"}
+          {copied ? t("aiAgents.copied") : t("acp.copy")}
         </button>
         <button type="button" onClick={onEdit} className={editing ? posted : ghost}>
-          {editing ? "Done editing" : "Edit"}
+          {editing ? t("aiActions.doneEditing") : t("row.edit")}
         </button>
       </div>
     </footer>

@@ -4,8 +4,10 @@
 // can be signed out. The token itself never leaves the keychain — this card
 // holds only non-secret metadata.
 
+import { useTranslation } from "react-i18next";
 import type { TokenProvider } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { localized } from "@/lib/i18n";
 import { focusRing } from "@/lib/ui";
 import { useAccounts } from "@/store/accounts";
 import { useUi } from "@/store/ui";
@@ -26,6 +28,7 @@ function forgeName(provider: TokenProvider): string {
 }
 
 export function KeychainAccountCard({ account }: { account: KeychainAccount }) {
+  const { t } = useTranslation("settings");
   const signOutProviderToken = useAccounts((s) => s.signOutProviderToken);
   const requestConfirm = useUi((s) => s.requestConfirm);
   const forge = forgeName(account.provider);
@@ -35,10 +38,9 @@ export function KeychainAccountCard({ account }: { account: KeychainAccount }) {
 
   const signOut = () =>
     requestConfirm({
-      title: `Sign out of ${forge}?`,
-      message:
-        "Deletes GitLane's token for this account from your OS keychain. Remotes that used it will need a credential again.",
-      confirmLabel: "Sign out",
+      title: localized("settings:accounts.card.signOutForgeTitle", { forge }),
+      message: localized("settings:accounts.card.signOutKeychainMessage"),
+      confirmLabel: localized("settings:accounts.card.signOut"),
       danger: true,
       onConfirm: () => void signOutProviderToken(account.provider, account.credentialHost, keyLogin),
     });
@@ -57,18 +59,18 @@ export function KeychainAccountCard({ account }: { account: KeychainAccount }) {
             {account.credentialHost}
           </span>
           <span className="grid h-[17px] place-items-center rounded-full border border-black/10 bg-black/[0.05] px-2 text-[10px] font-semibold text-neutral-500 dark:border-white/10 dark:bg-white/[0.06] dark:text-neutral-400">
-            Keychain token
+            {t("accounts.card.keychainToken")}
           </span>
           {/* Same marker as the gh row: this token also serves PR requests. */}
           {prSupportedFor(account.provider) && (
             <span className="inline-flex h-[17px] items-center gap-1 rounded-full bg-emerald-500/12 px-1.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-              PRs enabled
+              {t("accounts.card.prsEnabled")}
             </span>
           )}
         </div>
         <div className="mt-0.5 truncate text-[12px] text-neutral-500 dark:text-neutral-400">
-          Signed in with a token in your OS keychain · fetch, push and pull requests
+          {t("accounts.card.keychainSubtitle")}
         </div>
       </div>
       <button type="button"
@@ -78,7 +80,7 @@ export function KeychainAccountCard({ account }: { account: KeychainAccount }) {
           focusRing,
         )}
       >
-        Sign out
+        {t("accounts.card.signOut")}
       </button>
     </div>
   );

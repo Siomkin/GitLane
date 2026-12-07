@@ -1,4 +1,5 @@
 import type { WorktreeDirtyState } from "@/lib/api";
+import { localized, resolveText, type LocalizedText, type ResolvableText } from "@/lib/i18n";
 
 /** What the removal is acting on, gathered from the live worktree entry / lease preview. */
 export interface RemoveWorktreeSubject {
@@ -15,17 +16,12 @@ export interface RemoveWorktreeSubject {
 
 /** The confirm content. Execute derives force from the lease, not from here. */
 export interface RemoveWorktreeConfirm {
-  title: string;
-  message: string;
-  details: string[];
-  warnings: string[];
-  confirmLabel: string;
+  title: ResolvableText;
+  message: ResolvableText;
+  details: ResolvableText[];
+  warnings: ResolvableText[];
+  confirmLabel: ResolvableText;
 }
-
-/** Pluralise a count. Handles the one irregular noun in use here ("entry"),
- * rather than pretending English is regular and printing "2 ignored entrys". */
-export const plural = (n: number, noun: string) =>
-  `${n} ${n === 1 ? noun : noun.endsWith("y") ? `${noun.slice(0, -1)}ies` : `${noun}s`}`;
 
 /** True when the probe found work that a removal would destroy.
  *
@@ -34,6 +30,13 @@ export const plural = (n: number, noun: string) =>
  * are disclosed separately — see {@link describeIgnoredEntries}. */
 export function hasUncommittedWork(dirty: WorktreeDirtyState | null): dirty is WorktreeDirtyState {
   return !!dirty && dirty.modified + dirty.untracked > 0;
+}
+
+function localizedIgnoredEntries(dirty: WorktreeDirtyState | null): LocalizedText | null {
+  if (!dirty || dirty.ignored <= 0) return null;
+  return localized("navigation:menus.removeWorktreeConfirm.ignoredSentence", {
+    entries: localized("navigation:menus.removeWorktreeConfirm.ignoredEntry", { count: dirty.ignored }),
+  });
 }
 
 /** A sentence disclosing ignored entries a removal would delete, or null when
@@ -45,17 +48,29 @@ export function hasUncommittedWork(dirty: WorktreeDirtyState | null): dirty is W
  * not "worthless": a local `.env` is ignored too. Naming the count is the
  * difference between a cleanup and a silent loss. */
 export function describeIgnoredEntries(dirty: WorktreeDirtyState | null): string | null {
-  if (!dirty || dirty.ignored <= 0) return null;
-  return `${plural(dirty.ignored, "ignored entry")} (such as build output or a local .env) will also be deleted. Git treats ignored files as regenerable, so this does not need a forced removal.`;
+  const note = localizedIgnoredEntries(dirty);
+  return note ? resolveText(note) : null;
+}
+
+function localizedUncommittedWork(dirty: WorktreeDirtyState): ResolvableText {
+  const modified =
+    dirty.modified > 0
+      ? localized("navigation:menus.removeWorktreeConfirm.modifiedFile", { count: dirty.modified })
+      : null;
+  const untracked =
+    dirty.untracked > 0
+      ? localized("navigation:menus.removeWorktreeConfirm.untrackedFile", { count: dirty.untracked })
+      : null;
+  if (modified && untracked) {
+    return localized("navigation:menus.removeWorktreeConfirm.uncommittedBoth", { modified, untracked });
+  }
+  return modified ?? untracked ?? "";
 }
 
 /** One phrase naming the uncommitted work, e.g. "29 modified files and 3
  * untracked files". Only the non-zero halves appear. */
 export function describeUncommittedWork(dirty: WorktreeDirtyState): string {
-  const parts: string[] = [];
-  if (dirty.modified > 0) parts.push(plural(dirty.modified, "modified file"));
-  if (dirty.untracked > 0) parts.push(plural(dirty.untracked, "untracked file"));
-  return parts.join(" and ");
+  return resolveText(localizedUncommittedWork(dirty));
 }
 
 /** Build the removal confirm.
@@ -70,18 +85,20 @@ export function buildRemoveWorktreeConfirm(
   subject: RemoveWorktreeSubject,
 ): RemoveWorktreeConfirm {
   const { name, path, branch, head, locked, dirty } = subject;
-  const details = [`The linked worktree at ${path} will be removed.`];
-  const warnings: string[] = [];
+  const details: ResolvableText[] = [localized("navigation:menus.removeWorktreeConfirm.detailPath", { path })];
+  const warnings: ResolvableText[] = [];
 
   // "Its branch and commits are kept" only holds when a branch anchors them. A
   // detached worktree's HEAD is the last thing keeping its commit reachable.
   if (branch) {
-    details.push(`Its branch ${branch} and that branch's commits are kept.`);
+    details.push(localized("navigation:menus.removeWorktreeConfirm.detailBranchKept", { branch }));
   } else {
     warnings.push(
-      `This worktree is detached (no branch) — its commit${
-        head ? ` ${head.slice(0, 7)}` : ""
-      } may become unreachable unless a branch or tag points to it.`,
+      head
+        ? localized("navigation:menus.removeWorktreeConfirm.warningDetachedWithHead", {
+            shortSha: head.slice(0, 7),
+          })
+        : localized("navigation:menus.removeWorktreeConfirm.warningDetached"),
     );
   }
 
@@ -91,13 +108,15 @@ export function buildRemoveWorktreeConfirm(
     // commit (reflog) or a deleted branch (reflog), it was never in the object
     // database at all. Say so explicitly.
     warnings.push(
-      `${describeUncommittedWork(dirty)} in this worktree will be permanently deleted. This work was never committed, so it cannot be recovered afterwards.`,
+      localized("navigation:menus.removeWorktreeConfirm.warningUncommitted", {
+        work: localizedUncommittedWork(dirty),
+      }),
     );
   }
-  const ignoredNote = describeIgnoredEntries(dirty);
+  const ignoredNote = localizedIgnoredEntries(dirty);
   if (ignoredNote) warnings.push(ignoredNote);
   if (locked) {
-    warnings.push("This worktree is locked; removing it will override the lock.");
+    warnings.push(localized("navigation:menus.removeWorktreeConfirm.warningLocked"));
   }
 
   // A lock forces the removal on its own (`--force --force`), which also
@@ -110,22 +129,22 @@ export function buildRemoveWorktreeConfirm(
   // nothing can be lost silently there.)
   const unknownWork = dirty === null && locked;
   if (unknownWork) {
-    warnings.push(
-      "GitLane could not check this worktree for uncommitted changes. If it has any, removing it will permanently delete them.",
-    );
+    warnings.push(localized("navigation:menus.removeWorktreeConfirm.warningUnknownWork"));
   }
 
   const mayDestroyWork = uncommitted || unknownWork;
   return {
-    title: `Remove worktree ${name}?`,
+    title: localized("navigation:menus.removeWorktreeConfirm.title", { name }),
     message: uncommitted
-      ? `${name} has uncommitted work that removing it would discard.`
-      : `Remove the linked worktree ${name}?`,
+      ? localized("navigation:menus.removeWorktreeConfirm.messageDirty", { name })
+      : localized("navigation:menus.removeWorktreeConfirm.messageClean", { name }),
     details,
     warnings,
     // Naming the destruction in the button keeps the discard from riding along
     // invisibly on a generic "Remove worktree" — including when the loss is
     // possible-but-unconfirmed.
-    confirmLabel: mayDestroyWork ? "Remove and discard changes" : "Remove worktree",
+    confirmLabel: mayDestroyWork
+      ? localized("navigation:menus.removeWorktreeConfirm.confirmDiscard")
+      : localized("navigation:menus.removeWorktreeConfirm.confirmClean"),
   };
 }

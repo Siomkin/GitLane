@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { ReflogEntry } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
@@ -12,6 +13,7 @@ export const ReflogEntryRow = ({
   onBranch: (entry: ReflogEntry, defaultName: string) => void;
   onCheckout: (entry: ReflogEntry) => void;
 }) => {
+  const { t } = useTranslation("graph");
   const label = reflogLabel(entry);
   const time = reflogTime(entry);
   return (
@@ -22,7 +24,7 @@ export const ReflogEntryRow = ({
             {entry.shortOid}
           </span>
           <span className="truncate text-[13px] font-medium text-neutral-800 dark:text-neutral-100">
-            {entry.subject || "Reflog entry"}
+            {entry.subject || t("recovery.defaultSubject")}
           </span>
         </div>
         <div className="mt-1 flex min-w-0 items-center gap-2 text-[11.5px] text-neutral-400">
@@ -39,7 +41,7 @@ export const ReflogEntryRow = ({
           )}
           onClick={() => onBranch(entry, recoveryBranchName(entry))}
         >
-          Branch
+          {t("recovery.branchButton")}
         </button>
         <button type="button"
           className={cn(
@@ -48,7 +50,7 @@ export const ReflogEntryRow = ({
           )}
           onClick={() => onCheckout(entry)}
         >
-          Checkout
+          {t("recovery.checkoutButton")}
         </button>
       </div>
     </div>

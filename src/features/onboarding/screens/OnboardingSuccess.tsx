@@ -1,25 +1,24 @@
+import { Trans, useTranslation } from "react-i18next";
 import { isMac, isWindows } from "@/lib/platform";
 import type { OnboardingApi } from "@/features/onboarding/flows/useOnboarding";
 import { BranchPillIcon, ChevronLeft, FolderGlyph } from "@/features/onboarding/icons";
 import { CheckIcon } from "@/components/ui/icons";
 
-/** Platform-appropriate label for the reveal-in-file-manager action (the backend
- * reveal_path is cross-platform; only the wording differs). */
-const REVEAL_LABEL = isMac
-  ? "Reveal in Finder"
-  : isWindows
-    ? "Reveal in Explorer"
-    : "Show in folder";
-
 /** The post-clone ("opened") and post-init ("empty") confirmation screens. Both
  * show a repo header (name + branch + path) and a success body; the primary
  * action opens the repo in GitLane (entering the main app shell). */
 export const OnboardingSuccess = ({ ob }: { ob: OnboardingApi }) => {
+  const { t } = useTranslation("onboarding");
   const result = ob.result;
   if (!result) return null;
   // Which confirmation to show is the hook's screen state (the only source of
   // truth) — "empty" after init, "opened" after clone.
   const isEmpty = ob.screen === "empty";
+  const revealLabel = isMac
+    ? t("success.revealMac")
+    : isWindows
+      ? t("success.revealWindows")
+      : t("success.revealLinux");
 
   return (
     <div className="flex min-h-full flex-col">
@@ -59,52 +58,62 @@ export const OnboardingSuccess = ({ ob }: { ob: OnboardingApi }) => {
           {isEmpty ? (
             <>
               <div className="text-[19px] font-semibold text-neutral-900 dark:text-neutral-50">
-                Repository initialized
+                {t("success.initializedTitle")}
               </div>
               <div className="mt-1.5 text-[14px] leading-relaxed text-neutral-500 dark:text-neutral-400">
-                An empty Git repository was created on branch{" "}
-                <span className="font-mono font-medium text-neutral-700 dark:text-neutral-200">
-                  {result.branch}
-                </span>
-                . There are no commits yet — make your first one to get started.
+                <Trans
+                  t={t}
+                  i18nKey="success.initializedDescription"
+                  values={{ branch: result.branch }}
+                  components={{
+                    branch: (
+                      <span className="font-mono font-medium text-neutral-700 dark:text-neutral-200" />
+                    ),
+                  }}
+                />
               </div>
               <div className="mt-6 flex items-center justify-center gap-2.5">
                 <button type="button"
                   onClick={ob.revealResult}
                   className="h-10 rounded-xl border border-black/10 px-4 text-[13.5px] font-medium text-neutral-600 hover:bg-black/5 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/5"
                 >
-                  {REVEAL_LABEL}
+                  {revealLabel}
                 </button>
                 <button type="button"
                   onClick={ob.enterResult}
                   className="h-10 rounded-xl bg-[color:var(--accent)] px-5 text-[13.5px] font-semibold text-white shadow-sm hover:brightness-110"
                 >
-                  Open in GitLane
+                  {t("success.openInGitLane")}
                 </button>
               </div>
             </>
           ) : (
             <>
               <div className="text-[19px] font-semibold text-neutral-900 dark:text-neutral-50">
-                Cloned {result.name}
+                {t("success.clonedTitle", { name: result.name })}
               </div>
               <div className="mt-1.5 text-[14px] leading-relaxed text-neutral-500 dark:text-neutral-400">
-                Checked out{" "}
-                <span className="font-mono font-medium text-neutral-700 dark:text-neutral-200">
-                  {result.branch}
-                </span>{" "}
-                into {result.path}.
+                <Trans
+                  t={t}
+                  i18nKey="success.clonedDescription"
+                  values={{ branch: result.branch, path: result.path }}
+                  components={{
+                    branch: (
+                      <span className="font-mono font-medium text-neutral-700 dark:text-neutral-200" />
+                    ),
+                  }}
+                />
               </div>
               <div className="mt-6 inline-flex items-center gap-2 text-[12.5px] text-neutral-400 dark:text-neutral-500">
                 <CheckIcon strokeWidth={2} className="h-4 w-4 text-emerald-500" />
-                Checked out {result.branch} — ready to start working
+                {t("success.checkedOutReady", { branch: result.branch })}
               </div>
               <div className="mt-6 flex items-center justify-center gap-2.5">
                 <button type="button"
                   onClick={ob.enterResult}
                   className="h-10 rounded-xl bg-[color:var(--accent)] px-5 text-[13.5px] font-semibold text-white shadow-sm hover:brightness-110"
                 >
-                  Start working
+                  {t("success.startWorking")}
                 </button>
               </div>
             </>

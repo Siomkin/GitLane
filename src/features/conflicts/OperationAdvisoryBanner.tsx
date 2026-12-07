@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { OperationAdvisory } from "@/lib/api";
 import { WarningIcon } from "@/components/ui/icons";
 
@@ -5,15 +6,9 @@ import { WarningIcon } from "@/components/ui/icons";
  * or bisect). GitLane can't continue/abort these in-app — unlike the
  * merge/rebase conflict workspace — so this only *informs* the user and points
  * them at the terminal, without taking over the center pane. */
-const COPY: Record<Exclude<OperationAdvisory, "">, { label: string; detail: string }> = {
-  "apply-mailbox": {
-    label: "Applying patches (git am)",
-    detail: "A git am is in progress. Continue, skip, or abort it from the terminal.",
-  },
-  bisect: {
-    label: "Bisect in progress",
-    detail: "A git bisect session is active. Mark commits or end it from the terminal.",
-  },
+const COPY_KEY: Record<Exclude<OperationAdvisory, "">, "applyMailbox" | "bisect"> = {
+  "apply-mailbox": "applyMailbox",
+  bisect: "bisect",
 };
 
 export const OperationAdvisoryBanner = ({
@@ -26,11 +21,13 @@ export const OperationAdvisoryBanner = ({
    * Changes view) must be resolved from the terminal too. */
   hasConflicts?: boolean;
 }) => {
+  const { t } = useTranslation("conflicts");
   if (advisory === "") return null;
-  const { label } = COPY[advisory];
+  const key = COPY_KEY[advisory];
+  const label = t(`advisory.${key}.label`);
   const detail = hasConflicts
-    ? "Conflicted files are listed under Changes; resolve them and continue this operation from the terminal."
-    : COPY[advisory].detail;
+    ? t("advisory.withConflicts")
+    : t(`advisory.${key}.detail`);
 
   return (
     <div className="mb-2.5 flex items-center gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-1.5 dark:border-amber-400/20 dark:bg-amber-400/[0.08]">
@@ -44,7 +41,7 @@ export const OperationAdvisoryBanner = ({
         <span className="truncate text-[12px] text-neutral-500 dark:text-neutral-400">{detail}</span>
       </div>
       <span className="grid h-5 shrink-0 place-items-center rounded-md bg-amber-400/20 px-1.5 text-[10px] font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300">
-        Read-only
+        {t("advisory.readOnly")}
       </span>
     </div>
   );

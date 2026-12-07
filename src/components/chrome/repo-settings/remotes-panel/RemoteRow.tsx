@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import type { ForgeAuthStatus, RemoteInfo } from "@/lib/api";
@@ -7,8 +8,6 @@ import { ForgeIcon } from "@/components/chrome/forges";
 import {
   detectRemoteUrl,
   forgeKindForRemoteProvider,
-  prAbbr,
-  prNoun,
   providerSupportsPrs,
   validateRemoteUrl,
 } from "@/lib/remotes";
@@ -45,6 +44,7 @@ export const RemoteRow = ({
   onSave: (name: string, url: string) => Promise<boolean>;
   onRemove: (remote: RemoteInfo) => void;
 }) => {
+  const { t } = useTranslation(["settings", "common"]);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(remote.fetchUrl);
 
@@ -64,7 +64,7 @@ export const RemoteRow = ({
         <span className="font-mono text-[14px] font-semibold text-neutral-900 dark:text-white">{remote.name}</span>
         {remote.isDefault && (
           <span className="grid h-5 place-items-center rounded bg-[var(--accent-soft)] px-1.5 text-[10.5px] font-semibold uppercase tracking-wide text-[color:var(--accent)]">
-            default
+            {t("settings:repoSettings.remotes.defaultBadge")}
           </span>
         )}
         <span
@@ -74,14 +74,14 @@ export const RemoteRow = ({
           )}
         >
           <ForgeIcon kind={forgeKindForRemoteProvider(info.provider)} className="h-3.5 w-3.5" />
-          {info.host ?? "unknown host"}
+          {info.host ?? t("settings:repoSettings.remotes.unknownHost")}
         </span>
         <span
           title={
             prs
               ? remote.isDefault
-                ? `This remote drives ${prNoun(info.provider)} and ${prAbbr(info.provider)} auth — the bound account must match its host.`
-                : `This provider supports ${prAbbr(info.provider)}s, but ${prNoun(info.provider)} follow the ${prAbbr(info.provider)} remote (the default).`
+                ? t(isGitlab ? "settings:repoSettings.remotes.mrDefaultTitle" : "settings:repoSettings.remotes.prDefaultTitle")
+                : t(isGitlab ? "settings:repoSettings.remotes.mrOtherTitle" : "settings:repoSettings.remotes.prOtherTitle")
               : undefined
           }
           className={cn(
@@ -96,12 +96,12 @@ export const RemoteRow = ({
           {prs
             ? isGitlab
               ? remote.isDefault
-                ? "MR remote"
-                : "MRs on"
+                ? t("settings:repoSettings.remotes.mrRemote")
+                : t("settings:repoSettings.remotes.mrsOn")
               : remote.isDefault
-                ? "PR remote"
-                : "PRs on"
-            : "No PRs"}
+                ? t("settings:repoSettings.remotes.prRemote")
+                : t("settings:repoSettings.remotes.prsOn")
+            : t("settings:repoSettings.remotes.noPrs")}
         </span>
         <div className="ml-auto flex shrink-0 items-center gap-1">
           {!editing && (
@@ -114,15 +114,15 @@ export const RemoteRow = ({
                 focusRing,
               )}
             >
-              Edit
+              {t("settings:repoSettings.remotes.edit")}
             </button>
           )}
           <button
             type="button"
             disabled={busy}
             onClick={() => onRemove(remote)}
-            title={`Remove ${remote.name}`}
-            aria-label={`Remove remote ${remote.name}`}
+            title={t("settings:repoSettings.remotes.removeTitle", { name: remote.name })}
+            aria-label={t("settings:repoSettings.remotes.removeAria", { name: remote.name })}
             className={cn(
               "grid h-8 w-8 place-items-center rounded-lg text-neutral-400 hover:bg-rose-500/10 hover:text-rose-600 disabled:opacity-40 dark:hover:text-rose-400",
               focusRing,
@@ -136,11 +136,11 @@ export const RemoteRow = ({
       {!editing ? (
         <div className="mt-2.5 flex flex-col gap-1.5">
           <div className={URL_ROW}>
-            <span className={URL_KEY}>fetch</span>
+            <span className={URL_KEY}>{t("settings:repoSettings.remotes.fetch")}</span>
             <span className={URL_VAL}>{remote.fetchUrl || "—"}</span>
           </div>
           <div className={URL_ROW}>
-            <span className={URL_KEY}>push</span>
+            <span className={URL_KEY}>{t("settings:repoSettings.remotes.push")}</span>
             <span className={URL_VAL}>{remote.pushUrl || "—"}</span>
           </div>
           <RemoteAccountPicker
@@ -155,14 +155,14 @@ export const RemoteRow = ({
       ) : (
         <div className="mt-3">
           <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.08em] text-neutral-400 dark:text-neutral-500">
-            Remote URL
+            {t("settings:repoSettings.remotes.remoteUrlLabel")}
           </span>
           <RemoteUrlField
             value={draft}
             onChange={setDraft}
             invalid={validity.level === "bad"}
             autoFocus
-            ariaLabel={`URL for ${remote.name}`}
+            ariaLabel={t("settings:repoSettings.remotes.urlForAria", { name: remote.name })}
           />
           <div className="mt-2 flex items-center justify-between gap-3">
             <RemoteValidityLine validity={validity} />
@@ -172,7 +172,7 @@ export const RemoteRow = ({
                 onClick={() => setEditing(false)}
                 className="h-9 rounded-lg border border-black/10 px-3.5 text-[13px] font-semibold text-neutral-600 hover:bg-black/[0.04] dark:border-white/[0.14] dark:text-neutral-300 dark:hover:bg-white/[0.06]"
               >
-                Cancel
+                {t("common:actions.cancel")}
               </button>
               <button
                 type="button"
@@ -185,7 +185,7 @@ export const RemoteRow = ({
                   focusRing,
                 )}
               >
-                Save
+                {t("common:actions.save")}
               </button>
             </div>
           </div>

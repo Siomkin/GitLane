@@ -13,8 +13,9 @@
 // adapter itself, and picking one saves through immediately. Settings can still
 // edit it, but nobody should have to go there to change models.
 
-import { REMOTE_UNAVAILABLE, useIsRemoteRepo } from "@/hooks/useIsRemoteRepo";
+import { remoteUnavailableLabel, useIsRemoteRepo } from "@/hooks/useIsRemoteRepo";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import type { AcpAgent, AcpConfigOption, AcpModel } from "@/lib/api";
 import { CheckIcon, ChevronDownIcon, SparkleIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
@@ -58,9 +59,10 @@ export function AgentActionControl({
 }) {
   // Agents run on this computer against a local checkout; a repository opened
   // over SSH has none, so every agent surface is off for it (remote-ssh-repos).
+  const { t } = useTranslation("changes");
   const remote = useIsRemoteRepo();
   const off = disabled || remote;
-  const offTitle = remote ? REMOTE_UNAVAILABLE : disabledTitle;
+  const offTitle = remote ? remoteUnavailableLabel() : disabledTitle;
   const { ref, menuRef, open, menuStyle, toggle, close, portal } = useFixedPopover({ placement });
   const picker = useAgentModelPicker();
   // At most one agent's model list is open, so the menu never becomes a wall.
@@ -83,8 +85,8 @@ export function AgentActionControl({
           off
             ? offTitle
             : agents.length === 0
-              ? "No agent is set up to answer in the app — add an ACP adapter in Settings"
-              : (actionTitle ?? `${label} with an agent`)
+              ? t("agentControl.noAgentTitle")
+              : (actionTitle ?? t("agentControl.actionWithAgent", { label }))
         }
         className={cn(
           variant === "select"
@@ -120,7 +122,7 @@ export function AgentActionControl({
             {menuLabel}
           </div>
           {agents.length === 0 ? (
-            <div className="px-3 py-2 text-[13px] text-neutral-500">Add an ACP adapter in Settings</div>
+            <div className="px-3 py-2 text-[13px] text-neutral-500">{t("agentControl.addAdapterHint")}</div>
           ) : (
             agents.map((agent) => (
               <AgentMenuItem
@@ -163,12 +165,13 @@ function AgentMenuItem({
   onToggleModels: () => void;
   onRun: () => void;
 }) {
+  const { t } = useTranslation("changes");
   const models = picker.modelsFor(agent);
   const configOptions = picker.configOptionsFor(agent);
   const loading = picker.isLoading(agent);
   const current = agent.model;
   const effort = effortPinOf(agent.config);
-  const chipLabel = [current || "default", effort].filter(Boolean).join(" · ");
+  const chipLabel = [current || t("agentControl.defaultModelChip"), effort].filter(Boolean).join(" · ");
 
   return (
     <>
@@ -198,13 +201,13 @@ function AgentMenuItem({
             for that, so only the click opens one. */}
         <button
           type="button"
-          aria-label={`Choose a model for ${agent.name}`}
+          aria-label={t("agentControl.chooseModelAria", { name: agent.name })}
           aria-expanded={expanded}
           onClick={() => {
             picker.ensureProbed(agent);
             onToggleModels();
           }}
-          title={current ? `Model: ${current}` : "Model: adapter default"}
+          title={current ? t("agentControl.modelTitle", { model: current }) : t("agentControl.modelDefaultTitle")}
           className={cn(
             "flex max-w-[140px] shrink-0 items-center gap-1 rounded-md px-1.5 py-1 font-mono text-[10.5px] text-neutral-400 hover:bg-black/[0.06] hover:text-neutral-600 dark:text-neutral-500 dark:hover:bg-white/10 dark:hover:text-neutral-300",
             focusRing,
@@ -218,15 +221,15 @@ function AgentMenuItem({
       {expanded && (
         <div className="mb-1 ml-6 mr-2 border-l border-black/10 pl-2 dark:border-white/10">
           {loading && (
-            <div className="py-1 text-[11px] text-neutral-400">Asking the adapter…</div>
+            <div className="py-1 text-[11px] text-neutral-400">{t("agentControl.askingAdapter")}</div>
           )}
           {!loading && models.length === 0 && configOptions.length === 0 && (
             <div className="py-1 text-[11px] leading-relaxed text-neutral-400">
-              This adapter offers no model choice.
+              {t("agentControl.noModelChoice")}
             </div>
           )}
           {models.length > 0 &&
-            [{ id: "", name: "Adapter default", description: "" }, ...models].map((model) => (
+            [{ id: "", name: t("agentControl.adapterDefault"), description: "" }, ...models].map((model) => (
               <PickerOption
                 key={model.id || "__default"}
                 label={modelLabel(model)}
@@ -264,13 +267,14 @@ function ConfigOptionList({
   picker: ReturnType<typeof useAgentModelPicker>;
   onPicked: () => void;
 }) {
+  const { t } = useTranslation("changes");
   const current = agent.config[option.id] ?? "";
   return (
     <>
       <div className="px-1.5 pt-1.5 text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
         {option.name || option.id}
       </div>
-      {[{ id: "", name: "Adapter default", description: "" } as AcpModel, ...option.options].map(
+      {[{ id: "", name: t("agentControl.adapterDefault"), description: "" } as AcpModel, ...option.options].map(
         (entry) => (
           <PickerOption
             key={entry.id || `__default-${option.id}`}

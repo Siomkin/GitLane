@@ -4,6 +4,8 @@
 // adapters and keeps React reconciliation; tests inject fakes and drive the
 // exact spawn/dispose/write races headlessly.
 
+import { t } from "@/lib/i18n";
+
 /** The xterm surface the controller drives (structural subset of Terminal). */
 export interface TerminalLike {
   write(data: Uint8Array | string): void;
@@ -123,7 +125,7 @@ export class PaneController {
       view.streamCursor?.noteUserInput();
       void this.write(tabId, new TextEncoder().encode(data));
     });
-    view.term.writeln("\x1b[2mStarting shell in " + cwd + "…\x1b[0m");
+    view.term.writeln("\x1b[2m" + t("terminal:panes.startingShell", { cwd }) + "\x1b[0m");
     this.io
       .spawn(cwd, view.term.cols || 80, view.term.rows || 24)
       .then(({ sessionId }) => {
@@ -164,8 +166,8 @@ export class PaneController {
         pane.spawning = false;
         this.clearPendingIfNoSpawns();
         view.term.writeln(
-          "\x1b[31mFailed to start terminal: " +
-            String(e instanceof Error ? e.message : e) +
+          "\x1b[31m" +
+            t("terminal:panes.failedToStart", { error: String(e instanceof Error ? e.message : e) }) +
             "\x1b[0m",
         );
       });
@@ -237,7 +239,7 @@ export class PaneController {
     if (!pane) return;
     pane.sessionId = null;
     pane.alive = false;
-    pane.view.term.writeln("\r\n\x1b[2m[shell exited]\x1b[0m");
+    pane.view.term.writeln("\r\n\x1b[2m" + t("terminal:panes.shellExited") + "\x1b[0m");
     this.onAliveChange();
   }
 
@@ -290,8 +292,8 @@ export class PaneController {
         pane.lastWriteNotice = kind;
         pane.view.term.writeln(
           kind === "starting"
-            ? "\r\n\x1b[2m[shell is still starting — input ignored]\x1b[0m"
-            : "\r\n\x1b[2m[shell not running — input ignored]\x1b[0m",
+            ? "\r\n\x1b[2m" + t("terminal:panes.shellStarting") + "\x1b[0m"
+            : "\r\n\x1b[2m" + t("terminal:panes.shellNotRunning") + "\x1b[0m",
         );
       }
       return false;
@@ -309,9 +311,9 @@ export class PaneController {
       if (pane.lastWriteNotice !== "failed") {
         pane.lastWriteNotice = "failed";
         pane.view.term.writeln(
-          "\r\n\x1b[31m[input not delivered: " +
-            String(e instanceof Error ? e.message : e) +
-            "]\x1b[0m",
+          "\r\n\x1b[31m" +
+            t("terminal:panes.inputNotDelivered", { error: String(e instanceof Error ? e.message : e) }) +
+            "\x1b[0m",
         );
       }
       return false;

@@ -8,6 +8,7 @@
 // instead of being duplicated as "Sol (low)/(medium)/…". Long model lists use
 // a searchable combobox.
 
+import { useTranslation } from "react-i18next";
 import { useCopyFeedback } from "@/hooks/useCopyFeedback";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
@@ -56,6 +57,7 @@ export function AcpAgentFields({
   onConfigChange: (id: string, value: string) => void;
   onConnect: () => void;
 }) {
+  const { t } = useTranslation("terminal");
   const choice = adapterChoiceOf(command, adapters);
   const catalogue = adapters.find((adapter) => adapter.id === choice);
   const probe = status.state === "ok" ? status.probe : null;
@@ -72,7 +74,9 @@ export function AcpAgentFields({
   const modelOptions = [
     {
       value: "",
-      label: `Adapter default${probe?.currentModelId ? ` (${probe.currentModelId})` : ""}`,
+      label: probe?.currentModelId
+        ? t("acp.adapterDefaultWithValue", { value: probe.currentModelId })
+        : t("acp.adapterDefault"),
       hint: formatModelParams(probe?.currentModelId ?? "") || undefined,
     },
     ...models.map((entry) => ({
@@ -89,7 +93,7 @@ export function AcpAgentFields({
   if (model && !models.some((entry) => entry.id === model)) {
     modelOptions.splice(1, 0, {
       value: model,
-      label: `${model} (not offered now)`,
+      label: t("acp.modelNotOfferedNow", { model }),
       hint: formatModelParams(model) || undefined,
     });
   }
@@ -98,24 +102,24 @@ export function AcpAgentFields({
     <div className="flex flex-col gap-2 rounded-lg border border-black/[0.06] bg-black/[0.015] p-2.5 dark:border-white/[0.07] dark:bg-white/[0.02]">
       <div className="flex items-center gap-2">
         <label className="w-[92px] shrink-0 text-[12px] font-medium text-neutral-500 dark:text-neutral-400">
-          Adapter
+          {t("acp.adapterLabel")}
         </label>
         <Select
           value={choice}
           onChange={(e) =>
             onCommandChange(commandForChoice(e.target.value, adapters, command))
           }
-          aria-label="Adapter"
+          aria-label={t("acp.adapterLabel")}
           wrapperClassName="flex-1"
           className={cn(field, "w-full")}
         >
-          <option value={NO_ADAPTER}>Terminal only — no in-app actions</option>
+          <option value={NO_ADAPTER}>{t("acp.noAdapterOption")}</option>
           {adapters.map((adapter) => (
             <option key={adapter.id} value={adapter.id}>
               {adapter.name}
             </option>
           ))}
-          <option value={CUSTOM_ADAPTER}>Custom adapter…</option>
+          <option value={CUSTOM_ADAPTER}>{t("acp.customAdapterOption")}</option>
         </Select>
         <AcpStatusPill status={status} readiness={readiness} />
       </div>
@@ -128,7 +132,7 @@ export function AcpAgentFields({
               value={command}
               onChange={(e) => onCommandChange(e.target.value)}
               placeholder="npx -y @agentclientprotocol/…"
-              aria-label="Adapter command"
+              aria-label={t("acp.adapterCommandAria")}
               spellCheck={false}
               readOnly={choice !== CUSTOM_ADAPTER}
               className={cn(
@@ -142,20 +146,20 @@ export function AcpAgentFields({
                 type="button"
                 onClick={onConnect}
                 disabled={!command.trim()}
-                title="Launch the adapter and read back its models"
+                title={t("acp.connectTitle")}
                 className={cn(
                   "inline-flex h-9 shrink-0 items-center justify-center rounded-lg border border-black/[0.1] bg-black/[0.03] px-3.5 text-[12.5px] font-medium text-neutral-700 transition hover:bg-black/[0.06] active:scale-[0.97] disabled:opacity-50 dark:border-white/[0.12] dark:bg-white/[0.06] dark:text-neutral-200 dark:hover:bg-white/[0.1]",
                   focusRing,
                 )}
               >
-                {connected ? "Recheck" : "Connect"}
+                {connected ? t("acp.recheck") : t("acp.connect")}
               </button>
             )}
           </div>
 
           <div className="flex items-center gap-2">
             <label className="w-[92px] shrink-0 text-[12px] font-medium text-neutral-500 dark:text-neutral-400">
-              Model
+              {t("acp.modelLabel")}
             </label>
             {models.length > 0 ? (
               models.length >= SEARCHABLE_MODEL_THRESHOLD ? (
@@ -163,8 +167,8 @@ export function AcpAgentFields({
                   value={model}
                   onChange={onModelChange}
                   options={modelOptions}
-                  ariaLabel="Model"
-                  placeholder="Search models…"
+                  ariaLabel={t("acp.modelLabel")}
+                  placeholder={t("acp.searchModelsPlaceholder")}
                   wrapperClassName="flex-1"
                   className={cn(field, "w-full")}
                 />
@@ -172,7 +176,7 @@ export function AcpAgentFields({
                 <Select
                   value={model}
                   onChange={(e) => onModelChange(e.target.value)}
-                  aria-label="Model"
+                  aria-label={t("acp.modelLabel")}
                   wrapperClassName="flex-1"
                   className={cn(field, "w-full")}
                 >
@@ -186,10 +190,10 @@ export function AcpAgentFields({
             ) : (
               <p className="flex-1 text-[12px] text-neutral-400 dark:text-neutral-500">
                 {connected
-                  ? "This adapter does not offer model selection."
+                  ? t("acp.noModelSelection")
                   : model
-                    ? `Pinned to ${model} — connect to change it.`
-                    : "Connect to list the models this adapter offers."}
+                    ? t("acp.pinnedModelHint", { model })
+                    : t("acp.connectToListModels")}
               </p>
             )}
           </div>
@@ -197,7 +201,7 @@ export function AcpAgentFields({
           {bakedChips.length > 0 && (
             <div
               className="flex flex-wrap items-center gap-1.5 pl-[100px]"
-              title="Locked into this model preset. Pick a different model (including effort/fast variants) to change these."
+              title={t("acp.bakedChipsTitle")}
             >
               {bakedChips.map((chip) => (
                 <span
@@ -257,12 +261,13 @@ function InstallHint({
   docs: string;
   name: string;
 }) {
+  const { t } = useTranslation("terminal");
   const { copied, copy } = useCopyFeedback();
 
   return (
     <div className="flex items-center gap-2">
       <label className="w-[92px] shrink-0 text-[12px] font-medium text-neutral-500 dark:text-neutral-400">
-        {install ? "Install" : "Docs"}
+        {install ? t("acp.installLabel") : t("acp.docsLabel")}
       </label>
       {install ? (
         <>
@@ -274,18 +279,18 @@ function InstallHint({
             onClick={() => {
               void copy(install);
             }}
-            title={`Copy: ${install}`}
+            title={t("acp.copyCommandTitle", { command: install })}
             className={cn(
               "inline-flex h-9 shrink-0 items-center justify-center rounded-lg border border-black/[0.1] bg-black/[0.03] px-3.5 text-[12.5px] font-medium text-neutral-700 transition hover:bg-black/[0.06] active:scale-[0.97] dark:border-white/[0.12] dark:bg-white/[0.06] dark:text-neutral-200 dark:hover:bg-white/[0.1]",
               focusRing,
             )}
           >
-            {copied ? "Copied" : "Copy"}
+            {copied ? t("aiAgents.copied") : t("acp.copy")}
           </button>
         </>
       ) : (
         <span className="min-w-0 flex-1 truncate text-[12px] text-neutral-400 dark:text-neutral-500">
-          {name} ships its own CLI — install it from the vendor.
+          {t("acp.vendorCliHint", { name })}
         </span>
       )}
       {docs && (
@@ -298,7 +303,7 @@ function InstallHint({
             focusRing,
           )}
         >
-          Docs
+          {t("acp.docsLabel")}
         </button>
       )}
     </div>
@@ -314,6 +319,7 @@ function ConfigOptionField({
   value: string;
   onChange: (value: string) => void;
 }) {
+  const { t } = useTranslation("terminal");
   return (
     <div className="flex items-center gap-2">
       <label className="w-[92px] shrink-0 text-[12px] font-medium text-neutral-500 dark:text-neutral-400">
@@ -327,8 +333,9 @@ function ConfigOptionField({
         className={cn(field, "w-full")}
       >
         <option value="">
-          Adapter default
-          {option.currentValue ? ` (${option.currentValue})` : ""}
+          {option.currentValue
+            ? t("acp.adapterDefaultWithValue", { value: option.currentValue })
+            : t("acp.adapterDefault")}
         </option>
         {option.options.map((entry) => (
           <option key={entry.id} value={entry.id} title={entry.description}>

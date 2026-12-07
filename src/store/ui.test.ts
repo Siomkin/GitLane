@@ -4,6 +4,7 @@ import { useRepo } from "./repo";
 import { useNotifications } from "./notifications";
 import { useTerminals } from "./terminals";
 import { api } from "@/lib/api";
+import { applyLocale } from "@/lib/i18n";
 import { acpAgent } from "@/test/agents";
 import { DRAFT_PATCH_MAX_BYTES, withStagedDiff } from "./ui/composer";
 import { AiActionScopeKind } from "@/features/agents/ai-actions";
@@ -537,6 +538,7 @@ describe("persisted UI preferences", () => {
       "fileListView",
       "graphWidthsByRepo",
       "identityColors",
+      "language",
       "lastUpdateCheckAt",
       "leftWidth",
       "pinnedNavRefsByRepo",
@@ -567,6 +569,61 @@ describe("changes view preference", () => {
   it("drops the v2.4.0 saved Include default but keeps a later choice", () => {
     expect(migrateUiState({ changesView: "include", theme: "dark" }, 0)).toEqual({ theme: "dark" });
     expect(migrateUiState({ changesView: "include" }, 1)).toEqual({ changesView: "include" });
+  });
+});
+
+describe("language preference", () => {
+  it("defaults to system, persists, survives repo switches, and sanitizes corrupt values on rehydrate", () => {
+    try {
+      expect(useUi.getState().language).toBe("system");
+
+      useUi.getState().setLanguage("zh-CN");
+      expect(useUi.getState().language).toBe("zh-CN");
+
+      const { partialize, merge } = useUi.persist.getOptions();
+      expect(partialize?.(useUi.getState())).toMatchObject({ language: "zh-CN" });
+
+      useUi.getState().onRepoSwitched();
+      expect(useUi.getState().language).toBe("zh-CN");
+
+      const current = useUi.getState();
+      expect(merge?.({ language: "zh-CN" }, current).language).toBe("zh-CN");
+      expect(merge?.({ language: "en" }, current).language).toBe("en");
+      expect(merge?.({ language: "system" }, current).language).toBe("system");
+      expect(merge?.({ language: "xx-INVALID" }, current).language).toBe("system");
+      expect(merge?.({ language: 42 }, current).language).toBe("system");
+      expect(merge?.({ language: null }, current).language).toBe("system");
+    } finally {
+      useUi.getState().setLanguage("system");
+    }
+  });
+
+  it("raises subsequent error toasts and recovery actions in the active locale", async () => {
+    useNotifications.setState({ toasts: [] });
+    await applyLocale("zh-CN");
+
+    useUi.getState().showToast(
+      {
+        kind: "auth",
+        code: "credentialsMissing",
+        message: "fatal: could not read Password for 'https://octo@github.com': terminal prompts disabled",
+      },
+      "error",
+    );
+    useUi.getState().showToast(
+      { kind: "indexLock", message: "fatal: Unable to create '/repo/.git/index.lock': File exists." },
+      "error",
+      { repoPath: "/repo", retry: () => {} },
+    );
+
+    const toasts = useNotifications.getState().toasts;
+    const authToast = toasts[toasts.length - 2];
+    const lockToast = toasts[toasts.length - 1];
+    expect(authToast?.title).toContain("凭据");
+    expect(authToast?.actions?.map((a) => a.label)).toEqual(["修复认证…"]);
+    expect(lockToast?.title).toContain("锁文件");
+    expect(lockToast?.actions?.map((a) => a.label)).toEqual(["移除锁并重试"]);
+    useNotifications.setState({ toasts: [] });
   });
 });
 

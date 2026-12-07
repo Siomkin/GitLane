@@ -6,6 +6,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useDraftState } from "@/hooks/useDraftState";
+import { localized } from "@/lib/i18n";
 import { useUi } from "@/store/ui";
 import { useTerminalAgents } from "@/store/terminalAgents";
 // eslint-disable-next-line no-restricted-imports -- feature hook owning the terminal-agent probe (architecture-rules-react.md §1)
@@ -167,9 +168,11 @@ export function useTerminalAgentDraft(): TerminalAgentDraft {
 
   const confirmDelete = (agent: TerminalAgent) => {
     requestConfirm({
-      title: "Delete agent?",
-      message: `“${agent.name.trim() || "Untitled agent"}” will be removed from this draft. Save the changes to apply it.`,
-      confirmLabel: "Delete agent",
+      title: localized("terminal:terminalAgents.confirmDeleteTitle"),
+      message: localized("terminal:terminalAgents.confirmDeleteMessage", {
+        name: agent.name.trim() || localized("terminal:terminalAgents.untitled"),
+      }),
+      confirmLabel: localized("terminal:terminalAgents.confirmDeleteButton"),
       danger: true,
       onConfirm: () => {
         apply((d) => removeAgent(d, agent.id));
@@ -193,9 +196,9 @@ export function useTerminalAgentDraft(): TerminalAgentDraft {
 
   const reset = () => {
     requestConfirm({
-      title: "Reset terminal agents to defaults?",
-      message: "Your custom agents and edits will be replaced with the four built-ins.",
-      confirmLabel: "Reset",
+      title: localized("terminal:terminalAgents.confirmResetTitle"),
+      message: localized("terminal:terminalAgents.confirmResetMessage"),
+      confirmLabel: localized("terminal:terminalAgents.confirmResetButton"),
       danger: true,
       onConfirm: async () => {
         try {

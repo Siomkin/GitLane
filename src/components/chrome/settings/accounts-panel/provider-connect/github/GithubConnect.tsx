@@ -6,10 +6,11 @@
 // which method fits depends on why the screen opened.
 
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import type { AccountsConnectReason } from "@/store/ui";
 import { MethodSwitch } from "@/components/chrome/settings/accounts-panel/provider-connect/methods";
 import { CliMethod } from "./CliMethod";
-import { GITHUB_METHODS, initialMethod } from "./methods";
+import { githubMethods, initialMethod } from "./methods";
 import { SshMethod } from "./SshMethod";
 import { TokenMethod } from "./TokenMethod";
 
@@ -21,11 +22,12 @@ export function GithubConnect({
   /** Why the screen opened (a "Fix authentication…" toast), if it did. */
   reason?: AccountsConnectReason | null;
 }) {
+  useTranslation("settings");
   const [method, setMethod] = useState(() => initialMethod(reason));
   const fromFailure = reason !== null;
   return (
     <div className="flex flex-col gap-4">
-      <MethodSwitch value={method} options={GITHUB_METHODS} onChange={setMethod} />
+      <MethodSwitch value={method} options={githubMethods()} onChange={setMethod} />
       {method === "cli" && <CliMethod refresh={refresh} showTerminal={!fromFailure} />}
       {method === "token" && <TokenMethod autoFocus={fromFailure} highlightContents={reason === "permission"} />}
       {method === "ssh" && <SshMethod />}

@@ -1,0 +1,180 @@
+{
+  "actions": {
+    "cancel": "Cancel",
+    "close": "Close",
+    "save": "Save",
+    "delete": "Delete",
+    "retry": "Retry",
+    "reload": "Reload",
+    "copy": "Copy",
+    "confirm": "Confirm",
+    "apply": "Apply",
+    "reset": "Reset",
+    "done": "Done",
+    "back": "Back",
+    "continue": "Continue"
+  },
+  "status": {
+    "loading": "Loading…"
+  },
+  "accents": {
+    "green": "Green",
+    "teal": "Teal",
+    "cyan": "Cyan",
+    "blue": "Blue",
+    "indigo": "Indigo",
+    "purple": "Purple",
+    "pink": "Pink",
+    "red": "Red",
+    "orange": "Orange"
+  },
+  "relativeTime": {
+    "justNow": "just now",
+    "short": {
+      "year": "{{count}}y ago",
+      "month": "{{count}}mo ago",
+      "day": "{{count}}d ago",
+      "hour": "{{count}}h ago",
+      "minute": "{{count}}m ago"
+    },
+    "long": {
+      "year_one": "{{count}} year ago",
+      "year_other": "{{count}} years ago",
+      "month_one": "{{count}} month ago",
+      "month_other": "{{count}} months ago",
+      "day_one": "{{count}} day ago",
+      "day_other": "{{count}} days ago",
+      "hour_one": "{{count}} hour ago",
+      "hour_other": "{{count}} hours ago",
+      "minute_one": "{{count}} minute ago",
+      "minute_other": "{{count}} minutes ago"
+    },
+    "compact": {
+      "second": "{{count}}s",
+      "minute": "{{count}}m",
+      "hour": "{{count}}h",
+      "day": "{{count}}d",
+      "month": "{{count}}mo",
+      "year": "{{count}}y"
+    }
+  },
+  "remoteUnavailable": "Unavailable for remote repositories",
+  "repository": "Repository",
+  "thisRepository": "this repository",
+  "signing": {
+    "ssh": "SSH signed",
+    "gpg": "GPG signed"
+  },
+  "remotes": {
+    "mergeRequests": "merge requests",
+    "pullRequests": "pull requests",
+    "thisHost": "This host",
+    "enterUrl": "Enter an https or SSH git URL.",
+    "invalidUrl": "Not a valid git remote URL.",
+    "prsEnabled": "{{provider}} · {{host}} — {{noun}} enabled",
+    "prsUnavailable": "{{host}} — {{provider}} · pull requests unavailable"
+  },
+  "graphActions": {
+    "fastForward": "Fast-forward {{from}} to {{to}}",
+    "fastForwardSourceSub": "Advance dragged branch, no merge",
+    "fastForwardTargetSub": "Advance target, no merge commit",
+    "merge": "Merge {{from}} into {{to}}",
+    "mergeSub": "Merge commit on the target",
+    "rebase": "Rebase {{from}} onto {{to}}",
+    "rebaseSourceSub": "Replay dragged commits on target",
+    "rebaseCounterpartSub": "Replay local {{branch}} on target",
+    "rebaseTargetSub": "Replay target's commits on top",
+    "reset": "Reset {{from}} to {{to}}",
+    "resetSourceSub": "Point dragged branch at target",
+    "resetTargetSub": "Point target at dragged ref"
+  },
+  "branchName": {
+    "empty": "Enter a branch name.",
+    "leadingDash": "A branch name can't start with “-”.",
+    "outerSlash": "A branch name can't start or end with “/”.",
+    "trailingDot": "A branch name can't end with “.”.",
+    "doubleSlash": "A branch name can't contain “//”.",
+    "doubleDot": "A branch name can't contain “..”.",
+    "atBrace": "A branch name can't contain “@{”.",
+    "loneAt": "A branch name can't be a single “@”.",
+    "reserved": "“{{name}}” is a reserved git name.",
+    "controlChars": "A branch name can't contain control characters.",
+    "spaces": "A branch name can't contain spaces.",
+    "invalidChar": "A branch name can't contain “{{char}}”.",
+    "componentLeadingDot": "No part of a branch name can start with “.”.",
+    "componentDotLock": "No part of a branch name can end with “.lock”."
+  },
+  "binaryFile": {
+    "image": "{{ext}} image",
+    "file": "{{ext}} file",
+    "binaryFile": "Binary file",
+    "types": {
+      "pdf": "PDF document",
+      "word": "Word document",
+      "spreadsheet": "Spreadsheet",
+      "presentation": "Presentation",
+      "archive": "Archive",
+      "audio": "Audio",
+      "video": "Video",
+      "font": "Font"
+    },
+    "verb": {
+      "added": "Added",
+      "deleted": "Deleted",
+      "renamed": "Renamed",
+      "copied": "Copied",
+      "typeChanged": "Type changed",
+      "conflicted": "Conflicted",
+      "modified": "Modified"
+    }
+  },
+  "advancedRepo": {
+    "submodulesDirty_one": "{{count}} submodule has changes. Use git submodule commands or the terminal to update submodule internals.",
+    "submodulesDirty_other": "{{count}} submodules have changes. Use git submodule commands or the terminal to update submodule internals.",
+    "submodulesConfigured_one": "{{count}} submodule is configured. GitLane shows submodule state but does not update submodules yet.",
+    "submodulesConfigured_other": "{{count}} submodules are configured. GitLane shows submodule state but does not update submodules yet.",
+    "sparseEnabled": "Sparse checkout is enabled. The working tree is limited to selected paths; committed files outside the sparse set can still appear in history.",
+    "sparseTruncated": "This sparse checkout has more patterns than GitLane inspects, so some outside-checkout warnings may be missing. Git still applies the sparse rules when you stage or commit.",
+    "submoduleGuard": "{{message}}. Use the terminal for submodule updates.",
+    "sparseGuard": "{{message}}. Expand the sparse checkout or use git add --sparse.",
+    "outsideSparse": "Outside sparse checkout. Expand the sparse checkout or use git add --sparse.",
+    "submoduleStatusGuard": "Submodule: {{status}}. Use the terminal for submodule updates.",
+    "discardAllUnborn": "Discard all is unavailable before the first commit. Unstage or remove files individually, or use the terminal.",
+    "discardAllSparse": "Sparse checkout is enabled. Disable sparse checkout before using Discard all, or use the terminal."
+  },
+  "pr": {
+    "unknown": "unknown",
+    "unknownAuthor": "Unknown author"
+  },
+  "ui": {
+    "changeCounts": {
+      "binary": "binary",
+      "cappedAdditions": "At least {{count}} added lines; the large-file count was capped"
+    },
+    "errorFallback": {
+      "tryAgain": "Try again"
+    },
+    "markdown": {
+      "noDescription": "No description.",
+      "imageFallback": "image"
+    },
+    "resizer": {
+      "ariaLabel": "Resize panels",
+      "title": "Drag to resize"
+    },
+    "searchableSelect": {
+      "placeholder": "Search…",
+      "noMatches": "No matches"
+    },
+    "fileStatus": {
+      "m": "Modified",
+      "a": "Added",
+      "d": "Deleted",
+      "u": "Untracked",
+      "r": "Renamed",
+      "c": "Copied",
+      "t": "Typechange",
+      "x": "Conflicted"
+    }
+  }
+}

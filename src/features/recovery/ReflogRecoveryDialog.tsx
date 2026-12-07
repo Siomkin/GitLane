@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import type { ReflogEntry } from "@/lib/api";
 import { DIALOG_LAYER, ModalFrame } from "@/components/chrome/overlays/dialogs/frame";
 import { useRepo } from "@/store/repo";
@@ -7,6 +8,7 @@ import { useBranchOp } from "@/components/chrome/overlays/shared";
 import { ReflogEntryRow } from "./ReflogEntryRow";
 
 export const ReflogRecoveryDialog = () => {
+  const { t } = useTranslation("graph");
   const open = useUi((s) => s.recoveryOpen);
   const close = useUi((s) => s.closeRecovery);
   const requestPrompt = useUi((s) => s.requestPrompt);
@@ -51,11 +53,11 @@ export const ReflogRecoveryDialog = () => {
   const createBranch = (entry: ReflogEntry, defaultName: string) => {
     close();
     requestPrompt({
-      title: `Create recovery branch at ${entry.shortOid}`,
-      message: "The branch is created at the reflog commit and checked out.",
-      placeholder: "recovery/branch-name",
+      title: t("recovery.createBranchTitle", { shortOid: entry.shortOid }),
+      message: t("recovery.createBranchMessage"),
+      placeholder: t("recovery.createBranchPlaceholder"),
       defaultValue: defaultName,
-      confirmLabel: "Create branch",
+      confirmLabel: t("recovery.createBranchConfirm"),
       onSubmit: (name) => void run(() => createBranchAt(name, entry.oid)),
     });
   };
@@ -68,26 +70,26 @@ export const ReflogRecoveryDialog = () => {
   return (
     <ModalFrame
       z={DIALOG_LAYER.Recovery}
-      label="Reflog recovery"
+      label={t("recovery.title")}
       bare
       panelClassName="flex max-h-[min(720px,calc(100vh-56px))] w-[min(820px,calc(100vw-48px))] flex-col"
       onDismiss={close}
     >
       <div className="border-b border-black/10 px-5 py-4 dark:border-white/10">
         <div className="text-[15px] font-semibold text-neutral-800 dark:text-neutral-100">
-          Reflog recovery
+          {t("recovery.title")}
         </div>
         <div className="mt-1 text-[12.5px] leading-relaxed text-neutral-400">
-          Recent HEAD and branch movements. Recovery works while the target commit still exists locally.
+          {t("recovery.description")}
         </div>
       </div>
       <div className="min-h-0 overflow-y-auto">
         {loading || !ready ? (
-          <div className="px-5 py-8 text-center text-[13px] text-neutral-400">Loading reflog…</div>
+          <div className="px-5 py-8 text-center text-[13px] text-neutral-400">{t("recovery.loading")}</div>
         ) : error ? (
           <div className="px-5 py-8 text-center text-[13px] text-rose-500">{error}</div>
         ) : entries.length === 0 ? (
-          <div className="px-5 py-8 text-center text-[13px] text-neutral-400">No reflog entries found.</div>
+          <div className="px-5 py-8 text-center text-[13px] text-neutral-400">{t("recovery.empty")}</div>
         ) : (
           <>
             {entries.map((entry) => (
@@ -100,7 +102,7 @@ export const ReflogRecoveryDialog = () => {
             ))}
             {truncated && (
               <div className="px-5 py-2.5 text-[12.5px] text-neutral-400">
-                Showing the first {entries.length} entries — older ones are still in git reflog.
+                {t("recovery.truncated", { count: entries.length })}
               </div>
             )}
           </>
@@ -112,7 +114,7 @@ export const ReflogRecoveryDialog = () => {
           onClick={close}
           className="h-9 rounded-lg px-4 text-[13px] text-neutral-600 hover:bg-black/5 dark:text-neutral-300 dark:hover:bg-white/5"
         >
-          Close
+          {t("recovery.close")}
         </button>
       </div>
     </ModalFrame>

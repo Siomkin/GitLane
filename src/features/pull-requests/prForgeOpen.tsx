@@ -3,6 +3,7 @@
 // This file is .tsx so Fast Refresh tracks the icon components (a .ts helper
 // that returned `CursorOriginIcon` crashed WKWebView with a missing-variable error).
 
+import { useTranslation } from "react-i18next";
 import { ForgeKind } from "@/lib/api";
 import { openExternalUrl } from "@/lib/openExternal";
 import { useRepo } from "@/store/repo";
@@ -33,6 +34,7 @@ export function PrForgeIcon({
  * for the header icon button and the conversation action, so both name the
  * forge the same way and report missing / rejected / failed URLs identically. */
 export function useOpenPrOnForge(pr: { url: string }): { open: () => void; forgeName: string } {
+  const { t } = useTranslation("pulls");
   const forge = useRepo((s) => s.forge);
   const showToast = useUi((s) => s.showToast);
   const forgeName = prForgeOpenName(forge?.kind, forge?.forge);
@@ -40,13 +42,18 @@ export function useOpenPrOnForge(pr: { url: string }): { open: () => void; forge
 
   const open = () => {
     if (!pr.url) {
-      showToast(`No ${forgeName} URL for this ${requestNoun}`, "error");
+      showToast(t("forge.noUrl", { forge: forgeName, noun: requestNoun }), "error");
       return;
     }
     const accepted = openExternalUrl(pr.url, (error) =>
-      showToast(`Could not open this ${requestNoun} on ${forgeName}: ${String(error)}`, "error"),
+      showToast(
+        t("forge.openFailed", { forge: forgeName, noun: requestNoun, error: String(error) }),
+        "error",
+      ),
     );
-    if (!accepted) showToast(`Invalid ${forgeName} URL for this ${requestNoun}`, "error");
+    if (!accepted) {
+      showToast(t("forge.invalidUrl", { forge: forgeName, noun: requestNoun }), "error");
+    }
   };
 
   return { open, forgeName };

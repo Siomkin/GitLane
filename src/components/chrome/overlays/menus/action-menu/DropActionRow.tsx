@@ -1,17 +1,19 @@
 import type { ComponentType, SVGProps } from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import type { GraphActionKind } from "@/lib/graphActions";
 import { FastForwardIcon, MergeIcon, RebaseIcon, ResetIcon } from "@/components/ui/icons";
 import { middleEllipsis } from "@/components/chrome/overlays/dialogs/impactLines";
 
-type Look = { verb: string; Icon: ComponentType<SVGProps<SVGSVGElement>>; tile: string };
+type LookKey = "fastForward" | "merge" | "rebase" | "reset";
+type Look = { verbKey: LookKey; Icon: ComponentType<SVGProps<SVGSVGElement>>; tile: string };
 
 const LOOKS: Record<string, Look> = {
-  "fast-forward": { verb: "Fast-forward", Icon: FastForwardIcon, tile: "bg-[var(--nf-success-soft)] text-[color:var(--nf-success)]" },
-  merge: { verb: "Merge", Icon: MergeIcon, tile: "bg-[var(--accent-soft)] text-[color:var(--accent)]" },
-  rebase: { verb: "Rebase", Icon: RebaseIcon, tile: "bg-[var(--nf-info-soft)] text-[color:var(--nf-info)]" },
-  reset: { verb: "Reset", Icon: ResetIcon, tile: "bg-[var(--nf-error-soft)] text-[color:var(--nf-error)]" },
+  "fast-forward": { verbKey: "fastForward", Icon: FastForwardIcon, tile: "bg-[var(--nf-success-soft)] text-[color:var(--nf-success)]" },
+  merge: { verbKey: "merge", Icon: MergeIcon, tile: "bg-[var(--accent-soft)] text-[color:var(--accent)]" },
+  rebase: { verbKey: "rebase", Icon: RebaseIcon, tile: "bg-[var(--nf-info-soft)] text-[color:var(--nf-info)]" },
+  reset: { verbKey: "reset", Icon: ResetIcon, tile: "bg-[var(--nf-error-soft)] text-[color:var(--nf-error)]" },
 };
 
 /** `fast-forward-source` → the fast-forward look; the kind's last segment is the direction. */
@@ -31,9 +33,14 @@ interface Props {
 
 /** A drop-menu outcome: tone tile, the verb, and one line saying which side moves. */
 export function DropActionRow({ kind, label, sub, disabled, heldBy, disabledReason, onClick }: Props) {
-  const { verb, Icon, tile } = lookOf(kind);
+  const { t } = useTranslation("navigation");
+  const { verbKey, Icon, tile } = lookOf(kind);
+  const verb = t(`menus.actionMenu.verbs.${verbKey}`);
   const reasonId = disabledReason ? `action-reason-${kind}` : undefined;
-  const line = disabled && heldBy ? `Checked out in worktree ${heldBy}` : sub;
+  const line =
+    disabled && heldBy
+      ? t("menus.actionMenu.heldInWorktree", { worktree: heldBy })
+      : sub;
   return (
     <button
       type="button"

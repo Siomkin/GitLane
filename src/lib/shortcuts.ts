@@ -7,6 +7,8 @@
 // elsewhere, and match on `KeyboardEvent.code` (the physical key) so layouts
 // and dead keys — Option+F yields "ƒ" on macOS — can't break them.
 
+import { getActiveLocale, i18n, type SupportedLocale } from "@/lib/i18n";
+
 export const ShortcutScope = {
   Global: "Global",
   History: "History",
@@ -71,7 +73,6 @@ export interface Shortcut {
   nonMacKeys?: ShortcutKeys | null;
   scope: ShortcutScope;
   kind: ShortcutKind;
-  description: string;
 }
 
 const DIGIT_CODES = ["Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6", "Digit7", "Digit8", "Digit9"];
@@ -82,7 +83,6 @@ export const SHORTCUTS: Shortcut[] = [
     keys: { mod: true, code: DIGIT_CODES, label: "1…9" },
     scope: ShortcutScope.Global,
     kind: ShortcutKind.Global,
-    description: "Switch to repository tab 1–8 (9 selects the last tab)",
   },
   {
     id: ShortcutId.RepoTabPrev,
@@ -92,7 +92,6 @@ export const SHORTCUTS: Shortcut[] = [
     nonMacKeys: { mod: true, code: "PageUp" },
     scope: ShortcutScope.Global,
     kind: ShortcutKind.Global,
-    description: "Previous repository tab",
   },
   {
     id: ShortcutId.RepoTabNext,
@@ -100,149 +99,144 @@ export const SHORTCUTS: Shortcut[] = [
     nonMacKeys: { mod: true, code: "PageDown" },
     scope: ShortcutScope.Global,
     kind: ShortcutKind.Global,
-    description: "Next repository tab",
   },
   {
     id: ShortcutId.ViewCommits,
     keys: { mod: true, shift: true, code: "Digit1" },
     scope: ShortcutScope.Global,
     kind: ShortcutKind.Global,
-    description: "Show the Commits view",
   },
   {
     id: ShortcutId.ViewPulls,
     keys: { mod: true, shift: true, code: "Digit2" },
     scope: ShortcutScope.Global,
     kind: ShortcutKind.Global,
-    description: "Show the Pull Requests view",
   },
   {
     id: ShortcutId.OpenNavigator,
     keys: { mod: true, alt: true, code: "KeyF" },
     scope: ShortcutScope.Global,
     kind: ShortcutKind.Global,
-    description: "Open the branch navigator and focus its filter",
   },
   {
     id: ShortcutId.OpenSettings,
     keys: { mod: true, code: "Comma" },
     scope: ShortcutScope.Global,
     kind: ShortcutKind.Global,
-    description: "Open Settings",
   },
   {
     id: ShortcutId.ToggleTerminal,
     keys: { mod: true, code: "KeyT" },
     scope: ShortcutScope.Global,
     kind: ShortcutKind.Global,
-    description: "Show or hide the terminal",
   },
   {
     id: ShortcutId.HistorySearch,
     keys: { mod: true, code: "KeyF" },
     scope: ShortcutScope.History,
     kind: ShortcutKind.Contextual,
-    description: "Search the commit history",
   },
   {
     id: ShortcutId.Review,
     keys: { mod: true, code: "Enter" },
     scope: ShortcutScope.Changes,
     kind: ShortcutKind.Global,
-    description: "Review all files in the selected commit, or the working changes",
   },
   {
     id: ShortcutId.AiActions,
     keys: { mod: true, shift: true, code: "KeyA" },
     scope: ShortcutScope.History,
     kind: ShortcutKind.Global,
-    description: "Open AI actions for the selected commits or uncommitted changes",
   },
   {
     id: ShortcutId.Push,
     keys: { mod: true, shift: true, code: "KeyP" },
     scope: ShortcutScope.Global,
     kind: ShortcutKind.Global,
-    description: "Push the current branch",
   },
   {
     id: ShortcutId.Pull,
     keys: { mod: true, shift: true, code: "KeyL" },
     scope: ShortcutScope.Global,
     kind: ShortcutKind.Global,
-    description: "Pull the current branch",
   },
   {
     id: ShortcutId.NewBranch,
     keys: { mod: true, code: "KeyB" },
     scope: ShortcutScope.Global,
     kind: ShortcutKind.Global,
-    description: "New branch from HEAD",
   },
   {
     id: ShortcutId.Stash,
     keys: { mod: true, shift: true, code: "KeyS" },
     scope: ShortcutScope.Changes,
     kind: ShortcutKind.Global,
-    description: "Stash working changes",
   },
   {
     id: ShortcutId.BackToGraph,
     keys: { code: "Home" },
     scope: ShortcutScope.Global,
     kind: ShortcutKind.Global,
-    description: "Back to the commit graph",
   },
   {
     id: ShortcutId.GraphNav,
     keys: { code: ["ArrowUp", "ArrowDown"], label: "↑ ↓" },
     scope: ShortcutScope.History,
     kind: ShortcutKind.Contextual,
-    description: "Move the commit selection (Shift extends the range)",
   },
   {
     id: ShortcutId.FileListNav,
     keys: { code: ["ArrowUp", "ArrowDown"], label: "↑ ↓" },
     scope: ShortcutScope.Changes,
     kind: ShortcutKind.Contextual,
-    description: "Move through the changed-file list",
   },
   {
     id: ShortcutId.DifferenceNav,
     keys: { alt: true, code: ["ArrowUp", "ArrowDown"], label: "↑ ↓" },
     scope: ShortcutScope.Changes,
     kind: ShortcutKind.Contextual,
-    description: "Previous / next difference in the Include view (wraps into the neighbouring file)",
   },
   {
     id: ShortcutId.DiffFileNav,
     keys: { alt: true, code: ["ArrowLeft", "ArrowRight"], label: "← →" },
     scope: ShortcutScope.Changes,
     kind: ShortcutKind.Contextual,
-    description: "Previous / next changed file in the Include view",
   },
   {
     id: ShortcutId.EditorSave,
     keys: { mod: true, code: "KeyS" },
     scope: ShortcutScope.Editor,
     kind: ShortcutKind.Contextual,
-    description: "Save the open file",
   },
   {
     id: ShortcutId.SubmitForm,
     keys: { mod: true, code: "Enter" },
     scope: ShortcutScope.Dialogs,
     kind: ShortcutKind.Contextual,
-    description: "Submit the focused form — commit message, comment, or prompt",
   },
   {
     id: ShortcutId.Dismiss,
     keys: { code: "Escape" },
     scope: ShortcutScope.Dialogs,
     kind: ShortcutKind.Contextual,
-    description: "Close the open dialog, menu, or popover",
   },
 ];
+
+/** Localized description for a shortcut id, resolved dynamically from the active locale. */
+export function shortcutDescription(
+  id: ShortcutId,
+  locale: SupportedLocale = getActiveLocale(),
+): string {
+  return i18n.t(`settings:shortcuts.items.${id}`, { lng: locale });
+}
+
+/** Localized heading label for a shortcut scope, resolved dynamically from the active locale. */
+export function shortcutScopeLabel(
+  scope: ShortcutScope,
+  locale: SupportedLocale = getActiveLocale(),
+): string {
+  return i18n.t(`settings:shortcuts.scopes.${scope}`, { lng: locale });
+}
 
 /** The binding in force on this platform, or `null` when the shortcut is not
  *  offered there. */

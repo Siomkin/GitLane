@@ -7,6 +7,7 @@ import type { ForgeAuthProvider, TokenProvider } from "./api/providers";
 import { CURSOR_ORIGIN_HOST, ForgeKind } from "./api/git/types/repo";
 import type { GitTransportProvider } from "./api/git";
 import { FORGE_NAMES, supportsPullRequests } from "./forgeHelp";
+import { i18n } from "./i18n/instance";
 
 export type RemoteProvider =
   | "github"
@@ -350,13 +351,14 @@ export const providerSupportsPrs = (p: RemoteProvider): boolean =>
 
 /** The request noun a provider uses in copy — GitLab has "merge requests",
  * everyone else "pull requests" — so GitLab-facing text reads correctly (GL-145). */
-export const prNoun = (p: RemoteProvider): string => (p === "gitlab" ? "merge requests" : "pull requests");
+export const prNoun = (p: RemoteProvider): string =>
+  p === "gitlab" ? i18n.t("common:remotes.mergeRequests") : i18n.t("common:remotes.pullRequests");
 /** The short form of {@link prNoun} ("MR" / "PR"). */
 export const prAbbr = (p: RemoteProvider): string => (p === "gitlab" ? "MR" : "PR");
 
 export const providerLabel = (p: RemoteProvider): string => {
   const kind = forgeKindForRemoteProvider(p);
-  return kind ? FORGE_NAMES[kind].label : "This host";
+  return kind ? FORGE_NAMES[kind].label : i18n.t("common:remotes.thisHost");
 };
 
 export type RemoteValidityLevel = "neutral" | "ok" | "warn" | "bad";
@@ -373,10 +375,25 @@ export interface RemoteValidity {
  * usable). */
 export const validateRemoteUrl = (raw: string): RemoteValidity => {
   const d = detectRemoteUrl(raw);
-  if (d.empty) return { level: "neutral", message: "Enter an https or SSH git URL.", ok: false };
-  if (!d.valid) return { level: "bad", message: "Not a valid git remote URL.", ok: false };
+  if (d.empty) return { level: "neutral", message: i18n.t("common:remotes.enterUrl"), ok: false };
+  if (!d.valid) return { level: "bad", message: i18n.t("common:remotes.invalidUrl"), ok: false };
   if (providerSupportsPrs(d.provider)) {
-    return { level: "ok", message: `${providerLabel(d.provider)} · ${d.host} — ${prNoun(d.provider)} enabled`, ok: true };
+    return {
+      level: "ok",
+      message: i18n.t("common:remotes.prsEnabled", {
+        provider: providerLabel(d.provider),
+        host: d.host ?? "",
+        noun: prNoun(d.provider),
+      }),
+      ok: true,
+    };
   }
-  return { level: "warn", message: `${d.host} — ${providerLabel(d.provider)} · pull requests unavailable`, ok: true };
+  return {
+    level: "warn",
+    message: i18n.t("common:remotes.prsUnavailable", {
+      host: d.host ?? "",
+      provider: providerLabel(d.provider),
+    }),
+    ok: true,
+  };
 };

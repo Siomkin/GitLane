@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import { NAV_CATEGORIES, type NavCategory } from "./refs";
@@ -14,9 +15,10 @@ export function CategorySidebar({
   counts: Record<NavCategory, number>;
   onSelect: (category: NavCategory) => void;
 }) {
+  const { t } = useTranslation("navigation");
   return (
     <div className="w-[152px] shrink-0 space-y-0.5 border-r border-black/5 bg-black/[0.015] p-1.5 dark:border-white/5 dark:bg-white/[0.02]">
-      {NAV_CATEGORIES.map(({ key, label, Icon }) => {
+      {NAV_CATEGORIES.map(({ key, Icon }) => {
         const isActive = key === active;
         return (
           <button
@@ -33,7 +35,7 @@ export function CategorySidebar({
             )}
           >
             <Icon className={cn("h-4 w-4 shrink-0", !isActive && "text-neutral-400")} />
-            <span className="truncate">{label}</span>
+            <span className="truncate">{t(`navigator.categories.${key}`)}</span>
             <span className={cn("ml-auto text-[11px]", isActive ? "opacity-70" : "text-neutral-400")}>
               {counts[key]}
             </span>

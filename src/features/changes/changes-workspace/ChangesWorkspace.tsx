@@ -4,6 +4,7 @@
 // ReviewFileSection; the pure policies in changesReviewModel.
 
 import type { MouseEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { advancedNotices, fileWriteGuard, findGuardedFile } from "@/lib/advancedRepoState";
 import { summarizeChanges } from "@/lib/changeSummary";
 import { control } from "@/lib/ui";
@@ -19,6 +20,7 @@ import { useWorkingTreeDiffs } from "./useWorkingTreeDiffs";
 import { ChangeSummaryCard } from "./ChangeSummaryCard";
 
 export function ChangesWorkspace({ onBack }: { onBack: () => void }) {
+  const { t } = useTranslation("changes");
   const changes = useRepo((state) => state.changes);
   const repoPath = useRepo((state) => state.summary?.path ?? null);
   const stageFile = useRepo((state) => state.stageFile);
@@ -49,11 +51,11 @@ export function ChangesWorkspace({ onBack }: { onBack: () => void }) {
     <main className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-black/5 dark:border-white/5 bg-white dark:bg-neutral-800 shadow-sm">
       <div className="flex h-12 flex-none items-center gap-3 border-b border-black/5 dark:border-white/5 px-4">
         <span className="text-[14px] font-semibold text-neutral-800 dark:text-neutral-100">
-          Reviewing {total} changed {total === 1 ? "file" : "files"}
+          {t("changesWorkspace.reviewing", { count: total })}
         </span>
         <ChangeTypeCounts summary={summarizeChanges(changes)} className="flex-none" />
         <div className="ml-auto flex items-center gap-2">
-          <span className="text-xs text-neutral-400">Tick a file to stage it</span>
+          <span className="text-xs text-neutral-400">{t("changesWorkspace.tickToStage")}</span>
           <button
             type="button"
             className={`${control} h-8 min-h-0 px-3 text-xs`}
@@ -61,7 +63,7 @@ export function ChangesWorkspace({ onBack }: { onBack: () => void }) {
             disabled={changes.unstaged.length === 0 || !!stageAllBlocked}
             title={stageAllBlocked ?? undefined}
           >
-            Stage all
+            {t("workingInspector.stageAll")}
           </button>
           <button
             type="button"
@@ -70,7 +72,7 @@ export function ChangesWorkspace({ onBack }: { onBack: () => void }) {
             disabled={changes.staged.length === 0 || !!unstageAllBlocked}
             title={unstageAllBlocked ?? undefined}
           >
-            Unstage all
+            {t("workingInspector.unstageAll")}
           </button>
         </div>
         <button
@@ -81,7 +83,7 @@ export function ChangesWorkspace({ onBack }: { onBack: () => void }) {
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-3 h-3">
             <path d="m15 18-6-6 6-6" />
           </svg>
-          Graph
+          {t("changesWorkspace.graph")}
         </button>
       </div>
 
@@ -90,7 +92,7 @@ export function ChangesWorkspace({ onBack }: { onBack: () => void }) {
         {total > 0 && <ChangeSummaryCard />}
         {total === 0 ? (
           <div className="grid h-full place-content-center text-sm text-neutral-400">
-            No local changes.
+            {t("changesWorkspace.noLocalChanges")}
           </div>
         ) : (
           rows.map(({ path, file, source, key }) => {

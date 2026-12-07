@@ -2,6 +2,7 @@
 // helper so the tab tooltip and the workspace overlay never disagree.
 
 import type { RemoteSessionEvent } from "@/lib/api";
+import { t } from "@/lib/i18n";
 
 /**
  * `name` is the tab's display name; `host` the SSH host (or saved connection
@@ -13,14 +14,19 @@ export function openingLabel(
   host: string | null,
   session?: Pick<RemoteSessionEvent, "state" | "progress">,
 ): string {
-  if (host && session?.state === "connecting") return `Connecting to ${host}…`;
+  if (host && session?.state === "connecting") return t("errors:opening.connecting", { host });
   if (host && session?.state === "installing") {
     const progress = session.progress;
     return progress
-      ? `Installing GitLane agent — ${progress.stage} ${Math.round(progress.percent)}%`
-      : `Installing GitLane agent on ${host}…`;
+      ? t("errors:opening.installingProgress", {
+          stage: progress.stage,
+          percent: Math.round(progress.percent),
+        })
+      : t("errors:opening.installing", { host });
   }
   // A session that still reads `connected` may be waiting out a connection that
   // died during sleep, so a remote open always names its host.
-  return host ? `Opening ${name} on ${host}…` : `Opening ${name}…`;
+  return host
+    ? t("errors:opening.openingRemote", { name, host })
+    : t("errors:opening.openingLocal", { name });
 }

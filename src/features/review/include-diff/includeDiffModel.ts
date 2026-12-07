@@ -3,7 +3,7 @@
 // header counts, and why a control is unavailable.
 
 import type { Difference, FileDiff } from "@/lib/api";
-import { hunkPatchUnavailableReason } from "@/features/review/hunkActions";
+import { i18n } from "@/lib/i18n";
 
 /** `index` of `path` in `order` (-1 when absent) and the list length. */
 export function filePosition(order: string[], path: string): { index: number; total: number } {
@@ -25,7 +25,7 @@ export function differenceCounts(differences: Difference[]): { total: number; in
 }
 
 export const countsLabel = ({ total, included }: { total: number; included: number }) =>
-  `${total} ${total === 1 ? "difference" : "differences"}, ${included} included`;
+  i18n.t("review:include.counts", { count: total, included });
 
 /** Where stepping from `current` lands: another difference in this file, or the
  * neighbouring file (`edge` says which end of it to land on). */
@@ -42,8 +42,8 @@ export function stepDifference(count: number, current: number | null, step: 1 | 
 
 /** Why revert is unavailable on a difference, or null when it is offered. */
 export function revertUnavailableReason(difference: Difference): string | null {
-  if (difference.inclusion === "included") return "Exclude this difference before reverting it";
-  if (difference.inclusion === "partial") return "Part of this difference is staged; exclude it before reverting";
+  if (difference.inclusion === "included") return i18n.t("review:include.revertUnavailableIncluded");
+  if (difference.inclusion === "partial") return i18n.t("review:include.revertUnavailablePartial");
   return null;
 }
 
@@ -51,10 +51,13 @@ export function revertUnavailableReason(difference: Difference): string | null {
 export function wholeFileReason(diff: FileDiff, differences: Difference[]): string | null {
   if (differences.length > 0) return null;
   if (diff.hunks.length === 0) return null;
-  return (
-    hunkPatchUnavailableReason(diff)?.replace("staged as a file", "included as a whole") ??
-    "This file can only be included as a whole"
-  );
+  if (diff.truncated) return i18n.t("review:hunkUnavailable.truncated");
+  if (diff.binary) return i18n.t("review:hunkUnavailable.binary");
+  if (diff.status === "U") return i18n.t("review:include.wholeFileReason.untracked");
+  if (diff.status === "R") return i18n.t("review:include.wholeFileReason.renamed");
+  if (diff.status === "C") return i18n.t("review:include.wholeFileReason.copied");
+  if (diff.status === "T") return i18n.t("review:include.wholeFileReason.typeChange");
+  return i18n.t("review:include.wholeFileReason.default");
 }
 
 /** The difference that starts on one of a row's lines in `hunkIndex`, if any. */

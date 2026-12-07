@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { canCreatePullRequests } from "@/lib/forgeHelp";
 import { openExternalUrl } from "@/lib/openExternal";
 import {
@@ -24,6 +25,7 @@ import { worktreeItems } from "./branch-context-menu/worktreeActions";
 import { dangerZoneItems, resetItems } from "./branch-context-menu/destructiveActions";
 
 export function BranchContextMenu() {
+  const { t } = useTranslation("navigation");
   const menu = useUi(contextMenuOf);
   const close = useUi((s) => s.closeOverlays);
   const requestConfirm = useUi((s) => s.requestConfirm);
@@ -157,12 +159,12 @@ export function BranchContextMenu() {
       <span className="min-w-0 flex-1 truncate font-mono text-[12px] font-medium text-neutral-800 dark:text-neutral-100">
         {b}
       </span>
-      {isCurrent && <span className="shrink-0 text-[10px] font-medium text-[color:var(--accent)]">current</span>}
+      {isCurrent && <span className="shrink-0 text-[10px] font-medium text-[color:var(--accent)]">{t("menus.branch.currentBadge")}</span>}
       {aheadBehind && <span className="shrink-0 font-mono text-[10.5px] text-neutral-400">{aheadBehind}</span>}
       {existingWt && (
         <span className="flex h-5 shrink-0 items-center gap-1 rounded-full bg-amber-500/15 px-1.5 text-[10px] font-semibold text-amber-600 dark:text-amber-400">
           <TreeIcon className="h-3 w-3" />
-          worktree
+          {t("menus.branch.worktreeBadge")}
         </span>
       )}
     </div>
@@ -176,17 +178,19 @@ export function BranchContextMenu() {
   // SHA. A branch pill's name isn't shown in the right panel, so grabbing it here
   // is the natural quick action. ----
   const copy: MenuItem[] = [
-    { label: "Copy branch name", icon: <CopyIcon className="h-4 w-4" />, onClick: () => { close(); void navigator.clipboard?.writeText(b); } },
+    { label: t("menus.branch.copyName"), icon: <CopyIcon className="h-4 w-4" />, onClick: () => { close(); void navigator.clipboard?.writeText(b); } },
   ];
   if (tip) {
-    copy.push({ label: "Copy tip SHA", icon: <HashIcon className="h-4 w-4" />, onClick: () => { close(); void navigator.clipboard?.writeText(tip); } });
+    copy.push({ label: t("menus.branch.copyTipSha"), icon: <HashIcon className="h-4 w-4" />, onClick: () => { close(); void navigator.clipboard?.writeText(tip); } });
   }
 
   // ---- open on the forge ----
   const openRemote: MenuItem[] = [];
   if (branchUrl) {
     openRemote.push({
-      label: forgeName ? `View on ${forgeName}` : "View on remote",
+      label: forgeName
+        ? t("menus.common.viewOnForge", { forge: forgeName })
+        : t("menus.common.viewOnRemote"),
       icon: <ExternalLinkIcon className="h-4 w-4" />,
       onClick: () => { close(); openExternalUrl(branchUrl); },
     });
@@ -209,7 +213,7 @@ export function BranchContextMenu() {
     integrate,
     reset,
     danger.length
-      ? [{ label: "Danger zone", icon: <WarningIcon className="h-4 w-4" />, tone: "danger", submenu: danger }]
+      ? [{ label: t("menus.common.dangerZone"), icon: <WarningIcon className="h-4 w-4" />, tone: "danger", submenu: danger }]
       : [],
   ];
 

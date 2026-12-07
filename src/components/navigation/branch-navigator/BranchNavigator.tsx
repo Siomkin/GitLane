@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { useVirtualizer, type Rect, type Virtualizer } from "@tanstack/react-virtual";
 import { useUi } from "@/store/ui";
 import { CloseIcon, SearchIcon } from "@/components/ui/icons";
@@ -54,6 +55,7 @@ function PinSeparator() {
  * pin ordering in `pinning`, row behaviour in `useRowActions`, and the ref→oid
  * resolution in `refs`. */
 export function BranchNavigator() {
+  const { t } = useTranslation("navigation");
   const filter = useUi((s) => s.filter);
   const setFilter = useUi((s) => s.setFilter);
   const [category, setCategory] = useState<NavCategory>(NavCategory.All);
@@ -73,12 +75,11 @@ export function BranchNavigator() {
   };
   const counts = tally((section) => section.total);
   const visibleCount = tally((section) => section.items.length)[category];
-  const nouns = NAV_CATEGORIES.find((def) => def.key === category)!.nouns;
   const countLabel = !filtering
     ? ""
     : category === NavCategory.All
-      ? `${visibleCount} ${visibleCount === 1 ? "match" : "matches"}`
-      : `${visibleCount} of ${counts[category]}`;
+      ? t("navigator.matchCount", { count: visibleCount })
+      : t("navigator.filteredOfTotal", { visible: visibleCount, total: counts[category] });
 
   // Switching category clears the search (per the design) so each tab opens on
   // its full list.
@@ -97,12 +98,12 @@ export function BranchNavigator() {
     // agent tools pile them up.
     <button
       type="button"
-      title={`Remove ${detachedRemovable.length} detached worktree${detachedRemovable.length === 1 ? "" : "s"}`}
-      aria-label="Remove all detached worktrees"
+      title={t("navigator.removeDetachedTitle", { count: detachedRemovable.length })}
+      aria-label={t("navigator.removeDetachedAriaLabel")}
       className="shrink-0 text-[10px] font-medium text-neutral-400 transition-colors hover:text-red-600 dark:hover:text-red-400"
       onClick={removeDetached}
     >
-      Remove detached ({detachedRemovable.length})
+      {t("navigator.removeDetachedButton", { count: detachedRemovable.length })}
     </button>
   ) : undefined;
 
@@ -175,11 +176,11 @@ export function BranchNavigator() {
     // and must not fall through to "No stashes yet".
     if (items.length === 0) {
       if (isEmpty && !filtering) {
-        return <div className="px-2 py-6 text-center text-[12px] text-neutral-400">Nothing here yet</div>;
+        return <div className="px-2 py-6 text-center text-[12px] text-neutral-400">{t("navigator.nothingHereYet")}</div>;
       }
       return (
         <NavEmptyState
-          nouns={nouns}
+          category={category}
           query={filter.trim()}
           canCreate={category === NavCategory.All || category === NavCategory.Branches}
         />
@@ -213,7 +214,11 @@ export function BranchNavigator() {
             autoFocus
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
-            placeholder={category === NavCategory.All ? "Search all refs" : `Filter ${nouns.many}`}
+            placeholder={
+              category === NavCategory.All
+                ? t("navigator.searchAllPlaceholder")
+                : t(`navigator.filterCategoryPlaceholder.${category}`)
+            }
             className="min-w-0 flex-1 border-none bg-transparent text-neutral-800 outline-none placeholder:text-neutral-400 dark:text-neutral-100"
           />
           {countLabel !== "" && (
@@ -222,8 +227,8 @@ export function BranchNavigator() {
           {filter !== "" && (
             <button
               type="button"
-              title="Clear branch search"
-              aria-label="Clear branch search"
+              title={t("navigator.clearSearch")}
+              aria-label={t("navigator.clearSearch")}
               className="grid h-5 w-5 shrink-0 place-items-center rounded-md text-neutral-400 hover:bg-black/5 dark:hover:bg-white/5"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => setFilter("")}

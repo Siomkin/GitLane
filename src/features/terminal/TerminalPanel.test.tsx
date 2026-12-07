@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { applyLocale } from "@/lib/i18n";
 import { useUi } from "@/store/ui";
 import { useTerminalAgents } from "@/store/terminalAgents";
 import { TerminalLayer } from "./TerminalPanel";
@@ -329,5 +330,18 @@ describe("TerminalLayer", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Restore terminal size" }));
     expect(panel).toHaveStyle({ left: "120px", right: "260px" });
+  });
+
+  it("renders localized terminal chrome when switched to zh-CN", async () => {
+    await act(async () => {
+      await applyLocale("zh-CN");
+    });
+    await renderLayer();
+
+    expect(screen.getByText("终端")).toBeVisible();
+    expect(screen.getByRole("button", { name: "清空终端" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "最大化终端" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "折叠" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "隐藏终端" })).toBeInTheDocument();
   });
 });

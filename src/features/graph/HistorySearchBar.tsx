@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import type { CommitNode } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { revealCommitGuarded as revealCommit } from "@/store/guardedExits";
@@ -13,12 +14,7 @@ import { SearchResultsList } from "./SearchResultsList";
  *  never disagree about which chord opens the search. */
 const SEARCH_SHORTCUT = SHORTCUTS.find((s) => s.id === ShortcutId.HistorySearch);
 
-const HIST_FILTERS: { key: HistFilter; label: string }[] = [
-  { key: "all", label: "All" },
-  { key: "commits", label: "Commits" },
-  { key: "merges", label: "Merges" },
-  { key: "tags", label: "Tagged" },
-];
+const HIST_FILTERS: readonly HistFilter[] = ["all", "commits", "merges", "tags"];
 
 /**
  * The commit-list header: a toggleable incremental search bar (with an inline
@@ -38,6 +34,7 @@ export function HistorySearchBar({
   selectedCount: number;
   matches: CommitNode[] | null;
 }) {
+  const { t } = useTranslation("graph");
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [revealing, setRevealing] = useState<string | null>(null);
   const histSearchOpen = useUi((s) => s.histSearchOpen);
@@ -142,16 +139,16 @@ export function HistorySearchBar({
               value={histQuery}
               onChange={(e) => setHistQuery(e.target.value)}
               autoFocus
-              aria-label="Search commits"
-              placeholder="Search message, SHA, author, branch…"
+              aria-label={t("searchBar.searchInputAriaLabel")}
+              placeholder={t("searchBar.searchPlaceholder")}
               className="min-w-0 flex-1 bg-transparent text-[13px] text-neutral-800 outline-none placeholder:text-neutral-400 dark:text-neutral-100"
             />
             <span className="shrink-0 whitespace-nowrap text-[11px] text-neutral-400">{countLabel}</span>
             {histQuery !== "" && (
               <button type="button"
                 onClick={clearHistQuery}
-                title="Clear search"
-                aria-label="Clear search"
+                title={t("searchBar.clearSearch")}
+                aria-label={t("searchBar.clearSearch")}
                 className="grid h-5 w-5 shrink-0 place-items-center rounded-md text-neutral-400 hover:bg-black/5 dark:hover:bg-white/5"
               >
                 <CloseIcon className="h-3.5 w-3.5" />
@@ -160,15 +157,17 @@ export function HistorySearchBar({
           </>
         ) : (
           <>
-            <span className="text-[13px] font-semibold text-neutral-800 dark:text-neutral-100">Commits</span>
+            <span className="text-[13px] font-semibold text-neutral-800 dark:text-neutral-100">
+              {t("searchBar.commitsHeading")}
+            </span>
             <span className="whitespace-nowrap text-xs text-neutral-400">{countLabel}</span>
             {selectedCount > 1 ? (
               <span className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-semibold text-[color:var(--accent)]">
-                {selectedCount} selected
+                {t("searchBar.selectedCount", { count: selectedCount })}
               </span>
             ) : (
               <span className="ml-3 truncate text-[11px] text-neutral-300 dark:text-neutral-600">
-                drag a branch or tag onto any commit to move it
+                {t("searchBar.dragHint")}
               </span>
             )}
           </>
@@ -176,8 +175,8 @@ export function HistorySearchBar({
         <div className="ml-auto flex shrink-0 items-center gap-1 text-neutral-400">
           <button type="button"
             onClick={openQuickSearch}
-            title="Search commits"
-            aria-label="Search commits"
+            title={t("searchBar.searchCommitsButton")}
+            aria-label={t("searchBar.searchCommitsButton")}
             aria-pressed={histSearchOpen}
             className={cn(
               "grid h-7 w-7 place-items-center rounded-md transition-colors",
@@ -190,8 +189,8 @@ export function HistorySearchBar({
           </button>
           <button type="button"
             onClick={openAdvancedSearch}
-            title="Search entire repository"
-            aria-label="Search entire repository"
+            title={t("searchBar.searchRepoButton")}
+            aria-label={t("searchBar.searchRepoButton")}
             aria-pressed={advancedOpen}
             className={cn(
               "grid h-7 w-7 place-items-center rounded-md transition-colors",
@@ -204,8 +203,8 @@ export function HistorySearchBar({
           </button>
           <button type="button"
             onClick={toggleHistFilter}
-            title="Highlight commits by kind"
-            aria-label="Highlight commits by kind"
+            title={t("searchBar.highlightByKindButton")}
+            aria-label={t("searchBar.highlightByKindButton")}
             aria-pressed={filterActive}
             className={cn(
               "grid h-7 w-7 place-items-center rounded-md transition-colors",
@@ -234,13 +233,15 @@ export function HistorySearchBar({
       )}
       {histFilterOpen && (
         <div className={cn("flex items-center gap-1.5 px-4 pb-2.5", !advancedOpen && "border-b border-black/5 dark:border-white/5")}>
-          <span className="mr-0.5 text-[11px] font-medium text-neutral-400">Highlight</span>
-          {HIST_FILTERS.map((f) => (
+          <span className="mr-0.5 text-[11px] font-medium text-neutral-400">
+            {t("searchBar.highlightLabel")}
+          </span>
+          {HIST_FILTERS.map((key) => (
             <FilterChip
-              key={f.key}
-              label={f.label}
-              active={histFilter === f.key}
-              onClick={() => setHistFilter(f.key)}
+              key={key}
+              label={t(`searchBar.filters.${key}`)}
+              active={histFilter === key}
+              onClick={() => setHistFilter(key)}
             />
           ))}
         </div>

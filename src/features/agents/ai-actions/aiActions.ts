@@ -13,6 +13,7 @@ import {
   type AiActionScope,
 } from "@/lib/aiActionScope";
 import type { AiActionCommand } from "@/lib/api";
+import { t } from "@/lib/i18n";
 import type { StackedReviewRoute } from "@/store/ui";
 import { COMMIT_DIFF_ROUTE, commitDiffRouteFromRepo } from "@/store/selection";
 
@@ -34,7 +35,9 @@ export interface AiActionDef {
   label: string;
 }
 
-export const CUSTOM_ACTION: AiActionDef = { id: AiActionId.Custom, label: "Custom prompt" };
+export function customAction(): AiActionDef {
+  return { id: AiActionId.Custom, label: t("terminal:aiActions.customPrompt") };
+}
 
 export function enabledAiActions(commands: readonly AiActionCommand[]): AiActionDef[] {
   return commands
@@ -44,7 +47,7 @@ export function enabledAiActions(commands: readonly AiActionCommand[]): AiAction
 
 /** Enabled saved commands in list order, then the one-shot Custom prompt. */
 export function pickerActions(commands: readonly AiActionCommand[]): AiActionDef[] {
-  return [...enabledAiActions(commands), CUSTOM_ACTION];
+  return [...enabledAiActions(commands), customAction()];
 }
 
 /** Review-all asks for `short`; menus omit an action and prefer Implementation
@@ -62,10 +65,10 @@ export function resolveAction(
 }
 
 export function aiActionDef(id: AiActionId, commands: readonly AiActionCommand[]): AiActionDef {
-  if (id === AiActionId.Custom) return CUSTOM_ACTION;
+  if (id === AiActionId.Custom) return customAction();
   const command = commands.find((row) => row.id === id);
-  if (command) return { id: command.id, label: command.title.trim() || "Untitled" };
-  return enabledAiActions(commands)[0] ?? CUSTOM_ACTION;
+  if (command) return { id: command.id, label: command.title.trim() || t("terminal:aiActions.untitled") };
+  return enabledAiActions(commands)[0] ?? customAction();
 }
 
 export function instructionFor(action: AiActionId, commands: readonly AiActionCommand[]): string {
@@ -90,21 +93,28 @@ const short = (oid: string) => oid.slice(0, 7);
 export function scopeLabel(scope: AiActionScope): string {
   switch (scope.kind) {
     case AiActionScopeKind.Working:
-      return "Uncommitted changes";
+      return t("terminal:aiActions.scope.uncommitted");
     case AiActionScopeKind.Commits:
       return commitsLabel(scope.commits);
     case AiActionScopeKind.CommitsWithWorking:
     case AiActionScopeKind.Span:
-      return `${commitsLabel(scope.commits)} + uncommitted`;
+      return t("terminal:aiActions.scope.withUncommitted", {
+        commits: commitsLabel(scope.commits),
+      });
     case AiActionScopeKind.Range:
-      return `Range ${short(scope.base)}..${short(scope.head)}`;
+      return t("terminal:aiActions.scope.range", {
+        base: short(scope.base),
+        head: short(scope.head),
+      });
     default:
       return unhandledScope(scope);
   }
 }
 
 function commitsLabel(commits: readonly string[]): string {
-  return commits.length === 1 ? `Commit ${short(commits[0])}` : `${commits.length} commits`;
+  return commits.length === 1
+    ? t("terminal:aiActions.scope.singleCommit", { oid: short(commits[0]) })
+    : t("terminal:aiActions.scope.multipleCommits", { count: commits.length });
 }
 
 /** Tells the agent which revisions to read. The wording mirrors the stacked
@@ -252,9 +262,9 @@ export function scopeFromStackedReview(review: StackedReviewRoute): AiActionScop
 
 export function extraPlaceholder(action: AiActionId, label: string): string {
   if (action === AiActionId.Custom) {
-    return "Describe what you want written about these changes…";
+    return t("terminal:aiActions.extraPlaceholderCustom");
   }
-  return `Extra instructions for ${label.toLowerCase()} (optional) — tone, length, audience…`;
+  return t("terminal:aiActions.extraPlaceholder", { label: label.toLowerCase() });
 }
 
 export interface ChangeTally {
@@ -276,7 +286,10 @@ export function tallyChanges(files: readonly { add: number; del: number }[]): Ch
 
 export function formatTally(tally: ChangeTally): { stats: string; add: string; del: string } {
   return {
-    stats: tally.count === 1 ? "1 file" : `${tally.count} files`,
+    stats:
+      tally.count === 1
+        ? t("terminal:aiActions.fileCountOne")
+        : t("terminal:aiActions.fileCountOther", { count: tally.count }),
     add: `+${tally.add}`,
     del: `−${tally.del}`,
   };

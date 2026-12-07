@@ -2,6 +2,7 @@ import { useEffect } from "react";
 
 import { currentWindow } from "@/components/chrome/useWindowMaximized";
 import { acknowledgeCloseRequest } from "@/lib/api/events";
+import { localized } from "@/lib/i18n";
 import { isTauri } from "@/lib/platform";
 import { useRepo } from "@/store/repo";
 import { fileViewHoldsDraft } from "@/store/repoFilesActions";
@@ -26,9 +27,9 @@ export const useCloseGuard = () => {
             // Unlike navigation this can't wait for a retry: a save that never
             // returns would otherwise leave the window impossible to close.
             useUi.getState().requestConfirm({
-              title: "This file is still saving",
-              message: "Closing now may interrupt the write.",
-              confirmLabel: "Close anyway",
+              title: localized("chrome:shell.closeGuard.title"),
+              message: localized("chrome:shell.closeGuard.message"),
+              confirmLabel: localized("chrome:shell.closeGuard.confirm"),
               danger: true,
               onConfirm: destroy,
             });

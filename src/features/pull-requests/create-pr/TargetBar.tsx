@@ -2,6 +2,7 @@
 // resolves to. Presentational — every value and callback comes from the form
 // hook above it.
 
+import { useTranslation } from "react-i18next";
 import type { BranchInfo } from "@/lib/api";
 import type { PrSummary } from "@/lib/prs";
 import { BasePicker } from "./BasePicker";
@@ -28,19 +29,20 @@ export function TargetBar({
   stacked: boolean;
   parent: PrSummary | null;
 }) {
+  const { t } = useTranslation("pulls");
   return (
     <div className="flex flex-wrap items-center gap-2">
       {canStack && parent && (
         <div className="flex rounded-lg bg-black/[0.06] p-0.5 dark:bg-white/[0.08]">
           <SegmentedButton active={!stacked} onClick={() => onStacked(false)}>
-            Base branch
+            {t("createPr.target.baseBranch")}
           </SegmentedButton>
           <SegmentedButton
             active={stacked}
             onClick={() => onStacked(true)}
-            title={`Target ${parent.branch}, the head branch of #${parent.num}`}
+            title={t("createPr.target.stackOnTitle", { branch: parent.branch, num: parent.num })}
           >
-            Stack on #{parent.num}
+            {t("createPr.target.stackOn", { num: parent.num })}
           </SegmentedButton>
         </div>
       )}
@@ -48,7 +50,7 @@ export function TargetBar({
       {stacked && parent ? (
         <div className="flex items-center gap-2 font-mono text-[12.5px]">
           <span className="whitespace-nowrap text-neutral-500 dark:text-neutral-400">
-            base {parent.branch}
+            {t("createPr.target.basePrefix", { branch: parent.branch })}
           </span>
           <Arrow />
           <span className="whitespace-nowrap text-[color:var(--accent)]">{head}</span>

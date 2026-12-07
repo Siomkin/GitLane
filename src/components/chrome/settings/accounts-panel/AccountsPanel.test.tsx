@@ -8,6 +8,7 @@ vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl }));
 
 import type { ForgeAuthStatus } from "@/lib/api";
 import type { RemoteInfo } from "@/lib/api";
+import { resolveText } from "@/lib/i18n";
 import { emptyIpcInvoke } from "@/test/ipcFixtures";
 import { useAccounts, type Account } from "@/store/accounts";
 import { useRepo } from "@/store/repo";
@@ -223,7 +224,7 @@ describe("AccountsPanel", () => {
     expect(screen.getByText("@ada")).toBeInTheDocument();
     expect(screen.getByText("Keychain token")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
-    expect(useUi.getState().confirm?.title).toBe("Sign out of GitLab?");
+    expect(resolveText(useUi.getState().confirm!.title)).toBe("Sign out of GitLab?");
   });
 
   it("shows repo HTTPS usernames as GCM/helper transport accounts", () => {
@@ -344,7 +345,7 @@ describe("AccountsPanel", () => {
     render(<AccountsPanel />);
 
     fireEvent.click(screen.getByRole("button", { name: "Forget" }));
-    expect(useUi.getState().confirm?.title).toBe("Forget Bitbucket credential?");
+    expect(resolveText(useUi.getState().confirm!.title)).toBe("Forget Bitbucket credential?");
     useUi.getState().confirm?.onConfirm();
 
     await waitFor(() =>
@@ -356,7 +357,7 @@ describe("AccountsPanel", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Remove" }));
-    expect(useUi.getState().confirm?.title).toBe("Remove @test-user from origin?");
+    expect(resolveText(useUi.getState().confirm!.title)).toBe("Remove @test-user from origin?");
     useUi.getState().confirm?.onConfirm();
 
     await waitFor(() =>
@@ -374,7 +375,7 @@ describe("AccountsPanel", () => {
     render(<AccountsPanel />);
 
     fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
-    expect(useUi.getState().confirm?.title).toBe("Sign out of GitLab?");
+    expect(resolveText(useUi.getState().confirm!.title)).toBe("Sign out of GitLab?");
   });
 
   it("consumes a queued connect intent: lands on that provider's connect view once", () => {

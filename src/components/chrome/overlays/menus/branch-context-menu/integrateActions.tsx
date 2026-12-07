@@ -1,3 +1,4 @@
+import { i18n } from "@/lib/i18n";
 import { BranchIcon } from "@/components/ui/icons";
 import { type MenuItem } from "@/components/chrome/overlays/shared";
 import { confirmRebase } from "@/components/chrome/overlays/menus/rebaseConfirm";
@@ -40,12 +41,23 @@ export function integrateItems(ctx: BranchMenuContext): MenuItem[] {
     // so an unborn/odd summary with a null headOid can't slip the ops through.
     const selfTarget = isCurrent || b === cur || (headOid != null && tip === headOid);
     if (!selfTarget) {
-      integrate.push({ label: `Cherry-pick onto ${cur}`, onClick: () => act(() => cherryPickCommit(tip)) });
+      integrate.push({
+        label: i18n.t("navigation:menus.branch.cherryPickOnto", { branch: cur }),
+        onClick: () => act(() => cherryPickCommit(tip)),
+      });
       const integrateChildren: MenuItem[] = [];
-      if (canFf) integrateChildren.push({ label: `Fast-forward to ${b}`, onClick: () => act(() => fastForwardTo(b, cur)) });
-      integrateChildren.push({ label: `Merge ${b}`, onClick: () => act(() => mergeInto(b, cur)) });
+      if (canFf) {
+        integrateChildren.push({
+          label: i18n.t("navigation:menus.branch.fastForwardTo", { branch: b }),
+          onClick: () => act(() => fastForwardTo(b, cur)),
+        });
+      }
       integrateChildren.push({
-        label: `Rebase onto ${b}`,
+        label: i18n.t("navigation:menus.branch.mergeBranch", { branch: b }),
+        onClick: () => act(() => mergeInto(b, cur)),
+      });
+      integrateChildren.push({
+        label: i18n.t("navigation:menus.branch.rebaseOnto", { branch: b }),
         onClick: () =>
           confirmRebase({
             source: cur,
@@ -55,11 +67,15 @@ export function integrateItems(ctx: BranchMenuContext): MenuItem[] {
             proceed: () => act(() => rebaseOnto(cur, b)),
           }),
       });
-      integrate.push({ label: "Integrate into current", note: `into ${cur}`, submenu: integrateChildren });
+      integrate.push({
+        label: i18n.t("navigation:menus.branch.integrateIntoCurrent"),
+        note: i18n.t("navigation:menus.branch.integrateNote", { branch: cur }),
+        submenu: integrateChildren,
+      });
     }
     // Revert last, so it lands right next to Reset in the assembled menu.
     integrate.push({
-      label: "Revert commit",
+      label: i18n.t("navigation:menus.branch.revertCommit"),
       onClick: () =>
         confirmRevert({
           // `tipShort` is the policy's `tip.slice(0, 7)` but typed

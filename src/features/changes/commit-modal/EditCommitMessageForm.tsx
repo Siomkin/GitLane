@@ -1,4 +1,5 @@
 import { useState, type KeyboardEvent } from "react";
+import { useTranslation } from "react-i18next";
 
 import {
   DIALOG_LAYER,
@@ -20,6 +21,7 @@ export function EditCommitMessageForm({
   request: EditCommitMessageRequest;
   onClose: () => void;
 }) {
+  const { t } = useTranslation("changes");
   const [message, setMessage] = useState(request.defaultValue);
   const { fields, updateFields } = useConventionalFields(message, setMessage);
   const [mode, setMode] = useState<ComposerMode>(() =>
@@ -51,12 +53,12 @@ export function EditCommitMessageForm({
   return (
     <ModalFrame
       z={DIALOG_LAYER.Top}
-      label="Edit commit message"
+      label={t("composer.editDialogTitle")}
       panelClassName="w-[min(720px,calc(100vw-56px))]"
       onDismiss={onClose}
     >
       <div onKeyDown={handleKeyDown}>
-        <DialogTitle>Edit commit message</DialogTitle>
+        <DialogTitle>{t("composer.editDialogTitle")}</DialogTitle>
         {request.message && (
           <div className="mt-1 text-[12.5px] leading-relaxed text-neutral-400">
             {request.message}
@@ -79,7 +81,7 @@ export function EditCommitMessageForm({
         <DialogFooter>
           <DialogCancelButton onClick={onClose} />
           <DialogPrimaryButton onClick={submit} disabled={!canSubmit}>
-            Update message
+            {t("composer.updateMessage")}
           </DialogPrimaryButton>
         </DialogFooter>
       </div>

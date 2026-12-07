@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { openExternalUrl } from "@/lib/openExternal";
 import { isRemoteLocator, remoteHost, remoteOrigin } from "@/lib/paths";
@@ -22,6 +23,7 @@ const DOT: Record<string, string> = {
  * hosted. It takes the provider indicator's place: that one reports this
  * computer's accounts, which never apply here — the server's own login does. */
 export const RemoteHostIndicator = ({ className }: { className?: string }) => {
+  const { t } = useTranslation("chrome");
   const path = useRepo((s) => s.summary?.path ?? null);
   const remote = !!path && isRemoteLocator(path);
   const session = useRemoteSessions(remoteSessionOf(remote ? remoteOrigin(path) : ""));
@@ -39,12 +41,25 @@ export const RemoteHostIndicator = ({ className }: { className?: string }) => {
   const signInTitle = !serverLogin?.provider || serverLogin.login
     ? null
     : signInFix
-      ? `${host} is not signed in to ${forge?.forge ?? serverLogin.host}. Run \`${signInFix}\` in the terminal on ${host}.`
-      : `${serverLogin.provider} on ${host} is missing or too old${serverLogin.requiredVersion ? ` (GitLane needs ${serverLogin.requiredVersion} or newer)` : ""}. Install or upgrade it there.`;
+      ? t("remoteHost.notSignedIn", {
+          host,
+          forge: forge?.forge ?? serverLogin.host,
+          command: signInFix,
+        })
+      : serverLogin.requiredVersion
+        ? t("remoteHost.cliMissingOrOldVersion", {
+            provider: serverLogin.provider,
+            host,
+            version: serverLogin.requiredVersion,
+          })
+        : t("remoteHost.cliMissingOrOld", {
+            provider: serverLogin.provider,
+            host,
+          });
   return (
     <div
       role="status"
-      title={`On ${host} over SSH (${state}). Git runs on the server with the server's own credentials and config. File editing, opening files on this computer and agents are off for remote repositories.`}
+      title={t("remoteHost.statusTitle", { host, state })}
       className={cn(
         "flex h-8 flex-none items-center gap-1.5 rounded-lg border border-black/10 px-2 text-[12.5px] font-medium text-neutral-600 dark:border-white/10 dark:text-neutral-300",
         className,
@@ -58,7 +73,15 @@ export const RemoteHostIndicator = ({ className }: { className?: string }) => {
         <button
           type="button"
           onClick={() => openExternalUrl(webUrl)}
-          title={`Open on ${forge.forge ?? forge.host}${serverLogin?.login ? ` · ${host} is signed in as ${serverLogin.login}` : ""}`}
+          title={
+            serverLogin?.login
+              ? t("remoteHost.openOnForgeSignedIn", {
+                  forge: forge.forge ?? forge.host,
+                  host,
+                  login: serverLogin.login,
+                })
+              : t("remoteHost.openOnForge", { forge: forge.forge ?? forge.host })
+          }
           className={cn(
             "-mr-1 ml-1 flex items-center gap-1 rounded-md border-l border-black/10 py-0.5 pl-2 pr-1 hover:bg-black/5 dark:border-white/10 dark:hover:bg-white/5",
             focusRing,
@@ -67,7 +90,9 @@ export const RemoteHostIndicator = ({ className }: { className?: string }) => {
           <ForgeIcon kind={forge.kind} className="h-3.5 w-3.5" />
           <span>{forge.forge ?? forge.host}</span>
           {serverLogin?.login && (
-            <span className="max-w-32 truncate text-neutral-400 dark:text-neutral-500">as {serverLogin.login}</span>
+            <span className="max-w-32 truncate text-neutral-400 dark:text-neutral-500">
+              {t("remoteHost.asLogin", { login: serverLogin.login })}
+            </span>
           )}
           <ArrowUpRightIcon className="h-3 w-3 text-neutral-400" />
         </button>
@@ -82,7 +107,7 @@ export const RemoteHostIndicator = ({ className }: { className?: string }) => {
             focusRing,
           )}
         >
-          Sign in
+          {t("remoteHost.signIn")}
         </button>
       )}
     </div>

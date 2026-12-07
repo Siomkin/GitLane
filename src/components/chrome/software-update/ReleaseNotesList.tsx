@@ -5,10 +5,12 @@
 // notes when shown; a failed load only changes this list, never the update.
 
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 
 import { Markdown } from "@/components/ui/Markdown";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { cn } from "@/lib/cn";
+import { formatDate } from "@/lib/i18n/format";
 import { openExternalUrl } from "@/lib/openExternal";
 import { focusRing } from "@/lib/ui";
 import { RELEASES_PAGE_URL } from "@/lib/updater";
@@ -21,12 +23,9 @@ const linkButton = cn("font-medium text-[color:var(--accent)] hover:underline", 
 const latestChip =
   "rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-medium text-[color:color-mix(in_srgb,var(--accent)_60%,black)] dark:text-[color:color-mix(in_srgb,var(--accent)_60%,white)]";
 
-function formatDate(iso: string | null): string | null {
+function formatReleaseDate(iso: string | null): string | null {
   if (!iso) return null;
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime())
-    ? null
-    : date.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+  return formatDate(iso, "mediumDate") || null;
 }
 
 const ReleasesLink = ({ children }: { children: string }) => (
@@ -36,6 +35,7 @@ const ReleasesLink = ({ children }: { children: string }) => (
 );
 
 export const ReleaseNotesList = ({ className }: { className?: string }) => {
+  const { t } = useTranslation("chrome");
   const newVersion = useUpdates((s) => s.newVersion);
   const version = useUpdates((s) => s.version);
   const releaseNotes = useUpdates((s) => s.releaseNotes);
@@ -54,7 +54,11 @@ export const ReleaseNotesList = ({ className }: { className?: string }) => {
 
   if (!notes || notes.state === "loading") {
     return (
-      <div className={cn("space-y-2.5", className)} role="status" aria-label="Loading release notes">
+      <div
+        className={cn("space-y-2.5", className)}
+        role="status"
+        aria-label={t("softwareUpdate.loadingReleaseNotes")}
+      >
         <Skeleton className="h-3.5 w-24" />
         <Skeleton className="h-3 w-4/5" />
         <Skeleton className="h-3 w-3/5" />
@@ -70,7 +74,8 @@ export const ReleaseNotesList = ({ className }: { className?: string }) => {
           className,
         )}
       >
-        Couldn't load release notes. <ReleasesLink>View on GitHub</ReleasesLink>
+        {t("softwareUpdate.couldntLoadReleaseNotes")}{" "}
+        <ReleasesLink>{t("softwareUpdate.viewOnGitHub")}</ReleasesLink>
       </div>
     );
   }
@@ -80,11 +85,12 @@ export const ReleaseNotesList = ({ className }: { className?: string }) => {
     <div className={cn("space-y-4", className)}>
       {!releases.some((release) => release.version === target) && (
         <div className="text-[12.5px] text-neutral-500 dark:text-neutral-400">
-          No release notes for {target}. <ReleasesLink>View on GitHub</ReleasesLink>
+          {t("softwareUpdate.noReleaseNotesForVersion", { version: target })}{" "}
+          <ReleasesLink>{t("softwareUpdate.viewOnGitHub")}</ReleasesLink>
         </div>
       )}
       {releases.map((release, i) => {
-        const date = formatDate(release.publishedAt);
+        const date = formatReleaseDate(release.publishedAt);
         const offered = release.version === newVersion;
         const installed = !newVersion && release.version === version;
         return (
@@ -95,11 +101,11 @@ export const ReleaseNotesList = ({ className }: { className?: string }) => {
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-[14px] font-semibold text-neutral-900 dark:text-white">{release.version}</h3>
               {date && <span className="text-[12px] text-neutral-400 dark:text-neutral-500">{date}</span>}
-              {offered && <span className={latestChip}>Latest</span>}
-              {installed && <span className={latestChip}>Installed</span>}
+              {offered && <span className={latestChip}>{t("softwareUpdate.latest")}</span>}
+              {installed && <span className={latestChip}>{t("softwareUpdate.installed")}</span>}
               {offered && skipped && (
                 <span className="rounded-full bg-amber-500/12 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:text-amber-300">
-                  Skipped
+                  {t("softwareUpdate.skipped")}
                 </span>
               )}
             </div>
@@ -107,7 +113,7 @@ export const ReleaseNotesList = ({ className }: { className?: string }) => {
               {release.body ? (
                 <Markdown content={release.body} />
               ) : (
-                <div className="text-[12.5px] text-neutral-400">No release notes</div>
+                <div className="text-[12.5px] text-neutral-400">{t("softwareUpdate.noReleaseNotes")}</div>
               )}
             </div>
           </section>
@@ -115,7 +121,8 @@ export const ReleaseNotesList = ({ className }: { className?: string }) => {
       })}
       {hasMore && (
         <div className="text-[12px] text-neutral-400 dark:text-neutral-500">
-          Earlier versions are on GitHub. <ReleasesLink>View all releases</ReleasesLink>
+          {t("softwareUpdate.earlierVersionsOnGitHub")}{" "}
+          <ReleasesLink>{t("softwareUpdate.viewAllReleases")}</ReleasesLink>
         </div>
       )}
     </div>

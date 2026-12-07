@@ -3,6 +3,7 @@
 // credential helper), and SSH key — the same switch and panels as Connect GitHub.
 
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { openExternalUrl } from "@/lib/openExternal";
 import type { ForgeAuthStatus } from "@/lib/api";
 import { useAccounts } from "@/store/accounts";
@@ -23,6 +24,7 @@ export function ForgeConnect({
   accountLoading: boolean;
   refresh: React.ReactNode;
 }) {
+  const { t } = useTranslation("settings");
   const initial = initialForgeMethod(status);
   const [method, setMethod] = useState(initial);
   // Most-recent wins; the banner names the token's own host.
@@ -43,7 +45,7 @@ export function ForgeConnect({
       <div className="flex items-center gap-3">
         {refresh}
         <button type="button" onClick={() => openExternalUrl(status.docsUrl)} className={linkCls}>
-          Learn more
+          {t("accounts.connect.learnMore")}
         </button>
       </div>
       {status.notes && <p className="text-[11.5px] text-neutral-400 dark:text-neutral-500">{status.notes}</p>}

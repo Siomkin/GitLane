@@ -4,6 +4,7 @@
 // backend; the conflict workspace consumes the resulting `OperationState`.
 
 import type { OperationStatus } from "@/lib/api";
+import { t } from "@/lib/i18n";
 import type { ActiveOperationKind, OperationFile, OperationState } from "./repoTypes";
 
 /** Every kind that opens the conflict workspace. A `Record` so a new backend
@@ -73,14 +74,14 @@ export function mergeOperationStatus(
 export function operationLabel(kind: OperationState["kind"]): string {
   switch (kind) {
     case "merge":
-      return "Merge";
+      return t("errors:operation.merge");
     case "rebase":
-      return "Rebase";
+      return t("errors:operation.rebase");
     case "cherry-pick":
-      return "Cherry-pick";
+      return t("errors:operation.cherryPick");
     case "revert":
-      return "Revert";
+      return t("errors:operation.revert");
     case "carry":
-      return "Carry";
+      return t("errors:operation.carry");
   }
 }

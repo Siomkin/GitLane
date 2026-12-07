@@ -6,6 +6,7 @@
 // simpler two-pane layout.
 
 import { memo, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import type { DiffHunk, DiffLine } from "@/lib/api";
 import type { CharRange } from "@/lib/wordDiff";
 import { cn } from "@/lib/cn";
@@ -106,15 +107,16 @@ export function Tokens({
 export function DiffTruncatedNotice({
   onShowFull,
   loading,
-  message = "Large diff truncated for performance — only the first lines are shown.",
+  message,
 }: {
   onShowFull?: () => void;
   loading?: boolean;
   message?: string;
 }) {
+  const { t } = useTranslation("review");
   return (
     <div className="flex items-center gap-3 border-t border-amber-300/50 bg-amber-50/80 px-4 py-2.5 text-xs text-amber-700 dark:border-amber-400/20 dark:bg-amber-400/[0.06] dark:text-amber-300">
-      <span>{message}</span>
+      <span>{message ?? t("diff.truncatedDefault")}</span>
       {onShowFull && (
         <button
           type="button"
@@ -122,7 +124,7 @@ export function DiffTruncatedNotice({
           disabled={loading}
           className="ml-auto flex-none rounded-md border border-amber-400/50 px-2.5 py-1 font-medium hover:bg-amber-100/70 disabled:cursor-wait disabled:opacity-50 dark:hover:bg-amber-400/10"
         >
-          {loading ? "Loading…" : "Show full diff"}
+          {loading ? t("diff.loading") : t("diff.showFullDiff")}
         </button>
       )}
     </div>
@@ -151,6 +153,7 @@ export const HunkCardHeader = ({
   changed: number;
   stage?: HunkStage | null;
 }) => {
+  const { t } = useTranslation("review");
   const disabled = !!stage?.disabledReason;
   return (
     <div className="group/hunk flex h-9 items-center gap-2 border-b border-violet-500/10 bg-violet-500/[0.06] px-3 dark:border-white/5 dark:bg-violet-400/[0.08]">
@@ -179,12 +182,17 @@ export const HunkCardHeader = ({
           )}
         >
           {!disabled && stage.mode === "unstage" && <CheckIcon width={10} height={10} />}
-          {disabled ? "Unavailable" : stage.mode === "unstage" ? "Unstage hunk" : "Stage hunk"}
+          {disabled
+            ? t("diff.unavailable")
+            : stage.mode === "unstage"
+              ? t("diff.unstageHunk")
+              : t("diff.stageHunk")}
         </button>
       )}
       <span className="flex-none text-[11px] text-neutral-500 dark:text-neutral-400">
-        {changed} {changed === 1 ? "line" : "lines"}
-        {stage?.mode === "unstage" ? " staged" : ""}
+        {stage?.mode === "unstage"
+          ? t("diff.changedLinesStaged", { count: changed })
+          : t("diff.changedLines", { count: changed })}
       </span>
     </div>
   );
@@ -193,27 +201,31 @@ export const HunkCardHeader = ({
 /** The small hover icon button to stage/unstage one line. Overlaid on the sign
  * column in the unified view, and placed at the end of a changed half in the
  * split view — pass a `className` to position it. */
-export const LineStageButton = ({ stage, className }: { stage: LineStage; className?: string }) => (
-  <button
-    type="button"
-    title={stage.mode === "unstage" ? "Unstage line" : "Stage line"}
-    aria-label={stage.mode === "unstage" ? "Unstage line" : "Stage line"}
-    onClick={(e) => {
-      e.stopPropagation();
-      stage.onClick();
-    }}
-    className={cn(
-      "grid h-4 w-4 flex-none place-items-center rounded-[4px] border border-black/25 bg-white text-[color:var(--accent)] opacity-0 transition hover:bg-[color:var(--accent)]/10 focus:opacity-100 group-hover/line:opacity-100 dark:border-white/30 dark:bg-neutral-800",
-      className,
-    )}
-  >
-    {stage.mode === "unstage" ? (
-      <MinusIcon width={10} height={10} strokeWidth={3} />
-    ) : (
-      <PlusIcon width={10} height={10} strokeWidth={3} />
-    )}
-  </button>
-);
+export const LineStageButton = ({ stage, className }: { stage: LineStage; className?: string }) => {
+  const { t } = useTranslation("review");
+  const label = stage.mode === "unstage" ? t("diff.unstageLine") : t("diff.stageLine");
+  return (
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      onClick={(e) => {
+        e.stopPropagation();
+        stage.onClick();
+      }}
+      className={cn(
+        "grid h-4 w-4 flex-none place-items-center rounded-[4px] border border-black/25 bg-white text-[color:var(--accent)] opacity-0 transition hover:bg-[color:var(--accent)]/10 focus:opacity-100 group-hover/line:opacity-100 dark:border-white/30 dark:bg-neutral-800",
+        className,
+      )}
+    >
+      {stage.mode === "unstage" ? (
+        <MinusIcon width={10} height={10} strokeWidth={3} />
+      ) : (
+        <PlusIcon width={10} height={10} strokeWidth={3} />
+      )}
+    </button>
+  );
+};
 
 // Memoized: `line` is a stable object from the cached FileDiff; the small option
 // objects (stage/comments) change only when this row's state does, so unrelated

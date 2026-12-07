@@ -6,6 +6,7 @@
 // ownership (`prListLoadOwnsSlot`, pulls/list.ts) lives in the store.
 
 import type { GithubAccountRef } from "@/lib/api";
+import { t } from "@/lib/i18n";
 
 export interface QueuedPrListLoad {
   /** force/quiet of the coalesced re-run (OR of force, AND of quiet across waiters). */
@@ -58,7 +59,7 @@ export function mergeQueuedPrListLoad(
 export function settleQueuedPrListLoad(queued: QueuedPrListLoad | null, currentKey: string | null): void {
   queued?.waiters.forEach((waiter) => {
     if (waiter.key === currentKey) waiter.resolve();
-    else if (waiter.force) waiter.reject(new Error("PR list refresh canceled."));
+    else if (waiter.force) waiter.reject(new Error(t("errors:pulls.listRefreshCanceled")));
     else waiter.resolve();
   });
 }

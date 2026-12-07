@@ -7,6 +7,7 @@
 // No React, no IPC.
 import { BranchKind, RefKind, type RefLabel } from "@/lib/api";
 import type { BranchRefKind } from "@/lib/graphActions";
+import { i18n } from "@/lib/i18n/instance";
 
 /** Glyph discriminant — the components map these to the actual SVGs. */
 export type RefPillIcon = "current" | "tag" | "remote" | "worktree" | "branch";
@@ -75,7 +76,10 @@ export function refPillModel(
     className: `${PILL_BASE} ${style}`,
     dirty,
     title: inOtherWorktree
-      ? `Checked out in worktree: ${worktreeName}${dirty ? " — uncommitted changes" : ""}`
+      ? i18n.t(
+          dirty ? "graph:rows.checkedOutInWorktreeDirty" : "graph:rows.checkedOutInWorktree",
+          { worktree: worktreeName },
+        )
       : undefined,
   };
 }
@@ -106,7 +110,7 @@ export function combinedRefPillModel(
   const style = current
     ? "pl-1 pr-1 bg-[var(--accent)] text-white shadow-sm"
     : "pl-1.5 pr-1 bg-white dark:bg-neutral-700 border border-black/10 dark:border-white/10 text-neutral-700 dark:text-neutral-200 shadow-sm";
-  const remoteLabel = `${remoteCount} remote${remoteCount > 1 ? "s" : ""}`;
+  const remoteLabel = i18n.t("graph:rows.remoteCount", { count: remoteCount });
   const inOtherWorktree = !current && !!worktreeName;
   const dirty = inOtherWorktree && worktreeDirty;
   return {
@@ -117,10 +121,13 @@ export function combinedRefPillModel(
     // The tooltip doubles as the pill's aria-label, so the worktree it lives in
     // — and whether work is sitting there uncommitted — has to be spelled out
     // for anyone who can't see the glyph or the dot.
-    title:
-      `${localName} — local + ${remoteLabel} in sync (click to split)` +
-      (inOtherWorktree
-        ? `, checked out in worktree: ${worktreeName}${dirty ? " — uncommitted changes" : ""}`
-        : ""),
+    title: inOtherWorktree
+      ? i18n.t(
+          dirty
+            ? "graph:rows.combinedPillTitleWithWorktreeDirty"
+            : "graph:rows.combinedPillTitleWithWorktree",
+          { local: localName, remoteLabel, worktree: worktreeName },
+        )
+      : i18n.t("graph:rows.combinedPillTitle", { local: localName, remoteLabel }),
   };
 }

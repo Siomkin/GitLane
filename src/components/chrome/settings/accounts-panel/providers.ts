@@ -5,6 +5,7 @@
 
 import { ForgeKind, type ForgeAccount, type ForgeAuthProvider, type ForgeAuthStatus } from "@/lib/api";
 import { supportsPullRequests } from "@/lib/forgeHelp";
+import { i18n } from "@/lib/i18n";
 
 export type ProviderKey = "github" | ForgeAuthProvider;
 
@@ -56,7 +57,11 @@ export function providerInitials(name: string): string {
 
 /** Short capability hint shown beside each provider in the picker. */
 export function capabilityHint(meta: ProviderMeta): string {
-  return meta.prSupported ? "Full support" : "Sign-in only";
+  return i18n.t(
+    meta.prSupported
+      ? "settings:accounts.capabilities.fullSupport"
+      : "settings:accounts.capabilities.signInOnly",
+  );
 }
 
 /** One-line CLI status for a picker row: which CLI drives this provider and
@@ -65,11 +70,17 @@ export function cliStatusLine(status: ForgeAuthStatus | undefined): string | nul
   if (!status) return null;
   if (status.cli === null) {
     return status.authenticated
-      ? `Credential saved${status.account ? ` for ${accountHandle(status.account)}` : ""}`
-      : "No CLI — use GCM or SSH";
+      ? status.account
+        ? i18n.t("settings:accounts.picker.credentialSavedFor", { handle: accountHandle(status.account) })
+        : i18n.t("settings:accounts.picker.credentialSaved")
+      : i18n.t("settings:accounts.picker.noCli");
   }
-  if (!status.available) return `${status.cli} CLI not installed`;
-  return status.authenticated ? `Signed in via ${status.cli}` : `${status.cli} installed — not signed in`;
+  if (!status.available) {
+    return i18n.t("settings:accounts.picker.cliNotInstalled", { cli: status.cli });
+  }
+  return status.authenticated
+    ? i18n.t("settings:accounts.picker.signedInViaCli", { cli: status.cli })
+    : i18n.t("settings:accounts.picker.cliInstalledNotSignedIn", { cli: status.cli });
 }
 
 /** Display form for a forge account: `@handle` for handle-style identities,

@@ -3,6 +3,7 @@
 
 import { api, type BranchDeleteOutcome } from "@/lib/api";
 import { StepOutcomeError } from "@/lib/gitError";
+import { t } from "@/lib/i18n";
 import type { RepoGet, RepoSet, RepoState } from "@/store/repoTypes";
 import {
   captureOwner,
@@ -58,14 +59,14 @@ export function createBranchActions(
         // oid pins it to the commit the user saw.
         const start = startPoint
           ? revisionSnapshot(get, startPoint)
-          : { revision: "HEAD", oid: requireHeadOid(summary, "create a branch") };
+          : { revision: "HEAD", oid: requireHeadOid(summary, "createBranch") };
         await api.createBranch(summary.path, name, start.revision, start.oid);
         await withCheckoutFeedback(name, () => api.checkout(summary.path, name, false), {
           repoPath: owner.path,
           isCurrent: () => ownerIsCurrent(get, owner),
           endProgress,
         });
-        return `Created ${name}`;
+        return t("errors:branches.created", { name });
       }),
       ),
 
@@ -79,10 +80,10 @@ export function createBranchActions(
     // after the user confirms): a repo switch must never retarget the old
     // dialog's destructive action to the newly-active repository.
     removeBranch: async (name, expectedOid, repoPath, force = false, onDeleted) => {
-      if (!repoPath) throw new Error("No repository");
+      if (!repoPath) throw new Error(t("errors:repo.noRepository"));
       const active = get().summary;
       if (active?.path !== repoPath) {
-        throw new Error("Repository changed; preview the branch deletion again.");
+        throw new Error(t("errors:repo.repoChangedPreviewBranchDelete"));
       }
       const owner = captureOwner(active);
       return withRefWrite(set, get, repoPath, [{ name, kind: "local" }], async () => {
@@ -99,7 +100,7 @@ export function createBranchActions(
     deleteBranchAndRemote: async (name, localOid, target, repoPath, onStep) => {
       const active = get().summary;
       if (!repoPath || active?.path !== repoPath) {
-        throw new Error("Repository changed; preview the branch deletion again.");
+        throw new Error(t("errors:repo.repoChangedPreviewBranchDelete"));
       }
       const owner = captureOwner(active);
       const remoteRef = `${target.remote}/${target.branch}`;
@@ -110,7 +111,7 @@ export function createBranchActions(
             api.deleteRemoteBranch(repoPath, target.remote, target.branch, target.oid, authFor(target.remote)),
           );
         } catch (e) {
-          throw new StepOutcomeError(`Nothing was deleted: ${remoteRef} could not be deleted.`, e);
+          throw new StepOutcomeError(t("errors:branches.nothingDeletedRemoteFailed", { remoteRef }), e);
         }
         onStep?.("local");
         let local: BranchDeleteOutcome;
@@ -119,10 +120,10 @@ export function createBranchActions(
           local = await get().removeBranch(name, localOid, repoPath, true, () => onStep?.("refresh"));
         } catch (e) {
           await refreshQuietly(get, owner);
-          throw new StepOutcomeError(`${remoteRef} was deleted, but ${name} was kept.`, e);
+          throw new StepOutcomeError(t("errors:branches.remoteDeletedLocalKept", { remoteRef, name }), e);
         }
         // The local delete's warning (branch settings left behind) carries over.
-        return { message: `Deleted ${name} and ${remoteRef}`, warning: local.warning };
+        return { message: t("errors:branches.deletedBoth", { name, remoteRef }), warning: local.warning };
       });
     },
 
@@ -130,14 +131,14 @@ export function createBranchActions(
       withActiveRefWrite(set, get, [{ name: oldName, kind: "local" }], () =>
         runOp(get, async (summary) => {
           await api.renameBranch(summary.path, oldName, newName);
-          return `Renamed ${oldName} → ${newName}`;
+          return t("errors:branches.renamed", { oldName, newName });
         }),
       ),
 
     setUpstreamFor: (branch, upstream) =>
       runOp(get, async (summary) => {
         await api.setUpstream(summary.path, branch, upstream);
-        return `Set upstream of ${branch} to ${upstream}`;
+        return t("errors:branches.setUpstream", { branch, upstream });
       }),
 
     // Thin pass-throughs for the GL-107 delete-branch-and-worktree dialog: it is
@@ -147,12 +148,12 @@ export function createBranchActions(
     // checklist's "Refreshing" row (see useDeleteWorktreeRun).
     previewDeleteBranch: (branch) => {
       const { summary } = get();
-      if (!summary) return Promise.reject(new Error("No repository"));
+      if (!summary) return Promise.reject(new Error(t("errors:repo.noRepository")));
       return api.previewDeleteBranch(summary.path, branch);
     },
     previewDeleteRemoteBranch: (remote, branch) => {
       const { summary } = get();
-      if (!summary) return Promise.reject(new Error("No repository"));
+      if (!summary) return Promise.reject(new Error(t("errors:repo.noRepository")));
       return api.previewDeleteRemoteBranch(summary.path, remote, branch);
     },
 
@@ -169,7 +170,7 @@ export function createBranchActions(
       expectedState,
       afterDelete,
     ) => {
-      if (!repoPath) return Promise.reject(new Error("No repository"));
+      if (!repoPath) return Promise.reject(new Error(t("errors:repo.noRepository")));
       // The dialog's refresh runs inside the pending window, so the pill keeps
       // its spinner until the deleted ref leaves the graph.
       return withRefWrite(set, get, repoPath, [{ name: branch, kind: "local" }], async () => {

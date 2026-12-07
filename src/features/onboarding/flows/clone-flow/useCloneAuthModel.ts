@@ -4,6 +4,7 @@
 // is unchanged; the facade calls it in the same position.
 
 import { useEffect, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { detectRemoteUrl } from "@/lib/remotes";
 import {
   accountMatchesRemoteHost,
@@ -32,6 +33,7 @@ export const useCloneAuthModel = ({
   cloneUsername,
   clonePassword,
 }: CloneAuthModelInputs) => {
+  useTranslation("onboarding");
   const url = useMemo(() => validateCloneUrl(cloneUrl), [cloneUrl]);
   const remoteInfo = useMemo(() => detectRemoteUrl(cloneUrl), [cloneUrl]);
   const accounts = useAccounts((s) => s.accounts);

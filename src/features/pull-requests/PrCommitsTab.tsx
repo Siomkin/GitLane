@@ -4,6 +4,7 @@
 // via paginated GraphQL (`loadPrCommits`) and *replaces* the cached list —
 // `verified` is reliable structured data (signature.isValid), never inferred.
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { CheckIcon, CopyIcon } from "@/components/ui/icons";
 import { useCopyFeedback } from "@/hooks/useCopyFeedback";
 import { openExternalUrl } from "@/lib/openExternal";
@@ -16,6 +17,7 @@ import { PaginationNotice } from "./PaginationNotice";
 import { PrForgeIcon, prForgeOpenName } from "./prForgeOpen";
 
 export function PrCommitsTab({ pr }: { pr: PrDetail }) {
+  const { t } = useTranslation("pulls");
   const loadPrCommits = usePulls((s) => s.loadPrCommits);
   const commitsError = usePulls((s) => s.prResources.commits.errors[pr.num]);
   const commitsLoaded = usePulls((s) => !!s.prResources.commits.data[pr.num]);
@@ -34,11 +36,11 @@ export function PrCommitsTab({ pr }: { pr: PrDetail }) {
       return <LoadError message={commitsError} onRetry={() => void loadPrCommits(pr.num, true)} />;
     }
     if (!commitsLoaded) {
-      return <Loading label="Loading commits…" />;
+      return <Loading label={t("commits.loading")} />;
     }
     return (
       <div className="py-10 text-center text-[13px] text-neutral-400">
-        No commits on this pull request.
+        {t("commits.empty")}
       </div>
     );
   }
@@ -46,8 +48,7 @@ export function PrCommitsTab({ pr }: { pr: PrDetail }) {
     <>
       {commitsTruncated && (
         <PaginationNotice>
-          Showing the first {pr.commits.length} commit{pr.commits.length === 1 ? "" : "s"} — some
-          commits were not loaded.
+          {t("commits.truncated", { count: pr.commits.length })}
         </PaginationNotice>
       )}
       {/* The full-list load is supplementary — the capped `gh pr view` list
@@ -59,15 +60,14 @@ export function PrCommitsTab({ pr }: { pr: PrDetail }) {
           className="mb-2.5 flex items-center gap-3 rounded-lg border border-amber-500/20 bg-amber-500/[0.07] px-3 py-2 text-[12px] leading-5 text-amber-700 dark:text-amber-300"
         >
           <span className="min-w-0 flex-1">
-            Couldn't load the full commit list — showing a capped one; signature
-            badges may be missing.
+            {t("commits.partialError")}
           </span>
           <button
             type="button"
             onClick={() => void loadPrCommits(pr.num, true)}
             className="flex-none rounded-md border border-amber-500/30 px-2 py-0.5 text-[11.5px] font-medium hover:bg-amber-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--accent)]"
           >
-            Retry
+            {t("actions.retry")}
           </button>
         </div>
       )}
@@ -81,10 +81,11 @@ export function PrCommitsTab({ pr }: { pr: PrDetail }) {
 }
 
 function CommitRow({ commit }: { commit: PrCommitView }) {
+  const { t } = useTranslation("pulls");
   const { copied, copy } = useCopyFeedback();
   const forge = useRepo((s) => s.forge);
   const forgeName = prForgeOpenName(forge?.kind, forge?.forge);
-  const openLabel = `Open commit on ${forgeName}`;
+  const openLabel = t("commits.openOnForge", { forge: forgeName });
 
   // The transient `copied` check on the pill is the feedback — no toast. It
   // only shows after the clipboard write resolves, so a rejected write never
@@ -109,11 +110,11 @@ function CommitRow({ commit }: { commit: PrCommitView }) {
           </span>
           {commit.verified && (
             <span
-              title="Signature verified by GitHub"
+              title={t("commits.verifiedTitle")}
               className="flex flex-none items-center gap-1 rounded-full bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400"
             >
               <CheckIcon strokeWidth="2.6" className="h-3 w-3" />
-              Verified
+              {t("commits.verified")}
             </span>
           )}
         </div>
@@ -126,7 +127,7 @@ function CommitRow({ commit }: { commit: PrCommitView }) {
       <button
         type="button"
         onClick={() => void copy(commit.oid)}
-        title={`Copy full SHA: ${commit.oid}`}
+        title={t("commits.copySha", { oid: commit.oid })}
         className="flex flex-none items-center gap-1.5 rounded-md bg-black/[0.04] px-2 py-1 font-mono text-[11px] text-neutral-500 transition-colors hover:bg-black/[0.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--accent)] dark:bg-white/[0.06] dark:text-neutral-400 dark:hover:bg-white/10"
       >
         {commit.shortOid}

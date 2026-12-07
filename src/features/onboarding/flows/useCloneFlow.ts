@@ -8,6 +8,7 @@ import { open as openDialog } from "@tauri-apps/plugin-dialog";
 // eslint-disable-next-line no-restricted-imports -- feature hook owning the clone flow/session (architecture-rules-react.md §1)
 import { api } from "@/lib/api";
 import { CLONE_PROGRESS, type CloneProgress, cloneProgressSchema, listenTyped } from "@/lib/api";
+import { i18n } from "@/lib/i18n";
 import { detectRemoteUrl } from "@/lib/remotes";
 import {
   canceledCloneCopy,
@@ -23,7 +24,10 @@ import { runClone, type CloneStartOverrides } from "./clone-flow/runClone";
 import { useCloneAuthModel } from "./clone-flow/useCloneAuthModel";
 import { defaultParent } from "./parents";
 
-const INITIAL_PROGRESS: CloneProgress = { stage: "Connecting to remote", pct: 0 };
+const initialCloneProgress = (): CloneProgress => ({
+  stage: i18n.t("onboarding:cloneProgress.connecting"),
+  pct: 0,
+});
 
 interface CloneFlowDeps {
   setScreen: (screen: OnboardingScreen) => void;
@@ -47,7 +51,7 @@ export const useCloneFlow = ({ setScreen, setResult }: CloneFlowDeps) => {
   // (transport only). `null` = the panel's default (on for Bitbucket/GitLab);
   // an explicit toggle overrides it (GL-152).
   const [cloneKeychain, setCloneKeychain] = useState<boolean | null>(null);
-  const [progress, setProgress] = useState<CloneProgress>(INITIAL_PROGRESS);
+  const [progress, setProgress] = useState<CloneProgress>(initialCloneProgress);
   const [error, setError] = useState<CloneErrorCopy | null>(null);
   const cancelingRef = useRef(false);
   // Synchronous guard so a double-click can't fire two clones before the screen
@@ -136,7 +140,7 @@ export const useCloneFlow = ({ setScreen, setResult }: CloneFlowDeps) => {
     cloningRef.current = true;
     cancelingRef.current = false;
     setError(null);
-    setProgress(INITIAL_PROGRESS);
+    setProgress(initialCloneProgress());
     setScreen("progress");
     const run = runClone({
       overrides,

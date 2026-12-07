@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import type {
   BranchInfo,
   CommitNode,
@@ -67,6 +68,7 @@ export function useAdvancedHistorySearch({
   commits,
   branches,
 }: AdvancedHistorySearchDependencies): AdvancedHistorySearchController {
+  const { t, i18n } = useTranslation("graph");
   const [session, setSession] = useState(() => emptySession(repoPath));
   // Stable for the mounted panel's lifetime — a re-render at midnight moving
   // the hint by a day is not worth re-deriving per render.
@@ -140,10 +142,10 @@ export function useAdvancedHistorySearch({
     );
   };
 
-  const chips = useMemo(
-    () => activeFilterChips(current.fields, changedMode),
-    [current.fields, changedMode],
-  );
+  const chips = useMemo(() => {
+    void i18n.language;
+    return activeFilterChips(current.fields, changedMode);
+  }, [current.fields, changedMode, i18n.language]);
   const sinceInvalid = !isValidDateInput(current.fields.since);
   const untilInvalid = !isValidDateInput(current.fields.until);
   const datesInvalid = sinceInvalid || untilInvalid;
@@ -155,10 +157,10 @@ export function useAdvancedHistorySearch({
     () => authorSuggestions(commits, current.fields.author),
     [commits, current.fields.author],
   );
-  const revisionItems = useMemo(
-    () => revisionSuggestions(branches, commits, current.fields.revision),
-    [branches, commits, current.fields.revision],
-  );
+  const revisionItems = useMemo(() => {
+    void i18n.language;
+    return revisionSuggestions(branches, commits, current.fields.revision);
+  }, [branches, commits, current.fields.revision, i18n.language]);
 
   // Path suggestions come from the backend, so debounce typing and reject work
   // owned by a superseded filter or repository. The live store check prevents a
@@ -272,7 +274,7 @@ export function useAdvancedHistorySearch({
         if (useRepo.getState().graphLimit === previousLimit) break;
       }
       if (requestGen.current !== gen) return;
-      throw new Error("The commit is reachable in search but outside the graph's loaded ref set.");
+      throw new Error(t("advancedSearch.outsideGraphError"));
     } catch (revealError) {
       if (requestGen.current === gen) {
         setSession((state) =>

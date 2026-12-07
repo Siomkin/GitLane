@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import type { ForgeCapabilities, RepoForge } from "./api";
+import { applyLocale } from "./i18n";
 import {
   DEFAULT_CREDENTIAL_HOST,
   tokenHelp,
@@ -9,6 +10,7 @@ import {
   isForgeAuthProvider,
   prCapabilities,
   pullRequestLabel,
+  remotePullRequestsUnavailable,
   sshKeyHelp,
   supportsForgeCliSignOut,
   supportsForgeWhoami,
@@ -148,5 +150,23 @@ describe("provider capabilities", () => {
     expect(tokenHelp("github", "").fineGrainedUrl).toBe("https://github.com/settings/personal-access-tokens/new");
     expect(tokenHelp("gitea", "gitea.example")).toEqual({ createUrl: null, fineGrainedUrl: null, classicUrl: null });
     expect(sshKeyHelp("github", "github.corp.example").addUrl).toBe("https://github.corp.example/settings/ssh/new");
+  });
+
+  it("localizes pull request labels and remote unavailability in zh-CN", async () => {
+    const bitbucketForge: RepoForge = {
+      hasRemote: true,
+      kind: "bitbucket",
+      forge: "Bitbucket",
+      host: "bitbucket.org",
+      webUrl: null,
+    };
+    expect(remotePullRequestsUnavailable(bitbucketForge)).toBe(
+      "Bitbucket pull requests are unavailable for remote repositories",
+    );
+
+    await applyLocale("zh-CN");
+    expect(pullRequestLabel("gitlab")).toBe("Merge Request");
+    expect(pullRequestLabel("bitbucket")).toBe("Pull Request");
+    expect(remotePullRequestsUnavailable(bitbucketForge)).toBe("远程仓库暂不支持 Bitbucket Pull Request");
   });
 });

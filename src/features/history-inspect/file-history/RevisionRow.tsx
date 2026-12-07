@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { FileHistoryEntry } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -12,6 +13,7 @@ export function RevisionRow({
   active: boolean;
   onSelect: () => void;
 }) {
+  const { t } = useTranslation("review");
   return (
     <button
       type="button"
@@ -26,7 +28,7 @@ export function RevisionRow({
       <div className="flex min-w-0 items-center gap-2">
         <StatusBadge status={entry.status} />
         <span className="flex-1 truncate text-[12.5px] text-neutral-800 dark:text-neutral-100">
-          {entry.subject || "(no subject)"}
+          {entry.subject || t("fileHistory.noSubject")}
         </span>
       </div>
       {entry.previousPath && (
@@ -35,7 +37,7 @@ export function RevisionRow({
             <path d="M4 17v2a2 2 0 0 0 2 2h12M20 7V5a2 2 0 0 0-2-2H6" />
             <path d="m16 3 4 4-4 4M8 21l-4-4 4-4" />
           </svg>
-          <span className="truncate">renamed from {entry.previousPath}</span>
+          <span className="truncate">{t("fileHistory.renamedFrom", { path: entry.previousPath })}</span>
         </div>
       )}
       <div className="flex items-center gap-2 text-[11px] text-neutral-400">

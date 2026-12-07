@@ -15,6 +15,7 @@ import {
   type GithubAccountRef,
   type GitlabGlabAuthRef,
 } from "@/lib/api";
+import { i18n } from "@/lib/i18n";
 import {
   credentialScopePath,
   transportProviderForForgeAuth,
@@ -175,18 +176,18 @@ export function planCloneAuth(inputs: CloneAuthInputs): CloneAuthPlan {
 export function cloneAuthStatusLine(plan: CloneAuthPlan): string {
   switch (plan.method) {
     case "ssh":
-      return "SSH — authenticates with your SSH key.";
+      return i18n.t("onboarding:cloneAuth.status.ssh");
     case "account":
-      return `Will authenticate as @${plan.login} via gh.`;
+      return i18n.t("onboarding:cloneAuth.status.account", { login: plan.login ?? "" });
     case "enteredToken":
-      return "Will authenticate with the token you entered.";
+      return i18n.t("onboarding:cloneAuth.status.enteredToken");
     case "keychain":
-      return `Will authenticate as @${plan.login} via the GitLane keychain.`;
+      return i18n.t("onboarding:cloneAuth.status.keychain", { login: plan.login ?? "" });
     case "glab":
-      return "Signed in via glab — authenticates automatically.";
+      return i18n.t("onboarding:cloneAuth.status.glab");
     case "system":
       return plan.login
-        ? `Will authenticate as ${plan.login} via Git credential helper / GCM.`
-        : "Will use Git credential helper / GCM if the repository is private.";
+        ? i18n.t("onboarding:cloneAuth.status.systemWithUser", { login: plan.login })
+        : i18n.t("onboarding:cloneAuth.status.systemDefault");
   }
 }

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import type { DiffLine } from "@/lib/api";
 import { fileWriteGuard } from "@/lib/advancedRepoState";
 import { isMarkdownPath } from "@/lib/paths";
@@ -18,6 +19,7 @@ import { SplitDiff } from "./SplitDiff";
 import { UnifiedDiff } from "./UnifiedDiff";
 
 export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
+  const { t } = useTranslation("review");
   const fileDiff = useRepo((state) => state.fileDiff);
   const diffLoading = useRepo((state) => state.diffLoading);
   const selectedFile = useRepo((state) => state.selectedFile);
@@ -99,9 +101,9 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
       />
 
       {diffLoading ? (
-        <EmptyDiff title="Loading diff" />
+        <EmptyDiff title={t("workspace.loadingDiff")} />
       ) : !fileDiff ? (
-        <EmptyDiff title="Select a file to view its diff" />
+        <EmptyDiff title={t("workspace.selectFile")} />
       ) : fileDiff.binary ? (
         <BinaryDiff diff={fileDiff} className="min-h-0 flex-1 overflow-auto" />
       ) : markdown && mdView === "preview" ? (

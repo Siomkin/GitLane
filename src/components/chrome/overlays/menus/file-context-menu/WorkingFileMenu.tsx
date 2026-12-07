@@ -1,5 +1,7 @@
+import { useTranslation } from "react-i18next";
+import { localized } from "@/lib/i18n";
 import { fileWriteGuard } from "@/lib/advancedRepoState";
-import { REMOTE_UNAVAILABLE, useIsRemoteRepo } from "@/hooks/useIsRemoteRepo";
+import { remoteUnavailableLabel, useIsRemoteRepo } from "@/hooks/useIsRemoteRepo";
 import type { DiscardFilePreview } from "@/lib/api";
 import { basename } from "@/lib/paths";
 import {
@@ -18,7 +20,7 @@ import { uncommittedFileMenuActions } from "@/features/changes/uncommittedFileMe
 import { previewConfirm } from "@/components/chrome/overlays/menus/previewConfirm";
 import { useCopyCluster } from "./copyCluster";
 import { useIgnoreSubmenu } from "./ignoreSubmenu";
-import { revealLabel } from "./revealLabel";
+import { getRevealLabel } from "./revealLabel";
 import { lookupWorkingEntry } from "./workingEntry";
 
 // Working-tree rows (`kind: "working"`): ADR 0002 layout + GL-337 deferred verbs.
@@ -27,6 +29,7 @@ export function WorkingFileMenu({
 }: {
   menu: Extract<FileMenu, { kind: typeof FileMenuKind.Working }>;
 }) {
+  const { t } = useTranslation("navigation");
   const close = useUi((s) => s.closeOverlays);
   const requestConfirm = useUi((s) => s.requestConfirm);
   const discardFile = useRepo((s) => s.discardFile);
@@ -35,7 +38,7 @@ export function WorkingFileMenu({
   const revealInFileManager = useRepo((s) => s.revealInFileManager);
   const openPathDefault = useRepo((s) => s.openPathDefault);
   // The file manager and apps are on this computer, not the server.
-  const localOnly = useIsRemoteRepo() ? REMOTE_UNAVAILABLE : undefined;
+  const localOnly = useIsRemoteRepo() ? remoteUnavailableLabel() : undefined;
   const stopTracking = useRepo((s) => s.stopTracking);
   const createWorkingTreePatch = useRepo((s) => s.createWorkingTreePatch);
   const stashFile = useRepo((s) => s.stashFile);
@@ -68,7 +71,7 @@ export function WorkingFileMenu({
 
   if (showDiscard) {
     discardGroup.push({
-      label: staged ? "Unstage & discard changes" : "Discard changes",
+      label: staged ? t("menus.file.unstageAndDiscard") : t("menus.file.discardChanges"),
       icon: <TrashIcon className="h-4 w-4" />,
       danger: true,
       disabled: !!fileGuard,
@@ -76,15 +79,16 @@ export function WorkingFileMenu({
       onClick: () =>
         void previewConfirm<DiscardFilePreview>({
           requestConfirm,
-          title: `Discard changes to ${fileName}?`,
-          message:
-            "The file's working-tree changes will be permanently reverted. This can't be undone.",
-          confirmLabel: staged ? "Unstage & discard" : "Discard changes",
+          title: localized("navigation:menus.file.discardTitle", { fileName }),
+          message: localized("navigation:menus.file.discardMessage"),
+          confirmLabel: localized(
+            staged ? "navigation:menus.file.unstageAndDiscardConfirm" : "navigation:menus.file.discardChanges",
+          ),
           danger: true,
           preview: () =>
             repoPath
               ? previewDiscardFile(repoPath, path, null, staged)
-              : Promise.reject(new Error("No repository")),
+              : Promise.reject(new Error(t("menus.common.noRepository"))),
           onConfirm: (preview) => {
             if (repoPath) {
               void discardFile(repoPath, path, null, staged, preview.expectedState);
@@ -96,17 +100,16 @@ export function WorkingFileMenu({
 
   if (deferred.stashFile) {
     stashGroup.push({
-      label: "Stash this file",
+      label: t("menus.file.stashThisFile"),
       icon: <StashIcon className="h-4 w-4" />,
       disabled: !!fileGuard,
       disabledReason: fileGuard ?? undefined,
       onClick: () => {
         close();
         requestConfirm({
-          title: `Stash ${fileName}?`,
-          message:
-            "Only this file’s staged, unstaged, and untracked changes are stashed. Other files stay put.",
-          confirmLabel: "Stash file",
+          title: localized("navigation:menus.file.stashFileTitle", { fileName }),
+          message: localized("navigation:menus.file.stashFileMessage"),
+          confirmLabel: localized("navigation:menus.file.stashFileConfirm"),
           onConfirm: () => {
             void stashFile(path);
           },
@@ -117,14 +120,14 @@ export function WorkingFileMenu({
 
   // Ignore… is offered on every working-tree row, staged or not (ADR 0002 revised).
   trackingGroup.push({
-    label: "Ignore…",
+    label: t("menus.file.ignore"),
     icon: <FileTextIcon className="h-4 w-4" />,
     submenu: ignoreSubmenu(),
   });
 
   if (deferred.stopTracking) {
     trackingGroup.push({
-      label: "Stop tracking",
+      label: t("menus.file.stopTracking"),
       icon: <TrashIcon className="h-4 w-4" />,
       // Hover-only rose — not always-red like Discard (GL-337).
       tone: "danger",
@@ -133,10 +136,9 @@ export function WorkingFileMenu({
       onClick: () => {
         close();
         requestConfirm({
-          title: `Stop tracking ${fileName}?`,
-          message:
-            "Git will forget this path but leave the file on disk. The removal is staged — commit to finish, or discard the staged deletion to undo. If unique staged content isn’t also on disk, Git will refuse rather than drop it.",
-          confirmLabel: "Stop tracking",
+          title: localized("navigation:menus.file.stopTrackingTitle", { fileName }),
+          message: localized("navigation:menus.file.stopTrackingMessage"),
+          confirmLabel: localized("navigation:menus.file.stopTracking"),
           danger: true,
           onConfirm: () => {
             void stopTracking(path);
@@ -148,7 +150,7 @@ export function WorkingFileMenu({
 
   if (deferred.createPatch) {
     trackingGroup.push({
-      label: "Create patch",
+      label: t("menus.file.createPatch"),
       icon: <FileTextIcon className="h-4 w-4" />,
       onClick: () => {
         close();
@@ -163,7 +165,7 @@ export function WorkingFileMenu({
   const openSubmenu: MenuItem[] = [];
   if (deferred.openDefaultApp) {
     openSubmenu.push({
-      label: "Default Application",
+      label: t("menus.file.defaultApplication"),
       disabled: !!localOnly,
       disabledReason: localOnly,
       onClick: () => {
@@ -173,7 +175,7 @@ export function WorkingFileMenu({
     });
   }
   openSubmenu.push({
-    label: revealLabel,
+    label: getRevealLabel(),
     disabled: !!localOnly,
     disabledReason: localOnly,
     onClick: () => {
@@ -182,13 +184,13 @@ export function WorkingFileMenu({
     },
   });
   openGroup.push({
-    label: "Open",
+    label: t("menus.file.open"),
     icon: <ExternalLinkIcon className="h-4 w-4" />,
     submenu: openSubmenu,
   });
   if (deferred.edit) {
     openGroup.push({
-      label: "Edit",
+      label: t("menus.file.edit"),
       icon: <EditIcon className="h-4 w-4" />,
       onClick: () => {
         close();
@@ -198,7 +200,7 @@ export function WorkingFileMenu({
   }
   if (deferred.deleteFile) {
     openGroup.push({
-      label: "Delete file",
+      label: t("menus.file.deleteFile"),
       icon: <TrashIcon className="h-4 w-4" />,
       danger: true,
       disabled: !!fileGuard,
@@ -206,14 +208,14 @@ export function WorkingFileMenu({
       onClick: () =>
         void previewConfirm<DiscardFilePreview>({
           requestConfirm,
-          title: `Delete ${fileName}?`,
-          message: "The untracked file will be permanently removed from disk. This can't be undone.",
-          confirmLabel: "Delete file",
+          title: localized("navigation:menus.file.deleteFileTitle", { fileName }),
+          message: localized("navigation:menus.file.deleteFileMessage"),
+          confirmLabel: localized("navigation:menus.file.deleteFile"),
           danger: true,
           preview: () =>
             repoPath
               ? previewDiscardFile(repoPath, path, null, staged)
-              : Promise.reject(new Error("No repository")),
+              : Promise.reject(new Error(t("menus.common.noRepository"))),
           onConfirm: (preview) => {
             if (repoPath) {
               void discardFile(repoPath, path, null, staged, preview.expectedState);
@@ -225,18 +227,18 @@ export function WorkingFileMenu({
 
   if (showHistory) {
     historyGroup.push({
-      label: "History",
+      label: t("menus.common.history"),
       icon: <ClockIcon className="h-4 w-4" />,
       submenu: [
         {
-          label: "File history",
+          label: t("menus.common.fileHistory"),
           onClick: () => {
             close();
             void openFileHistory(path);
           },
         },
         {
-          label: "Blame",
+          label: t("menus.common.blame"),
           onClick: () => {
             close();
             void openFileHistory(path, "blame");

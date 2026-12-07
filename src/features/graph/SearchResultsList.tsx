@@ -4,6 +4,8 @@
 // own reveal strategy (the quick search's hits are already in the loaded
 // graph; the advanced search may have to page the graph first).
 
+import { useTranslation } from "react-i18next";
+
 export interface SearchResultItem {
   id: string;
   shortId: string;
@@ -32,13 +34,14 @@ export function SearchResultsList({
   truncatedLabel?: string;
   emptyLabel?: string;
 }) {
+  const { t } = useTranslation("graph");
   const visible = results.slice(0, MAX_RENDERED_RESULTS);
   const capped = results.length > visible.length;
   return (
     <div className="max-h-64 overflow-auto rounded-md border border-black/5 bg-white dark:border-white/5 dark:bg-neutral-900">
       {visible.length === 0 ? (
         <p className="px-3 py-4 text-center text-xs text-neutral-400">
-          {emptyLabel ?? "No matching commits."}
+          {emptyLabel ?? t("searchResults.empty")}
         </p>
       ) : (
         visible.map((result) => (
@@ -51,16 +54,18 @@ export function SearchResultsList({
           >
             <code className="text-[10px] text-[color:var(--accent)]">{result.shortId}</code>
             <span className="min-w-0 flex-1 truncate text-xs text-neutral-700 dark:text-neutral-200">
-              {result.summary || "(no message)"}
+              {result.summary || t("searchResults.noMessage")}
             </span>
             <span className="max-w-28 truncate text-[10px] text-neutral-400">{result.authorName}</span>
-            {busyId === result.id && <span className="text-[10px] text-neutral-400">Loading…</span>}
+            {busyId === result.id && (
+              <span className="text-[10px] text-neutral-400">{t("searchResults.loading")}</span>
+            )}
           </button>
         ))
       )}
       {(truncated || capped) && (
         <p className="px-3 py-2 text-center text-[10px] text-neutral-400">
-          {truncatedLabel ?? `Showing the first ${visible.length} matches.`}
+          {truncatedLabel ?? t("searchResults.showingFirst", { count: visible.length })}
         </p>
       )}
     </div>

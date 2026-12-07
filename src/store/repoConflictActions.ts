@@ -5,6 +5,7 @@
 // the graph itself changes. All writes go through `lib/api` → real `git`.
 
 import { api, toCommandError } from "@/lib/api";
+import { t } from "@/lib/i18n";
 import { useAccounts } from "./accounts";
 import { operationLabel } from "./operation";
 import { captureOwner, ownerIsCurrent, refreshSettled } from "./repoWriteActions/shared";
@@ -69,7 +70,7 @@ export function createRepoConflictActions(
     canAdvance = true,
   ): Promise<string> => {
     const { summary, operation } = get();
-    if (!summary || !operation) throw new Error("No operation in progress");
+    if (!summary || !operation) throw new Error(t("errors:operation.noneInProgress"));
     const owner = captureOwner(summary);
     const label = operationLabel(operation.kind);
     // The union is never cleared ahead of the refresh: a refresh deferred
@@ -124,7 +125,9 @@ export function createRepoConflictActions(
       return runOperation(
         (path, kind) => api.continueOperation(path, kind, identity),
         (label, active) =>
-          active ? `${label} continued — resolve the next conflicts` : `${label} complete`,
+          active
+            ? t("errors:operation.continued", { label })
+            : t("errors:operation.complete", { label }),
       );
     },
 
@@ -133,7 +136,7 @@ export function createRepoConflictActions(
         (path, kind) => api.abortOperation(path, kind),
         // A carry's result says where the work went; the others have one outcome.
         (label, _active, detail, kind) =>
-          kind === "carry" && detail ? detail : `${label} aborted`,
+          kind === "carry" && detail ? detail : t("errors:operation.aborted", { label }),
         false,
       ),
 
@@ -141,7 +144,8 @@ export function createRepoConflictActions(
       const identity = useAccounts.getState().repoIdentity;
       return runOperation(
         (path, kind) => api.skipOperation(path, kind, identity),
-        (label, active) => (active ? `Skipped — resolve the next conflicts` : `${label} complete`),
+        (label, active) =>
+          active ? t("errors:operation.skipped") : t("errors:operation.complete", { label }),
       );
     },
   };

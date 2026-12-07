@@ -3,6 +3,8 @@
 // the action that fits the update's state. All state + plugin calls live in
 // `useUpdates`; Settings → About shows the same flow as a card.
 
+import { useTranslation } from "react-i18next";
+
 import {
   DIALOG_LAYER,
   DialogCancelButton,
@@ -16,6 +18,7 @@ import { ReleaseNotesList } from "./ReleaseNotesList";
 import { DownloadProgress, quietButton, useOfferedIsSkipped } from "./shared";
 
 const Footer = ({ onClose }: { onClose: () => void }) => {
+  const { t } = useTranslation(["chrome", "common"]);
   const status = useUpdates((s) => s.status);
   const update = useUpdates((s) => s.update);
   const error = useUpdates((s) => s.error);
@@ -24,19 +27,21 @@ const Footer = ({ onClose }: { onClose: () => void }) => {
   const restart = useUpdates((s) => s.restart);
   const skipped = useOfferedIsSkipped();
 
-  const later = <DialogCancelButton onClick={onClose}>Later</DialogCancelButton>;
+  const later = <DialogCancelButton onClick={onClose}>{t("chrome:softwareUpdate.later")}</DialogCancelButton>;
 
   if (status === "available") {
     return (
       <>
         {!skipped && (
           <button type="button" className={quietButton} onClick={() => void skip()}>
-            Skip this version
+            {t("chrome:softwareUpdate.skipVersion")}
           </button>
         )}
         <div className="flex-1" />
         {later}
-        <DialogPrimaryButton onClick={() => void downloadAndInstall()}>Install update</DialogPrimaryButton>
+        <DialogPrimaryButton onClick={() => void downloadAndInstall()}>
+          {t("chrome:softwareUpdate.installUpdate")}
+        </DialogPrimaryButton>
       </>
     );
   }
@@ -46,17 +51,21 @@ const Footer = ({ onClose }: { onClose: () => void }) => {
         <div className="min-w-0 flex-1">
           <DownloadProgress />
         </div>
-        <DialogCancelButton onClick={onClose}>Hide</DialogCancelButton>
+        <DialogCancelButton onClick={onClose}>{t("chrome:softwareUpdate.hide")}</DialogCancelButton>
       </>
     );
   }
   if (status === "ready") {
     return (
       <>
-        <span className="text-[12.5px] text-emerald-600 dark:text-emerald-400">Installed — restart to finish</span>
+        <span className="text-[12.5px] text-emerald-600 dark:text-emerald-400">
+          {t("chrome:softwareUpdate.installedRestart")}
+        </span>
         <div className="flex-1" />
         {later}
-        <DialogPrimaryButton onClick={() => void restart()}>Relaunch</DialogPrimaryButton>
+        <DialogPrimaryButton onClick={() => void restart()}>
+          {t("chrome:softwareUpdate.relaunch")}
+        </DialogPrimaryButton>
       </>
     );
   }
@@ -64,22 +73,27 @@ const Footer = ({ onClose }: { onClose: () => void }) => {
     return (
       <>
         <span className="min-w-0 flex-1 truncate text-[12.5px] text-rose-600 dark:text-rose-400" title={error ?? undefined}>
-          Download failed{error ? `: ${error}` : ""}
+          {error
+            ? t("chrome:softwareUpdate.downloadFailedDetail", { error })
+            : t("chrome:softwareUpdate.downloadFailed")}
         </span>
         {later}
-        <DialogPrimaryButton onClick={() => void downloadAndInstall()}>Retry download</DialogPrimaryButton>
+        <DialogPrimaryButton onClick={() => void downloadAndInstall()}>
+          {t("chrome:softwareUpdate.retryDownload")}
+        </DialogPrimaryButton>
       </>
     );
   }
   return (
     <>
       <div className="flex-1" />
-      <DialogCancelButton onClick={onClose}>Close</DialogCancelButton>
+      <DialogCancelButton onClick={onClose}>{t("common:actions.close")}</DialogCancelButton>
     </>
   );
 };
 
 export const WhatsNewDialog = () => {
+  const { t } = useTranslation("chrome");
   const open = useUi((s) => s.whatsNewOpen);
   const close = useUi((s) => s.closeWhatsNew);
   const beta = useUi((s) => s.betaUpdates);
@@ -93,13 +107,13 @@ export const WhatsNewDialog = () => {
   return (
     <ModalFrame
       z={DIALOG_LAYER.Base}
-      label="What's new"
+      label={t("softwareUpdate.whatsNew")}
       bare
       panelClassName="flex max-h-[min(640px,calc(100vh-56px))] w-[min(560px,calc(100vw-48px))] flex-col"
       onDismiss={close}
     >
       <div className="border-b border-black/10 px-5 py-4 dark:border-white/10">
-        <DialogTitle>What's new</DialogTitle>
+        <DialogTitle>{t("softwareUpdate.whatsNew")}</DialogTitle>
         {newVersion && (
           <div className="mt-1 flex items-center gap-2 text-[12.5px] text-neutral-500 dark:text-neutral-400">
             <span>
@@ -108,7 +122,7 @@ export const WhatsNewDialog = () => {
             </span>
             {beta && (
               <span className="rounded-full bg-black/[0.06] px-2 py-0.5 text-[11px] font-medium text-neutral-600 dark:bg-white/10 dark:text-neutral-300">
-                Beta
+                {t("softwareUpdate.beta")}
               </span>
             )}
           </div>
@@ -118,7 +132,9 @@ export const WhatsNewDialog = () => {
         {newVersion ? (
           <ReleaseNotesList />
         ) : (
-          <div className="text-[13px] text-neutral-500 dark:text-neutral-400">No update is waiting.</div>
+          <div className="text-[13px] text-neutral-500 dark:text-neutral-400">
+            {t("softwareUpdate.noUpdateWaiting")}
+          </div>
         )}
       </div>
       <div className="flex items-center gap-2 border-t border-black/10 px-5 py-3 dark:border-white/10">

@@ -5,6 +5,7 @@
 // gh's result. Split per surface in GL-187; this file stays the public
 // composer that derives the provider capabilities.
 
+import { useTranslation } from "react-i18next";
 import { prCapabilities } from "@/lib/forgeHelp";
 import { PR_STATE, type PrSummary } from "@/lib/prs";
 import { useRepo } from "@/store/repo";
@@ -21,6 +22,7 @@ import { utilBtn } from "./prActionStyles";
  * close/reopen/ready. A null forge is the GitHub default the PR surface renders
  * under before detection resolves. */
 export const PrHeaderActions = ({ pr }: { pr: PrSummary }) => {
+  const { t } = useTranslation("pulls");
   const forge = useRepo((s) => s.forge);
   const { open: openOnForge, forgeName } = useOpenPrOnForge(pr);
   const caps = prCapabilities(forge);
@@ -39,8 +41,8 @@ export const PrHeaderActions = ({ pr }: { pr: PrSummary }) => {
     <div className="ml-auto flex flex-none items-center gap-2">
       {writer && <span className="max-w-56 truncate text-[11.5px] text-neutral-400">{writer.label}</span>}
       <button type="button"
-        title={`Open on ${forgeName}`}
-        aria-label={`Open on ${forgeName}`}
+        title={t("actions.openOnForge", { forge: forgeName })}
+        aria-label={t("actions.openOnForge", { forge: forgeName })}
         onClick={openOnForge}
         className={utilBtn}
       >

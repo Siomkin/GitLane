@@ -8,6 +8,7 @@
 // link scroll hint ("Manage remotes…" lands on the remotes section).
 
 import { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import {
@@ -29,6 +30,7 @@ import { CloseIcon } from "@/components/ui/icons";
 const TITLE_ID = "repo-settings-title";
 
 export function RepoSettingsModal() {
+  const { t } = useTranslation("settings");
   const open = useUi((s) => s.repoSettingsOpen);
   const section = useUi((s) => s.repoSettingsSection);
   const setSection = useUi((s) => s.setRepoSettingsSection);
@@ -112,7 +114,7 @@ export function RepoSettingsModal() {
       onDismiss={close}
     >
       <h2 id={TITLE_ID} className="sr-only">
-        Repository settings
+        {t("repoSettings.title")}
       </h2>
       <RepoSettingsSidebar
         section={section}
@@ -123,7 +125,7 @@ export function RepoSettingsModal() {
       <div className="relative flex min-w-0 flex-1 flex-col">
         <button type="button"
           onClick={close}
-          aria-label="Close repository settings"
+          aria-label={t("repoSettings.closeAria")}
           className={cn(
             "absolute right-5 top-5 z-10 grid h-8 w-8 place-items-center rounded-lg text-neutral-400 hover:bg-black/5 hover:text-neutral-700 dark:hover:bg-white/10 dark:hover:text-neutral-200",
             focusRing,

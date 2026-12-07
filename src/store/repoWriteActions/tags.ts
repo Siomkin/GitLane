@@ -2,6 +2,7 @@
 // net context rather than owning their own transport rules.
 
 import { api } from "@/lib/api";
+import { t } from "@/lib/i18n";
 import { defaultRemoteName } from "@/lib/remoteAccounts";
 import type { RepoGet, RepoSet, RepoState } from "@/store/repoTypes";
 import { authFor, trackNet } from "./net";
@@ -17,8 +18,8 @@ export function createTagActions(
   return {
     createTagAt: (name, sha) =>
       runOp(get, async (summary) => {
-        await api.createTag(summary.path, name, sha ?? requireHeadOid(summary, "create a tag"));
-        return `Created tag ${name}`;
+        await api.createTag(summary.path, name, sha ?? requireHeadOid(summary, "createTag"));
+        return t("errors:tags.created", { name });
       }),
 
     createAnnotatedTagAt: (name, message, sha) =>
@@ -27,9 +28,9 @@ export function createTagActions(
           summary.path,
           name,
           message,
-          sha ?? requireHeadOid(summary, "create a tag"),
+          sha ?? requireHeadOid(summary, "createTag"),
         );
-        return `Created tag ${name}`;
+        return t("errors:tags.created", { name });
       }),
 
     deleteTag: (name, expectedOid, alsoRemote = false, remoteName) =>
@@ -55,13 +56,13 @@ export function createTagActions(
             await refreshIfCurrent(get, owner, { prs: false, quiet: true });
             const reason = e instanceof Error ? e.message : String(e);
             throw new Error(
-              `Deleted ${name} on ${remote}, but the local delete failed: ${reason}. Use “Delete local tag” to finish.`,
+              t("errors:tags.deletedRemoteLocalFailed", { name, remote, reason }),
             );
           }
-          return `Deleted tag ${name} (local and ${remote})`;
+          return t("errors:tags.deletedBoth", { name, remote });
         }
         await api.deleteTag(summary.path, name, expectedOid);
-        return `Deleted tag ${name}`;
+        return t("errors:tags.deleted", { name });
       })),
 
     pushTag: (name, remote) =>
@@ -72,7 +73,7 @@ export function createTagActions(
         // Unlike the branch pushes, this leaves no visible trace: the tag row
         // looks identical before and after, so the toast is the only signal
         // that the tag reached the remote.
-        return toastOutcome(`Pushed tag ${name} to ${target}`);
+        return toastOutcome(t("errors:tags.pushed", { name, remote: target }));
       })),
   };
 }

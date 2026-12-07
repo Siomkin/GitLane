@@ -4,6 +4,7 @@
 // saved profile or this computer's global git identity.
 
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
@@ -18,6 +19,7 @@ import { useEscapeOwner } from "@/components/chrome/overlays/dialogs/frame";
 import { Badge, HintBadges, ProfileChoiceRow } from "./identityChoices";
 
 export function CommitAsZone() {
+  const { t } = useTranslation(["settings", "common"]);
   const [picking, setPicking] = useState(false);
   const summary = useRepo((s) => s.summary);
   const repoIdentity = useAccounts((s) => s.repoIdentity);
@@ -63,7 +65,7 @@ export function CommitAsZone() {
     <div className="mt-6">
       <div className="flex items-baseline justify-between gap-3">
         <div className="text-[11px] font-semibold tracking-[0.08em] text-neutral-500 dark:text-neutral-400">
-          COMMIT AS · GIT IDENTITY
+          {t("settings:repoIdentity.section")}
         </div>
         <button type="button"
           onClick={() => {
@@ -75,12 +77,12 @@ export function CommitAsZone() {
             focusRing,
           )}
         >
-          Manage identities
+          {t("settings:repoIdentity.manageIdentities")}
           <ArrowUpRightIcon className="h-3 w-3" />
         </button>
       </div>
       <p className="mt-1.5 text-[12.5px] text-neutral-500 dark:text-neutral-400">
-        The name &amp; email written to this repo's local git config — who shows up in{" "}
+        {t("settings:repoIdentity.descriptionBefore")}{" "}
         <span className="font-mono text-[12px]">git log</span>.
       </p>
 
@@ -88,18 +90,18 @@ export function CommitAsZone() {
         <div
           className="mt-3 space-y-2 rounded-xl border border-black/[0.07] bg-black/[0.02] p-2 dark:border-white/[0.08] dark:bg-white/[0.03]"
           role="group"
-          aria-label="Git identity choices"
+          aria-label={t("settings:repoIdentity.choicesAria")}
         >
           <ProfileChoiceRow
-            title="Default git identity"
+            title={t("settings:repoIdentity.defaultTitle")}
             subtitle={
               defaultIdentity
-                ? `${defaultIdentity.name || "No name set"} · ${defaultIdentity.email || "No email set"}`
-                : "No global git identity configured"
+                ? `${defaultIdentity.name || t("settings:repoIdentity.noNameSet")} · ${defaultIdentity.email || t("settings:repoIdentity.noEmailSet")}`
+                : t("settings:repoIdentity.noGlobalIdentity")
             }
             icon={<GitBranchIcon className="h-[18px] w-[18px]" />}
             active={selection.kind === "computer"}
-            badges={<Badge>GLOBAL CONFIG</Badge>}
+            badges={<Badge>{t("settings:repoIdentity.globalConfigBadge")}</Badge>}
             onClick={() => {
               if (selection.kind !== "computer") void applyCommitSource(null);
               setPicking(false);
@@ -111,12 +113,12 @@ export function CommitAsZone() {
               <ProfileChoiceRow
                 key={p.id}
                 title={p.label}
-                subtitle={`${p.name || "No name set"} · ${p.email || "No email set"}`}
+                subtitle={`${p.name || t("settings:repoIdentity.noNameSet")} · ${p.email || t("settings:repoIdentity.noEmailSet")}`}
                 swatch={p.color}
                 active={active}
                 badges={
                   <>
-                    {p.isDefault && <Badge tone="amber">Suggested</Badge>}
+                    {p.isDefault && <Badge tone="amber">{t("settings:repoIdentity.suggested")}</Badge>}
                     {signingLabel(p) && <Badge>{signingLabel(p)}</Badge>}
                     {active && <HintBadges selection={selection} />}
                   </>
@@ -140,7 +142,7 @@ export function CommitAsZone() {
               )}
             >
               <PlusIcon className="h-3.5 w-3.5" />
-              New identity…
+              {t("settings:repoIdentity.newIdentity")}
             </button>
             <button type="button"
               onClick={() => setPicking(false)}
@@ -149,7 +151,7 @@ export function CommitAsZone() {
                 focusRing,
               )}
             >
-              Cancel
+              {t("common:actions.cancel")}
             </button>
           </div>
         </div>
@@ -169,7 +171,7 @@ export function CommitAsZone() {
               focusRing,
             )}
           >
-            Choose a different identity...
+            {t("settings:repoIdentity.chooseDifferent")}
           </button>
         </>
       ) : (
@@ -190,24 +192,24 @@ export function CommitAsZone() {
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[13.5px] font-semibold text-neutral-900 dark:text-white">
-                {selectedManual ? selectedManual.label : "Default git identity"}
+                {selectedManual ? selectedManual.label : t("settings:repoIdentity.defaultTitle")}
               </span>
               {selectedManual ? (
                 <>
-                  {selectedManual.isDefault && <Badge tone="amber">Suggested</Badge>}
+                  {selectedManual.isDefault && <Badge tone="amber">{t("settings:repoIdentity.suggested")}</Badge>}
                   {signingLabel(selectedManual) && <Badge>{signingLabel(selectedManual)}</Badge>}
                   <HintBadges selection={selection} />
                 </>
               ) : (
-                <Badge>GLOBAL CONFIG</Badge>
+                <Badge>{t("settings:repoIdentity.globalConfigBadge")}</Badge>
               )}
             </div>
             <div className="mt-0.5 truncate font-mono text-[12px] text-neutral-500 dark:text-neutral-400">
               {selectedManual
-                ? `${selectedManual.name || "No name set"} · ${selectedManual.email || "No email set"}`
+                ? `${selectedManual.name || t("settings:repoIdentity.noNameSet")} · ${selectedManual.email || t("settings:repoIdentity.noEmailSet")}`
                 : defaultIdentity
-                  ? `${defaultIdentity.name || "No name set"} · ${defaultIdentity.email || "No email set"}`
-                  : "No global git identity configured"}
+                  ? `${defaultIdentity.name || t("settings:repoIdentity.noNameSet")} · ${defaultIdentity.email || t("settings:repoIdentity.noEmailSet")}`
+                  : t("settings:repoIdentity.noGlobalIdentity")}
             </div>
           </div>
           <button type="button"
@@ -217,7 +219,7 @@ export function CommitAsZone() {
               focusRing,
             )}
           >
-            Change
+            {t("settings:repoIdentity.change")}
           </button>
         </div>
       )}
@@ -238,6 +240,7 @@ function UnmanagedIdentityCard({
   onSave: () => void;
   onClear: () => void;
 }) {
+  const { t } = useTranslation("settings");
   return (
     <div className="mt-3 rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-3.5">
       <div className="flex items-start gap-3">
@@ -247,12 +250,12 @@ function UnmanagedIdentityCard({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-[13.5px] font-semibold text-neutral-900 dark:text-white">
-              Unmanaged local identity
+              {t("repoIdentity.unmanagedTitle")}
             </span>
-            {signed && <Badge>signed</Badge>}
+            {signed && <Badge>{t("repoIdentity.signed")}</Badge>}
           </div>
           <div className="mt-0.5 truncate font-mono text-[12px] text-neutral-600 dark:text-neutral-300">
-            {name || "No name set"} · {email || "No email set"}
+            {name || t("repoIdentity.noNameSet")} · {email || t("repoIdentity.noEmailSet")}
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button"
@@ -262,7 +265,7 @@ function UnmanagedIdentityCard({
                 focusRing,
               )}
             >
-              Save as profile
+              {t("repoIdentity.saveAsProfile")}
             </button>
             <button type="button"
               onClick={onClear}
@@ -271,7 +274,7 @@ function UnmanagedIdentityCard({
                 focusRing,
               )}
             >
-              Clear &amp; use default
+              {t("repoIdentity.clearUseDefault")}
             </button>
           </div>
         </div>

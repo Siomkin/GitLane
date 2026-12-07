@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { basename } from "@/lib/paths";
 import { CopyIcon } from "@/components/ui/icons";
 import { useRepo } from "@/store/repo";
@@ -6,6 +7,7 @@ import { type MenuItem } from "@/components/chrome/overlays/shared";
 
 /** The Copy group shared by every file/directory menu variant. */
 export function useCopyCluster(path: string) {
+  const { t } = useTranslation("navigation");
   const close = useUi((s) => s.closeOverlays);
   const workdir = useRepo((s) => s.summary?.workdir ?? s.summary?.path ?? "");
   const fileName = basename(path);
@@ -23,10 +25,14 @@ export function useCopyCluster(path: string) {
   const copyIndent = <span className="block h-4 w-4" aria-hidden />;
   // Its own group everywhere it appears — the panel puts the divider above it.
   const copyCluster = (kind: "file" | "folder"): MenuItem[] => [
-    { label: "Copy", header: true, icon: <CopyIcon className="h-3.5 w-3.5" /> },
-    { label: kind === "folder" ? "Folder name" : "File name", icon: copyIndent, onClick: () => copy(fileName) },
-    { label: "Relative path", icon: copyIndent, onClick: () => copy(path) },
-    { label: "Full path", icon: copyIndent, onClick: () => copy(fullPath) },
+    { label: t("menus.common.copy"), header: true, icon: <CopyIcon className="h-3.5 w-3.5" /> },
+    {
+      label: kind === "folder" ? t("menus.file.copyFolderName") : t("menus.file.copyFileName"),
+      icon: copyIndent,
+      onClick: () => copy(fileName),
+    },
+    { label: t("menus.file.copyRelativePath"), icon: copyIndent, onClick: () => copy(path) },
+    { label: t("menus.file.copyFullPath"), icon: copyIndent, onClick: () => copy(fullPath) },
   ];
 
   return copyCluster;

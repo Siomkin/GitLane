@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import { useUi, MenuKind } from "@/store/ui";
@@ -28,6 +29,7 @@ export function WipRow({
   summary: ChangeSummary;
   onSelect: (mods: { shift?: boolean; additive?: boolean }) => void;
 }) {
+  const { t } = useTranslation("graph");
   const openMenu = useUi((s) => s.openMenu);
   return (
     <button type="button"
@@ -48,12 +50,12 @@ export function WipRow({
       <div className="shrink-0" style={{ width: graphColW }} />
       <div className="z-10 flex min-w-0 flex-1 items-center gap-1.5 px-3.5">
         <span className="flex h-[22px] items-center whitespace-nowrap rounded-md bg-amber-100 px-2 font-mono text-[11px] font-semibold text-amber-700 dark:bg-amber-400/15 dark:text-amber-300">
-          WIP
+          {t("rows.wipBadge")}
         </span>
         <ChangeTypeCounts summary={summary} />
       </div>
       <div className="z-10 flex shrink-0 items-center justify-end pl-3 pr-4 text-xs text-neutral-400">
-        now
+        {t("rows.wipNow")}
       </div>
     </button>
   );

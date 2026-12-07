@@ -180,7 +180,7 @@ identity), **account refs** (frontend-safe provider bindings, never tokens), and
 
 | Stored item | Location | Category | Contents | Sensitivity |
 | --- | --- | --- | --- | --- |
-| `gitlane.ui` | `localStorage` (Zustand persist) | UI preference | theme/accent, density, panel widths, collapsed groups, PR filter/tab | none |
+| `gitlane.ui` | `localStorage` (Zustand persist) | UI preference | theme/accent, density, language, panel widths, collapsed groups, PR filter/tab | none |
 | `gitlane.openPaths`, `gitlane.lastPath` | `localStorage` | repo metadata | absolute paths of opened repos + last repo | low — reveals local filesystem paths on a shared machine |
 | `gitlane.repoAccounts` | `localStorage` | account refs | per-repo `{ provider, host, accountId, login }` | low — metadata only, no token |
 | `gitlane.repoIdentity` | `localStorage` | repo metadata | cached commit identity (name/email), reconciled against repo-local git config | low — git config is the source of truth; this is a cache |
@@ -384,6 +384,19 @@ payload shape, which is the actual user-facing failure mode here. A is self-cont
 on the TS side, directly testable in the existing vitest harness, and pairs with the
 GL-56 boundaries. B stays a complementary future option (B closes drift at compile
 time; A guards the runtime shape); it is not required now.
+
+## Multilanguage / i18n runtime (GitHub #680)
+
+- **New dependencies:** `i18next` and `react-i18next` (runtime `dependencies`). Pure JS/TS
+  localization libraries: no Rust crate, no Tauri plugin, no capability/permission grant,
+  no subprocess, and no secret access.
+- **No CSP change:** All shipped translation catalogs (`src/lib/i18n/locales/`) are bundled
+  locally by Vite (synchronous English fallback, lazy local Vite chunks for non-English
+  locales such as `zh-CN`). No runtime network fetch or backend plugin is used.
+- **Persistence:** The user's interface language preference (`"system"` default, or a
+  supported locale tag such as `"en"` or `"zh-CN"`) is stored as `language` inside the
+  existing `gitlane.ui` Zustand persisted UI preferences in `localStorage` (UI preference,
+  zero sensitivity — never a secret).
 
 ## Follow-up work
 

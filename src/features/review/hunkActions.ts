@@ -1,4 +1,5 @@
 import type { DiffHunk, DiffLine, FileDiff } from "@/lib/api";
+import { i18n } from "@/lib/i18n";
 
 /** Stage/unstage callbacks for the open file's diff. Null for committed diffs,
  * which can't be staged. Built by the review container; both diff views consume it. */
@@ -13,13 +14,13 @@ export type HunkActionApi = {
  * old path's deletion, so it stages as a file — with the reason shown, like an
  * untracked file. (Committed diffs never get a `HunkActionApi` at all.) */
 export const hunkPatchUnavailableReason = (file: FileDiff): string | null => {
-  if (file.truncated) return "Load the full diff before staging hunks";
-  if (file.binary) return "Binary diffs cannot be staged by hunk";
-  if (file.hunks.length === 0) return "No text hunks are available";
-  if (file.status === "U") return "Untracked files can only be staged as a file";
-  if (file.status === "R") return "Renamed files can only be staged as a file";
-  if (file.status === "C") return "Copied files can only be staged as a file";
-  if (file.status === "T") return "Type changes can only be staged as a file";
+  if (file.truncated) return i18n.t("review:hunkUnavailable.truncated");
+  if (file.binary) return i18n.t("review:hunkUnavailable.binary");
+  if (file.hunks.length === 0) return i18n.t("review:hunkUnavailable.noHunks");
+  if (file.status === "U") return i18n.t("review:hunkUnavailable.untracked");
+  if (file.status === "R") return i18n.t("review:hunkUnavailable.renamed");
+  if (file.status === "C") return i18n.t("review:hunkUnavailable.copied");
+  if (file.status === "T") return i18n.t("review:hunkUnavailable.typeChange");
   return null;
 };
 
@@ -31,7 +32,7 @@ export const lineStagePatchUnavailableReason = (file: FileDiff): string | null =
   const hunkReason = hunkPatchUnavailableReason(file);
   if (hunkReason) return hunkReason;
   if (file.status === "A" || file.status === "D") {
-    return "Added/deleted files can only be staged as a file";
+    return i18n.t("review:hunkUnavailable.addedOrDeleted");
   }
   return null;
 };

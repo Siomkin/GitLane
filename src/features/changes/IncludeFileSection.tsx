@@ -1,4 +1,5 @@
 import { useMemo, type MouseEvent } from "react";
+import { useTranslation } from "react-i18next";
 import type { FileChange, WorkingChanges } from "@/lib/api";
 import { fileWriteGuard, findGuardedFile } from "@/lib/advancedRepoState";
 import { useRepo } from "@/store/repo";
@@ -31,6 +32,7 @@ export function IncludeFileSection({
   onContextMenu: (path: string, staged: boolean, e: MouseEvent) => void;
   onDirContextMenu: (dirPath: string, e: MouseEvent) => void;
 }) {
+  const { t } = useTranslation("changes");
   const stagePaths = useRepo((state) => state.stagePaths);
   const unstagePaths = useRepo((state) => state.unstagePaths);
   const rows = useMemo(() => includeRows(changes), [changes]);
@@ -64,18 +66,18 @@ export function IncludeFileSection({
         {rows.length > 0 && !filtered && (
           <TriStateCheckbox
             checked={rollupState(byPath, allPaths)}
-            label={rollupState(byPath, allPaths) === true ? "Exclude all" : "Include all"}
+            label={rollupState(byPath, allPaths) === true ? t("fileList.excludeAll") : t("fileList.includeAll")}
             onChange={() => toggle(allPaths)}
             disabledReason={guardFor(allPaths)}
           />
         )}
         <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
-          Changes ({filtered ? `${files.length} / ${rows.length}` : rows.length})
+          {t("fileList.changesHeading")} ({filtered ? `${files.length} / ${rows.length}` : rows.length})
         </span>
       </div>
       {files.length === 0 ? (
         <div className="px-2 py-1 text-[13px] text-neutral-400">
-          {rows.length > 0 ? "No files match the filter." : "No files."}
+          {rows.length > 0 ? t("fileList.noFilterMatch") : t("fileList.noFiles")}
         </div>
       ) : (
         <ChangedFileList

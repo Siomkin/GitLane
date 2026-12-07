@@ -3,6 +3,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
 import { emptyAdvancedState } from "@/lib/advancedRepoState";
+import { resolveText } from "@/lib/i18n";
 import type { RemoveWorktreePreview } from "@/lib/api";
 import { useRepo } from "@/store/repo";
 import { beginPublishedRepoSession } from "@/store/repoRequests";
@@ -67,7 +68,7 @@ describe("useRemoveWorktree", () => {
     );
     await waitFor(() => expect(useUi.getState().confirm).not.toBeNull());
     const opened = useUi.getState().confirm;
-    expect(opened?.title).toContain("second");
+    expect(resolveText(opened!.title)).toContain("second");
 
     resolvers[0]!(
       preview({ dirty: { modified: 99, untracked: 0, ignored: 0 }, requiresForce: true }),
@@ -75,7 +76,7 @@ describe("useRemoveWorktree", () => {
     await Promise.resolve();
     await Promise.resolve();
     expect(useUi.getState().confirm).toBe(opened);
-    expect(opened?.warnings?.join(" ")).toContain("4 modified files");
+    expect(opened?.warnings?.map(resolveText).join(" ")).toContain("4 modified files");
   });
 
   it("does not remove against a repo the confirm was not built for", async () => {

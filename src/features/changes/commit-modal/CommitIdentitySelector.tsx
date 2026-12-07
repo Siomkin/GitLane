@@ -6,6 +6,7 @@
 // picker's ProfileChoiceRow so the choices look identical to the
 // Commit-author settings page.
 
+import { useTranslation } from "react-i18next";
 import { Badge, HintBadges, ProfileChoiceRow } from "@/components/chrome/settings/identity-panel/identityChoices";
 import { GitBranchIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
@@ -15,6 +16,7 @@ import { type CommitIdentityModel } from "./useCommitIdentity";
 import { useFixedPopover } from "@/features/changes/useFixedPopover";
 
 export function CommitIdentitySelector({ identity }: { identity: CommitIdentityModel }) {
+  const { t } = useTranslation("changes");
   const { loading, applying, error, usable, effective, identityText, sourceLabel, selection, activeManual, manuals, defaultIdentity, apply } =
     identity;
   const { ref, menuRef, open, menuStyle, toggle, close, portal } = useFixedPopover();
@@ -47,7 +49,7 @@ export function CommitIdentitySelector({ identity }: { identity: CommitIdentityM
         <div className="min-w-0 flex-1 leading-tight">
           {applying ? (
             <div className="truncate text-[12.5px] font-medium text-neutral-700 dark:text-neutral-200">
-              Applying identity…
+              {t("composer.identity.applying")}
             </div>
           ) : effective ? (
             <>
@@ -58,10 +60,10 @@ export function CommitIdentitySelector({ identity }: { identity: CommitIdentityM
                 )}
                 title={effective.name || undefined}
               >
-                {effective.name || "No name set"}
+                {effective.name || t("composer.identity.noName")}
               </div>
               <div className="truncate font-mono text-[11px] text-neutral-400" title={effective.email || undefined}>
-                {effective.email || "No email set"}
+                {effective.email || t("composer.identity.noEmail")}
               </div>
             </>
           ) : (
@@ -70,7 +72,9 @@ export function CommitIdentitySelector({ identity }: { identity: CommitIdentityM
         </div>
         <button
           type="button"
-          aria-label={`Commit identity: ${applying ? "Applying identity…" : identityText}`}
+          aria-label={t("composer.identity.aria", {
+            text: applying ? t("composer.identity.applying") : identityText,
+          })}
           aria-haspopup="true"
           aria-expanded={open}
           disabled={loading || applying}
@@ -80,27 +84,27 @@ export function CommitIdentitySelector({ identity }: { identity: CommitIdentityM
             focusRing,
           )}
         >
-          Change
+          {t("composer.identity.change")}
         </button>
 
         {portal(() => (
           <div
             ref={menuRef}
             role="group"
-            aria-label={`Commit identity choices — ${sourceLabel}`}
+            aria-label={t("composer.identity.choicesAria", { source: sourceLabel })}
             style={menuStyle}
             className="fixed z-[80] max-h-[320px] w-[min(520px,calc(100vw-4rem))] space-y-2 overflow-auto rounded-xl border border-black/10 bg-white p-2 shadow-[0_18px_44px_-8px_rgba(0,0,0,0.42)] dark:border-white/10 dark:bg-neutral-800"
           >
             <ProfileChoiceRow
-              title="Default git identity"
+              title={t("composer.identity.defaultTitle")}
               subtitle={
                 defaultIdentity
-                  ? `${defaultIdentity.name || "No name set"} · ${defaultIdentity.email || "No email set"}`
-                  : "No global git identity configured"
+                  ? `${defaultIdentity.name || t("composer.identity.noName")} · ${defaultIdentity.email || t("composer.identity.noEmail")}`
+                  : t("composer.identity.noGlobalConfig")
               }
               icon={<GitBranchIcon className="h-[18px] w-[18px]" />}
               active={selection.kind === "computer"}
-              badges={<Badge>GLOBAL CONFIG</Badge>}
+              badges={<Badge>{t("composer.identity.globalConfigBadge")}</Badge>}
               onClick={() => (selection.kind === "computer" ? close() : choose(null))}
             />
             {manuals.map((p) => {
@@ -110,12 +114,12 @@ export function CommitIdentitySelector({ identity }: { identity: CommitIdentityM
                 <ProfileChoiceRow
                   key={p.id}
                   title={p.label}
-                  subtitle={`${p.name || "No name set"} · ${p.email || "No email set"}`}
+                  subtitle={`${p.name || t("composer.identity.noName")} · ${p.email || t("composer.identity.noEmail")}`}
                   swatch={p.color}
                   active={active}
                   badges={
                     <>
-                      {p.isDefault && <Badge tone="amber">Suggested</Badge>}
+                      {p.isDefault && <Badge tone="amber">{t("composer.identity.suggestedBadge")}</Badge>}
                       {sign && <Badge>{sign}</Badge>}
                       {active && <HintBadges selection={selection} />}
                     </>

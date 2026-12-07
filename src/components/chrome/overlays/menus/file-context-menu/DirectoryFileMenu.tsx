@@ -1,11 +1,12 @@
+import { useTranslation } from "react-i18next";
 import { FileTextIcon, FolderIcon } from "@/components/ui/icons";
-import { REMOTE_UNAVAILABLE, useIsRemoteRepo } from "@/hooks/useIsRemoteRepo";
+import { remoteUnavailableLabel, useIsRemoteRepo } from "@/hooks/useIsRemoteRepo";
 import { useRepo } from "@/store/repo";
 import { useUi, FileMenuKind, type FileMenu } from "@/store/ui";
 import { MenuPanel, type MenuItem } from "@/components/chrome/overlays/shared";
 import { useCopyCluster } from "./copyCluster";
 import { useIgnoreSubmenu } from "./ignoreSubmenu";
-import { revealLabel } from "./revealLabel";
+import { getRevealLabel } from "./revealLabel";
 
 // Directory header (Tree view): Ignore folder on working-tree dirs; otherwise
 // Reveal + Copy (ADR 0003 committed dirs — no recursive Restore).
@@ -14,9 +15,10 @@ export function DirectoryFileMenu({
 }: {
   menu: Extract<FileMenu, { kind: typeof FileMenuKind.Directory }>;
 }) {
+  const { t } = useTranslation("navigation");
   const close = useUi((s) => s.closeOverlays);
   const revealInFileManager = useRepo((s) => s.revealInFileManager);
-  const localOnly = useIsRemoteRepo() ? REMOTE_UNAVAILABLE : undefined;
+  const localOnly = useIsRemoteRepo() ? remoteUnavailableLabel() : undefined;
   const { path, working } = menu;
   const copyCluster = useCopyCluster(path);
   const ignoreSubmenu = useIgnoreSubmenu(path);
@@ -24,13 +26,13 @@ export function DirectoryFileMenu({
   const ignore: MenuItem[] = [];
   if (working) {
     ignore.push({
-      label: "Ignore folder…",
+      label: t("menus.file.ignoreFolder"),
       icon: <FileTextIcon className="h-4 w-4" />,
       submenu: ignoreSubmenu({ dir: true }),
     });
   }
   const reveal: MenuItem[] = [{
-    label: revealLabel,
+    label: getRevealLabel(),
     icon: <FolderIcon className="h-4 w-4" />,
     disabled: !!localOnly,
     disabledReason: localOnly,

@@ -3,6 +3,7 @@
 // hand-off message. Kept free of React/DOM so the range math is unit-testable.
 
 import type { DiffHunk, DiffLine } from "@/lib/api";
+import { i18n } from "@/lib/i18n";
 import type { ReviewNote } from "@/store/ui";
 
 /** A visible diff line, addressable for comments. `seq` is its 0-based position
@@ -51,8 +52,8 @@ export function rangeLabel(fromRef: string, toRef: string): string {
 /** Header text for the editor/card, e.g. "Comment on line R20" / "…lines R18 to R20". */
 export function scopeText(fromRef: string, toRef: string): string {
   return fromRef === toRef
-    ? `Comment on line ${fromRef}`
-    : `Comment on lines ${fromRef} to ${toRef}`;
+    ? i18n.t("review:comments.scopeSingle", { ref: fromRef })
+    : i18n.t("review:comments.scopeRange", { from: fromRef, to: toRef });
 }
 
 /** Build a note (sans id) from a selected seq range and body. Endpoints are

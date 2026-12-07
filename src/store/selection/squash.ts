@@ -2,6 +2,7 @@
 
 import type { RepoGraph } from "@/lib/api";
 import { fullCommitMessage } from "@/lib/commitMessage";
+import { t } from "@/lib/i18n";
 import { realCommits, remoteReachable } from "./graphRows";
 
 export interface SquashEligibility {
@@ -26,7 +27,7 @@ export function validateSquashRange(
   shas: string[],
 ): { parent: string; newest: string; atTip: boolean } {
   const { ok, reason, parent, newest, atTip } = getSquashEligibility(graph, shas);
-  if (!ok || !parent || !newest) throw new Error(reason ?? "Selection cannot be squashed");
+  if (!ok || !parent || !newest) throw new Error(reason ?? t("errors:squash.cannotSquash"));
   return { parent, newest, atTip: !!atTip };
 }
 
@@ -37,17 +38,17 @@ export function validateSquashRange(
  * the span can't be replayed linearly. A range ending below HEAD is squashed by
  * `squash_range` (replay), one ending at HEAD by `squash_commits`. */
 export function getSquashEligibility(graph: RepoGraph | null, shas: string[]): SquashEligibility {
-  if (shas.length < 2) return { ok: false, reason: "Select at least two commits to squash" };
+  if (shas.length < 2) return { ok: false, reason: t("errors:squash.needTwo") };
   const rows = realCommits(graph);
   const byId = new Map(rows.map((commit) => [commit.id, commit]));
   if (shas.some((id) => !byId.has(id))) {
-    return { ok: false, reason: "Selected commits are not in the loaded graph" };
+    return { ok: false, reason: t("errors:squash.notInGraph") };
   }
   // Fail closed when HEAD is unknown: the span to rewrite is defined by walking
   // down from it, and guessing the wrong end would lose commits.
   const head = graph?.head;
   if (!head || !byId.has(head)) {
-    return { ok: false, reason: "Can only squash commits on the checked-out branch" };
+    return { ok: false, reason: t("errors:squash.onlyCheckedOutBranch") };
   }
 
   // Walk HEAD's first-parent chain down to the oldest pick. That walk *is* the
@@ -55,7 +56,7 @@ export function getSquashEligibility(graph: RepoGraph | null, shas: string[]): S
   // both run over it rather than over time-ordered graph rows.
   const selected = new Set(shas);
   if (selected.size !== shas.length) {
-    return { ok: false, reason: "Can only squash distinct commits" };
+    return { ok: false, reason: t("errors:squash.onlyDistinct") };
   }
   const span: string[] = [];
   const seen = new Set<string>();
@@ -70,20 +71,20 @@ export function getSquashEligibility(graph: RepoGraph | null, shas: string[]): S
     cursor = byId.get(cursor)?.parents[0];
   }
   if (found !== selected.size) {
-    return { ok: false, reason: "Can only squash commits on the checked-out branch" };
+    return { ok: false, reason: t("errors:squash.onlyCheckedOutBranch") };
   }
   const first = span.findIndex((id) => selected.has(id));
   const range = span.slice(first, first + selected.size);
   if (!range.every((id) => selected.has(id))) {
-    return { ok: false, reason: "Can only squash a contiguous selection" };
+    return { ok: false, reason: t("errors:squash.onlyContiguous") };
   }
   const published = remoteReachable(graph);
   for (const id of span) {
-    if (byId.get(id)!.parents.length > 1) return { ok: false, reason: "Can't squash across a merge commit" };
-    if (published.has(id)) return { ok: false, reason: "Can only squash commits that have not been pushed" };
+    if (byId.get(id)!.parents.length > 1) return { ok: false, reason: t("errors:squash.acrossMerge") };
+    if (published.has(id)) return { ok: false, reason: t("errors:squash.notPushed") };
   }
   const parent = byId.get(range[range.length - 1])!.parents[0];
-  if (!parent) return { ok: false, reason: "Can't squash a root commit" };
+  if (!parent) return { ok: false, reason: t("errors:squash.rootCommit") };
   return { ok: true, parent, newest: range[0], atTip: range[0] === head };
 }
 

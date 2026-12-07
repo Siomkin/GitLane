@@ -4,7 +4,8 @@
 // Closing it mid-run is safe: the move keeps going and its result lands as a
 // toast (see useHandoffRun).
 
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import {
   DIALOG_LAYER,
   DialogCloseRow,
@@ -61,12 +62,10 @@ export function HandoffDialog() {
 }
 
 function HandoffDialogBody({ req }: { req: HandoffRequest }) {
+  const { t } = useTranslation("graph");
   const closeHandoff = useUi((s) => s.closeHandoff);
   const worktrees = useRepo((s) => s.worktrees);
-  const options = useMemo(
-    () => handoffDestinationOptions(worktrees, req.sourcePath),
-    [worktrees, req.sourcePath],
-  );
+  const options = handoffDestinationOptions(worktrees, req.sourcePath);
   // The user's raw pick. A live worktree refresh (FS watcher) can drop it from
   // `options` while the dialog is still on the configure screen, so it is not
   // necessarily a valid destination — read `selectedDest` (below), never this,
@@ -116,7 +115,7 @@ function HandoffDialogBody({ req }: { req: HandoffRequest }) {
   return (
     <ModalFrame
       z={DIALOG_LAYER.Top}
-      label={`Hand off ${req.branch}`}
+      label={t("dialogs.handoff.ariaLabel", { branch: req.branch })}
       // Mid-run a stray backdrop click shouldn't drop the progress view; the
       // explicit close button (and Escape) still work.
       backdropDismiss={phase !== "running"}
@@ -128,24 +127,28 @@ function HandoffDialogBody({ req }: { req: HandoffRequest }) {
       {phase === "configure" && (
         <>
           <div className="mt-3 text-[15px] font-semibold text-neutral-800 dark:text-neutral-100">
-            Hand off branch to another workspace
+            {t("dialogs.handoff.configureTitle")}
           </div>
           <div className="mt-2 text-[12.5px] leading-relaxed text-neutral-400">
-            Check out{" "}
-            <span className="rounded-md bg-black/[0.05] px-1.5 py-0.5 font-mono text-[11.5px] text-neutral-700 dark:bg-white/[0.07] dark:text-neutral-200">
-              {req.branch}
-            </span>{" "}
-            in another workspace and detach it from{" "}
-            <span className="font-semibold text-neutral-600 dark:text-neutral-300">{sourceName}</span>{" "}
-            (left with no branch checked out).
+            <Trans
+              t={t}
+              i18nKey="dialogs.handoff.configureDescription"
+              values={{ branch: req.branch, source: sourceName }}
+              components={{
+                branch: (
+                  <span className="rounded-md bg-black/[0.05] px-1.5 py-0.5 font-mono text-[11.5px] text-neutral-700 dark:bg-white/[0.07] dark:text-neutral-200" />
+                ),
+                from: <span className="font-semibold text-neutral-600 dark:text-neutral-300" />,
+              }}
+            />
           </div>
           <div className="mt-4 flex items-center gap-2 text-[12.5px] text-neutral-500 dark:text-neutral-400">
-            <span className="shrink-0">Handing off to workspace</span>
+            <span className="shrink-0">{t("dialogs.handoff.destinationLabel")}</span>
             <Select
               wrapperClassName="min-w-0 flex-1"
               value={selectedDest}
               onChange={(e) => setPreferredDest(e.target.value)}
-              aria-label="Destination workspace"
+              aria-label={t("dialogs.handoff.destinationAriaLabel")}
               className="w-full truncate rounded-md border border-black/10 bg-white pl-1.5 py-1 text-[12.5px] font-medium text-neutral-700 focus:border-[color:var(--accent)] dark:border-white/10 dark:bg-neutral-800 dark:text-neutral-200"
             >
               {options.map((o) => (
@@ -169,11 +172,11 @@ function HandoffDialogBody({ req }: { req: HandoffRequest }) {
             disabled={!selectedDest || handoffRunning}
             className={cn(LARGE_PRIMARY_BUTTON, "mt-5 w-full")}
           >
-            Hand off
+            {t("dialogs.handoff.submit")}
           </button>
           {handoffRunning && (
             <div className="mt-2.5 text-center text-[11.5px] text-neutral-400">
-              Another hand-off is still finishing — this will be ready in a moment.
+              {t("dialogs.handoff.anotherRunning")}
             </div>
           )}
         </>
@@ -182,11 +185,10 @@ function HandoffDialogBody({ req }: { req: HandoffRequest }) {
       {phase === "running" && (
         <>
           <div className="mt-3 text-[15px] font-semibold text-neutral-800 dark:text-neutral-100">
-            Handing off {req.branch}
+            {t("dialogs.handoff.runningTitle", { branch: req.branch })}
           </div>
           <div className="mt-2 text-[12.5px] leading-relaxed text-neutral-400">
-            Hang tight, this may take a few moments. You can close this window — the result will
-            show up as a notification.
+            {t("dialogs.handoff.runningHint")}
           </div>
           <div className="mt-5 flex flex-col gap-3.5 pb-1">
             {stepLabels.map((label, i) => (
@@ -199,7 +201,7 @@ function HandoffDialogBody({ req }: { req: HandoffRequest }) {
       {phase === "done" && (
         <>
           <div className="mt-3 text-[15px] font-semibold text-neutral-800 dark:text-neutral-100">
-            Handed off to {destName || "the destination"}
+            {t("dialogs.handoff.doneTitle", { destination: destName || t("dialogs.handoff.defaultDestination") })}
           </div>
           {/* The backend message is the authoritative outcome — it also covers
               the kept-stash / carry-conflict endings, so show it verbatim. */}
@@ -210,7 +212,7 @@ function HandoffDialogBody({ req }: { req: HandoffRequest }) {
             onClick={closeHandoff}
             className={cn(LARGE_SECONDARY_BUTTON, "mt-5 w-full")}
           >
-            Close
+            {t("dialogs.common.close")}
           </button>
         </>
       )}
@@ -218,7 +220,7 @@ function HandoffDialogBody({ req }: { req: HandoffRequest }) {
       {phase === "error" && (
         <>
           <div className="mt-3 text-[15px] font-semibold text-neutral-800 dark:text-neutral-100">
-            Hand-off failed
+            {t("dialogs.handoff.errorTitle")}
           </div>
           <div className="mt-2 whitespace-pre-wrap break-words text-[12.5px] leading-relaxed text-neutral-400">
             {message}
@@ -229,7 +231,7 @@ function HandoffDialogBody({ req }: { req: HandoffRequest }) {
             onClick={closeHandoff}
             className={cn(LARGE_SECONDARY_BUTTON, "mt-5 w-full")}
           >
-            Close
+            {t("dialogs.common.close")}
           </button>
         </>
       )}

@@ -41,6 +41,7 @@ import {
 } from "./accounts/ghAccounts";
 
 import { api, type GithubAccountRef, type RepoIdentity } from "@/lib/api";
+import { t } from "@/lib/i18n";
 import { detectRemoteUrl } from "@/lib/remotes";
 import { migratePathKey, repoIdentityKey } from "@/lib/worktrees";
 import {
@@ -284,9 +285,7 @@ export const useAccounts = create<AccountsState>((set, get) => ({
     if (info.ssh) {
       // SSH remotes select their account via the SSH key, not a username —
       // the picker disables this path; this is a race backstop.
-      useUi
-        .getState()
-        .showToast(`${remote} is an SSH remote — its account is your SSH key`, "error");
+      useUi.getState().showToast(t("errors:accounts.sshRemoteAccount", { remote }), "error");
       return;
     }
     // Git-native (gitcredentials(7)): the account IS the URL's username. The
@@ -330,9 +329,7 @@ export const useAccounts = create<AccountsState>((set, get) => ({
     if (!target) return;
     const info = detectRemoteUrl(target.pushUrl || target.fetchUrl);
     if (info.ssh) {
-      useUi
-        .getState()
-        .showToast(`${remote} is an SSH remote — its account is your SSH key`, "error");
+      useUi.getState().showToast(t("errors:accounts.sshRemoteAccount", { remote }), "error");
       return;
     }
     const clean = username?.trim() || null;

@@ -1,4 +1,5 @@
 import type { DestructivePreview } from "@/lib/api";
+import { i18n, type ResolvableText } from "@/lib/i18n";
 import { useRepo } from "@/store/repo";
 import { openIntent, publishedRepoSession } from "@/store/repoRequests";
 import { useUi, type ConfirmRequest } from "@/store/ui";
@@ -36,7 +37,7 @@ export const captureRepoFreshness = (): (() => boolean) => {
 
 /** The toast a confirm shows when its repo moved on since the preview. */
 export const showStaleRepoToast = () =>
-  useUi.getState().showToast("Repository changed; preview the action again before confirming.", "error");
+  useUi.getState().showToast(i18n.t("navigation:menus.common.staleRepoToast"), "error");
 
 export const previewConfirm = async <T extends DestructivePreview>({
   requestConfirm,
@@ -52,13 +53,13 @@ export const previewConfirm = async <T extends DestructivePreview>({
   hideSummary,
 }: {
   requestConfirm: ConfirmFn;
-  title: string;
-  message: string;
+  title: ResolvableText;
+  message: ResolvableText;
   icon?: ConfirmRequest["icon"];
   facts?: ConfirmRequest["facts"];
   /** Leave the preview's summary line out when the title already says it. */
   hideSummary?: boolean;
-  confirmLabel: string;
+  confirmLabel: ResolvableText;
   danger?: boolean;
   preview: () => Promise<T>;
   onConfirm: (preview: T) => void;
@@ -76,7 +77,7 @@ export const previewConfirm = async <T extends DestructivePreview>({
     );
   };
   const showStaleHeadToast = () =>
-    useUi.getState().showToast("HEAD changed; preview the reset again before confirming.", "error");
+    useUi.getState().showToast(i18n.t("navigation:menus.common.staleHeadToast"), "error");
   // Destructive previews are launched from transient menus. Close the originating
   // menu before awaiting so a slow preview cannot resurrect a confirm after the
   // user dismisses that menu.
@@ -115,6 +116,6 @@ export const previewConfirm = async <T extends DestructivePreview>({
     // rev-parse), so a failure means we can't vouch for the impact. For a safety
     // feature that's a reason to NOT offer a one-click destructive confirm at all
     // — surface the error and abort. The user can retry once it's resolved. GL-42.
-    useUi.getState().showToast(`Couldn't preview the action's impact: ${String(e)}`, "error");
+    useUi.getState().showToast(i18n.t("navigation:menus.common.previewFailedToast", { error: String(e) }), "error");
   }
 };

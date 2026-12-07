@@ -8,10 +8,12 @@ const mocks = vi.hoisted(() => ({
   currentVersion: vi.fn(),
   relaunchApp: vi.fn(),
   listReleaseNotes: vi.fn(),
+  openExternalUrl: vi.fn(),
   updatesSupported: true,
   RELEASES_PAGE_URL: "https://github.com/Siomkin/GitLane/releases",
 }));
 vi.mock("@/lib/updater", () => mocks);
+vi.mock("@/lib/openExternal", () => ({ openExternalUrl: mocks.openExternalUrl }));
 
 import { useUi } from "@/store/ui";
 import { useUpdates } from "@/store/updates";
@@ -21,6 +23,7 @@ beforeEach(() => {
   mocks.checkForUpdate.mockReset();
   mocks.checkForUpdate.mockResolvedValue(null);
   mocks.currentVersion.mockResolvedValue("0.1.0");
+  mocks.openExternalUrl.mockReset();
   useUpdates.setState(
     { supported: true, status: "idle", version: "0.1.0", newVersion: null, releaseNotes: null, downloaded: 0, contentLength: null, error: null, update: null },
     false,
@@ -77,5 +80,17 @@ describe("AboutPanel — beta updates toggle (GL-154)", () => {
     expect(useUi.getState().betaUpdates).toBe(false);
     // Toggling the channel must not disturb the daily-check pref.
     expect(useUi.getState().autoCheckUpdates).toBe(true);
+  });
+
+  it("toggles automatic update checks and opens footer links externally", () => {
+    useUi.setState({ autoCheckUpdates: true });
+    render(<AboutPanel />);
+
+    const autoCheck = screen.getByRole("switch", { name: /Automatically check for updates/i });
+    fireEvent.click(autoCheck);
+    expect(useUi.getState().autoCheckUpdates).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: "Release notes" }));
+    expect(mocks.openExternalUrl).toHaveBeenCalledWith("https://github.com/Siomkin/GitLane/releases");
   });
 });

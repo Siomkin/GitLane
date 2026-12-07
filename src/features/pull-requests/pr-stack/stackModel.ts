@@ -2,6 +2,7 @@
 // GitHub's bottom-to-top `PrStack` to the rows the card paints top-to-bottom.
 
 import type { PrStack, PrStackEntry } from "@/lib/api";
+import { t } from "@/lib/i18n";
 
 /** Per-layer readiness, in the card's own vocabulary. `blocked` is GitHub's
  * "Not ready": the layer has no conflicts but something else — a required check
@@ -58,16 +59,20 @@ export interface StackView {
   partial: boolean;
 }
 
-export const STATUS_LABEL: Record<StackRowStatus, string> = {
-  merged: "Merged",
-  closed: "Closed",
-  draft: "Draft",
-  conflicts: "Conflicts",
-  blocked: "Not ready",
-  blockedDownstack: "Blocked downstack",
-  merging: "Merging",
-  ready: "Ready",
-};
+const STATUS_LABEL_KEY = {
+  merged: "pulls:stack.status.merged",
+  closed: "pulls:stack.status.closed",
+  draft: "pulls:stack.status.draft",
+  conflicts: "pulls:stack.status.conflicts",
+  blocked: "pulls:stack.status.blocked",
+  blockedDownstack: "pulls:stack.status.blockedDownstack",
+  merging: "pulls:stack.status.merging",
+  ready: "pulls:stack.status.ready",
+} as const satisfies Record<StackRowStatus, string>;
+
+export function stackRowStatusLabel(status: StackRowStatus): string {
+  return t(STATUS_LABEL_KEY[status]);
+}
 
 function rowStatus(entry: PrStackEntry): StackRowStatus {
   if (entry.state === "MERGED") return "merged";

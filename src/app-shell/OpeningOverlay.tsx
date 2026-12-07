@@ -4,6 +4,7 @@
 // screen (GL-20); the title bar and tab strip sit outside it and stay usable.
 
 import { useEffect, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { Spinner } from "@/components/ui/Loading";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
@@ -40,6 +41,7 @@ export const OpeningOverlay = ({ fallback = null }: { fallback?: ReactNode }) =>
 };
 
 const OpeningLayer =({ path }: { path: string }) => {
+  const { t } = useTranslation("common");
   const info = useRepo((state) => state.tabInfoByPath[path]);
   const repoGroups = useUi((state) => state.repoGroups);
   const repoLabelsByIdentity = useUi((state) => state.repoLabelsByIdentity);
@@ -67,7 +69,7 @@ const OpeningLayer =({ path }: { path: string }) => {
           focusRing,
         )}
       >
-        Cancel
+        {t("actions.cancel")}
       </button>
     </div>
   );

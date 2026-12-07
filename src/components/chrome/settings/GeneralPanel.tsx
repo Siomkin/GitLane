@@ -3,6 +3,8 @@
 // used only here, so it stays co-located (the segmented control is shared).
 // (Software update lives in the About panel.)
 
+import { useTranslation } from "react-i18next";
+
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import {
@@ -11,22 +13,21 @@ import {
   useUi,
   type AutoFetchMinutes,
   type Density,
+  type LanguagePreference,
   type Theme,
 } from "@/store/ui";
-import { ACCENTS, type AccentColor } from "@/lib/accent";
+import { ACCENTS, accentLabel, type AccentColor } from "@/lib/accent";
+import { LOCALE_METADATA, sanitizeLanguagePreference } from "@/lib/i18n";
 import { Select } from "@/components/ui/Select";
 import { SegmentedControl, type SegmentedOption } from "@/components/ui/SegmentedControl";
 import { SectionLabel, SettingsSwitch } from "./controls";
 
-const THEME_OPTIONS: SegmentedOption<Theme>[] = [
-  { value: "dark", label: "Dark" },
-  { value: "light", label: "Light" },
-  { value: "system", label: "System" },
-];
-const DENSITY_OPTIONS: SegmentedOption<Density>[] = [
-  { value: "Comfortable", label: "Comfortable" },
-  { value: "Compact", label: "Compact" },
-];
+const THEME_VALUES: readonly Theme[] = ["dark", "light", "system"];
+const DENSITY_VALUES: readonly Density[] = ["Comfortable", "Compact"];
+const GENERAL_SELECT_CLS = cn(
+  "h-8 rounded-lg border border-black/10 bg-black/[0.02] pl-2.5 text-xs text-neutral-800 dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-100",
+  focusRing,
+);
 
 function AccentSwatches({
   value,
@@ -35,17 +36,19 @@ function AccentSwatches({
   value: AccentColor;
   onChange: (value: AccentColor) => void;
 }) {
+  useTranslation("common");
   return (
     <div className="flex flex-wrap gap-2.5">
       {ACCENTS.map((accent) => {
         const selected = value === accent.id;
+        const label = accentLabel(accent.id);
         return (
           <button
             key={accent.id}
             type="button"
             onClick={() => onChange(accent.id)}
-            title={accent.label}
-            aria-label={accent.label}
+            title={label}
+            aria-label={label}
             aria-pressed={selected}
             className={cn(
               "grid h-7 w-7 place-items-center rounded-full text-white ring-offset-2 transition ring-offset-white focus:outline-none focus-visible:ring-2 dark:ring-offset-neutral-800",
@@ -66,12 +69,15 @@ function AccentSwatches({
 }
 
 export function GeneralPanel() {
+  const { t } = useTranslation("settings");
   const theme = useUi((s) => s.theme);
   const setTheme = useUi((s) => s.setTheme);
   const accent = useUi((s) => s.accent);
   const setAccent = useUi((s) => s.setAccent);
   const density = useUi((s) => s.density);
   const setDensity = useUi((s) => s.setDensity);
+  const language = useUi((s) => sanitizeLanguagePreference(s.language));
+  const setLanguage = useUi((s) => s.setLanguage);
   const showCommitNodeIcons = useUi((s) => s.showCommitNodeIcons);
   const setShowCommitNodeIcons = useUi((s) => s.setShowCommitNodeIcons);
   const autoFetchEnabled = useUi((s) => s.autoFetchEnabled);
@@ -79,79 +85,129 @@ export function GeneralPanel() {
   const autoFetchMinutes = useUi((s) => sanitizeAutoFetchMinutes(s.autoFetchMinutes));
   const setAutoFetchMinutes = useUi((s) => s.setAutoFetchMinutes);
 
+  const themeOptions: SegmentedOption<Theme>[] = THEME_VALUES.map((value) => ({
+    value,
+    label: t(`general.appearance.${value}`),
+  }));
+  const densityOptions: SegmentedOption<Density>[] = DENSITY_VALUES.map((value) => ({
+    value,
+    label: t(`general.density.${value}`),
+  }));
+
   return (
     <>
-      <div className="mb-1 text-[19px] font-bold text-neutral-800 dark:text-neutral-100">General</div>
-      <div className="mb-[26px] text-[13px] text-neutral-500 dark:text-neutral-400">Appearance and layout preferences.</div>
+      <div className="mb-1 text-[19px] font-bold text-neutral-800 dark:text-neutral-100">
+        {t("general.title")}
+      </div>
+      <div className="mb-[26px] text-[13px] text-neutral-500 dark:text-neutral-400">
+        {t("general.subtitle")}
+      </div>
       <div className="mb-6">
-        <SectionLabel>APPEARANCE</SectionLabel>
+        <SectionLabel>{t("general.appearance.section")}</SectionLabel>
         <SegmentedControl
           value={theme}
-          options={THEME_OPTIONS}
+          options={themeOptions}
           onChange={setTheme}
-          ariaLabel="Appearance theme"
+          ariaLabel={t("general.appearance.ariaLabel")}
           className="max-w-[320px]"
         />
       </div>
       <div className="mb-6">
-        <SectionLabel>ACCENT COLOR</SectionLabel>
+        <SectionLabel>{t("general.accent.section")}</SectionLabel>
         <AccentSwatches value={accent} onChange={setAccent} />
       </div>
       <div className="mb-6">
-        <SectionLabel>GRAPH DENSITY</SectionLabel>
+        <SectionLabel>{t("general.density.section")}</SectionLabel>
         <SegmentedControl
           value={density}
-          options={DENSITY_OPTIONS}
+          options={densityOptions}
           onChange={setDensity}
-          ariaLabel="Graph density"
+          ariaLabel={t("general.density.ariaLabel")}
           className="max-w-[320px]"
         />
       </div>
       <div className="mb-6">
-        <SectionLabel>COMMIT NODES</SectionLabel>
+        <SectionLabel>{t("general.language.section")}</SectionLabel>
+        <div className="max-w-[420px] rounded-xl border border-black/10 p-3 dark:border-white/10">
+          <div className="flex items-center justify-between gap-4">
+            <div className="min-w-0">
+              <div className="text-[13px] font-semibold text-neutral-800 dark:text-neutral-100">
+                {t("general.language.label")}
+              </div>
+              <div className="mt-0.5 text-[11.5px] text-neutral-400">
+                {t("general.language.description")}
+              </div>
+            </div>
+            <Select
+              aria-label={t("general.language.label")}
+              value={language}
+              onChange={(event) => setLanguage(sanitizeLanguagePreference(event.target.value) as LanguagePreference)}
+              className={GENERAL_SELECT_CLS}
+            >
+              <option value="system" className="dark:bg-neutral-900">
+                {t("general.language.system")}
+              </option>
+              {LOCALE_METADATA.map((entry) => (
+                <option key={entry.code} value={entry.code} className="dark:bg-neutral-900">
+                  {entry.nativeName}
+                </option>
+              ))}
+            </Select>
+          </div>
+        </div>
+      </div>
+      <div className="mb-6">
+        <SectionLabel>{t("general.commitNodes.section")}</SectionLabel>
         <div className="flex max-w-[420px] items-center justify-between gap-4 rounded-xl border border-black/10 p-3 dark:border-white/10">
           <div>
-            <div className="text-[13px] font-semibold text-neutral-800 dark:text-neutral-100">Commit icons</div>
+            <div className="text-[13px] font-semibold text-neutral-800 dark:text-neutral-100">
+              {t("general.commitNodes.title")}
+            </div>
             <div className="mt-0.5 text-[11.5px] text-neutral-400">
-              Show author avatars, co-author badges, and bundled AI co-worker icons. Turn off for classic coloured dots.
+              {t("general.commitNodes.description")}
             </div>
           </div>
           <SettingsSwitch
             checked={showCommitNodeIcons}
-            ariaLabel="Show commit icons"
+            ariaLabel={t("general.commitNodes.ariaLabel")}
             onChange={setShowCommitNodeIcons}
           />
         </div>
       </div>
       <div>
-        <SectionLabel>BACKGROUND FETCH</SectionLabel>
+        <SectionLabel>{t("general.backgroundFetch.section")}</SectionLabel>
         <div className="max-w-[420px] rounded-xl border border-black/10 p-3 dark:border-white/10">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <div className="text-[13px] font-semibold text-neutral-800 dark:text-neutral-100">Automatically fetch remotes</div>
-              <div className="mt-0.5 text-[11.5px] text-neutral-400">Runs only while GitLane is visible, online, and idle.</div>
+              <div className="text-[13px] font-semibold text-neutral-800 dark:text-neutral-100">
+                {t("general.backgroundFetch.title")}
+              </div>
+              <div className="mt-0.5 text-[11.5px] text-neutral-400">
+                {t("general.backgroundFetch.description")}
+              </div>
             </div>
             <SettingsSwitch
               checked={autoFetchEnabled}
-              ariaLabel="Automatically fetch remotes"
+              ariaLabel={t("general.backgroundFetch.title")}
               onChange={setAutoFetchEnabled}
             />
           </div>
           <div className="mt-3 flex items-center justify-between gap-4">
-            <div className="text-[12.5px] text-neutral-600 dark:text-neutral-300">Fetch interval</div>
+            <div className="text-[12.5px] text-neutral-600 dark:text-neutral-300">
+              {t("general.backgroundFetch.interval")}
+            </div>
             <Select
-              aria-label="Automatic fetch interval"
+              aria-label={t("general.backgroundFetch.intervalAria")}
               value={autoFetchMinutes}
               disabled={!autoFetchEnabled}
               onChange={(event) => setAutoFetchMinutes(Number(event.target.value) as AutoFetchMinutes)}
-              className={cn(
-                "h-8 rounded-lg border border-black/10 bg-white pl-2 text-xs dark:border-white/10 dark:bg-neutral-900",
-                focusRing,
-              )}
+              className={GENERAL_SELECT_CLS}
             >
               {AUTO_FETCH_MINUTES.map((m) => (
                 <option key={m} value={m} className="dark:bg-neutral-900">
-                  {m === 60 ? "Every hour" : `Every ${m} min`}
+                  {m === 60
+                    ? t("general.backgroundFetch.everyHour")
+                    : t("general.backgroundFetch.everyMinutes", { count: m })}
                 </option>
               ))}
             </Select>

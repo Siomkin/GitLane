@@ -4,6 +4,7 @@
 // base actually includes.
 
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { relativeSince } from "@/lib/prs";
 import type { HistorySearchResult } from "@/lib/api";
@@ -25,6 +26,7 @@ export function CommitsPanel({
   /** Right-aligned context, e.g. what the layers below contribute. */
   note: string;
 }) {
+  const { t } = useTranslation("pulls");
   const [open, setOpen] = useState(false);
 
   return (
@@ -49,8 +51,10 @@ export function CommitsPanel({
         <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-neutral-400">
           {/* A count is an answer; don't print "0 commits" for a read that failed. */}
           {loading || failed
-            ? "Commits"
-            : `${commits.length}${truncated ? "+" : ""} ${commits.length === 1 && !truncated ? "commit" : "commits"}`}
+            ? t("tabs.commits")
+            : truncated
+              ? t("createPr.commits.countPlus", { count: commits.length })
+              : t("createPr.commits.count", { count: commits.length })}
         </span>
         <span className="ml-auto text-[11.5px] text-neutral-400">{note}</span>
       </button>
@@ -59,10 +63,10 @@ export function CommitsPanel({
           {commits.length === 0 ? (
             <div className="px-3 py-2.5 text-[12.5px] text-neutral-400">
               {loading
-                ? "Reading commits…"
+                ? t("createPr.commits.reading")
                 : failed
-                  ? "Couldn't read the commits for this range — check the base branch resolves."
-                  : "Nothing to merge — the base already has this branch."}
+                  ? t("createPr.commits.failed")
+                  : t("createPr.commits.empty")}
             </div>
           ) : (
             commits.map((commit) => (
@@ -84,7 +88,7 @@ export function CommitsPanel({
           )}
           {truncated && (
             <div className="px-3 py-2.5 text-[12.5px] text-neutral-400">
-              Showing the first {commits.length} commits — check the base branch.
+              {t("createPr.commits.truncated", { count: commits.length })}
             </div>
           )}
         </div>

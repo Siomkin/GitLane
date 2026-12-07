@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { observeElementRect, useVirtualizer } from "@tanstack/react-virtual";
 import type { FileDiff } from "@/lib/api/git";
 import { StatusPill } from "@/components/ui/StatusBadge";
@@ -112,6 +113,7 @@ function PrDiffVirtualRow({
   row: PrDiffRow;
   controllerFor: (file: string) => LineCommentsController;
 }) {
+  const { t } = useTranslation("pulls");
   switch (row.kind) {
     case "commit":
       return (
@@ -175,7 +177,7 @@ function PrDiffVirtualRow({
     case "truncated":
       return (
         <div className="border-x border-black/5 bg-white dark:border-white/5 dark:bg-neutral-800">
-          <DiffTruncatedNotice message="Large PR diff capped for performance — remaining lines are not shown." />
+          <DiffTruncatedNotice message={t("diff.truncated")} />
         </div>
       );
     case "file-end":

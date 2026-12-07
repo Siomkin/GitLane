@@ -3,6 +3,7 @@
 // (they share the review pane), so it drives that registry too.
 
 import { api } from "@/lib/api";
+import { t } from "@/lib/i18n";
 import type {
   CompareGenerations,
   FileHistoryGenerations,
@@ -230,7 +231,7 @@ export function createCompareActions(
         baseLabel: compare.headLabel,
         headLabel: compare.baseLabel,
         scope: compare.scope,
-        title: `Comparing ${compare.baseLabel} with ${compare.headLabel}`,
+        title: t("errors:compare.comparing", { base: compare.baseLabel, head: compare.headLabel }),
       });
     },
 

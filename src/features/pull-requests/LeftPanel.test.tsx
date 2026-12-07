@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen } from "@testing-library/react";
+import { applyLocale } from "@/lib/i18n";
 import type { PrDetail, PrAuthor } from "@/lib/prs";
 import { usePulls } from "@/store/pulls";
 import { useRepo } from "@/store/repo";
@@ -115,5 +116,23 @@ describe("LeftPanel pull request list", () => {
 
     expect(screen.getByText("Updated 1s ago")).toBeInTheDocument();
     expect(stateViewSpy).not.toHaveBeenCalled();
+  });
+
+  it("updates pull request chrome live when switching to zh-CN while keeping PR titles verbatim", async () => {
+    usePulls.setState({
+      pullRequests: [pr({ num: 24, draft: true, title: "Draft check status UI" })],
+    });
+
+    render(<LeftPanel />);
+    expect(screen.getByRole("button", { name: "New PR" })).toBeInTheDocument();
+    expect(screen.getByText("Draft")).toBeInTheDocument();
+
+    await act(async () => {
+      await applyLocale("zh-CN");
+    });
+
+    expect(screen.getByRole("button", { name: "新建 PR" })).toBeInTheDocument();
+    expect(screen.getByText("草稿")).toBeInTheDocument();
+    expect(screen.getByText("Draft check status UI")).toBeInTheDocument();
   });
 });

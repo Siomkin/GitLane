@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { RecentRepo } from "@/store/repoSession";
 import { avatarFor, recentIdentity } from "@/features/onboarding/onboarding";
 import { relativeTime } from "@/lib/relativeTime";
@@ -19,6 +20,7 @@ export const RecentRepoRow = ({
   onOpen: () => void;
   onRemove: () => void;
 }) => {
+  const { t } = useTranslation("onboarding");
   // The user's own name for the repository wins over the folder-derived one the
   // recents entry was recorded with — the same label its tabs carry, resolved
   // through the same repository identity so a worktree row inherits it too.
@@ -69,7 +71,7 @@ export const RecentRepoRow = ({
             </span>
             {missing && (
               <span className="shrink-0 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-600 dark:text-amber-400">
-                Missing
+                {t("recentRow.missingBadge")}
               </span>
             )}
           </span>
@@ -85,7 +87,7 @@ export const RecentRepoRow = ({
           )}
           {missing ? (
             <span className="text-[11px] font-medium text-[color:var(--accent)] opacity-0 transition group-hover:opacity-100">
-              Locate…
+              {t("recentRow.locate")}
             </span>
           ) : repo.branch ? (
             <span className="flex items-center gap-1 text-[11px] text-neutral-400 dark:text-neutral-500">
@@ -97,8 +99,8 @@ export const RecentRepoRow = ({
       </button>
       <button type="button"
         onClick={onRemove}
-        aria-label={`Remove ${name} from recent repositories`}
-        title="Remove from recents"
+        aria-label={t("recentRow.removeAriaLabel", { name })}
+        title={t("recentRow.removeTitle")}
         className="absolute right-2 top-2 grid h-5 w-5 place-items-center rounded-md text-neutral-400 opacity-0 transition hover:bg-black/5 hover:text-neutral-700 focus-visible:opacity-100 group-hover:opacity-100 dark:text-neutral-500 dark:hover:bg-white/10 dark:hover:text-neutral-200"
       >
         <CloseIcon className="h-3.5 w-3.5" />

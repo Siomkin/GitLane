@@ -3,6 +3,7 @@
 // through the same themed components as normal markdown. Links open in the OS
 // browser via the opener plugin rather than navigating the Tauri webview.
 
+import { useTranslation } from "react-i18next";
 import ReactMarkdown, { defaultUrlTransform, type Components, type UrlTransform } from "react-markdown";
 import rehypeRaw from "rehype-raw";
 import rehypeSanitize, { defaultSchema, type Options as RehypeSanitizeOptions } from "rehype-sanitize";
@@ -140,28 +141,31 @@ const components: Components = {
   td: ({ children }) => (
     <td className="border-b border-black/5 px-3 py-1.5 text-neutral-600 last:border-b-0 dark:border-white/5 dark:text-neutral-300">{children}</td>
   ),
-  img: ({ src, alt }) => {
-    const altText = alt ?? "";
-    if (typeof src === "string") {
-      const badge = priorityBadge(src, altText);
-      if (badge) {
-        return (
-          <span className="mr-2 inline-grid h-[22px] min-w-[30px] place-items-center rounded-[5px] border border-yellow-700/20 bg-[#c9b800] px-1.5 align-[-3px] font-mono text-[13px] font-medium leading-none text-white shadow-[inset_0_-1px_0_rgba(0,0,0,0.18)]">
-            {badge}
-          </span>
-        );
-      }
-    }
-    if (typeof src === "string" && isTrustedImageSrc(src)) {
-      return <img src={src} alt={altText} className="my-2 max-w-full rounded-md" />;
-    }
-    return (
-      <span className="my-2 inline-flex items-center gap-1 rounded-md border border-black/10 px-2 py-1 text-[12px] italic text-neutral-400 dark:border-white/10">
-        {altText || "image"}
-      </span>
-    );
-  },
+  img: ({ src, alt }) => <MarkdownImage src={src} alt={alt} />,
 };
+
+function MarkdownImage({ src, alt }: { src?: string | Blob; alt?: string }) {
+  const { t } = useTranslation("common");
+  const altText = alt ?? "";
+  if (typeof src === "string") {
+    const badge = priorityBadge(src, altText);
+    if (badge) {
+      return (
+        <span className="mr-2 inline-grid h-[22px] min-w-[30px] place-items-center rounded-[5px] border border-yellow-700/20 bg-[#c9b800] px-1.5 align-[-3px] font-mono text-[13px] font-medium leading-none text-white shadow-[inset_0_-1px_0_rgba(0,0,0,0.18)]">
+          {badge}
+        </span>
+      );
+    }
+  }
+  if (typeof src === "string" && isTrustedImageSrc(src)) {
+    return <img src={src} alt={altText} className="my-2 max-w-full rounded-md" />;
+  }
+  return (
+    <span className="my-2 inline-flex items-center gap-1 rounded-md border border-black/10 px-2 py-1 text-[12px] italic text-neutral-400 dark:border-white/10">
+      {altText || t("ui.markdown.imageFallback")}
+    </span>
+  );
+}
 
 // Default export for `React.lazy` in `Markdown.tsx`, which owns the empty-content branch.
 export default function MarkdownRenderer({ content }: { content: string }) {
