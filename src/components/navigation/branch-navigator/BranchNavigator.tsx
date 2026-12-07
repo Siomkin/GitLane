@@ -1,15 +1,22 @@
 import { useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useVirtualizer, type Rect, type Virtualizer } from "@tanstack/react-virtual";
-import { useUi } from "@/store/ui";
+import { useRepo } from "@/store/repo";
+import { sanitizeNavViewMode, useUi } from "@/store/ui";
 import { CloseIcon, SearchIcon } from "@/components/ui/icons";
 import { NAV_CATEGORIES, NavCategory, type NavCategoryDef } from "./refs";
 import { useNavigatorSections } from "./useNavigatorSections";
 import { buildNavItems, navItemHeight, navItemKey, NavItemKind, type NavListItem } from "./navItems";
 import { useRemoveDetachedWorktrees } from "./useRowActions";
-import { BranchRow, SectionHeader, StashRow, UnavailableRow, WorktreeRow } from "./rows";
+import { BranchRow, SectionHeader, StashRow, TreeGroupRow, UnavailableRow, WorktreeRow } from "./rows";
 import { CategorySidebar } from "./CategorySidebar";
 import { NavEmptyState } from "./NavEmptyState";
+import { ViewModeToggle } from "./ViewModeToggle";
+
+/** Stable identity for "this repo has no collapsed groups" — returning a fresh
+ * `{}` from the store selector would hand `useSyncExternalStore` a new snapshot
+ * every render. */
+const NO_COLLAPSED: Record<string, true> = {};
 
 /** Fixed height of the list body (design spec) — and therefore the virtualizer's
  * viewport whenever the platform hasn't measured one. */
@@ -56,8 +63,15 @@ function PinSeparator() {
  * resolution in `refs`. */
 export function BranchNavigator() {
   const { t } = useTranslation("navigation");
+  const repoPath = useRepo((s) => s.summary?.path ?? null);
   const filter = useUi((s) => s.filter);
   const setFilter = useUi((s) => s.setFilter);
+  const navViewMode = useUi((s) => sanitizeNavViewMode(s.navViewMode));
+  const setNavViewMode = useUi((s) => s.setNavViewMode);
+  const collapsedGroups = useUi((s) =>
+    repoPath ? (s.collapsedNavGroupsByRepo[repoPath] ?? NO_COLLAPSED) : NO_COLLAPSED,
+  );
+  const toggleNavGroup = useUi((s) => s.toggleNavGroup);
   const [category, setCategory] = useState<NavCategory>(NavCategory.All);
   const sections = useNavigatorSections(filter);
   const { detachedRemovable, filtering, isEmpty } = sections;
@@ -107,7 +121,11 @@ export function BranchNavigator() {
     </button>
   ) : undefined;
 
-  const items = buildNavItems(category, sections, { showSweep });
+  const items = buildNavItems(category, sections, {
+    showSweep,
+    viewMode: navViewMode,
+    collapsedGroups,
+  });
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const virtualizer = useVirtualizer({
@@ -133,6 +151,21 @@ export function BranchNavigator() {
         return <div className="flex h-7 items-center justify-end px-2">{sweepAction}</div>;
       case NavItemKind.Separator:
         return <PinSeparator />;
+      case NavItemKind.Group:
+        return (
+          <TreeGroupRow
+            label={item.label}
+            count={item.count}
+            depth={item.depth}
+            expanded={item.expanded}
+            query={filter}
+            onToggle={() => {
+              // Groups are force-expanded during search; ignore clicks so
+              // clearing search always restores persisted fold state untouched.
+              if (!filtering) toggleNavGroup(item.key);
+            }}
+          />
+        );
       case NavItemKind.Ref:
         return (
           <BranchRow
@@ -145,6 +178,9 @@ export function BranchNavigator() {
             query={filter}
             sync={item.item.sync}
             worktree={item.item.worktree}
+            depth={item.depth}
+            displayName={item.displayName}
+            dimmedPrefix={item.dimmedPrefix}
           />
         );
       case NavItemKind.Worktree:
@@ -207,8 +243,8 @@ export function BranchNavigator() {
 
   return (
     <div className="flex flex-col">
-      <div className="border-b border-black/5 p-2.5 dark:border-white/5">
-        <div className="flex h-9 items-center gap-2 rounded-lg border border-black/10 bg-black/[0.03] px-2.5 text-[13px] focus-within:border-[color:var(--accent)] dark:border-white/10 dark:bg-white/[0.04]">
+      <div className="flex items-center gap-2 border-b border-black/5 p-2.5 dark:border-white/5">
+        <div className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg border border-black/10 bg-black/[0.03] px-2.5 text-[13px] focus-within:border-[color:var(--accent)] dark:border-white/10 dark:bg-white/[0.04]">
           <SearchIcon className="h-3.5 w-3.5 shrink-0 text-neutral-400" />
           <input
             autoFocus
@@ -237,6 +273,7 @@ export function BranchNavigator() {
             </button>
           )}
         </div>
+        <ViewModeToggle value={navViewMode} onChange={setNavViewMode} />
       </div>
 
       <div className="flex" style={{ height: LIST_HEIGHT }}>

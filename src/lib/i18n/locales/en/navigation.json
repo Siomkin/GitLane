@@ -80,6 +80,15 @@
     },
     "stashRow": {
       "revealAriaLabel": "Reveal stash {{message}}"
+    },
+    "viewMode": {
+      "ariaLabel": "List view mode",
+      "tree": "Tree view",
+      "flat": "Flat list"
+    },
+    "treeGroup": {
+      "expandAriaLabel": "Expand {{label}} ({{count}})",
+      "collapseAriaLabel": "Collapse {{label}} ({{count}})"
     }
   },
   "menus": {

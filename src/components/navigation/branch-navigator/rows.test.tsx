@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useRepo } from "@/store/repo";
 import { useUi, contextMenuOf, stashMenuOf, tagMenuOf, worktreeMenuOf } from "@/store/ui";
-import { BranchRow, StashRow, WorktreeRow } from "./rows";
+import { BranchRow, StashRow, TreeGroupRow, WorktreeRow } from "./rows";
 
 // Row contract tests (GL-192): each navigator row owns a distinct
 // navigation/menu/keyboard contract — locked here against the monolithic
@@ -217,6 +217,149 @@ describe("BranchRow", () => {
     );
     expect(screen.getByText("↑2")).toBeInTheDocument();
     expect(screen.getByLabelText("Checked out in worktree repo-feature")).toBeInTheDocument();
+  });
+
+  it("indents nested leaf rows, shifts the hover pin control, and preserves full ref identity", () => {
+    const revealCommit = vi.fn().mockResolvedValue(undefined);
+    useRepo.setState({ revealCommit });
+
+    const { container } = render(
+      <BranchRow
+        name="feature/sub/payment"
+        kind="local"
+        oid="abc123"
+        depth={2}
+        displayName="payment"
+      />,
+    );
+
+    // Displays relative leaf label while preserving full ref name for a11y, drag, click, pin, and menu.
+    expect(screen.getByText("payment")).toBeInTheDocument();
+    expect(screen.queryByText("feature/sub/payment")).not.toBeInTheDocument();
+
+    const row = screen.getByRole("button", { name: "Reveal local feature/sub/payment" });
+    const pin = screen.getByRole("button", { name: "Pin feature/sub/payment to top" });
+    expect(row.style.paddingLeft).toBe("40px");
+    expect(pin.style.left).toBe("40px");
+
+    // Two subtle vertical indent guide hairlines at 14px and 30px.
+    const guides = Array.from(container.querySelectorAll('span[aria-hidden="true"]')) as HTMLElement[];
+    expect(guides.map((g) => g.style.left)).toEqual(["14px", "30px"]);
+
+    fireEvent.click(row);
+    expect(revealCommit).toHaveBeenCalledWith("abc123");
+
+    fireEvent.contextMenu(row);
+    expect(contextMenuOf(useUi.getState())).toMatchObject({
+      branch: "feature/sub/payment",
+      isCurrent: false,
+    });
+
+    fireEvent.dragStart(row, { dataTransfer: dataTransfer() });
+    expect(useUi.getState().draggingFrom).toEqual({ name: "feature/sub/payment", kind: "local" });
+
+    fireEvent.click(pin);
+    expect(useUi.getState().pinnedNavRefsByRepo).toEqual({
+      "/r": { "local|feature/sub/payment": true },
+    });
+  });
+
+  it("caps visual indentation and indent guides at depth 6", () => {
+    const { container } = render(
+      <BranchRow
+        name="a/b/c/d/e/f/g/h/leaf"
+        kind="local"
+        oid="abc123"
+        depth={8}
+        displayName="leaf"
+      />,
+    );
+
+    const row = screen.getByRole("button", { name: "Reveal local a/b/c/d/e/f/g/h/leaf" });
+    const pin = screen.getByRole("button", { name: "Pin a/b/c/d/e/f/g/h/leaf to top" });
+    expect(row.style.paddingLeft).toBe("104px");
+    expect(pin.style.left).toBe("104px");
+
+    const guides = Array.from(container.querySelectorAll('span[aria-hidden="true"]')) as HTMLElement[];
+    expect(guides).toHaveLength(6);
+    expect(guides.map((g) => g.style.left)).toEqual(["14px", "30px", "46px", "62px", "78px", "94px"]);
+  });
+
+  it("renders hoisted slashed refs with a dimmed prefix and highlights queries across the slash boundary", () => {
+    const { rerender } = render(
+      <BranchRow
+        name="feature/login"
+        kind="local"
+        oid="abc123"
+        isCurrent
+        dimmedPrefix="feature/"
+        displayName="login"
+        query=""
+      />,
+    );
+
+    const labelEl = screen.getByRole("button", { name: "Current local feature/login" }).querySelector("[data-truncate]")!;
+    expect(labelEl.textContent).toBe("feature/login");
+    expect(labelEl.firstElementChild).toHaveTextContent("feature/");
+    expect(labelEl.firstElementChild?.className).toMatch(/text-neutral-400/);
+
+    // Query spanning prefix and leaf highlights across the boundary while keeping prefix dimming.
+    rerender(
+      <BranchRow
+        name="feature/login"
+        kind="local"
+        oid="abc123"
+        isCurrent
+        dimmedPrefix="feature/"
+        displayName="login"
+        query="feature/log"
+      />,
+    );
+    const marks = Array.from(labelEl.querySelectorAll("mark")).map((m) => m.textContent);
+    expect(marks).toEqual(["feature/", "log"]);
+    expect(labelEl.textContent).toBe("feature/login");
+    expect(labelEl.firstElementChild?.className).toMatch(/text-neutral-400/);
+  });
+});
+
+describe("TreeGroupRow", () => {
+  it("renders expanded and collapsed state with accessible labels, leaf count, and chevron rotation", () => {
+    const onToggle = vi.fn();
+    const { rerender } = render(
+      <TreeGroupRow label="feature" count={3} depth={0} expanded onToggle={onToggle} />,
+    );
+
+    const expandedBtn = screen.getByRole("button", { name: "Collapse feature (3)" });
+    expect(expandedBtn).toHaveAttribute("aria-expanded", "true");
+    expect(expandedBtn).toHaveTextContent("feature");
+    expect(expandedBtn).toHaveTextContent("3");
+    expect(expandedBtn.querySelector("svg")?.getAttribute("class")).toMatch(/rotate-90/);
+
+    fireEvent.click(expandedBtn);
+    expect(onToggle).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <TreeGroupRow label="feature" count={3} depth={0} expanded={false} onToggle={onToggle} />,
+    );
+    const collapsedBtn = screen.getByRole("button", { name: "Expand feature (3)" });
+    expect(collapsedBtn).toHaveAttribute("aria-expanded", "false");
+    expect(collapsedBtn.querySelector("svg")?.getAttribute("class")).not.toMatch(/rotate-90/);
+  });
+
+  it("indents with guide hairlines capped at depth 6 and highlights matching search queries", () => {
+    const { container, rerender } = render(
+      <TreeGroupRow label="release/v1.2" count={2} depth={2} expanded query="v1.2" onToggle={vi.fn()} />,
+    );
+
+    const btn = screen.getByRole("button", { name: "Collapse release/v1.2 (2)" });
+    expect(btn.style.paddingLeft).toBe("40px");
+    const guides = Array.from(container.querySelectorAll('span[aria-hidden="true"]')) as HTMLElement[];
+    expect(guides.map((g) => g.style.left)).toEqual(["14px", "30px"]);
+    expect(Array.from(btn.querySelectorAll("mark")).map((m) => m.textContent)).toEqual(["v1.2"]);
+
+    rerender(<TreeGroupRow label="deep" count={1} depth={9} expanded onToggle={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Collapse deep (1)" }).style.paddingLeft).toBe("104px");
+    expect(container.querySelectorAll('span[aria-hidden="true"]')).toHaveLength(6);
   });
 });
 

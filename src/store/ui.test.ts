@@ -15,11 +15,14 @@ import {
   fileMenuOf,
   FileMenuKind,
   MenuKind,
+  NavViewMode,
   overlayOpen,
   persistedUiState,
   migrateUiState,
+  sanitizeNavViewMode,
   useUi,
 } from "./ui";
+import { sanitizeCollapsedNavGroups } from "./ui/navigator";
 
 
 /** Let an already-resolved promise chain settle. The ACP draft path has no
@@ -531,6 +534,7 @@ describe("persisted UI preferences", () => {
       "autoFetchMinutes",
       "betaUpdates",
       "changesView",
+      "collapsedNavGroupsByRepo",
       "collapsedRepoGroups",
       "commitComposerMode",
       "commitDraftAgent",
@@ -541,6 +545,7 @@ describe("persisted UI preferences", () => {
       "language",
       "lastUpdateCheckAt",
       "leftWidth",
+      "navViewMode",
       "pinnedNavRefsByRepo",
       "prFilter",
       "repoGroups",
@@ -901,5 +906,130 @@ describe("settings return target (settings-cross-navigation)", () => {
     const saved = persistedUiState(useUi.getState()) as Record<string, unknown>;
     expect(saved).not.toHaveProperty("settingsReturn");
     expect(saved).not.toHaveProperty("repoSettingsBindHint");
+  });
+});
+
+describe("navigator view mode and collapsed prefix groups", () => {
+  const openRepoAt = (path: string) =>
+    useRepo.setState({
+      summary: {
+        path,
+        workdir: path,
+        headBranch: "main",
+        headOid: "a",
+        detached: false,
+        unborn: false,
+        isWorktree: false,
+      },
+    });
+
+  afterEach(() => {
+    useUi.setState({
+      navViewMode: NavViewMode.Tree,
+      collapsedNavGroupsByRepo: {},
+    });
+  });
+
+  it("defaults navViewMode to Tree, persists changes, survives repo switches, and sanitizes corrupt storage", () => {
+    expect(useUi.getInitialState().navViewMode).toBe(NavViewMode.Tree);
+    expect(useUi.getState().navViewMode).toBe(NavViewMode.Tree);
+
+    useUi.getState().setNavViewMode(NavViewMode.Flat);
+    expect(useUi.getState().navViewMode).toBe(NavViewMode.Flat);
+
+    const { partialize, merge } = useUi.persist.getOptions();
+    expect(partialize?.(useUi.getState())).toMatchObject({ navViewMode: NavViewMode.Flat });
+
+    useUi.getState().onRepoSwitched();
+    expect(useUi.getState().navViewMode).toBe(NavViewMode.Flat);
+
+    useUi.getState().setNavViewMode("grid" as never);
+    expect(useUi.getState().navViewMode).toBe(NavViewMode.Tree);
+
+    const current = useUi.getState();
+    expect(merge?.({ navViewMode: NavViewMode.Flat }, current).navViewMode).toBe(NavViewMode.Flat);
+    expect(merge?.({ navViewMode: NavViewMode.Tree }, current).navViewMode).toBe(NavViewMode.Tree);
+    expect(merge?.({ navViewMode: "grid" }, current).navViewMode).toBe(NavViewMode.Tree);
+    expect(merge?.({ navViewMode: 42 }, current).navViewMode).toBe(NavViewMode.Tree);
+    expect(merge?.({ navViewMode: null }, current).navViewMode).toBe(NavViewMode.Tree);
+    expect(merge?.({}, current).navViewMode).toBe(NavViewMode.Tree);
+    expect(sanitizeNavViewMode("invalid")).toBe(NavViewMode.Tree);
+    expect(sanitizeNavViewMode(NavViewMode.Flat)).toBe(NavViewMode.Flat);
+  });
+
+  it("toggles collapsed prefix groups per repository and section, no-ops without an open repo, and persists", () => {
+    // No repo open: no-op.
+    useUi.getState().toggleNavGroup("local|feature");
+    expect(useUi.getState().collapsedNavGroupsByRepo).toEqual({});
+
+    openRepoAt("/repoA");
+    useUi.getState().toggleNavGroup("local|feature");
+    expect(useUi.getState().collapsedNavGroupsByRepo).toEqual({
+      "/repoA": { "local|feature": true },
+    });
+
+    // Separate section in the same repo stays independent.
+    useUi.getState().toggleNavGroup("tag|feature");
+    expect(useUi.getState().collapsedNavGroupsByRepo["/repoA"]).toEqual({
+      "local|feature": true,
+      "tag|feature": true,
+    });
+
+    // Separate repository stays independent and survives repo switches.
+    openRepoAt("/repoB");
+    useUi.getState().onRepoSwitched();
+    useUi.getState().toggleNavGroup("local|hotfix");
+    expect(useUi.getState().collapsedNavGroupsByRepo).toEqual({
+      "/repoA": { "local|feature": true, "tag|feature": true },
+      "/repoB": { "local|hotfix": true },
+    });
+
+    const { partialize } = useUi.persist.getOptions();
+    expect(partialize?.(useUi.getState())).toMatchObject({
+      collapsedNavGroupsByRepo: {
+        "/repoA": { "local|feature": true, "tag|feature": true },
+        "/repoB": { "local|hotfix": true },
+      },
+    });
+
+    // Toggling again expands the group.
+    useUi.getState().toggleNavGroup("local|hotfix");
+    expect(useUi.getState().collapsedNavGroupsByRepo["/repoB"]).toEqual({});
+  });
+
+  it("sanitizes corrupt collapsedNavGroupsByRepo payloads during persist merge", () => {
+    const { merge } = useUi.persist.getOptions();
+    const current = useUi.getState();
+
+    expect(merge?.({ collapsedNavGroupsByRepo: null }, current).collapsedNavGroupsByRepo).toEqual({});
+    expect(merge?.({ collapsedNavGroupsByRepo: "bad" }, current).collapsedNavGroupsByRepo).toEqual({});
+    expect(merge?.({ collapsedNavGroupsByRepo: ["local|feature"] }, current).collapsedNavGroupsByRepo).toEqual({});
+
+    const cleaned = merge?.(
+      {
+        collapsedNavGroupsByRepo: {
+          "": { "local|ignored": true },
+          "/bad-array": ["local|feature"],
+          "/bad-null": null,
+          "/all-false": { "local|feature": false, "tag|v1": "yes" },
+          "/repoA": {
+            "local|feature": true,
+            "local|release/v1.2": true,
+            "": true,
+            "local|bad": false,
+            "local|num": 1,
+          },
+        },
+      },
+      current,
+    ).collapsedNavGroupsByRepo;
+
+    expect(cleaned).toEqual({
+      "/repoA": {
+        "local|feature": true,
+        "local|release/v1.2": true,
+      },
+    });
+    expect(sanitizeCollapsedNavGroups(undefined)).toEqual({});
   });
 });

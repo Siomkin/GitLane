@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
+import { NavViewMode } from "@/store/ui";
 import { NavCategory, RowKind } from "./refs";
+import { navGroupKey } from "./refTree";
 import { buildNavItems, navItemHeight, navItemKey, NavItemKind, type NavListItem } from "./navItems";
 import type { NavigatorSections } from "./useNavigatorSections";
 
@@ -175,5 +177,254 @@ describe("buildNavItems — unavailable sections", () => {
       { showSweep: false },
     );
     expect(kinds(filtered)).toEqual([NavItemKind.Stash]);
+  });
+});
+
+describe("buildNavItems — tree view mode", () => {
+  const treeSections = (over: Partial<NavigatorSections> = {}) =>
+    sections({
+      locals: section(
+        [
+          ref("feature/login", { current: true }),
+          ref("release/v1.2/rc1", { pinned: true }),
+          ref("feature/payment"),
+          ref("hotfix/urgent-fix"),
+          ref("develop"),
+        ],
+        2,
+      ),
+      remotes: section([
+        ref("origin/main"),
+        ref("origin/feature/login"),
+        ref("origin/feature/payment"),
+      ]),
+      tags: section([
+        ref("v2.0.0"),
+        ref("v1.9.0"),
+        ref("prod/2026-04"),
+        ref("prod/2026-03"),
+        ref("test/2026-02"),
+      ]),
+      ...over,
+    });
+
+  it("hoists current and pinned refs with dimmedPrefix above a separator and groups unpinned refs", () => {
+    const items = buildNavItems(NavCategory.Branches, treeSections(), {
+      showSweep: false,
+      viewMode: NavViewMode.Tree,
+    });
+
+    expect(items).toMatchObject([
+      {
+        kind: NavItemKind.Ref,
+        rowKind: RowKind.Local,
+        item: { name: "feature/login", current: true },
+        depth: 0,
+        displayName: "login",
+        dimmedPrefix: "feature/",
+      },
+      {
+        kind: NavItemKind.Ref,
+        rowKind: RowKind.Local,
+        item: { name: "release/v1.2/rc1", pinned: true },
+        depth: 0,
+        displayName: "rc1",
+        dimmedPrefix: "release/v1.2/",
+      },
+      { kind: NavItemKind.Separator, section: "Branches" },
+      {
+        kind: NavItemKind.Group,
+        rowKind: RowKind.Local,
+        key: "local|feature",
+        path: "feature",
+        label: "feature",
+        depth: 0,
+        expanded: true,
+        count: 1,
+      },
+      {
+        kind: NavItemKind.Ref,
+        rowKind: RowKind.Local,
+        item: { name: "feature/payment" },
+        depth: 1,
+        displayName: "payment",
+      },
+      {
+        kind: NavItemKind.Group,
+        rowKind: RowKind.Local,
+        key: "local|hotfix",
+        path: "hotfix",
+        label: "hotfix",
+        depth: 0,
+        expanded: true,
+        count: 1,
+      },
+      {
+        kind: NavItemKind.Ref,
+        rowKind: RowKind.Local,
+        item: { name: "hotfix/urgent-fix" },
+        depth: 1,
+        displayName: "urgent-fix",
+      },
+      {
+        kind: NavItemKind.Ref,
+        rowKind: RowKind.Local,
+        item: { name: "develop" },
+        depth: 0,
+        displayName: "develop",
+      },
+    ]);
+
+    // Hoisted refs are never duplicated in the unpinned tree below.
+    const refNames = items
+      .filter((i): i is Extract<NavListItem, { kind: typeof NavItemKind.Ref }> => i.kind === NavItemKind.Ref)
+      .map((i) => i.item.name);
+    expect(refNames).toEqual([
+      "feature/login",
+      "release/v1.2/rc1",
+      "feature/payment",
+      "hotfix/urgent-fix",
+      "develop",
+    ]);
+  });
+
+  it("omits dimmedPrefix on hoisted refs without a slash, and omits separator when one side is empty", () => {
+    const onlyHoisted = buildNavItems(
+      NavCategory.Branches,
+      sections({ locals: section([ref("main", { current: true })]) }),
+      { showSweep: false, viewMode: NavViewMode.Tree },
+    );
+    expect(onlyHoisted).toHaveLength(1);
+    expect(onlyHoisted[0]).toEqual({
+      kind: NavItemKind.Ref,
+      rowKind: RowKind.Local,
+      item: ref("main", { current: true }),
+      depth: 0,
+    });
+
+    const onlyTree = buildNavItems(
+      NavCategory.Tags,
+      sections({ tags: section([ref("prod/2026-04"), ref("v2.0.0")]) }),
+      { showSweep: false, viewMode: NavViewMode.Tree },
+    );
+    expect(kinds(onlyTree)).toEqual([NavItemKind.Group, NavItemKind.Ref, NavItemKind.Ref]);
+  });
+
+  it("renders flat rows with no groups when viewMode is Flat", () => {
+    const items = buildNavItems(NavCategory.Branches, treeSections(), {
+      showSweep: false,
+      viewMode: NavViewMode.Flat,
+    });
+    expect(kinds(items)).not.toContain(NavItemKind.Group);
+    expect(kinds(items)).toEqual([
+      NavItemKind.Ref,
+      NavItemKind.Ref,
+      NavItemKind.Separator,
+      NavItemKind.Ref,
+      NavItemKind.Ref,
+      NavItemKind.Ref,
+    ]);
+  });
+
+  it("groups locals, remotes, and tags in All while keeping Worktrees and Stashes flat and excluding Group rows from header counts", () => {
+    const collapsedGroups = {
+      [navGroupKey(RowKind.Local, "feature")]: true as const,
+    };
+    const items = buildNavItems(NavCategory.All, treeSections(), {
+      showSweep: false,
+      viewMode: NavViewMode.Tree,
+      collapsedGroups,
+    });
+
+    const headers = items.filter(
+      (i): i is Extract<NavListItem, { kind: typeof NavItemKind.Header }> =>
+        i.kind === NavItemKind.Header,
+    );
+    // Counts reflect actual refs (5 locals even with `feature` collapsed, 3 remotes, 1 worktree, 5 tags, 1 stash).
+    expect(headers.map((h) => [h.label, h.count])).toEqual([
+      ["Branches", 5],
+      ["Remotes", 3],
+      ["Worktrees", 1],
+      ["Tags", 5],
+      ["Stashes", 1],
+    ]);
+
+    // Hoisted `feature/login` remains visible above the collapsed `feature` folder.
+    const featureGroup = items.find(
+      (i) => i.kind === NavItemKind.Group && i.key === "local|feature",
+    );
+    expect(featureGroup).toMatchObject({ expanded: false, count: 1 });
+    expect(items.some((i) => i.kind === NavItemKind.Ref && i.item.name === "feature/login")).toBe(true);
+    expect(items.some((i) => i.kind === NavItemKind.Ref && i.item.name === "feature/payment")).toBe(false);
+
+    // Worktrees and Stashes stay flat in both All and single-category views.
+    expect(
+      kinds(buildNavItems(NavCategory.Worktrees, treeSections(), { showSweep: false, viewMode: NavViewMode.Tree })),
+    ).toEqual([NavItemKind.Worktree]);
+    expect(
+      kinds(buildNavItems(NavCategory.Stashes, treeSections(), { showSweep: false, viewMode: NavViewMode.Tree })),
+    ).toEqual([NavItemKind.Stash]);
+  });
+
+  it("auto-expands collapsed groups while filtering in Tree mode", () => {
+    const collapsedGroups = Object.freeze({
+      [navGroupKey(RowKind.Local, "hotfix")]: true as const,
+    });
+    const items = buildNavItems(
+      NavCategory.Branches,
+      sections({
+        locals: section([ref("hotfix/urgent-fix")]),
+        filtering: true,
+      }),
+      { showSweep: false, viewMode: NavViewMode.Tree, collapsedGroups },
+    );
+    expect(items).toMatchObject([
+      { kind: NavItemKind.Group, key: "local|hotfix", expanded: true, count: 1 },
+      { kind: NavItemKind.Ref, item: { name: "hotfix/urgent-fix" }, depth: 1, displayName: "urgent-fix" },
+    ]);
+    expect(collapsedGroups).toEqual({ "local|hotfix": true });
+  });
+
+  it("gives Group items 30px height and collision-free keys across kinds and refs", () => {
+    const items = buildNavItems(NavCategory.All, treeSections(), {
+      showSweep: false,
+      viewMode: NavViewMode.Tree,
+    });
+    const groups = items.filter(
+      (i): i is Extract<NavListItem, { kind: typeof NavItemKind.Group }> =>
+        i.kind === NavItemKind.Group,
+    );
+    expect(groups.length).toBeGreaterThan(0);
+    for (const group of groups) {
+      expect(navItemHeight(group)).toBe(30);
+      expect(navItemKey(group, 0)).toBe(`group:${group.rowKind}:${group.path}`);
+    }
+
+    const localGroup: NavListItem = {
+      kind: NavItemKind.Group,
+      rowKind: RowKind.Local,
+      key: "local|release",
+      path: "release",
+      label: "release",
+      depth: 0,
+      expanded: true,
+      count: 1,
+    };
+    const tagGroup: NavListItem = {
+      ...localGroup,
+      rowKind: RowKind.Tag,
+      key: "tag|release",
+    };
+    const localRef: NavListItem = {
+      kind: NavItemKind.Ref,
+      rowKind: RowKind.Local,
+      item: ref("release"),
+    };
+    expect(navItemKey(localGroup, 0)).toBe("group:local:release");
+    expect(navItemKey(tagGroup, 1)).toBe("group:tag:release");
+    expect(new Set([navItemKey(localGroup, 0), navItemKey(tagGroup, 1), navItemKey(localRef, 2)]).size).toBe(3);
+
+    const allKeys = items.map(navItemKey);
+    expect(new Set(allKeys).size).toBe(allKeys.length);
   });
 });

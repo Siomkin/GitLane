@@ -9,7 +9,9 @@ import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import {
   AUTO_FETCH_MINUTES,
+  NavViewMode,
   sanitizeAutoFetchMinutes,
+  sanitizeNavViewMode,
   useUi,
   type AutoFetchMinutes,
   type Density,
@@ -24,6 +26,7 @@ import { SectionLabel, SettingsSwitch } from "./controls";
 
 const THEME_VALUES: readonly Theme[] = ["dark", "light", "system"];
 const DENSITY_VALUES: readonly Density[] = ["Comfortable", "Compact"];
+const NAV_VIEW_MODE_VALUES: readonly NavViewMode[] = [NavViewMode.Tree, NavViewMode.Flat];
 const GENERAL_SELECT_CLS = cn(
   "h-8 rounded-lg border border-black/10 bg-black/[0.02] pl-2.5 text-xs text-neutral-800 dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-100",
   focusRing,
@@ -80,6 +83,8 @@ export function GeneralPanel() {
   const setLanguage = useUi((s) => s.setLanguage);
   const showCommitNodeIcons = useUi((s) => s.showCommitNodeIcons);
   const setShowCommitNodeIcons = useUi((s) => s.setShowCommitNodeIcons);
+  const navViewMode = useUi((s) => sanitizeNavViewMode(s.navViewMode));
+  const setNavViewMode = useUi((s) => s.setNavViewMode);
   const autoFetchEnabled = useUi((s) => s.autoFetchEnabled);
   const setAutoFetchEnabled = useUi((s) => s.setAutoFetchEnabled);
   const autoFetchMinutes = useUi((s) => sanitizeAutoFetchMinutes(s.autoFetchMinutes));
@@ -92,6 +97,10 @@ export function GeneralPanel() {
   const densityOptions: SegmentedOption<Density>[] = DENSITY_VALUES.map((value) => ({
     value,
     label: t(`general.density.${value}`),
+  }));
+  const navViewModeOptions: SegmentedOption<NavViewMode>[] = NAV_VIEW_MODE_VALUES.map((value) => ({
+    value,
+    label: t(`general.navigator.${value}`),
   }));
 
   return (
@@ -173,6 +182,16 @@ export function GeneralPanel() {
             onChange={setShowCommitNodeIcons}
           />
         </div>
+      </div>
+      <div className="mb-6">
+        <SectionLabel>{t("general.navigator.section")}</SectionLabel>
+        <SegmentedControl
+          value={navViewMode}
+          options={navViewModeOptions}
+          onChange={setNavViewMode}
+          ariaLabel={t("general.navigator.ariaLabel")}
+          className="max-w-[320px]"
+        />
       </div>
       <div>
         <SectionLabel>{t("general.backgroundFetch.section")}</SectionLabel>
