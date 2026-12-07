@@ -1,0 +1,120 @@
+# refs/navigator Specification
+
+## Purpose
+
+Defines hierarchical `/` tree grouping for local branches, remote branches, and tags in GitLane's ref navigator, including collapsible prefix groups, per-repository persisted collapse state, search auto-expansion, hoisted current and pinned refs, and synchronized Tree/Flat view switching in the navigator and Settings.
+
+## Requirements
+
+### Requirement: Branch, remote, and tag lists group hierarchically by `/` in Tree mode
+
+When the navigator view mode is set to Tree, GitLane SHALL group local branches, remote branches, and tags whose names contain `/` into collapsible prefix folders in both the `All` view and the dedicated `Branches`, `Remotes`, and `Tags` category tabs. Refs without a `/` segment SHALL render at the root level below prefix groups in their section. Worktrees and Stashes SHALL remain flat in both modes.
+
+#### Scenario: Local branches with `/` prefixes group into folders
+- **GIVEN** a repository with local branches `main`, `develop`, `feature/login`, `feature/payment`, and `hotfix/urgent-fix` and navigator view mode set to Tree
+- **WHEN** the user opens the branch navigator on `Branches` or `All`
+- **THEN** `feature` renders as a collapsible folder row showing a count of `2` with nested leaf rows `login` and `payment`
+- **AND** `hotfix` renders as a collapsible folder row showing a count of `1` with nested leaf row `urgent-fix`
+- **AND** `main` and `develop` render at root depth without a parent folder
+
+#### Scenario: Single-child intermediate prefix chains collapse into one folder row
+- **GIVEN** local branches `release/v1.2/rc1` and `release/v1.2/hotfix-i18n` with no other refs directly under `release/`
+- **WHEN** the user views `Branches` in Tree mode
+- **THEN** `release/v1.2` renders as a single collapsible folder row showing a count of `2` with leaf rows `rc1` and `hotfix-i18n` directly beneath it
+
+#### Scenario: Tags with `/` prefixes group alongside top-level tags
+- **GIVEN** a repository with tags `v2.0.0`, `v1.9.0`, `prod/2026-04`, `prod/2026-03`, and `test/2026-02`
+- **WHEN** the user opens the `Tags` category in Tree mode
+- **THEN** `prod` (count `2`) and `test` (count `1`) render as collapsible folder rows containing their relative tag leaves (`2026-04`, `2026-03`, `2026-02`)
+- **AND** `v2.0.0` and `v1.9.0` render at root depth ordered newest-first (`v2.0.0` above `v1.9.0`)
+
+#### Scenario: Remote branches nest by remote and prefix segments
+- **GIVEN** remote branches `origin/main`, `origin/feature/login`, and `origin/feature/payment`
+- **WHEN** the user opens the `Remotes` category in Tree mode
+- **THEN** `origin` renders as a collapsible folder row containing nested folder `feature` (with leaves `login` and `payment`) and leaf `main`
+
+#### Scenario: Worktrees and Stashes remain ungrouped
+- **GIVEN** navigator view mode is set to Tree
+- **WHEN** the user views `Worktrees` or `Stashes` (or their sections under `All`)
+- **THEN** worktree and stash rows render as flat lists without folder rows
+
+### Requirement: Nested leaf rows preserve full ref identity and actions
+
+In Tree mode, a nested leaf row SHALL display its relative leaf segment while preserving the full ref name for reveal navigation, tooltips, accessibility labels, drag-and-drop branch operations, pinning, and right-click context menus. Section header counts SHALL continue to count actual refs and SHALL NOT count folder rows.
+
+#### Scenario: Clicking or right-clicking a nested branch leaf operates on the full ref name
+- **GIVEN** `feature/payment` is displayed as leaf `payment` inside the `feature` folder
+- **WHEN** the user clicks `payment`
+- **THEN** the commit graph jumps to the tip of `feature/payment` and the navigator closes
+- **WHEN** the user right-clicks `payment`
+- **THEN** the branch context menu opens targeting `feature/payment`
+
+#### Scenario: Section header count excludes folder rows
+- **GIVEN** `Branches` contains 5 local branches grouped under 2 folders in the `All` view
+- **WHEN** the navigator renders the `Branches` section header
+- **THEN** the section header count displays `5`
+
+### Requirement: Checked-out and pinned refs stay hoisted above the tree
+
+In Tree mode, the checked-out (`HEAD`) branch and any pinned local branch, remote branch, or tag SHALL remain hoisted above the section's pin hairline separator and SHALL NOT be duplicated inside the collapsible tree below. Hoisted refs with a `/` prefix SHALL display their full name with a visually dimmed prefix before the leaf segment so path context remains visible.
+
+#### Scenario: Checked-out slashed branch stays visible when its folder is collapsed
+- **GIVEN** `feature/login` is the checked-out branch and `feature/payment` is an unpinned sibling
+- **WHEN** the user collapses the `feature` folder in Tree mode
+- **THEN** `feature/login` remains visible above the tree with its full name (`feature/` dimmed, `login` emphasized) and current-branch indicator
+- **AND** `feature/payment` is hidden inside the collapsed `feature` folder (count `1`)
+
+#### Scenario: Pinning a nested ref moves it above the separator
+- **GIVEN** `release/v1.2/rc1` is rendered inside the `release/v1.2` folder
+- **WHEN** the user pins `release/v1.2/rc1`
+- **THEN** `release/v1.2/rc1` appears above the hairline separator with its full name (`release/v1.2/` dimmed, `rc1` emphasized) and is removed from the unpinned tree below
+
+### Requirement: Group collapse state toggles interactively and persists per repository
+
+Users SHALL be able to expand and collapse any prefix folder row by clicking it or activating it via keyboard (`Enter` or `Space`). Collapse state SHALL be scoped to both the repository and the ref section (so collapsing `feature` in local branches does not collapse a `feature` folder in tags or in another repository), and SHALL persist across closing the navigator, switching categories, and restarting GitLane. Unseen groups SHALL default to expanded.
+
+#### Scenario: Collapsing a folder persists across navigator reopen and app restart
+- **GIVEN** the user collapses the `hotfix` folder under `Branches` in repository A
+- **WHEN** the user closes the navigator, restarts GitLane, and reopens the navigator in repository A
+- **THEN** `hotfix` remains collapsed while previously expanded folders remain expanded
+
+#### Scenario: Collapse state is isolated per repository and per ref section
+- **GIVEN** repository A and repository B both contain a `feature/` branch prefix and repository A also contains a `feature/` tag prefix
+- **WHEN** the user collapses `feature` under `Branches` in repository A
+- **THEN** `feature` under `Tags` in repository A and `feature` under `Branches` in repository B remain expanded
+
+### Requirement: Search filtering auto-expands matching groups without altering saved fold state
+
+When a search query is active in Tree mode, GitLane SHALL match against each ref's full name (including `/` prefixes), render only groups that contain at least one matching ref, temporarily expand every ancestor group of a matching ref even if that group was collapsed by the user, and highlight matched substrings (3+ characters) in both group labels and leaf labels. Clearing the search query SHALL restore the user's persisted collapse state untouched.
+
+#### Scenario: Search reveals a match inside a collapsed group and restores fold state on clear
+- **GIVEN** the `hotfix` folder containing `hotfix/urgent-fix` is collapsed by the user
+- **WHEN** the user types `urgent` into the navigator search input
+- **THEN** the `hotfix` folder temporarily expands showing `urgent-fix` with `urgent` highlighted
+- **WHEN** the user clears the search input
+- **THEN** the `hotfix` folder returns to its collapsed state
+
+#### Scenario: Query matching a folder prefix shows all refs beneath that prefix
+- **GIVEN** local branches `feature/login`, `feature/payment`, and `main`
+- **WHEN** the user types `feature` into the search input
+- **THEN** the `feature` folder renders expanded with `feature` highlighted and shows `login` and `payment`, while `main` is filtered out
+
+### Requirement: Users can switch between Tree and Flat modes in both the navigator and Settings
+
+GitLane SHALL provide a persisted global view-mode preference supporting **Tree** (default) and **Flat** modes. Users SHALL be able to switch modes immediately via a compact icon-only segmented toggle next to the navigator search input, and via a matching segmented control in `Settings → General`. Switching in either location SHALL update the other immediately and persist across restarts and repository switches. Corrupt or unrecognized persisted values SHALL degrade safely to Tree mode.
+
+#### Scenario: Toggling between Tree and Flat in the navigator updates the list immediately
+- **GIVEN** the branch navigator is open in Tree mode showing folder rows
+- **WHEN** the user clicks the Flat mode button beside the search input
+- **THEN** folder rows disappear immediately and all refs render as a flat list with their full names
+- **AND** `Settings → General` reflects `Flat` as the selected navigator view mode
+
+#### Scenario: Changing the preference in Settings persists across restart
+- **GIVEN** `Settings → General` is open with navigator grouping set to `Tree`
+- **WHEN** the user selects `Flat` and restarts GitLane
+- **THEN** opening the branch navigator renders refs in Flat mode
+
+#### Scenario: Corrupt stored view mode degrades safely to Tree
+- **GIVEN** persisted UI preferences contain an unrecognized navigator view mode such as `"grid"` or a non-string
+- **WHEN** GitLane starts
+- **THEN** GitLane launches cleanly and uses Tree mode
