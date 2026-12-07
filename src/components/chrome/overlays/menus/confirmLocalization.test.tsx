@@ -158,4 +158,37 @@ describe("open confirmation dialog live localization", () => {
     expect(screen.getByText(/3 个已忽略条目/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "移除并放弃更改" })).toBeInTheDocument();
   });
+
+  it("localizes backend-supplied destructive preview details and warnings in ConfirmDialog", async () => {
+    render(<ConfirmDialog />);
+
+    act(() => {
+      useUi.getState().requestConfirm({
+        title: "Discard all changes?",
+        details: ["Files that will be reset or removed:", " M src/App.tsx", "… and 3 more"],
+        warnings: [
+          "Tracked edits may be recoverable only if they were previously committed or stashed.",
+          "Untracked files Git can remove are not recoverable from the reflog; empty directories are preserved.",
+        ],
+        danger: true,
+        onConfirm: vi.fn(),
+      });
+    });
+
+    await act(async () => {
+      await applyLocale("zh-CN");
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText("将被重置或移除的文件")).toBeInTheDocument();
+    });
+    expect(screen.getByText("src/App.tsx")).toBeInTheDocument();
+    expect(screen.getByText("… 另有 3 项")).toBeInTheDocument();
+    expect(
+      screen.getByText("已跟踪文件的修改仅在之前已提交或已储藏时才可能恢复。"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Git 移除的未跟踪文件无法从 reflog 恢复；空目录将被保留。"),
+    ).toBeInTheDocument();
+  });
 });

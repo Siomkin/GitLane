@@ -35,3 +35,4 @@ export {
   getNumberFormatter,
   type DateFormatPreset,
 } from "./format";
+export { localizePreviewLine } from "./previewLines";

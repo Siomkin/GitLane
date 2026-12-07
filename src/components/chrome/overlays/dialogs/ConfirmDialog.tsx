@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
-import { resolveText } from "@/lib/i18n";
+import { localizePreviewLine, resolveText } from "@/lib/i18n";
 import { focusRing } from "@/lib/ui";
 import { useUi, type ConfirmRequest } from "@/store/ui";
 import {
@@ -102,7 +102,7 @@ export function ConfirmDialog() {
           <div className="min-w-0 space-y-1">
             {/* Snapshot text has no identity and never reorders while this modal is mounted. */}
             {confirm.warnings.map((line, i) => (
-              <div key={i}>{resolveText(line)}</div>
+              <div key={i}>{localizePreviewLine(resolveText(line))}</div>
             ))}
           </div>
         </div>
@@ -178,7 +178,7 @@ export function ImpactPanel({ lines }: { lines: string[] }) {
                 key={i}
                 className="flex items-center gap-1.5 px-3 pb-1 pt-1.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-neutral-500 dark:text-neutral-400"
               >
-                {line.text}
+                {localizePreviewLine(line.text)}
                 <span className="rounded-full bg-black/[0.06] px-1.5 text-[10px] tabular-nums dark:bg-white/10">
                   {line.count}
                 </span>
@@ -196,13 +196,13 @@ export function ImpactPanel({ lines }: { lines: string[] }) {
           case "more":
             return (
               <div key={i} className="px-3 pt-1 text-neutral-400">
-                {line.text}
+                {localizePreviewLine(line.text)}
               </div>
             );
           default:
             return (
               <div key={i} className="px-3 py-0.5">
-                {line.text}
+                {localizePreviewLine(line.text)}
               </div>
             );
         }

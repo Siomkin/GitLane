@@ -16,6 +16,7 @@ import { ImpactPanel } from "@/components/chrome/overlays/dialogs/ConfirmDialog"
 import { OutcomeBadge, StepList, stepStatus, useCloseWhenDone } from "@/components/chrome/overlays/progress";
 import { BranchKind, type DeleteBranchPreview, type DestructivePreview } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { localizePreviewLine } from "@/lib/i18n";
 import { focusRing } from "@/lib/ui";
 import { TrashIcon, WarningIcon } from "@/components/ui/icons";
 import { InlineSpinner } from "@/components/ui/Loading";
@@ -234,7 +235,7 @@ function Lines({ lines, tone }: { lines: string[]; tone: keyof typeof LINE_TONES
       <div className="min-w-0 space-y-1 [overflow-wrap:anywhere]">
         {/* Snapshot text; never reorders while the dialog is open. */}
         {lines.map((line, i) => (
-          <div key={i}>{line}</div>
+          <div key={i}>{localizePreviewLine(line)}</div>
         ))}
       </div>
     </div>
