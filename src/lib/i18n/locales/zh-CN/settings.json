@@ -53,6 +53,12 @@
       "description": "显示作者头像、共同作者徽章和内置 AI 协作者图标。关闭以恢复经典彩色圆点。",
       "ariaLabel": "显示提交图标"
     },
+    "navigator": {
+      "section": "分支与标签导航",
+      "ariaLabel": "分支和标签分组方式",
+      "tree": "树形分组",
+      "flat": "平铺列表"
+    },
     "backgroundFetch": {
       "section": "后台获取",
       "title": "自动获取远程仓库",

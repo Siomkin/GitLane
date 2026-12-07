@@ -37,6 +37,8 @@ import {
   overlayOpenNavigator,
   persistedNavigator,
   resetNavigator,
+  sanitizeCollapsedNavGroups,
+  sanitizeNavViewMode,
   type NavigatorSlice,
 } from "./ui/navigator";
 import {
@@ -78,6 +80,7 @@ export type { Density, LanguagePreference, SupportedLocale, Theme } from "./ui/a
 import type { Density } from "./ui/appearance";
 export type { HistFilter } from "./ui/historySearch";
 export { overlayOpenDialogs } from "./ui/dialogs";
+export { NavViewMode, sanitizeNavViewMode } from "./ui/navigator";
 export {
   AUTO_FETCH_MINUTES,
   DEFAULT_AUTO_FETCH_MINUTES,
@@ -346,6 +349,8 @@ export const useUi = create<UiState>()(
           ...current,
           ...saved,
           language: sanitizeLanguagePreference(saved.language),
+          navViewMode: sanitizeNavViewMode(saved.navViewMode),
+          collapsedNavGroupsByRepo: sanitizeCollapsedNavGroups(saved.collapsedNavGroupsByRepo),
           repoGroups: sanitizeRepoGroups(saved.repoGroups),
           repoLabelsByIdentity: sanitizeRepoLabels(saved.repoLabelsByIdentity),
           collapsedRepoGroups: sanitizeCollapsedRepoGroups(saved.collapsedRepoGroups),

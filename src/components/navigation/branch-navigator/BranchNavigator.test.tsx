@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { BranchInfo, CommitNode, RepoGraph, StashEntry } from "@/lib/api";
 import { useRepo } from "@/store/repo";
-import { useUi, worktreeMenuOf } from "@/store/ui";
+import { NavViewMode, useUi, contextMenuOf, worktreeMenuOf } from "@/store/ui";
 import { useNotifications } from "@/store/notifications";
 import { BranchNavigator } from "./BranchNavigator";
 
@@ -62,6 +62,8 @@ beforeEach(() => {
   useUi.setState({
     filter: "",
     navOpen: true,
+    navViewMode: NavViewMode.Tree,
+    collapsedNavGroupsByRepo: {},
     stackedReview: null,
     pinnedNavRefsByRepo: {},
     createBranchOpen: false,
@@ -74,7 +76,9 @@ describe("BranchNavigator", () => {
   it("renders every branch with no dimming when the search box is empty", () => {
     render(<BranchNavigator />);
     expect(rowFor("main").className).not.toMatch(/opacity-25/);
-    expect(rowFor("feature/search").className).not.toMatch(/opacity-25/);
+    expect(screen.getByRole("button", { name: "Collapse feature (1)" })).toBeInTheDocument();
+    expect(rowFor("search").className).not.toMatch(/opacity-25/);
+    expect(screen.getByRole("button", { name: "Reveal local feature/search" })).toBeInTheDocument();
     expect(screen.queryByText("No matches")).not.toBeInTheDocument();
   });
 
@@ -96,11 +100,12 @@ describe("BranchNavigator", () => {
   it("shows only matching rows while searching", () => {
     useUi.setState({ filter: "feature" });
     render(<BranchNavigator />);
-    expect(rowFor("feature/search").className).not.toMatch(/opacity-25/);
+    const groupBtn = screen.getByRole("button", { name: "Collapse feature (1)" });
+    expect(screen.getByRole("button", { name: "Reveal local feature/search" })).toBeInTheDocument();
     expect(screen.queryByText("main")).not.toBeInTheDocument();
     expect(screen.queryByText("No matches")).not.toBeInTheDocument();
-    // The matched fragment of the name is highlighted (query is 3+ chars).
-    const marks = Array.from(rowFor("feature/search").querySelectorAll("mark")).map((m) => m.textContent);
+    // The matched fragment of the folder label is highlighted (query is 3+ chars).
+    const marks = Array.from(groupBtn.querySelectorAll("mark")).map((m) => m.textContent);
     expect(marks).toEqual(["feature"]);
   });
 
@@ -112,7 +117,8 @@ describe("BranchNavigator", () => {
 
     expect(useUi.getState().filter).toBe("");
     expect(screen.getByText("main")).toBeInTheDocument();
-    expect(screen.getByText("feature/search")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Collapse feature (1)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reveal local feature/search" })).toBeInTheDocument();
   });
 
   it("shows the empty state and hides rows when nothing matches", () => {
@@ -148,13 +154,14 @@ describe("BranchNavigator", () => {
 
     // Spacer heights stand in for the unmounted rows, so the scrollbar behaves
     // as if the whole list were present. The spacers plus the rows actually
-    // mounted must account for the full extent: 500 rows at 32px + a 28px header.
+    // mounted must account for the full extent: 500 rows at 32px + 1 group row
+    // at 30px + a 28px header.
     const scroller = container.querySelector(".overflow-auto")!;
     const spacers = Array.from(scroller.children).filter(
       (el) => el instanceof HTMLElement && el.style.height !== "",
     ) as HTMLElement[];
     const spacerHeight = spacers.reduce((sum, el) => sum + parseFloat(el.style.height), 0);
-    const fullExtent = 500 * 32 + 28;
+    const fullExtent = 500 * 32 + 30 + 28;
     // Only the mounted window (~20 rows) is real height; everything else is
     // spacer, so the spacers alone account for the bulk of the list.
     expect(spacerHeight).toBeGreaterThan(fullExtent - 40 * 32);
@@ -396,5 +403,139 @@ describe("BranchNavigator", () => {
     expect(useRepo.getState().revealTarget).toBe("stash-oid");
     expect(useRepo.getState().compare).toBeNull();
     expect(useUi.getState().leftTab).toBe("history");
+  });
+
+  it("groups slashed refs into collapsible folders, collapses single-child chains, and persists fold state per repo/section", () => {
+    useRepo.setState({
+      branches: [
+        branch("main", "local"),
+        branch("feature/login", "local"),
+        branch("feature/payment", "local"),
+        branch("release/v1.2/rc1", "local"),
+        branch("release/v1.2/hotfix-i18n", "local"),
+      ],
+      graph: {
+        ...graph,
+        commits: [
+          {
+            ...tagged,
+            refs: [
+              { name: "feature/v1", kind: "tag" },
+              { name: "v2.0.0", kind: "tag" },
+            ],
+          },
+        ],
+      },
+    });
+    const { unmount } = render(<BranchNavigator />);
+
+    // Single-child chain `release/v1.2` collapses into one folder row with leaf count 2.
+    expect(screen.getByRole("button", { name: "Collapse release/v1.2 (2)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reveal local release/v1.2/rc1" })).toHaveTextContent("rc1");
+
+    // Collapsing local `feature` hides its leaves without affecting the tag `feature` folder.
+    const localFeatureGroup = screen.getByRole("button", { name: "Collapse feature (2)" });
+    fireEvent.click(localFeatureGroup);
+
+    expect(useUi.getState().collapsedNavGroupsByRepo).toEqual({ "/r": { "local|feature": true } });
+    expect(screen.getByRole("button", { name: "Expand feature (2)" })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("button", { name: "Reveal local feature/login" })).not.toBeInTheDocument();
+    // Tag `feature` folder remains expanded (section-scoped key `tag|feature`).
+    expect(screen.getByRole("button", { name: "Collapse feature (1)" })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: "Reveal tag feature/v1" })).toBeInTheDocument();
+
+    // Closing and reopening preserves collapsed state in `/r`.
+    unmount();
+    render(<BranchNavigator />);
+    expect(screen.getByRole("button", { name: "Expand feature (2)" })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("button", { name: "Reveal local feature/login" })).not.toBeInTheDocument();
+  });
+
+  it("keeps hoisted HEAD and pinned slashed refs visible above the separator when their folder collapses", () => {
+    useRepo.setState({
+      summary: { path: "/r", workdir: "/r", headBranch: "feature/login", headOid: "c1", detached: false, unborn: false, isWorktree: false },
+      branches: [
+        branch("feature/login", "local", { isHead: true }),
+        branch("feature/payment", "local"),
+      ],
+    });
+    render(<BranchNavigator />);
+
+    // Collapsing `feature` hides `feature/payment`, while hoisted `feature/login` stays visible with dimmed prefix.
+    fireEvent.click(screen.getByRole("button", { name: "Collapse feature (1)" }));
+
+    const headRow = screen.getByRole("button", { name: "Current local feature/login" });
+    expect(headRow).toBeInTheDocument();
+    expect(headRow.querySelector("[data-truncate]")?.textContent).toBe("feature/login");
+    expect(headRow.querySelector("[data-truncate]")?.firstElementChild?.className).toMatch(/text-neutral-400/);
+    expect(screen.getByRole("separator")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reveal local feature/payment" })).not.toBeInTheDocument();
+
+    // Expanding and right-clicking nested leaf targets the full ref name.
+    fireEvent.click(screen.getByRole("button", { name: "Expand feature (1)" }));
+    const paymentRow = screen.getByRole("button", { name: "Reveal local feature/payment" });
+    expect(paymentRow).toHaveTextContent("payment");
+    fireEvent.contextMenu(paymentRow);
+    expect(contextMenuOf(useUi.getState())).toMatchObject({ branch: "feature/payment", isCurrent: false });
+  });
+
+  it("auto-expands collapsed groups during search without mutating saved collapse state and restores on clear", () => {
+    useRepo.setState({
+      branches: [
+        branch("main", "local"),
+        branch("hotfix/urgent-fix", "local"),
+      ],
+    });
+    useUi.setState({ collapsedNavGroupsByRepo: { "/r": { "local|hotfix": true } } });
+    render(<BranchNavigator />);
+
+    // Initially collapsed.
+    expect(screen.getByRole("button", { name: "Expand hotfix (1)" })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("button", { name: "Reveal local hotfix/urgent-fix" })).not.toBeInTheDocument();
+
+    // Typing a matching query temporarily expands `hotfix` and highlights `urgent` in the leaf.
+    const input = screen.getByPlaceholderText("Search all refs");
+    fireEvent.change(input, { target: { value: "urgent" } });
+
+    const expandedGroup = screen.getByRole("button", { name: "Collapse hotfix (1)" });
+    expect(expandedGroup).toHaveAttribute("aria-expanded", "true");
+    const leaf = screen.getByRole("button", { name: "Reveal local hotfix/urgent-fix" });
+    expect(Array.from(leaf.querySelectorAll("mark")).map((m) => m.textContent)).toEqual(["urgent"]);
+    // Clicking an auto-expanded group during search must not mutate persisted collapse state.
+    fireEvent.click(expandedGroup);
+    expect(useUi.getState().collapsedNavGroupsByRepo).toEqual({ "/r": { "local|hotfix": true } });
+
+    // Clearing search restores the folder to collapsed.
+    fireEvent.click(screen.getByRole("button", { name: "Clear branch search" }));
+    expect(screen.getByRole("button", { name: "Expand hotfix (1)" })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("button", { name: "Reveal local hotfix/urgent-fix" })).not.toBeInTheDocument();
+  });
+
+  it("switches immediately between Tree and Flat modes via the inline ViewModeToggle and keyboard arrows", () => {
+    render(<BranchNavigator />);
+
+    const radiogroup = screen.getByRole("radiogroup", { name: "List view mode" });
+    const treeRadio = screen.getByRole("radio", { name: "Tree view" });
+    const flatRadio = screen.getByRole("radio", { name: "Flat list" });
+
+    expect(radiogroup).toContainElement(treeRadio);
+    expect(treeRadio).toHaveAttribute("aria-checked", "true");
+    expect(treeRadio).toHaveAttribute("tabIndex", "0");
+    expect(flatRadio).toHaveAttribute("aria-checked", "false");
+    expect(flatRadio).toHaveAttribute("tabIndex", "-1");
+    expect(screen.getByRole("button", { name: "Collapse feature (1)" })).toBeInTheDocument();
+
+    // Click switches to Flat mode immediately — folder rows disappear and full ref names render.
+    fireEvent.click(flatRadio);
+    expect(useUi.getState().navViewMode).toBe(NavViewMode.Flat);
+    expect(flatRadio).toHaveAttribute("aria-checked", "true");
+    expect(screen.queryByRole("button", { name: "Collapse feature (1)" })).not.toBeInTheDocument();
+    expect(screen.getByText("feature/search")).toBeInTheDocument();
+
+    // ArrowLeft switches back to Tree mode via roving keyboard navigation.
+    fireEvent.keyDown(flatRadio, { key: "ArrowLeft" });
+    expect(useUi.getState().navViewMode).toBe(NavViewMode.Tree);
+    expect(treeRadio).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("button", { name: "Collapse feature (1)" })).toBeInTheDocument();
   });
 });

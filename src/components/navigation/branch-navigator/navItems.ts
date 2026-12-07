@@ -1,5 +1,7 @@
 import { i18n } from "@/lib/i18n";
+import { NavViewMode } from "@/store/ui";
 import { NavCategory, RowKind } from "./refs";
+import { buildRefTree, flattenRefTree, splitRefPrefix } from "./refTree";
 import type { NavRefItem, NavigatorSections, StashItem, WorktreeItem } from "./useNavigatorSections";
 
 /* The list pane is virtualized, which needs one flat, indexable sequence rather
@@ -14,6 +16,7 @@ export const NavItemKind = {
    * when there's no section header to hang it on. */
   Sweep: "sweep",
   Separator: "separator",
+  Group: "group",
   Ref: "ref",
   Worktree: "worktree",
   Stash: "stash",
@@ -29,7 +32,24 @@ export type NavListItem =
   | { kind: typeof NavItemKind.Header; label: string; count: number; sweep: boolean }
   | { kind: typeof NavItemKind.Sweep }
   | { kind: typeof NavItemKind.Separator; section: string }
-  | { kind: typeof NavItemKind.Ref; rowKind: RowKind; item: NavRefItem }
+  | {
+      kind: typeof NavItemKind.Group;
+      rowKind: RowKind;
+      key: string;
+      path: string;
+      label: string;
+      depth: number;
+      expanded: boolean;
+      count: number;
+    }
+  | {
+      kind: typeof NavItemKind.Ref;
+      rowKind: RowKind;
+      item: NavRefItem;
+      depth?: number;
+      displayName?: string;
+      dimmedPrefix?: string;
+    }
   | { kind: typeof NavItemKind.Worktree; item: WorktreeItem }
   | { kind: typeof NavItemKind.Stash; item: StashItem }
   | { kind: typeof NavItemKind.Unavailable; noun: string; message: string }
@@ -42,6 +62,7 @@ const HEIGHTS: Record<NavItemKind, number> = {
   [NavItemKind.Header]: 28, // h-7
   [NavItemKind.Sweep]: 28, // h-7
   [NavItemKind.Separator]: 9, // h-px + my-1
+  [NavItemKind.Group]: 30, // h-[30px]
   [NavItemKind.Ref]: 32, // h-8
   [NavItemKind.Worktree]: 44, // min-h-[2.75rem], single-line label + path
   [NavItemKind.Stash]: 32, // h-8
@@ -57,6 +78,8 @@ export function navItemHeight(item: NavListItem): number {
  * collide across sections (a branch and a tag can share a name). */
 export function navItemKey(item: NavListItem, index: number): string {
   switch (item.kind) {
+    case NavItemKind.Group:
+      return `${item.kind}:${item.rowKind}:${item.path}`;
     case NavItemKind.Ref:
       return `${item.kind}:${item.rowKind}:${item.item.name}`;
     case NavItemKind.Worktree:
@@ -76,19 +99,91 @@ export function navItemKey(item: NavListItem, index: number): string {
   }
 }
 
+interface RefTreeOptions {
+  viewMode: NavViewMode;
+  collapsedGroups: Readonly<Record<string, true>>;
+  filtering: boolean;
+}
+
+const NO_COLLAPSED: Readonly<Record<string, true>> = {};
+
 const refItems = (
   section: NavigatorSections["locals"],
   rowKind: RowKind,
   sectionName: string,
-): NavListItem[] =>
-  section.items.flatMap((item, index) =>
-    index === section.separatorAt
-      ? [
-          { kind: NavItemKind.Separator, section: sectionName } as NavListItem,
-          { kind: NavItemKind.Ref, rowKind, item },
-        ]
-      : [{ kind: NavItemKind.Ref, rowKind, item }],
+  { viewMode, collapsedGroups, filtering }: RefTreeOptions,
+): NavListItem[] => {
+  if (viewMode !== NavViewMode.Tree) {
+    return section.items.flatMap((item, index) =>
+      index === section.separatorAt
+        ? [
+            { kind: NavItemKind.Separator, section: sectionName } as NavListItem,
+            { kind: NavItemKind.Ref, rowKind, item },
+          ]
+        : [{ kind: NavItemKind.Ref, rowKind, item }],
+    );
+  }
+
+  const hoisted: NavRefItem[] = [];
+  const unpinned: NavRefItem[] = [];
+  for (const item of section.items) {
+    if (item.current || item.pinned) hoisted.push(item);
+    else unpinned.push(item);
+  }
+
+  const hoistedRows: NavListItem[] = hoisted.map((item) => {
+    const { prefix, leaf } = splitRefPrefix(item.name);
+    return prefix !== null
+      ? {
+          kind: NavItemKind.Ref,
+          rowKind,
+          item,
+          depth: 0,
+          displayName: leaf,
+          dimmedPrefix: prefix,
+        }
+      : {
+          kind: NavItemKind.Ref,
+          rowKind,
+          item,
+          depth: 0,
+        };
+  });
+
+  const treeRows: NavListItem[] = flattenRefTree(buildRefTree(unpinned), {
+    rowKind,
+    collapsed: collapsedGroups,
+    filtering,
+  }).map((row): NavListItem =>
+    row.kind === "group"
+      ? {
+          kind: NavItemKind.Group,
+          rowKind,
+          key: row.key,
+          path: row.path,
+          label: row.label,
+          depth: row.depth,
+          expanded: row.expanded,
+          count: row.count,
+        }
+      : {
+          kind: NavItemKind.Ref,
+          rowKind,
+          item: row.item,
+          depth: row.depth,
+          displayName: row.displayName,
+        },
   );
+
+  if (hoistedRows.length > 0 && treeRows.length > 0) {
+    return [
+      ...hoistedRows,
+      { kind: NavItemKind.Separator, section: sectionName },
+      ...treeRows,
+    ];
+  }
+  return [...hoistedRows, ...treeRows];
+};
 
 /** The "Couldn't read <noun>" row, leading the section's last good rows. Hidden
  * while searching so "No stash matches X" stays truthful about the rows shown. */
@@ -123,6 +218,12 @@ const stashItems = (sections: NavigatorSections): NavListItem[] => [
     : []),
 ];
 
+export interface BuildNavItemsOptions {
+  showSweep: boolean;
+  viewMode?: NavViewMode;
+  collapsedGroups?: Readonly<Record<string, true>>;
+}
+
 /** Flatten the active category into the sequence the list pane renders. "All"
  * interleaves section headers (only for non-empty sections); a single category
  * is a flat list, with the worktree sweep promoted to its own row since there's
@@ -130,16 +231,46 @@ const stashItems = (sections: NavigatorSections): NavListItem[] => [
 export function buildNavItems(
   category: NavCategory,
   sections: NavigatorSections,
-  { showSweep }: { showSweep: boolean },
+  {
+    showSweep,
+    viewMode = NavViewMode.Flat,
+    collapsedGroups = NO_COLLAPSED,
+  }: BuildNavItemsOptions,
 ): NavListItem[] {
   const { locals, remotes, tags } = sections;
+  const refOpts: RefTreeOptions = {
+    viewMode,
+    collapsedGroups,
+    filtering: sections.filtering,
+  };
   if (category === NavCategory.All) {
-    const groups: { label: string; rows: NavListItem[]; sweep?: boolean }[] = [
-      { label: i18n.t("navigation:navigator.categories.branches"), rows: refItems(locals, RowKind.Local, "Branches") },
-      { label: i18n.t("navigation:navigator.categories.remotes"), rows: refItems(remotes, RowKind.Remote, "Remotes") },
-      { label: i18n.t("navigation:navigator.categories.worktrees"), rows: worktreeItems(sections), sweep: showSweep },
-      { label: i18n.t("navigation:navigator.categories.tags"), rows: refItems(tags, RowKind.Tag, "Tags") },
-      { label: i18n.t("navigation:navigator.categories.stashes"), rows: stashItems(sections) },
+    const groups: { label: string; rows: NavListItem[]; count: number; sweep?: boolean }[] = [
+      {
+        label: i18n.t("navigation:navigator.categories.branches"),
+        rows: refItems(locals, RowKind.Local, "Branches", refOpts),
+        count: locals.items.length,
+      },
+      {
+        label: i18n.t("navigation:navigator.categories.remotes"),
+        rows: refItems(remotes, RowKind.Remote, "Remotes", refOpts),
+        count: remotes.items.length,
+      },
+      {
+        label: i18n.t("navigation:navigator.categories.worktrees"),
+        rows: worktreeItems(sections),
+        count: sections.worktrees.items.length,
+        sweep: showSweep,
+      },
+      {
+        label: i18n.t("navigation:navigator.categories.tags"),
+        rows: refItems(tags, RowKind.Tag, "Tags", refOpts),
+        count: tags.items.length,
+      },
+      {
+        label: i18n.t("navigation:navigator.categories.stashes"),
+        rows: stashItems(sections),
+        count: sections.stashes.items.length,
+      },
     ];
     return groups.flatMap((group) =>
       group.rows.length === 0
@@ -148,14 +279,10 @@ export function buildNavItems(
             {
               kind: NavItemKind.Header,
               label: group.label,
-              // Counts the rows shown, so a separator or an unavailable
-              // notice doesn't inflate it.
-              count: group.rows.filter(
-                (r) =>
-                  r.kind !== NavItemKind.Separator &&
-                  r.kind !== NavItemKind.Unavailable &&
-                  r.kind !== NavItemKind.Notice,
-              ).length,
+              // Counts actual section items — separators, group headers,
+              // unavailable rows, and notices never inflate it, and collapsing
+              // a tree folder never undercounts the section's refs.
+              count: group.count,
               sweep: !!group.sweep,
             } as NavListItem,
             ...group.rows,
@@ -164,15 +291,15 @@ export function buildNavItems(
   }
   switch (category) {
     case NavCategory.Branches:
-      return refItems(locals, RowKind.Local, "Branches");
+      return refItems(locals, RowKind.Local, "Branches", refOpts);
     case NavCategory.Remotes:
-      return refItems(remotes, RowKind.Remote, "Remotes");
+      return refItems(remotes, RowKind.Remote, "Remotes", refOpts);
     case NavCategory.Worktrees:
       return showSweep
         ? [{ kind: NavItemKind.Sweep }, ...worktreeItems(sections)]
         : worktreeItems(sections);
     case NavCategory.Tags:
-      return refItems(tags, RowKind.Tag, "Tags");
+      return refItems(tags, RowKind.Tag, "Tags", refOpts);
     case NavCategory.Stashes:
       return stashItems(sections);
     default:

@@ -80,6 +80,15 @@
     },
     "stashRow": {
       "revealAriaLabel": "定位到储藏 {{message}}"
+    },
+    "viewMode": {
+      "ariaLabel": "列表视图模式",
+      "tree": "树形分组",
+      "flat": "平铺列表"
+    },
+    "treeGroup": {
+      "expandAriaLabel": "展开 {{label}} ({{count}})",
+      "collapseAriaLabel": "折叠 {{label}} ({{count}})"
     }
   },
   "menus": {

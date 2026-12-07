@@ -53,6 +53,12 @@
       "description": "Show author avatars, co-author badges, and bundled AI co-worker icons. Turn off for classic coloured dots.",
       "ariaLabel": "Show commit icons"
     },
+    "navigator": {
+      "section": "BRANCH & TAG NAVIGATOR",
+      "ariaLabel": "Branch and tag grouping",
+      "tree": "Tree",
+      "flat": "Flat"
+    },
     "backgroundFetch": {
       "section": "BACKGROUND FETCH",
       "title": "Automatically fetch remotes",
