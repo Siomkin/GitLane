@@ -4,11 +4,7 @@ import { focusRing } from "@/lib/ui";
 import { useTruncatedTooltip } from "@/components/chrome/overlays";
 import { HighlightMatch } from "@/components/ui/HighlightMatch";
 import { ChevronRightIcon, FolderIcon } from "@/components/ui/icons";
-
-/** Indent per tree depth level, in px. */
-const INDENT = 16;
-/** Cap visual indentation so deeply nested slash paths never crush the label. */
-const MAX_INDENT_DEPTH = 6;
+import { IndentGuides, treeIndentPx } from "./treeIndent";
 
 /** A collapsible prefix folder row inside the branch/remote/tag tree.
  * Height is fixed at 30px (`h-[30px]`) to match `HEIGHTS[NavItemKind.Group]`
@@ -30,7 +26,6 @@ export function TreeGroupRow({
 }) {
   const { t } = useTranslation("navigation");
   const tip = useTruncatedTooltip(label);
-  const visualDepth = Math.min(Math.max(0, depth), MAX_INDENT_DEPTH);
 
   return (
     <button
@@ -43,21 +38,14 @@ export function TreeGroupRow({
           : t("navigator.treeGroup.expandAriaLabel", { label, count })
       }
       onClick={onToggle}
-      style={{ paddingLeft: 8 + visualDepth * INDENT }}
+      style={{ paddingLeft: 8 + treeIndentPx(depth) }}
       className={cn(
         "relative flex h-[30px] w-full cursor-pointer items-center gap-1.5 rounded-lg pr-2 text-left text-[12.5px] font-medium",
         "text-neutral-700 hover:bg-black/5 dark:text-neutral-200 dark:hover:bg-white/5",
         focusRing,
       )}
     >
-      {Array.from({ length: visualDepth }, (_, col) => (
-        <span
-          key={col}
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 w-px bg-black/5 dark:bg-white/5"
-          style={{ left: 14 + col * INDENT }}
-        />
-      ))}
+      <IndentGuides depth={depth} />
       <ChevronRightIcon
         className={cn(
           "h-3 w-3 shrink-0 text-neutral-400 transition-transform",

@@ -205,6 +205,18 @@ describe("BranchRow", () => {
     expect(useUi.getState().pinnedNavRefsByRepo).toEqual({ "/r": {} });
   });
 
+  it("hides the leading glyph when the pin button is focus-visible and prevents mouse focus on pin click", () => {
+    render(<BranchRow name="hotfix/minor" kind="local" oid="abc123" pinned />);
+    const row = screen.getByRole("button", { name: "Reveal local hotfix/minor" });
+    const pin = screen.getByRole("button", { name: "Unpin hotfix/minor" });
+    const glyphSlot = row.firstElementChild as HTMLElement;
+
+    expect(glyphSlot.className).toContain("group-has-[button:focus-visible]:opacity-0");
+    const mouseDown = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+    pin.dispatchEvent(mouseDown);
+    expect(mouseDown.defaultPrevented).toBe(true);
+  });
+
   it("shows the sync badge for a local branch and the worktree glyph when parked elsewhere", () => {
     render(
       <BranchRow

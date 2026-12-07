@@ -12,11 +12,8 @@ import { pinKey, RowKind } from "@/components/navigation/branch-navigator/refs";
 import { useBranchRefDrag } from "@/hooks/useBranchRefDrag";
 import { useRevealNavigate } from "@/components/navigation/branch-navigator/useRowActions";
 import { RowGlyph } from "./RowGlyph";
+import { IndentGuides, treeIndentPx } from "./treeIndent";
 
-/** Indent per tree depth level, in px (matches `TreeGroupRow`). */
-const INDENT = 16;
-/** Cap visual indentation so deeply nested slash paths never crush the label. */
-const MAX_INDENT_DEPTH = 6;
 /** Minimum query length for `<mark>` highlighting (matches `HighlightMatch`). */
 const MIN_HIGHLIGHT_LEN = 3;
 
@@ -134,8 +131,7 @@ export function BranchRow({
   const openMenu = useUi((s) => s.openMenu);
   const toggleNavPin = useUi((s) => s.toggleNavPin);
   const tip = useTruncatedTooltip(name);
-  const visualDepth = Math.min(Math.max(0, depth), MAX_INDENT_DEPTH);
-  const indentPx = visualDepth * INDENT;
+  const indentPx = treeIndentPx(depth);
   const shownName = displayName ?? name;
   const draggable = kind !== RowKind.Tag;
   const syncLabel = kind === RowKind.Local ? syncBadgeLabel(sync) : null;
@@ -162,14 +158,7 @@ export function BranchRow({
         isDropTarget && DROP_TARGET_RING,
       )}
     >
-      {Array.from({ length: visualDepth }, (_, col) => (
-        <span
-          key={col}
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 w-px bg-black/5 dark:bg-white/5"
-          style={{ left: 14 + col * INDENT }}
-        />
-      ))}
+      <IndentGuides depth={depth} />
       <div
         {...tip}
         {...dndProps}
@@ -180,7 +169,7 @@ export function BranchRow({
             ? t(`navigator.branchRow.currentAriaLabel.${kind}`, { name })
             : t(`navigator.branchRow.revealAriaLabel.${kind}`, { name })
         }
-        style={visualDepth > 0 ? { paddingLeft: 8 + indentPx } : undefined}
+        style={indentPx > 0 ? { paddingLeft: 8 + indentPx } : undefined}
         className={cn(
           "flex h-8 cursor-pointer items-center gap-2 rounded-lg px-2 text-[13px]",
           focusRing,
@@ -210,9 +199,9 @@ export function BranchRow({
           openMenu({ kind: MenuKind.Context, state: { x: e.clientX, y: e.clientY, branch: name, isCurrent } });
         }}
       >
-        {/* Fades out under the pin on hover (per the design), leaving the pin
-            as the visible control in this slot. */}
-        <span className="grid h-3.5 w-3.5 shrink-0 place-items-center transition-opacity group-hover:opacity-0">
+        {/* Fades out under the pin on hover or when the pin button is keyboard-
+            focused, leaving the pin as the sole visible icon in this slot. */}
+        <span className="grid h-3.5 w-3.5 shrink-0 place-items-center transition-opacity group-hover:opacity-0 group-has-[button:focus-visible]:opacity-0">
           {worktree && !isCurrent ? (
             // A branch parked in a worktree gets the neutral worktree glyph in
             // place of the branch fork — the same icon as the Worktrees section,
@@ -273,8 +262,10 @@ export function BranchRow({
           "pointer-events-none opacity-0 transition-opacity",
           "focus-visible:pointer-events-auto focus-visible:opacity-100",
           "group-hover:pointer-events-auto group-hover:opacity-100",
+          focusRing,
           pinned ? "text-[color:var(--accent)]" : "text-neutral-400 hover:text-[color:var(--accent)]",
         )}
+        onMouseDown={(e) => e.preventDefault()}
         onClick={() => toggleNavPin(pinKey(kind, name))}
       >
         {pinned ? <PinFilledIcon className="h-3.5 w-3.5" /> : <PinIcon className="h-3.5 w-3.5" />}
