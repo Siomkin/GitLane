@@ -2,17 +2,24 @@
 // is a user preference, so all of it persists and none of it resets on a repo
 // switch.
 import type { AccentColor } from "@/lib/accent";
+import {
+  sanitizeLanguagePreference,
+  type LanguagePreference,
+  type SupportedLocale,
+} from "@/lib/i18n/locales";
 import type { Theme } from "@/lib/theme";
 import { ChangesView, FileListView } from "@/lib/ui";
 import { persistedKeys, type SliceSet } from "./slice";
 
-export type { Theme };
+export type { LanguagePreference, SupportedLocale, Theme };
 export type Density = "Comfortable" | "Compact";
 
 export interface AppearanceSlice {
   theme: Theme;
   accent: AccentColor;
   density: Density;
+  /** Preferred UI language (`"system"` follows OS preferred languages). */
+  language: LanguagePreference;
   /** Paint author initials / bundled agent marks on commit nodes. When false,
    * GraphLayer bypasses identity resolution and paints the classic dots. */
   showCommitNodeIcons: boolean;
@@ -31,6 +38,7 @@ export interface AppearanceSlice {
   setTheme: (theme: Theme) => void;
   setAccent: (accent: AccentColor) => void;
   setDensity: (density: Density) => void;
+  setLanguage: (language: LanguagePreference) => void;
   setFileListView: (view: FileListView) => void;
   setChangesView: (view: ChangesView) => void;
   setShowCommitNodeIcons: (show: boolean) => void;
@@ -42,6 +50,7 @@ const PERSISTED = [
   "theme",
   "accent",
   "density",
+  "language",
   "showCommitNodeIcons",
   "identityColors",
   "fileListView",
@@ -55,6 +64,7 @@ export function createAppearanceSlice(set: SliceSet<AppearanceSlice>): Appearanc
     theme: "system",
     accent: "green",
     density: "Compact",
+    language: "system",
     showCommitNodeIcons: true,
     identityColors: {},
     fileListView: FileListView.Path,
@@ -63,6 +73,7 @@ export function createAppearanceSlice(set: SliceSet<AppearanceSlice>): Appearanc
     setTheme: (theme) => set({ theme }),
     setAccent: (accent) => set({ accent }),
     setDensity: (density) => set({ density }),
+    setLanguage: (language) => set({ language: sanitizeLanguagePreference(language) }),
     setFileListView: (view) => set((s) => (s.fileListView === view ? s : { fileListView: view })),
     setChangesView: (view) => set((s) => (s.changesView === view ? s : { changesView: view })),
     setShowCommitNodeIcons: (show) => set({ showCommitNodeIcons: show }),

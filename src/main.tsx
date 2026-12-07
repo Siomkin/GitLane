@@ -1,6 +1,13 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { createRenderErrorReporter } from "./lib/errorReporter";
+import {
+  DEFAULT_LOCALE,
+  applyLocale,
+  resolveLocale,
+  sanitizeLanguagePreference,
+  type LanguagePreference,
+} from "./lib/i18n";
 import { Root } from "./Root";
 
 // Suppress the WKWebView's native right-click menu (Reload / Inspect …) so our
@@ -26,11 +33,33 @@ window.addEventListener("focusin", (e) => {
 // to the local frontend error log.
 const reportRenderError = createRenderErrorReporter();
 
-ReactDOM.createRoot(document.getElementById("root") as HTMLElement, {
-  onCaughtError: reportRenderError("caught"),
-  onUncaughtError: reportRenderError("uncaught"),
-}).render(
-  <React.StrictMode>
-    <Root />
-  </React.StrictMode>,
-);
+function readPersistedLanguagePreference(): LanguagePreference {
+  try {
+    const raw = window.localStorage.getItem("gitlane.ui");
+    if (!raw) return "system";
+    const parsed = JSON.parse(raw) as { state?: { language?: unknown } } | null;
+    return sanitizeLanguagePreference(parsed?.state?.language);
+  } catch {
+    return "system";
+  }
+}
+
+async function mountApp(): Promise<void> {
+  const initialLocale = resolveLocale(readPersistedLanguagePreference());
+  if (initialLocale !== DEFAULT_LOCALE) {
+    await applyLocale(initialLocale).catch(() => {});
+  } else {
+    document.documentElement.lang = DEFAULT_LOCALE;
+  }
+
+  ReactDOM.createRoot(document.getElementById("root") as HTMLElement, {
+    onCaughtError: reportRenderError("caught"),
+    onUncaughtError: reportRenderError("uncaught"),
+  }).render(
+    <React.StrictMode>
+      <Root />
+    </React.StrictMode>,
+  );
+}
+
+void mountApp();

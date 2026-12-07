@@ -7,6 +7,7 @@
 import "@testing-library/jest-dom/vitest";
 import { afterEach } from "vitest";
 import { cleanup } from "@testing-library/react";
+import { resetToDefaultLocale } from "@/lib/i18n/instance";
 import { installLocalStorage } from "./local-storage";
 
 // TanStack Virtual uses a debounced timer fallback when native `scrollend`
@@ -38,4 +39,5 @@ Object.defineProperty(navigator, "clipboard", {
 
 afterEach(() => {
   cleanup();
+  resetToDefaultLocale();
 });

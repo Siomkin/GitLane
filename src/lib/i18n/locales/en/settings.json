@@ -1,0 +1,10 @@
+{
+  "title": "Settings",
+  "general": {
+    "language": {
+      "label": "Language",
+      "system": "System (Auto)",
+      "description": "Choose the interface language. Changes apply immediately."
+    }
+  }
+}

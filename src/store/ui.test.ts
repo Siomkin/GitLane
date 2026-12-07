@@ -537,6 +537,7 @@ describe("persisted UI preferences", () => {
       "fileListView",
       "graphWidthsByRepo",
       "identityColors",
+      "language",
       "lastUpdateCheckAt",
       "leftWidth",
       "pinnedNavRefsByRepo",
@@ -567,6 +568,33 @@ describe("changes view preference", () => {
   it("drops the v2.4.0 saved Include default but keeps a later choice", () => {
     expect(migrateUiState({ changesView: "include", theme: "dark" }, 0)).toEqual({ theme: "dark" });
     expect(migrateUiState({ changesView: "include" }, 1)).toEqual({ changesView: "include" });
+  });
+});
+
+describe("language preference", () => {
+  it("defaults to system, persists, survives repo switches, and sanitizes corrupt values on rehydrate", () => {
+    try {
+      expect(useUi.getState().language).toBe("system");
+
+      useUi.getState().setLanguage("zh-CN");
+      expect(useUi.getState().language).toBe("zh-CN");
+
+      const { partialize, merge } = useUi.persist.getOptions();
+      expect(partialize?.(useUi.getState())).toMatchObject({ language: "zh-CN" });
+
+      useUi.getState().onRepoSwitched();
+      expect(useUi.getState().language).toBe("zh-CN");
+
+      const current = useUi.getState();
+      expect(merge?.({ language: "zh-CN" }, current).language).toBe("zh-CN");
+      expect(merge?.({ language: "en" }, current).language).toBe("en");
+      expect(merge?.({ language: "system" }, current).language).toBe("system");
+      expect(merge?.({ language: "xx-INVALID" }, current).language).toBe("system");
+      expect(merge?.({ language: 42 }, current).language).toBe("system");
+      expect(merge?.({ language: null }, current).language).toBe("system");
+    } finally {
+      useUi.getState().setLanguage("system");
+    }
   });
 });
 

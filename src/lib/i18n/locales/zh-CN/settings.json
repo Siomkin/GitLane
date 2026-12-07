@@ -1,0 +1,10 @@
+{
+  "title": "设置",
+  "general": {
+    "language": {
+      "label": "语言",
+      "system": "跟随系统（自动）",
+      "description": "选择界面语言，更改将立即生效。"
+    }
+  }
+}

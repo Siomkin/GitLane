@@ -1,0 +1,7 @@
+{
+  "rootError": {
+    "title": "GitLane 遇到了错误。",
+    "message": "GitLane 遇到了错误。\n{{message}}",
+    "reload": "重新加载"
+  }
+}

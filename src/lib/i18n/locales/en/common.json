@@ -1,0 +1,42 @@
+{
+  "actions": {
+    "cancel": "Cancel",
+    "close": "Close",
+    "save": "Save",
+    "delete": "Delete",
+    "retry": "Retry",
+    "reload": "Reload",
+    "copy": "Copy",
+    "confirm": "Confirm",
+    "apply": "Apply",
+    "reset": "Reset",
+    "done": "Done",
+    "back": "Back",
+    "continue": "Continue"
+  },
+  "status": {
+    "loading": "Loading…"
+  },
+  "relativeTime": {
+    "justNow": "just now",
+    "short": {
+      "year": "{{count}}y ago",
+      "month": "{{count}}mo ago",
+      "day": "{{count}}d ago",
+      "hour": "{{count}}h ago",
+      "minute": "{{count}}m ago"
+    },
+    "long": {
+      "year_one": "{{count}} year ago",
+      "year_other": "{{count}} years ago",
+      "month_one": "{{count}} month ago",
+      "month_other": "{{count}} months ago",
+      "day_one": "{{count}} day ago",
+      "day_other": "{{count}} days ago",
+      "hour_one": "{{count}} hour ago",
+      "hour_other": "{{count}} hours ago",
+      "minute_one": "{{count}} minute ago",
+      "minute_other": "{{count}} minutes ago"
+    }
+  }
+}

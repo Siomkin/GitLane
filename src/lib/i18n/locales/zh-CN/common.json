@@ -1,0 +1,42 @@
+{
+  "actions": {
+    "cancel": "取消",
+    "close": "关闭",
+    "save": "保存",
+    "delete": "删除",
+    "retry": "重试",
+    "reload": "重新加载",
+    "copy": "复制",
+    "confirm": "确认",
+    "apply": "应用",
+    "reset": "重置",
+    "done": "完成",
+    "back": "返回",
+    "continue": "继续"
+  },
+  "status": {
+    "loading": "加载中…"
+  },
+  "relativeTime": {
+    "justNow": "刚刚",
+    "short": {
+      "year": "{{count}}年前",
+      "month": "{{count}}个月前",
+      "day": "{{count}}天前",
+      "hour": "{{count}}小时前",
+      "minute": "{{count}}分钟前"
+    },
+    "long": {
+      "year_one": "{{count}} 年前",
+      "year_other": "{{count}} 年前",
+      "month_one": "{{count}} 个月前",
+      "month_other": "{{count}} 个月前",
+      "day_one": "{{count}} 天前",
+      "day_other": "{{count}} 天前",
+      "hour_one": "{{count}} 小时前",
+      "hour_other": "{{count}} 小时前",
+      "minute_one": "{{count}} 分钟前",
+      "minute_other": "{{count}} 分钟前"
+    }
+  }
+}

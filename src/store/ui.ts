@@ -13,6 +13,7 @@ import { persist } from "zustand/middleware";
 
 import { storeLinks } from "./links";
 import type { AccentColor } from "@/lib/accent";
+import { sanitizeLanguagePreference } from "@/lib/i18n/locales";
 import {
   createAppearanceSlice,
   persistedAppearance,
@@ -73,7 +74,7 @@ import { createWindowsSlice, overlayOpenWindows, resetRepoScopedWindows, type Wi
 export type { AccentColor };
 // Every concern lives under `ui/`; their public types are re-exported here so
 // importers keep one import site.
-export type { Density, Theme } from "./ui/appearance";
+export type { Density, LanguagePreference, SupportedLocale, Theme } from "./ui/appearance";
 import type { Density } from "./ui/appearance";
 export type { HistFilter } from "./ui/historySearch";
 export { overlayOpenDialogs } from "./ui/dialogs";
@@ -344,6 +345,7 @@ export const useUi = create<UiState>()(
         return {
           ...current,
           ...saved,
+          language: sanitizeLanguagePreference(saved.language),
           repoGroups: sanitizeRepoGroups(saved.repoGroups),
           repoLabelsByIdentity: sanitizeRepoLabels(saved.repoLabelsByIdentity),
           collapsedRepoGroups: sanitizeCollapsedRepoGroups(saved.collapsedRepoGroups),
