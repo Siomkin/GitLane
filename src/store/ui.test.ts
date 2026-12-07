@@ -4,6 +4,7 @@ import { useRepo } from "./repo";
 import { useNotifications } from "./notifications";
 import { useTerminals } from "./terminals";
 import { api } from "@/lib/api";
+import { applyLocale } from "@/lib/i18n";
 import { acpAgent } from "@/test/agents";
 import { DRAFT_PATCH_MAX_BYTES, withStagedDiff } from "./ui/composer";
 import { AiActionScopeKind } from "@/features/agents/ai-actions";
@@ -595,6 +596,34 @@ describe("language preference", () => {
     } finally {
       useUi.getState().setLanguage("system");
     }
+  });
+
+  it("raises subsequent error toasts and recovery actions in the active locale", async () => {
+    useNotifications.setState({ toasts: [] });
+    await applyLocale("zh-CN");
+
+    useUi.getState().showToast(
+      {
+        kind: "auth",
+        code: "credentialsMissing",
+        message: "fatal: could not read Password for 'https://octo@github.com': terminal prompts disabled",
+      },
+      "error",
+    );
+    useUi.getState().showToast(
+      { kind: "indexLock", message: "fatal: Unable to create '/repo/.git/index.lock': File exists." },
+      "error",
+      { repoPath: "/repo", retry: () => {} },
+    );
+
+    const toasts = useNotifications.getState().toasts;
+    const authToast = toasts[toasts.length - 2];
+    const lockToast = toasts[toasts.length - 1];
+    expect(authToast?.title).toContain("凭据");
+    expect(authToast?.actions?.map((a) => a.label)).toEqual(["修复认证…"]);
+    expect(lockToast?.title).toContain("锁文件");
+    expect(lockToast?.actions?.map((a) => a.label)).toEqual(["移除锁并重试"]);
+    useNotifications.setState({ toasts: [] });
   });
 });
 

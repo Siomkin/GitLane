@@ -24,6 +24,10 @@ import { SectionLabel, SettingsSwitch } from "./controls";
 
 const THEME_VALUES: readonly Theme[] = ["dark", "light", "system"];
 const DENSITY_VALUES: readonly Density[] = ["Comfortable", "Compact"];
+const GENERAL_SELECT_CLS = cn(
+  "h-8 rounded-lg border border-black/10 bg-black/[0.02] pl-2.5 text-xs text-neutral-800 dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-100",
+  focusRing,
+);
 
 function AccentSwatches({
   value,
@@ -138,10 +142,7 @@ export function GeneralPanel() {
               aria-label={t("general.language.label")}
               value={language}
               onChange={(event) => setLanguage(sanitizeLanguagePreference(event.target.value) as LanguagePreference)}
-              className={cn(
-                "h-8 rounded-lg border border-black/10 bg-white pl-2 text-xs dark:border-white/10 dark:bg-neutral-900",
-                focusRing,
-              )}
+              className={GENERAL_SELECT_CLS}
             >
               <option value="system" className="dark:bg-neutral-900">
                 {t("general.language.system")}
@@ -200,10 +201,7 @@ export function GeneralPanel() {
               value={autoFetchMinutes}
               disabled={!autoFetchEnabled}
               onChange={(event) => setAutoFetchMinutes(Number(event.target.value) as AutoFetchMinutes)}
-              className={cn(
-                "h-8 rounded-lg border border-black/10 bg-white pl-2 text-xs dark:border-white/10 dark:bg-neutral-900",
-                focusRing,
-              )}
+              className={GENERAL_SELECT_CLS}
             >
               {AUTO_FETCH_MINUTES.map((m) => (
                 <option key={m} value={m} className="dark:bg-neutral-900">
