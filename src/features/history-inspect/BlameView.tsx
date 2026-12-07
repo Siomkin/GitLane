@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { revealCommitGuarded as revealCommit } from "@/store/guardedExits";
 import { useRepo } from "@/store/repo";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -9,6 +10,7 @@ import { oidColor, shortAge } from "./inspect";
 
 /** Blame mode: line attribution (grouped by commit run) + a line inspector. */
 export function BlameView() {
+  const { t } = useTranslation("review");
   const history = useRepo((s) => s.fileHistory);
   const selectBlameLine = useRepo((s) => s.selectBlameLine);
   const loadFileBlame = useRepo((s) => s.loadFileBlame);
@@ -39,8 +41,8 @@ export function BlameView() {
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" className="h-3.5 w-3.5 shrink-0">
               <path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
             </svg>
-            Large file — showing first {blame.lines.length} lines
-            <span className="ml-auto font-mono text-[11px]">capped</span>
+            {t("blame.largeFileTruncated", { count: blame.lines.length })}
+            <span className="ml-auto font-mono text-[11px]">{t("blame.capped")}</span>
           </div>
         )}
         <div className="flex-1 overflow-auto">
@@ -52,7 +54,7 @@ export function BlameView() {
             </div>
           ) : history.blameError ? (
             <ErrorState
-              title="Couldn't compute blame"
+              title={t("blame.loadErrorTitle")}
               message={history.blameError}
               onRetry={() =>
                 void loadFileBlame(
@@ -69,12 +71,12 @@ export function BlameView() {
                 <path d="m21 15-5-5L5 21" />
               </svg>
               <p className="text-[13px] font-medium text-neutral-600 dark:text-neutral-300">
-                Blame isn't available for binary files.
+                {t("blame.binaryUnavailable")}
               </p>
               <p className="font-mono text-[12px]">{history.path}</p>
             </div>
           ) : !blame || blame.lines.length === 0 ? (
-            <div className="grid h-full place-content-center text-sm text-neutral-400">Nothing to blame.</div>
+            <div className="grid h-full place-content-center text-sm text-neutral-400">{t("blame.empty")}</div>
           ) : (
             rows.map(({ line, first }) => {
               const selected = line.oid !== "" && line.oid === history.blameSelectedOid;
@@ -128,13 +130,13 @@ export function BlameView() {
             <CommitSummaryCard commit={selectedLine} />
             <div className="h-px bg-black/5 dark:bg-white/5" />
             <div className="space-y-1.5">
-              <InspectorAction onClick={() => void revealCommit(selectedLine.oid)} label="Open this commit">
+              <InspectorAction onClick={() => void revealCommit(selectedLine.oid)} label={t("blame.openCommit")}>
                 <circle cx="12" cy="12" r="3" />
                 <path d="M3 12h6M15 12h6" />
               </InspectorAction>
               <InspectorAction
                 onClick={() => void loadFileBlame(`${selectedLine.oid}^`, selectedLine.originalPath)}
-                label="Blame previous revision"
+                label={t("blame.blamePrevious")}
               >
                 <path d="M12 8v4l3 2" />
                 <circle cx="12" cy="12" r="9" />
@@ -143,7 +145,7 @@ export function BlameView() {
           </div>
         ) : (
           <div className="grid h-full place-items-center px-6 text-center">
-            <p className="text-[12.5px] text-neutral-400">Select a line to see the commit that last changed it.</p>
+            <p className="text-[12.5px] text-neutral-400">{t("blame.selectLinePrompt")}</p>
           </div>
         )}
       </div>

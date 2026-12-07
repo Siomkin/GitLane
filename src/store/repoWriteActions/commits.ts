@@ -6,6 +6,7 @@ import { api } from "@/lib/api";
 import { commitIdentityFields } from "@/lib/api/git/capturedIdentity";
 import { fileWriteGuard, findGuardedFile } from "@/lib/advancedRepoState";
 import { splitCommitMessage } from "@/lib/commitMessage";
+import { t } from "@/lib/i18n";
 import { useAccounts } from "@/store/accounts";
 import type { RepoGet, RepoSet, RepoState } from "@/store/repoTypes";
 import {
@@ -48,7 +49,7 @@ export function createCommitActions(
           amend: true,
           ...commitIdentityFields(identity),
         });
-        return "Updated commit message";
+        return t("errors:commits.updatedMessage");
       }),
 
     commitSelected: async (message, amend = false) => {

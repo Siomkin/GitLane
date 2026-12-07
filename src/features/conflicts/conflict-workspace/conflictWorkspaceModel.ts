@@ -6,6 +6,7 @@
 // these; the tests drive them directly.
 
 import type { ConflictFileContent } from "@/lib/api";
+import { i18n } from "@/lib/i18n";
 import type { ActiveOperationKind, OperationFile } from "@/store/repo";
 import {
   buildResolved,
@@ -55,15 +56,15 @@ export function sideLabels(
   const carrying = kind === "carry";
   return {
     oursSub: rebasing
-      ? "rebased onto (ours)"
+      ? i18n.t("conflicts:sideLabels.rebasedOnto")
       : headBranch
-        ? `${headBranch} (ours)`
-        : "current (ours)",
+        ? i18n.t("conflicts:sideLabels.branchOurs", { branch: headBranch })
+        : i18n.t("conflicts:sideLabels.currentOurs"),
     theirsSub: rebasing
-      ? "your commit (theirs)"
+      ? i18n.t("conflicts:sideLabels.yourCommit")
       : carrying
-        ? "carried changes (theirs)"
-        : "incoming (theirs)",
+        ? i18n.t("conflicts:sideLabels.carriedChanges")
+        : i18n.t("conflicts:sideLabels.incomingTheirs"),
   };
 }
 

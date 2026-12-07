@@ -1,3 +1,4 @@
+import { i18n } from "@/lib/i18n";
 import type { ConfirmRequest } from "@/store/ui";
 
 interface RevertConfirmBase {
@@ -19,15 +20,21 @@ export function confirmRevert(request: RevertConfirmRequest): void {
   request.requestConfirm(
     "count" in request
       ? {
-          title: `Revert ${request.count} commits?`,
-          message: `Adds ${request.count} new commits to "${request.branch}" that undo their changes, newest first. The original commits stay in history.`,
-          confirmLabel: "Revert",
+          title: i18n.t("navigation:menus.revertConfirm.manyTitle", { count: request.count }),
+          message: i18n.t("navigation:menus.revertConfirm.manyMessage", {
+            count: request.count,
+            branch: request.branch,
+          }),
+          confirmLabel: i18n.t("navigation:menus.revertConfirm.confirmLabel"),
           onConfirm: request.proceed,
         }
       : {
-          title: `Revert commit ${request.shortSha}?`,
-          message: `Adds a new commit to "${request.branch}" that undoes the changes in ${request.shortSha}. The original commit stays in history.`,
-          confirmLabel: "Revert",
+          title: i18n.t("navigation:menus.revertConfirm.singleTitle", { shortSha: request.shortSha }),
+          message: i18n.t("navigation:menus.revertConfirm.singleMessage", {
+            branch: request.branch,
+            shortSha: request.shortSha,
+          }),
+          confirmLabel: i18n.t("navigation:menus.revertConfirm.confirmLabel"),
           onConfirm: request.proceed,
         },
   );

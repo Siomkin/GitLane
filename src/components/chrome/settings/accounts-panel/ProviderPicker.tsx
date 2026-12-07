@@ -4,6 +4,7 @@
 // used. Each tile shows the provider's capability + local CLI/account state so
 // the pick is informed.
 
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import { useAccounts } from "@/store/accounts";
@@ -23,14 +24,15 @@ export function ProviderPicker({
   onPick: (key: ProviderKey) => void;
   onBack: () => void;
 }) {
+  const { t } = useTranslation(["settings", "common"]);
   const accounts = useAccounts((s) => s.accounts);
   const forgeAuth = useAccounts((s) => s.forgeAuth);
 
   const line = (key: ProviderKey): string | null => {
     if (key === "github") {
       return accounts.length > 0
-        ? `${accounts.length} account${accounts.length > 1 ? "s" : ""} connected`
-        : "Not connected";
+        ? t("settings:accounts.picker.connectedCount", { count: accounts.length })
+        : t("settings:accounts.picker.notConnected");
     }
     return cliStatusLine(forgeAuth.find((f) => f.provider === key));
   };
@@ -40,7 +42,7 @@ export function ProviderPicker({
       <div className="flex items-center gap-2">
         <button type="button"
           onClick={onBack}
-          aria-label="Back"
+          aria-label={t("common:actions.back")}
           className={cn(
             "grid h-7 w-7 shrink-0 place-items-center rounded-lg text-neutral-400 transition hover:bg-black/5 dark:hover:bg-white/10",
             focusRing,
@@ -50,7 +52,9 @@ export function ProviderPicker({
             <path d="m15 6-6 6 6 6" />
           </svg>
         </button>
-        <div className="text-[14px] font-semibold text-neutral-900 dark:text-white">Add a provider</div>
+        <div className="text-[14px] font-semibold text-neutral-900 dark:text-white">
+          {t("settings:accounts.picker.title")}
+        </div>
       </div>
 
       <div className="mt-3.5 grid gap-2 sm:grid-cols-2">
@@ -75,7 +79,7 @@ export function ProviderPicker({
                   </span>
                   {p.prSupported ? (
                     <span className="inline-flex h-[16px] items-center rounded-full bg-emerald-500/12 px-1.5 text-[9.5px] font-semibold text-emerald-600 dark:text-emerald-400">
-                      Full support
+                      {t("settings:accounts.capabilities.fullSupport")}
                     </span>
                   ) : (
                     <span className="inline-flex h-[16px] items-center rounded-full bg-black/[0.05] px-1.5 text-[9.5px] font-semibold text-neutral-500 dark:bg-white/[0.07] dark:text-neutral-400">

@@ -4,6 +4,7 @@
 // omitted so a worktree with only edits shows just the pencil count.
 
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import type { ChangeSummary } from "@/lib/changeSummary";
 import { EditIcon } from "@/components/ui/icons";
@@ -23,27 +24,28 @@ export const ChangeTypeCounts = ({
   summary: ChangeSummary;
   className?: string;
 }) => {
+  const { t } = useTranslation("changes");
   const parts: Part[] = [
     {
       key: "added",
       count: summary.added,
       tone: "text-[color:var(--accent)]",
       glyph: "+",
-      label: "added",
+      label: t("changeCounts.added", { count: summary.added }),
     },
     {
       key: "modified",
       count: summary.modified,
       tone: "text-amber-600 dark:text-amber-300/80",
       glyph: <EditIcon width={12} height={12} />,
-      label: "modified",
+      label: t("changeCounts.modified", { count: summary.modified }),
     },
     {
       key: "deleted",
       count: summary.deleted,
       tone: "text-rose-500",
       glyph: "−",
-      label: "deleted",
+      label: t("changeCounts.deleted", { count: summary.deleted }),
     },
     {
       // Distinct from deleted's rose so a worktree with both stays scannable —
@@ -52,7 +54,7 @@ export const ChangeTypeCounts = ({
       count: summary.conflicted,
       tone: "text-red-600 dark:text-red-400",
       glyph: "!",
-      label: "conflicted",
+      label: t("changeCounts.conflicted", { count: summary.conflicted }),
     },
   ];
   const shown = parts.filter((p) => p.count > 0);
@@ -64,7 +66,7 @@ export const ChangeTypeCounts = ({
         <span
           key={p.key}
           className={cn("inline-flex items-center gap-0.5 tabular-nums", p.tone)}
-          title={`${p.count} ${p.label}`}
+          title={p.label}
         >
           <span className="inline-flex w-3 justify-center font-semibold">{p.glyph}</span>
           {p.count}

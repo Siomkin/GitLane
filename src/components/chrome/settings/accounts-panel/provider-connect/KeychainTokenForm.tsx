@@ -6,6 +6,7 @@
 // the Git credential helper instead.
 
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import { DEFAULT_CREDENTIAL_HOST, defaultTransportUsername, FORGE_NAMES, isForgeAuthProvider } from "@/lib/forgeHelp";
@@ -15,9 +16,9 @@ import { openProviderRemote } from "@/store/accounts/credentialChecks";
 import { inputCls } from "./ui";
 import {
   CredentialSaveError,
-  GITHUB_READ_ONLY_NOTE,
   RemoteCheckResults,
   githubPasswordWarning,
+  githubReadOnlyNote,
   secretPlaceholder,
   useCredentialSave,
 } from "./credential-entry";
@@ -32,6 +33,7 @@ export function KeychainTokenForm({
   /** The typed host, so the surrounding guidance links that host's pages. */
   onHostChange?: (host: string) => void;
 }) {
+  const { t } = useTranslation("settings");
   const saveTransportToken = useAccounts((s) => s.saveTransportToken);
   const saveHttpsCredential = useAccounts((s) => s.saveHttpsCredential);
   const { outcome, busy, run, forgetThenRetry } = useCredentialSave();
@@ -76,8 +78,14 @@ export function KeychainTokenForm({
             setHost(e.target.value);
             onHostChange?.(e.target.value);
           }}
-          placeholder={github ? "Host (github.com or your GitHub Enterprise Server)" : `Host (${defaultHost || "your server"})`}
-          aria-label={`${forge} host`}
+          placeholder={
+            github
+              ? t("accounts.credentials.githubHostPlaceholder")
+              : t("accounts.credentials.forgeHostPlaceholder", {
+                  host: defaultHost || t("accounts.credentials.yourServer"),
+                })
+          }
+          aria-label={t("accounts.credentials.forgeHostAria", { forge })}
           spellCheck={false}
           className={cn(inputCls, "sm:col-span-2")}
         />
@@ -85,16 +93,16 @@ export function KeychainTokenForm({
         <input
           value={username}
           onChange={(e) => setUsername(e.target.value)}
-          placeholder={`${forge} username`}
-          aria-label={`${forge} username`}
+          placeholder={t("accounts.credentials.forgeUsername", { forge })}
+          aria-label={t("accounts.credentials.forgeUsername", { forge })}
           spellCheck={false}
           className={inputCls}
         />
         <input
           value={token}
           onChange={(e) => setToken(e.target.value)}
-          placeholder={github ? secretPlaceholder("github") : "Access token"}
-          aria-label={github ? "Personal access token" : "Access token"}
+          placeholder={github ? secretPlaceholder("github") : t("accounts.credentials.accessTokenLabel")}
+          aria-label={github ? t("accounts.credentials.patAria") : t("accounts.credentials.accessTokenLabel")}
           type="password"
           spellCheck={false}
           autoFocus={autoFocus}
@@ -104,7 +112,8 @@ export function KeychainTokenForm({
       {!hostEditable && (
         <div className="mt-1.5 flex items-center gap-2 text-[11.5px] text-neutral-400 dark:text-neutral-500">
           <span>
-            on <span className="font-mono text-neutral-500 dark:text-neutral-400">{host}</span>
+            {t("accounts.credentials.onPrefix")}{" "}
+            <span className="font-mono text-neutral-500 dark:text-neutral-400">{host}</span>
           </span>
           <button
             type="button"
@@ -114,7 +123,7 @@ export function KeychainTokenForm({
               focusRing,
             )}
           >
-            Edit
+            {t("accounts.credentials.edit")}
           </button>
         </div>
       )}
@@ -129,7 +138,7 @@ export function KeychainTokenForm({
             focusRing,
           )}
         >
-          {busy ? "Saving…" : "Save token"}
+          {busy ? t("accounts.credentials.saving") : t("accounts.credentials.saveToken")}
         </button>
       </div>
       {outcome?.ok === false && (
@@ -145,7 +154,7 @@ export function KeychainTokenForm({
         <RemoteCheckResults
           checks={outcome.checks}
           note={outcome.note}
-          readOnlyNote={github ? GITHUB_READ_ONLY_NOTE : undefined}
+          readOnlyNote={github ? githubReadOnlyNote() : undefined}
         />
       )}
     </div>

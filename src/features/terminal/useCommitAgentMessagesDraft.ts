@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { AiActionCommand, CommitAgentMessages } from "@/lib/api";
+import { t } from "@/lib/i18n";
 import { useDraftPersist } from "@/hooks/useDraftPersist";
 import {
   DEFAULT_COMMIT_AGENT_MESSAGES,
@@ -138,12 +139,13 @@ export function useCommitAgentMessagesDraft() {
   const confirmReset = (id: string) => {
     const label =
       id === COMMIT_PROMPT_ID
-        ? "Commit message"
-        : (draftRef.current.aiActions.find((row) => row.id === id)?.title.trim() || "this command");
+        ? t("terminal:prompts.commitMessageTitle")
+        : (draftRef.current.aiActions.find((row) => row.id === id)?.title.trim() ||
+          t("terminal:prompts.thisCommand"));
     requestConfirm({
-      title: "Reset to default?",
-      message: `Replace the “${label}” prompt with the shipped text? It stays in the editor until you Save.`,
-      confirmLabel: "Reset",
+      title: t("terminal:prompts.confirmResetTitle"),
+      message: t("terminal:prompts.confirmResetMessage", { label }),
+      confirmLabel: t("terminal:prompts.confirmResetButton"),
       onConfirm: () => {
         if (id === COMMIT_PROMPT_ID) resetField();
         else resetCommand(id);
@@ -179,9 +181,11 @@ export function useCommitAgentMessagesDraft() {
   const confirmDelete = (command: AiActionCommand) => {
     if (isBuiltinAiAction(command.id)) return;
     requestConfirm({
-      title: "Delete command?",
-      message: `“${command.title.trim() || "Untitled command"}” will be removed from the AI actions list.`,
-      confirmLabel: "Delete command",
+      title: t("terminal:prompts.confirmDeleteTitle"),
+      message: t("terminal:prompts.confirmDeleteMessage", {
+        name: command.title.trim() || t("terminal:prompts.untitledCommand"),
+      }),
+      confirmLabel: t("terminal:prompts.confirmDeleteButton"),
       danger: true,
       onConfirm: () => {
         apply((current) => ({

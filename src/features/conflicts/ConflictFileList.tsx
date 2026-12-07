@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import type { OperationFile } from "@/store/repo";
 import type { AiRunState } from "./ai-resolve";
@@ -36,12 +37,13 @@ export const ConflictFileList = ({
   onAcceptTheirs: (path: string) => void;
   onStageAll: () => void;
 }) => {
+  const { t } = useTranslation("conflicts");
   const progress = total > 0 ? Math.round((resolved / total) * 100) : 0;
   return (
     <aside className="flex w-[330px] shrink-0 flex-col overflow-hidden rounded-xl border border-black/5 bg-white shadow-sm dark:border-white/5 dark:bg-neutral-800">
       <div className="flex h-12 shrink-0 items-center gap-2 border-b border-black/5 px-4 dark:border-white/5">
         <span className="text-[13px] font-semibold text-neutral-800 dark:text-neutral-100">
-          Conflicted files
+          {t("fileList.title")}
         </span>
         <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-100 px-1.5 text-[11px] font-semibold text-amber-700 dark:bg-amber-400/15 dark:text-amber-300">
           {unresolved}
@@ -82,7 +84,7 @@ export const ConflictFileList = ({
               : "cursor-not-allowed bg-black/[0.06] text-neutral-400 dark:bg-white/10",
           )}
         >
-          Stage all resolved
+          {t("fileList.stageAllResolved")}
         </button>
       </div>
     </aside>

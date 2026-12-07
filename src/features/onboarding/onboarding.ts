@@ -5,6 +5,7 @@
 
 import { toCommandError } from "@/lib/api";
 import { friendlyGitError } from "@/lib/gitError";
+import { i18n } from "@/lib/i18n";
 import { httpUrlHasPassword } from "@/lib/remotes";
 import { trimTrailingSeparators } from "@/lib/paths";
 
@@ -111,23 +112,22 @@ export function classifyCloneError(raw: unknown): CloneErrorCopy {
   if (lower.includes("already in progress")) {
     return {
       kind: "failed",
-      title: "A clone is already running",
-      message: "Wait for the current clone to finish before starting another.",
+      title: i18n.t("onboarding:cloneErrors.alreadyRunningTitle"),
+      message: i18n.t("onboarding:cloneErrors.alreadyRunningMessage"),
       cmd: "",
       fail: true,
-      retryLabel: "Try again",
+      retryLabel: i18n.t("onboarding:cloneErrors.tryAgain"),
       recoverable: false,
     };
   }
   if (lower.includes("already exists")) {
     return {
       kind: "exists",
-      title: "Destination already exists",
-      message:
-        "The folder you chose already contains files. Pick an empty directory or a new folder name to clone into.",
+      title: i18n.t("onboarding:cloneErrors.existsTitle"),
+      message: i18n.t("onboarding:cloneErrors.existsMessage"),
       cmd,
       fail: true,
-      retryLabel: "Choose another folder",
+      retryLabel: i18n.t("onboarding:cloneErrors.existsRetry"),
       recoverable: false,
     };
   }
@@ -154,14 +154,14 @@ export function classifyCloneError(raw: unknown): CloneErrorCopy {
     const friendly = friendlyGitError(error, { credentialHelp: "generic" });
     return {
       kind: "auth",
-      title: "Authentication failed",
+      title: i18n.t("onboarding:cloneErrors.authTitle"),
       message:
         friendly !== message
           ? friendly
-          : "GitLane couldn't authenticate with the remote — the repository needs a credential.",
+          : i18n.t("onboarding:cloneErrors.authMessage"),
       cmd,
       fail: true,
-      retryLabel: "Retry clone",
+      retryLabel: i18n.t("onboarding:cloneErrors.retryClone"),
       recoverable: true,
     };
   }
@@ -177,17 +177,17 @@ export function classifyCloneError(raw: unknown): CloneErrorCopy {
     const said = remoteMessageLine(message);
     return {
       kind: "denied",
-      title: "Access denied (403)",
+      title: i18n.t("onboarding:cloneErrors.deniedTitle"),
       message:
         (said
-          ? `The host refused access: “${said}”`
-          : "The host refused access — the credential lacks permission for this repository, or this account can't access it.") +
+          ? i18n.t("onboarding:cloneErrors.deniedHostSaid", { said })
+          : i18n.t("onboarding:cloneErrors.deniedGeneric")) +
         // The recovery panel below owns the how (GCM/CLI/SSH), so the headline
         // only names the fix.
-        (bitbucket ? " Use Git Credential Manager or SSH for Bitbucket access." : ""),
+        (bitbucket ? i18n.t("onboarding:cloneErrors.deniedBitbucketHint") : ""),
       cmd,
       fail: true,
-      retryLabel: "Retry clone",
+      retryLabel: i18n.t("onboarding:cloneErrors.retryClone"),
       recoverable: true,
     };
   }
@@ -202,24 +202,24 @@ export function classifyCloneError(raw: unknown): CloneErrorCopy {
     const friendly = friendlyGitError(error, { credentialHelp: "generic" });
     return {
       kind: "unreachable",
-      title: "Couldn't reach that repository",
+      title: i18n.t("onboarding:cloneErrors.unreachableTitle"),
       message:
         friendly !== message
           ? friendly
-          : "The remote URL looks wrong or the host can't be reached. Double-check the address and your network connection.",
+          : i18n.t("onboarding:cloneErrors.unreachableMessage"),
       cmd,
       fail: true,
-      retryLabel: "Edit URL",
+      retryLabel: i18n.t("onboarding:cloneErrors.editUrl"),
       recoverable: false,
     };
   }
   return {
     kind: "failed",
-    title: "Clone failed",
-    message: message || "The clone didn't finish. Check the URL and try again.",
+    title: i18n.t("onboarding:cloneErrors.failedTitle"),
+    message: message || i18n.t("onboarding:cloneErrors.failedMessage"),
     cmd,
     fail: true,
-    retryLabel: "Try again",
+    retryLabel: i18n.t("onboarding:cloneErrors.tryAgain"),
     recoverable: false,
   };
 }
@@ -228,12 +228,11 @@ export function classifyCloneError(raw: unknown): CloneErrorCopy {
 export function canceledCloneCopy(): CloneErrorCopy {
   return {
     kind: "canceled",
-    title: "Clone canceled",
-    message:
-      "The clone was stopped before it finished. No partial repository was left behind — the destination is clean.",
+    title: i18n.t("onboarding:cloneErrors.canceledTitle"),
+    message: i18n.t("onboarding:cloneErrors.canceledMessage"),
     cmd: "",
     fail: false,
-    retryLabel: "Try again",
+    retryLabel: i18n.t("onboarding:cloneErrors.tryAgain"),
     recoverable: false,
   };
 }

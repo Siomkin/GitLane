@@ -1,5 +1,6 @@
 import { api } from "@/lib/api";
 import type { ForcePushPreview } from "@/lib/api";
+import { i18n } from "@/lib/i18n";
 import { previewConfirm } from "./previewConfirm";
 import type { ConfirmFn } from "./previewConfirm";
 
@@ -20,15 +21,14 @@ export function confirmLeasedForcePush({
 }): void {
   void previewConfirm({
     requestConfirm,
-    title: `Force-push ${branch}?`,
-    message:
-      "Overwrites the remote branch with your local history (--force-with-lease: aborts if the remote moved since this preview). Use after amending or rebasing pushed commits.",
-    confirmLabel: "Force push",
+    title: i18n.t("navigation:menus.forcePushConfirm.title", { branch }),
+    message: i18n.t("navigation:menus.forcePushConfirm.message"),
+    confirmLabel: i18n.t("navigation:menus.forcePushConfirm.confirmLabel"),
     danger: true,
     preview: () =>
       repoPath
         ? api.previewForcePush(repoPath, branch)
-        : Promise.reject(new Error("No repository")),
+        : Promise.reject(new Error(i18n.t("navigation:menus.common.noRepository"))),
     onConfirm: (impact) => void run(() => forcePush(branch, impact)),
   });
 }

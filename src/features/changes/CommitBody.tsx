@@ -1,4 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import { ChevronDownIcon } from "@/components/ui/icons";
@@ -10,6 +11,7 @@ const FADE_MASK = "linear-gradient(to bottom,#000 50%,transparent)";
  * "Collapse" toggle when it is long. Collapsed text is clipped to a few lines
  * and faded out under a gradient mask; toggling animates the height open/closed. */
 export function CommitBody({ body }: { body: string }) {
+  const { t } = useTranslation("changes");
   const [expanded, setExpanded] = useState(false);
   const ref = useRef<HTMLParagraphElement>(null);
   const prevCollapsed = useRef<boolean | null>(null);
@@ -80,7 +82,7 @@ export function CommitBody({ body }: { body: string }) {
             focusRing,
           )}
         >
-          {expanded ? "Collapse" : "Show full message"}
+          {expanded ? t("commitBody.collapse") : t("commitBody.showFullMessage")}
           <ChevronDownIcon
             strokeWidth="2.2"
             className={cn(

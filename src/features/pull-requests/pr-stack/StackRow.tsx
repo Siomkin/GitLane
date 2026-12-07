@@ -1,10 +1,11 @@
 // One layer of the stack card: status icon on the connector rail, title,
 // `#number · branch`, and a readiness pill. Presentational only.
 
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { InlineSpinner } from "@/components/ui/Loading";
 import type { StackRow as Row } from "./stackModel";
-import { STATUS_LABEL, type StackRowStatus } from "./stackModel";
+import { stackRowStatusLabel, type StackRowStatus } from "./stackModel";
 
 // Amber, like GitHub's waiting states: the layer isn't broken, it's just held
 // by something — a required check or review, or an unmergeable layer below.
@@ -78,6 +79,7 @@ function StatusIcon({ status }: { status: StackRowStatus }) {
 }
 
 export function StackRow({ row, last }: { row: Row; last: boolean }) {
+  const { t } = useTranslation("pulls");
   const { entry, status, isCurrent } = row;
   return (
     <div
@@ -118,9 +120,9 @@ export function StackRow({ row, last }: { row: Row; last: boolean }) {
         )}
         // The label matches GitHub's wording; the PR that must be fixed first
         // is still named, one hover away.
-        title={row.blockedBy != null ? `Blocked by #${row.blockedBy}` : undefined}
+        title={row.blockedBy != null ? t("stack.blockedBy", { num: row.blockedBy }) : undefined}
       >
-        {STATUS_LABEL[status]}
+        {stackRowStatusLabel(status)}
       </span>
     </div>
   );

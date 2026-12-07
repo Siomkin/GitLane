@@ -5,6 +5,7 @@
 // toast (see useRemoveDetachedRun). Follows the GL-105 hand-off / GL-107
 // delete-worktree shell and the shared step checklist.
 
+import { useTranslation } from "react-i18next";
 import {
   DIALOG_LAYER,
   DialogCloseRow,
@@ -31,6 +32,7 @@ export function RemoveDetachedDialog() {
 }
 
 function RemoveDetachedDialogBody({ req }: { req: RemoveDetachedRequest }) {
+  const { t } = useTranslation("graph");
   const closeRemoveDetached = useUi((s) => s.closeRemoveDetached);
   // A background sweep from a prior, closed dialog may still be running; block a
   // second one and say why, rather than leaving an enabled button that no-ops.
@@ -44,15 +46,15 @@ function RemoveDetachedDialogBody({ req }: { req: RemoveDetachedRequest }) {
   const { phase, outcomes, message, hadFailure, start } = useRemoveDetachedRun(removeTargets);
   const stepLabels = removeDetachedStepLabels(removeTargets);
   const count = removeTargets.length;
-  const noun = count === 1 ? "detached worktree" : "detached worktrees";
+  const removeHeading = t("dialogs.removeDetached.removeHeading", { count });
   // One source for the configure heading and the dialog's accessible name, so a
   // screen reader is never told "Remove 0 detached worktrees" while the dialog
   // visibly says it is still checking (or that there is nothing to remove).
   const heading = !ready
-    ? "Checking worktrees…"
+    ? t("dialogs.removeDetached.checkingHeading")
     : count > 0
-      ? `Remove ${count} ${noun}`
-      : "Nothing to remove";
+      ? removeHeading
+      : t("dialogs.removeDetached.nothingToRemoveHeading");
 
 
   // A clean sweep needs no reading: show the ticked list briefly, then close.
@@ -73,7 +75,7 @@ function RemoveDetachedDialogBody({ req }: { req: RemoveDetachedRequest }) {
   return (
     <ModalFrame
       z={DIALOG_LAYER.Top}
-      label={phase === "configure" ? heading : `Remove ${count} ${noun}`}
+      label={phase === "configure" ? heading : removeHeading}
       busy={phase === "configure" && !ready}
       // Mid-run a stray backdrop click shouldn't drop the progress view; the
       // explicit close button (and Escape) still work.
@@ -90,13 +92,13 @@ function RemoveDetachedDialogBody({ req }: { req: RemoveDetachedRequest }) {
           </div>
           <div className="mt-2 text-[12.5px] leading-relaxed text-neutral-400">
             {!ready
-              ? "Checking each detached worktree for uncommitted work before offering to delete it."
+              ? t("dialogs.removeDetached.checkingDescription")
               : count > 0
-                ? "These worktrees have no branch checked out and no uncommitted work. Removing them deletes their linked directories — commits reachable only from a detached HEAD may become unreachable."
+                ? t("dialogs.removeDetached.readyDescription")
                 : // Deliberately does not claim what the skipped rows contain:
                   // a withheld candidate may be dirty, agent-owned, or simply
                   // unverifiable, and each row states its own reason.
-                  "None of these can be removed in bulk — each row below says why. Remove one individually to decide what happens to it."}
+                  t("dialogs.removeDetached.noneRemovableDescription")}
           </div>
           {/* The concrete target list (name + path) so the sweep is never a
               blind bulk action — each row it will act on is spelled out. */}
@@ -138,7 +140,7 @@ function RemoveDetachedDialogBody({ req }: { req: RemoveDetachedRequest }) {
           {ready && plan.skip.length > 0 && (
             <div className="mt-3.5 rounded-lg border border-amber-500/25 bg-amber-500/[0.06]">
               <div className="px-3 pt-2 text-[11px] font-medium uppercase tracking-wide text-amber-700 dark:text-amber-400">
-                Kept ({plan.skip.length})
+                {t("dialogs.removeDetached.keptHeading", { count: plan.skip.length })}
               </div>
               <div className="max-h-[132px] overflow-auto">
                 {plan.skip.map((skipped) => (
@@ -163,7 +165,7 @@ function RemoveDetachedDialogBody({ req }: { req: RemoveDetachedRequest }) {
               onClick={closeRemoveDetached}
               className={cn(LARGE_SECONDARY_BUTTON, "flex-1")}
             >
-              {ready && count === 0 ? "Close" : "Cancel"}
+              {ready && count === 0 ? t("dialogs.common.close") : t("dialogs.common.cancel")}
             </button>
             {(!ready || count > 0) && (
               <button
@@ -172,13 +174,13 @@ function RemoveDetachedDialogBody({ req }: { req: RemoveDetachedRequest }) {
                 disabled={removeDetachedRunning || !ready}
                 className={cn(LARGE_DANGER_BUTTON, "flex-1")}
               >
-                {ready ? `Remove ${count}` : "Checking…"}
+                {ready ? t("dialogs.removeDetached.removeButton", { count }) : t("dialogs.removeDetached.checkingButton")}
               </button>
             )}
           </div>
           {removeDetachedRunning && (
             <div className="mt-2.5 text-center text-[11.5px] text-neutral-400">
-              Another sweep is still finishing — this will be ready in a moment.
+              {t("dialogs.removeDetached.anotherSweepRunning")}
             </div>
           )}
         </>
@@ -187,11 +189,10 @@ function RemoveDetachedDialogBody({ req }: { req: RemoveDetachedRequest }) {
       {phase === "running" && (
         <>
           <div className="mt-3 text-[15px] font-semibold text-neutral-800 dark:text-neutral-100">
-            Removing {count} {noun}
+            {t("dialogs.removeDetached.runningTitle", { count })}
           </div>
           <div className="mt-2 text-[12.5px] leading-relaxed text-neutral-400">
-            Hang tight, this only takes a moment. You can close this window — the result will show
-            up as a notification.
+            {t("dialogs.removeDetached.runningHint")}
           </div>
           <div className="mt-5 flex max-h-[240px] flex-col gap-3.5 overflow-auto pb-1">
             {stepLabels.map((label, i) => (
@@ -204,7 +205,9 @@ function RemoveDetachedDialogBody({ req }: { req: RemoveDetachedRequest }) {
       {phase === "done" && (
         <>
           <div className="mt-3 text-[15px] font-semibold text-neutral-800 dark:text-neutral-100">
-            {hadFailure ? "Some worktrees couldn’t be removed" : `Removed ${count} ${noun}`}
+            {hadFailure
+              ? t("dialogs.removeDetached.partialFailureTitle")
+              : t("dialogs.removeDetached.removedTitle", { count })}
           </div>
           <div className="mt-2 whitespace-pre-wrap break-words text-[12.5px] leading-relaxed text-neutral-400">
             {message}
@@ -223,7 +226,7 @@ function RemoveDetachedDialogBody({ req }: { req: RemoveDetachedRequest }) {
               onClick={closeRemoveDetached}
               className={cn(LARGE_SECONDARY_BUTTON, "mt-5 w-full")}
             >
-              Close
+              {t("dialogs.common.close")}
             </button>
           )}
         </>

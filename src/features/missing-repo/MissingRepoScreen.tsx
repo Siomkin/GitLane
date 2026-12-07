@@ -7,6 +7,7 @@
 // opened over SSH whose host can't be reached is `disconnected`: Reconnect
 // (Retry) and Remove only, since the folder itself is fine (remote-ssh-repos).
 
+import { useTranslation } from "react-i18next";
 import { FolderIcon, PlusIcon, RefreshIcon, WarningIcon } from "@/components/ui/icons";
 import { remoteHost, remoteOrigin, repoLabel } from "@/lib/paths";
 import { remoteSessionOf, useRemoteSessions } from "@/store/remoteSessions";
@@ -17,6 +18,7 @@ const secondaryButton =
   "h-10 rounded-xl border border-black/10 px-4 text-[13.5px] font-medium text-neutral-600 hover:bg-black/5 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/5";
 
 export const MissingRepoScreen = () => {
+  const { t } = useTranslation("onboarding");
   const missing = useRepo((state) => state.missingRepo);
   const loadRepo = useRepo((state) => state.loadRepo);
   const closeRepo = useRepo((state) => state.closeRepo);
@@ -31,15 +33,15 @@ export const MissingRepoScreen = () => {
   const disconnected = missing.kind === "disconnected";
   const host = disconnected ? remoteHost(missing.path) : "";
   const message = disconnected
-    ? (session?.error?.message ?? `GitLane lost its connection to ${host}. The repository on the server is unchanged.`)
+    ? (session?.error?.message ?? t("missingRepo.disconnectedMessage", { host }))
     : missing.kind === "notARepository"
-      ? "The folder still exists, but it no longer contains a git repository."
-      : `${name} may have been moved or deleted — or it lives on a volume that isn't mounted right now.`;
+      ? t("missingRepo.notARepoMessage")
+      : t("missingRepo.missingMessage", { name });
   const title = disconnected
-    ? `Can't reach ${host}`
+    ? t("missingRepo.disconnectedTitle", { host })
     : missing.kind === "notARepository"
-      ? "This folder is no longer a repository"
-      : "This repository can't be found";
+      ? t("missingRepo.notARepoTitle")
+      : t("missingRepo.missingTitle");
 
   return (
     <main className="min-h-0 flex-1 overflow-y-auto">
@@ -61,7 +63,7 @@ export const MissingRepoScreen = () => {
 
           <div className="mt-7 flex items-center justify-center gap-2.5">
             <button type="button" onClick={() => void closeRepo(missing.path)} className={secondaryButton}>
-              Remove
+              {t("missingRepo.remove")}
             </button>
             {disconnected ? (
               <button type="button"
@@ -69,7 +71,7 @@ export const MissingRepoScreen = () => {
                 className="flex h-10 items-center gap-2 rounded-xl bg-[color:var(--accent)] px-5 text-[13.5px] font-semibold text-white shadow-sm hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--accent)] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-neutral-900"
               >
                 <RefreshIcon className="h-4 w-4" />
-                Reconnect
+                {t("missingRepo.reconnect")}
               </button>
             ) : (
               <button type="button"
@@ -77,7 +79,7 @@ export const MissingRepoScreen = () => {
                 className={`flex items-center gap-2 ${secondaryButton}`}
               >
                 <RefreshIcon className="h-4 w-4" />
-                Retry
+                {t("missingRepo.retry")}
               </button>
             )}
             {missing.kind === "notARepository" && (
@@ -85,18 +87,17 @@ export const MissingRepoScreen = () => {
                 disabled={initMissingRepoRunning}
                 onClick={() =>
                   requestConfirm({
-                    title: "Initialize as git repo?",
-                    message:
-                      "A new git repository will be created in this folder. Your files stay as they are, but any commit history lost with the old .git directory cannot be recovered.",
-                    warnings: ["This cannot restore branches, remotes, or past commits."],
-                    confirmLabel: "Initialize",
+                    title: t("missingRepo.initConfirmTitle"),
+                    message: t("missingRepo.initConfirmMessage"),
+                    warnings: [t("missingRepo.initConfirmWarning")],
+                    confirmLabel: t("missingRepo.initConfirmAction"),
                     onConfirm: () => void initMissingRepo(),
                   })
                 }
                 className={`flex items-center gap-2 ${secondaryButton} disabled:cursor-not-allowed disabled:opacity-50`}
               >
                 <PlusIcon className="h-4 w-4" />
-                {initMissingRepoRunning ? "Initializing…" : "Initialize as git repo"}
+                {initMissingRepoRunning ? t("missingRepo.initializing") : t("missingRepo.initButton")}
               </button>
             )}
             {!disconnected && (
@@ -105,7 +106,7 @@ export const MissingRepoScreen = () => {
                 className="flex h-10 items-center gap-2 rounded-xl bg-[color:var(--accent)] px-5 text-[13.5px] font-semibold text-white shadow-sm hover:brightness-110"
               >
                 <FolderIcon className="h-4 w-4" />
-                Locate…
+                {t("missingRepo.locate")}
               </button>
             )}
           </div>

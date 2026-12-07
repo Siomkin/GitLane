@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useUi } from "@/store/ui";
 import { PersonAvatar } from "@/features/changes/CommitPeople";
 import { relativeTime } from "@/lib/relativeTime";
@@ -11,6 +12,7 @@ const ROW_CAP = 200;
 /** The compact, scrollable list of the commits in a multi-commit selection
  * (newest first): author initials, summary, "<age> · <author>", short SHA. */
 export function SelectionCommitList({ rows }: { rows: SelectionCommitRow[] }) {
+  const { t } = useTranslation("changes");
   const shown = rows.length > ROW_CAP ? rows.slice(0, ROW_CAP) : rows;
   const hidden = rows.length - shown.length;
   const overrides = useUi((s) => s.identityColors);
@@ -37,7 +39,9 @@ export function SelectionCommitList({ rows }: { rows: SelectionCommitRow[] }) {
         </div>
       ))}
       {hidden > 0 && (
-        <div className="px-2.5 py-1.5 text-[11px] text-neutral-400">+{hidden} more…</div>
+        <div className="px-2.5 py-1.5 text-[11px] text-neutral-400">
+          {t("mergedSelection.moreCommits", { count: hidden })}
+        </div>
       )}
     </div>
   );

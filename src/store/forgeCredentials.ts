@@ -5,6 +5,7 @@
 // itself lives in the user's Git credential helper, never here.
 
 import type { ForgeAuthProvider, ForgeAuthStatus } from "@/lib/api";
+import { t } from "@/lib/i18n";
 import { readForgeCredentials, writeForgeCredentials } from "./accountsStorage";
 
 const SAFE_HELPER_LABELS = new Set([
@@ -106,14 +107,14 @@ export function withSavedForgeCredentials(statuses: ForgeAuthStatus[]): ForgeAut
   return statuses.map((status) => {
     const saved = credentials[status.provider];
     if (!saved) return status;
+    const target = `${saved.credentialHost}${saved.path ? `/${saved.path}` : ""}`;
+    const helper = saved.helper || t("errors:accounts.gitCredentialHelper");
     return {
       ...status,
       available: true,
       authenticated: true,
       account: { username: saved.username },
-      notes: `${status.notes} Credential saved for ${saved.credentialHost}${
-        saved.path ? `/${saved.path}` : ""
-      } in ${saved.helper || "Git credential helper"}.`,
+      notes: `${status.notes} ${t("errors:accounts.credentialSavedInHelper", { target, helper })}`,
     };
   });
 }

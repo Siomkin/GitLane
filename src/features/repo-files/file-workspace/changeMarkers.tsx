@@ -5,6 +5,7 @@
 // `./changeMarks` so this file exports only components.
 
 import { memo } from "react";
+import { useTranslation } from "react-i18next";
 import { barFill, DELETE_CARET, type RulerMark, RULER_OPACITY } from "./changeMarks";
 import { LineChange } from "./lineChanges";
 
@@ -44,10 +45,11 @@ export const OverviewRuler = memo(function OverviewRuler({
   marks: RulerMark[];
   onJump: (fraction: number) => void;
 }) {
+  const { t } = useTranslation("changes");
   return (
     <div
       aria-hidden
-      title="Uncommitted changes — click to jump"
+      title={t("repoFiles.overviewRulerTitle")}
       onClick={(e) => {
         const rect = e.currentTarget.getBoundingClientRect();
         if (rect.height <= 0) return; // not laid out yet — avoid NaN

@@ -3,5 +3,234 @@
     "title": "GitLane 遇到了错误。",
     "message": "GitLane 遇到了错误。\n{{message}}",
     "reload": "重新加载"
+  },
+  "shell": {
+    "prListError": "Pull Request 列表遇到了错误。",
+    "restoringWorkspace": "正在恢复工作区…",
+    "terminalError": "终端面板遇到了错误。",
+    "viewError": "此视图出现了问题。\n{{message}}",
+    "backToGraph": "返回提交图",
+    "dismiss": "关闭",
+    "overlayErrorLabel": "出现了问题",
+    "overlayErrorMessage": "此窗口出现了问题。\n{{message}}",
+    "closeGuard": {
+      "title": "此文件仍在保存",
+      "message": "现在关闭可能会中断写入。",
+      "confirm": "仍然关闭"
+    }
+  },
+  "titleBar": {
+    "scrollTabsLeft": "向左滚动标签页",
+    "scrollTabsRight": "向右滚动标签页",
+    "openOrCreateRepo": "打开或创建仓库",
+    "searchHistory": "搜索提交历史",
+    "search": "搜索",
+    "settings": "设置"
+  },
+  "appearance": {
+    "menuLabel": "外观",
+    "title": "外观：{{mode}}",
+    "options": {
+      "system": "自动",
+      "light": "浅色",
+      "dark": "深色"
+    }
+  },
+  "windowControls": {
+    "minimize": "最小化",
+    "restore": "还原",
+    "maximize": "最大化"
+  },
+  "updateIndicator": {
+    "ready": "更新已就绪——重启以安装",
+    "downloading": "正在下载更新…",
+    "available": "有可用更新",
+    "availableVersion": "有可用更新（{{version}}）"
+  },
+  "identityChip": {
+    "signedIn": "已登录",
+    "noAccount": "未关联账号",
+    "remotePullRequests": "{{host}} · 远程 + Pull Request",
+    "remoteMergeRequests": "{{host}} · 远程 + Merge Request",
+    "remotePrs": "{{host}} · 远程 + PR",
+    "remoteHostMismatch": "{{host}} · 主机不匹配",
+    "remoteNeedsReauth": "{{host}} · 需要重新认证",
+    "systemCredsPullRequestsOff": "系统 Git 凭据；Pull Request 已关闭",
+    "systemCredsMergeRequestsOff": "系统 Git 凭据；Merge Request 已关闭",
+    "systemCredsPrsOff": "系统 Git 凭据；PR 已关闭",
+    "defaultGitIdentity": "默认 Git 提交身份",
+    "customIdentity": "自定义提交身份",
+    "noIdentityInConfig": "Git 配置中未设置提交身份",
+    "buttonTitle": "此仓库的提交身份",
+    "heading": "提交身份",
+    "commitAs": "提交身份",
+    "commitAsTitle": "在“提交作者”设置页更改",
+    "remotePrAs": "远程与 PR 账号",
+    "remotePrAsTitle": "在“远程访问”设置页更改",
+    "remoteAccessSettings": "远程访问设置…"
+  },
+  "repoTabs": {
+    "collapseGroupTitle": "{{name}} — 点击折叠，右键打开分组操作",
+    "expandGroupTitle": "{{name}} — 点击展开，右键打开分组操作",
+    "expandGroupLabel_one": "展开分组 {{name}}，共 {{count}} 个标签页",
+    "expandGroupLabel_other": "展开分组 {{name}}，共 {{count}} 个标签页",
+    "dragToReorder": "拖动以重新排序仓库",
+    "dragLabelToReorder": "拖动 {{label}} 以重新排序",
+    "closeRepository": "关闭仓库",
+    "closeLabel": "关闭 {{label}}"
+  },
+  "actionBar": {
+    "commits": "提交",
+    "prs": "PR",
+    "branchTriggerTitle": "分支、工作树与储藏。{{syncTitle}}",
+    "openPrTitle": "PR #{{num}} — {{title}}",
+    "fetch": "获取",
+    "pull": "拉取",
+    "pullUnavailable": "无法拉取。{{syncTitle}}",
+    "push": "推送",
+    "pushUnavailable": "无法推送。{{syncTitle}}",
+    "forcePush": "强制推送",
+    "forcePushTitle": "强制推送（安全检查）{{branch}}。{{syncTitle}}",
+    "branch": "分支",
+    "recover": "恢复",
+    "stash": "储藏",
+    "terminal": "终端",
+    "detachedAt": "分离 HEAD @ {{oid}}",
+    "noCommitsYet": "尚无提交",
+    "noBranch": "无分支",
+    "publish": {
+      "title": "发布 {{branch}}",
+      "message": "供 {{branch}} 推送和拉取的远程分支。",
+      "placeholder": "origin/branch",
+      "confirm": "发布"
+    }
+  },
+  "remoteHost": {
+    "notSignedIn": "{{host}} 尚未登录 {{forge}}。请在 {{host}} 的终端中运行 `{{command}}`。",
+    "cliMissingOrOld": "{{host}} 上的 {{provider}} 未安装或版本过低。请在该服务器上安装或升级。",
+    "cliMissingOrOldVersion": "{{host}} 上的 {{provider}} 未安装或版本过低（GitLane 需要 {{version}} 或更高版本）。请在该服务器上安装或升级。",
+    "statusTitle": "通过 SSH 连接至 {{host}}（{{state}}）。Git 在服务器上使用服务器自身的凭据和配置运行。远程仓库暂不支持编辑文件、在本机打开文件以及 AI 代理。",
+    "openOnForge": "在 {{forge}} 上打开",
+    "openOnForgeSignedIn": "在 {{forge}} 上打开 · {{host}} 已登录为 {{login}}",
+    "asLogin": "登录为 {{login}}",
+    "signIn": "登录"
+  },
+  "worktree": {
+    "noDestinations": "没有可交接的其他工作树。",
+    "backToMainTitle": "返回主工作树 · {{path}}",
+    "backToMainLabel": "返回主工作树",
+    "handoff": "将 {{branch}} 交接到其他工作区",
+    "currentTitle": "当前工作树：{{name}} · {{path}}",
+    "currentLabel": "当前工作树 {{name}}。查看工作树"
+  },
+  "provider": {
+    "remoteFallback": "远程仓库",
+    "thisRemoteFallback": "此远程仓库",
+    "repoSettings": "仓库设置",
+    "repoSettingsTitle": "仓库设置 — 此仓库的提交身份与远程仓库",
+    "ariaLabel": "远程服务商：{{title}}",
+    "inGitLane": "在 GitLane 中",
+    "repositorySettings": "仓库设置…",
+    "manageRemotes": "管理远程仓库…",
+    "tooltip": {
+      "missing": "未配置远程仓库",
+      "error": "GitHub CLI 不可用 — 无法查看 Pull Request",
+      "pullRequestsUnavailable": "{{slug}} · Pull Request 不可用",
+      "pullRequestsEnabled": "{{slug}} · 已启用 Pull Request",
+      "mergeRequestsEnabled": "{{slug}} · 已启用 Merge Request",
+      "transportPullRequestsUnavailable": "{{slug}} · 已配置 Git 认证，Pull Request 不可用",
+      "transportMergeRequestsUnavailable": "{{slug}} · 已配置 Git 认证，Merge Request 不可用",
+      "bitbucketSetupAuth": "{{slug}} · 设置认证以使用 Pull Request",
+      "signInPullRequests": "{{slug}} · 登录以查看 Pull Request",
+      "signInMergeRequests": "{{slug}} · 登录以查看 Merge Request"
+    },
+    "popover": {
+      "onHost": "在 {{host}} 上",
+      "settingsOnHost": "{{host}} 上的设置",
+      "pullRequestsCount": "Pull Request（{{count}}）",
+      "mergeRequestsCount": "Merge Request（{{count}}）",
+      "issues": "议题",
+      "general": "通用",
+      "branches": "分支",
+      "collaboratorsTeams": "协作者与团队",
+      "webhooks": "Webhooks",
+      "prsOn": "PR 已启用",
+      "mrsOn": "MR 已启用",
+      "gitAuth": "Git 认证",
+      "noPrs": "无 PR",
+      "error": "错误",
+      "viewPullRequests": "查看 Pull Request",
+      "viewPullRequestsCount_one": "查看 {{count}} 个 Pull Request",
+      "viewPullRequestsCount_other": "查看 {{count}} 个 Pull Request",
+      "viewMergeRequests": "查看 Merge Request",
+      "viewMergeRequestsCount_one": "查看 {{count}} 个 Merge Request",
+      "viewMergeRequestsCount_other": "查看 {{count}} 个 Merge Request",
+      "signInForPullRequests": "登录以查看 Pull Request",
+      "signInForMergeRequests": "登录以查看 Merge Request",
+      "openOn": "在 {{label}} 上打开",
+      "unsupportedNote": "{{label}} 远程仓库暂不支持 Pull Request。浏览历史、推送、获取和拉取仍可正常使用。",
+      "missingTitle": "无远程仓库",
+      "missingHost": "仅限本地的仓库",
+      "missingNote": "此仓库尚未配置远程仓库。添加远程仓库以启用推送、获取和 Pull Request。",
+      "addRemote": "添加远程仓库…",
+      "errorTitle": "GitHub CLI 不可用",
+      "errorHostFallback": "服务商不可用",
+      "errorNote": "浏览 Pull Request 需要 GitHub CLI（gh）。请安装或更新它——推送、获取和拉取不受影响。",
+      "setupGh": "配置 gh",
+      "github": {
+        "transportNote": "Git 获取和推送通过此远程仓库的 HTTPS URL（GCM/凭据助手）或 SSH 进行。使用 gh 登录即可在 GitLane 中启用 GitHub Pull Request。",
+        "needsAuthChip": "登录",
+        "needsAuthNote": "这是一个 GitHub 远程仓库，但尚未绑定 gh 账号。使用 gh 登录以启用 Pull Request；GCM/凭据助手或 SSH 仍可处理 Git 传输。",
+        "needsAuthPrimary": "登录 GitHub"
+      },
+      "gitlab": {
+        "transportNote": "Git 获取和推送通过此远程仓库的 HTTPS URL（GCM/凭据助手）或 SSH 进行。使用 glab 登录即可在 GitLane 中启用 Merge Request。",
+        "needsAuthChip": "登录",
+        "needsAuthNote": "这是一个 GitLab 远程仓库，但尚未配置 Git 认证。请添加用于 GCM/凭据助手的 HTTPS 用户名、使用 SSH，或使用 glab 登录。",
+        "needsAuthPrimary": "登录 GitLab"
+      },
+      "bitbucket": {
+        "transportNote": "Git 获取和推送通过此远程仓库的 HTTPS URL（GCM/凭据助手）或 SSH 进行。仅凭 GCM 凭据无法启用 Bitbucket Pull Request。",
+        "needsAuthChip": "设置认证",
+        "needsAuthNote": "这是一个 Bitbucket 远程仓库，但尚未配置 Git 认证。请添加用于 GCM/凭据助手的 HTTPS 用户名或使用 SSH。",
+        "needsAuthPrimary": "设置 Bitbucket 认证"
+      },
+      "cursorOrigin": {
+        "transportNote": "Git 获取和推送通过此远程仓库的 HTTPS URL（GCM/凭据助手）或 SSH 进行。使用 origin 登录即可在 GitLane 中启用 Cursor Origin Pull Request。",
+        "needsAuthChip": "登录",
+        "needsAuthNote": "这是一个 Cursor Origin 远程仓库，但 origin 尚未登录。使用 origin 登录以启用 Pull Request；GCM/凭据助手或 SSH 仍可处理 Git 传输。",
+        "needsAuthPrimary": "登录 Cursor Origin"
+      }
+    }
+  },
+  "softwareUpdate": {
+    "whatsNew": "更新日志",
+    "beta": "Beta",
+    "noUpdateWaiting": "当前没有待安装的更新。",
+    "later": "稍后",
+    "skipVersion": "跳过此版本",
+    "installUpdate": "安装更新",
+    "hide": "隐藏",
+    "installedRestart": "已安装——重启以完成更新",
+    "relaunch": "重新启动",
+    "downloadFailed": "下载失败",
+    "downloadFailedDetail": "下载失败：{{error}}",
+    "retryDownload": "重试下载",
+    "progress": "{{pct}}% — 已下载 {{downloaded}} / {{total}}",
+    "startingDownload": "正在开始下载…",
+    "loadingReleaseNotes": "正在加载更新日志",
+    "couldntLoadReleaseNotes": "无法加载更新日志。",
+    "viewOnGitHub": "在 GitHub 上查看",
+    "noReleaseNotesForVersion": "暂无 {{version}} 的更新日志。",
+    "latest": "最新",
+    "installed": "已安装",
+    "skipped": "已跳过",
+    "noReleaseNotes": "暂无更新日志",
+    "earlierVersionsOnGitHub": "更早版本的更新日志可在 GitHub 上查看。",
+    "viewAllReleases": "查看所有发布版本"
+  },
+  "shortcuts": {
+    "reviewingCommits_one": "正在审查 {{count}} 个提交",
+    "reviewingCommits_other": "正在审查 {{count}} 个提交"
   }
 }

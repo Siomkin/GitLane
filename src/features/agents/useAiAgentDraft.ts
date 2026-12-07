@@ -5,6 +5,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { AcpAdapter, AcpAgent } from "@/lib/api";
+import { t } from "@/lib/i18n";
 import { useDraftPersist } from "@/hooks/useDraftPersist";
 import { useAcpAgents } from "@/store/acpAgents";
 import { useRepo } from "@/store/repo";
@@ -206,7 +207,7 @@ export function useAiAgentDraft(): AiAgentDraft {
       ...d,
       {
         ...makeAgent(d.map((a) => a.name), {
-          name: "Custom agent",
+          name: t("terminal:aiAgents.customAgentDefaultName"),
           command: "",
           available: true,
         }),
@@ -224,7 +225,8 @@ export function useAiAgentDraft(): AiAgentDraft {
       if (!source) return d;
       const adapter = adapters.find((a) => a.command === source.command);
       const baseName =
-        (adapter?.name ?? source.name.replace(/\s+\d+$/, "").trim()) || "Agent";
+        (adapter?.name ?? source.name.replace(/\s+\d+$/, "").trim()) ||
+        t("terminal:aiAgents.defaultAgentBaseName");
       const agent = {
         ...makeAgent(d.map((a) => a.name), {
           name: baseName,
@@ -249,9 +251,11 @@ export function useAiAgentDraft(): AiAgentDraft {
 
   const confirmDelete = (agent: AcpAgent) =>
     requestConfirm({
-      title: `Delete ${agent.name || "this agent"}?`,
-      message: "It will no longer be offered by Draft, Improve or AI actions.",
-      confirmLabel: "Delete",
+      title: t("terminal:aiAgents.confirmDeleteTitle", {
+        name: agent.name || t("terminal:aiAgents.thisAgent"),
+      }),
+      message: t("terminal:aiAgents.confirmDeleteMessage"),
+      confirmLabel: t("terminal:aiAgents.confirmDeleteButton"),
       danger: true,
       onConfirm: () => {
         apply((d) => d.filter((a) => a.id !== agent.id));
@@ -301,9 +305,9 @@ export function useAiAgentDraft(): AiAgentDraft {
 
   const reset = () =>
     requestConfirm({
-      title: "Reset AI agents?",
-      message: "Your list is replaced by the agents GitLane detects on this machine.",
-      confirmLabel: "Reset",
+      title: t("terminal:aiAgents.confirmResetTitle"),
+      message: t("terminal:aiAgents.confirmResetMessage"),
+      confirmLabel: t("terminal:aiAgents.confirmResetButton"),
       danger: true,
       onConfirm: () => {
         setEditing(null);

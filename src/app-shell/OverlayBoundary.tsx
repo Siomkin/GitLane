@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import { useTranslation } from "react-i18next";
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import { ErrorFallback } from "@/components/ui/ErrorFallback";
 import { DIALOG_LAYER, ModalFrame } from "@/components/chrome/overlays/dialogs/frame";
@@ -29,6 +30,7 @@ const noResetKey = () => null;
  * reset key, so a card whose overlay was closed elsewhere (repo switch, another
  * menu) goes away with it. */
 export function OverlayBoundary({ entry }: { entry: OverlayEntry }) {
+  const { t } = useTranslation(["chrome", "common"]);
   const { Overlay, close, isOpen, useResetKey = noResetKey } = entry;
   const open = useUi((s) => isOpen?.(s) ?? true);
   const resetKey = useResetKey();
@@ -42,11 +44,11 @@ export function OverlayBoundary({ entry }: { entry: OverlayEntry }) {
           reset();
         };
         return (
-          <ModalFrame z={DIALOG_LAYER.Top} label="Something went wrong" onDismiss={dismiss}>
+          <ModalFrame z={DIALOG_LAYER.Top} label={t("chrome:shell.overlayErrorLabel")} onDismiss={dismiss}>
             <ErrorFallback
-              message={`Something went wrong in this window.\n${error.message}`}
+              message={t("chrome:shell.overlayErrorMessage", { message: error.message })}
               onRetry={dismiss}
-              retryLabel="Close"
+              retryLabel={t("common:actions.close")}
               className="py-4"
             />
           </ModalFrame>

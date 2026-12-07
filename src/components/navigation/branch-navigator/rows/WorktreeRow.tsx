@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import { isDetachedWorktree } from "@/lib/worktrees";
@@ -24,6 +25,7 @@ export function WorktreeRow({
   label,
   query = "",
 }: WorktreeItem & { query?: string }) {
+  const { t } = useTranslation("navigation");
   const reveal = useRevealNavigate();
   const openUiMenu = useUi((s) => s.openMenu);
   const tip = useTruncatedTooltip(label);
@@ -44,7 +46,11 @@ export function WorktreeRow({
         {...tip}
         role="button"
         tabIndex={0}
-        aria-label={isActive ? `Current worktree ${label}` : `Reveal worktree ${label}`}
+        aria-label={
+          isActive
+            ? t("navigator.worktreeRow.currentAriaLabel", { label })
+            : t("navigator.worktreeRow.revealAriaLabel", { label })
+        }
         className={cn(
           "flex min-h-[2.75rem] cursor-pointer flex-col justify-center gap-0.5 rounded-lg px-2 py-1 text-[13px]",
           focusRing,
@@ -68,16 +74,16 @@ export function WorktreeRow({
           <span data-truncate className="min-w-0 flex-1 truncate">
             <HighlightMatch text={label} query={query} />
           </span>
-          {isActive && <span className="shrink-0 text-[10px] font-medium">current</span>}
-          {wt.isMain && <span className="shrink-0 text-[10px] font-medium text-neutral-400">main</span>}
+          {isActive && <span className="shrink-0 text-[10px] font-medium">{t("navigator.worktreeRow.currentBadge")}</span>}
+          {wt.isMain && <span className="shrink-0 text-[10px] font-medium text-neutral-400">{t("navigator.worktreeRow.mainBadge")}</span>}
           {isDetachedWorktree(wt) && (
             // No branch is checked out here — flag it, since the label falls back
             // to a directory name and otherwise reads like any other worktree.
             <span
-              title="Detached HEAD — no branch checked out"
+              title={t("navigator.worktreeRow.detachedTitle")}
               className="shrink-0 rounded-md bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300"
             >
-              detached
+              {t("navigator.worktreeRow.detachedBadge")}
             </span>
           )}
         </div>
@@ -92,7 +98,7 @@ export function WorktreeRow({
       <button
         type="button"
         aria-haspopup="menu"
-        aria-label={`Worktree actions for ${label}`}
+        aria-label={t("navigator.worktreeRow.actionsAriaLabel", { label })}
         className={cn(
           "absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-md text-neutral-400 transition hover:bg-black/10 hover:text-neutral-600 dark:hover:bg-white/10 dark:hover:text-neutral-200",
           focusRing,

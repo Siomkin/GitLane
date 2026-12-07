@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 
@@ -13,6 +14,7 @@ export function LoadMoreRow({
   loading: boolean;
   onLoadMore: () => void;
 }) {
+  const { t } = useTranslation("graph");
   return (
     <button
       type="button"
@@ -24,7 +26,7 @@ export function LoadMoreRow({
       onClick={onLoadMore}
       disabled={loading}
     >
-      {loading ? "Loading more history…" : "Load more commits"}
+      {loading ? t("rows.loadingMore") : t("rows.loadMore")}
     </button>
   );
 }

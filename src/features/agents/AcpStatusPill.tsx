@@ -5,6 +5,8 @@
 // it launches, and the CLI behind it is signed in — which is why there is one
 // indicator rather than three.
 
+import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import type { AcpStatus } from "@/store/acpAgents";
 import type { AcpReadiness } from "./acpFields";
@@ -24,7 +26,8 @@ export function AcpStatusPill({
   readiness?: AcpReadiness;
   compact?: boolean;
 }) {
-  const { label, title, tone, dot } = statusPresentation(status, readiness);
+  const { t } = useTranslation("terminal");
+  const { label, title, tone, dot } = statusPresentation(status, readiness, t);
 
   if (compact) {
     return (
@@ -56,12 +59,13 @@ export function AcpStatusPill({
 function statusPresentation(
   status: AcpStatus,
   readiness: AcpReadiness | undefined,
+  t: TFunction<"terminal">,
 ): { label: string; title: string; tone: string; dot: string } {
   if (status.state === "unknown" && readiness !== undefined) {
     if (readiness === "ready") {
       return {
-        label: "Ready",
-        title: "The CLI is on PATH. Connect to confirm it launches and is signed in.",
+        label: t("acp.status.ready"),
+        title: t("acp.status.readyTitle"),
         tone: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
         dot: "bg-emerald-500",
       };
@@ -70,16 +74,15 @@ function statusPresentation(
       // Green here was a lie: it meant `npx` exists, which it does on every
       // machine with Node, whether or not this adapter has ever run.
       return {
-        label: "Not checked",
-        title:
-          "This adapter is fetched by its package runner at launch, so being on PATH proves nothing. Connect to check it.",
+        label: t("acp.status.notChecked"),
+        title: t("acp.status.unprovenTitle"),
         tone: "bg-black/[0.04] text-neutral-500 dark:bg-white/[0.06] dark:text-neutral-400",
         dot: "bg-neutral-300 dark:bg-neutral-600",
       };
     }
     return {
-      label: "Needs CLI",
-      title: "The CLI was not found on PATH.",
+      label: t("acp.status.needsCli"),
+      title: t("acp.status.needsCliTitle"),
       tone: "bg-black/[0.04] text-neutral-500 dark:bg-white/[0.06] dark:text-neutral-400",
       dot: "bg-neutral-300 dark:bg-neutral-600",
     };
@@ -88,7 +91,7 @@ function statusPresentation(
   if (status.state === "ok") {
     const label =
       [status.probe.agentName, status.probe.agentVersion].filter(Boolean).join(" ") ||
-      "connected";
+      t("acp.status.connected");
     return {
       label,
       title: label,
@@ -98,26 +101,28 @@ function statusPresentation(
   }
 
   if (status.state === "failed") {
+    const fallback = t("acp.status.unavailable");
     return {
-      label: "unavailable",
-      title: status.error || "unavailable",
+      label: fallback,
+      title: status.error || fallback,
       tone: "bg-rose-500/10 text-rose-600 dark:text-rose-400",
       dot: "bg-rose-500",
     };
   }
 
   if (status.state === "checking") {
+    const connecting = t("acp.status.connecting");
     return {
-      label: "Connecting…",
-      title: "Connecting…",
+      label: connecting,
+      title: connecting,
       tone: "bg-[var(--accent-soft)] text-[color:var(--accent)]",
       dot: "animate-pulse bg-[color:var(--accent)]",
     };
   }
 
   return {
-    label: "not checked",
-    title: "Not checked yet",
+    label: t("acp.status.notCheckedLower"),
+    title: t("acp.status.notCheckedYet"),
     tone: "bg-black/[0.04] text-neutral-500 dark:bg-white/[0.06] dark:text-neutral-400",
     dot: "bg-neutral-300 dark:bg-neutral-600",
   };

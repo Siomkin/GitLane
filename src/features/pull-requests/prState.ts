@@ -2,6 +2,7 @@
 // returns the label + Tailwind class strings the header and Info stat-line share.
 // Open reads as accent/green, merged as purple, closed as rose — the class-based
 // palette that replaced the old per-state hex map.
+import { t } from "@/lib/i18n";
 import { PR_STATE, type PrState, type PrSummary } from "@/lib/prs";
 
 const STATE_DOT: Record<PrState, string> = {
@@ -16,12 +17,12 @@ const STATE_TEXT: Record<PrState, string> = {
   closed: "text-rose-500 dark:text-rose-400",
   other: "text-neutral-500 dark:text-neutral-400",
 };
-const STATE_LABEL: Record<PrState, string> = {
-  open: "Open",
-  merged: "Merged",
-  closed: "Closed",
-  other: "Other",
-};
+const STATE_LABEL_KEY = {
+  open: "pulls:state.open",
+  merged: "pulls:state.merged",
+  closed: "pulls:state.closed",
+  other: "pulls:state.other",
+} as const satisfies Record<PrState, string>;
 
 export interface PrStateView {
   label: string;
@@ -35,12 +36,12 @@ export interface PrStateView {
 export function stateView(pr: PrSummary): PrStateView {
   if (pr.draft && pr.state === "open") {
     return {
-      label: "Draft",
+      label: t("pulls:state.draft"),
       dot: "bg-neutral-400",
       text: "text-neutral-500 dark:text-neutral-400",
     };
   }
   const raw = pr.state === PR_STATE.Other ? pr.rawState?.toLowerCase().replace(/[_-]+/g, " ").trim() : undefined;
-  const label = raw ? raw.charAt(0).toUpperCase() + raw.slice(1) : STATE_LABEL[pr.state];
+  const label = raw ? raw.charAt(0).toUpperCase() + raw.slice(1) : t(STATE_LABEL_KEY[pr.state]);
   return { label, dot: STATE_DOT[pr.state], text: STATE_TEXT[pr.state] };
 }

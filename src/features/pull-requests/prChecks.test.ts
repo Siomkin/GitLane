@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PrCheck } from "@/lib/api";
-import { checkProgressLabel, checkSummary, countChecks } from "./prChecks";
+import { applyLocale } from "@/lib/i18n";
+import { checkProgressLabel, checkStatusLabel, checkSummary, countChecks } from "./prChecks";
 
 const check = (state: PrCheck["state"]): PrCheck => ({ name: state, state });
 
@@ -30,5 +31,14 @@ describe("prChecks", () => {
     expect(
       checkProgressLabel(countChecks([check("pass"), check("skipped"), check("pending")])),
     ).toBe("2/3");
+  });
+
+  it("localizes check summary and status labels in zh-CN", async () => {
+    await applyLocale("zh-CN");
+    expect(checkSummary(countChecks([check("fail"), check("pass")])).label).toBe("1 项检查失败");
+    expect(checkSummary(countChecks([check("pass")])).label).toBe("所有检查均已通过");
+    expect(checkSummary(countChecks([])).label).toBe("暂无检查");
+    expect(checkStatusLabel("pass")).toBe("已通过");
+    expect(checkStatusLabel("fail")).toBe("失败");
   });
 });

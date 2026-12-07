@@ -6,6 +6,7 @@
 // The agent reads the repo itself — GitLane never ships a diff over IPC.
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useCopyFeedback } from "@/hooks/useCopyFeedback";
 import type { AcpAgent } from "@/lib/api";
 import { DIALOG_LAYER, ModalFrame } from "@/components/chrome/overlays/dialogs/frame";
@@ -48,6 +49,7 @@ export function AiActionsDialog() {
 }
 
 function AiActionsDialogBody({ req }: { req: AiActionsRequest }) {
+  const { t } = useTranslation("terminal");
   const close = useUi((s) => s.closeAiActions);
   const agentsRaw = useAcpAgents((s) => s.agents ?? EMPTY_AGENTS);
   const agents = useMemo(() => selectInAppAgents(agentsRaw), [agentsRaw]);
@@ -218,7 +220,7 @@ function AiActionsDialogBody({ req }: { req: AiActionsRequest }) {
         view={view}
         out={turn.out}
         def={def}
-        hint={idleHint({ req, tally, agentName: agent?.name ?? "the agent you pick" })}
+        hint={idleHint({ req, tally, agentName: agent?.name ?? t("aiActions.defaultAgentHint") })}
         error={turn.error}
         canRun={canRun}
         onRun={startTurn}
@@ -226,7 +228,10 @@ function AiActionsDialogBody({ req }: { req: AiActionsRequest }) {
       />
       {turn.phase === AiActionPhase.Done && (
         <AiActionsFooter
-          statusLabel={`${(agent?.name ?? "agent").toLowerCase()} · ${def.label.toLowerCase()} ready`}
+          statusLabel={t("aiActions.readyStatus", {
+            agent: (agent?.name ?? t("terminalAgents.fallbackLabel")).toLowerCase(),
+            action: def.label.toLowerCase(),
+          })}
           view={view}
           copied={copied}
           editing={editing}

@@ -3,6 +3,7 @@
 // and the hover-revealed Edit / Duplicate / Delete actions. Clicking the name
 // (or the pencil) expands the row into `AgentRowEditor`.
 
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { bin, isAgentValid } from "./agentDraft";
 import type { AgentRowProps } from "./AgentRow";
@@ -22,7 +23,8 @@ export function AgentRowView({
   onDuplicate,
   onDelete,
 }: AgentRowProps) {
-  const label = agent.name.trim() || "agent";
+  const { t } = useTranslation("terminal");
+  const label = agent.name.trim() || t("terminalAgents.fallbackLabel");
   const found = check === "found";
   const missing = check === "missing";
   const checking = check === "checking";
@@ -50,7 +52,7 @@ export function AgentRowView({
               : "italic text-neutral-400 dark:text-neutral-500",
           )}
         >
-          {agent.name.trim() || "Untitled agent"}
+          {agent.name.trim() || t("terminalAgents.untitled")}
         </span>
         <span className="min-w-0 truncate font-mono text-[12.5px] text-neutral-400 dark:text-neutral-500">
           {agent.command}
@@ -60,8 +62,8 @@ export function AgentRowView({
       {invalid ? (
         <span
           role="img"
-          aria-label="Incomplete agent — name and command are required"
-          title="Name and command are required"
+          aria-label={t("terminalAgents.incompleteAria")}
+          title={t("terminalAgents.requiredWarning")}
           className="grid h-4 w-4 shrink-0 place-items-center text-amber-500"
         >
           <WarningIcon strokeWidth={1.9} className="h-3.5 w-3.5" />
@@ -70,10 +72,10 @@ export function AgentRowView({
         <span
           title={
             found
-              ? `${bin(agent.command)} resolves on PATH`
+              ? t("terminalAgents.resolvesOnPath", { bin: bin(agent.command) })
               : missing
-                ? `${bin(agent.command)} was not found on PATH`
-                : "Resolving…"
+                ? t("terminalAgents.notFoundOnPath", { bin: bin(agent.command) })
+                : t("terminalAgents.resolving")
           }
           className={cn(
             "h-2 w-2 shrink-0 rounded-full",
@@ -83,13 +85,13 @@ export function AgentRowView({
       ) : null}
 
       <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover/row:opacity-100 group-focus-within/row:opacity-100">
-        <RowIconButton label={`Edit ${label}`} title="Edit" onClick={onEdit}>
+        <RowIconButton label={t("row.editItem", { label })} title={t("row.edit")} onClick={onEdit}>
           <EditIcon strokeWidth={1.7} className="h-4 w-4" />
         </RowIconButton>
-        <RowIconButton label={`Duplicate ${label}`} title="Duplicate" onClick={onDuplicate}>
+        <RowIconButton label={t("row.duplicateItem", { label })} title={t("row.duplicate")} onClick={onDuplicate}>
           <CopyIcon strokeWidth={1.7} className="h-4 w-4" />
         </RowIconButton>
-        <RowIconButton label={`Delete ${label}`} title="Delete" onClick={onDelete} danger>
+        <RowIconButton label={t("row.deleteItem", { label })} title={t("row.delete")} onClick={onDelete} danger>
           <TrashIcon strokeWidth={1.7} className="h-4 w-4" />
         </RowIconButton>
       </div>

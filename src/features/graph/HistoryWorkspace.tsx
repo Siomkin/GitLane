@@ -1,4 +1,5 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { GEOMETRY, graphLaneX } from "./palette";
 import { GraphLayer } from "./GraphLayer";
@@ -29,6 +30,7 @@ import { repoIdentityKey } from "@/lib/worktrees";
 const HISTORY_OVERSCAN_ROWS = 8;
 
 export const HistoryWorkspace = () => {
+  const { t } = useTranslation("graph");
   const summary = useRepo((state) => state.summary);
   const graph = useRepo((state) => state.graph);
   const graphLoading = useRepo((state) => state.graphLoading);
@@ -108,12 +110,12 @@ export const HistoryWorkspace = () => {
   // non-null graph (zero commits), so it never trips this.
   const graphFailed = summary != null && !graphLoading && !graph;
   const countLabel = showSkeleton
-    ? "Loading…"
+    ? t("workspace.loading")
     : graphFailed
-      ? "History unavailable"
+      ? t("workspace.historyUnavailable")
       : filtering
-        ? `${matchCount} ${matchCount === 1 ? "match" : "matches"}`
-        : `${commits.length} commits`;
+        ? t("workspace.matchCount", { count: matchCount })
+        : t("workspace.commitsCount", { count: commits.length });
   const rowCount = rowModel.rows.length;
   const laneCount = graph?.laneCount ?? 1;
   const fallbackNodeX = graphLaneX(rowModel.fallbackMarkerLane);
@@ -219,7 +221,7 @@ export const HistoryWorkspace = () => {
           <HistorySkeleton />
         ) : graphFailed ? (
           <LoadError
-            message={error ?? "Couldn't load commit history."}
+            message={error ?? t("workspace.loadErrorFallback")}
             onRetry={() => void refresh()}
           />
         ) : (
@@ -240,7 +242,7 @@ export const HistoryWorkspace = () => {
                   className="pointer-events-none absolute left-2 top-2 z-10 flex items-center gap-1.5 rounded-md border border-amber-500/30 bg-amber-50/90 px-2 py-1 text-[11px] font-medium text-amber-700 shadow-sm dark:border-amber-400/25 dark:bg-amber-950/80 dark:text-amber-300"
                 >
                   <span className="h-1.5 w-1.5 rounded-full bg-amber-500 dark:bg-amber-400" />
-                  Commit graph unavailable
+                  {t("workspace.graphUnavailable")}
                 </div>
               )}
             >

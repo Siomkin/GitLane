@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { selectVisiblePrs } from "@/lib/prs";
 import { headStateOf } from "@/lib/api";
@@ -27,6 +28,7 @@ export function LeftPanel() {
 }
 
 function PullRequestsPanel() {
+  const { t } = useTranslation("pulls");
   const prFilter = useUi((state) => state.prFilter);
   const setPrFilter = useUi((state) => state.setPrFilter);
   const prSelected = useUi((state) => state.prSelected);
@@ -76,7 +78,7 @@ function PullRequestsPanel() {
                   : "font-medium text-neutral-500 dark:text-neutral-400",
               )}
             >
-              {key}
+              {t(`list.filter.${key}`)}
             </button>
           ))}
         </div>
@@ -90,25 +92,25 @@ function PullRequestsPanel() {
                 writer?.login === null
                   ? writer.label
                   : !canCreatePr
-                  ? "Pull requests aren't available for this repository's remote"
+                  ? t("list.newPrUnavailable")
                   : unborn
-                    ? "Make the first commit before opening a pull request"
+                    ? t("list.newPrUnborn")
                     : headBranch
                       ? writer
-                        ? `Open a new pull request. ${writer.label}.`
-                        : "Open a new pull request"
-                      : "Check out a branch first"
+                        ? t("list.newPrWithWriter", { writer: writer.label })
+                        : t("list.newPrTitle")
+                      : t("list.newPrNoBranch")
               }
               className="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-neutral-500 hover:bg-black/5 hover:text-neutral-800 disabled:opacity-50 dark:text-neutral-400 dark:hover:bg-white/5 dark:hover:text-neutral-100"
             >
               <PlusIcon className="h-3 w-3" />
-              New PR
+              {t("list.newPr")}
             </button>
             <span className="h-3 w-px bg-black/10 dark:bg-white/10" />
             <button type="button"
               onClick={() => void refreshPullRequests()}
               disabled={prsLoading}
-              title="Refresh pull requests"
+              title={t("list.refreshTitle")}
               className="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-neutral-500 hover:bg-black/5 hover:text-neutral-800 disabled:opacity-50 dark:text-neutral-400 dark:hover:bg-white/5 dark:hover:text-neutral-100"
             >
               {prsLoading ? (
@@ -116,7 +118,7 @@ function PullRequestsPanel() {
               ) : (
                 <RefreshIcon strokeWidth="1.7" className="h-3 w-3" />
               )}
-              Refresh
+              {t("list.refresh")}
             </button>
           </div>
         </div>
@@ -146,10 +148,10 @@ function PullRequestsPanel() {
             </svg>
             <span className="text-[13px]">
               {prFilter === "open"
-                ? "No open pull requests"
+                ? t("list.emptyOpen")
                 : prFilter === "closed"
-                  ? "No closed pull requests"
-                  : "No pull requests"}
+                  ? t("list.emptyClosed")
+                  : t("list.emptyAll")}
             </span>
           </div>
         )}
@@ -164,7 +166,7 @@ function PullRequestsPanel() {
                 role="button"
                 tabIndex={0}
                 aria-pressed={selected}
-                aria-label={`Pull request #${pr.num}: ${pr.title}`}
+                aria-label={t("list.itemAriaLabel", { num: pr.num, title: pr.title })}
                 onClick={() => selectPr(pr.num)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {

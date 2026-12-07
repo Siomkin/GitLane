@@ -12,6 +12,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { useUi } from "@/store/ui";
 import { buildNote, refIndex, scopeText, type LineMeta } from "./notes";
 
@@ -82,6 +83,7 @@ export function useMultiFileLineComments(
     noteFileForKey?: (key: string) => string;
   },
 ): { controllerFor: (file: string) => LineCommentsController } {
+  const { i18n } = useTranslation("review");
   // Split view confines a drag to the side it started on (left/old vs right/new),
   // so dragging across columns doesn't select the interleaved opposite side.
   const confineDragToSide = !!opts?.confineDragToSide;
@@ -240,7 +242,8 @@ export function useMultiFileLineComments(
         },
       };
     },
-    [confineDragToSide, contexts, drag, editRange, openId, removeReviewNote],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-evaluate localized scope labels when language changes
+    [confineDragToSide, contexts, drag, editRange, openId, removeReviewNote, i18n.language],
   );
 
   const controllerFor = useCallback(

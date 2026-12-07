@@ -1,6 +1,7 @@
 // Read-only pull-request discussion plus the two surviving actions: bodyless
 // approval and opening the provider page for authored collaboration.
 
+import { useTranslation } from "react-i18next";
 import type { PrComment, PrDetail } from "@/lib/prs";
 import { PR_PENDING_ACTION, anyPrActionPending, isPrActionPending, usePulls } from "@/store/pulls";
 import { useUi } from "@/store/ui";
@@ -11,14 +12,15 @@ import { useOpenPrOnForge } from "./prForgeOpen";
 import { PR_ACTION_KEY, useKeyedPrAction } from "./usePrAction";
 
 export function PrConversation({ pr }: { pr: PrDetail }) {
+  const { t } = useTranslation("pulls");
   return (
     <div>
       <div className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
-        Conversation
+        {t("conversation.heading")}
       </div>
       {pr.commentList.length === 0 ? (
         <div className="rounded-xl border border-dashed border-black/15 px-4 py-8 text-center text-[13px] text-neutral-400 dark:border-white/15">
-          No comments yet.
+          {t("conversation.empty")}
         </div>
       ) : (
         <div className="flex flex-col gap-2.5">
@@ -56,6 +58,7 @@ function CommentCard({ comment }: { comment: PrComment }) {
 }
 
 function ConversationActions({ pr }: { pr: PrDetail }) {
+  const { t } = useTranslation("pulls");
   const approvePr = usePulls((s) => s.approvePr);
   const pending = usePulls(anyPrActionPending());
   const approvePending = usePulls(isPrActionPending(PR_PENDING_ACTION.Approve, pr.num));
@@ -68,16 +71,18 @@ function ConversationActions({ pr }: { pr: PrDetail }) {
   return (
     <div className="mt-2.5 flex items-center justify-end gap-2">
       <button type="button" onClick={openOnProvider} className={ghostBtn}>
-        Open on {forgeName}
+        {t("actions.openOnForge", { forge: forgeName })}
       </button>
       {pr.state === "open" && (
         <button
           type="button"
           onClick={() =>
             requestConfirm({
-              title: `Approve #${pr.num}?`,
-              message: writer ? `Approve with no comment. ${writer.label}.` : "Approve with no comment.",
-              confirmLabel: "Approve",
+              title: t("conversation.approveTitle", { num: pr.num }),
+              message: writer
+                ? t("conversation.approveMessageWithWriter", { writer: writer.label })
+                : t("conversation.approveMessage"),
+              confirmLabel: t("conversation.approve"),
               onConfirm: () => start(PR_ACTION_KEY.Approve, () => approvePr(pr.num, pr.url)),
             })
           }
@@ -87,7 +92,7 @@ function ConversationActions({ pr }: { pr: PrDetail }) {
           className={`${ghostBtn} text-emerald-600 dark:text-emerald-400`}
         >
           {approving && <InlineSpinner className="h-3.5 w-3.5" />}
-          {approving ? "Approving…" : "Approve"}
+          {approving ? t("conversation.approving") : t("conversation.approve")}
         </button>
       )}
     </div>

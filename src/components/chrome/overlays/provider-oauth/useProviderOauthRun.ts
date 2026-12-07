@@ -7,6 +7,7 @@
 import { useRef, useState, useSyncExternalStore } from "react";
 
 import { friendlyGitError } from "@/lib/gitError";
+import { i18n } from "@/lib/i18n";
 import { openExternalUrl } from "@/lib/openExternal";
 import { listenTyped, PROVIDER_OAUTH_PROGRESS, providerOauthProgressSchema } from "@/lib/api";
 import { useAccounts } from "@/store/accounts";
@@ -182,7 +183,9 @@ export function useProviderOauthRun(req: ProviderOauthSigninRequest): ProviderOa
             // would have shown "Signed in as …" was dismissed while the flow was
             // in the browser, so the toast is the only surface left (same shape
             // as the handoff fallback in `useHandoffRun`).
-            useUi.getState().showToast(`Signed in as @${result.login} on ${result.host}.`);
+            useUi.getState().showToast(
+              i18n.t("graph:dialogs.providerOauth.signedInToast", { login: result.login, host: result.host }),
+            );
             return;
           }
           setDone({

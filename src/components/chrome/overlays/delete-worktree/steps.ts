@@ -4,6 +4,7 @@
 // (extracted in GL-106); this file keeps only the delete-specific event map and
 // labels.
 
+import { i18n } from "@/lib/i18n";
 import { stepIndexIn, stepStatus, type StepStatus } from "@/components/chrome/overlays/progress";
 
 /** Display rows, in execution order. The backend emits one id per phase it
@@ -27,7 +28,11 @@ export const DELETE_WORKTREE_REFRESH_ROW = STEP_EVENTS.length - 1;
 
 /** Labels for the checklist rows, in `STEP_EVENTS` order. */
 export function deleteWorktreeStepLabels(): string[] {
-  return ["Removing worktree", "Deleting branch", "Refreshing"];
+  return [
+    i18n.t("graph:dialogs.deleteWorktree.stepRemovingWorktree"),
+    i18n.t("graph:dialogs.deleteWorktree.stepDeletingBranch"),
+    i18n.t("graph:dialogs.deleteWorktree.stepRefreshing"),
+  ];
 }
 
 /** Row index a backend step id belongs to, or -1 for an unknown id. */

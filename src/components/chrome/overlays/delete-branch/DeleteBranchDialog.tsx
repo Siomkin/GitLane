@@ -4,6 +4,7 @@
 // checklist follow DeleteWorktreeDialog (GL-107).
 
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   DIALOG_LAYER,
   DialogCloseRow,
@@ -43,6 +44,7 @@ type PreviewState =
   | { kind: "error"; error: string };
 
 function DeleteBranchDialogBody({ req }: { req: DeleteBranchRequest }) {
+  const { t } = useTranslation("graph");
   const close = useUi((s) => s.closeDeleteBranch);
   const running = useUi((s) => s.deleteBranchRunning);
   const { phase, rows, reached, failedAt, message, start } = useDeleteBranchRun(req);
@@ -101,16 +103,16 @@ function DeleteBranchDialogBody({ req }: { req: DeleteBranchRequest }) {
   );
   const title =
     phase === "configure"
-      ? `Delete branch ${req.branch}?`
+      ? t("dialogs.deleteBranch.configureTitle", { branch: req.branch })
       : phase === "running"
-        ? `Deleting ${req.branch}`
+        ? t("dialogs.deleteBranch.runningTitle", { branch: req.branch })
         : phase === "done"
           ? message
           : rows.length === 3 && failedAt === 0
-            ? "Nothing was deleted"
+            ? t("dialogs.deleteBranch.nothingDeletedTitle")
             : rows.length === 3
-              ? `Couldn’t finish deleting ${req.branch}`
-              : `Couldn’t delete ${req.branch}`;
+              ? t("dialogs.deleteBranch.couldNotFinishTitle", { branch: req.branch })
+              : t("dialogs.deleteBranch.couldNotDeleteTitle", { branch: req.branch });
 
   return (
     <ModalFrame
@@ -129,17 +131,17 @@ function DeleteBranchDialogBody({ req }: { req: DeleteBranchRequest }) {
       {phase === "configure" && (
         <>
           <div className="mt-2 text-[12.5px] leading-relaxed text-neutral-400">
-            The branch ref will be removed. Unmerged commits may be lost.
+            {t("dialogs.deleteBranch.description")}
           </div>
           {preview.kind === "loading" && (
             <div className="mt-3.5 flex items-center gap-2.5 text-[12.5px] text-neutral-400">
               <InlineSpinner className="h-4 w-4" />
-              Checking what deleting this loses…
+              {t("dialogs.deleteBranch.checkingPreview")}
             </div>
           )}
           {preview.kind === "error" && (
             <div className="mt-3.5 text-[12.5px] leading-relaxed text-rose-600 dark:text-rose-400">
-              Couldn’t preview the delete: {preview.error}
+              {t("dialogs.deleteBranch.previewFailed", { error: preview.error })}
             </div>
           )}
           {preview.kind === "ready" && (
@@ -155,7 +157,7 @@ function DeleteBranchDialogBody({ req }: { req: DeleteBranchRequest }) {
                     aria-describedby="delete-branch-remote-impact"
                     className={cn("h-4 w-4 flex-none accent-rose-500", focusRing)}
                   />
-                  <span className="min-w-0">Also delete {remoteRef} on the remote</span>
+                  <span className="min-w-0">{t("dialogs.deleteBranch.alsoDeleteRemote", { remoteRef })}</span>
                 </label>
               )}
               {/* Live, so ticking announces the remote consequence to screen readers. */}
@@ -166,7 +168,7 @@ function DeleteBranchDialogBody({ req }: { req: DeleteBranchRequest }) {
           )}
           <div className="mt-5 flex gap-2.5">
             <button type="button" onClick={close} className={cn(LARGE_SECONDARY_BUTTON, "flex-1")}>
-              Cancel
+              {t("dialogs.common.cancel")}
             </button>
             <button
               ref={deleteRef}
@@ -181,12 +183,12 @@ function DeleteBranchDialogBody({ req }: { req: DeleteBranchRequest }) {
               disabled={preview.kind !== "ready" || running}
               className={cn(LARGE_DANGER_BUTTON, "flex-1")}
             >
-              {both ? "Delete both" : "Delete branch"}
+              {both ? t("dialogs.deleteBranch.deleteBoth") : t("dialogs.deleteBranch.deleteBranch")}
             </button>
           </div>
           {running && (
             <div className="mt-2.5 text-center text-[11.5px] text-neutral-400">
-              Another delete is still finishing — this will be ready in a moment.
+              {t("dialogs.deleteBranch.anotherDeleteRunning")}
             </div>
           )}
         </>
@@ -194,7 +196,7 @@ function DeleteBranchDialogBody({ req }: { req: DeleteBranchRequest }) {
 
       {phase === "running" && (
         <div className="mt-2 text-[12.5px] leading-relaxed text-neutral-400">
-          You can close this window — the result will show up as a notification.
+          {t("dialogs.deleteBranch.canCloseHint")}
         </div>
       )}
 
@@ -213,7 +215,7 @@ function DeleteBranchDialogBody({ req }: { req: DeleteBranchRequest }) {
 
       {phase === "error" && (
         <button type="button" autoFocus onClick={close} className={cn(LARGE_SECONDARY_BUTTON, "mt-5 w-full")}>
-          Close
+          {t("dialogs.common.close")}
         </button>
       )}
     </ModalFrame>

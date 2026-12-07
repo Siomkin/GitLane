@@ -1,4 +1,5 @@
 import type { KeyboardEvent, MouseEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import { ChevronRightIcon } from "@/components/ui/icons";
@@ -50,12 +51,13 @@ function useGroupGestures(group: RepoGroup) {
  * strip. The colour survives where it costs nothing — the swatch in the group
  * menus and the recents sections. */
 export const GroupChip = ({ group }: { group: RepoGroup }) => {
+  const { t } = useTranslation("chrome");
   const gestures = useGroupGestures(group);
   return (
     <>
       <span
         {...gestures}
-        title={`${group.name} — click to collapse, right-click for group actions`}
+        title={t("repoTabs.collapseGroupTitle", { name: group.name })}
         className={cn(
           "flex h-[26px] max-w-28 shrink-0 cursor-pointer select-none items-center truncate px-2",
           "text-[11px] font-bold uppercase tracking-[0.05em] text-slate-400 dark:text-slate-500",
@@ -84,6 +86,7 @@ export const GroupChip = ({ group }: { group: RepoGroup }) => {
  * (`button`, `a[href]`, inputs) — not by role. As a real `<button>` the pill
  * was unclickable-to-drag, so a collapsed group could not be moved at all. */
 export const CollapsedGroupChip = ({ group, count }: { group: RepoGroup; count: number }) => {
+  const { t } = useTranslation("chrome");
   const gestures = useGroupGestures(group);
   return (
     <div
@@ -91,8 +94,8 @@ export const CollapsedGroupChip = ({ group, count }: { group: RepoGroup; count: 
       tabIndex={0}
       {...gestures}
       aria-expanded={false}
-      aria-label={`Expand group ${group.name}, ${count} ${count === 1 ? "tab" : "tabs"}`}
-      title={`${group.name} — click to expand, right-click for group actions`}
+      aria-label={t("repoTabs.expandGroupLabel", { name: group.name, count })}
+      title={t("repoTabs.expandGroupTitle", { name: group.name })}
       className={cn(
         "flex h-7 shrink-0 cursor-pointer select-none items-center gap-1.5 rounded-lg bg-black/[0.05] px-[9px] text-[12px] font-semibold",
         "text-neutral-600 hover:bg-black/[0.08] dark:bg-white/[0.07] dark:text-neutral-300 dark:hover:bg-white/[0.11]",

@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { CommandError, type CommandErrorPayload } from "@/lib/api";
+import { applyLocale } from "@/lib/i18n";
 import { authFailureProvider, friendlyGitError } from "./gitError";
 
 // Fixtures are shaped the way Rust's classifier (src-tauri/src/git/write/
@@ -464,6 +465,11 @@ describe("friendlyGitError — refused permission and rejected credentials", () 
     ).toMatch(/^Your credential signed in to GitHub, but it may not do this on this repository\. For a fine-grained token/);
     expect(
       friendlyGitError(
+        auth("forbidden", "fatal: unable to access 'https://github.com/Siomkin/GitLane.git/': The requested URL returned error: 403"),
+      ),
+    ).toMatch(/^Your credential signed in to GitHub, but it may not push to Siomkin\/GitLane\./);
+    expect(
+      friendlyGitError(
         auth("forbidden", "fatal: unable to access 'https://bitbucket.org/w/r.git/': The requested URL returned error: 403"),
       ),
     ).toBe(
@@ -484,6 +490,24 @@ describe("friendlyGitError — refused permission and rejected credentials", () 
     expect(friendlyGitError(auth("credentialsRejected", "fatal: Authentication failed for 'https://gitlab.com/o/r.git/'"))).toBe(
       "GitLab rejected the saved credential. It may be expired, revoked or mistyped; save a new one, then try again.",
     );
+    expect(
+      friendlyGitError(auth("credentialsRejected", "fatal: Authentication failed for 'https://octo@github.com/Siomkin/GitLane/'")),
+    ).toContain("for @octo");
+    expect(
+      friendlyGitError(auth("credentialsRejected", "fatal: Authentication failed for 'https://octo@github.com/'")),
+    ).toContain("for @octo");
+    expect(
+      friendlyGitError(auth("credentialsRejected", "fatal: Authentication failed for 'https://github.com/'")),
+    ).toContain("GitHub rejected the saved token");
+    expect(
+      friendlyGitError(auth("credentialsRejected", "fatal: Authentication failed for 'https://alice@gitlab.com/o/r.git/'")),
+    ).toContain("for @alice");
+    expect(
+      friendlyGitError(
+        auth("credentialsRejected", "fatal: Authentication failed for 'https://alice@gitlab.com/o/r.git/'"),
+        { serverHost: "devbox" },
+      ),
+    ).toContain("for @alice");
   });
 
   it("never copies a token from git's output into the message", () => {
@@ -544,5 +568,35 @@ describe("authFailureProvider", () => {
     expect(
       authFailureProvider("fatal: unable to access 'https://git.internal.corp/o/r.git/': error: 403"),
     ).toBeNull();
+  });
+});
+
+describe("friendlyGitError — Simplified Chinese (zh-CN)", () => {
+  it("localizes hook headlines while preserving raw hook output verbatim", async () => {
+    await applyLocale("zh-CN");
+    const out = friendlyGitError(commitlintRejection);
+    expect(out).toContain("你的提交被仓库的“commit-msg”Git 钩子阻止：");
+    expect(out).toContain("Commit subject may not be empty [subject-empty]");
+    expect(out).toContain("type may not be empty [type-empty]");
+  });
+
+  it("localizes index lock, empty output, and transport failures", async () => {
+    await applyLocale("zh-CN");
+    expect(friendlyGitError({ kind: "indexLock", message: "index.lock: File exists" })).toContain("锁文件");
+    expect(friendlyGitError("")).toBe("Git 命令执行失败，未返回任何输出。");
+    expect(
+      friendlyGitError(
+        auth(
+          "credentialsMissing",
+          "fatal: could not read Password for 'https://octo@github.com': terminal prompts disabled",
+        ),
+        { serverHost: "devbox" },
+      ),
+    ).toContain("devbox 上没有 Git 可用于 @octo 的 GitHub 登录凭据");
+    expect(
+      friendlyGitError(
+        network("unreachable", "fatal: Could not resolve host: github.com"),
+      ),
+    ).toContain("无法访问远程仓库");
   });
 });

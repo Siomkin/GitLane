@@ -13,6 +13,7 @@ import { isRemoteRepoNow } from "@/hooks/useIsRemoteRepo";
 import { useEffect } from "react";
 import { workingChangeCount } from "@/lib/changeSummary";
 import { remotePullRequestsUnavailable } from "@/lib/forgeHelp";
+import { i18n } from "@/lib/i18n";
 import { isMac } from "@/lib/platform";
 import { SHORTCUTS, ShortcutId, ShortcutKind, matchesEvent } from "@/lib/shortcuts";
 import { centerViewInputOf, deriveCenterView } from "@/store/centerView";
@@ -123,7 +124,10 @@ function reviewSelection() {
   else if (target.kind === COMMIT_DIFF_ROUTE.WorkingUnion)
     void openCompareGuarded(workingUnionReview(useRepo.getState(), target.base));
   else if (target.kind === COMMIT_DIFF_ROUTE.Selection)
-    ui.openSelectionReview(target.commits, `Reviewing ${target.commits.length} commits`);
+    ui.openSelectionReview(
+      target.commits,
+      i18n.t("chrome:shortcuts.reviewingCommits", { count: target.commits.length }),
+    );
   else if (target.kind === "inspectRange")
     useRepo.getState().compareRange(target.base, target.head, target.title);
   else ui.openStackedReview(target.oid, target.title);

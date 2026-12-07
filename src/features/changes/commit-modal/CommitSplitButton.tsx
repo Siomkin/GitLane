@@ -5,6 +5,7 @@
 // also provides the initial message instead of depending on one already typed.
 
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 
 import type { TerminalAgent } from "@/lib/api";
 import { CheckIcon, PushIcon, BranchIcon, ChevronDownIcon, SparkleIcon } from "@/components/ui/icons";
@@ -85,11 +86,12 @@ export function CommitSplitButton({
   onCommitPushOpenPr: () => void;
   onCommitWithAgent: (agent: TerminalAgent) => void;
 }) {
+  const { t } = useTranslation("changes");
   const { ref, menuRef, open, menuStyle, toggle, close, portal } = useFixedPopover();
 
   const label = amend
-    ? "Amend last commit"
-    : `Commit ${stagedCount} ${stagedCount === 1 ? "file" : "files"} → ${branch}`;
+    ? t("composer.amendLastCommit")
+    : t("composer.commitFilesToBranch", { count: stagedCount, branch });
   const pick = (action: () => void) => () => {
     close();
     action();
@@ -114,7 +116,7 @@ export function CommitSplitButton({
       </button>
       <button
         type="button"
-        aria-label="More commit actions"
+        aria-label={t("composer.moreCommitActions")}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={toggle}
@@ -133,7 +135,7 @@ export function CommitSplitButton({
         <div
           ref={menuRef}
           role="menu"
-          aria-label="Commit actions"
+          aria-label={t("composer.commitActionsAria")}
           style={menuStyle}
           className="fixed z-[80] max-h-[min(420px,60vh)] w-[250px] overflow-auto rounded-xl border border-black/10 bg-white py-1 shadow-[0_18px_44px_-8px_rgba(0,0,0,0.42)] dark:border-white/10 dark:bg-neutral-800"
         >
@@ -143,7 +145,7 @@ export function CommitSplitButton({
             title={blockedTitle ?? undefined}
             onPick={pick(onCommit)}
           >
-            {amend ? "Amend last commit" : `Commit to ${branch}`}
+            {amend ? t("composer.amendLastCommit") : t("composer.commitToBranch", { branch })}
           </MenuItem>
           <MenuItem
             icon={<PushIcon className="h-3.5 w-3.5" />}
@@ -151,7 +153,7 @@ export function CommitSplitButton({
             title={pushBlockedTitle ?? blockedTitle ?? undefined}
             onPick={pick(onCommitAndPush)}
           >
-            {amend ? "Amend & push" : "Commit & push"}
+            {amend ? t("composer.amendAndPush") : t("composer.commitAndPush")}
           </MenuItem>
           {showOpenPr && !amend && (
             <MenuItem
@@ -160,14 +162,14 @@ export function CommitSplitButton({
               title={pushBlockedTitle ?? blockedTitle ?? undefined}
               onPick={pick(onCommitPushOpenPr)}
             >
-              Commit, push & open PR…
+              {t("composer.commitPushOpenPr")}
             </MenuItem>
           )}
           {agents.length > 0 && (
             <>
               <div aria-hidden className="mx-2 my-1 h-px bg-black/5 dark:bg-white/10" />
               <div className="px-3 pb-1 pt-0.5 text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
-                Commit with agent
+                {t("composer.commitWithAgent")}
               </div>
               {agents.map((agent) => (
                 <MenuItem
@@ -179,12 +181,12 @@ export function CommitSplitButton({
                       ? agentsDisabledTitle
                       : agent.available
                         ? agent.command
-                        : `${agent.command} was not found on PATH`
+                        : t("composer.notFoundOnPath", { command: agent.command })
                   }
                   onPick={pick(() => onCommitWithAgent(agent))}
                   trailing={
                     !agent.available ? (
-                      <span className="shrink-0 text-[11px] text-neutral-400">not on PATH</span>
+                      <span className="shrink-0 text-[11px] text-neutral-400">{t("composer.notOnPath")}</span>
                     ) : undefined
                   }
                 >

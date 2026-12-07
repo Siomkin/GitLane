@@ -1,6 +1,8 @@
+import { useTranslation } from "react-i18next";
 import { FileIcon } from "@/components/ui/FileIcon";
 import { CheckIcon, CloseIcon, EditIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
+import { formatNumber } from "@/lib/i18n/format";
 import { isMac } from "@/lib/platform";
 import { ShortcutId, formatShortcut } from "@/lib/shortcuts";
 import { formatBytes } from "@/lib/binaryFile";
@@ -19,10 +21,11 @@ const segBtn = (active: boolean) =>
 /** Source / Preview segmented switcher — matches the changed-files
  * `FileViewToggle` idiom. Rendered only for files that have a rendered form. */
 function ModeToggle({ mode, onMode }: { mode: FileViewMode; onMode: (m: FileViewMode) => void }) {
+  const { t } = useTranslation("changes");
   return (
     <div
       role="group"
-      aria-label="File view"
+      aria-label={t("repoFiles.modeGroupAria")}
       className="flex rounded-lg bg-black/[0.06] p-0.5 text-[12px] dark:bg-white/[0.06]"
     >
       <button
@@ -31,7 +34,7 @@ function ModeToggle({ mode, onMode }: { mode: FileViewMode; onMode: (m: FileView
         className={segBtn(mode === FileViewMode.Source)}
         onClick={() => onMode(FileViewMode.Source)}
       >
-        Source
+        {t("repoFiles.modeSource")}
       </button>
       <button
         type="button"
@@ -39,7 +42,7 @@ function ModeToggle({ mode, onMode }: { mode: FileViewMode; onMode: (m: FileView
         className={segBtn(mode === FileViewMode.Preview)}
         onClick={() => onMode(FileViewMode.Preview)}
       >
-        Preview
+        {t("repoFiles.modePreview")}
       </button>
     </div>
   );
@@ -87,6 +90,7 @@ export function FileViewHeader({
   onRevert,
   onClose,
 }: FileViewHeaderProps) {
+  const { t } = useTranslation("changes");
   return (
     <header className="flex h-12 shrink-0 items-center gap-2 border-b border-black/5 px-3 dark:border-white/5">
       <FileIcon path={path} size={16} />
@@ -95,14 +99,14 @@ export function FileViewHeader({
       </span>
       {dirty && (
         <span
-          aria-label="Unsaved changes"
-          title="Unsaved changes"
+          aria-label={t("repoFiles.unsavedChanges")}
+          title={t("repoFiles.unsavedChanges")}
           className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500"
         />
       )}
       {totalLines != null && size != null && (
         <span className="shrink-0 text-[11px] text-neutral-400">
-          {totalLines.toLocaleString()} lines · {formatBytes(size)}
+          {t("repoFiles.stats", { lines: formatNumber(totalLines), size: formatBytes(size) })}
         </span>
       )}
 
@@ -117,17 +121,17 @@ export function FileViewHeader({
               disabled={!dirty || saving}
               className="h-7 rounded-lg px-2.5 text-[12px] font-medium text-neutral-600 hover:bg-black/5 disabled:opacity-40 dark:text-neutral-300 dark:hover:bg-white/5"
             >
-              Revert
+              {t("repoFiles.revert")}
             </button>
             <button
               type="button"
               onClick={onSave}
               disabled={!dirty || saving}
-              title={`Save (${formatShortcut(ShortcutId.EditorSave, isMac)})`}
+              title={t("repoFiles.saveTitle", { shortcut: formatShortcut(ShortcutId.EditorSave, isMac) })}
               className="flex h-7 items-center gap-1 rounded-lg bg-[color:var(--accent)] px-2.5 text-[12px] font-semibold text-white hover:brightness-110 disabled:opacity-40"
             >
               <CheckIcon width={11} height={11} />
-              {saving ? "Saving…" : "Save"}
+              {saving ? t("repoFiles.saving") : t("repoFiles.save")}
             </button>
             <button
               type="button"
@@ -135,7 +139,7 @@ export function FileViewHeader({
               disabled={saving}
               className="h-7 rounded-lg px-2.5 text-[12px] font-medium text-neutral-600 hover:bg-black/5 disabled:opacity-40 dark:text-neutral-300 dark:hover:bg-white/5"
             >
-              Done
+              {t("repoFiles.done")}
             </button>
           </>
         ) : (
@@ -149,7 +153,7 @@ export function FileViewHeader({
               className="flex h-7 items-center gap-1 rounded-lg px-2.5 text-[12px] font-medium text-neutral-600 hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-40 dark:text-neutral-300 dark:hover:bg-white/5"
             >
               <EditIcon width={12} height={12} />
-              Edit
+              {t("repoFiles.edit")}
             </button>
           )
         )}
@@ -160,7 +164,7 @@ export function FileViewHeader({
           // Frozen during a save so a discard confirm can't claim the edits were
           // dropped while the in-flight write actually commits them to disk.
           disabled={saving}
-          aria-label="Close file"
+          aria-label={t("repoFiles.closeFile")}
           className="grid h-7 w-7 place-items-center rounded-md text-neutral-400 hover:bg-black/5 hover:text-neutral-600 disabled:opacity-40 dark:hover:bg-white/5 dark:hover:text-neutral-200"
         >
           <CloseIcon className="h-3.5 w-3.5" />

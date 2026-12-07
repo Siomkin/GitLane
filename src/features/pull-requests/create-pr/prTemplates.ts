@@ -3,6 +3,7 @@
 // chosen file.
 
 import type { HistorySearchResult } from "@/lib/api";
+import { t } from "@/lib/i18n";
 
 export interface PrTemplateRef {
   /** Repo-relative path, passed straight back to the file read. */
@@ -46,7 +47,11 @@ export function findPrTemplates(files: string[]): PrTemplateRef[] {
       if (!lower.startsWith(dir)) continue;
       const rest = lower.slice(dir.length);
       if (isDefaultTemplate(rest)) {
-        defaults.push({ path, file: basename(path), note: dir || "repository root" });
+        defaults.push({
+          path,
+          file: basename(path),
+          note: dir || t("pulls:createPr.templates.repositoryRoot"),
+        });
       } else if (rest.startsWith(MULTI_DIR) && hasTemplateExtension(rest)) {
         multi.push({ path, file: basename(path), note: `${dir}PULL_REQUEST_TEMPLATE/` });
       }

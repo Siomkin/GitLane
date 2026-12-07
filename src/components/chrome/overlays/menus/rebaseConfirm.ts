@@ -1,3 +1,4 @@
+import { i18n } from "@/lib/i18n";
 import type { ConfirmRequest } from "@/store/ui";
 
 interface RebaseConfirmRequest {
@@ -19,19 +20,21 @@ export function confirmRebase(request: RebaseConfirmRequest): void {
   request.requestConfirm({
     // Refs stay out of the title and button: long branch names have no spaces
     // to wrap at. The facts name both, and which one git checks out.
-    title: "Rebase branch?",
-    message: "Rewrites history: the branch's commits are replayed with new hashes.",
+    title: i18n.t("navigation:menus.rebaseConfirm.title"),
+    message: i18n.t("navigation:menus.rebaseConfirm.message"),
     icon: "branch",
     facts: request.needsCheckout
       ? [
-          { label: "1. Check out", value: request.source, kind: "ref" },
-          { label: "2. Replay its commits onto", value: request.onto, kind: "ref" },
+          { label: i18n.t("navigation:menus.rebaseConfirm.factStepCheckout"), value: request.source, kind: "ref" },
+          { label: i18n.t("navigation:menus.rebaseConfirm.factStepReplayOnto"), value: request.onto, kind: "ref" },
         ]
       : [
-          { label: "Replay commits from", value: request.source, kind: "ref" },
-          { label: "Onto", value: request.onto, kind: "ref" },
+          { label: i18n.t("navigation:menus.rebaseConfirm.factReplayFrom"), value: request.source, kind: "ref" },
+          { label: i18n.t("navigation:menus.rebaseConfirm.factOnto"), value: request.onto, kind: "ref" },
         ],
-    confirmLabel: request.needsCheckout ? "Check out and rebase" : "Rebase",
+    confirmLabel: request.needsCheckout
+      ? i18n.t("navigation:menus.rebaseConfirm.checkoutAndRebase")
+      : i18n.t("navigation:menus.rebaseConfirm.rebase"),
     onConfirm: request.proceed,
   });
 }

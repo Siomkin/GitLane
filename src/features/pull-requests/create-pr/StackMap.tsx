@@ -3,6 +3,7 @@
 // this is two rows — the same widget, fewer layers — so switching modes moves
 // rows instead of swapping one control for another.
 
+import { useTranslation } from "react-i18next";
 import type { CompareResult } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { STACK_ROW_KIND, type StackMapRow } from "./prTargets";
@@ -21,6 +22,7 @@ export function StackMap({
   /** Totals for the chosen range; null until the read lands. */
   compare: CompareResult | null;
 }) {
+  const { t } = useTranslation("pulls");
   return (
     <div className="overflow-hidden rounded-lg border border-black/10 dark:border-white/10">
       <div className="flex h-9 items-center gap-2.5 border-b border-black/5 bg-black/[0.02] px-3 dark:border-white/5 dark:bg-white/[0.03]">
@@ -33,7 +35,7 @@ export function StackMap({
             <>
               <span className="h-3 w-px bg-black/10 dark:bg-white/10" />
               <span>
-                {compare.files.length} {compare.files.length === 1 ? "file" : "files"}
+                {t("createPr.map.files", { count: compare.files.length })}
               </span>
               <span className="text-[color:var(--accent)]">+{compare.add}</span>
               <span className="text-rose-500">&minus;{compare.del}</span>
@@ -106,6 +108,7 @@ function Row({ row }: { row: StackMapRow }) {
 
 /** The trunk is a branch, not a pull request, so it gets no state at all. */
 function StatePill({ row }: { row: StackMapRow }) {
+  const { t } = useTranslation("pulls");
   if (row.kind === STACK_ROW_KIND.Trunk) return null;
   const isNew = row.kind === STACK_ROW_KIND.New;
   return (
@@ -119,7 +122,7 @@ function StatePill({ row }: { row: StackMapRow }) {
             : "bg-emerald-500/15 text-emerald-600",
       )}
     >
-      {isNew ? "New" : row.isDraft ? "Draft" : "Open"}
+      {isNew ? t("createPr.map.stateNew") : row.isDraft ? t("state.draft") : t("state.open")}
     </span>
   );
 }

@@ -1,3 +1,4 @@
+import { i18n } from "@/lib/i18n";
 import type { ConfirmRequest } from "@/store/ui";
 
 export interface CheckoutPrereqRequest {
@@ -26,10 +27,10 @@ export function confirmCheckoutPrereq(req: CheckoutPrereqRequest): void {
     return;
   }
   req.requestConfirm({
-    title: "Check out branch?",
-    message: `Needed to ${req.operation}.`,
+    title: i18n.t("navigation:menus.checkoutPrereq.title"),
+    message: i18n.t("navigation:menus.checkoutPrereq.message", { operation: req.operation }),
     icon: "branch",
-    facts: [{ label: "Check out", value: req.branch, kind: "ref" }],
+    facts: [{ label: i18n.t("navigation:menus.checkoutPrereq.factLabel"), value: req.branch, kind: "ref" }],
     confirmLabel: req.confirmLabel,
     onConfirm: req.proceed,
   });

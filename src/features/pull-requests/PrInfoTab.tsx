@@ -1,6 +1,7 @@
 // PR Info tab: the stat line (state · files · comments · diff), metadata,
 // description, review threads, and conversation. Reads entirely from the cached
 // PR detail it's handed — no fetching of its own.
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import type { PrStack } from "@/lib/api";
 import type { PrDetail } from "@/lib/prs";
@@ -12,6 +13,7 @@ import { PrStackCard } from "./pr-stack";
 import { stateView } from "./prState";
 
 export function PrInfoTab({ pr, stack }: { pr: PrDetail; stack?: PrStack | null }) {
+  const { t } = useTranslation("pulls");
   const sv = stateView(pr);
   return (
     <div className="space-y-6">
@@ -23,15 +25,15 @@ export function PrInfoTab({ pr, stack }: { pr: PrDetail; stack?: PrStack | null 
         </span>
         <span className="h-4 w-px bg-black/10 dark:bg-white/10" />
         <span className="flex items-center gap-1.5">
-          <span className="text-neutral-400">Files</span>
+          <span className="text-neutral-400">{t("info.files")}</span>
           <span className="font-semibold text-neutral-800 dark:text-neutral-100">{pr.files.length}</span>
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="text-neutral-400">Comments</span>
+          <span className="text-neutral-400">{t("info.comments")}</span>
           <span className="font-semibold text-neutral-800 dark:text-neutral-100">{pr.comments}</span>
         </span>
         <span className="ml-auto flex items-center gap-1.5 font-mono">
-          <span className="font-sans text-neutral-400">Diff</span>
+          <span className="font-sans text-neutral-400">{t("info.diff")}</span>
           <span className="text-[color:var(--accent)]">+{pr.add}</span>
           <span className="text-rose-500">−{pr.del}</span>
         </span>
@@ -40,12 +42,12 @@ export function PrInfoTab({ pr, stack }: { pr: PrDetail; stack?: PrStack | null 
       <PrMeta pr={pr} />
       <div>
         <div className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
-          Description
+          {t("info.description")}
         </div>
         {pr.body.trim() ? (
           <Markdown content={pr.body} />
         ) : (
-          <div className="text-[12.5px] italic text-neutral-400">No description provided.</div>
+          <div className="text-[12.5px] italic text-neutral-400">{t("info.noDescription")}</div>
         )}
       </div>
       <ReviewThreads pr={pr} />

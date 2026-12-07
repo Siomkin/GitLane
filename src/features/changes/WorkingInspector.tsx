@@ -1,4 +1,5 @@
 import { useEffect, type MouseEvent } from "react";
+import { useTranslation } from "react-i18next";
 import type { FileChange } from "@/lib/api";
 import {
   advancedNotices,
@@ -31,6 +32,7 @@ import {
  * Staging-area view the unstaged/staged sections with inline stage/unstage
  * actions — plus an always-available commit composer. */
 export function WorkingInspector({ onOpenChanges }: { onOpenChanges: (all?: boolean) => void }) {
+  const { t } = useTranslation("changes");
   const changes = useRepo((state) => state.changes);
   const selectedFile = useRepo((state) => state.selectedFile);
   const ensureWorkingFileSelection = useRepo((state) => state.ensureWorkingFileSelection);
@@ -127,14 +129,14 @@ export function WorkingInspector({ onOpenChanges }: { onOpenChanges: (all?: bool
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto pb-5 pt-1.5">
         <div className="flex items-center gap-2 px-2">
           <h1 className="min-w-0 truncate text-[16px] font-semibold text-neutral-800 dark:text-neutral-100">
-            <span>{total} change{total === 1 ? "" : "s"} on </span>
+            <span>{t("workingInspector.changesOn", { count: total })}</span>
             <span className="text-[color:var(--accent)]">{summary?.headBranch ?? "HEAD"}</span>
           </h1>
           {canFilter && !filter.open && (
             <button
               type="button"
-              title="Filter files"
-              aria-label="Filter files"
+              title={t("commitInspector.filterFiles")}
+              aria-label={t("commitInspector.filterFiles")}
               onClick={filter.openFilter}
               className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-neutral-400 hover:bg-black/[0.05] hover:text-neutral-600 dark:hover:bg-white/[0.06] dark:hover:text-neutral-300"
             >
@@ -146,7 +148,7 @@ export function WorkingInspector({ onOpenChanges }: { onOpenChanges: (all?: bool
               className="ml-auto shrink-0 text-xs font-medium text-[color:var(--accent)] hover:underline"
               onClick={() => onOpenChanges(true)}
             >
-              review all →
+              {t("commitInspector.reviewAll")}
             </button>
           )}
         </div>
@@ -188,15 +190,15 @@ export function WorkingInspector({ onOpenChanges }: { onOpenChanges: (all?: bool
                       label without a pointer. */}
                   <button
                     type="button"
-                    aria-label="Discard all changes"
-                    title={discardAllBlocked ?? "Discard all changes"}
+                    aria-label={t("workingInspector.discardAllAria")}
+                    title={discardAllBlocked ?? t("workingInspector.discardAllAria")}
                     onClick={discardAllBlocked ? undefined : discardAllChanges}
                     disabled={!!discardAllBlocked}
                     className="group ml-0.5 inline-flex items-center rounded text-neutral-400 transition hover:text-red-600 focus-visible:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:text-neutral-400 dark:hover:text-red-400 dark:focus-visible:text-red-400"
                   >
                     <TrashIcon className="h-3 w-3 group-hover:hidden group-focus-visible:hidden" />
                     <span className="hidden text-[12px] font-medium underline underline-offset-2 group-hover:inline group-focus-visible:inline">
-                      Discard all
+                      {t("workingInspector.discardAll")}
                     </span>
                   </button>
                 </div>
@@ -213,14 +215,14 @@ export function WorkingInspector({ onOpenChanges }: { onOpenChanges: (all?: bool
           <div>
             <div className="mb-1 flex items-center justify-between px-2">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                Conflicts ({filtering ? `${fConflicted.length} / ${conflicted.length}` : conflicted.length})
+                {t("workingInspector.conflictsHeading")} ({filtering ? `${fConflicted.length} / ${conflicted.length}` : conflicted.length})
               </span>
             </div>
             <div className="mb-1.5 px-2 text-[12px] text-neutral-400">
-              Unresolved paths git still considers conflicted. Resolve them in the conflict view or your terminal.
+              {t("workingInspector.conflictsHelp")}
             </div>
             {fConflicted.length === 0 ? (
-              <div className="px-2 py-1 text-[13px] text-neutral-400">No files match the filter.</div>
+              <div className="px-2 py-1 text-[13px] text-neutral-400">{t("fileList.noFilterMatch")}</div>
             ) : (
               /* Read-only (no stage/unstage) but honours the Path/Tree toggle so
                  the layout stays consistent with the sections below. */
@@ -263,7 +265,7 @@ export function WorkingInspector({ onOpenChanges }: { onOpenChanges: (all?: bool
         ) : (
         <>
         <FileSection
-          title="Unstaged"
+          title={t("workingInspector.unstaged")}
           files={fUnstaged}
           totalCount={changes.unstaged.length}
           highlight={filter.matchQuery}
@@ -271,7 +273,7 @@ export function WorkingInspector({ onOpenChanges }: { onOpenChanges: (all?: bool
           view={view}
           selectedPath={selectedPath}
           tone="stage"
-          allLabel="Stage all"
+          allLabel={t("workingInspector.stageAll")}
           onAll={stageAll}
           allDisabledReason={stageAllBlocked}
           changes={changes}
@@ -283,7 +285,7 @@ export function WorkingInspector({ onOpenChanges }: { onOpenChanges: (all?: bool
           menuPath={menuPathFor(false)}
         />
         <FileSection
-          title="Staged"
+          title={t("workingInspector.staged")}
           files={fStaged}
           totalCount={changes.staged.length}
           highlight={filter.matchQuery}
@@ -291,7 +293,7 @@ export function WorkingInspector({ onOpenChanges }: { onOpenChanges: (all?: bool
           view={view}
           selectedPath={selectedPath}
           tone="unstage"
-          allLabel="Unstage all"
+          allLabel={t("workingInspector.unstageAll")}
           onAll={unstageAll}
           allDisabledReason={unstageAllBlocked}
           changes={changes}

@@ -2,6 +2,7 @@
 // signing) that apply to any repo, independent of provider accounts. This is
 // the pure data layer for identity cards and editor drafts.
 
+import { i18n } from "./i18n/instance";
 import { initials } from "./ui";
 
 /** A saved, reusable git identity. Signing fields hold only a *reference* (GPG
@@ -43,7 +44,7 @@ export function isValidEmail(email: string): boolean {
  * when it doesn't sign. */
 export function signingLabel(profile: GitProfile): string | null {
   if (!profile.signingKey || (!profile.gpgSign && !profile.tagGpgSign)) return null;
-  return profile.gpgFormat === "ssh" ? "SSH signed" : "GPG signed";
+  return profile.gpgFormat === "ssh" ? i18n.t("common:signing.ssh") : i18n.t("common:signing.gpg");
 }
 
 /** Avatar initials for a profile (from its label) — the app's one initials

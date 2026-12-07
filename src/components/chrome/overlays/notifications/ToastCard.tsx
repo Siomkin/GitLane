@@ -3,6 +3,7 @@
 // also the dismiss button, showing × on card hover or keyboard focus (except
 // while a progress toast is in flight, which adds a fill track instead).
 
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import { useNotifications, type Notification } from "@/store/notifications";
@@ -13,6 +14,7 @@ import { KIND_VISUAL } from "./model";
 const CHIP = "grid h-[26px] w-[26px] flex-none place-items-center rounded-full";
 
 export function ToastCard({ toast, paused }: { toast: Notification; paused: boolean }) {
+  const { t } = useTranslation("graph");
   const dismiss = useNotifications((s) => s.dismiss);
   const v = KIND_VISUAL[toast.kind];
   const isProgress = toast.kind === "progress";
@@ -109,7 +111,7 @@ export function ToastCard({ toast, paused }: { toast: Notification; paused: bool
         <button
           type="button"
           onClick={() => dismiss(toast.id)}
-          aria-label="Dismiss"
+          aria-label={t("dialogs.common.dismiss")}
           className={cn(CHIP, "group/chip", focusRing)}
           style={chipStyle}
         >

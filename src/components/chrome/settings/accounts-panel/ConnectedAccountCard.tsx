@@ -3,20 +3,21 @@
 // explicit "PRs enabled" marker that non-GitHub providers never show, and a
 // Sign out action (`gh auth logout` for exactly this account).
 
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import { useAccounts, type Account } from "@/store/accounts";
 import { useUi } from "@/store/ui";
 
 export function ConnectedAccountCard({ account }: { account: Account }) {
+  const { t } = useTranslation("settings");
   const signOutGithub = useAccounts((s) => s.signOutGithub);
   const requestConfirm = useUi((s) => s.requestConfirm);
   const signOut = () =>
     requestConfirm({
-      title: `Sign @${account.username} out of GitHub?`,
-      message:
-        "Its stored credentials are removed from gh. Remotes pinned to this account fall back to your system git credentials until you sign in again.",
-      confirmLabel: "Sign out",
+      title: t("accounts.card.signOutGithubTitle", { username: account.username }),
+      message: t("accounts.card.signOutGithubMessage"),
+      confirmLabel: t("accounts.card.signOut"),
       danger: true,
       onConfirm: () => void signOutGithub(account),
     });
@@ -38,25 +39,28 @@ export function ConnectedAccountCard({ account }: { account: Account }) {
             {account.host}
           </span>
           <span className="grid h-[17px] place-items-center rounded-full border border-black/10 bg-black/[0.05] px-2 text-[10px] font-semibold text-neutral-500 dark:border-white/10 dark:bg-white/[0.06] dark:text-neutral-400">
-            GitHub CLI
+            {t("accounts.card.githubCli")}
           </span>
           {account.active && (
             <span className="grid h-[17px] place-items-center rounded-full border border-black/10 bg-black/[0.05] px-2 text-[10px] font-semibold text-neutral-500 dark:border-white/10 dark:bg-white/[0.06] dark:text-neutral-400">
-              active
+              {t("accounts.card.active")}
             </span>
           )}
           {account.healthy ? (
             <span className="inline-flex h-[17px] items-center gap-1 rounded-full bg-emerald-500/12 px-1.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-              PRs enabled
+              {t("accounts.card.prsEnabled")}
             </span>
           ) : (
             <span
               className="inline-flex h-[17px] items-center gap-1 rounded-full bg-amber-500/12 px-1.5 text-[10px] font-semibold text-amber-600 dark:text-amber-400"
-              title={`${account.healthError || "gh reported this account's credentials as broken."} Run \`gh auth login --hostname ${account.host}\` to re-authenticate.`}
+              title={t("accounts.card.reauthTooltip", {
+                error: account.healthError || t("accounts.card.reauthFallback"),
+                host: account.host,
+              })}
             >
               <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-              needs re-auth
+              {t("accounts.card.needsReauth")}
             </span>
           )}
         </div>
@@ -71,7 +75,7 @@ export function ConnectedAccountCard({ account }: { account: Account }) {
           focusRing,
         )}
       >
-        Sign out
+        {t("accounts.card.signOut")}
       </button>
     </div>
   );

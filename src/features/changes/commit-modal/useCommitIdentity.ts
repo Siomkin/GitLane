@@ -4,6 +4,7 @@
 // to the presentational selector — no child→parent callback effect needed.
 
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { type RepoIdentity } from "@/lib/api";
 import { selectCommitSource } from "@/lib/identities";
@@ -31,6 +32,7 @@ export interface CommitIdentityModel {
 }
 
 export function useCommitIdentity(): CommitIdentityModel {
+  const { t } = useTranslation("changes");
   const repoIdentity = useAccounts((s) => s.repoIdentity);
   const manuals = useIdentities((s) => s.manualIdentities);
   const defaultIdentity = useIdentities((s) => s.defaultIdentity);
@@ -59,25 +61,25 @@ export function useCommitIdentity(): CommitIdentityModel {
 
   const sourceLabel =
     selection.kind === "manual"
-      ? activeManual?.label ?? "Custom identity"
+      ? activeManual?.label ?? t("composer.identity.customIdentity")
       : selection.kind === "unmanaged"
-        ? "Custom identity"
-        : "This computer";
+        ? t("composer.identity.customIdentity")
+        : t("composer.identity.thisComputer");
   const identityText =
     loading && !effective
-      ? "Loading Git identity…"
+      ? t("composer.identity.loading")
       : effective
-        ? `${effective.name || "No name set"} · ${effective.email || "No email set"}`
-        : "Set Git user.name and user.email before committing";
+        ? `${effective.name || t("composer.identity.noName")} · ${effective.email || t("composer.identity.noEmail")}`
+        : t("composer.identity.missingHint");
 
   const apply = async (ref: { kind: "manual"; id: string } | null) => {
     setApplying(true);
     setError(null);
     try {
       const applied = await applyCommitSource(ref);
-      if (!applied) setError("Could not apply this identity. The current Git identity is unchanged.");
+      if (!applied) setError(t("composer.identity.applyFailed"));
     } catch {
-      setError("Could not apply this identity. The current Git identity is unchanged.");
+      setError(t("composer.identity.applyFailed"));
     } finally {
       setApplying(false);
     }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { SearchIcon } from "@/components/ui/icons";
 import { useUi } from "@/store/ui";
@@ -20,6 +21,7 @@ import {
  * (like the branch navigator): the input filters a clickable list and selecting
  * a row submits its value, so the user picks a ref instead of typing it. */
 export function PromptDialog() {
+  const { t } = useTranslation("graph");
   const prompt = useUi((s) => s.prompt);
   const closePrompt = useUi((s) => s.closePrompt);
   const [value, setValue] = useState("");
@@ -135,7 +137,7 @@ export function PromptDialog() {
                   submit();
                 }
               }}
-              placeholder={prompt.placeholder ?? "Search…"}
+              placeholder={prompt.placeholder ?? t("dialogs.prompt.searchPlaceholder")}
               className="min-w-0 flex-1 border-none bg-transparent text-[13.5px] text-neutral-800 outline-none placeholder:text-neutral-400 dark:text-neutral-100"
             />
           </div>
@@ -145,7 +147,7 @@ export function PromptDialog() {
             className="mt-2 max-h-[260px] overflow-auto rounded-lg border border-black/5 dark:border-white/5"
           >
             {filtered.length === 0 ? (
-              <div className="px-3 py-4 text-center text-[12px] text-neutral-400">No matches</div>
+              <div className="px-3 py-4 text-center text-[12px] text-neutral-400">{t("dialogs.prompt.noMatches")}</div>
             ) : (
               filtered.map((o, i) => (
                 <button
@@ -191,7 +193,7 @@ export function PromptDialog() {
       <DialogFooter>
         <DialogCancelButton onClick={closePrompt} />
         <DialogPrimaryButton onClick={submit} disabled={!canSubmit}>
-          {prompt.confirmLabel ?? "OK"}
+          {prompt.confirmLabel ?? t("dialogs.common.ok")}
         </DialogPrimaryButton>
       </DialogFooter>
     </ModalFrame>

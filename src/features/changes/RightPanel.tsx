@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { useRepo } from "@/store/repo";
 import { COMMIT_DIFF_ROUTE, commitDiffRouteFromRepo } from "@/store/selection";
@@ -22,6 +23,7 @@ const tabBtn = (active: boolean) =>
  * inspector (working changes, a multi-commit merged diff, or the selected
  * commit) and the Files tab browses the repository's files. */
 export const RightPanel = () => {
+  const { t } = useTranslation("changes");
   const wipSelected = useRepo((state) => state.wipSelected);
   const selectedCommit = useRepo((state) => state.selectedCommit);
   const selectedCommits = useRepo((state) => state.selectedCommits);
@@ -51,7 +53,7 @@ export const RightPanel = () => {
         <div className="flex min-w-0 flex-1 items-center">{showCommitBar && <CommitCheckoutBar />}</div>
         <div
           role="group"
-          aria-label="Right panel view"
+          aria-label={t("rightPanel.viewAria")}
           className="flex shrink-0 rounded-lg bg-black/[0.06] p-0.5 dark:bg-white/[0.06]"
         >
           <button
@@ -60,7 +62,7 @@ export const RightPanel = () => {
             className={tabBtn(rightTab === "details")}
             onClick={() => setRightTab("details")}
           >
-            Details
+            {t("rightPanel.details")}
           </button>
           <button
             type="button"
@@ -68,7 +70,7 @@ export const RightPanel = () => {
             className={tabBtn(rightTab === "files")}
             onClick={() => setRightTab("files")}
           >
-            Files
+            {t("rightPanel.files")}
           </button>
         </div>
       </div>

@@ -11,6 +11,7 @@
 // of its own, only the Apply & stage / Discard pair for what landed there.
 
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import type { AcpAgent } from "@/lib/api";
 import { useAcpAgents, selectInAppAgents } from "@/store/acpAgents";
 import { AgentActionControl } from "@/features/changes/AgentActionControl";
@@ -34,6 +35,7 @@ export function AiConflictResolve({
   /** Throw the proposal away and put the editor back the way it was. */
   onDiscardProposal: (path: string) => void;
 }) {
+  const { t } = useTranslation("conflicts");
   const agentsRaw = useAcpAgents((s) => s.agents ?? EMPTY_AGENTS);
   const agents = useMemo(() => selectInAppAgents(agentsRaw), [agentsRaw]);
   const loadAgents = useAcpAgents((s) => s.loadAgents);
@@ -64,24 +66,24 @@ export function AiConflictResolve({
     runs.start(agent, targets, noteFor);
   const label =
     run?.startedAt != null
-      ? "Resolving…"
+      ? t("ai.resolving")
       : run?.error
-        ? "Try again"
+        ? t("ai.tryAgain")
         : run?.proposed
-          ? "Resolve again"
-          : "Resolve with AI";
+          ? t("ai.resolveAgain")
+          : t("ai.resolveWithAi");
 
   return (
     <section
-      aria-label="AI conflict resolution"
+      aria-label={t("ai.sectionAria")}
       className="rounded-xl border border-black/5 bg-white px-3 py-2.5 dark:border-white/5 dark:bg-neutral-800"
     >
       <div className="flex items-center gap-2">
         <input
           value={noteFor(path)}
           onChange={(e) => setNotes((prev) => ({ ...prev, [path]: e.target.value }))}
-          placeholder={`Anything the agent should know about ${basename(path)}? (optional)`}
-          aria-label="Note for the agent"
+          placeholder={t("ai.notePlaceholder", { name: basename(path) })}
+          aria-label={t("ai.noteAria")}
           className="min-w-0 flex-1 rounded-lg border border-black/10 bg-transparent px-2.5 py-1.5 text-[12.5px] outline-none placeholder:text-neutral-400 focus:border-[color:var(--accent)] dark:border-white/10"
         />
         {run && (
@@ -96,20 +98,20 @@ export function AiConflictResolve({
             }
             className="rounded-md px-2 py-1 text-[11px] font-medium text-neutral-400 hover:bg-black/5 hover:text-neutral-600 dark:hover:bg-white/10 dark:hover:text-neutral-200"
           >
-            {run.startedAt != null || run.queued ? "Stop" : "Discard"}
+            {run.startedAt != null || run.queued ? t("ai.stop") : t("ai.discard")}
           </button>
         )}
         {allPaths.length > 1 && (
           <AgentActionControl
             agents={agents}
             activeAgentId={null}
-            label={`Resolve all ${allPaths.length}`}
-            actionTitle="Resolve every unresolved text conflict in one agent session"
-            buttonAriaLabel={`Resolve all ${allPaths.length} conflicted files with an agent`}
-            menuLabel="Resolve all with"
+            label={t("ai.resolveAll", { count: allPaths.length })}
+            actionTitle={t("ai.resolveAllTitle")}
+            buttonAriaLabel={t("ai.resolveAllAria", { count: allPaths.length })}
+            menuLabel={t("ai.resolveAllMenu")}
             placement="down"
             disabled={runs.busy}
-            disabledTitle="Wait for the current agent resolution"
+            disabledTitle={t("ai.waitTitle")}
             onPick={(agent) => start(agent, allPaths)}
           />
         )}
@@ -117,11 +119,11 @@ export function AiConflictResolve({
           agents={agents}
           activeAgentId={null}
           label={label}
-          buttonAriaLabel={`${label} — resolve this conflict with an agent`}
-          menuLabel="Resolve with"
+          buttonAriaLabel={t("ai.resolveButtonAria", { label })}
+          menuLabel={t("ai.resolveMenu")}
           placement="down"
           disabled={run?.startedAt != null || !!run?.queued}
-          disabledTitle="Wait for the current agent resolution"
+          disabledTitle={t("ai.waitTitle")}
           onPick={(agent) => start(agent, [path])}
         />
       </div>
@@ -129,11 +131,11 @@ export function AiConflictResolve({
       {/* A queued file reads as the same kind of work as a running one — same
           banner, same spinner — or a stalled-looking row is all the user sees
           while the sweep is busy elsewhere. */}
-      {run?.queued && <AgentRunStatus>Preparing files for {run.agentName}…</AgentRunStatus>}
+      {run?.queued && <AgentRunStatus>{t("ai.preparing", { agent: run.agentName })}</AgentRunStatus>}
       {waitingLabel && <AgentRunStatus elapsed={elapsed}>{waitingLabel}</AgentRunStatus>}
       {run?.proposed && (
         <p role="status" className="mt-2 text-xs text-neutral-500 dark:text-neutral-400">
-          {run.agentName} resolved {basename(path)} — review it in Output, then apply.
+          {t("ai.resolvedNotice", { agent: run.agentName, name: basename(path) })}
         </p>
       )}
       {run?.error && (

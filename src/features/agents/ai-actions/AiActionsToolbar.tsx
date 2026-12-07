@@ -1,3 +1,4 @@
+import { Trans, useTranslation } from "react-i18next";
 import { CheckIcon, ChevronDownIcon, ListIcon } from "@/components/ui/icons";
 import { ShortcutHint } from "@/components/ui/ShortcutHint";
 import { cn } from "@/lib/cn";
@@ -38,6 +39,7 @@ export function AiActionsToolbar({
   onExtra: (value: string) => void;
   onRunOrStop: () => void;
 }) {
+  const { t } = useTranslation("terminal");
   return (
     <div className="relative flex shrink-0 items-center gap-2 border-b border-black/[0.07] bg-black/[0.02] px-4 py-2.5 dark:border-white/[0.07] dark:bg-black/20">
       <div className="relative shrink-0">
@@ -92,7 +94,12 @@ export function AiActionsToolbar({
       <div className="flex shrink-0 items-center gap-2">
         {jiraKey && (
           <span className="shrink-0 whitespace-nowrap text-[12px] text-neutral-500">
-            <span className="font-mono text-neutral-700 dark:text-neutral-300">{jiraKey}</span> from branch
+            <Trans
+              t={t}
+              i18nKey="aiActions.fromBranch"
+              values={{ key: jiraKey }}
+              components={{ code: <span className="font-mono text-neutral-700 dark:text-neutral-300" /> }}
+            />
           </span>
         )}
         <button
@@ -106,7 +113,7 @@ export function AiActionsToolbar({
           )}
         >
           {streaming && <span className="h-2.5 w-2.5 rounded-[2px] bg-white" />}
-          <span>{streaming ? "Stop" : phase === AiActionPhase.Done ? "Regenerate" : "Run"}</span>
+          <span>{streaming ? t("aiActions.stop") : phase === AiActionPhase.Done ? t("aiActions.regenerate") : t("aiActions.run")}</span>
           {!streaming && (
             <ShortcutHint keys={shortcutParts(ShortcutId.SubmitForm, isMac)} tone="onAccent" />
           )}

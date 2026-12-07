@@ -1,12 +1,18 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const invokeMock = vi.hoisted(() => vi.fn());
 vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
 
+import { useLanguageSync } from "@/hooks/useResolvedLanguage";
 import { useUi } from "@/store/ui";
 import { useRepo } from "@/store/repo";
 import { SettingsModal } from "./SettingsModal";
+
+function SettingsModalWithLanguageSync() {
+  useLanguageSync();
+  return <SettingsModal />;
+}
 
 beforeEach(() => {
   useRepo.setState({ summary: null, forge: null });
@@ -15,6 +21,7 @@ beforeEach(() => {
   useUi.setState({
     settingsOpen: true,
     settingsTab: "general",
+    language: "system",
     confirm: null,
     prompt: null,
     githubSignin: null,
@@ -168,5 +175,31 @@ describe("SettingsModal", () => {
     useUi.setState({ settingsReturn: null });
     render(<SettingsModal />);
     expect(screen.queryByRole("button", { name: /Back to/ })).toBeNull();
+  });
+
+  it("live-switches sidebar navigation, headings, and document lang without closing Settings", async () => {
+    render(<SettingsModalWithLanguageSync />);
+
+    const nav = within(screen.getByRole("navigation"));
+    expect(nav.getByText("Settings")).toBeInTheDocument();
+    expect(nav.getByRole("button", { name: "Appearance" })).toBeInTheDocument();
+
+    const languageSelect = screen.getByRole("combobox", { name: "Language" });
+    fireEvent.change(languageSelect, { target: { value: "zh-CN" } });
+
+    await waitFor(() => {
+      expect(nav.getByText("设置")).toBeInTheDocument();
+      expect(nav.getByRole("button", { name: "外观" })).toBeInTheDocument();
+      expect(nav.getByRole("button", { name: "键盘快捷键" })).toBeInTheDocument();
+      expect(screen.getByText("外观与布局偏好设置。")).toBeInTheDocument();
+      expect(document.documentElement.lang).toBe("zh-CN");
+    });
+
+    // Settings remains open and preference is persisted.
+    expect(useUi.getState().settingsOpen).toBe(true);
+    const persisted = JSON.parse(localStorage.getItem("gitlane.ui") ?? "{}") as {
+      state?: { language?: string };
+    };
+    expect(persisted.state?.language).toBe("zh-CN");
   });
 });

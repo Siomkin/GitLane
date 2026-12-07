@@ -5,6 +5,7 @@
 
 import { api } from "@/lib/api";
 import { prCapabilities, remotePullRequestsUnavailable } from "@/lib/forgeHelp";
+import { t } from "@/lib/i18n";
 import { isRemoteLocator } from "@/lib/paths";
 import { summaryToPr } from "@/lib/prs";
 import { useAccounts } from "@/store/accounts";
@@ -41,7 +42,7 @@ export function createPrListActions(
 ): Pick<PullsState, "reset" | "loadPullRequests" | "refreshPullRequests"> {
   return {
     reset: () => {
-      cancelQueuedPrListLoad(get().prsRefreshQueued, new Error("PR list refresh canceled."));
+      cancelQueuedPrListLoad(get().prsRefreshQueued, new Error(t("errors:pulls.listRefreshCanceled")));
       // Emptying every resource's slots orphans every in-flight per-PR request: a
       // stale settle no longer owns its slot, so it publishes nothing and can't
       // clear a fresh request's flag (GL-166). Commits rely on this too — reset
@@ -85,8 +86,10 @@ export function createPrListActions(
           pullRequests: [],
           prsLoading: false,
           prError: forge.hasRemote
-            ? `Pull requests aren't available for ${forge.forge ?? forge.host ?? "this remote"}.`
-            : "This repository has no remote, so there are no pull requests.",
+            ? t("errors:pulls.unavailableForRemote", {
+                target: forge.forge ?? forge.host ?? t("errors:pulls.thisRemote"),
+              })
+            : t("errors:pulls.noRemoteNoPrs"),
         });
         return;
       }

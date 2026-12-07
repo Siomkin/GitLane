@@ -4,6 +4,7 @@
 // chains through them — no listener outlives the panes it feeds.
 
 import { useEffect, useState } from "react";
+import { t } from "@/lib/i18n";
 import {
   listenTyped,
   PTY_DATA,
@@ -39,7 +40,7 @@ export function usePtyEvents(controller: PaneController): boolean {
         if (active) {
           useUi
             .getState()
-            .showToast(`Terminal event transport could not start: ${String(error)}`, "error");
+            .showToast(t("terminal:panes.eventTransportError", { error: String(error) }), "error");
         }
       });
     return () => {

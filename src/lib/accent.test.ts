@@ -1,6 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
-import { ACCENTS, accentHex, accentVars, type AccentColor } from "./accent";
+import { applyLocale, resetToDefaultLocale } from "@/lib/i18n";
+import { ACCENTS, accentHex, accentLabel, accentVars, type AccentColor } from "./accent";
+
+afterEach(() => {
+  resetToDefaultLocale();
+});
 
 describe("accent palette", () => {
   it("keeps the design's canonical hexes for the original six", () => {
@@ -21,6 +26,17 @@ describe("accent palette", () => {
     const hexes = ACCENTS.map((a) => a.hex);
     expect(new Set(ids).size).toBe(ids.length);
     expect(new Set(hexes).size).toBe(hexes.length);
+  });
+
+  it("resolves localized accent labels dynamically for en and zh-CN", async () => {
+    expect(accentLabel("green")).toBe("Green");
+    expect(accentLabel("blue")).toBe("Blue");
+    expect(accentLabel("nope" as AccentColor)).toBe("Green");
+
+    await applyLocale("zh-CN");
+    expect(accentLabel("green")).toBe("绿色");
+    expect(accentLabel("blue")).toBe("蓝色");
+    expect(accentLabel("orange", "en")).toBe("Orange");
   });
 
   it("derives --accent-soft from the hex, with a stronger wash in dark mode", () => {

@@ -1,7 +1,9 @@
 import type { MouseEvent as ReactMouseEvent } from "react";
+import { useTranslation } from "react-i18next";
 
 /** Full-height drag handle for resizing the graph column. */
 export function ColumnHandle({ left, onResize }: { left: number; onResize: (width: number) => void }) {
+  const { t } = useTranslation("graph");
   const onMouseDown = (e: ReactMouseEvent) => {
     e.preventDefault();
     const startX = e.clientX;
@@ -28,7 +30,7 @@ export function ColumnHandle({ left, onResize }: { left: number; onResize: (widt
     <div
       role="separator"
       aria-orientation="vertical"
-      aria-label="Resize the graph column"
+      aria-label={t("rows.resizeGraphAriaLabel")}
       tabIndex={0}
       onMouseDown={onMouseDown}
       onKeyDown={(e) => {
@@ -42,7 +44,7 @@ export function ColumnHandle({ left, onResize }: { left: number; onResize: (widt
           onResize(left + step);
         }
       }}
-      title="Drag to resize the graph column"
+      title={t("rows.resizeGraphTitle")}
       className="group absolute inset-y-0 z-20 w-2.5 cursor-col-resize outline-none focus-visible:bg-[color:var(--accent)]/40"
       style={{ left, transform: "translateX(-50%)" }}
     >

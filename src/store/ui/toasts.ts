@@ -7,6 +7,7 @@
 
 import { api, toCommandError, type CommandError } from "@/lib/api";
 import { authFailureProvider, friendlyStepError, StepOutcomeError } from "@/lib/gitError";
+import { t } from "@/lib/i18n";
 import { openExternalUrl } from "@/lib/openExternal";
 import { isRemoteLocator, remoteHost, remoteOrigin } from "@/lib/paths";
 import { useNotifications, type NotifyAction } from "@/store/notifications";
@@ -52,7 +53,7 @@ function errorToastActions(
   if (error.kind === "auth") {
     return [
       {
-        label: "Fix authentication…",
+        label: t("errors:toasts.fixAuth"),
         onClick: () =>
           host().openAccountsSettings(
             authFailureProvider(error.message) ?? undefined,
@@ -65,7 +66,7 @@ function errorToastActions(
     const { retry, repoPath } = options;
     return [
       {
-        label: "Remove lock & retry",
+        label: t("errors:toasts.removeLockRetry"),
         onClick: () => {
           void removeIndexLockAndRetry(host, repoPath, retry);
         },
@@ -83,10 +84,6 @@ function repoClosedDuringRecovery(host: ToastHost, repoPath: string, why: string
   return true;
 }
 
-const REPO_CLOSED = "That repository is no longer open. Switch back to it, then try again.";
-const REPO_CLOSED_AFTER_REMOVE =
-  "Lock removed, but that repository is no longer open — switch back to retry.";
-
 async function removeIndexLockAndRetry(
   host: ToastHost,
   repoPath: string,
@@ -94,20 +91,20 @@ async function removeIndexLockAndRetry(
 ): Promise<void> {
   const toastAgain = (message: unknown) => host().showToast(message, "error", { retry, repoPath });
 
-  if (repoClosedDuringRecovery(host, repoPath, REPO_CLOSED)) return;
+  if (repoClosedDuringRecovery(host, repoPath, t("errors:toasts.repoClosed"))) return;
   try {
     const status = await api.inspectIndexLock(repoPath);
-    if (repoClosedDuringRecovery(host, repoPath, REPO_CLOSED)) return;
+    if (repoClosedDuringRecovery(host, repoPath, t("errors:toasts.repoClosed"))) return;
     if (!status.present) {
       await retry();
       return;
     }
     if (!status.stale) {
-      toastAgain(status.detail || "The index lock is still in use.");
+      toastAgain(status.detail || t("errors:toasts.indexLockInUse"));
       return;
     }
     await api.removeIndexLock(repoPath);
-    if (repoClosedDuringRecovery(host, repoPath, REPO_CLOSED_AFTER_REMOVE)) return;
+    if (repoClosedDuringRecovery(host, repoPath, t("errors:toasts.repoClosedAfterRemove"))) return;
     await retry();
   } catch (error) {
     toastAgain(error);
@@ -155,8 +152,8 @@ export function createToastSlice(host: ToastHost): ToastSlice {
             serverHost && (error.kind === "auth" || error.code === "sshHostKey")
               ? [
                   // The fix runs on the server: its terminal is one click away.
-                  { label: "Open terminal", onClick: () => host().expandTerminal() },
-                  { label: "How to set this up", onClick: () => openExternalUrl(REMOTE_AUTH_HELP) },
+                  { label: t("errors:toasts.openTerminal"), onClick: () => host().expandTerminal() },
+                  { label: t("errors:toasts.howToSetUp"), onClick: () => openExternalUrl(REMOTE_AUTH_HELP) },
                 ]
               : errorToastActions(host, error, options),
         });

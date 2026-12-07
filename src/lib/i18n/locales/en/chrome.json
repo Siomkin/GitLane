@@ -3,5 +3,234 @@
     "title": "GitLane hit an error.",
     "message": "GitLane hit an error.\n{{message}}",
     "reload": "Reload"
+  },
+  "shell": {
+    "prListError": "The pull request list hit an error.",
+    "restoringWorkspace": "Restoring workspace…",
+    "terminalError": "The terminal panel hit an error.",
+    "viewError": "Something went wrong in this view.\n{{message}}",
+    "backToGraph": "Back to graph",
+    "dismiss": "Dismiss",
+    "overlayErrorLabel": "Something went wrong",
+    "overlayErrorMessage": "Something went wrong in this window.\n{{message}}",
+    "closeGuard": {
+      "title": "This file is still saving",
+      "message": "Closing now may interrupt the write.",
+      "confirm": "Close anyway"
+    }
+  },
+  "titleBar": {
+    "scrollTabsLeft": "Scroll tabs left",
+    "scrollTabsRight": "Scroll tabs right",
+    "openOrCreateRepo": "Open or create a repository",
+    "searchHistory": "Search history",
+    "search": "Search",
+    "settings": "Settings"
+  },
+  "appearance": {
+    "menuLabel": "Appearance",
+    "title": "Appearance: {{mode}}",
+    "options": {
+      "system": "Auto",
+      "light": "Light",
+      "dark": "Dark"
+    }
+  },
+  "windowControls": {
+    "minimize": "Minimize",
+    "restore": "Restore",
+    "maximize": "Maximize"
+  },
+  "updateIndicator": {
+    "ready": "Update ready — restart to install",
+    "downloading": "Downloading update…",
+    "available": "Update available",
+    "availableVersion": "Update available ({{version}})"
+  },
+  "identityChip": {
+    "signedIn": "Signed in",
+    "noAccount": "No account",
+    "remotePullRequests": "{{host}} · remote + pull requests",
+    "remoteMergeRequests": "{{host}} · remote + merge requests",
+    "remotePrs": "{{host}} · remote + PRs",
+    "remoteHostMismatch": "{{host}} · host mismatch",
+    "remoteNeedsReauth": "{{host}} · needs re-auth",
+    "systemCredsPullRequestsOff": "System git credentials; pull requests off",
+    "systemCredsMergeRequestsOff": "System git credentials; merge requests off",
+    "systemCredsPrsOff": "System git credentials; PRs off",
+    "defaultGitIdentity": "Default git identity",
+    "customIdentity": "Custom identity",
+    "noIdentityInConfig": "No identity set in git config",
+    "buttonTitle": "Commit identity for this repository",
+    "heading": "IDENTITY",
+    "commitAs": "COMMIT AS",
+    "commitAsTitle": "Change on the Commit author settings page",
+    "remotePrAs": "REMOTE & PR AS",
+    "remotePrAsTitle": "Change on the Remote access settings page",
+    "remoteAccessSettings": "Remote access settings…"
+  },
+  "repoTabs": {
+    "collapseGroupTitle": "{{name}} — click to collapse, right-click for group actions",
+    "expandGroupTitle": "{{name}} — click to expand, right-click for group actions",
+    "expandGroupLabel_one": "Expand group {{name}}, {{count}} tab",
+    "expandGroupLabel_other": "Expand group {{name}}, {{count}} tabs",
+    "dragToReorder": "Drag to reorder repository",
+    "dragLabelToReorder": "Drag {{label}} to reorder",
+    "closeRepository": "Close repository",
+    "closeLabel": "Close {{label}}"
+  },
+  "actionBar": {
+    "commits": "Commits",
+    "prs": "PRs",
+    "branchTriggerTitle": "Branches, worktrees & stashes. {{syncTitle}}",
+    "openPrTitle": "PR #{{num}} — {{title}}",
+    "fetch": "Fetch",
+    "pull": "Pull",
+    "pullUnavailable": "Pull unavailable. {{syncTitle}}",
+    "push": "Push",
+    "pushUnavailable": "Push unavailable. {{syncTitle}}",
+    "forcePush": "Force push",
+    "forcePushTitle": "Force-push {{branch}} with lease. {{syncTitle}}",
+    "branch": "Branch",
+    "recover": "Recover",
+    "stash": "Stash",
+    "terminal": "Terminal",
+    "detachedAt": "detached @ {{oid}}",
+    "noCommitsYet": "No commits yet",
+    "noBranch": "No branch",
+    "publish": {
+      "title": "Publish {{branch}}",
+      "message": "Remote branch for {{branch}} to push to and pull from.",
+      "placeholder": "origin/branch",
+      "confirm": "Publish"
+    }
+  },
+  "remoteHost": {
+    "notSignedIn": "{{host}} is not signed in to {{forge}}. Run `{{command}}` in the terminal on {{host}}.",
+    "cliMissingOrOld": "{{provider}} on {{host}} is missing or too old. Install or upgrade it there.",
+    "cliMissingOrOldVersion": "{{provider}} on {{host}} is missing or too old (GitLane needs {{version}} or newer). Install or upgrade it there.",
+    "statusTitle": "On {{host}} over SSH ({{state}}). Git runs on the server with the server's own credentials and config. File editing, opening files on this computer and agents are off for remote repositories.",
+    "openOnForge": "Open on {{forge}}",
+    "openOnForgeSignedIn": "Open on {{forge}} · {{host}} is signed in as {{login}}",
+    "asLogin": "as {{login}}",
+    "signIn": "Sign in"
+  },
+  "worktree": {
+    "noDestinations": "No other worktree to hand off to.",
+    "backToMainTitle": "Back to main checkout · {{path}}",
+    "backToMainLabel": "Back to main checkout",
+    "handoff": "Hand off {{branch}} to another workspace",
+    "currentTitle": "Current worktree: {{name}} · {{path}}",
+    "currentLabel": "Current worktree {{name}}. Show worktrees"
+  },
+  "provider": {
+    "remoteFallback": "remote",
+    "thisRemoteFallback": "this remote",
+    "repoSettings": "Repo settings",
+    "repoSettingsTitle": "Repository settings — identity & remotes for this repo",
+    "ariaLabel": "Remote provider: {{title}}",
+    "inGitLane": "In GitLane",
+    "repositorySettings": "Repository settings…",
+    "manageRemotes": "Manage remotes…",
+    "tooltip": {
+      "missing": "No remote configured",
+      "error": "GitHub CLI unavailable — pull requests unavailable",
+      "pullRequestsUnavailable": "{{slug}} · pull requests unavailable",
+      "pullRequestsEnabled": "{{slug}} · pull requests enabled",
+      "mergeRequestsEnabled": "{{slug}} · merge requests enabled",
+      "transportPullRequestsUnavailable": "{{slug}} · git auth configured, pull requests unavailable",
+      "transportMergeRequestsUnavailable": "{{slug}} · git auth configured, merge requests unavailable",
+      "bitbucketSetupAuth": "{{slug}} · set up auth for pull requests",
+      "signInPullRequests": "{{slug}} · sign in to view pull requests",
+      "signInMergeRequests": "{{slug}} · sign in to view merge requests"
+    },
+    "popover": {
+      "onHost": "On {{host}}",
+      "settingsOnHost": "Settings on {{host}}",
+      "pullRequestsCount": "Pull requests ({{count}})",
+      "mergeRequestsCount": "Merge requests ({{count}})",
+      "issues": "Issues",
+      "general": "General",
+      "branches": "Branches",
+      "collaboratorsTeams": "Collaborators & teams",
+      "webhooks": "Webhooks",
+      "prsOn": "PRs on",
+      "mrsOn": "MRs on",
+      "gitAuth": "Git auth",
+      "noPrs": "No PRs",
+      "error": "Error",
+      "viewPullRequests": "View pull requests",
+      "viewPullRequestsCount_one": "View {{count}} pull request",
+      "viewPullRequestsCount_other": "View {{count}} pull requests",
+      "viewMergeRequests": "View merge requests",
+      "viewMergeRequestsCount_one": "View {{count}} merge request",
+      "viewMergeRequestsCount_other": "View {{count}} merge requests",
+      "signInForPullRequests": "Sign in for pull requests",
+      "signInForMergeRequests": "Sign in for merge requests",
+      "openOn": "Open on {{label}}",
+      "unsupportedNote": "Pull requests aren't available for {{label}} remotes. Browsing, push, fetch and pull still work.",
+      "missingTitle": "No remote",
+      "missingHost": "Local-only repository",
+      "missingNote": "This repository has no remote. Add one to enable push, fetch and pull requests.",
+      "addRemote": "Add a remote…",
+      "errorTitle": "GitHub CLI unavailable",
+      "errorHostFallback": "Provider unavailable",
+      "errorNote": "Pull requests need the GitHub CLI (gh). Install or update it to browse them — push, fetch and pull are unaffected.",
+      "setupGh": "Set up gh",
+      "github": {
+        "transportNote": "Git fetch and push use this remote's HTTPS URL with GCM/helper, or SSH. Sign in with gh to enable GitHub pull requests in GitLane.",
+        "needsAuthChip": "Sign in",
+        "needsAuthNote": "A GitHub remote, but no gh account is bound. Sign in with gh for pull requests; GCM/helper or SSH can still handle git transport.",
+        "needsAuthPrimary": "Sign in to GitHub"
+      },
+      "gitlab": {
+        "transportNote": "Git fetch and push use this remote's HTTPS URL with GCM/helper, or SSH. Sign in with glab to enable merge requests in GitLane.",
+        "needsAuthChip": "Sign in",
+        "needsAuthNote": "A GitLab remote, but no git auth is configured yet. Add an HTTPS username for GCM/helper, use SSH, or sign in with glab.",
+        "needsAuthPrimary": "Sign in to GitLab"
+      },
+      "bitbucket": {
+        "transportNote": "Git fetch and push use this remote's HTTPS URL with GCM/helper, or SSH. Bitbucket pull requests are not enabled by GCM credentials alone.",
+        "needsAuthChip": "Set up auth",
+        "needsAuthNote": "A Bitbucket remote, but no git auth is configured yet. Add an HTTPS username for GCM/helper or use SSH.",
+        "needsAuthPrimary": "Set up Bitbucket auth"
+      },
+      "cursorOrigin": {
+        "transportNote": "Git fetch and push use this remote's HTTPS URL with GCM/helper, or SSH. Sign in with origin to enable Cursor Origin pull requests in GitLane.",
+        "needsAuthChip": "Sign in",
+        "needsAuthNote": "A Cursor Origin remote, but origin is not signed in. Sign in with origin for pull requests; GCM/helper or SSH can still handle git transport.",
+        "needsAuthPrimary": "Sign in to Cursor Origin"
+      }
+    }
+  },
+  "softwareUpdate": {
+    "whatsNew": "What's new",
+    "beta": "Beta",
+    "noUpdateWaiting": "No update is waiting.",
+    "later": "Later",
+    "skipVersion": "Skip this version",
+    "installUpdate": "Install update",
+    "hide": "Hide",
+    "installedRestart": "Installed — restart to finish",
+    "relaunch": "Relaunch",
+    "downloadFailed": "Download failed",
+    "downloadFailedDetail": "Download failed: {{error}}",
+    "retryDownload": "Retry download",
+    "progress": "{{pct}}% — {{downloaded}} of {{total}}",
+    "startingDownload": "Starting download…",
+    "loadingReleaseNotes": "Loading release notes",
+    "couldntLoadReleaseNotes": "Couldn't load release notes.",
+    "viewOnGitHub": "View on GitHub",
+    "noReleaseNotesForVersion": "No release notes for {{version}}.",
+    "latest": "Latest",
+    "installed": "Installed",
+    "skipped": "Skipped",
+    "noReleaseNotes": "No release notes",
+    "earlierVersionsOnGitHub": "Earlier versions are on GitHub.",
+    "viewAllReleases": "View all releases"
+  },
+  "shortcuts": {
+    "reviewingCommits_one": "Reviewing {{count}} commit",
+    "reviewingCommits_other": "Reviewing {{count}} commits"
   }
 }

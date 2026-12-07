@@ -1,11 +1,12 @@
+import { useTranslation } from "react-i18next";
 import { ClockIcon, FileTextIcon, FolderIcon, RefreshIcon } from "@/components/ui/icons";
-import { REMOTE_UNAVAILABLE, useIsRemoteRepo } from "@/hooks/useIsRemoteRepo";
+import { remoteUnavailableLabel, useIsRemoteRepo } from "@/hooks/useIsRemoteRepo";
 import { openFileHistoryGuarded as openFileHistory } from "@/store/guardedExits";
 import { useRepo } from "@/store/repo";
 import { useUi, FileMenuKind, type FileMenu } from "@/store/ui";
 import { MenuPanel, type MenuItem } from "@/components/chrome/overlays/shared";
 import { useCopyCluster } from "./copyCluster";
-import { revealLabel } from "./revealLabel";
+import { getRevealLabel } from "./revealLabel";
 
 // Committed file menu (ADR 0003): Restore… then open / reveal / history / copy.
 export function CommittedFileMenu({
@@ -13,12 +14,13 @@ export function CommittedFileMenu({
 }: {
   menu: Extract<FileMenu, { kind: typeof FileMenuKind.Committed }>;
 }) {
+  const { t } = useTranslation("navigation");
   const close = useUi((s) => s.closeOverlays);
   const requestConfirm = useUi((s) => s.requestConfirm);
   const showToast = useUi((s) => s.showToast);
   const requestOpenRepoFile = useRepo((s) => s.requestOpenRepoFile);
   const revealInFileManager = useRepo((s) => s.revealInFileManager);
-  const localOnly = useIsRemoteRepo() ? REMOTE_UNAVAILABLE : undefined;
+  const localOnly = useIsRemoteRepo() ? remoteUnavailableLabel() : undefined;
   const worktreeDiffersFromCommit = useRepo((s) => s.worktreeDiffersFromCommit);
   const restorePathFromCommit = useRepo((s) => s.restorePathFromCommit);
   const { path, restore } = menu;
@@ -29,7 +31,7 @@ export function CommittedFileMenu({
     const { commitOid } = restore;
     const shortOid = commitOid.slice(0, 7);
     restoreGroup.push({
-      label: "Restore from this commit…",
+      label: t("menus.file.restoreFromCommit"),
       icon: <RefreshIcon className="h-4 w-4" />,
       danger: true,
       onClick: () => {
@@ -42,13 +44,13 @@ export function CommittedFileMenu({
               // rewrite identical bytes — skip the write and say so. This one
               // stays loud: the early return happens *before* the confirm
               // dialog, so silence would make the menu item look broken.
-              showToast(`${path} already matches ${shortOid}`);
+              showToast(t("menus.file.alreadyMatchesToast", { path, shortOid }));
               return;
             }
             requestConfirm({
-              title: `Restore ${path}?`,
-              message: `Replace the on-disk file with the version from ${shortOid}. Local edits to this path will be lost.`,
-              confirmLabel: "Restore",
+              title: t("menus.file.restoreTitle", { path }),
+              message: t("menus.file.restoreMessage", { shortOid }),
+              confirmLabel: t("menus.file.restoreConfirm"),
               danger: true,
               onConfirm: () => {
                 void restorePathFromCommit(commitOid, path);
@@ -63,7 +65,7 @@ export function CommittedFileMenu({
   }
   const openGroup: MenuItem[] = [
     {
-      label: "Open file",
+      label: t("menus.file.openFile"),
       icon: <FileTextIcon className="h-4 w-4" />,
       onClick: () => {
         close();
@@ -71,7 +73,7 @@ export function CommittedFileMenu({
       },
     },
     {
-      label: revealLabel,
+      label: getRevealLabel(),
       icon: <FolderIcon className="h-4 w-4" />,
       disabled: !!localOnly,
       disabledReason: localOnly,
@@ -83,18 +85,18 @@ export function CommittedFileMenu({
   ];
   const historyGroup: MenuItem[] = [
     {
-      label: "History",
+      label: t("menus.common.history"),
       icon: <ClockIcon className="h-4 w-4" />,
       submenu: [
         {
-          label: "File history",
+          label: t("menus.common.fileHistory"),
           onClick: () => {
             close();
             void openFileHistory(path);
           },
         },
         {
-          label: "Blame",
+          label: t("menus.common.blame"),
           onClick: () => {
             close();
             void openFileHistory(path, "blame");

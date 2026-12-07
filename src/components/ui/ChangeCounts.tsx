@@ -2,6 +2,7 @@
 // stats, so showing "+0 −0" reads as "no change"; render a "binary" tag instead
 // so the lists distinguish a binary blob from a genuinely empty text change.
 
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 
 export const ChangeCounts = ({
@@ -19,11 +20,12 @@ export const ChangeCounts = ({
   /** Applied to the counts wrapper (callers set the font size, e.g. `text-xs`). */
   className?: string;
 }) => {
+  const { t } = useTranslation("common");
   return (
     <span className={cn("inline-flex items-center", className)}>
       {binary ? (
         <span className="rounded bg-black/[0.06] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-neutral-500 dark:bg-white/10 dark:text-neutral-400">
-          binary
+          {t("ui.changeCounts.binary")}
         </span>
       ) : (
         <span className="inline-flex items-center gap-2 font-mono">
@@ -31,7 +33,7 @@ export const ChangeCounts = ({
             className="text-[color:var(--accent)]"
             title={
               addAtLeast
-                ? `At least ${add} added lines; the large-file count was capped`
+                ? t("ui.changeCounts.cappedAdditions", { count: add })
                 : undefined
             }
           >

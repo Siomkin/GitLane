@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { useIsRemoteRepo } from "@/hooks/useIsRemoteRepo";
 import { remotePullRequestsUnavailable } from "@/lib/forgeHelp";
 import { cn } from "@/lib/cn";
@@ -30,6 +31,7 @@ import { useActionBarModel } from "./useActionBarModel";
  * `useActionBarModel` (GL-182) — this component owns only render structure and
  * the DOM-anchored dropdown dismissal. */
 export const ActionBar = () => {
+  const { t } = useTranslation("chrome");
   const m = useActionBarModel();
   const remote = useIsRemoteRepo();
   // App-wide keyboard shortcuts (GL-346) — mounted here so they reuse the same
@@ -75,7 +77,7 @@ export const ActionBar = () => {
             active={!showPulls}
             onClick={() => m.selectTab("history")}
             icon={<ClockIcon className="h-3.5 w-3.5" />}
-            label="Commits"
+            label={t("actionBar.commits")}
             badge={workCount > 0 ? workCount : undefined}
             badgeTone="accent"
           />
@@ -83,7 +85,7 @@ export const ActionBar = () => {
             active={showPulls}
             onClick={() => m.selectTab("pulls")}
             icon={<PullRequestIcon className="h-3.5 w-3.5" />}
-            label="PRs"
+            label={t("actionBar.prs")}
             badge={prCount > 0 ? prCount : undefined}
             badgeTone="purple"
             disabled={!!remotePrsOff}
@@ -96,7 +98,7 @@ export const ActionBar = () => {
             onClick={m.toggleNav}
             aria-haspopup="dialog"
             aria-expanded={navOpen}
-            title={`Branches, worktrees & stashes. ${currentSync.title}`}
+            title={t("actionBar.branchTriggerTitle", { syncTitle: currentSync.title })}
             className="flex h-8 max-w-[320px] items-center gap-2 rounded-lg border border-black/10 bg-white/40 px-3 hover:bg-white/70 dark:border-white/10 dark:bg-white/[0.03] dark:hover:bg-white/[0.06]"
           >
             <BranchIcon className="h-4 w-4 shrink-0 text-[color:var(--accent)]" />
@@ -148,7 +150,7 @@ export const ActionBar = () => {
               m.selectPr(openPr.num);
               m.selectTab("pulls");
             }}
-            title={`PR #${openPr.num} — ${openPr.title}`}
+            title={t("actionBar.openPrTitle", { num: openPr.num, title: openPr.title })}
             className={cn(
               "flex h-8 flex-none items-center gap-1 rounded-lg border px-2 text-[12.5px] font-medium",
               "border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/15",
@@ -182,14 +184,14 @@ export const ActionBar = () => {
 
         <div className={cn("flex items-center gap-0.5", !(forge && providerState) && !remote && "ml-auto")}>
           <ToolbarAction
-            label="Fetch"
+            label={t("actionBar.fetch")}
             icon={<FetchIcon />}
             onClick={m.runFetch}
             pending={busy === "fetch"}
             disabled={(loading && busy !== "fetch") || fetchBlocked || !summary}
           />
           <ToolbarAction
-            label="Pull"
+            label={t("actionBar.pull")}
             icon={<PullIcon />}
             onClick={m.runPull}
             pending={busy === "pull"}
@@ -200,10 +202,14 @@ export const ActionBar = () => {
               !summary ||
               !currentSync.canPull
             }
-            title={currentSync.canPull ? currentSync.title : `Pull unavailable. ${currentSync.title}`}
+            title={
+              currentSync.canPull
+                ? currentSync.title
+                : t("actionBar.pullUnavailable", { syncTitle: currentSync.title })
+            }
           />
           <ToolbarAction
-            label="Push"
+            label={t("actionBar.push")}
             icon={<PushIcon />}
             onClick={m.runPush}
             pending={busy === "push"}
@@ -214,35 +220,42 @@ export const ActionBar = () => {
               !summary ||
               !currentSync.canPush
             }
-            title={currentSync.canPush ? currentSync.title : `Push unavailable. ${currentSync.title}`}
+            title={
+              currentSync.canPush
+                ? currentSync.title
+                : t("actionBar.pushUnavailable", { syncTitle: currentSync.title })
+            }
           />
           {currentSync.canForcePush && (
             <ToolbarAction
-              label="Force push"
+              label={t("actionBar.forcePush")}
               icon={<PushIcon />}
               onClick={m.runForcePush}
               pending={busy === "push"}
               disabled={(loading && busy !== "push") || busy === "fetch" || fetchBlocked || !summary}
-              title={`Force-push ${currentBranch} with lease. ${currentSync.title}`}
+              title={t("actionBar.forcePushTitle", {
+                branch: currentBranch,
+                syncTitle: currentSync.title,
+              })}
               wide
             />
           )}
-          <ToolbarAction label="Branch" icon={<BranchIcon />} onClick={m.openCreateBranch} disabled={!summary} />
+          <ToolbarAction label={t("actionBar.branch")} icon={<BranchIcon />} onClick={m.openCreateBranch} disabled={!summary} />
           <ToolbarAction
-            label="Recover"
+            label={t("actionBar.recover")}
             icon={<ClockIcon />}
             onClick={m.openRecovery}
             disabled={!summary}
           />
           <ToolbarAction
-            label="Stash"
+            label={t("actionBar.stash")}
             icon={<StashIcon />}
             onClick={m.stash}
             disabled={loading || workCount === 0}
           />
           <Separator />
           <ToolbarAction
-            label="Terminal"
+            label={t("actionBar.terminal")}
             icon={<TerminalIcon />}
             disabled={!summary}
             active={m.terminalVisible}

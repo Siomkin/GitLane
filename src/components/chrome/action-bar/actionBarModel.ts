@@ -4,6 +4,7 @@
 // per render (they are cheap); tests drive them directly.
 
 import { headStateOf, type RemoteInfo, type RepoSummary } from "@/lib/api";
+import { i18n } from "@/lib/i18n";
 import { defaultRemote } from "@/lib/remoteAccounts";
 import { detectRemoteUrl } from "@/lib/remotes";
 import type { PrSummary } from "@/lib/prs";
@@ -13,13 +14,13 @@ export function currentBranchLabel(summary: RepoSummary | null): string {
   const head = headStateOf(summary);
   switch (head.kind) {
     case "detached":
-      return `detached @ ${head.oid.slice(0, 7) || "?"}`;
+      return i18n.t("chrome:actionBar.detachedAt", { oid: head.oid.slice(0, 7) || "?" });
     case "unborn":
-      return "No commits yet";
+      return i18n.t("chrome:actionBar.noCommitsYet");
     case "branch":
       return head.branch;
     case "none":
-      return "No branch";
+      return i18n.t("chrome:actionBar.noBranch");
   }
 }
 

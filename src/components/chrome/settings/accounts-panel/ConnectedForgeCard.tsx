@@ -9,6 +9,7 @@
 // the whoami lands (it can take a couple of seconds — the user may navigate
 // away otherwise).
 
+import { useTranslation } from "react-i18next";
 import type { ForgeAuthStatus } from "@/lib/api";
 import { accountHandle, providerInitials } from "./providers";
 import { cn } from "@/lib/cn";
@@ -24,6 +25,7 @@ export function ConnectedForgeCard({
   status: ForgeAuthStatus;
   loading?: boolean;
 }) {
+  const { t } = useTranslation("settings");
   const signOutForge = useAccounts((s) => s.signOutForge);
   const signOutForgeCredential = useAccounts((s) => s.signOutForgeCredential);
   const requestConfirm = useUi((s) => s.requestConfirm);
@@ -35,11 +37,11 @@ export function ConnectedForgeCard({
   const canSignOut = supportsForgeCliSignOut(status.provider) || savedCredentialSignIn;
   const signOut = () =>
     requestConfirm({
-      title: `Sign out of ${status.forge}?`,
+      title: t("accounts.card.signOutForgeTitle", { forge: status.forge }),
       message: savedCredentialSignIn
-        ? "Forgets the saved HTTPS credential for this host from your Git credential helper. Remotes stay configured; they'll just need a credential again."
-        : "This signs out of the provider CLI on this machine. Existing remotes still keep their HTTPS usernames and any credentials saved in your Git credential helper.",
-      confirmLabel: "Sign out",
+        ? t("accounts.card.signOutSavedCredMessage")
+        : t("accounts.card.signOutCliMessage"),
+      confirmLabel: t("accounts.card.signOut"),
       danger: true,
       onConfirm: () =>
         void (savedCredentialSignIn
@@ -58,22 +60,22 @@ export function ConnectedForgeCard({
           </span>
           {!supportsPullRequestsViaForgeAuth(status.provider) && (
             <span className="grid h-[17px] place-items-center rounded-full bg-black/[0.05] px-2 text-[10px] font-semibold text-neutral-500 dark:bg-white/[0.07] dark:text-neutral-400">
-              Sign-in only
+              {t("accounts.capabilities.signInOnly")}
             </span>
           )}
         </div>
         {resolving ? (
           <div className="mt-1.5 flex items-center gap-2" aria-busy="true">
             <span className="h-3 w-44 animate-pulse rounded bg-black/10 dark:bg-white/15" />
-            <span className="sr-only">Resolving account…</span>
+            <span className="sr-only">{t("accounts.card.resolvingAccount")}</span>
           </div>
         ) : (
           <div className="mt-0.5 truncate text-[12px] text-neutral-500 dark:text-neutral-400">
             {account?.name ? `${account.name} · ` : ""}
-            {status.cli ? `signed in via ${status.cli}` : status.authMethod} ·{" "}
+            {status.cli ? t("accounts.card.signedInVia", { cli: status.cli }) : status.authMethod} ·{" "}
             {status.provider === "gitlab" && status.cli === "glab" && status.available === true
-              ? "git transport authenticates through glab"
-              : "git transport uses GCM/helper or SSH"}
+              ? t("accounts.card.transportGlab")
+              : t("accounts.card.transportHelper")}
           </div>
         )}
       </div>
@@ -86,7 +88,7 @@ export function ConnectedForgeCard({
             focusRing,
           )}
         >
-          Sign out
+          {t("accounts.card.signOut")}
         </button>
       )}
     </div>

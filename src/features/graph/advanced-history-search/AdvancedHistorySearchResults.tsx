@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { HistorySearchPage } from "@/lib/api";
 import { SearchResultsList } from "@/features/graph/SearchResultsList";
 import { ADVANCED_SEARCH_LIMIT } from "./advancedSearchModel";
@@ -15,6 +16,7 @@ export function AdvancedHistorySearchResults({
   revealing,
   onReveal,
 }: AdvancedHistorySearchResultsProps) {
+  const { t } = useTranslation("graph");
   return (
     <>
       {error && (
@@ -31,10 +33,10 @@ export function AdvancedHistorySearchResults({
             truncated={page.truncated}
             truncatedLabel={
               page.workTruncated
-                ? "Showing partial results — narrow the revision or date range."
-                : `Showing the first ${ADVANCED_SEARCH_LIMIT} matches.`
+                ? t("advancedSearch.partialResults")
+                : t("searchResults.showingFirst", { count: ADVANCED_SEARCH_LIMIT })
             }
-            emptyLabel={page.workTruncated ? "No matches in the scanned history." : undefined}
+            emptyLabel={page.workTruncated ? t("advancedSearch.noMatchesScanned") : undefined}
           />
         </div>
       )}

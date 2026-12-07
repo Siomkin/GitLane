@@ -4,6 +4,7 @@
 // line-height on textareas — the overlay gives both colour and stable metrics.
 
 import { useMemo, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { MONO_FONT } from "@/lib/ui";
 import { tokenize } from "./conflictModel";
@@ -37,6 +38,7 @@ export function OutputHunk({
   onUndo: () => void;
   onEdit: (lines: string[]) => void;
 }) {
+  const { t } = useTranslation("conflicts");
   const file = conflictNo == null;
   const taRef = useRef<HTMLTextAreaElement>(null);
   const backdropRef = useRef<HTMLPreElement>(null);
@@ -79,8 +81,10 @@ export function OutputHunk({
       <div className="mb-1 flex items-center justify-between gap-2">
         <span className="truncate text-[11px] text-neutral-400 dark:text-neutral-500">
           {file
-            ? "Merged file — edit if this isn't right"
-            : `Conflict ${conflictNo}${open ? " — pick lines above or type a resolution" : " — edit if this isn't right"}`}
+            ? t("outputHunk.mergedFile")
+            : open
+              ? t("outputHunk.conflictOpen", { number: conflictNo })
+              : t("outputHunk.conflictResolved", { number: conflictNo })}
         </span>
         <div className="flex shrink-0 items-center gap-1.5">
           {onTakeBlock && (
@@ -90,21 +94,21 @@ export function OutputHunk({
             onClick={() => onTakeBlock("a")}
             className="h-5 rounded bg-[var(--accent-soft)] px-2 text-[10px] font-semibold text-[color:var(--accent)] hover:brightness-95"
           >
-            All A
+            {t("outputHunk.allA")}
           </button>
           <button
             type="button"
             onClick={() => onTakeBlock("b")}
             className="h-5 rounded bg-[var(--theirs-soft)] px-2 text-[10px] font-semibold text-[color:var(--theirs)] hover:brightness-95"
           >
-            All B
+            {t("outputHunk.allB")}
           </button>
           <button
             type="button"
             onClick={() => onTakeBlock("both")}
             className="h-5 rounded border border-black/10 px-2 text-[10px] font-semibold text-neutral-500 hover:bg-black/5 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/5"
           >
-            Both
+            {t("outputHunk.both")}
           </button>
             </>
           )}
@@ -114,7 +118,7 @@ export function OutputHunk({
               onClick={onUndo}
               className="h-5 rounded border border-black/10 px-2 text-[10px] font-semibold text-neutral-500 hover:bg-black/5 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/5"
             >
-              Undo
+              {t("outputHunk.undo")}
             </button>
           )}
         </div>
@@ -165,8 +169,8 @@ export function OutputHunk({
             onScroll={syncScroll}
             spellCheck={false}
             wrap="off"
-            placeholder={open ? "Type a merged result…" : undefined}
-            aria-label={file ? "Merged file resolution" : `Conflict ${conflictNo} resolution`}
+            placeholder={open ? t("outputHunk.placeholder") : undefined}
+            aria-label={file ? t("outputHunk.mergedFileAria") : t("outputHunk.conflictAria", { number: conflictNo })}
             className={cn(
               "absolute inset-0 resize-none overflow-auto border-0 caret-neutral-800 outline-none dark:caret-neutral-100",
               highlighted

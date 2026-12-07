@@ -4,6 +4,7 @@
 // the CRUD + reorder logic stays testable outside the render tree.
 
 import type { TerminalAgent } from "@/lib/api";
+import { t } from "@/lib/i18n";
 
 /** Per-row live PATH-check state for the manual "Check" button. */
 export type CheckStatus = "checking" | "found" | "missing";
@@ -76,7 +77,7 @@ export function copyOf(src: TerminalAgent): TerminalAgent {
   return {
     ...src,
     id: crypto.randomUUID(),
-    name: src.name.trim() ? `${src.name} copy` : src.name,
+    name: src.name.trim() ? t("terminal:terminalAgents.copyName", { name: src.name }) : src.name,
     available: false,
   };
 }

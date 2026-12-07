@@ -9,6 +9,7 @@ import {
   type ForgeAuthProvider,
   type ProviderOauthResult,
 } from "@/lib/api";
+import { t } from "@/lib/i18n";
 import {
   captureRepoMutationTarget,
   type RepoBindingKeyRead,
@@ -131,7 +132,7 @@ export function createOauthSlice(
             /* both keychain deletes failed — leave the old account signed in */
           }
           throw new Error(
-            `Couldn't replace the ${existing.credentialHost} account — its previous token is still in the keychain, so the old account is still signed in. Try again.`,
+            t("errors:accounts.oauthReplaceFailed", { host: existing.credentialHost }),
           );
         }
       }
@@ -174,7 +175,7 @@ export function createOauthSlice(
             await api.setRemoteUsername(path, remote, priorUsername);
           } catch (e) {
             useUi.getState().showToast(
-              `Could not restore the remote account; the OAuth credential was kept. ${String(e)}`,
+              t("errors:accounts.oauthRestoreRemoteFailed", { error: String(e) }),
               "error",
             );
             return;

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { basename, dirname } from "@/lib/paths";
 import type { OperationFile } from "@/store/repo";
@@ -5,33 +6,12 @@ import { AgentSpinner } from "@/features/changes/AgentSpinner";
 import type { AiRunState } from "./ai-resolve";
 import { CheckIcon } from "@/components/ui/icons";
 
-
 const WarnDot = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-3 w-3">
     <path d="M12 8v5M12 16h.01" />
     <circle cx="12" cy="12" r="9" />
   </svg>
 );
-
-// The spinner and the chip are decorative, so the agent's state reaches a
-// screen reader through the row's own label instead.
-const AI_STATE_LABEL: Record<AiRunState, string> = {
-  resolving: "resolving this file",
-  queued: "preparing to resolve this file",
-  proposed: "has a resolution ready",
-};
-
-// Deletions are named by the operation-aware side labels (`sideLabels`), the
-// same ones the editor card uses: git inverts ours/theirs mid-rebase, so a raw
-// "by you/them" would tell the opposite story.
-const kindSuffix = (file: OperationFile, oursSub: string, theirsSub: string) =>
-  file.kind === "deleted"
-    ? file.deletedSide === "both"
-      ? " · deleted by both"
-      : ` · deleted on ${file.deletedSide === "ours" ? oursSub : theirsSub}`
-    : file.kind === "binary"
-      ? " · binary"
-      : "";
 
 export const ConflictFileRow = ({
   file,
@@ -56,12 +36,25 @@ export const ConflictFileRow = ({
   onAcceptOurs: () => void;
   onAcceptTheirs: () => void;
 }) => {
+  const { t } = useTranslation("conflicts");
   const dir = dirname(file.path);
+  const suffix =
+    file.kind === "deleted"
+      ? file.deletedSide === "both"
+        ? t("fileRow.deletedByBoth")
+        : t("fileRow.deletedOn", { side: file.deletedSide === "ours" ? oursSub : theirsSub })
+      : file.kind === "binary"
+        ? t("fileRow.binary")
+        : "";
+  const ariaLabel = aiState
+    ? t("fileRow.openAriaWithAi", { path: file.path, state: t(`fileRow.aiState.${aiState}`) })
+    : t("fileRow.openAria", { path: file.path });
+
   return (
     <div
       role="button"
       tabIndex={0}
-      aria-label={`Open conflict in ${file.path}${aiState ? ` — agent ${AI_STATE_LABEL[aiState]}` : ""}`}
+      aria-label={ariaLabel}
       onClick={onOpen}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
@@ -101,7 +94,7 @@ export const ConflictFileRow = ({
         </div>
         <div className="truncate text-[11px] leading-tight text-neutral-400">
           {dir}
-          {kindSuffix(file, oursSub, theirsSub)}
+          {suffix}
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-1">
@@ -117,22 +110,22 @@ export const ConflictFileRow = ({
                 : "bg-neutral-400/20 text-neutral-500",
             )}
           >
-            {aiState === "proposed" ? "ready" : "queued"}
+            {aiState === "proposed" ? t("fileRow.chipReady") : t("fileRow.chipQueued")}
           </span>
         )}
         {file.kind === "deleted" && (
           <span className="grid h-4 place-items-center rounded bg-rose-500/15 px-1 text-[9px] font-bold text-rose-500 group-hover:hidden">
-            del
+            {t("fileRow.chipDel")}
           </span>
         )}
         {file.kind === "binary" && (
           <span className="grid h-4 place-items-center rounded bg-neutral-400/20 px-1 text-[9px] font-bold text-neutral-500 group-hover:hidden">
-            bin
+            {t("fileRow.chipBin")}
           </span>
         )}
         {file.resolved ? (
           <span className="hidden text-[10px] font-semibold text-[color:var(--accent)] group-hover:inline">
-            resolved
+            {t("fileRow.resolved")}
           </span>
         ) : (
           <div className="hidden items-center gap-1 group-hover:flex">
@@ -142,11 +135,11 @@ export const ConflictFileRow = ({
                 onAcceptOurs();
               }}
               onKeyDown={(e) => e.stopPropagation()}
-              title={`Accept ${oursSub}`}
-              aria-label={`Accept ${oursSub} for ${file.path}`}
+              title={t("fileRow.acceptTitle", { side: oursSub })}
+              aria-label={t("fileRow.acceptAria", { side: oursSub, path: file.path })}
               className="h-6 rounded-md bg-[var(--accent-soft)] px-1.5 text-[10px] font-semibold text-[color:var(--accent)] hover:brightness-95"
             >
-              Ours
+              {t("fileRow.ours")}
             </button>
             <button type="button"
               onClick={(e) => {
@@ -154,11 +147,11 @@ export const ConflictFileRow = ({
                 onAcceptTheirs();
               }}
               onKeyDown={(e) => e.stopPropagation()}
-              title={`Accept ${theirsSub}`}
-              aria-label={`Accept ${theirsSub} for ${file.path}`}
+              title={t("fileRow.acceptTitle", { side: theirsSub })}
+              aria-label={t("fileRow.acceptAria", { side: theirsSub, path: file.path })}
               className="h-6 rounded-md bg-[var(--theirs-soft)] px-1.5 text-[10px] font-semibold text-[color:var(--theirs)] hover:brightness-95"
             >
-              Theirs
+              {t("fileRow.theirs")}
             </button>
           </div>
         )}

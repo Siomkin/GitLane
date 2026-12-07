@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { AcpAgent } from "@/lib/api";
+import { applyLocale } from "@/lib/i18n";
 import { emptyAdvancedState } from "@/lib/advancedRepoState";
 import { useAcpAgents } from "@/store/acpAgents";
 import { DEFAULT_COMMIT_AGENT_MESSAGES, useCommitAgentMessages } from "@/store/commitAgentMessages";
@@ -274,5 +275,35 @@ describe("AiActionsDialog", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("localizes dialog chrome in zh-CN while keeping the prompt sent to the agent untranslated", async () => {
+    const acpPrompt = vi.fn(
+      async (
+        _command: string,
+        _repoPath: string,
+        _model: string,
+        _config: Record<string, string>,
+        _prompt: string,
+        _runId: string,
+      ) => "Result.",
+    );
+    useRepo.setState({ acpPrompt });
+    await act(async () => {
+      await applyLocale("zh-CN");
+    });
+    render(<AiActionsDialog />);
+
+    expect(screen.getByRole("dialog", { name: "AI 操作" })).toBeInTheDocument();
+    expect(screen.getByText("提交 abcdef0")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "显示提示词" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "在设置中编辑" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /运行 implementation comment/i }));
+    await waitFor(() => expect(acpPrompt).toHaveBeenCalledTimes(1));
+    const prompt = acpPrompt.mock.calls[0][4];
+    expect(prompt).toContain("git show abcdef0");
+    expect(prompt).toContain("Read the diff only");
+    expect(prompt).toContain("GL-12");
   });
 });

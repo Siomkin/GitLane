@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import { validateBranchName } from "@/lib/refName";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
@@ -20,6 +21,7 @@ export function CreateBranchDialog() {
 }
 
 function CreateBranchDialogBody() {
+  const { t } = useTranslation("graph");
   const start = useUi((s) => s.createBranchStart);
   const initialName = useUi((s) => s.createBranchName);
   const setOpen = useUi((s) => s.setCreateBranchOpen);
@@ -40,10 +42,15 @@ function CreateBranchDialogBody() {
   };
 
   return (
-    <ModalFrame z={DIALOG_LAYER.Base} label="Create branch" onDismiss={() => setOpen(false)}>
-      <DialogTitle>Create branch</DialogTitle>
+    <ModalFrame z={DIALOG_LAYER.Base} label={t("dialogs.createBranch.title")} onDismiss={() => setOpen(false)}>
+      <DialogTitle>{t("dialogs.createBranch.title")}</DialogTitle>
       <div className="mt-1 text-[12.5px] text-neutral-400">
-        Branches from <span className="font-semibold text-[color:var(--accent)]">{base}</span>
+        <Trans
+          t={t}
+          i18nKey="dialogs.createBranch.branchesFrom"
+          values={{ base }}
+          components={{ ref: <span className="font-semibold text-[color:var(--accent)]" /> }}
+        />
       </div>
       <input
         autoFocus
@@ -52,14 +59,14 @@ function CreateBranchDialogBody() {
         onKeyDown={(e) => {
           if (e.key === "Enter") submit();
         }}
-        placeholder="feature/my-branch"
+        placeholder={t("dialogs.createBranch.placeholder")}
         className="mt-4 w-full rounded-lg border border-black/10 bg-transparent px-3 py-2.5 text-[13.5px] text-neutral-800 outline-none focus:border-[color:var(--accent)] dark:border-white/10 dark:text-neutral-100"
       />
       {validationError && <DialogValidationError>{validationError}</DialogValidationError>}
       <DialogFooter>
         <DialogCancelButton onClick={() => setOpen(false)} />
         <DialogPrimaryButton onClick={submit} disabled={!trimmedName || !!validationError}>
-          Create branch
+          {t("dialogs.createBranch.submit")}
         </DialogPrimaryButton>
       </DialogFooter>
     </ModalFrame>

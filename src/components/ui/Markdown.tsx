@@ -4,12 +4,16 @@
 // startup path. Do not import from it statically here.
 
 import { lazy, Suspense } from "react";
+import { useTranslation } from "react-i18next";
 
 const LazyMarkdownRenderer = lazy(() => import("./MarkdownRenderer"));
 
 export const Markdown = ({ content }: { content: string }) => {
+  const { t } = useTranslation("common");
   if (!content.trim()) {
-    return <div className="text-[13px] italic text-neutral-400">No description.</div>;
+    return (
+      <div className="text-[13px] italic text-neutral-400">{t("ui.markdown.noDescription")}</div>
+    );
   }
   // Fallback is null, not the raw source: a raw fallback would flash unrendered HTML.
   return (

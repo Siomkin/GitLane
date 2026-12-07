@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import type { MergeMethod } from "@/lib/api";
 import type { PrSummary } from "@/lib/prs";
@@ -9,11 +10,11 @@ import { InlineSpinner } from "@/components/ui/Loading";
 import { useRunPrAction } from "./usePrAction";
 import { ChevronDownIcon, WarningIcon } from "@/components/ui/icons";
 
-export const MERGE_METHODS: { key: MergeMethod; label: string; sub: string }[] = [
-  { key: "squash", label: "Squash and merge", sub: "Combine into one commit on base" },
-  { key: "merge", label: "Create a merge commit", sub: "Keep all commits + a merge commit" },
-  { key: "rebase", label: "Rebase and merge", sub: "Replay commits onto base" },
-];
+export const MERGE_METHODS = [
+  { key: "squash", labelKey: "merge.methods.squash.label", subKey: "merge.methods.squash.sub" },
+  { key: "merge", labelKey: "merge.methods.merge.label", subKey: "merge.methods.merge.sub" },
+  { key: "rebase", labelKey: "merge.methods.rebase.label", subKey: "merge.methods.rebase.sub" },
+] as const satisfies readonly { key: MergeMethod; labelKey: string; subKey: string }[];
 
 /** Merge split-button (label + chevron) with the strategy/delete-branch dropdown.
  * The basic providers (GitLab, Bitbucket, Cursor Origin) drop "Rebase and merge"
@@ -28,6 +29,7 @@ export const PrMergeMenu = ({
   basic: boolean;
   allowDeleteBranch?: boolean;
 }) => {
+  const { t } = useTranslation("pulls");
   const mergePr = usePulls((s) => s.mergePr);
   const methods = basic ? MERGE_METHODS.filter((m) => m.key !== "rebase") : MERGE_METHODS;
   // "Merging…" shows only while a merge is in flight, but the control disables
@@ -52,10 +54,10 @@ export const PrMergeMenu = ({
           className="flex h-9 cursor-not-allowed items-center gap-1.5 rounded-lg bg-black/[0.06] px-3.5 text-[13px] font-medium text-neutral-400 dark:bg-white/10"
         >
           <WarningIcon className="h-4 w-4" />
-          Conflicts
+          {t("merge.conflicts")}
         </button>
         <div className="absolute right-0 top-[calc(100%+6px)] z-50 hidden w-[230px] rounded-lg bg-neutral-900 px-3 py-2 text-[12px] leading-snug text-white shadow-[0_12px_30px_-8px_rgba(0,0,0,0.5)] group-hover:block dark:bg-neutral-700">
-          This branch has conflicts that must be resolved.
+          {t("merge.conflictsTooltip")}
         </div>
       </div>
     );
@@ -63,13 +65,14 @@ export const PrMergeMenu = ({
 
   const doMerge = (method: MergeMethod) => {
     setOpen(false);
-    const label = MERGE_METHODS.find((m) => m.key === method)?.label ?? "Merge";
+    const entry = MERGE_METHODS.find((m) => m.key === method);
+    const label = entry ? t(entry.labelKey) : t("merge.merge");
     requestConfirm({
-      title: `Merge pull request #${pr.num}?`,
+      title: t("merge.confirmTitle", { num: pr.num }),
       message: deleteBranch
-        ? `${label}, then delete the ${pr.branch} branch. This can't be undone.`
-        : `${label}. This can't be undone.`,
-      confirmLabel: "Merge",
+        ? t("merge.confirmMessageWithDelete", { method: label, branch: pr.branch })
+        : t("merge.confirmMessage", { method: label }),
+      confirmLabel: t("merge.merge"),
       // Success is silent (the PR list updates). Depending on branch protection,
       // gh may merge now, enable auto-merge, or enqueue — so nothing here claims
       // "Merged"; the store only speaks up when a *confirmed* merge left the head
@@ -90,7 +93,7 @@ export const PrMergeMenu = ({
           {merging ? (
             <>
               <InlineSpinner className="h-3.5 w-3.5" />
-              Merging…
+              {t("merge.merging")}
             </>
           ) : (
             <>
@@ -99,7 +102,7 @@ export const PrMergeMenu = ({
                 <circle cx="6" cy="18" r="3" />
                 <path d="M6 9v6M18 6a3 3 0 0 1-3 3H9" />
               </svg>
-              Merge
+              {t("merge.merge")}
             </>
           )}
         </span>
@@ -118,8 +121,8 @@ export const PrMergeMenu = ({
                 disabled={busy}
                 className="w-full rounded-lg px-2.5 py-2 text-left hover:bg-black/5 disabled:opacity-50 dark:hover:bg-white/5"
               >
-                <div className="text-[13px] font-medium text-neutral-800 dark:text-neutral-100">{m.label}</div>
-                <div className="text-[12px] text-neutral-400">{m.sub}</div>
+                <div className="text-[13px] font-medium text-neutral-800 dark:text-neutral-100">{t(m.labelKey)}</div>
+                <div className="text-[12px] text-neutral-400">{t(m.subKey)}</div>
               </button>
             ))}
           </div>
@@ -145,7 +148,7 @@ export const PrMergeMenu = ({
                 onChange={(e) => setDeleteBranch(e.target.checked)}
                 className="sr-only"
               />
-              <span className="text-[12.5px] text-neutral-600 dark:text-neutral-300">Delete branch after merge</span>
+              <span className="text-[12.5px] text-neutral-600 dark:text-neutral-300">{t("merge.deleteBranchAfterMerge")}</span>
             </label>
           )}
         </div>

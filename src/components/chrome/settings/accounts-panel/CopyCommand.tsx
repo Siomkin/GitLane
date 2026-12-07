@@ -2,11 +2,13 @@
 // ("run `gh auth login`"). Clipboard via the webview's navigator API; no Tauri
 // clipboard plugin is needed for plain text.
 
+import { useTranslation } from "react-i18next";
 import { useCopyFeedback } from "@/hooks/useCopyFeedback";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 
 export function CopyCommand({ command }: { command: string }) {
+  const { t } = useTranslation(["settings", "common"]);
   const { copied, copy } = useCopyFeedback();
   return (
     <div className="flex h-9 items-center gap-2 rounded-lg border border-black/10 bg-black/[0.03] pl-3 pr-1.5 dark:border-white/10 dark:bg-white/[0.05]">
@@ -18,7 +20,7 @@ export function CopyCommand({ command }: { command: string }) {
           focusRing,
         )}
       >
-        {copied ? "Copied" : "Copy"}
+        {copied ? t("settings:accounts.card.copied") : t("common:actions.copy")}
       </button>
     </div>
   );

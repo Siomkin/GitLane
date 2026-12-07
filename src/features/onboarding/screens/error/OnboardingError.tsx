@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { buildAuthRecovery } from "@/features/onboarding/authRecovery";
 import type { OnboardingApi } from "@/features/onboarding/flows/useOnboarding";
 import { RetryIcon, XCircle } from "@/features/onboarding/icons";
@@ -12,6 +13,7 @@ import { WarningIcon } from "@/components/ui/icons";
  * the recovery panel; its inputs bind to the clone flow's state, so the
  * screen's single bottom Retry reruns the clone with whatever was entered. */
 export const OnboardingError = ({ ob }: { ob: OnboardingApi }) => {
+  const { t } = useTranslation("onboarding");
   const error = ob.cloneRecovery.error;
   const recovery = useMemo(
     () => (error?.recoverable ? buildAuthRecovery(ob.cloneForm.url) : null),
@@ -64,7 +66,7 @@ export const OnboardingError = ({ ob }: { ob: OnboardingApi }) => {
             onClick={ob.goHome}
             className="h-10 rounded-xl border border-black/10 px-4 text-[13.5px] font-medium text-neutral-600 hover:bg-black/5 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/5"
           >
-            Back to start
+            {t("actions.backToStart")}
           </button>
           <button type="button"
             onClick={ob.cloneRecovery.retry}

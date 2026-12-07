@@ -4,6 +4,7 @@
 // account that started it and tracks it in the pending-action multiset.
 
 import { api, type GithubAccountRef, type PrStateAction } from "@/lib/api";
+import { t } from "@/lib/i18n";
 import { useAccounts } from "@/store/accounts";
 import { storeLinks } from "@/store/links";
 import { useNotifications } from "@/store/notifications";
@@ -107,8 +108,11 @@ export function createPrWriteActions(
       if (output.undeletedBranch && prActionOwnerIsCurrent(owner)) {
         useNotifications.getState().notify({
           kind: "warning",
-          title: `Merged #${num}, but ${output.undeletedBranch} was not deleted`,
-          body: "The branch may be protected, or the account may lack permission to delete it.",
+          title: t("errors:pulls.mergedUndeletedBranchTitle", {
+            num,
+            branch: output.undeletedBranch,
+          }),
+          body: t("errors:pulls.mergedUndeletedBranchBody"),
         });
       }
       // State + checked-out branch can both change; reload the list and this PR.
@@ -180,7 +184,7 @@ export function createPrWriteActions(
         const stale = !prActionOwnerIsCurrent(owner);
         try {
           if (stale) {
-            throw new Error("The repository or account changed while the pull request was opening.");
+            throw new Error(t("errors:pulls.repoOrAccountChanged"));
           }
           await api.linkPullRequestStack(
             owner.path,
@@ -191,7 +195,7 @@ export function createPrWriteActions(
         } catch (e) {
           useNotifications.getState().notify({
             kind: "warning",
-            title: "Pull request opened, but the stack was not linked",
+            title: t("errors:pulls.stackNotLinkedTitle"),
             body: String(e),
           });
         }
@@ -242,7 +246,7 @@ async function runPrAction<T = string>(
   } = {},
 ): Promise<{ output: T; owner: PrActionOwner }> {
   const context = capturePrActionContext();
-  if (!context) throw new Error("No repository");
+  if (!context) throw new Error(t("errors:repo.noRepository"));
   const { owner, account } = context;
   if (!trackPending || !action) {
     return { output: await body(owner.path, account), owner };

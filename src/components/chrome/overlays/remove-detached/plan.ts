@@ -7,11 +7,11 @@
 // can vouch for and says plainly what it is leaving behind.
 
 import type { WorktreeDirtyState, WorktreeInfo } from "@/lib/api";
+import { i18n } from "@/lib/i18n";
 import { isAgentManagedWorktree } from "@/lib/worktrees";
 import {
   describeUncommittedWork,
   hasUncommittedWork,
-  plural,
 } from "@/components/chrome/overlays/menus/removeWorktreeConfirm";
 
 /** Why a candidate was withheld from the sweep. */
@@ -91,11 +91,15 @@ export function buildRemoveDetachedPlan(
 export function describeSkip(skipped: SkippedWorktree): string {
   switch (skipped.reason) {
     case "agentManaged":
-      return "In use by a coding agent";
+      return i18n.t("graph:dialogs.removeDetached.skipAgentManaged");
     case "unverified":
-      return "Couldn’t check for uncommitted changes";
+      return i18n.t("graph:dialogs.removeDetached.skipUnverified");
     case "uncommittedWork":
-      return skipped.dirty ? `Has ${describeUncommittedWork(skipped.dirty)}` : "Has uncommitted changes";
+      return skipped.dirty
+        ? i18n.t("graph:dialogs.removeDetached.skipUncommittedWithDetail", {
+            work: describeUncommittedWork(skipped.dirty),
+          })
+        : i18n.t("graph:dialogs.removeDetached.skipUncommitted");
   }
 }
 
@@ -103,5 +107,5 @@ export function describeSkip(skipped: SkippedWorktree): string {
  * removal takes nothing else with it. */
 export function describeCollateral(removable: RemovableWorktree): string | null {
   if (removable.ignored <= 0) return null;
-  return `also deletes ${plural(removable.ignored, "ignored entry")}`;
+  return i18n.t("graph:dialogs.removeDetached.collateralIgnored", { count: removable.ignored });
 }

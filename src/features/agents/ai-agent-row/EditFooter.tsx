@@ -1,5 +1,6 @@
 // The expanded row's Save / Cancel / Remove footer.
 
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 
@@ -21,11 +22,12 @@ export function EditFooter({
   onCancel: () => void;
   onDelete: () => void;
 }) {
+  const { t } = useTranslation("terminal");
   return (
     <div className="mt-3 flex items-center gap-2 border-t border-black/[0.05] pt-2.5 dark:border-white/[0.06]">
       <button
         type="button"
-        aria-label={`Save ${label}`}
+        aria-label={t("aiAgents.saveItem", { label })}
         disabled={saveDisabled}
         onClick={onSave}
         className={cn(
@@ -33,19 +35,19 @@ export function EditFooter({
           focusRing,
         )}
       >
-        {saving ? "Saving…" : "Save"}
+        {saving ? t("terminalAgents.saving") : t("aiAgents.menuSave")}
       </button>
       <button
         type="button"
-        aria-label={`Cancel ${label}`}
+        aria-label={t("aiAgents.cancelItem", { label })}
         onClick={onCancel}
-        title="Discard the edits made since this row was opened"
+        title={t("aiAgents.cancelTitle")}
         className={cn(
           "h-8 rounded-lg px-3 text-[13px] text-neutral-500 hover:bg-black/[0.05] dark:text-neutral-400 dark:hover:bg-white/[0.07]",
           focusRing,
         )}
       >
-        Cancel
+        {t("aiAgents.cancel")}
       </button>
       <button
         type="button"
@@ -55,7 +57,7 @@ export function EditFooter({
           focusRing,
         )}
       >
-        Remove agent
+        {t("aiAgents.removeAgent")}
       </button>
     </div>
   );

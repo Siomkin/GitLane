@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { i18n } from "@/lib/i18n";
 import { REMOTE_LOCATOR_PREFIX } from "@/lib/paths";
 import { connectionOrigin, remoteSessionOf, useRemoteSessions, type RemoteSession } from "@/store/remoteSessions";
 import { useRepo } from "@/store/repo";
@@ -18,10 +20,11 @@ import { HostPicker } from "./HostPicker";
 
 function progressText(host: string, session: RemoteSession | undefined): string {
   if (session?.state === "installing" && session.progress) {
-    const verb = session.progress.stage === "downloading" ? "Downloading" : "Uploading";
-    return `${verb} GitLane's helper for ${host}… ${session.progress.percent}%`;
+    return session.progress.stage === "downloading"
+      ? i18n.t("graph:dialogs.openRemote.downloadingProgress", { host, percent: session.progress.percent })
+      : i18n.t("graph:dialogs.openRemote.uploadingProgress", { host, percent: session.progress.percent });
   }
-  return `Connecting to ${host}…`;
+  return i18n.t("graph:dialogs.openRemote.connectingProgress", { host });
 }
 
 type Step =
@@ -35,6 +38,7 @@ type Step =
  * questions, the helper install and errors before any tab exists; then browse
  * the server's folders and pick a repository. */
 export function OpenRemoteDialog() {
+  const { t } = useTranslation("graph");
   const request = useUi((s) => s.openRemote);
   const close = useUi((s) => s.closeOpenRemote);
   const sshHosts = useRemoteSessions((s) => s.sshHosts);
@@ -90,7 +94,7 @@ export function OpenRemoteDialog() {
     onOpen(`${origin}${path}`);
   };
 
-  const title = step.kind === "add" ? "Add SSH connection" : "Open remote repository";
+  const title = step.kind === "add" ? t("dialogs.openRemote.addTitle") : t("dialogs.openRemote.openTitle");
   return (
     <ModalFrame
       z={DIALOG_LAYER.Top}
@@ -104,16 +108,16 @@ export function OpenRemoteDialog() {
         {title}
         {step.kind !== "add" && (
           <span className="ml-2 rounded-md bg-[var(--accent-soft)] px-1.5 py-0.5 align-middle text-[10.5px] font-semibold uppercase tracking-wide text-[color:var(--accent)]">
-            Beta
+            {t("dialogs.openRemote.betaBadge")}
           </span>
         )}
       </DialogTitle>
       <div className="mt-1 text-[12.5px] leading-relaxed text-neutral-400">
         {step.kind === "browse"
-          ? `Pick a repository on ${nameOf(step.origin)}. Repositories are marked; the code stays on the server.`
+          ? t("dialogs.openRemote.browseDescription", { host: nameOf(step.origin) })
           : step.kind === "add"
-            ? "Connect to a Linux server to work on its repositories. GitLane uses your own ssh."
-            : "A repository on a Linux server you reach over SSH. GitLane installs a small helper in your home folder there; the code stays on the server."}
+            ? t("dialogs.openRemote.addDescription")
+            : t("dialogs.openRemote.pickDescription")}
       </div>
 
       {step.kind === "add" && (
@@ -157,9 +161,11 @@ export function OpenRemoteDialog() {
                   setStep({ kind: "pick" });
                 }}
               >
-                Change host
+                {t("dialogs.openRemote.changeHost")}
               </DialogCancelButton>
-              <DialogPrimaryButton onClick={() => open(step.origin, step.dir)}>Open this folder</DialogPrimaryButton>
+              <DialogPrimaryButton onClick={() => open(step.origin, step.dir)}>
+                {t("dialogs.openRemote.openThisFolder")}
+              </DialogPrimaryButton>
             </>
           ) : (
             <DialogCancelButton onClick={dismiss} />

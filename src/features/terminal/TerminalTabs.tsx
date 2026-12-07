@@ -4,12 +4,14 @@
 // panes are reconciled from it by `useTerminalPanes`. Closing the last tab hides
 // the drawer (there is nothing left to show).
 
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { useTerminals } from "@/store/terminals";
 import { useUi } from "@/store/ui";
 import { CloseIcon, PlusIcon, TerminalPromptIcon } from "@/components/ui/icons";
 
 export function TerminalTabs({ repoPath }: { repoPath: string | null }) {
+  const { t } = useTranslation("terminal");
   const byRepo = useTerminals((s) => s.byRepo);
   const openTab = useTerminals((s) => s.openTab);
   const closeTab = useTerminals((s) => s.closeTab);
@@ -42,7 +44,7 @@ export function TerminalTabs({ repoPath }: { repoPath: string | null }) {
               <button
                 type="button"
                 aria-pressed={active}
-                aria-label={`Switch to ${tab.title}`}
+                aria-label={t("tabs.switchTo", { title: tab.title })}
                 onClick={() => setActiveTab(repoPath, tab.id)}
                 className="flex h-7 min-w-0 cursor-pointer items-center gap-1.5 rounded-md pl-2 pr-1 outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
               >
@@ -56,8 +58,8 @@ export function TerminalTabs({ repoPath }: { repoPath: string | null }) {
                 onClick={() => {
                   if (closeTab(repoPath, tab.id)) hideTerminal();
                 }}
-                title={`Close ${tab.title}`}
-                aria-label={`Close ${tab.title}`}
+                title={t("tabs.close", { title: tab.title })}
+                aria-label={t("tabs.close", { title: tab.title })}
                 className={cn(
                   "grid h-4 w-4 place-items-center rounded text-neutral-400 hover:bg-black/10 hover:text-neutral-700 focus-visible:opacity-70 dark:hover:bg-white/10 dark:hover:text-neutral-200",
                   active ? "opacity-70" : "opacity-0 group-hover:opacity-70",
@@ -71,8 +73,8 @@ export function TerminalTabs({ repoPath }: { repoPath: string | null }) {
       </div>
       <button type="button"
         onClick={() => openTab(repoPath)}
-        title="New terminal"
-        aria-label="New terminal"
+        title={t("tabs.new")}
+        aria-label={t("tabs.new")}
         className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-neutral-400 hover:bg-black/5 hover:text-neutral-700 dark:hover:bg-white/10 dark:hover:text-neutral-200"
       >
         <PlusIcon strokeWidth={1.7} />

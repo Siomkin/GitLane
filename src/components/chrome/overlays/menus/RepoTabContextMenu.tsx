@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { repoLabel } from "@/lib/paths";
 import { tabIdentity } from "@/lib/tabs";
@@ -19,6 +20,7 @@ import { MenuPanel, type MenuItem } from "@/components/chrome/overlays/shared";
  * the group itself. Only "Remove from group" lives here, because its subject
  * is this one repository. */
 export function RepoTabContextMenu() {
+  const { t } = useTranslation("navigation");
   const menu = useUi(repoTabMenuOf);
   const close = useUi((s) => s.closeOverlays);
   const requestPrompt = useUi((s) => s.requestPrompt);
@@ -38,15 +40,15 @@ export function RepoTabContextMenu() {
   const folderName = repoLabel(identity);
 
   const rename: MenuItem[] = [{
-    label: "Rename…",
+    label: t("menus.repoTab.rename"),
     icon: <EditIcon className="h-4 w-4" />,
     onClick: () =>
       requestPrompt({
-        title: `Rename ${folderName}`,
-        message: "Shown on this repository's tabs and in Recent repositories.",
+        title: t("menus.repoTab.renameTitle", { name: folderName }),
+        message: t("menus.repoTab.renameMessage"),
         placeholder: folderName,
         defaultValue: customName ?? folderName,
-        confirmLabel: "Rename",
+        confirmLabel: t("menus.repoTab.renameConfirm"),
         // The prompt only fires on a non-empty value, so clearing a name is a
         // deliberate second action rather than a silently ignored empty submit.
         onSubmit: (name) => setRepoName(identity, name),
@@ -54,7 +56,7 @@ export function RepoTabContextMenu() {
   }];
   if (customName) {
     rename.push({
-      label: "Use folder name",
+      label: t("menus.repoTab.useFolderName"),
       icon: <FolderIcon className="h-4 w-4" />,
       onClick: () => {
         close();
@@ -81,20 +83,20 @@ export function RepoTabContextMenu() {
       },
     }));
   assign.push({
-    label: "New group…",
+    label: t("menus.repoTab.newGroup"),
     icon: <PlusIcon className="h-4 w-4" />,
     onClick: () =>
       requestPrompt({
-        title: "New group",
-        message: `Create a group and put ${customName ?? folderName} in it.`,
-        placeholder: "Acme",
-        confirmLabel: "Create group",
+        title: t("menus.repoTab.newGroupTitle"),
+        message: t("menus.repoTab.newGroupMessage", { name: customName ?? folderName }),
+        placeholder: t("menus.repoTab.newGroupPlaceholder"),
+        confirmLabel: t("menus.repoTab.newGroupConfirm"),
         onSubmit: (name) => assignRepoGroup(identity, createRepoGroup(name)),
       }),
   });
 
   const groupRows: MenuItem[] = [{
-    label: group ? `Group: ${group.name}` : "Assign to group",
+    label: group ? t("menus.repoTab.groupAssigned", { name: group.name }) : t("menus.repoTab.assignToGroup"),
     icon: group ? (
       <span
         aria-hidden="true"
@@ -107,7 +109,7 @@ export function RepoTabContextMenu() {
   }];
   if (group) {
     groupRows.push({
-      label: "Remove from group",
+      label: t("menus.repoTab.removeFromGroup"),
       icon: <MinusIcon className="h-4 w-4" />,
       onClick: () => {
         close();
@@ -117,7 +119,7 @@ export function RepoTabContextMenu() {
   }
 
   const tab: MenuItem[] = [{
-    label: "Close tab",
+    label: t("menus.repoTab.closeTab"),
     icon: <CloseIcon className="h-3 w-3" />,
     onClick: () => {
       close();

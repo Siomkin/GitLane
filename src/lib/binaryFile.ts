@@ -3,6 +3,7 @@
 // MIME). No React, no IPC — imported by BinaryDiff and the file-list rows.
 
 import type { FileStatus } from "./api";
+import { i18n } from "./i18n/instance";
 
 /** Format a byte count as a short human string (e.g. `1.2 KB`, `3.4 MB`). */
 export function formatBytes(bytes: number): string {
@@ -43,31 +44,33 @@ const IMAGE_MIME: Record<string, string> = {
   svg: "image/svg+xml",
 };
 
-/** Friendly labels for common non-image binaries, keyed by extension. */
-const TYPE_LABEL: Record<string, string> = {
-  pdf: "PDF document",
-  doc: "Word document",
-  docx: "Word document",
-  xls: "Spreadsheet",
-  xlsx: "Spreadsheet",
-  ppt: "Presentation",
-  pptx: "Presentation",
-  zip: "Archive",
-  tar: "Archive",
-  gz: "Archive",
-  tgz: "Archive",
-  rar: "Archive",
-  "7z": "Archive",
-  mp3: "Audio",
-  wav: "Audio",
-  mp4: "Video",
-  mov: "Video",
-  webm: "Video",
-  ttf: "Font",
-  otf: "Font",
-  woff: "Font",
-  woff2: "Font",
-};
+/** Translation keys for common non-image binaries, keyed by extension. */
+const TYPE_LABEL_KEY = {
+  pdf: "pdf",
+  doc: "word",
+  docx: "word",
+  xls: "spreadsheet",
+  xlsx: "spreadsheet",
+  ppt: "presentation",
+  pptx: "presentation",
+  zip: "archive",
+  tar: "archive",
+  gz: "archive",
+  tgz: "archive",
+  rar: "archive",
+  "7z": "archive",
+  mp3: "audio",
+  wav: "audio",
+  mp4: "video",
+  mov: "video",
+  webm: "video",
+  ttf: "font",
+  otf: "font",
+  woff: "font",
+  woff2: "font",
+} as const;
+
+type BinaryTypeKey = (typeof TYPE_LABEL_KEY)[keyof typeof TYPE_LABEL_KEY];
 
 export interface BinaryFileKind {
   /** Lowercase file extension without the dot ("png"), or "" when none. */
@@ -88,37 +91,45 @@ export function binaryFileKind(path: string): BinaryFileKind {
 
   const mime = IMAGE_MIME[ext];
   if (mime) {
-    return { ext, label: `${ext.toUpperCase()} image`, isImage: true, mime };
+    return {
+      ext,
+      label: i18n.t("common:binaryFile.image", { ext: ext.toUpperCase() }),
+      isImage: true,
+      mime,
+    };
   }
-  if (TYPE_LABEL[ext]) {
-    return { ext, label: TYPE_LABEL[ext], isImage: false, mime: "" };
+  const typeKey: BinaryTypeKey | undefined = TYPE_LABEL_KEY[ext as keyof typeof TYPE_LABEL_KEY];
+  if (typeKey) {
+    return { ext, label: i18n.t(`common:binaryFile.types.${typeKey}`), isImage: false, mime: "" };
   }
   return {
     ext,
-    label: ext ? `${ext.toUpperCase()} file` : "Binary file",
+    label: ext
+      ? i18n.t("common:binaryFile.file", { ext: ext.toUpperCase() })
+      : i18n.t("common:binaryFile.binaryFile"),
     isImage: false,
     mime: "",
   };
 }
 
 /** Past-tense verb for a one-letter git status, used in the binary card
- * ("Added", "Modified", …). Falls back to "Changed". */
+ * ("Added", "Modified", …). Falls back to "Modified". */
 export function changeVerb(status: FileStatus | string): string {
   switch (status) {
     case "A":
     case "U":
-      return "Added";
+      return i18n.t("common:binaryFile.verb.added");
     case "D":
-      return "Deleted";
+      return i18n.t("common:binaryFile.verb.deleted");
     case "R":
-      return "Renamed";
+      return i18n.t("common:binaryFile.verb.renamed");
     case "C":
-      return "Copied";
+      return i18n.t("common:binaryFile.verb.copied");
     case "T":
-      return "Type changed";
+      return i18n.t("common:binaryFile.verb.typeChanged");
     case "X":
-      return "Conflicted";
+      return i18n.t("common:binaryFile.verb.conflicted");
     default:
-      return "Modified";
+      return i18n.t("common:binaryFile.verb.modified");
   }
 }

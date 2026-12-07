@@ -4,6 +4,7 @@
 // value must be one of the options (or the empty sentinel).
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { useListboxHighlight } from "@/hooks/useListboxHighlight";
 import { ChevronDownIcon } from "./icons";
@@ -20,7 +21,7 @@ export function SearchableSelect({
   options,
   onChange,
   ariaLabel,
-  placeholder = "Search…",
+  placeholder,
   className,
   wrapperClassName,
 }: {
@@ -32,6 +33,8 @@ export function SearchableSelect({
   className?: string;
   wrapperClassName?: string;
 }) {
+  const { t } = useTranslation("common");
+  const resolvedPlaceholder = placeholder ?? t("ui.searchableSelect.placeholder");
   const selected = options.find((option) => option.value === value);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -124,7 +127,7 @@ export function SearchableSelect({
             setQuery("");
           }
         }}
-        placeholder={placeholder}
+        placeholder={resolvedPlaceholder}
         role="combobox"
         aria-expanded={open}
         aria-autocomplete="list"
@@ -145,7 +148,9 @@ export function SearchableSelect({
           className="absolute left-0 right-0 top-full z-20 mt-1 max-h-56 overflow-auto rounded-md border border-black/10 bg-white py-1 shadow-lg dark:border-white/10 dark:bg-neutral-900"
         >
           {filtered.length === 0 ? (
-            <li className="px-2.5 py-1.5 text-[12px] text-neutral-400">No matches</li>
+            <li className="px-2.5 py-1.5 text-[12px] text-neutral-400">
+              {t("ui.searchableSelect.noMatches")}
+            </li>
           ) : (
             filtered.map((option, index) => (
               <li

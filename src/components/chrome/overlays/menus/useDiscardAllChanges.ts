@@ -5,6 +5,7 @@
 // and the changes-workspace header call this instead of duplicating the flow.
 
 import { api } from "@/lib/api";
+import { i18n } from "@/lib/i18n";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
 import { useBranchOp } from "@/components/chrome/overlays/shared";
@@ -19,18 +20,17 @@ export function useDiscardAllChanges(repoPath: string | null): () => void {
   return () =>
     void previewConfirm({
       requestConfirm,
-      title: "Discard all changes?",
-      message:
-        "Every staged, unstaged and untracked change below will be reset or removed. This can't be undone.",
+      title: i18n.t("navigation:menus.wip.discardAllTitle"),
+      message: i18n.t("navigation:menus.wip.discardAllMessage"),
       icon: "trash",
       // The summary only restates the title and message.
       hideSummary: true,
-      confirmLabel: "Discard all",
+      confirmLabel: i18n.t("navigation:menus.wip.discardAllConfirm"),
       danger: true,
       preview: () =>
         repoPath
           ? api.previewDiscardAll(repoPath)
-          : Promise.reject(new Error("No repository")),
+          : Promise.reject(new Error(i18n.t("navigation:menus.common.noRepository"))),
       onConfirm: (preview) => void run(() => discardAll(preview)),
     });
 }

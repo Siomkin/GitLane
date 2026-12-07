@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { isRemoteLocator, remoteHost, remoteOrigin, repoLabel } from "@/lib/paths";
 import { openingLabel } from "@/lib/openingLabel";
@@ -66,6 +67,7 @@ export const ProjectTab = ({
   onContextMenu,
   drag,
 }: ProjectTabProps) => {
+  const { t } = useTranslation("chrome");
   const shown: TabDisplay = display ?? { kind: "repo", name: repoLabel(path) };
   const label =
     shown.kind === "worktree" ? `${shown.repoName} · ${shown.detail}` : shown.name;
@@ -130,8 +132,8 @@ export const ProjectTab = ({
             spinning && "!opacity-0",
             focusRing,
           )}
-          title="Drag to reorder repository"
-          aria-label={`Drag ${label} to reorder`}
+          title={t("repoTabs.dragToReorder")}
+          aria-label={t("repoTabs.dragLabelToReorder", { label })}
         >
           <span aria-hidden="true" className="grid grid-cols-2 gap-[2px]">
             <span className="h-0.5 w-0.5 rounded-full bg-current" />
@@ -174,8 +176,8 @@ export const ProjectTab = ({
           e.stopPropagation();
           onClose();
         }}
-        title="Close repository"
-        aria-label={`Close ${label}`}
+        title={t("repoTabs.closeRepository")}
+        aria-label={t("repoTabs.closeLabel", { label })}
       >
         <CloseIcon className="block h-2.5 w-2.5" />
       </button>

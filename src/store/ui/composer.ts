@@ -3,6 +3,7 @@
 
 import { api, type AcpAgent } from "@/lib/api";
 import { ComposerMode } from "@/lib/conventionalCommit";
+import { t } from "@/lib/i18n";
 import { INLINE_DIFF_MAX_BYTES, withInlineDiff } from "@/lib/inlineDiff";
 import type { SliceSet } from "./slice";
 import { persistedKeys } from "./slice";
@@ -95,7 +96,7 @@ export function createComposerSlice(
           const trimmed = draft.trim();
           if (!trimmed) {
             set({ agentCommitDraft: null });
-            get().showToast("The agent returned an empty commit-message draft.", "error");
+            get().showToast(t("errors:composer.emptyDraft"), "error");
             return;
           }
           set({ agentCommitDraft: null, commitMsg: trimmed });
@@ -104,7 +105,7 @@ export function createComposerSlice(
           if (!current()) return;
           set({ agentCommitDraft: null });
           get().showToast(
-            `Could not collect the agent's commit-message draft: ${String(error)}`,
+            t("errors:composer.draftFailed", { error: String(error) }),
             "error",
           );
         });

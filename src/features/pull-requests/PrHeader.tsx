@@ -1,6 +1,7 @@
 // PR detail header: title, author/branch/state line, and the Info / Diff /
 // Checks / Commits tab strip. Renders from whatever PR shape it's handed (list
 // summary first, full detail once loaded).
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import type { PrDetail, PrSummary } from "@/lib/prs";
 import { usePulls } from "@/store/pulls";
@@ -18,6 +19,7 @@ const checkBadgeToneClass: Record<PrCheckTone, string> = {
 };
 
 export const PrHeader = ({ pr }: { pr: PrSummary | PrDetail }) => {
+  const { t } = useTranslation("pulls");
   const prTab = useUi((s) => s.prTab);
   const setPrTab = useUi((s) => s.setPrTab);
   const checks = usePulls((s) => s.prResources.checks.data[pr.num]);
@@ -61,9 +63,9 @@ export const PrHeader = ({ pr }: { pr: PrSummary | PrDetail }) => {
         <PrHeaderActions key={pr.num} pr={pr} />
       </div>
       <div className="mt-4 flex gap-5 border-b border-black/5 dark:border-white/5">
-        <Tab label="Info" active={prTab === "info"} onClick={() => setPrTab("info")} />
+        <Tab label={t("tabs.info")} active={prTab === "info"} onClick={() => setPrTab("info")} />
         <Tab
-          label="Diff"
+          label={t("tabs.diff")}
           // `changedFiles` (on every shape) — NOT `files.length`: during the
           // summary phase `files` doesn't exist and the old code read the
           // sentinel `[]` as a literal 0 badge while `changedFiles` held the
@@ -73,14 +75,14 @@ export const PrHeader = ({ pr }: { pr: PrSummary | PrDetail }) => {
           onClick={() => setPrTab("diff")}
         />
         <Tab
-          label="Checks"
+          label={t("tabs.checks")}
           count={checkBadge}
           countTone={checkSummaryView?.tone}
           active={prTab === "checks"}
           onClick={() => setPrTab("checks")}
         />
         <Tab
-          label="Commits"
+          label={t("tabs.commits")}
           // Detail-only: no count until the detail lands (a summary has no
           // commit list, and a 0 badge would be a false claim).
           count={"commits" in pr ? pr.commits.length : undefined}

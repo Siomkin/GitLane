@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 
@@ -9,7 +10,7 @@ import { focusRing } from "@/lib/ui";
 export const ErrorFallback = ({
   message,
   onRetry,
-  retryLabel = "Try again",
+  retryLabel,
   secondary,
   className,
 }: {
@@ -20,6 +21,8 @@ export const ErrorFallback = ({
   secondary?: { label: string; onClick: () => void };
   className?: string;
 }) => {
+  const { t } = useTranslation("common");
+  const resolvedRetryLabel = retryLabel ?? t("ui.errorFallback.tryAgain");
   const button =
     "rounded-md border border-black/10 px-2.5 py-1 text-[12px] font-medium text-neutral-700 hover:bg-black/5 dark:border-white/10 dark:text-neutral-200 dark:hover:bg-white/5";
   return (
@@ -33,7 +36,7 @@ export const ErrorFallback = ({
       <span className="max-w-md whitespace-pre-wrap break-words">{message}</span>
       <div className="flex items-center gap-2">
         <button type="button" onClick={onRetry} className={cn(button, focusRing)}>
-          {retryLabel}
+          {resolvedRetryLabel}
         </button>
         {secondary && (
           <button type="button" onClick={secondary.onClick} className={cn(button, focusRing)}>

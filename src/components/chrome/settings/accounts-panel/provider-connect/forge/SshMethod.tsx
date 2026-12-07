@@ -1,6 +1,7 @@
 // SSH key for a non-GitHub provider: Git authenticates with the user's key and
 // ssh-agent, GitLane stores nothing. Links out to the provider's key pages.
 
+import { useTranslation } from "react-i18next";
 import { openExternalUrl } from "@/lib/openExternal";
 import type { ForgeAuthStatus } from "@/lib/api";
 import { DEFAULT_CREDENTIAL_HOST, sshKeyHelp } from "@/lib/forgeHelp";
@@ -10,16 +11,18 @@ import { MethodPanel } from "@/components/chrome/settings/accounts-panel/provide
 import { forgeCapabilities } from "./methods";
 
 export function SshMethod({ status }: { status: ForgeAuthStatus }) {
+  const { t } = useTranslation("settings");
   const host = DEFAULT_CREDENTIAL_HOST[status.provider] ?? "";
   const { addUrl, docsUrl } = sshKeyHelp(status.provider, host);
   return (
     <MethodPanel
       capabilities={forgeCapabilities(status, "ssh")}
-      title="SSH key"
+      title={t("accounts.connect.methods.sshKey")}
       intro={
         <>
-          Add your public key to {status.forge} and an <span className="font-mono">ssh://</span> remote authenticates
-          with your key and ssh-agent — no token, and GitLane stores nothing.
+          {t("accounts.connect.sshMethod.forgeIntroBefore", { forge: status.forge })}{" "}
+          <span className="font-mono">ssh://</span>{" "}
+          {t("accounts.connect.sshMethod.forgeIntroAfter")}
         </>
       }
     >
@@ -28,13 +31,13 @@ export function SshMethod({ status }: { status: ForgeAuthStatus }) {
           {addUrl && (
             <button type="button" onClick={() => openExternalUrl(addUrl)} className={linkCls}>
               <ExternalLinkIcon className="h-3.5 w-3.5" />
-              Add an SSH key on {status.forge}
+              {t("accounts.connect.sshMethod.forgeAddKey", { forge: status.forge })}
             </button>
           )}
           {docsUrl && (
             <button type="button" onClick={() => openExternalUrl(docsUrl)} className={linkCls}>
               <ExternalLinkIcon className="h-3.5 w-3.5" />
-              How to set up SSH keys
+              {t("accounts.connect.sshMethod.forgeSetupKeys")}
             </button>
           )}
         </div>

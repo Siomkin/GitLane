@@ -2,6 +2,7 @@
 // the adapter's install command, remove. Owns its own dismiss listeners.
 
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useCopyFeedback } from "@/hooks/useCopyFeedback";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
@@ -30,6 +31,7 @@ export function AgentOverflowMenu({
   onAddAnother: () => void;
   onDelete: () => void;
 }) {
+  const { t } = useTranslation("terminal");
   const [open, setOpen] = useState(false);
   const { copied, copy } = useCopyFeedback();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -57,7 +59,7 @@ export function AgentOverflowMenu({
     <div ref={rootRef} className="relative">
       <button
         type="button"
-        aria-label={`Actions for ${agent.name.trim() || "agent"}`}
+        aria-label={t("aiAgents.actionsFor", { label: agent.name.trim() || t("terminalAgents.fallbackLabel") })}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
@@ -88,7 +90,7 @@ export function AgentOverflowMenu({
               else onCollapse();
             }}
           >
-            {editing ? (dirty ? "Save" : "Close") : "Configure…"}
+            {editing ? (dirty ? t("aiAgents.menuSave") : t("aiAgents.menuClose")) : t("aiAgents.menuConfigure")}
           </button>
           <button
             type="button"
@@ -96,8 +98,8 @@ export function AgentOverflowMenu({
             disabled={!canAddAnother || !agent.command.trim()}
             title={
               canAddAnother
-                ? "Add another agent for the same adapter — how two models stay a click apart"
-                : "This adapter offers no model or effort choice, so a second agent would be identical"
+                ? t("aiAgents.addAnotherProfileTitle")
+                : t("aiAgents.addAnotherProfileDisabledTitle")
             }
             className={cn(itemCls, "disabled:cursor-default disabled:opacity-45")}
             onClick={() => {
@@ -105,7 +107,7 @@ export function AgentOverflowMenu({
               onAddAnother();
             }}
           >
-            Add another profile
+            {t("aiAgents.addAnotherProfile")}
           </button>
           {adapter?.install ? (
             <button
@@ -116,7 +118,7 @@ export function AgentOverflowMenu({
                 void copy(adapter.install);
               }}
             >
-              {copied ? "Copied" : "Copy install command"}
+              {copied ? t("aiAgents.copied") : t("aiAgents.copyInstallCommand")}
             </button>
           ) : null}
           <button
@@ -128,7 +130,7 @@ export function AgentOverflowMenu({
               onDelete();
             }}
           >
-            Remove
+            {t("aiAgents.remove")}
           </button>
         </div>
       )}

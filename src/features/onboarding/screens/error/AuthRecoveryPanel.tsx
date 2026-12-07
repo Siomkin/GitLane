@@ -4,6 +4,7 @@
 // transport. Token/keychain entry is intentionally hidden while the auth surface
 // is simplified to CLI/GCM/SSH.
 
+import { useTranslation } from "react-i18next";
 import { openExternalUrl } from "@/lib/openExternal";
 import { useUi } from "@/store/ui";
 import type { AuthRecovery } from "@/features/onboarding/authRecovery";
@@ -15,32 +16,31 @@ const linkCls =
 const GCM_URL = "https://github.com/git-ecosystem/git-credential-manager#git-credential-manager";
 
 export const AuthRecoveryPanel = ({ ob, recovery }: { ob: OnboardingApi; recovery: AuthRecovery }) => {
+  const { t } = useTranslation("onboarding");
   return (
     <div className="mt-6 w-full rounded-2xl border border-black/[0.07] bg-black/[0.015] p-5 text-left dark:border-white/[0.08] dark:bg-white/[0.025]">
       {recovery.ssh ? (
         <>
           <div className="flex items-baseline justify-between gap-3">
             <div className="text-[12px] font-semibold uppercase tracking-[0.08em] text-neutral-400 dark:text-neutral-500">
-              SSH key
+              {t("authRecovery.sshHeading")}
             </div>
             {recovery.host && (
               <span className="font-mono text-[12px] text-neutral-400 dark:text-neutral-500">{recovery.host}</span>
             )}
           </div>
           <p className="mt-1.5 text-[12.5px] leading-relaxed text-neutral-500 dark:text-neutral-400">
-            This is an SSH URL — access comes from an SSH key known to {recovery.forgeLabel}, not a
-            token. Add your public key on the forge (and make sure ssh-agent has it loaded), then
-            retry.
+            {t("authRecovery.sshDescription", { forge: recovery.forgeLabel })}
           </p>
           <div className="mt-2.5 flex flex-col gap-1.5">
             {recovery.sshHelp.addUrl && (
               <button type="button" onClick={() => openExternalUrl(recovery.sshHelp.addUrl!)} className={linkCls}>
-                Add an SSH key on {recovery.forgeLabel}
+                {t("authRecovery.addSshKeyOnForge", { forge: recovery.forgeLabel })}
               </button>
             )}
             {recovery.sshHelp.docsUrl && (
               <button type="button" onClick={() => openExternalUrl(recovery.sshHelp.docsUrl!)} className={linkCls}>
-                How to set up SSH keys
+                {t("authRecovery.sshSetupGuide")}
               </button>
             )}
           </div>
@@ -49,7 +49,7 @@ export const AuthRecoveryPanel = ({ ob, recovery }: { ob: OnboardingApi; recover
         <>
           <div className="flex items-baseline justify-between gap-3">
             <div className="text-[12px] font-semibold uppercase tracking-[0.08em] text-neutral-400 dark:text-neutral-500">
-              Fix authentication
+              {t("authRecovery.fixAuthHeading")}
             </div>
             {recovery.credentialHost && (
               <span className="font-mono text-[12px] text-neutral-400 dark:text-neutral-500">
@@ -60,15 +60,15 @@ export const AuthRecoveryPanel = ({ ob, recovery }: { ob: OnboardingApi; recover
           {ob.cloneForm.accounts.length > 0 && (
             <Select
               wrapperClassName="mt-3"
-              aria-label="Authentication account"
+              aria-label={t("cloneAuth.accountAriaLabel")}
               value={ob.cloneForm.accountId ?? ""}
               onChange={(e) => ob.cloneForm.setAccountId(e.target.value || null)}
               className="h-9 w-full rounded-lg border border-black/10 bg-white pl-2.5 text-[13px] font-medium text-neutral-700 dark:border-white/[0.14] dark:bg-neutral-800 dark:text-neutral-200"
             >
-              <option value="">Use Git credential helper or GCM…</option>
+              <option value="">{t("authRecovery.useHelperOption")}</option>
               {ob.cloneForm.accounts.map((a) => (
                 <option key={a.id} value={a.id}>
-                  Retry as @{a.login} via {a.forge}
+                  {t("authRecovery.retryAsAccount", { login: a.login, forge: a.forge })}
                 </option>
               ))}
             </Select>
@@ -76,12 +76,11 @@ export const AuthRecoveryPanel = ({ ob, recovery }: { ob: OnboardingApi; recover
           {!ob.cloneForm.accountId && (
             <>
               <p className="mt-1.5 text-[12.5px] leading-relaxed text-neutral-500 dark:text-neutral-400">
-                For HTTPS, GitLane uses your configured Git credential helper or Git Credential Manager. If this
-                provider requires a username in the URL, include it in the remote URL and retry.
+                {t("authRecovery.httpsDescription")}
               </p>
               <div className="mt-2.5 flex flex-col gap-1.5">
                 <button type="button" onClick={() => openExternalUrl(GCM_URL)} className={linkCls}>
-                  Git Credential Manager
+                  {t("authRecovery.gcmLink")}
                 </button>
                 {recovery.providerKey && (
                   <button
@@ -89,7 +88,7 @@ export const AuthRecoveryPanel = ({ ob, recovery }: { ob: OnboardingApi; recover
                     onClick={() => useUi.getState().openAccountsSettings(recovery.providerKey ?? undefined)}
                     className={linkCls}
                   >
-                    Check provider CLI setup
+                    {t("authRecovery.checkProviderCli")}
                   </button>
                 )}
               </div>
@@ -102,33 +101,33 @@ export const AuthRecoveryPanel = ({ ob, recovery }: { ob: OnboardingApi; recover
       <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-t border-black/5 pt-3 dark:border-white/5">
         {!recovery.ssh && recovery.sshUrl ? (
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[12px] text-neutral-500 dark:text-neutral-400">
-            <span>Prefer SSH?</span>
+            <span>{t("authRecovery.preferSsh")}</span>
             <button
               type="button"
               title={recovery.sshUrl}
               onClick={() => ob.cloneRecovery.retryWithUrl(recovery.sshUrl!)}
               className={linkCls}
             >
-              Retry over SSH
+              {t("authRecovery.retryOverSsh")}
             </button>
             {recovery.sshHelp.addUrl && (
               <button type="button" onClick={() => openExternalUrl(recovery.sshHelp.addUrl!)} className={linkCls}>
-                Add an SSH key
+                {t("cloneAuth.addSshKey")}
               </button>
             )}
           </div>
         ) : recovery.ssh && recovery.httpsUrl ? (
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[12px] text-neutral-500 dark:text-neutral-400">
-            <span>No SSH key handy?</span>
+            <span>{t("authRecovery.noSshKey")}</span>
             <button
               type="button"
               title={recovery.httpsUrl}
               onClick={() => ob.cloneRecovery.retryWithUrl(recovery.httpsUrl!)}
               className={linkCls}
             >
-              Switch to HTTPS
+              {t("authRecovery.switchToHttps")}
             </button>
-            <span>— then use GCM or your Git credential helper.</span>
+            <span>{t("authRecovery.switchToHttpsHint")}</span>
           </div>
         ) : (
           <span />
@@ -138,7 +137,7 @@ export const AuthRecoveryPanel = ({ ob, recovery }: { ob: OnboardingApi; recover
           onClick={() => useUi.getState().openAccountsSettings(recovery.providerKey ?? undefined)}
           className="text-[12px] font-semibold text-neutral-500 hover:text-neutral-700 dark:text-neutral-400 dark:hover:text-neutral-200"
         >
-          More sign-in options — Accounts settings…
+          {t("authRecovery.moreSignInOptions")}
         </button>
       </div>
     </div>

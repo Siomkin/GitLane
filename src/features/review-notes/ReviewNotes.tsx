@@ -5,8 +5,9 @@
 // (never persisted); the composed text is the artefact.
 
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useCopyFeedback } from "@/hooks/useCopyFeedback";
-import { REMOTE_UNAVAILABLE, useIsRemoteRepo } from "@/hooks/useIsRemoteRepo";
+import { remoteUnavailableLabel, useIsRemoteRepo } from "@/hooks/useIsRemoteRepo";
 import { cn } from "@/lib/cn";
 import { basename } from "@/lib/paths";
 import { focusRing } from "@/lib/ui";
@@ -21,6 +22,7 @@ import { Select } from "@/components/ui/Select";
 /** The popup: an editable, pre-composed message with an agent picker + Copy /
  * Send-to-terminal. */
 export function AgentMessageDialog() {
+  const { t } = useTranslation("review");
   const open = useUi((s) => s.agentMessageOpen);
   const surfaces = useUi((s) => s.agentMessageSurfaces);
   const allNotes = useUi((s) => s.reviewNotes);
@@ -63,8 +65,8 @@ export function AgentMessageDialog() {
 
   const empty = text.trim().length === 0;
   const count = notes.length;
-  const word = count === 1 ? "comment" : "comments";
   const modelSelectId = "agent-message-model";
+  const dialogTitle = t("notes.handOffTitle", { agent: selectedAgent?.name ?? t("notes.defaultAgent") });
 
   const dismiss = () => {
     setDraft("");
@@ -87,7 +89,7 @@ export function AgentMessageDialog() {
   return (
     <ModalFrame
       z={DIALOG_LAYER.Base}
-      label={`Hand off to ${selectedAgent?.name ?? "agent"}`}
+      label={dialogTitle}
       panelClassName="w-[560px] max-w-full p-5"
       bare
       onDismiss={dismiss}
@@ -95,11 +97,11 @@ export function AgentMessageDialog() {
       <div className="flex items-center gap-2">
         <DiamondIcon width={16} height={16} className="text-neutral-500" />
         <div className="text-[16px] font-semibold text-neutral-800 dark:text-neutral-100">
-          Hand off to {selectedAgent?.name ?? "agent"}
+          {dialogTitle}
         </div>
       </div>
       <div className="mt-0.5 text-[12px] text-neutral-400">
-        {count} {word} · review &amp; edit before sending
+        {t("notes.summary", { count })}
       </div>
       {/* Every pending comment, removable here — including ones whose lines
        * vanished after a diff refresh (orphaned), which otherwise have no UI. */}
@@ -116,8 +118,8 @@ export function AgentMessageDialog() {
             <button
               type="button"
               onClick={() => removeReviewNote(n.id)}
-              title="Remove comment"
-              aria-label={`Remove comment on ${n.file}:${n.lineRef}`}
+              title={t("notes.removeComment")}
+              aria-label={t("notes.removeCommentAria", { file: n.file, lineRef: n.lineRef })}
               className="flex-none rounded p-0.5 text-neutral-400 opacity-0 transition hover:text-rose-500 focus:opacity-100 group-hover/note:opacity-100"
             >
               <CloseIcon width={12} height={12} />
@@ -126,7 +128,7 @@ export function AgentMessageDialog() {
         ))}
       </div>
       <textarea
-        aria-label="Agent handoff message"
+        aria-label={t("notes.messageAria")}
         value={text}
         onChange={(e) => {
           setDraft(e.target.value);
@@ -138,7 +140,7 @@ export function AgentMessageDialog() {
       <div className="mt-3 flex items-center gap-2">
         {agents.length > 0 ? (
           <label className="mr-auto flex min-w-0 items-center gap-2 text-[12px] text-neutral-500 dark:text-neutral-400">
-            <span id={`${modelSelectId}-label`}>Model</span>
+            <span id={`${modelSelectId}-label`}>{t("notes.model")}</span>
             <Select
               id={modelSelectId}
               aria-labelledby={`${modelSelectId}-label`}
@@ -152,7 +154,7 @@ export function AgentMessageDialog() {
             >
               {availableAgents.length === 0 && (
                 <option value="" disabled>
-                  No available agents
+                  {t("notes.noAvailableAgents")}
                 </option>
               )}
               {agents.map((agent) => (
@@ -160,7 +162,7 @@ export function AgentMessageDialog() {
                   key={agent.id}
                   value={agent.id}
                   disabled={!agent.available}
-                  title={agent.available ? agent.command : `${agent.command} was not found on PATH`}
+                  title={agent.available ? agent.command : t("notes.notFoundOnPath", { command: agent.command })}
                 >
                   {agent.name}
                 </option>
@@ -169,7 +171,7 @@ export function AgentMessageDialog() {
           </label>
         ) : (
           <span className="mr-auto text-[12px] text-amber-600 dark:text-amber-400">
-            No enabled agents. Add one in Settings.
+            {t("notes.noEnabledAgents")}
           </span>
         )}
         <button
@@ -177,7 +179,7 @@ export function AgentMessageDialog() {
           onClick={dismiss}
           className="h-9 rounded-lg px-4 text-[13px] text-neutral-600 hover:bg-black/5 dark:text-neutral-300 dark:hover:bg-white/5"
         >
-          Cancel
+          {t("notes.cancel")}
         </button>
         <button
           type="button"
@@ -185,16 +187,16 @@ export function AgentMessageDialog() {
           disabled={empty}
           className="h-9 rounded-lg border border-black/10 px-4 text-[13px] font-medium text-neutral-700 hover:bg-black/5 disabled:opacity-45 dark:border-white/10 dark:text-neutral-200 dark:hover:bg-white/5"
         >
-          Copy
+          {t("notes.copy")}
         </button>
         <button
           type="button"
           onClick={send}
           disabled={remote || empty || !selectedAgent}
-          title={remote ? REMOTE_UNAVAILABLE : undefined}
+          title={remote ? remoteUnavailableLabel() : undefined}
           className="h-9 rounded-lg bg-[color:var(--accent)] px-4 text-[13px] font-semibold text-white hover:brightness-110 disabled:opacity-45"
         >
-          Send
+          {t("notes.send")}
         </button>
       </div>
     </ModalFrame>

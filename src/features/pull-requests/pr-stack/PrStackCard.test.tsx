@@ -3,7 +3,7 @@
 // PR number. If the two are ever conflated again, this card announces layers
 // that are not being landed — the assertion below is what catches that.
 import { beforeEach, describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import type { PrStack, PrStackEntry } from "@/lib/api";
 import type { PrAuthor, PrDetail } from "@/lib/prs";
 import { PR_PENDING_ACTION, usePulls } from "@/store/pulls";
@@ -85,5 +85,35 @@ describe("PrStackCard merge state", () => {
     // Merging one PR lands one PR — the card must not claim the layers below it.
     expect(screen.getByText("Able to merge as a stack")).toBeInTheDocument();
     expect(screen.queryByText("Merging")).not.toBeInTheDocument();
+  });
+
+  it("renders blocked, partial, bottom-of-stack states and toggles collapse", () => {
+    const blockedStack: PrStack = {
+      ...stack,
+      entries: [{ ...entry(1, 24), mergeable: "CONFLICTING" }, entry(2, 30), entry(3, 32)],
+    };
+    const { rerender } = render(<PrStackCard stack={blockedStack} pr={pr} />);
+    expect(screen.getByText("Unable to merge as a stack")).toBeInTheDocument();
+
+    const partialStack: PrStack = {
+      ...stack,
+      size: 5,
+      entries: [entry(1, 24), entry(2, 30), entry(3, 32)],
+    };
+    rerender(<PrStackCard stack={partialStack} pr={pr} />);
+    expect(screen.getByText(/Showing 3 of 5/)).toBeInTheDocument();
+
+    const bottomStack: PrStack = {
+      ...stack,
+      size: 1,
+      position: 1,
+      entries: [entry(1, 32)],
+    };
+    rerender(<PrStackCard stack={bottomStack} pr={pr} />);
+    expect(screen.getByText("Bottom of a stack")).toBeInTheDocument();
+
+    const toggle = screen.getByRole("button", { name: "Collapse stack" });
+    fireEvent.click(toggle);
+    expect(screen.getByRole("button", { name: "Expand stack" })).toBeInTheDocument();
   });
 });

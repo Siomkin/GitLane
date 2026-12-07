@@ -4,6 +4,7 @@
 // commit.gpgsign / tag.gpgsign toggles.
 
 import { useId, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import {
@@ -37,6 +38,7 @@ export function ProfileEditor({
   onSetDefault?: () => void;
   onDelete?: () => void;
 }) {
+  const { t } = useTranslation(["settings", "common"]);
   const seed = profile ?? prefill;
   const [label, setLabel] = useState(profile?.label ?? "");
   const [name, setName] = useState(seed?.name ?? "");
@@ -78,11 +80,11 @@ export function ProfileEditor({
           {profileInitials(label || profile?.label || "New")}
         </span>
         <div className="text-[14px] font-semibold text-neutral-900 dark:text-white">
-          {profile ? "Edit identity" : "New identity"}
+          {profile ? t("settings:identities.editor.editTitle") : t("settings:identities.editor.newTitle")}
         </div>
         <button type="button"
           onClick={onCancel}
-          aria-label="Cancel"
+          aria-label={t("common:actions.cancel")}
           className={cn(
             "ml-auto w-7 h-7 grid place-items-center rounded-lg text-neutral-400 hover:bg-black/5 dark:hover:bg-white/10 transition",
             focusRing,
@@ -94,13 +96,13 @@ export function ProfileEditor({
 
       <div className="mt-4">
         <label htmlFor={labelId} className={fieldLabelCls}>
-          IDENTITY NAME
+          {t("settings:identities.editor.identityNameLabel")}
         </label>
         <input
           id={labelId}
           value={label}
           onChange={(e) => setLabel(e.target.value)}
-          placeholder="Personal, Work…"
+          placeholder={t("settings:identities.editor.identityNamePlaceholder")}
           className={inputCls}
         />
       </div>
@@ -108,25 +110,25 @@ export function ProfileEditor({
       <div className="mt-3.5 grid grid-cols-2 gap-3.5">
         <div>
           <label htmlFor={nameId} className={fieldLabelCls}>
-            NAME
+            {t("settings:identities.editor.nameLabel")}
           </label>
           <input
             id={nameId}
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Your Name"
+            placeholder={t("settings:identities.editor.namePlaceholder")}
             className={inputCls}
           />
         </div>
         <div>
           <label htmlFor={emailId} className={fieldLabelCls}>
-            EMAIL
+            {t("settings:identities.editor.emailLabel")}
           </label>
           <input
             id={emailId}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@example.com"
+            placeholder={t("settings:identities.editor.emailPlaceholder")}
             className={cn(inputCls, "font-mono")}
           />
         </div>
@@ -134,9 +136,9 @@ export function ProfileEditor({
 
       <div className="mt-3.5">
         <span className={fieldLabelCls}>
-          COMMIT SIGNING{" "}
+          {t("settings:identities.editor.commitSigningLabel")}{" "}
           <span className="font-normal lowercase tracking-normal text-neutral-300 dark:text-neutral-600">
-            — choose one GPG/OpenPGP or SSH key (optional)
+            {t("settings:identities.editor.commitSigningOptional")}
           </span>
         </span>
         <SigningKeyField
@@ -153,21 +155,23 @@ export function ProfileEditor({
         <ToggleRow
           on={gpgSign}
           onToggle={() => setGpgSign((v) => !v)}
-          label="Sign commits"
+          label={t("settings:identities.editor.signCommitsLabel")}
           config="commit.gpgsign"
           hint={
             hasKey
-              ? `${gpgFormat === "ssh" ? "SSH" : "GPG"} signing writes user.signingkey and gpg.format locally.`
-              : "With no key set, git signs with your default signing key."
+              ? t("settings:identities.editor.signCommitsHintWithKey", {
+                  format: gpgFormat === "ssh" ? "SSH" : "GPG",
+                })
+              : t("settings:identities.editor.signCommitsHintDefault")
           }
         />
         <div className="border-t border-black/[0.06] dark:border-white/[0.07]" />
         <ToggleRow
           on={tagGpgSign}
           onToggle={() => setTagGpgSign((v) => !v)}
-          label="Sign tags"
+          label={t("settings:identities.editor.signTagsLabel")}
           config="tag.gpgsign"
-          hint="Sign annotated tags created in this repo with the same key."
+          hint={t("settings:identities.editor.signTagsHint")}
         />
       </div>
 
@@ -181,7 +185,7 @@ export function ProfileEditor({
             focusRing,
           )}
         >
-          Save identity
+          {t("settings:identities.editor.saveButton")}
         </button>
         <button type="button"
           onClick={onCancel}
@@ -190,7 +194,7 @@ export function ProfileEditor({
             focusRing,
           )}
         >
-          Cancel
+          {t("common:actions.cancel")}
         </button>
         <div className="ml-auto flex items-center gap-1">
           {onSetDefault && (
@@ -204,7 +208,7 @@ export function ProfileEditor({
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-3.5 h-3.5">
                 <path d="M12 2.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.8 6.2 20.9l1.1-6.5L2.6 9.3l6.5-.9z" />
               </svg>
-              Set as default
+              {t("settings:identities.editor.setAsDefault")}
             </button>
           )}
           {onDelete && (
@@ -218,7 +222,7 @@ export function ProfileEditor({
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-3.5 h-3.5">
                 <path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m2 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
               </svg>
-              Delete
+              {t("common:actions.delete")}
             </button>
           )}
         </div>

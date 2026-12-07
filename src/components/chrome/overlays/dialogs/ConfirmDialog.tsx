@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import { useUi, type ConfirmRequest } from "@/store/ui";
@@ -25,6 +26,7 @@ import {
  * branch, hard reset). Replaces native `window.confirm`, which is unreliable in
  * the Tauri webview. The triggering action lives in `confirm.onConfirm`. */
 export function ConfirmDialog() {
+  const { t } = useTranslation("graph");
   const confirm = useUi((s) => s.confirm);
   const closeConfirm = useUi((s) => s.closeConfirm);
 
@@ -83,7 +85,7 @@ export function ConfirmDialog() {
       {confirm.warnings && confirm.warnings.length > 0 && (
         <div
           tabIndex={0}
-          aria-label="Warnings"
+          aria-label={t("dialogs.confirm.warningsAriaLabel")}
           className="mt-3 flex max-h-40 gap-2.5 overflow-y-auto rounded-lg border border-amber-500/25 bg-amber-500/[0.08] px-3 py-2.5 text-[12px] leading-relaxed text-neutral-700 dark:text-neutral-200"
         >
           <WarningIcon className="mt-0.5 h-4 w-4 flex-none text-amber-600 dark:text-amber-400" />
@@ -113,7 +115,7 @@ export function ConfirmDialog() {
           </button>
         )}
         <DialogPrimaryButton autoFocus onClick={accept} danger={confirm.danger}>
-          {confirm.confirmLabel ?? "Confirm"}
+          {confirm.confirmLabel ?? t("dialogs.common.confirm")}
         </DialogPrimaryButton>
       </DialogFooter>
     </ModalFrame>
@@ -147,13 +149,14 @@ function FactValue({ value, kind = "text" }: Fact) {
 /** The preview's details as one scrollable panel: section headers with a count,
  * file rows as status badge + monospace path, everything else as plain text. */
 export function ImpactPanel({ lines }: { lines: string[] }) {
+  const { t } = useTranslation("graph");
   return (
     <div
       // Long file/commit lists must scroll inside the panel instead of pushing
       // the confirm buttons off-screen; the region is focusable so a keyboard
       // user inside the modal's focus trap can still reach the overflow.
       tabIndex={0}
-      aria-label="Impact details"
+      aria-label={t("dialogs.confirm.impactDetailsAriaLabel")}
       className="mt-4 max-h-56 overflow-y-auto rounded-xl border border-black/10 bg-black/[0.025] py-1.5 text-[12px] leading-relaxed text-neutral-700 [overflow-wrap:anywhere] dark:border-white/10 dark:bg-white/[0.035] dark:text-neutral-200"
     >
       {/* Snapshot text has no identity and never reorders while this modal is mounted. */}

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { FileIcon } from "@/components/ui/FileIcon";
 import { AlertCircleIcon, CheckIcon, WarningIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
@@ -160,6 +161,7 @@ export const ConflictEditor = ({
   onUnstage: () => void;
   onAcceptSide: (side: "ours" | "theirs") => void;
 }) => {
+  const { t } = useTranslation("conflicts");
   // A "text" file whose content loaded as binary is handled like a binary file:
   // the whole-file picker, not the (empty) line editor. `editableText` gates the
   // line-editor chrome (mode toggle + resolve footer).
@@ -169,7 +171,11 @@ export const ConflictEditor = ({
   // re-conflict (unstage) when already staged.
   const wholeFile = file.kind === "deleted" || showWholeFile;
   const editableText = file.kind === "text" && !binaryContent;
-  const statusLabel = staged ? "Resolved" : resolved ? "Ready to stage" : "Conflicted";
+  const statusLabel = staged
+    ? t("editor.status.resolved")
+    : resolved
+      ? t("editor.status.readyToStage")
+      : t("editor.status.conflicted");
   const statusClass = staged
     ? "bg-[var(--accent-soft)] text-[color:var(--accent)]"
     : resolved
@@ -177,12 +183,12 @@ export const ConflictEditor = ({
       : "bg-amber-100 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300";
 
   const footLabel = malformed
-    ? "Conflict markers look malformed — fix this file in your editor, then stage it"
+    ? t("editor.footer.malformed")
     : staged
-      ? "Resolved and staged"
+      ? t("editor.footer.staged")
       : resolved
-        ? "All conflicts resolved — stage to finish this file"
-        : `${decidedCount} of ${totalHunks} conflict${totalHunks === 1 ? "" : "s"} resolved`;
+        ? t("editor.footer.ready")
+        : t("editor.footer.progress", { decided: decidedCount, count: totalHunks });
 
   return (
     <section className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-black/5 bg-white shadow-sm dark:border-white/5 dark:bg-neutral-800">
@@ -200,10 +206,10 @@ export const ConflictEditor = ({
         {editableText && !staged && (
           <div className="ml-auto flex rounded-lg bg-black/[0.06] p-0.5 text-[12px] dark:bg-white/[0.06]">
             <button type="button" onClick={() => onMode("split")} className={seg(mode === "split")}>
-              Side by side
+              {t("editor.mode.split")}
             </button>
             <button type="button" onClick={() => onMode("inline")} className={seg(mode === "inline")}>
-              Inline
+              {t("editor.mode.inline")}
             </button>
           </div>
         )}
@@ -217,9 +223,7 @@ export const ConflictEditor = ({
             <StagedResult text={content} />
           ) : (
             <div className="grid flex-1 place-content-center px-6 text-center text-[13px] text-neutral-400">
-              {loading
-                ? "Loading the staged result…"
-                : "This file is resolved and staged. Unstage it below to make further edits."}
+              {loading ? t("editor.stagedLoading") : t("editor.stagedEmpty")}
             </div>
           )
         ) : file.kind === "deleted" ? (
@@ -227,9 +231,9 @@ export const ConflictEditor = ({
             // DD conflict (e.g. rename/rename): neither side kept a version,
             // so the only resolution is confirming the deletion.
             <WholeFileCard
-              title={`Deleted on both ${oursSub} and ${theirsSub}`}
-              detail={`Both sides removed ${file.path} — there is no version to keep. Confirm the deletion to resolve it.`}
-              primaryLabel="Accept deletion"
+              title={t("editor.wholeFile.deletedBothTitle", { ours: oursSub, theirs: theirsSub })}
+              detail={t("editor.wholeFile.deletedBothDetail", { path: file.path })}
+              primaryLabel={t("editor.wholeFile.acceptDeletion")}
               primaryTone="accent"
               onPrimary={() => onAcceptSide("ours")}
             />
@@ -237,13 +241,21 @@ export const ConflictEditor = ({
             <WholeFileCard
               title={
                 file.deletedSide === "ours"
-                  ? `Deleted on ${oursSub}, modified on ${theirsSub}`
-                  : `Modified on ${oursSub}, deleted on ${theirsSub}`
+                  ? t("editor.wholeFile.deletedOursTitle", { ours: oursSub, theirs: theirsSub })
+                  : t("editor.wholeFile.deletedTheirsTitle", { ours: oursSub, theirs: theirsSub })
               }
-              detail={`${file.path} cannot be auto-merged. Keep a version, or accept the deletion.`}
-              primaryLabel={file.deletedSide === "ours" ? "Accept deletion" : `Keep ${oursSub}`}
+              detail={t("editor.wholeFile.deletedDetail", { path: file.path })}
+              primaryLabel={
+                file.deletedSide === "ours"
+                  ? t("editor.wholeFile.acceptDeletion")
+                  : t("editor.wholeFile.keepSide", { side: oursSub })
+              }
               primaryTone="accent"
-              secondaryLabel={file.deletedSide === "ours" ? `Keep ${theirsSub}` : "Accept deletion"}
+              secondaryLabel={
+                file.deletedSide === "ours"
+                  ? t("editor.wholeFile.keepSide", { side: theirsSub })
+                  : t("editor.wholeFile.acceptDeletion")
+              }
               secondaryTone={file.deletedSide === "ours" ? "theirs" : "rose"}
               onPrimary={() => onAcceptSide("ours")}
               onSecondary={() => onAcceptSide("theirs")}
@@ -252,18 +264,20 @@ export const ConflictEditor = ({
         ) : showWholeFile ? (
           <WholeFileCard
             title={
-              tooLargeContent ? "Too large to merge line by line" : "Binary file — no line-level merge"
+              tooLargeContent
+                ? t("editor.wholeFile.tooLargeTitle")
+                : t("editor.wholeFile.binaryTitle")
             }
-            detail={`Both sides changed ${basename(file.path)}. Choose which version to keep.`}
-            primaryLabel={`Keep ${oursSub}`}
+            detail={t("editor.wholeFile.bothChangedDetail", { name: basename(file.path) })}
+            primaryLabel={t("editor.wholeFile.keepSide", { side: oursSub })}
             primaryTone="accent"
-            secondaryLabel={`Take ${theirsSub}`}
+            secondaryLabel={t("editor.wholeFile.takeSide", { side: theirsSub })}
             secondaryTone="theirs"
             onPrimary={() => onAcceptSide("ours")}
             onSecondary={() => onAcceptSide("theirs")}
           />
         ) : loading ? (
-          <div className="px-4 py-3 text-xs text-neutral-400">Loading conflict…</div>
+          <div className="px-4 py-3 text-xs text-neutral-400">{t("editor.loading")}</div>
         ) : mode === "split" ? (
           <SplitConflict
             editor={lineEditor}
@@ -296,13 +310,13 @@ export const ConflictEditor = ({
           // side pick with Unstage once it's staged.
           <div className="flex shrink-0 items-center gap-3 border-t border-black/5 bg-white px-4 py-2.5 dark:border-white/5 dark:bg-neutral-800">
             <span className="text-[12.5px] text-neutral-500 dark:text-neutral-400">
-              {staged ? "Resolved and staged" : "Resolved this file in another tool?"}
+              {staged ? t("editor.footer.staged") : t("editor.wholeFile.resolvedExternally")}
             </span>
             <button type="button"
               onClick={staged ? onUnstage : onMarkResolved}
               className="ml-auto h-9 rounded-lg border border-black/10 px-3.5 text-[13px] font-medium text-neutral-700 hover:bg-black/5 dark:border-white/10 dark:text-neutral-200 dark:hover:bg-white/5"
             >
-              {staged ? "Unstage" : "Stage current version"}
+              {staged ? t("editor.unstage") : t("editor.stageCurrentVersion")}
             </button>
           </div>
         )}
@@ -326,7 +340,7 @@ export const ConflictEditor = ({
                   onClick={onUnstage}
                   className="h-9 rounded-lg border border-black/10 px-3.5 text-[13px] font-medium text-neutral-600 hover:bg-black/5 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/5"
                 >
-                  Unstage
+                  {t("editor.unstage")}
                 </button>
               )}
               <button type="button"
@@ -339,7 +353,7 @@ export const ConflictEditor = ({
                     : "bg-[var(--accent)] text-white hover:brightness-110",
                 )}
               >
-                {staged ? "Staged" : "Mark resolved & stage"}
+                {staged ? t("editor.staged") : t("editor.markResolvedAndStage")}
               </button>
             </div>
           </div>

@@ -7,6 +7,7 @@
 // Strictly about launching a CLI into a terminal tab. Agents that answer in the
 // app are a separate list entirely (Settings → AI Agents).
 
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import { bin, isAgentValid } from "./agentDraft";
@@ -31,7 +32,8 @@ export function AgentRowEditor({
   onDuplicate,
   onDelete,
 }: AgentRowProps) {
-  const label = agent.name.trim() || "agent";
+  const { t } = useTranslation("terminal");
+  const label = agent.name.trim() || t("terminalAgents.fallbackLabel");
   const invalid = !isAgentValid(agent);
   const checking = check === "checking";
   const found = check === "found";
@@ -47,8 +49,8 @@ export function AgentRowEditor({
         <input
           value={agent.name}
           onChange={(e) => onNameChange(e.target.value)}
-          placeholder="Name"
-          aria-label="Agent name"
+          placeholder={t("terminalAgents.namePlaceholder")}
+          aria-label={t("terminalAgents.nameAria")}
           spellCheck={false}
           className={cn(
             "h-9 min-w-0 flex-1 rounded-lg border bg-black/[0.02] px-2.5 text-[13.5px] font-semibold text-neutral-900 outline-none focus:border-[var(--accent)] focus:bg-white dark:bg-white/[0.04] dark:text-white dark:focus:bg-neutral-800",
@@ -56,10 +58,10 @@ export function AgentRowEditor({
           )}
         />
         <div className="ml-auto flex shrink-0 items-center gap-0.5">
-          <RowIconButton label={`Duplicate ${label}`} title="Duplicate" onClick={onDuplicate}>
+          <RowIconButton label={t("row.duplicateItem", { label })} title={t("row.duplicate")} onClick={onDuplicate}>
             <CopyIcon strokeWidth={1.7} className="h-4 w-4" />
           </RowIconButton>
-          <RowIconButton label={`Delete ${label}`} title="Delete" onClick={onDelete} danger>
+          <RowIconButton label={t("row.deleteItem", { label })} title={t("row.delete")} onClick={onDelete} danger>
             <TrashIcon strokeWidth={1.7} className="h-4 w-4" />
           </RowIconButton>
         </div>
@@ -70,7 +72,7 @@ export function AgentRowEditor({
           value={agent.command}
           onChange={(e) => onCommandChange(e.target.value)}
           placeholder="command --flags"
-          aria-label="Agent command"
+          aria-label={t("terminalAgents.commandAria")}
           spellCheck={false}
           className={cn(
             "h-9 min-w-0 flex-1 rounded-lg border bg-black/[0.02] px-2.5 font-mono text-[13px] text-neutral-700 outline-none focus:border-[var(--accent)] focus:bg-white dark:bg-white/[0.04] dark:text-neutral-200 dark:focus:bg-neutral-800",
@@ -81,13 +83,13 @@ export function AgentRowEditor({
           type="button"
           onClick={onCheck}
           disabled={checking}
-          title="Check if the command exists on PATH"
+          title={t("terminalAgents.checkTitle")}
           className={cn(
             "inline-flex h-9 shrink-0 items-center justify-center rounded-lg border border-black/[0.1] bg-black/[0.03] px-3.5 text-[12.5px] font-medium text-neutral-700 transition hover:bg-black/[0.06] active:scale-[0.97] disabled:opacity-50 dark:border-white/[0.12] dark:bg-white/[0.06] dark:text-neutral-200 dark:hover:bg-white/[0.1]",
             focusRing,
           )}
         >
-          {checking ? "Checking…" : "Check"}
+          {checking ? t("terminalAgents.checking") : t("terminalAgents.check")}
         </button>
       </div>
 
@@ -95,8 +97,8 @@ export function AgentRowEditor({
         <input
           value={agent.description}
           onChange={(e) => onDescriptionChange(e.target.value)}
-          placeholder="Add a description (optional)"
-          aria-label="Agent description"
+          placeholder={t("terminalAgents.descriptionPlaceholder")}
+          aria-label={t("terminalAgents.descriptionAria")}
           spellCheck={false}
           className="h-8 min-w-0 flex-1 border-0 bg-transparent px-1 text-[12.5px] text-neutral-500 outline-none placeholder:text-neutral-300 dark:text-neutral-400 dark:placeholder:text-neutral-600"
         />
@@ -104,10 +106,10 @@ export function AgentRowEditor({
           <div
             title={
               found
-                ? `${bin(agent.command)} resolves on PATH`
+                ? t("terminalAgents.resolvesOnPath", { bin: bin(agent.command) })
                 : missing
-                  ? `${bin(agent.command)} was not found on PATH`
-                  : "Resolving…"
+                  ? t("terminalAgents.notFoundOnPath", { bin: bin(agent.command) })
+                  : t("terminalAgents.resolving")
             }
             className={cn(
               "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-[12px] font-medium",
@@ -124,7 +126,7 @@ export function AgentRowEditor({
                 found ? "bg-emerald-500" : missing ? "bg-amber-500" : "animate-pulse bg-neutral-400",
               )}
             />
-            {found ? "on PATH" : missing ? "not found" : "Checking…"}
+            {found ? t("terminalAgents.onPath") : missing ? t("terminalAgents.notFound") : t("terminalAgents.checking")}
           </div>
         )}
         <button
@@ -135,7 +137,7 @@ export function AgentRowEditor({
             focusRing,
           )}
         >
-          Done
+          {t("terminalAgents.done")}
         </button>
       </div>
 
@@ -143,8 +145,8 @@ export function AgentRowEditor({
         <div className="flex items-center gap-1.5 pl-[60px] text-[12px] font-medium text-amber-600 dark:text-amber-400">
           <WarningIcon strokeWidth={1.8} className="h-3.5 w-3.5" />
           {invalid
-            ? "Name and command are required"
-            : `“${bin(agent.command)}” isn’t on PATH — button will be greyed out in the terminal`}
+            ? t("terminalAgents.requiredWarning")
+            : t("terminalAgents.notOnPathWarning", { bin: bin(agent.command) })}
         </div>
       )}
     </div>

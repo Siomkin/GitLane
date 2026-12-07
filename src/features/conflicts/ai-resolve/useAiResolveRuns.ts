@@ -16,9 +16,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AcpAgent, ConflictFileContent } from "@/lib/api";
+import { i18n } from "@/lib/i18n";
 import { useRepo } from "@/store/repo";
 import {
-  TOO_LARGE,
   buildResolvePrompt,
   splitResolvedAnswer,
   sweepTooLarge,
@@ -162,7 +162,7 @@ export function useAiResolveRuns({
       if (!content || content.binary) {
         patch(job, path, {
           ...done,
-          error: content ? "This file is binary — resolve it as a whole file." : "Couldn't read the file.",
+          error: content ? i18n.t("conflicts:ai.errors.binary") : i18n.t("conflicts:ai.errors.unreadable"),
         });
       } else {
         const refused = unsendableReason(content.content);
@@ -173,7 +173,10 @@ export function useAiResolveRuns({
     const targets = job.paths.filter((path) => path in contents && alive(path));
     if (targets.length === 0) return jobs.current.delete(job);
     if (sweepTooLarge(targets.map((path) => contents[path]))) {
-      const error = targets.length === 1 ? "Too large for the agent — resolve it by hand." : TOO_LARGE;
+      const error =
+        targets.length === 1
+          ? i18n.t("conflicts:ai.errors.tooLargeSingle")
+          : i18n.t("conflicts:ai.errors.tooLargeSweep");
       for (const path of targets) patch(job, path, { ...done, error });
       return jobs.current.delete(job);
     }
@@ -218,7 +221,7 @@ export function useAiResolveRuns({
       const latest = await readContentRef.current(path);
       if (!alive(path)) continue;
       if (!latest || latest.content !== contents[path]) {
-        patch(job, path, { ...done, error: "The file changed on disk — resolve it again." });
+        patch(job, path, { ...done, error: i18n.t("conflicts:ai.errors.changedOnDisk") });
         continue;
       }
       applyToEditorRef.current(path, out.text, contents[path]);

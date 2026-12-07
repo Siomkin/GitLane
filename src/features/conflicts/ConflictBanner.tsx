@@ -1,14 +1,7 @@
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
-import { operationLabel } from "@/store/operation";
 import type { ActiveOperationKind } from "@/store/repo";
 import { CheckIcon, WarningIcon } from "@/components/ui/icons";
-
-const continueLabel = (kind: ActiveOperationKind) =>
-  kind === "merge"
-    ? "Commit merge"
-    : kind === "carry"
-      ? "Finish carry"
-      : `Continue ${operationLabel(kind).toLowerCase()}`;
 
 export const ConflictBanner = ({
   kind,
@@ -29,12 +22,21 @@ export const ConflictBanner = ({
   onAbort: () => void;
   onSkip: () => void;
 }) => {
-  const label = operationLabel(kind);
+  const { t } = useTranslation("conflicts");
+  const label = t(`operations.${kind}.label`);
+  const lower = t(`operations.${kind}.lower`);
   const sub = allResolved
-    ? `All conflicts resolved and staged — ready to ${continueLabel(kind).toLowerCase()}`
+    ? t("banner.allResolved", { action: t(`banner.continueLower.${kind}`) })
     : unresolved > 0
-      ? `${unresolved} of ${total} file${total === 1 ? "" : "s"} ${unresolved === 1 ? "has" : "have"} unresolved conflicts`
-      : "Stage your resolved files to continue";
+      ? t(
+          total === 1
+            ? "banner.unresolvedSingleFile"
+            : unresolved === 1
+              ? "banner.unresolvedOneOfMany"
+              : "banner.unresolvedMany",
+          { unresolved, total },
+        )
+      : t("banner.stageToContinue");
 
   return (
     <div
@@ -57,7 +59,7 @@ export const ConflictBanner = ({
       </div>
       <div className="flex min-w-0 flex-1 items-baseline gap-2">
         <span className="shrink-0 truncate text-[13px] font-semibold text-neutral-800 dark:text-neutral-100">
-          {label} in progress
+          {t("banner.inProgress", { operation: label })}
         </span>
         <span
           className={cn(
@@ -76,14 +78,14 @@ export const ConflictBanner = ({
           onClick={onAbort}
           className="h-8 rounded-lg border border-rose-300/60 px-3 text-[12.5px] font-medium text-rose-600 hover:bg-rose-500/10 dark:border-rose-500/30 dark:text-rose-400"
         >
-          Abort {label.toLowerCase()}
+          {t("banner.abort", { operation: lower })}
         </button>
         {canSkip && (
           <button type="button"
             onClick={onSkip}
             className="h-8 rounded-lg border border-black/10 px-3 text-[12.5px] font-medium text-neutral-700 hover:bg-black/5 dark:border-white/10 dark:text-neutral-200 dark:hover:bg-white/5"
           >
-            Skip commit
+            {t("banner.skipCommit")}
           </button>
         )}
         <button type="button"
@@ -99,7 +101,7 @@ export const ConflictBanner = ({
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="h-3.5 w-3.5">
             <path d="M5 12h14M13 6l6 6-6 6" />
           </svg>
-          {continueLabel(kind)}
+          {t(`banner.continue.${kind}`)}
         </button>
       </div>
     </div>

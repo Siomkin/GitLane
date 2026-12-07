@@ -3,6 +3,7 @@
 // of the startup bundle; see that file's header for the lifecycle.
 
 import { useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { MONO_FONT, TERMINAL_FONT_SIZE } from "@/lib/ui";
 import { isRemoteLocator } from "@/lib/paths";
@@ -20,6 +21,7 @@ import { CloseIcon, CollapseIcon, ExpandIcon, RestoreIcon, TrashIcon } from "@/c
  * die).
  */
 export default function TerminalBody() {
+  const { t } = useTranslation("terminal");
   const terminalView = useUi((s) => s.terminalView);
   const terminalHeight = useUi((s) => s.terminalHeight);
   const terminalBottomInset = useUi((s) => s.terminalBottomInset);
@@ -149,7 +151,7 @@ export default function TerminalBody() {
         <div className="flex h-10 shrink-0 items-center gap-3 border-b border-black/5 bg-black/[0.03] px-3 dark:border-white/10 dark:bg-white/[0.04]">
           <div className="flex items-center gap-2">
             <span className="text-[13px] font-semibold text-neutral-800 dark:text-neutral-100">
-              Terminal
+              {t("title")}
             </span>
             <span
               className={cn(
@@ -168,7 +170,7 @@ export default function TerminalBody() {
                   key={agent.id}
                   onClick={() => runAgent(agent.command)}
                   disabled={!agent.available || !alive}
-                  title={agent.available ? agent.description : "Not installed"}
+                  title={agent.available ? agent.description : t("panel.notInstalled")}
                   className="rounded-md px-2 py-1 font-mono text-[11px] text-neutral-400 hover:bg-black/5 dark:hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
                 >
                   {agent.name}
@@ -179,32 +181,32 @@ export default function TerminalBody() {
           <div className="ml-auto flex items-center gap-0.5 text-neutral-400">
             <button type="button"
               onClick={clearTerminal}
-              title="Clear terminal"
-              aria-label="Clear terminal"
+              title={t("panel.clear")}
+              aria-label={t("panel.clear")}
               className="grid h-7 w-7 place-items-center rounded-md hover:bg-black/5 dark:hover:bg-white/10"
             >
               <TrashIcon strokeWidth={1.7} />
             </button>
             <button type="button"
               onClick={toggleTerminalExpanded}
-              title={terminalExpanded ? "Restore terminal size" : "Maximize terminal"}
-              aria-label={terminalExpanded ? "Restore terminal size" : "Maximize terminal"}
+              title={terminalExpanded ? t("panel.restoreSize") : t("panel.maximize")}
+              aria-label={terminalExpanded ? t("panel.restoreSize") : t("panel.maximize")}
               className="grid h-7 w-7 place-items-center rounded-md hover:bg-black/5 dark:hover:bg-white/10"
             >
               {terminalExpanded ? <RestoreIcon /> : <ExpandIcon />}
             </button>
             <button type="button"
               onClick={collapseTerminal}
-              title="Collapse"
-              aria-label="Collapse"
+              title={t("panel.collapse")}
+              aria-label={t("panel.collapse")}
               className="grid h-7 w-7 place-items-center rounded-md hover:bg-black/5 dark:hover:bg-white/10"
             >
               <CollapseIcon />
             </button>
             <button type="button"
               onClick={hideTerminal}
-              title="Hide terminal"
-              aria-label="Hide terminal"
+              title={t("panel.hide")}
+              aria-label={t("panel.hide")}
               className="grid h-7 w-7 place-items-center rounded-md hover:bg-black/5 dark:hover:bg-white/10"
             >
               <CloseIcon width={14} height={14} strokeWidth={2} />
@@ -231,8 +233,8 @@ export default function TerminalBody() {
       {visible && terminalView === "collapsed" && (
         <button type="button"
           onClick={expandTerminal}
-          title="Expand terminal"
-          aria-label={alive ? "Terminal running" : "Terminal idle"}
+          title={t("panel.expand")}
+          aria-label={alive ? t("panel.running") : t("panel.idle")}
           className="absolute bottom-2.5 left-2.5 z-[52] flex h-11 items-center gap-2.5 rounded-xl border border-black/10 bg-white pl-3 pr-4 shadow-[0_14px_36px_-6px_rgba(0,0,0,0.42)] hover:bg-neutral-50 dark:border-white/10 dark:bg-neutral-800 dark:hover:bg-neutral-700"
         >
           <ExpandIcon className="h-4 w-4 text-neutral-400" />
@@ -243,7 +245,7 @@ export default function TerminalBody() {
             )}
           />
           <span className="text-[13px] font-semibold text-neutral-800 dark:text-neutral-100">
-            {alive ? "Terminal running" : "Terminal idle"}
+            {alive ? t("panel.running") : t("panel.idle")}
           </span>
         </button>
       )}

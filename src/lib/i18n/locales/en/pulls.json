@@ -1,3 +1,320 @@
 {
-  "title": "Pull Requests"
+  "title": "Pull Requests",
+  "actions": {
+    "cancel": "Cancel",
+    "openOnForge": "Open on {{forge}}",
+    "retry": "Retry"
+  },
+  "checks": {
+    "empty": "No checks on this PR.",
+    "loading": "Loading checks…",
+    "status": {
+      "fail": "failed",
+      "pass": "passed",
+      "pending": "pending",
+      "skipped": "skipped"
+    },
+    "summary": {
+      "failing_one": "{{count}} check failing",
+      "failing_other": "{{count}} checks failing",
+      "none": "No checks",
+      "passed": "All checks have passed",
+      "running_one": "{{count}} check running",
+      "running_other": "{{count}} checks running",
+      "skipped_one": "{{count}} check skipped",
+      "skipped_other": "{{count}} checks skipped"
+    }
+  },
+  "commits": {
+    "copySha": "Copy full SHA: {{oid}}",
+    "empty": "No commits on this pull request.",
+    "loading": "Loading commits…",
+    "openOnForge": "Open commit on {{forge}}",
+    "partialError": "Couldn't load the full commit list — showing a capped one; signature badges may be missing.",
+    "truncated_one": "Showing the first {{count}} commit — some commits were not loaded.",
+    "truncated_other": "Showing the first {{count}} commits — some commits were not loaded.",
+    "verified": "Verified",
+    "verifiedTitle": "Signature verified by GitHub"
+  },
+  "conversation": {
+    "approve": "Approve",
+    "approveMessage": "Approve with no comment.",
+    "approveMessageWithWriter": "Approve with no comment. {{writer}}.",
+    "approveTitle": "Approve #{{num}}?",
+    "approving": "Approving…",
+    "empty": "No comments yet.",
+    "heading": "Conversation"
+  },
+  "createPr": {
+    "basePicker": {
+      "current": "current",
+      "remote": "remote"
+    },
+    "checkingRepo": "Checking pull request repository…",
+    "commits": {
+      "count_one": "{{count}} commit",
+      "count_other": "{{count}} commits",
+      "countPlus": "{{count}}+ commits",
+      "empty": "Nothing to merge — the base already has this branch.",
+      "failed": "Couldn't read the commits for this range — check the base branch resolves.",
+      "reading": "Reading commits…",
+      "thisLayerOnly": "this layer only",
+      "truncated": "Showing the first {{count}} commits — check the base branch."
+    },
+    "createAsDraft": "Create as draft",
+    "description": {
+      "ariaLabel": "Description",
+      "fromCommits": "From commits",
+      "fromCommitsTitle": "Fill the description from this range's commit subjects",
+      "placeholder": "Describe your changes… (Markdown supported)",
+      "preview": "Preview",
+      "restoreDraft": "Restore my draft",
+      "startFromTemplate": "Start from a template",
+      "template": "Template",
+      "write": "Write"
+    },
+    "errors": {
+      "cannotVerifyRepo": "GitLane could not verify the pull request repository for publishing. Push the branch manually or update the remote agent.",
+      "mismatchedPrRemote": "Cross-repository pull requests are not supported — push {{head}} to {{prRemote}} or change the pull request repository.",
+      "noMatchingPrRemote": "Cross-repository pull requests are not supported — no configured remote pushes to the resolved pull request repository.",
+      "repoChanged": "The pull request repository changed. Check the repository and reopen the pull request dialog."
+    },
+    "from": "from",
+    "map": {
+      "baseBranchMeta": "base branch",
+      "baseTitle": "Base",
+      "commitsUnknown": "commits",
+      "files_one": "{{count}} file",
+      "files_other": "{{count}} files",
+      "layerOf": "layer {{position}} of {{total}}",
+      "mergeOrder": "Merges bottom-up: {{list}}, then this one.",
+      "singlePr": "1 pull request",
+      "stackTitle": "Stack",
+      "stateNew": "New"
+    },
+    "notPushedWillPublish": "not pushed yet, will publish to",
+    "notSignedIn": "not signed in",
+    "notifications": {
+      "pushedBody": "The pull request was not opened — the dialog closed during the push.",
+      "pushedTitle": "Pushed {{head}} to {{target}}"
+    },
+    "openingAs": "Opening as",
+    "openingAsTitle": "Opened as {{login}} on {{host}}. Change it in Remotes.",
+    "openingOnServerAs": "Opening on {{server}} as",
+    "reviewers": {
+      "add": "Add",
+      "remove": "Remove {{login}}"
+    },
+    "serverOwnLogin": "its own login",
+    "submit": {
+      "create": "Create pull request",
+      "createDraft": "Create draft",
+      "creating": "Creating…",
+      "pushAndCreate": "Push and create pull request",
+      "pushAndCreateDraft": "Push and create draft",
+      "pushing": "Pushing…"
+    },
+    "target": {
+      "baseBranch": "Base branch",
+      "basePrefix": "base {{branch}}",
+      "stackOn": "Stack on #{{num}}",
+      "stackOnTitle": "Target {{branch}}, the head branch of #{{num}}"
+    },
+    "templates": {
+      "readFailed": "Could not read {{file}}: {{error}}",
+      "repositoryRoot": "repository root",
+      "uncommitted": "{{file}} has no committed content — templates are read from the last commit, not the working tree."
+    },
+    "title": "New pull request",
+    "titlePlaceholder": "Title"
+  },
+  "detail": {
+    "empty": "No pull requests in this view"
+  },
+  "diff": {
+    "empty": "No file changes in this PR.",
+    "loading": "Loading diff…",
+    "truncated": "Large PR diff capped for performance — remaining lines are not shown."
+  },
+  "forge": {
+    "invalidUrl": "Invalid {{forge}} URL for this {{noun}}",
+    "mergeRequests": "Merge requests",
+    "noUrl": "No {{forge}} URL for this {{noun}}",
+    "openFailed": "Could not open this {{noun}} on {{forge}}: {{error}}",
+    "pullRequests": "Pull requests",
+    "remoteUnavailable": "{{forge}} pull requests are unavailable for remote repositories"
+  },
+  "info": {
+    "comments": "Comments",
+    "description": "Description",
+    "diff": "Diff",
+    "files": "Files",
+    "noDescription": "No description provided."
+  },
+  "lifecycle": {
+    "markingReady": "Marking ready…",
+    "ready": "Ready",
+    "readyConfirm": "Ready for review",
+    "readyMessage": "This takes the PR out of draft so it can be reviewed and merged.",
+    "readyTitle": "Mark #{{num}} ready for review?",
+    "reopen": "Reopen",
+    "reopenMessage": "This will move the PR back to open.",
+    "reopenTitle": "Reopen pull request #{{num}}?",
+    "reopening": "Reopening…"
+  },
+  "list": {
+    "emptyAll": "No pull requests",
+    "emptyClosed": "No closed pull requests",
+    "emptyOpen": "No open pull requests",
+    "filter": {
+      "all": "all",
+      "closed": "closed",
+      "open": "open"
+    },
+    "itemAriaLabel": "Pull request #{{num}}: {{title}}",
+    "newPr": "New PR",
+    "newPrNoBranch": "Check out a branch first",
+    "newPrTitle": "Open a new pull request",
+    "newPrUnborn": "Make the first commit before opening a pull request",
+    "newPrUnavailable": "Pull requests aren't available for this repository's remote",
+    "newPrWithWriter": "Open a new pull request. {{writer}}.",
+    "notLoaded": "Not loaded",
+    "refresh": "Refresh",
+    "refreshTitle": "Refresh pull requests",
+    "updatedAgo": "Updated {{age}} ago",
+    "updating": "Updating…"
+  },
+  "merge": {
+    "confirmMessage": "{{method}}. This can't be undone.",
+    "confirmMessageWithDelete": "{{method}}, then delete the {{branch}} branch. This can't be undone.",
+    "confirmTitle": "Merge pull request #{{num}}?",
+    "conflicts": "Conflicts",
+    "conflictsTooltip": "This branch has conflicts that must be resolved.",
+    "deleteBranchAfterMerge": "Delete branch after merge",
+    "merge": "Merge",
+    "merging": "Merging…",
+    "methods": {
+      "merge": {
+        "label": "Create a merge commit",
+        "sub": "Keep all commits + a merge commit"
+      },
+      "rebase": {
+        "label": "Rebase and merge",
+        "sub": "Replay commits onto base"
+      },
+      "squash": {
+        "label": "Squash and merge",
+        "sub": "Combine into one commit on base"
+      }
+    }
+  },
+  "meta": {
+    "applyLabels": "Apply labels",
+    "assignPeople": "Assign people",
+    "assignees": "Assignees",
+    "labels": "Labels",
+    "milestone": "Milestone",
+    "people": "People",
+    "planned": "Planned",
+    "plannedDescription": "Not yet implemented — editing this is read-only for now.",
+    "requestReviewers": "Request reviewers",
+    "reviewState": {
+      "approved": "approved",
+      "changes_requested": "changes requested",
+      "commented": "commented",
+      "pending": "pending"
+    },
+    "reviewers": "Reviewers",
+    "setMilestone": "Set milestone",
+    "showLess": "Show less",
+    "showMore": "Show more"
+  },
+  "more": {
+    "checkingOut": "Checking out…",
+    "checkingOutBranch": "Checking out branch…",
+    "checkoutBranch": "Checkout branch",
+    "closeConfirm": "Close pull request",
+    "closeMessage": "You can reopen it later.",
+    "closeTitle": "Close pull request #{{num}}?",
+    "closing": "Closing pull request…",
+    "moreActions": "More actions"
+  },
+  "serverLogin": {
+    "notInstalled": "The {{tool}} is not installed on {{server}}. Install it there to use {{forge}} pull requests.",
+    "notInstalledWithVersion": "The {{tool}} is not installed on {{server}}. Install it there to use {{forge}} pull requests. GitLane needs {{version}} or newer.",
+    "notSignedIn": "{{server}} is not signed in to {{forge}} on {{host}}. Run this in the terminal on {{server}}:",
+    "openTerminal": "Open terminal",
+    "tooOld": "The {{tool}} on {{server}} is too old. Upgrade it there.",
+    "tooOldWithVersion": "The {{tool}} on {{server}} is too old. GitLane needs {{version}} or newer. Upgrade it there."
+  },
+  "stack": {
+    "badgeTitle": "Layer {{position}} of {{size}} in stack {{stackNumber}}",
+    "blockedBy": "Blocked by #{{num}}",
+    "collapse": "Collapse stack",
+    "confirmMessageMulti": "{{method}} #{{num}} ({{branch}}) and every unmerged layer below it, in one operation. If any layer can't merge, none of them do. This can't be undone.",
+    "confirmMessageSingle": "{{method}} #{{num}} ({{branch}}). This can't be undone.",
+    "confirmTitle_one": "Merge {{count}} pull request as a stack?",
+    "confirmTitle_other": "Merge {{count}} pull requests as a stack?",
+    "expand": "Expand stack",
+    "headline": {
+      "blockedLayerDetail": "Some of the pull requests in this stack cannot be merged.",
+      "blockedPartialDetail": "Some layers of this stack aren't visible, so it can't be merged from here.",
+      "blockedTitle": "Unable to merge as a stack",
+      "bottomDetail": "This is the lowest unmerged layer — merging it lands only this pull request.",
+      "bottomTitle": "Bottom of a stack",
+      "mergingDetail_one": "{{count}} pull request is being merged.",
+      "mergingDetail_other": "{{count}} pull requests are being merged.",
+      "mergingTitle": "Merging stack…",
+      "readyDetail_one": "Merging this pull request will also merge {{count}} pull request below it.",
+      "readyDetail_other": "Merging this pull request will also merge {{count}} pull requests below it.",
+      "readyTitle": "Able to merge as a stack"
+    },
+    "mergeBlockedTitle": "Some pull requests in this stack cannot be merged",
+    "mergeButton": "Merge stack",
+    "mergeMethodAria": "Merge method",
+    "showingPartial": "Showing {{shown}} of {{total}} layers.",
+    "status": {
+      "blocked": "Not ready",
+      "blockedDownstack": "Blocked downstack",
+      "closed": "Closed",
+      "conflicts": "Conflicts",
+      "draft": "Draft",
+      "merged": "Merged",
+      "merging": "Merging",
+      "ready": "Ready"
+    }
+  },
+  "state": {
+    "closed": "Closed",
+    "draft": "Draft",
+    "merged": "Merged",
+    "open": "Open",
+    "other": "Other"
+  },
+  "tabs": {
+    "checks": "Checks",
+    "commits": "Commits",
+    "diff": "Diff",
+    "info": "Info"
+  },
+  "threads": {
+    "allResolved_one": "All {{count}} thread resolved.",
+    "allResolved_other": "All {{count}} threads resolved.",
+    "author": "Author",
+    "bot": "Bot",
+    "commentsTruncated": "This thread has more comments than shown here — open the pull request on GitHub to see all of them.",
+    "heading": "Review threads",
+    "hideResolved": "Hide resolved",
+    "line": "Line {{line}}",
+    "loadError": "Couldn't load review threads.",
+    "originalLine": "Original line",
+    "outdated": "Outdated",
+    "resolve": "Resolve conversation",
+    "resolved": "Resolved",
+    "resolvedNotice": "This conversation is resolved.",
+    "showResolved": "Show resolved ({{count}})",
+    "truncated_one": "Showing the first {{count}} review thread — some threads were not loaded.",
+    "truncated_other": "Showing the first {{count}} review threads — some threads were not loaded.",
+    "unresolve": "Unresolve conversation"
+  }
 }

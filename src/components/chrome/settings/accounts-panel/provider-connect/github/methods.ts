@@ -2,6 +2,7 @@
 // first, and what each one covers. Pure, so the choice rules are unit-tested
 // apart from the panels.
 
+import { i18n } from "@/lib/i18n";
 import type { AccountsConnectReason } from "@/store/ui";
 import {
   capabilityRows as caps,
@@ -11,11 +12,13 @@ import {
 
 export type GithubMethod = "cli" | "token" | "ssh";
 
-export const GITHUB_METHODS: readonly { value: GithubMethod; label: string }[] = [
-  { value: "cli", label: "GitHub CLI" },
-  { value: "token", label: "Access token" },
-  { value: "ssh", label: "SSH key" },
-];
+export function githubMethods(): { value: GithubMethod; label: string }[] {
+  return [
+    { value: "cli", label: i18n.t("settings:accounts.connect.methods.githubCli") },
+    { value: "token", label: i18n.t("settings:accounts.connect.methods.accessToken") },
+    { value: "ssh", label: i18n.t("settings:accounts.connect.methods.sshKey") },
+  ];
+}
 
 /** Opened from "Fix authentication…" (a missing, rejected or under-permissioned
  * credential), the token method leads; otherwise the recommended GitHub CLI. */
@@ -23,16 +26,29 @@ export function initialMethod(reason: AccountsConnectReason | null | undefined):
   return reason === "authFailure" || reason === "permission" ? "token" : "cli";
 }
 
-const NEEDS_CLI: Capability = { label: "Pull requests", value: "Needs GitHub CLI", tone: "muted" };
+function needsCli(): Capability {
+  return {
+    label: i18n.t("settings:accounts.connect.tiles.pullRequests"),
+    value: i18n.t("settings:accounts.connect.tiles.needsGithubCli"),
+    tone: "muted",
+  };
+}
 
 /** The four capability tiles each method's panel shows; the token's "Stored
  * by" follows the storage the user picked. */
 export function githubCapabilities(method: GithubMethod, storage: TokenStorage = "keychain"): Capability[] {
-  if (method === "cli") return caps("Yes", { label: "Pull requests", value: "Yes", tone: "yes" }, "gh");
-  if (method === "ssh") return caps("Yes", NEEDS_CLI, "Your key, ssh-agent");
+  const yes = i18n.t("settings:accounts.connect.tiles.yes");
+  const prYes: Capability = {
+    label: i18n.t("settings:accounts.connect.tiles.pullRequests"),
+    value: yes,
+    tone: "yes",
+  };
+  if (method === "cli") return caps(yes, prYes, "gh");
+  if (method === "ssh") return caps(yes, needsCli(), i18n.t("settings:accounts.connect.tiles.yourKeySshAgent"));
   // A keychain token also serves PRs (gh runs with it); a helper-stored one is
   // out of GitLane's reach, so PRs there still need a gh sign-in.
+  const writeAccess = i18n.t("settings:accounts.connect.tiles.withWriteAccess");
   return storage === "keychain"
-    ? caps("With write access", { label: "Pull requests", value: "Yes", tone: "yes" }, "GitLane (keychain)")
-    : caps("With write access", NEEDS_CLI, "Your helper");
+    ? caps(writeAccess, prYes, i18n.t("settings:accounts.connect.tiles.gitlaneKeychain"))
+    : caps(writeAccess, needsCli(), i18n.t("settings:accounts.connect.tiles.yourHelper"));
 }

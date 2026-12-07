@@ -1,4 +1,5 @@
 import { BranchKind, headStateOf, type BranchInfo, type BranchSyncState, type RepoSummary } from "./api";
+import { t } from "./i18n";
 import { remoteNameForUpstream } from "./remoteAccounts";
 import { shortName } from "./remoteBranches";
 
@@ -28,32 +29,32 @@ export const syncBadgeLabel = (sync?: BranchSyncState | null): string | null => 
     case "noUpstream":
       return null;
     case "staleUpstream":
-      return "stale";
+      return t("errors:branchSync.staleBadge");
     case "unknown":
       return null;
   }
 };
 
 export const syncTitle = (sync?: BranchSyncState | null): string => {
-  if (!sync) return "Sync state is unavailable.";
-  const upstream = sync.upstream ?? "upstream";
+  if (!sync) return t("errors:branchSync.unavailable");
+  const upstream = sync.upstream ?? t("errors:branchSync.defaultUpstream");
   switch (sync.status) {
     case "upToDate":
-      return `Up to date with ${upstream}.`;
+      return t("errors:branchSync.upToDate", { upstream });
     case "ahead":
-      return `${sync.ahead} commit${plural(sync.ahead)} ahead of ${upstream}.`;
+      return t("errors:branchSync.ahead", { count: sync.ahead, upstream });
     case "behind":
-      return `${sync.behind} commit${plural(sync.behind)} behind ${upstream}.`;
+      return t("errors:branchSync.behind", { count: sync.behind, upstream });
     case "diverged":
-      return `${sync.ahead} ahead and ${sync.behind} behind ${upstream}. Rebase, merge, or force-push with lease from the branch menu (the checked-out branch also gets Force push on the toolbar).`;
+      return t("errors:branchSync.diverged", { ahead: sync.ahead, behind: sync.behind, upstream });
     case "noRemote":
-      return "No remote is configured for this repository.";
+      return t("errors:branchSync.noRemote");
     case "noUpstream":
-      return "This branch has no upstream configured.";
+      return t("errors:branchSync.noUpstream");
     case "staleUpstream":
-      return `Configured upstream ${upstream} is missing. Fetch/prune may have removed it.`;
+      return t("errors:branchSync.staleUpstream", { upstream });
     case "unknown":
-      return `Could not compute sync state against ${upstream}. Pull or push will let git validate the operation.`;
+      return t("errors:branchSync.unknown", { upstream });
   }
 };
 
@@ -66,7 +67,7 @@ export const currentBranchSyncView = (
     case "detached":
       return {
         label: null,
-        title: "Detached HEAD has no branch upstream. Check out a branch before pulling or pushing.",
+        title: t("errors:branchSync.detached"),
         canPull: false,
         canPush: false,
         canForcePush: false,
@@ -80,7 +81,7 @@ export const currentBranchSyncView = (
     case "unborn":
       return {
         label: null,
-        title: "This branch has no commits yet. Make the first commit before pulling or pushing.",
+        title: t("errors:branchSync.unborn"),
         canPull: false,
         canPush: false,
         canForcePush: false,
@@ -91,7 +92,9 @@ export const currentBranchSyncView = (
       // head" — only the copy differs.
       return {
         label: null,
-        title: summary ? "No branch is checked out." : "Open a repository to sync branches.",
+        title: summary
+          ? t("errors:branchSync.noBranchCheckedOut")
+          : t("errors:branchSync.openRepoToSync"),
         canPull: false,
         canPush: false,
         canForcePush: false,
@@ -106,7 +109,7 @@ export const currentBranchSyncView = (
   if (!sync) {
     return {
       label: null,
-      title: "Sync state is unavailable. Pull or push will let git validate the operation.",
+      title: t("errors:branchSync.unavailableValidate"),
       canPull: true,
       canPush: true,
       canForcePush: false,
@@ -115,11 +118,12 @@ export const currentBranchSyncView = (
   }
 
   const publishNamesake = shouldPublishNamesake(branch, branches);
+  const upstreamLabel = sync.upstream ?? t("errors:branchSync.anotherBranch");
   const title = !publishNamesake
     ? syncTitle(sync)
     : hasSameNameRemote(branch, branches)
-      ? `${head.branch} tracks ${sync.upstream ?? "another branch"} instead of its own remote branch. Push will ask where to publish.`
-      : `${head.branch} tracks ${sync.upstream ?? "another branch"} and has no remote of the same name yet. Push will publish it.`;
+      ? t("errors:branchSync.tracksOtherHasSameName", { branch: head.branch, upstream: upstreamLabel })
+      : t("errors:branchSync.tracksOtherNoSameName", { branch: head.branch, upstream: upstreamLabel });
   return {
     label: syncBadgeLabel(sync),
     title,
@@ -309,5 +313,3 @@ export const defaultPublishRemote = (
   upstreamRemote?: string | null,
 ): string =>
   resolveDefaultPublishTarget(branches, "", upstream, false, upstreamRemote).remote;
-
-const plural = (count: number) => (count === 1 ? "" : "s");

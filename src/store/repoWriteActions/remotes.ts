@@ -5,6 +5,7 @@
 import { api, BranchKind } from "@/lib/api";
 import { branchWebUrl } from "@/lib/forgeUrls";
 import { friendlyGitError } from "@/lib/gitError";
+import { t } from "@/lib/i18n";
 import { openExternalUrl } from "@/lib/openExternal";
 import { pushRemoteForBranch, remoteNameForUpstream } from "@/lib/remoteAccounts";
 import { useNotifications } from "@/store/notifications";
@@ -58,7 +59,7 @@ export function createRemoteActions(
           expectedOid,
           auth,
         ));
-        return `Pushed ${branch}`;
+        return t("errors:remotes.pushedBranch", { branch });
       })),
 
     publishBranch: (branch, upstream, explicitRemote, prRepositoryId) =>
@@ -80,14 +81,14 @@ export function createRemoteActions(
           explicitRemote ?? null,
           prRepositoryId,
         ));
-        return `Published ${branch} to ${upstream}`;
+        return t("errors:remotes.publishedBranch", { branch, upstream });
       })),
 
     deleteRemoteBranch: (remote, branch, expectedOid) =>
       withActiveRefWrite(set, get, [{ name: `${remote}/${branch}`, kind: "remote" }], () => runOp(get, async (summary) => {
         const auth = authFor(remote);
         await trackNet(set, get, () => api.deleteRemoteBranch(summary.path, remote, branch, expectedOid, auth));
-        return `Deleted ${remote}/${branch}`;
+        return t("errors:remotes.deletedRemoteBranch", { remote, branch });
       })),
 
     forcePush: (branch, preview) =>
@@ -100,7 +101,7 @@ export function createRemoteActions(
           preview,
           auth,
         ));
-        return `Force-pushed ${branch} (with lease)`;
+        return t("errors:remotes.forcePushed", { branch });
       })),
 
     fetch: async (opts) => {
@@ -127,8 +128,10 @@ export function createRemoteActions(
         ? null
         : notes.notify({
             kind: "progress",
-            title: only ? `Fetching ${only}…` : "Fetching…",
-            body: forge?.host ? `Contacting ${forge.host}` : undefined,
+            title: only
+              ? t("errors:remotes.fetchingRemote", { remote: only })
+              : t("errors:remotes.fetching"),
+            body: forge?.host ? t("errors:remotes.contactingHost", { host: forge.host }) : undefined,
             progress: "indeterminate",
           });
       try {
@@ -193,7 +196,10 @@ export function createRemoteActions(
       const remote = head?.upstreamRemote ?? "origin";
       const branch = head?.name ?? "HEAD";
       const upstream = head?.upstream ?? `${remote}/${branch}`;
-      const pullSource = remote === "." ? `local branch ${upstream}` : upstream;
+      const pullBody =
+        remote === "."
+          ? t("errors:remotes.fromLocalBranch", { branch: upstream })
+          : t("errors:remotes.fromRemote", { upstream });
       const notes = useNotifications.getState();
       // Claim the transport before painting progress. A context-menu pull can
       // bypass the ActionBar's disabled state; if fetch/push already owns the
@@ -202,7 +208,7 @@ export function createRemoteActions(
       let transport: Promise<string>;
       try {
         if (!head?.name || !head.target) {
-          throw new Error("Cannot pull: HEAD is not an attached branch with a commit.");
+          throw new Error(t("errors:remotes.cannotPullDetached"));
         }
         const auth = authFor(remote, "fetch");
         transport = trackNet(set, get, () => api.pull(
@@ -217,8 +223,11 @@ export function createRemoteActions(
       }
       const toastId = notes.notify({
         kind: "progress",
-        title: remote === "." ? "Pulling locally…" : `Pulling ${remote}…`,
-        body: `from ${pullSource}`,
+        title:
+          remote === "."
+            ? t("errors:remotes.pullingLocally")
+            : t("errors:remotes.pullingRemote", { remote }),
+        body: pullBody,
         progress: "indeterminate",
       });
       try {
@@ -230,7 +239,7 @@ export function createRemoteActions(
         await runMaybeConflict(
           get,
           () => transport.finally(() => notes.dismiss(toastId)),
-          "Pull",
+          t("errors:remotes.pullOp"),
         );
       } catch (e) {
         // The merge leg mutates the index, so a stranded lock can fail a pull.
@@ -260,14 +269,16 @@ export function createRemoteActions(
             ? head.upstream.slice(remote.length + 1)
             : (head?.name ?? "HEAD");
       const aheadBefore = head?.sync?.ahead ?? 0;
-      const target = localPush ? `local branch ${remoteBranch}` : `${remote}/${remoteBranch}`;
+      const pushBody = localPush
+        ? t("errors:remotes.toLocalBranch", { branch: remoteBranch })
+        : t("errors:remotes.toRemote", { target: `${remote}/${remoteBranch}` });
       const notes = useNotifications.getState();
       // As with pull, claim the store mutex before creating progress so direct
       // commit-and-push callers get one busy error and no misleading flash.
       let transport: Promise<string>;
       try {
         if (!head?.name || !head.target) {
-          throw new Error("Cannot push: HEAD is not an attached branch with a commit.");
+          throw new Error(t("errors:remotes.cannotPushDetached"));
         }
         const headName = head.name;
         const headTarget = head.target;
@@ -287,8 +298,10 @@ export function createRemoteActions(
       // success card when a View action exists; otherwise dismisses silently.
       const toastId = notes.notify({
         kind: "progress",
-        title: localPush ? "Pushing locally…" : `Pushing to ${remote}…`,
-        body: `to ${target}`,
+        title: localPush
+          ? t("errors:remotes.pushingLocally")
+          : t("errors:remotes.pushingRemote", { remote }),
+        body: pushBody,
         progress: "indeterminate",
       });
       try {
@@ -308,12 +321,19 @@ export function createRemoteActions(
           kind: "success",
           title:
             aheadBefore > 0
-              ? `Pushed ${aheadBefore} commit${aheadBefore === 1 ? "" : "s"}`
-              : `Pushed to ${remote}`,
-          body: `to ${target}`,
+              ? t("errors:remotes.pushedCommits", { count: aheadBefore })
+              : t("errors:remotes.pushedToRemote", { remote }),
+          body: pushBody,
           progress: undefined,
           duration: 5000,
-          actions: [{ label: `View on ${forge?.forge ?? "web"}`, onClick: () => openExternalUrl(webUrl) }],
+          actions: [
+            {
+              label: t("errors:remotes.viewOnForge", {
+                forge: forge?.forge ?? t("errors:remotes.webFallback"),
+              }),
+              onClick: () => openExternalUrl(webUrl),
+            },
+          ],
         });
       } else {
         notes.dismiss(toastId);

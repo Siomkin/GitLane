@@ -5,6 +5,7 @@
 // `terminalInject` slot — nothing else reads it.
 
 import { useEffect } from "react";
+import { t } from "@/lib/i18n";
 import { useUi } from "@/store/ui";
 import type { PaneController } from "./paneController";
 
@@ -117,14 +118,9 @@ export function useTerminalInjection({
             return;
           }
           if (Date.now() - startedAt > 8000) {
-            view.term.writeln(
-              "\x1b[33m[agent prompt not detected — queued text was not pasted]\x1b[0m",
-            );
+            view.term.writeln("\x1b[33m" + t("terminal:panes.agentPromptNotDetected") + "\x1b[0m");
             clearTerminalInject();
-            showToast(
-              "GitLane did not paste the queued text because the agent prompt could not be verified.",
-              "error",
-            );
+            showToast(t("terminal:panes.agentPromptNotVerifiedToast"), "error");
             return;
           }
           timer = window.setTimeout(waitForPrompt, 100);

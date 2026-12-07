@@ -3,6 +3,7 @@
 // identity selector (GL-213), so both render identical choices.
 
 import { type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
@@ -12,15 +13,16 @@ import { profileInitials } from "@/lib/profiles";
 /** The hint-line badges: which card the current name/email match, plus how they
  * diverge from its saved values. Purely informational. */
 export function HintBadges({ selection }: { selection: ReturnType<typeof selectCommitSource> }) {
+  const { t } = useTranslation("settings");
   if (selection.kind === "manual") {
     return (
       <>
         {selection.customName && (
-          <Badge title="The author name differs from this profile's saved name — names are free-form; attribution follows the email.">
-            custom name
+          <Badge title={t("repoIdentity.customNameTitle")}>
+            {t("repoIdentity.customName")}
           </Badge>
         )}
-        {selection.customSigning && <Badge tone="amber">custom signing</Badge>}
+        {selection.customSigning && <Badge tone="amber">{t("repoIdentity.customSigning")}</Badge>}
       </>
     );
   }

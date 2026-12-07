@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useUi, MenuKind } from "@/store/ui";
 import { TreeIcon } from "@/components/ui/icons";
 import type { DetachedWorktreeAt } from "./useDetachedWorktrees";
@@ -10,11 +11,15 @@ import { WorktreeDirtyDot } from "./WorktreeDirtyDot";
  * remove), mirroring the navigator row; a plain click falls through and selects
  * the commit row like empty row space would. */
 export function WorktreePill({ wt }: { wt: DetachedWorktreeAt }) {
+  const { t } = useTranslation("graph");
   const openMenu = useUi((s) => s.openMenu);
   return (
     <span
       className="flex h-[22px] max-w-[220px] shrink-0 select-none items-center gap-1 whitespace-nowrap rounded-md border border-dashed border-black/20 bg-black/[0.04] pl-1.5 pr-2 text-[11px] font-medium text-neutral-500 dark:border-white/20 dark:bg-white/[0.05] dark:text-neutral-400"
-      title={`Worktree (detached): ${wt.path}${wt.dirty ? " — uncommitted changes" : ""}`}
+      title={t(
+        wt.dirty ? "rows.worktreeDetachedDirtyTitle" : "rows.worktreeDetachedTitle",
+        { path: wt.path },
+      )}
       onContextMenu={(e) => {
         e.preventDefault();
         e.stopPropagation();

@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import { useTranslation } from "react-i18next";
 import { openExternalUrl } from "@/lib/openExternal";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
@@ -65,6 +66,7 @@ export const ProviderPopover = ({
   onOpenRepoSettings: (section: RepoSettingsSection) => void;
   onClose: () => void;
 }) => {
+  const { t } = useTranslation("chrome");
   const runPrimary = () => {
     const { action } = model.primary!;
     switch (action.kind) {
@@ -218,7 +220,7 @@ export const ProviderPopover = ({
 
       {/* IN GITLANE — always available */}
       <div className={cn(eyebrow, "mt-0.5 border-t border-black/[0.06] pb-1 pt-1.5 dark:border-white/[0.07]")}>
-        In GitLane
+        {t("provider.inGitLane")}
       </div>
       <div className="px-1.5 pb-1.5">
         <button
@@ -235,7 +237,7 @@ export const ProviderPopover = ({
           <span className="shrink-0">
             <SettingsIcon className="h-4 w-4" />
           </span>
-          <span className="flex-1 truncate text-left">Repository settings…</span>
+          <span className="flex-1 truncate text-left">{t("provider.repositorySettings")}</span>
         </button>
         <button
           type="button"
@@ -251,7 +253,7 @@ export const ProviderPopover = ({
           <span className="shrink-0 text-neutral-400">
             <RemotesIcon className="h-4 w-4" />
           </span>
-          <span className="flex-1 truncate text-left">Manage remotes…</span>
+          <span className="flex-1 truncate text-left">{t("provider.manageRemotes")}</span>
         </button>
       </div>
     </div>

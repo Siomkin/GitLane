@@ -1,4 +1,5 @@
 import { api, toCommandError } from "@/lib/api";
+import { t } from "@/lib/i18n";
 import { isRemoteLocator, remoteHost, remoteOrigin, trimTrailingSeparators } from "@/lib/paths";
 import { useNotifications } from "./notifications";
 
@@ -70,8 +71,8 @@ function noticeRemoteWatchFailure(path: string, e: unknown) {
   watchNoticeShown.add(origin);
   useNotifications.getState().notify({
     kind: "warning",
-    title: `Live updates are off for ${remoteHost(path)}`,
-    body: `The server couldn't watch this repository (${error.message}). It still refreshes whenever you return to GitLane.`,
+    title: t("errors:watch.liveUpdatesOffTitle", { host: remoteHost(path) }),
+    body: t("errors:watch.liveUpdatesOffBody", { error: error.message }),
   });
 }
 

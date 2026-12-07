@@ -1,4 +1,5 @@
 import type { RepoGraph } from "@/lib/api";
+import { i18n } from "@/lib/i18n";
 import { buildSquashMessage, getSquashEligibility } from "@/store/selection";
 import { otherSquashTargets, type SquashTarget } from "@/store/squashTargets";
 import type { PromptRequest } from "@/store/ui";
@@ -22,21 +23,21 @@ export function squashMenuItems(options: SquashMenuOptions): MenuItem[] {
     : otherSquashTargets(graph, shas, branch, repoPath);
   return targets.map((target) => ({
     label: target
-      ? `Squash ${shas.length} commits on ${target.branch}…`
-      : `Squash ${shas.length} commits…`,
+      ? i18n.t("navigation:menus.squash.labelOnBranch", { count: shas.length, branch: target.branch })
+      : i18n.t("navigation:menus.squash.label", { count: shas.length }),
     onClick: () => requestPrompt({
       title: target
-        ? `Squash ${shas.length} commits on ${target.branch}`
-        : `Squash ${shas.length} commits into one`,
+        ? i18n.t("navigation:menus.squash.titleOnBranch", { count: shas.length, branch: target.branch })
+        : i18n.t("navigation:menus.squash.title", { count: shas.length }),
       message: target
-        ? `The selected commits on "${target.branch}" are replaced by one commit; any commits above them are rewritten. Your current branch and uncommitted work stay unchanged. Commit hooks do not run for this rewrite.`
+        ? i18n.t("navigation:menus.squash.messageOnBranch", { branch: target.branch })
         : squash.atTip
-          ? "The selected commits are replaced by one commit at the branch tip."
-          : "The selected commits are replaced by one commit; the commits above them are rewritten onto it.",
-      placeholder: "Subject\n\nDescription",
+          ? i18n.t("navigation:menus.squash.messageAtTip")
+          : i18n.t("navigation:menus.squash.messageRewrite"),
+      placeholder: i18n.t("navigation:menus.squash.placeholder"),
       defaultValue: buildSquashMessage(graph, shas),
       multiline: true,
-      confirmLabel: "Squash",
+      confirmLabel: i18n.t("navigation:menus.squash.confirmLabel"),
       onSubmit: (message) => submit(message, target),
     }),
   }));

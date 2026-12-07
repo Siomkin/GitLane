@@ -3,6 +3,7 @@
 // templates and the range's own commit subjects — and one undo covering both.
 
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Markdown } from "@/components/ui/Markdown";
 import { cn } from "@/lib/cn";
 import { SegmentedButton } from "./SegmentedButton";
@@ -33,6 +34,7 @@ export function DescriptionEditor({
   canRestore: boolean;
   onRestore: () => void;
 }) {
+  const { t } = useTranslation("pulls");
   const [templatesOpen, setTemplatesOpen] = useState(false);
 
   return (
@@ -43,29 +45,29 @@ export function DescriptionEditor({
           active={tab === DESCRIPTION_TAB.Write}
           onClick={() => onTab(DESCRIPTION_TAB.Write)}
         >
-          Write
+          {t("createPr.description.write")}
         </SegmentedButton>
         <SegmentedButton
           size="sm"
           active={tab === DESCRIPTION_TAB.Preview}
           onClick={() => onTab(DESCRIPTION_TAB.Preview)}
         >
-          Preview
+          {t("createPr.description.preview")}
         </SegmentedButton>
         <div className="ml-auto flex items-center gap-1.5 pr-0.5">
           {canRestore && (
-            <ToolButton onClick={onRestore}>Restore my draft</ToolButton>
+            <ToolButton onClick={onRestore}>{t("createPr.description.restoreDraft")}</ToolButton>
           )}
           <ToolButton
             onClick={onFromCommits}
             disabled={!canFillFromCommits}
-            title="Fill the description from this range's commit subjects"
+            title={t("createPr.description.fromCommitsTitle")}
           >
-            From commits
+            {t("createPr.description.fromCommits")}
           </ToolButton>
           {templates.length > 0 && (
             <ToolButton onClick={() => setTemplatesOpen((open) => !open)} expanded={templatesOpen}>
-              Template
+              {t("createPr.description.template")}
             </ToolButton>
           )}
         </div>
@@ -74,7 +76,7 @@ export function DescriptionEditor({
       {templatesOpen && (
         <div className="border-b border-black/5 bg-black/[0.015] p-1.5 dark:border-white/5 dark:bg-white/[0.02]">
           <div className="px-1.5 pb-1 pt-0.5 text-[11px] font-bold uppercase tracking-[0.06em] text-neutral-400">
-            Start from a template
+            {t("createPr.description.startFromTemplate")}
           </div>
           <div className="grid gap-1.5 sm:grid-cols-3">
             {templates.map((template) => (
@@ -101,12 +103,12 @@ export function DescriptionEditor({
 
       {tab === DESCRIPTION_TAB.Write ? (
         <textarea
-          aria-label="Description"
+          aria-label={t("createPr.description.ariaLabel")}
           autoCorrect="on"
           autoCapitalize="sentences"
           value={body}
           onChange={(e) => onBody(e.target.value)}
-          placeholder="Describe your changes… (Markdown supported)"
+          placeholder={t("createPr.description.placeholder")}
           className="h-[150px] w-full resize-none bg-transparent p-3.5 text-[13.5px] leading-relaxed text-neutral-800 outline-none dark:text-neutral-100"
         />
       ) : (

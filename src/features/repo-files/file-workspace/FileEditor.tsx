@@ -1,4 +1,5 @@
 import { memo, useDeferredValue, useEffect, useMemo, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { WarningIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 import type { Language } from "@/lib/highlight";
@@ -99,6 +100,7 @@ export function FileEditor({
   onChange: (text: string) => void;
   onSave: () => void;
 }) {
+  const { t } = useTranslation("changes");
   const taRef = useRef<HTMLTextAreaElement>(null);
   const backdropRef = useRef<HTMLPreElement>(null);
   const gutterRef = useRef<HTMLDivElement>(null);
@@ -231,7 +233,7 @@ export function FileEditor({
             // wrapping, so long lines scroll horizontally in lockstep with the
             // no-wrap backdrop instead of drifting out of alignment.
             wrap="off"
-            aria-label="File contents"
+            aria-label={t("repoFiles.fileContentsAria")}
             className={cn(
               "absolute inset-0 resize-none overflow-auto border-0 bg-transparent caret-neutral-800 outline-none dark:caret-neutral-100",
               // Hide the textarea's own glyphs so the coloured backdrop shows

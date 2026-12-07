@@ -1,4 +1,5 @@
 import { BranchKind, type BranchInfo } from "@/lib/api";
+import { i18n } from "@/lib/i18n";
 import { validateBranchName } from "@/lib/refName";
 import type { RepoState } from "@/store/repoTypes";
 import type { PromptRequest } from "@/store/ui";
@@ -36,15 +37,15 @@ export function promptCreateWorktree(
 ) {
   const { detached, detachedAt } = options;
   requestPrompt({
-    title: `Create worktree from ${label}`,
+    title: i18n.t("navigation:menus.prompts.createWorktreeTitle", { label }),
     message: detachedAt
-      ? `${label} is already checked out, so a new worktree is created without a branch at its tip (${detachedAt}), then opened.`
+      ? i18n.t("navigation:menus.prompts.createWorktreeDetachedAtMessage", { label, detachedAt })
       : detached
-        ? "A new worktree is created at this commit without a branch, then opened."
-        : `A new worktree is created with ${label} checked out, then opened.`,
-    placeholder: "/path/to/worktree",
+        ? i18n.t("navigation:menus.prompts.createWorktreeDetachedMessage")
+        : i18n.t("navigation:menus.prompts.createWorktreeBranchMessage", { label }),
+    placeholder: i18n.t("navigation:menus.prompts.createWorktreePlaceholder"),
     defaultValue: defaultWorktreePath(workdir, label),
-    confirmLabel: "Create worktree",
+    confirmLabel: i18n.t("navigation:menus.prompts.createWorktreeConfirm"),
     onSubmit: (path) => run(() => createWorktreeAt(path, reference)),
   });
 }
@@ -62,10 +63,10 @@ export function promptNewBranchWorktree(
   label: string,
 ) {
   requestPrompt({
-    title: `New branch in a worktree from ${label}`,
-    message: "A new branch is created at this point and checked out in a new worktree.",
-    placeholder: "feature/my-branch",
-    confirmLabel: "Create branch & worktree",
+    title: i18n.t("navigation:menus.prompts.newBranchWorktreeTitle", { label }),
+    message: i18n.t("navigation:menus.prompts.newBranchWorktreeMessage"),
+    placeholder: i18n.t("navigation:menus.prompts.newBranchWorktreePlaceholder"),
+    confirmLabel: i18n.t("navigation:menus.prompts.newBranchWorktreeConfirm"),
     validate: validateBranchName,
     onSubmit: (name) =>
       run(() => createWorktreeAt(defaultWorktreePath(workdir, name), reference, name)),
@@ -89,20 +90,30 @@ export function promptCompareBranch(
     .sort((x, y) => (x.name === cur ? -1 : y.name === cur ? 1 : x.name.localeCompare(y.name)));
   const remotes = others.filter((x) => x.kind === BranchKind.Remote).sort((x, y) => x.name.localeCompare(y.name));
   const options = [
-    ...locals.map((x) => ({ value: x.name, hint: x.name === cur ? "current" : undefined })),
-    ...remotes.map((x) => ({ value: x.name, hint: "remote" })),
+    ...locals.map((x) => ({
+      value: x.name,
+      hint: x.name === cur ? i18n.t("navigation:menus.prompts.compareBranchCurrentHint") : undefined,
+    })),
+    ...remotes.map((x) => ({ value: x.name, hint: i18n.t("navigation:menus.prompts.compareBranchRemoteHint") })),
   ];
   requestPrompt({
-    title: `Compare ${head} with…`,
-    message: "Pick a branch to compare against (it becomes the base).",
-    placeholder: "Search branches",
+    title: i18n.t("navigation:menus.prompts.compareBranchTitle", { head }),
+    message: i18n.t("navigation:menus.prompts.compareBranchMessage"),
+    placeholder: i18n.t("navigation:menus.prompts.compareBranchPlaceholder"),
     defaultValue: cur && cur !== head ? cur : "",
-    confirmLabel: "Compare",
+    confirmLabel: i18n.t("navigation:menus.prompts.compareBranchConfirm"),
     options,
     onSubmit: (other) => {
       const base = other.trim();
       if (!base) return;
-      void openCompare({ base, head, baseLabel: base, headLabel: head, scope: "branch", title: `Comparing ${head} with ${base}` });
+      void openCompare({
+        base,
+        head,
+        baseLabel: base,
+        headLabel: head,
+        scope: "branch",
+        title: i18n.t("navigation:menus.prompts.comparingTitle", { head, base }),
+      });
     },
   });
 }
@@ -116,15 +127,15 @@ export function promptAnnotatedTag(
   label: string,
 ) {
   requestPrompt({
-    title: `Create annotated tag at ${label}`,
-    placeholder: "v1.0.0",
-    confirmLabel: "Next",
+    title: i18n.t("navigation:menus.prompts.annotatedTagTitle", { label }),
+    placeholder: i18n.t("navigation:menus.prompts.annotatedTagPlaceholder"),
+    confirmLabel: i18n.t("navigation:menus.prompts.annotatedTagNext"),
     onSubmit: (name) =>
       requestPrompt({
-        title: `Message for tag ${name}`,
-        placeholder: "Tag message",
+        title: i18n.t("navigation:menus.prompts.annotatedTagMessageTitle", { name }),
+        placeholder: i18n.t("navigation:menus.prompts.annotatedTagMessagePlaceholder"),
         defaultValue: name,
-        confirmLabel: "Create tag",
+        confirmLabel: i18n.t("navigation:menus.prompts.annotatedTagConfirm"),
         onSubmit: (message) => run(() => createAnnotatedTagAt(name, message, sha)),
       }),
   });

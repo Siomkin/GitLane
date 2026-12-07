@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ForgeKind, type RemoteInfo } from "@/lib/api";
 import { defaultRemote as defaultRemoteOf } from "@/lib/remoteAccounts";
 import { detectRemoteUrl } from "@/lib/remotes";
@@ -16,6 +17,7 @@ import { repoLabel, repoSlug } from "@/lib/paths";
  * source of truth — every mutation reloads the list, and the filesystem watcher
  * refreshes the toolbar provider indicator on its own. */
 export const RemotesPanel = () => {
+  const { t } = useTranslation("settings");
   const summary = useRepo((s) => s.summary);
   const remotes = useRepo((s) => s.remotes);
   const refreshRepo = useRepo((s) => s.refresh);
@@ -113,17 +115,17 @@ export const RemotesPanel = () => {
   };
 
   const handleAdd = (name: string, url: string) =>
-    run(() => addRemote(name, url), `Couldn't add ${name}`);
+    run(() => addRemote(name, url), t("repoSettings.remotes.addFailure", { name }));
   const handleSave = (name: string, url: string) =>
-    run(() => setRemoteUrl(name, url), `Couldn't update ${name}`);
+    run(() => setRemoteUrl(name, url), t("repoSettings.remotes.updateFailure", { name }));
   const handleRemove = (remote: RemoteInfo) =>
     requestConfirm({
-      title: `Remove remote “${remote.name}”?`,
-      message:
-        "It will be removed from this repository. Tracking branches that reference it stay until pruned.",
-      confirmLabel: "Remove remote",
+      title: t("repoSettings.remotes.removeConfirmTitle", { name: remote.name }),
+      message: t("repoSettings.remotes.removeConfirmMessage"),
+      confirmLabel: t("repoSettings.remotes.removeConfirmButton"),
       danger: true,
-      onConfirm: () => void run(() => removeRemote(remote.name), `Couldn't remove ${remote.name}`),
+      onConfirm: () =>
+        void run(() => removeRemote(remote.name), t("repoSettings.remotes.removeFailure", { name: remote.name })),
     });
 
   const defaultRemote = defaultRemoteOf(remotes);
@@ -154,25 +156,29 @@ export const RemotesPanel = () => {
 
   return (
     <div className="max-w-[760px]">
-      <h2 className="text-[19px] font-bold tracking-tight text-neutral-900 dark:text-white">Remotes</h2>
+      <h2 className="text-[19px] font-bold tracking-tight text-neutral-900 dark:text-white">
+        {t("repoSettings.remotes.title")}
+      </h2>
       <p className="mt-2 text-pretty text-[14.5px] text-neutral-500 dark:text-neutral-400">
-        Git remotes for{" "}
-        <span className="font-mono text-[13px] text-neutral-700 dark:text-neutral-300">{repoLabel(summary.workdir ?? "", "this repository")}</span>.
-        The provider on the default remote drives pull-request availability.
+        {t("repoSettings.remotes.subtitleBefore")}{" "}
+        <span className="font-mono text-[13px] text-neutral-700 dark:text-neutral-300">
+          {repoLabel(summary.workdir ?? "", t("repoSettings.remotes.thisRepository"))}
+        </span>
+        {t("repoSettings.remotes.subtitleAfter")}
       </p>
 
       {loading ? (
         <div className="mt-7 flex items-center gap-2 text-[13px] text-neutral-500 dark:text-neutral-400">
-          <Spinner className="h-4 w-4" /> Loading remotes…
+          <Spinner className="h-4 w-4" /> {t("repoSettings.remotes.loading")}
         </div>
       ) : error ? (
         <div className="mt-7 rounded-xl border border-rose-500/20 bg-rose-500/[0.06] p-5 text-[13px] text-rose-700 dark:text-rose-300">
-          Couldn't load remotes for this repository.
+          {t("repoSettings.remotes.loadError")}
           <div className="mt-1 font-mono text-[12px] text-rose-600/80 dark:text-rose-400/80">{error}</div>
         </div>
       ) : remotes.length === 0 ? (
         <div className="mt-7 rounded-xl border border-black/[0.07] bg-black/[0.02] p-5 text-[13px] text-neutral-500 dark:border-white/[0.08] dark:bg-black/20 dark:text-neutral-400">
-          No remotes configured. Add one to enable fetch, push, and pull requests.
+          {t("repoSettings.remotes.empty")}
         </div>
       ) : (
         defaultRemote && (
@@ -185,7 +191,7 @@ export const RemotesPanel = () => {
       {!loading && !error && (
         <>
           <div className="mt-8 text-[11px] font-semibold uppercase tracking-[0.08em] text-neutral-400 dark:text-neutral-500">
-            Configured remotes
+            {t("repoSettings.remotes.configuredSection")}
           </div>
           <div className="mt-3 flex flex-col gap-2.5">
             {remotes.map((r) => (

@@ -5,6 +5,7 @@
 
 import { create } from "zustand";
 
+import { t } from "@/lib/i18n";
 import { isWindows } from "@/lib/platform";
 import { useRepo } from "./repo";
 import { useUi } from "./ui";
@@ -189,7 +190,7 @@ export const useUpdates = create<UpdatesState>((set, get) => ({
         downloaded: 0,
         contentLength: null,
       });
-      if (!quiet) useUi.getState().showToast(`Update check failed: ${message}`, "error");
+      if (!quiet) useUi.getState().showToast(t("errors:updates.checkFailed", { message }), "error");
     } finally {
       if (previous !== get().update) await release(previous);
     }
@@ -244,7 +245,7 @@ export const useUpdates = create<UpdatesState>((set, get) => ({
       } catch (e) {
         const message = e instanceof Error ? e.message : String(e);
         set({ status: "error", error: message });
-        useUi.getState().showToast(`Update failed: ${message}`, "error");
+        useUi.getState().showToast(t("errors:updates.updateFailed", { message }), "error");
       }
     };
     // The Windows installer exits the app as soon as it runs, with no restart step.
@@ -257,7 +258,7 @@ export const useUpdates = create<UpdatesState>((set, get) => ({
         await relaunchApp();
       } catch (e) {
         const message = e instanceof Error ? e.message : String(e);
-        useUi.getState().showToast(`Restart failed: ${message}`, "error");
+        useUi.getState().showToast(t("errors:updates.restartFailed", { message }), "error");
       }
     });
   },

@@ -9,6 +9,7 @@
 // bottom, top, trunk.
 
 import { BranchKind, type BranchInfo, type RemoteInfo } from "@/lib/api";
+import { t } from "@/lib/i18n";
 import {
   remoteNamesOf,
   remoteOfBranch,
@@ -156,8 +157,8 @@ export function stackMapRows(options: {
       isDraft: false,
       meta:
         commitCount === null
-          ? "commits"
-          : `${commitCount} ${commitCount === 1 ? "commit" : "commits"}`,
+          ? t("pulls:createPr.map.commitsUnknown")
+          : t("pulls:createPr.commits.count", { count: commitCount }),
     },
     ...chain.map((pr, index) => ({
       key: `pr:${pr.num}`,
@@ -175,7 +176,7 @@ export function stackMapRows(options: {
       branch: trunk,
       num: "",
       isDraft: false,
-      meta: "base branch",
+      meta: t("pulls:createPr.map.baseBranchMeta"),
     },
   ];
 }
@@ -184,7 +185,7 @@ export function stackMapRows(options: {
 export function mergeOrderNote(chain: PrSummary[]): string {
   if (chain.length === 0) return "";
   const bottomUp = [...chain].reverse().map((pr) => `#${pr.num}`);
-  return `Merges bottom-up: ${bottomUp.join(", ")}, then this one.`;
+  return t("pulls:createPr.map.mergeOrder", { list: bottomUp.join(", ") });
 }
 
 export interface PrPublishPlan {
@@ -201,11 +202,10 @@ export interface PrPublishPlan {
   awaitingForge: boolean;
 }
 
-const NO_MATCHING_PR_REMOTE =
-  "Cross-repository pull requests are not supported — no configured remote pushes to the resolved pull request repository.";
+const noMatchingPrRemoteError = () => t("pulls:createPr.errors.noMatchingPrRemote");
 
 const mismatchedPrRemoteError = (head: string, prRemote: string) =>
-  `Cross-repository pull requests are not supported — push ${head} to ${prRemote} or change the pull request repository.`;
+  t("pulls:createPr.errors.mismatchedPrRemote", { head, prRemote });
 
 /** Decide whether opening a PR for `head` should auto-publish it first, and
  * verify that the head branch's destination matches the PR's resolved target
@@ -243,7 +243,7 @@ export function resolvePrPublishPlan(options: {
   const prRemoteKnown = prRemote !== undefined || prRemotes !== undefined;
   const primaryPrRemote = prRemote ?? allowedPrRemotes[0] ?? null;
   if (prRemote === null || (prRemotes !== undefined && allowedPrRemotes.length === 0)) {
-    return { ...noPublish, crossRepoError: NO_MATCHING_PR_REMOTE };
+    return { ...noPublish, crossRepoError: noMatchingPrRemoteError() };
   }
 
   const allRemoteNames = [...new Set([...remotes.map((r) => r.name), ...remoteNamesOf(branches)])];

@@ -1,8 +1,10 @@
+import { useTranslation } from "react-i18next";
 import type { CommitNode, StashEntry } from "@/lib/api";
 import { StashIcon } from "@/components/ui/icons";
 import { summarizeFiles } from "@/lib/changeSummary";
 import { cn } from "@/lib/cn";
 import { fullCommitMessage, splitCommitMessage } from "@/lib/commitMessage";
+import { formatUnixDate } from "@/lib/i18n/format";
 import { parentInspectLabel, inspectParentRangeFromGraph } from "@/lib/inspectParent";
 import { selectFileGuarded } from "@/store/guardedExits";
 import { useRepo } from "@/store/repo";
@@ -19,6 +21,7 @@ import { useInspectorCommit } from "./useInspectorCommit";
 /** Inspector for a selected commit — metadata, the (collapsible) message,
  * author block, and the list of changed files with a "review all" entry. */
 export function CommitInspector() {
+  const { t } = useTranslation("changes");
   const commitFiles = useRepo((state) => state.commitFiles);
   const selectedFile = useRepo((state) => state.selectedFile);
   const inspectParentIndex = useRepo((state) => state.inspectParentIndex);
@@ -42,19 +45,22 @@ export function CommitInspector() {
   if (!selectedOid) {
     return (
       <div className="grid min-h-[220px] place-content-center gap-1.5 px-6 text-center">
-        <h3 className="text-sm font-semibold text-neutral-800 dark:text-neutral-100">Select a commit</h3>
+        <h3 className="text-sm font-semibold text-neutral-800 dark:text-neutral-100">{t("commitInspector.emptyTitle")}</h3>
         <p className="mx-auto max-w-[340px] text-xs leading-normal text-neutral-400">
-          Click any row in the graph to inspect metadata, refs, files, and diff hunks.
+          {t("commitInspector.emptyDescription")}
         </p>
       </div>
     );
   }
 
-  const reviewTitle = `Reviewing ${commitFiles.length} file${commitFiles.length === 1 ? "" : "s"} · ${selectedShortLabel}`;
+  const reviewTitle = t("commitInspector.reviewTitle", {
+    count: commitFiles.length,
+    label: selectedShortLabel,
+  });
   const editMessage = () => {
     if (!selected) return;
     requestEditCommitMessage({
-      message: "This commit has not been pushed.",
+      message: t("commitInspector.unpushedNotice"),
       defaultValue: fullCommitMessage(selected.summary, selected.body),
       onSubmit: (value) => {
         const next = splitCommitMessage(value);
@@ -70,7 +76,7 @@ export function CommitInspector() {
       <div className="px-2">
         <div
           onDoubleClick={canEditMessage ? editMessage : undefined}
-          title={canEditMessage ? "Double-click to edit commit message" : undefined}
+          title={canEditMessage ? t("commitInspector.doubleClickToEdit") : undefined}
           className={canEditMessage ? "cursor-text rounded-lg -m-1 p-1 hover:bg-black/[0.03] dark:hover:bg-white/[0.04]" : undefined}
         >
           <h1 className="text-[19px] font-semibold leading-snug text-neutral-800 dark:text-neutral-100 text-pretty">
@@ -88,7 +94,7 @@ export function CommitInspector() {
 
       <div className="flex items-center gap-2 px-2">
         <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
-          {filtering ? "Matching files" : "Changed files"}
+          {filtering ? t("commitInspector.matchingFiles") : t("commitInspector.changedFiles")}
           {commitFiles.length > 0 && (
             <>
               {" ("}
@@ -104,8 +110,8 @@ export function CommitInspector() {
         {commitFiles.length > 0 && !filter.open && (
           <button
             type="button"
-            title="Filter files"
-            aria-label="Filter files"
+            title={t("commitInspector.filterFiles")}
+            aria-label={t("commitInspector.filterFiles")}
             onClick={filter.openFilter}
             className="grid h-6 w-6 place-items-center rounded-md text-neutral-400 hover:bg-black/[0.05] hover:text-neutral-600 dark:hover:bg-white/[0.06] dark:hover:text-neutral-300"
           >
@@ -121,7 +127,7 @@ export function CommitInspector() {
               else openStackedReview(selectedOid, reviewTitle);
             }}
           >
-            review all →
+            {t("commitInspector.reviewAll")}
           </button>
         )}
       </div>
@@ -139,18 +145,20 @@ export function CommitInspector() {
         </div>
       )}
       {commitFiles.length === 0 ? (
-        <div className="px-2 py-1 text-[13px] text-neutral-400">No file list loaded.</div>
+        <div className="px-2 py-1 text-[13px] text-neutral-400">{t("commitInspector.noFileList")}</div>
       ) : filtering && filter.filtered.length === 0 ? (
         <div className="flex flex-col items-center gap-2 px-2 pt-10 text-center">
           <span className="text-[13px] text-neutral-500 dark:text-neutral-400">
-            No files match “<span className="font-mono text-neutral-700 dark:text-neutral-200">{filter.query.trim()}</span>”.
+            {t("commitInspector.noMatchBefore")}
+            <span className="font-mono text-neutral-700 dark:text-neutral-200">{filter.query.trim()}</span>
+            {t("commitInspector.noMatchAfter")}
           </span>
           <button
             type="button"
             onClick={filter.close}
             className="text-xs font-medium text-[color:var(--accent)] hover:underline"
           >
-            Clear filter
+            {t("commitInspector.clearFilter")}
           </button>
         </div>
       ) : (
@@ -186,7 +194,8 @@ export function CommitInspector() {
 }
 
 function StashMeta({ stash }: { stash: StashEntry }) {
-  const base = stash.baseOid?.slice(0, 7) ?? "unknown";
+  const { t } = useTranslation("changes");
+  const base = stash.baseOid?.slice(0, 7) ?? t("commitInspector.unknownBase");
 
   return (
     <div className="flex items-start gap-3 rounded-xl bg-amber-500/[0.07] p-3 dark:bg-amber-400/[0.08]">
@@ -195,12 +204,12 @@ function StashMeta({ stash }: { stash: StashEntry }) {
       </div>
       <div className="min-w-0">
         <div className="text-[13px] font-semibold text-neutral-800 dark:text-neutral-100">
-          Saved worktree snapshot
+          {t("commitInspector.stashTitle")}
         </div>
         <div className="truncate text-xs text-neutral-500 dark:text-neutral-400">{stash.oid}</div>
       </div>
       <div className="ml-auto shrink-0 text-right text-[11px] text-neutral-400">
-        <div>base</div>
+        <div>{t("commitInspector.base")}</div>
         <div className="font-mono">{base}</div>
       </div>
     </div>
@@ -208,7 +217,8 @@ function StashMeta({ stash }: { stash: StashEntry }) {
 }
 
 function CommitMeta({ commit }: { commit: CommitNode }) {
-  const date = new Date(commit.timestamp * 1000).toLocaleString();
+  const { t } = useTranslation("changes");
+  const date = formatUnixDate(commit.timestamp, "dateTime");
   const overrides = useUi((state) => state.identityColors);
   // Same resolver as the graph node / hover card / trailer rows, so a known
   // agent author shows its branded glyph here too (not generic initials).
@@ -229,12 +239,12 @@ function CommitMeta({ commit }: { commit: CommitNode }) {
             {commit.authorName}
           </div>
           <div className="truncate text-xs text-neutral-500 dark:text-neutral-400">{commit.authorEmail}</div>
-          <div className="mt-0.5 text-xs text-neutral-400">authored {date}</div>
+          <div className="mt-0.5 text-xs text-neutral-400">{t("commitInspector.authored", { date })}</div>
         </div>
         {!mergeParents && (
           <div className="ml-auto shrink-0 text-right text-[11px] text-neutral-400">
-            <div>parent</div>
-            <div className="font-mono">{commit.parents[0]?.slice(0, 7) ?? "root"}</div>
+            <div>{t("commitInspector.parent")}</div>
+            <div className="font-mono">{commit.parents[0]?.slice(0, 7) ?? t("commitInspector.root")}</div>
           </div>
         )}
       </div>
@@ -253,6 +263,7 @@ const parentBtn = (active: boolean) =>
   );
 
 function MergeParentPicker({ commit }: { commit: CommitNode }) {
+  const { t } = useTranslation("changes");
   const inspectParentIndex = useRepo((state) => state.inspectParentIndex);
   const setInspectParentIndex = useRepo((state) => state.setInspectParentIndex);
   const branches = useRepo((state) => state.branches);
@@ -260,10 +271,10 @@ function MergeParentPicker({ commit }: { commit: CommitNode }) {
 
   return (
     <div className="mt-2.5">
-      <div className="mb-1 text-[11px] text-neutral-400">Diff against parent</div>
+      <div className="mb-1 text-[11px] text-neutral-400">{t("commitInspector.diffAgainstParent")}</div>
       <div
         role="group"
-        aria-label="Diff against parent"
+        aria-label={t("commitInspector.diffAgainstParent")}
         className="flex flex-wrap gap-0.5 rounded-lg bg-black/[0.06] p-0.5 dark:bg-white/[0.06]"
       >
         {commit.parents.map((oid, index) => {

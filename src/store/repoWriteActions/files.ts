@@ -4,6 +4,7 @@
 
 import { api } from "@/lib/api";
 import { discardAllGuardMessage } from "@/lib/advancedRepoState";
+import { t } from "@/lib/i18n";
 import { useUi } from "@/store/ui";
 import type { RepoGet, RepoState } from "@/store/repoTypes";
 import {
@@ -60,7 +61,7 @@ export function createFileActions(
 
     previewDiscardFile: (repoPath, path, previousPath, staged) => {
       if (get().summary?.path !== repoPath) {
-        return Promise.reject(new Error("The active repository changed; preview the discard again."));
+        return Promise.reject(new Error(t("errors:repo.repoChangedPreviewDiscard")));
       }
       return api.previewDiscardFile(repoPath, path, previousPath, staged);
     },
@@ -179,7 +180,7 @@ export function createFileActions(
 
     worktreeDiffersFromCommit: async (commitOid, path) => {
       const { summary } = get();
-      if (!summary) throw new Error("No repository");
+      if (!summary) throw new Error(t("errors:repo.noRepository"));
       return api.worktreeDiffersFromCommit(summary.path, commitOid, path);
     },
 

@@ -1,4 +1,5 @@
 import type { MouseEvent as ReactMouseEvent } from "react";
+import { useTranslation } from "react-i18next";
 import type { StashContextCommit, StashEntry } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
@@ -34,6 +35,7 @@ export function StashRow({
   dimmed: boolean;
   onSelect: (id: string, mods: { shift?: boolean; additive?: boolean }) => void;
 }) {
+  const { t } = useTranslation("graph");
   const openMenu = useUi((s) => s.openMenu);
   const select = (e: ReactMouseEvent<HTMLButtonElement>) =>
     onSelect(stash.oid, { shift: e.shiftKey, additive: e.metaKey || e.ctrlKey });
@@ -78,7 +80,9 @@ export function StashRow({
         </span>
         <span className="min-w-0 truncate text-[13px] text-neutral-500 dark:text-neutral-400">{stash.message}</span>
       </div>
-      <div className="z-10 flex shrink-0 items-center justify-end pl-3 pr-4 text-xs text-neutral-400">stash</div>
+      <div className="z-10 flex shrink-0 items-center justify-end pl-3 pr-4 text-xs text-neutral-400">
+        {t("rows.stashLabel")}
+      </div>
     </button>
   );
 }
@@ -100,6 +104,7 @@ export function StashFallbackRow({
   nodeX: number;
   dimmed: boolean;
 }) {
+  const { t } = useTranslation("graph");
   const openNav = useUi((state) => state.openNav);
 
   return (
@@ -120,11 +125,11 @@ export function StashFallbackRow({
           {count}
         </span>
         <span className="min-w-0 truncate text-[13px] text-neutral-500 dark:text-neutral-400">
-          {count === 1 ? "stash outside loaded history" : "stashes outside loaded history"}
+          {t("rows.stashesOutside", { count })}
         </span>
       </div>
       <div className="z-10 flex shrink-0 items-center justify-end pl-3 pr-4 text-xs text-neutral-400">
-        stashes
+        {t("rows.stashesLabel")}
       </div>
     </button>
   );
@@ -165,6 +170,7 @@ export function StashContextRow({
   nodeX: number;
   dimmed: boolean;
 }) {
+  useTranslation("graph");
   const openStackedReview = useUi((state) => state.openStackedReview);
 
   return (

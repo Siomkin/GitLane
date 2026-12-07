@@ -5,6 +5,7 @@
 // own configuration under `github/`, the others' (CLI first where one exists,
 // then Access token and SSH key) under `forge/`.
 
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import type { ForgeAuthStatus } from "@/lib/api";
@@ -33,6 +34,7 @@ export function ProviderConnect({
   onBack: () => void;
   onRefresh: () => void;
 }) {
+  const { t } = useTranslation(["settings", "common"]);
   const refresh = (
     <button type="button" onClick={onRefresh} className={cn(refreshBtnCls, focusRing)}>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5">
@@ -41,7 +43,7 @@ export function ProviderConnect({
         <path d="M21 12a9 9 0 0 1-15 6.7L3 16" />
         <path d="M3 21v-5h5" />
       </svg>
-      Refresh
+      {t("settings:accounts.refresh")}
     </button>
   );
 
@@ -51,7 +53,7 @@ export function ProviderConnect({
       <div className="flex items-center gap-3">
         <button type="button"
           onClick={onBack}
-          aria-label="Back"
+          aria-label={t("common:actions.back")}
           className={cn(
             "grid h-7 w-7 shrink-0 place-items-center rounded-lg text-neutral-400 transition hover:bg-black/5 dark:hover:bg-white/10",
             focusRing,
@@ -64,14 +66,16 @@ export function ProviderConnect({
         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[9px] bg-black/[0.06] text-[11px] font-bold text-neutral-500 dark:bg-white/[0.08] dark:text-neutral-300">
           {providerInitials(meta.name)}
         </span>
-        <div className="text-[14px] font-semibold text-neutral-900 dark:text-white">Connect {meta.name}</div>
+        <div className="text-[14px] font-semibold text-neutral-900 dark:text-white">
+          {t("settings:accounts.connect.title", { name: meta.name })}
+        </div>
         {meta.prSupported ? (
           <span className="ml-auto inline-flex h-[18px] items-center rounded-full bg-emerald-500/12 px-2 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
-            Full support
+            {t("settings:accounts.capabilities.fullSupport")}
           </span>
         ) : (
           <span className="ml-auto inline-flex h-[18px] items-center rounded-full bg-black/[0.05] px-2 text-[10px] font-semibold text-neutral-500 dark:bg-white/[0.07] dark:text-neutral-400">
-            Sign-in only
+            {t("settings:accounts.capabilities.signInOnly")}
           </span>
         )}
       </div>
@@ -82,7 +86,9 @@ export function ProviderConnect({
         ) : status ? (
           <ForgeConnect key={status.provider} status={status} accountLoading={accountLoading} refresh={refresh} />
         ) : (
-          <p className="text-[12.5px] text-neutral-500 dark:text-neutral-400">No status available — press Refresh.</p>
+          <p className="text-[12.5px] text-neutral-500 dark:text-neutral-400">
+            {t("settings:accounts.connect.noStatus")}
+          </p>
         )}
       </div>
     </div>

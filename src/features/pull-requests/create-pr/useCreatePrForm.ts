@@ -3,6 +3,7 @@
 // reviewer selection, and the submit that closes the dialog.
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { BranchKind, type BranchInfo, type PrReviewerCandidate } from "@/lib/api";
 import { useAccounts } from "@/store/accounts";
 import { useNotifications } from "@/store/notifications";
@@ -33,6 +34,7 @@ export const DESCRIPTION_TAB = { Write: "write", Preview: "preview" } as const;
 export type DescriptionTab = (typeof DESCRIPTION_TAB)[keyof typeof DESCRIPTION_TAB];
 
 export function useCreatePrForm() {
+  const { t } = useTranslation("pulls");
   const close = useUi((s) => s.closeCreatePr);
   const showToast = useUi((s) => s.showToast);
   const dialogGeneration = useUi((s) => s.createPrGeneration);
@@ -127,17 +129,13 @@ export function useCreatePrForm() {
     () => (stacked && parent ? stackChain(parent.pr, prs) : []),
     [stacked, parent, prs],
   );
-  const mapRows = useMemo(
-    () =>
-      stackMapRows({
-        head,
-        chain,
-        trunk: chain.length > 0 ? chain[chain.length - 1].base : targetBranch,
-        commitCount: range.failed ? null : range.commits.length,
-        createdNumber: null,
-      }),
-    [head, chain, targetBranch, range.commits.length, range.failed],
-  );
+  const mapRows = stackMapRows({
+    head,
+    chain,
+    trunk: chain.length > 0 ? chain[chain.length - 1].base : targetBranch,
+    commitCount: range.failed ? null : range.commits.length,
+    createdNumber: null,
+  });
 
   useEffect(() => {
     let alive = true;
@@ -188,9 +186,9 @@ export function useCreatePrForm() {
   const prRepositoryId = pinnedPrRepositoryId ?? (publishTarget ? currentPrRepositoryId : undefined);
   let crossRepoError = routingError;
   if (pinnedPrRepositoryId && pinnedPrRepositoryId !== currentPrRepositoryId) {
-    crossRepoError = "The pull request repository changed. Check the repository and reopen the pull request dialog.";
+    crossRepoError = t("createPr.errors.repoChanged");
   } else if (publishTarget && !prRepositoryId) {
-    crossRepoError = "GitLane could not verify the pull request repository for publishing. Push the branch manually or update the remote agent.";
+    crossRepoError = t("createPr.errors.cannotVerifyRepo");
   }
 
   const canSubmit =
@@ -240,8 +238,8 @@ export function useCreatePrForm() {
             // the result any more.
             useNotifications.getState().notify({
               kind: "info",
-              title: `Pushed ${head} to ${publishTarget}`,
-              body: "The pull request was not opened — the dialog closed during the push.",
+              title: t("createPr.notifications.pushedTitle", { head, target: publishTarget }),
+              body: t("createPr.notifications.pushedBody"),
             });
             throw new Error("Cancelled while pushing the branch.");
           }
@@ -274,7 +272,9 @@ export function useCreatePrForm() {
     mapRows,
     // Layers counted from the trunk; the new pull request is always the top
     // one, so it is "layer N of N" until something is stacked on it later.
-    mapMeta: stacked ? `layer ${chain.length + 1} of ${chain.length + 1}` : "1 pull request",
+    mapMeta: stacked
+      ? t("createPr.map.layerOf", { position: chain.length + 1, total: chain.length + 1 })
+      : t("createPr.map.singlePr"),
     mergeNote: stacked ? mergeOrderNote(chain) : "",
     range,
     title,
@@ -299,15 +299,12 @@ export function useCreatePrForm() {
       try {
         const text = await readTemplate(repoPath, template.path);
         if (text === null) {
-          showToast(
-            `${template.file} has no committed content — templates are read from the last commit, not the working tree.`,
-            "error",
-          );
+          showToast(t("createPr.templates.uncommitted", { file: template.file }), "error");
           return;
         }
         applyBody(text);
       } catch (e) {
-        showToast(`Could not read ${template.file}: ${String(e)}`, "error");
+        showToast(t("createPr.templates.readFailed", { file: template.file, error: String(e) }), "error");
       }
     },
     fillFromCommits: () => applyBody(bodyFromCommits(range.commits)),

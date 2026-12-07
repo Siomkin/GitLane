@@ -7,6 +7,7 @@
 import { useState } from "react";
 
 import { friendlyGitError } from "@/lib/gitError";
+import { i18n } from "@/lib/i18n";
 import { useRepo } from "@/store/repo";
 import { openIntent, publishedRepoSession } from "@/store/repoRequests";
 import type { WorktreeInfo } from "@/lib/api";
@@ -80,15 +81,13 @@ export function useRemoveDetachedRun(targets: WorktreeInfo[]): RemoveDetachedRun
             // Repo switched under us — record the untouched remainder as failures
             // so the checklist completes instead of stranding rows as "pending".
             for (; i < targets.length; i++) acc.push("fail");
-            if (firstError === null) firstError = "Repository changed — remaining worktrees were left in place.";
+            if (firstError === null) firstError = i18n.t("graph:dialogs.removeDetached.repoChangedError");
             break;
           }
           try {
             const preview = await useRepo.getState().previewRemoveWorktree(targets[i].path);
             if (preview.requiresForce) {
-              throw new Error(
-                "Worktree has uncommitted work or is locked — skipped by the unforced sweep.",
-              );
+              throw new Error(i18n.t("graph:dialogs.removeDetached.requiresForceError"));
             }
             await removeWorktree(targets[i].path, preview.expectedState);
             acc.push("ok");

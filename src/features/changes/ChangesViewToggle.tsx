@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { ChangesView } from "@/lib/ui";
 
@@ -19,11 +20,12 @@ export function ChangesViewToggle({
   view: ChangesView;
   onChange: (view: ChangesView) => void;
 }) {
+  const { t } = useTranslation("changes");
   const include = view === ChangesView.Include;
   return (
     <div
       role="group"
-      aria-label="Changes view"
+      aria-label={t("viewToggle.changesViewAria")}
       className="flex rounded-lg bg-black/[0.06] p-0.5 text-[12px] dark:bg-white/[0.06]"
     >
       <button
@@ -32,7 +34,7 @@ export function ChangesViewToggle({
         className={btn(!include)}
         onClick={() => onChange(ChangesView.Staging)}
       >
-        Staging area
+        {t("viewToggle.stagingArea")}
       </button>
       <button
         type="button"
@@ -40,7 +42,7 @@ export function ChangesViewToggle({
         className={btn(include)}
         onClick={() => onChange(ChangesView.Include)}
       >
-        Include
+        {t("viewToggle.include")}
       </button>
     </div>
   );

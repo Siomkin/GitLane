@@ -1,10 +1,11 @@
+import { useTranslation } from "react-i18next";
 import {
   discardAllGuardMessage,
   fileWriteGuard,
   findGuardedFile,
   guardedAdvancedWriteMessage,
 } from "@/lib/advancedRepoState";
-import { REMOTE_UNAVAILABLE, useIsRemoteRepo } from "@/hooks/useIsRemoteRepo";
+import { remoteUnavailableLabel, useIsRemoteRepo } from "@/hooks/useIsRemoteRepo";
 import { ShortcutId } from "@/lib/shortcuts";
 import { AiActionScopeKind, scopeFromSelection } from "@/features/agents/ai-actions";
 import { CheckIcon, MinusIcon, PlusIcon, SparkleIcon, StashIcon, TrashIcon } from "@/components/ui/icons";
@@ -17,6 +18,7 @@ import { useDiscardAllChanges } from "./useDiscardAllChanges";
  * tree; the staged/unstaged split is read from the repo store so stage/unstage
  * only appear when there's actually something in that bucket. */
 export function WipContextMenu() {
+  const { t } = useTranslation("navigation");
   const menu = useUi(wipMenuOf);
   const close = useUi((s) => s.closeOverlays);
   const openCommit = useUi((s) => s.openCommit);
@@ -47,7 +49,7 @@ export function WipContextMenu() {
   const staging: MenuItem[] = [];
   if (hasUnstaged) {
     staging.push({
-      label: "Stage all changes",
+      label: t("menus.wip.stageAll"),
       icon: <PlusIcon className="h-4 w-4" />,
       disabled: !!stageAllGuard,
       disabledReason: stageAllGuard ?? undefined,
@@ -56,7 +58,7 @@ export function WipContextMenu() {
   }
   if (hasStaged) {
     staging.push({
-      label: "Unstage all changes",
+      label: t("menus.wip.unstageAll"),
       icon: <MinusIcon className="h-4 w-4" />,
       disabled: !!unstageAllGuard,
       disabledReason: unstageAllGuard ?? undefined,
@@ -64,12 +66,12 @@ export function WipContextMenu() {
     });
   }
   const groups: MenuItem[][] = [
-    [{ label: "Commit…", icon: <CheckIcon className="h-4 w-4" />, onClick: () => { close(); openCommit(); } }],
+    [{ label: t("menus.wip.commit"), icon: <CheckIcon className="h-4 w-4" />, onClick: () => { close(); openCommit(); } }],
     [{
-      label: "AI actions…",
+      label: t("menus.common.aiActions"),
       icon: <SparkleIcon className="h-4 w-4 text-[color:var(--accent)]" />,
       disabled: remote,
-      disabledReason: remote ? REMOTE_UNAVAILABLE : undefined,
+      disabledReason: remote ? remoteUnavailableLabel() : undefined,
       shortcut: ShortcutId.AiActions,
       // Right-clicking the WIP row does not select it, so an earlier commit
       // selection is still in the store. Carry it only when WIP is genuinely
@@ -87,7 +89,7 @@ export function WipContextMenu() {
     }],
     staging,
     [{
-      label: "Stash all changes",
+      label: t("menus.wip.stashAll"),
       icon: <StashIcon className="h-4 w-4" />,
       shortcut: ShortcutId.Stash,
       disabled: !!bulkGuard,
@@ -95,7 +97,7 @@ export function WipContextMenu() {
       onClick: () => { close(); void stash(); },
     }],
     [{
-      label: "Discard all changes",
+      label: t("menus.wip.discardAll"),
       icon: <TrashIcon className="h-4 w-4" />,
       danger: true,
       disabled: !!discardGuard,

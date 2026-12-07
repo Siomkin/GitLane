@@ -6,6 +6,7 @@
 // against "origin/develop".
 
 import { BranchKind, type BranchInfo } from "@/lib/api";
+import { t } from "@/lib/i18n";
 import { shortName } from "@/lib/remoteBranches";
 import type { SuggestItem } from "@/components/ui/SuggestInput";
 
@@ -50,12 +51,12 @@ export function baseItems(branches: BranchInfo[], head: string): SuggestItem[] {
   const locals = branches
     .filter((b) => b.kind === BranchKind.Local && b.name !== head)
     .sort(byRecency)
-    .map((b) => ({ value: b.name, hint: b.isHead ? "current" : undefined }));
+    .map((b) => ({ value: b.name, hint: b.isHead ? t("pulls:createPr.basePicker.current") : undefined }));
   const localNames = new Set(locals.map((item) => item.value));
   const remotes = branches
     .filter((b) => b.kind === BranchKind.Remote && !localNames.has(shortName(b)))
     .sort(byRecency)
-    .map((b) => ({ value: b.name, hint: "remote" }));
+    .map((b) => ({ value: b.name, hint: t("pulls:createPr.basePicker.remote") }));
   return [...locals, ...remotes];
 }
 

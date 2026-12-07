@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { FileIcon } from "@/components/ui/FileIcon";
 import { WarningIcon } from "@/components/ui/icons";
 import { languageForPath } from "@/lib/highlight";
@@ -22,6 +23,7 @@ import { FileViewMode, hasPreview } from "./mode";
  * by default (GL-211), with per-language highlighting, a Markdown preview, and
  * in-app editing (GL-212). */
 export function RepoFileWorkspace() {
+  const { t } = useTranslation("changes");
   const fileView = useRepo((s) => s.fileView);
   const openRepoFile = useRepo((s) => s.openRepoFile);
   const closeRepoFile = useRepo((s) => s.closeRepoFile);
@@ -71,7 +73,7 @@ export function RepoFileWorkspace() {
 
   return (
     <section
-      aria-label={`File ${fileView.path}`}
+      aria-label={t("repoFiles.fileAria", { path: fileView.path })}
       className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-black/5 bg-white shadow-sm dark:border-white/5 dark:bg-neutral-800"
     >
       <FileViewHeader
@@ -99,8 +101,10 @@ export function RepoFileWorkspace() {
       {!editing && effectiveMode === FileViewMode.Source && content?.truncated && (
         <div className="flex h-9 shrink-0 items-center gap-2 border-b border-amber-500/15 bg-amber-500/[0.08] px-3 text-[12px] text-amber-700 dark:text-amber-300">
           <WarningIcon className="h-3.5 w-3.5 shrink-0" />
-          Large file — showing the first {formatBytes(utf8Bytes(content.text ?? ""))} of {formatBytes(content.size)}.
-          Read-only.
+          {t("repoFiles.largeFileTruncated", {
+            shown: formatBytes(utf8Bytes(content.text ?? "")),
+            total: formatBytes(content.size),
+          })}
         </div>
       )}
 
@@ -113,20 +117,20 @@ export function RepoFileWorkspace() {
           </div>
         ) : fileView.error ? (
           <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-neutral-400">
-            <p className="text-[13px] font-medium text-neutral-600 dark:text-neutral-300">Couldn't read this file.</p>
+            <p className="text-[13px] font-medium text-neutral-600 dark:text-neutral-300">{t("repoFiles.readError")}</p>
             <p className="max-w-full truncate text-[12px]">{fileView.error}</p>
             <button
               type="button"
               onClick={() => void openRepoFile(fileView.path)}
               className="mt-1 h-8 rounded-lg bg-[color:var(--accent)] px-3.5 text-[12px] font-semibold text-white hover:brightness-110"
             >
-              Retry
+              {t("repoFiles.retry")}
             </button>
           </div>
         ) : content?.binary ? (
           <div className="flex h-full flex-col items-center justify-center gap-2.5 px-6 text-center text-neutral-400">
             <FileIcon path={fileView.path} size={36} />
-            <p className="text-[13px] font-medium text-neutral-600 dark:text-neutral-300">Binary file — no text preview.</p>
+            <p className="text-[13px] font-medium text-neutral-600 dark:text-neutral-300">{t("repoFiles.binaryNoPreview")}</p>
             <p className="font-mono text-[12px]">{formatBytes(content.size)}</p>
           </div>
         ) : editing && fileView.edit ? (

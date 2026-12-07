@@ -313,7 +313,10 @@ describe("UI call sites", () => {
     const code = source
       .split("\n")
       .filter((line) => !/^\s*(\/\/|\*|\/\*)/.test(line))
-      .join("\n");
+      .join("\n")
+      // Ignore string literals so i18n keys like "review:compare.selectFile" don't
+      // read as member access `.selectFile`.
+      .replace(/(["'])(?:\\.|(?!\1)[^\\\n])*\1/g, '""');
     const accessed = [...code.matchAll(/\.(\w+)\b/g)].map((match) => match[1]);
     const destructured = [
       ...code.matchAll(/\{([^{}]*)\}\s*=\s*(?:useRepo\.getState\(\)|state\b)/g),
@@ -347,6 +350,7 @@ describe("UI call sites", () => {
     expect(rawExits("const { loadRepo, summary } = useRepo.getState();")).toEqual(["loadRepo"]);
     expect(rawExits("const { openCompare: open } = state;")).toEqual(["openCompare"]);
     expect(rawExits("// s.selectFile in a comment")).toEqual([]);
+    expect(rawExits('t("review:compare.selectFile")')).toEqual([]);
   });
 
   it("leave store code reselecting without closing the editor", () => {

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { FileDiff } from "@/lib/api";
 import { VirtualUnifiedDiffBody } from "@/features/review/VirtualUnifiedDiffBody";
 import { BinaryDiff } from "@/features/review/BinaryDiff";
@@ -23,6 +24,7 @@ export function DiffPane({
   /** Re-fetch the full (uncapped) diff; omit when no selection can drive it. */
   onShowFull?: () => void;
 }) {
+  const { t } = useTranslation("review");
   if (loading) {
     return (
       <div className="space-y-1.5 p-3.5">
@@ -51,7 +53,7 @@ export function DiffPane({
         <VirtualUnifiedDiffBody hunks={diff.hunks} testId="inspect-diff-scroll" />
       </div>
       {diff.truncated && onShowFull && (
-        <DiffTruncatedNotice onShowFull={onShowFull} message="Diff capped for performance." />
+        <DiffTruncatedNotice onShowFull={onShowFull} message={t("diff.cappedForPerformance")} />
       )}
     </div>
   );

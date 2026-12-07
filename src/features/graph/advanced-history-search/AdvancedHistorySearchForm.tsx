@@ -1,9 +1,11 @@
+import { useTranslation } from "react-i18next";
 import type { SuggestItem } from "@/components/ui/SuggestInput";
 import { SuggestInput } from "@/components/ui/SuggestInput";
 import { CloseIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 import {
   CHANGED_MODES,
+  changedModeLabel,
   type ActiveFilterChip,
   type ChangedMode,
   type FormFields,
@@ -59,6 +61,7 @@ export function AdvancedHistorySearchForm({
   onClearAll,
   onSearch,
 }: AdvancedHistorySearchFormProps) {
+  const { t } = useTranslation("graph");
   return (
     <form
       onSubmit={(event) => {
@@ -68,49 +71,53 @@ export function AdvancedHistorySearchForm({
     >
       <div className="grid grid-cols-2 gap-2">
         <SearchField
-          label="Message"
-          placeholder="regex — fix|refactor"
+          label={t("advancedSearch.messageLabel")}
+          placeholder={t("advancedSearch.messagePlaceholder")}
           value={fields.message}
           onChange={(value) => onUpdate("message", value)}
         />
         <label className="min-w-0">
-          <FieldLabel>Author</FieldLabel>
+          <FieldLabel>{t("advancedSearch.authorLabel")}</FieldLabel>
           <SuggestInput
             value={fields.author}
             onChange={(value) => onUpdate("author", value)}
             onPick={(value) => onUpdate("author", value)}
             items={authorItems}
-            placeholder="name or email"
+            placeholder={t("advancedSearch.authorPlaceholder")}
             className={INPUT_CLASS}
             hintPlacement="inline"
           />
         </label>
         <label className="min-w-0">
-          <FieldLabel>File path</FieldLabel>
+          <FieldLabel>{t("advancedSearch.pathLabel")}</FieldLabel>
           <SuggestInput
             value={fields.path}
             onChange={(value) => onUpdate("path", value)}
             onPick={(value) => onUpdate("path", value)}
             items={pathItems}
-            placeholder="src/store"
+            placeholder={t("advancedSearch.pathPlaceholder")}
             className={INPUT_CLASS}
           />
         </label>
         <label className="min-w-0">
-          <FieldLabel>Revision or range</FieldLabel>
+          <FieldLabel>{t("advancedSearch.revisionLabel")}</FieldLabel>
           <SuggestInput
             value={fields.revision}
             onChange={(value) => onUpdate("revision", value)}
             onPick={(value) => onUpdate("revision", completeRevision(fields.revision, value))}
             items={revisionItems}
-            placeholder="main or main..feature"
+            placeholder={t("advancedSearch.revisionPlaceholder")}
             className={INPUT_CLASS}
           />
         </label>
         <label className="min-w-0">
           <FieldLabel
             trailing={
-              <span role="radiogroup" aria-label="Changed code match mode" className="flex gap-0.5">
+              <span
+                role="radiogroup"
+                aria-label={t("advancedSearch.changedModeAriaLabel")}
+                className="flex gap-0.5"
+              >
                 {CHANGED_MODES.map((mode) => (
                   <button
                     key={mode.key}
@@ -125,13 +132,13 @@ export function AdvancedHistorySearchForm({
                         : "text-neutral-400 hover:bg-black/5 dark:hover:bg-white/5",
                     )}
                   >
-                    {mode.label}
+                    {changedModeLabel(mode.key)}
                   </button>
                 ))}
               </span>
             }
           >
-            Changed code
+            {t("advancedSearch.changedCodeLabel")}
           </FieldLabel>
           <input
             value={fields.changed}
@@ -141,14 +148,14 @@ export function AdvancedHistorySearchForm({
           />
         </label>
         <div className="min-w-0">
-          <FieldLabel>Date range</FieldLabel>
+          <FieldLabel>{t("advancedSearch.dateRangeLabel")}</FieldLabel>
           <div className="flex items-center gap-1.5">
             <input
               value={fields.since}
               onChange={(event) => onUpdate("since", event.target.value)}
               placeholder={dateHints.since}
               inputMode="numeric"
-              aria-label="Committed after"
+              aria-label={t("advancedSearch.sinceAriaLabel")}
               aria-invalid={showSinceInvalid || undefined}
               onKeyDown={(event) => onDateKeyDown("since", event)}
               onFocus={() => onDateFocus("since")}
@@ -158,13 +165,13 @@ export function AdvancedHistorySearchForm({
                 showSinceInvalid && "border-red-400 focus:border-red-400 dark:border-red-500/70",
               )}
             />
-            <span className="text-[10px] text-neutral-400">to</span>
+            <span className="text-[10px] text-neutral-400">{t("advancedSearch.dateTo")}</span>
             <input
               value={fields.until}
               onChange={(event) => onUpdate("until", event.target.value)}
               placeholder={dateHints.until}
               inputMode="numeric"
-              aria-label="Committed before"
+              aria-label={t("advancedSearch.untilAriaLabel")}
               aria-invalid={showUntilInvalid || undefined}
               onKeyDown={(event) => onDateKeyDown("until", event)}
               onFocus={() => onDateFocus("until")}
@@ -188,7 +195,7 @@ export function AdvancedHistorySearchForm({
               <button
                 type="button"
                 onClick={() => onUpdate(chip.key, "")}
-                aria-label={`Remove ${chip.label} filter`}
+                aria-label={t("advancedSearch.removeFilterAriaLabel", { label: chip.label })}
                 className="grid h-4 w-4 shrink-0 place-items-center rounded-full hover:bg-black/10 dark:hover:bg-white/10"
               >
                 <CloseIcon className="h-3 w-3" />
@@ -200,7 +207,7 @@ export function AdvancedHistorySearchForm({
             onClick={onClearAll}
             className="ml-0.5 text-[11px] font-medium text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200"
           >
-            Clear all
+            {t("advancedSearch.clearAll")}
           </button>
         </div>
       )}
@@ -212,15 +219,15 @@ export function AdvancedHistorySearchForm({
           )}
         >
           {showDatesInvalid
-            ? `Dates must be YYYY-MM-DD, like ${dateHints.since}.`
-            : "Non-empty filters are combined."}
+            ? t("advancedSearch.dateFormatError", { example: dateHints.since })
+            : t("advancedSearch.combineHint")}
         </span>
         <button
           type="submit"
           disabled={searchDisabled}
           className="h-7 rounded-md bg-[var(--accent)] px-3 text-[11px] font-semibold text-white disabled:opacity-50"
         >
-          {loading ? "Searching…" : "Search repository"}
+          {loading ? t("advancedSearch.searching") : t("advancedSearch.searchRepository")}
         </button>
       </div>
     </form>

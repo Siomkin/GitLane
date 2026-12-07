@@ -9,6 +9,7 @@
 // while the Accounts page shows @you signed in read as a contradiction.
 
 import { ForgeKind, type ForgeAuthStatus } from "@/lib/api";
+import { i18n } from "@/lib/i18n";
 import { detectRemoteUrl, providerLabel, type RemoteProvider } from "@/lib/remotes";
 import {
   accountMatchesRemoteHost,
@@ -88,7 +89,7 @@ export function remoteAccountPickerModel(
       matching: [],
       options: [],
       selected: SYSTEM_ACCOUNT,
-      note: "SSH remote — the account is selected by your SSH key.",
+      note: i18n.t("settings:repoSettings.remotes.accountPicker.sshNote"),
     };
   }
   const matching = info.host ? accounts.filter((a) => accountMatchesRemoteHost(a, info)) : [];
@@ -120,12 +121,22 @@ export function remoteAccountPickerModel(
     options: [
       // With a token saved, a URL with no username uses the token, so "system"
       // would not be what git does.
-      ...(hostTokens.length === 0 ? [{ value: SYSTEM_ACCOUNT, label: "System git credentials" }] : []),
+      ...(hostTokens.length === 0
+        ? [{ value: SYSTEM_ACCOUNT, label: i18n.t("settings:repoSettings.remotes.accountPicker.systemCredentials") }]
+        : []),
       ...matching.map((a) => ({
         value: a.id,
-        label: `@${a.login} · GitHub CLI${a.healthy ? "" : " — needs re-auth"}`,
+        label: i18n.t(
+          a.healthy
+            ? "settings:repoSettings.remotes.accountPicker.ghCliOption"
+            : "settings:repoSettings.remotes.accountPicker.ghCliNeedsReauthOption",
+          { login: a.login },
+        ),
       })),
-      ...hostTokens.map((entry) => ({ value: tokenValue(entry), label: `@${entry[1].login} · Keychain token` })),
+      ...hostTokens.map((entry) => ({
+        value: tokenValue(entry),
+        label: i18n.t("settings:repoSettings.remotes.accountPicker.keychainTokenOption", { login: entry[1].login }),
+      })),
     ],
     selected: selectedValue(),
     note: noAccountNote(info.provider, info.host, info.user, false, forgeAuth),
@@ -139,18 +150,23 @@ function noAccountNote(
   ssh: boolean,
   forgeAuth: ForgeAuthStatus[],
 ): string {
-  const credentials = ssh
-    ? "your SSH key"
-    : "Git Credential Manager or your configured Git credential helper";
+  const credentials = i18n.t(
+    ssh
+      ? "settings:repoSettings.remotes.accountPicker.sshKeyCreds"
+      : "settings:repoSettings.remotes.accountPicker.gcmCreds",
+  );
   if (!ssh && username) {
-    return `Git transport uses @${username} with ${credentials}.`;
+    return i18n.t("settings:repoSettings.remotes.accountPicker.transportWithUsername", {
+      username,
+      credentials,
+    });
   }
-  if (!host) return `Uses ${credentials}.`;
+  if (!host) return i18n.t("settings:repoSettings.remotes.accountPicker.usesCredentials", { credentials });
   if (provider === "github") {
-    return `Use a connected GitHub account or enter a username for ${credentials}.`;
+    return i18n.t("settings:repoSettings.remotes.accountPicker.githubNote", { credentials });
   }
   if (provider === "other") {
-    return `Enter the HTTPS username this host expects, or leave blank for ${credentials}.`;
+    return i18n.t("settings:repoSettings.remotes.accountPicker.otherNote", { credentials });
   }
   // Known non-GitHub forge: reflect the Accounts page's CLI probe so the two
   // surfaces never contradict each other.
@@ -161,9 +177,17 @@ function noAccountNote(
     // sign-in authenticates git directly (GL-139). Other forges still fall back
     // to the system credential helper.
     if (glabManages(provider, status)) {
-      return `Signed in${login ? ` as @${login}` : ""} via glab — GitLane authenticates git through glab for you.`;
+      return login
+        ? i18n.t("settings:repoSettings.remotes.accountPicker.glabSignedInAs", { login })
+        : i18n.t("settings:repoSettings.remotes.accountPicker.glabSignedIn");
     }
-    return `Signed in${login ? ` as @${login}` : ""} via ${status.cli ?? "its CLI"}. Git transport still uses this URL username plus ${credentials}.`;
+    const cli = status.cli ?? i18n.t("settings:repoSettings.remotes.accountPicker.itsCli");
+    return login
+      ? i18n.t("settings:repoSettings.remotes.accountPicker.cliSignedInAs", { login, cli, credentials })
+      : i18n.t("settings:repoSettings.remotes.accountPicker.cliSignedIn", { cli, credentials });
   }
-  return `${providerLabel(provider)} transport auth uses an HTTPS username plus ${credentials}.`;
+  return i18n.t("settings:repoSettings.remotes.accountPicker.providerTransportNote", {
+    provider: providerLabel(provider),
+    credentials,
+  });
 }

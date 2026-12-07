@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { useTranslation } from "react-i18next";
 import { useRepo } from "@/store/repo";
 import { useNotifications } from "@/store/notifications";
 import { useUi } from "@/store/ui";
@@ -26,6 +27,7 @@ const ACCENT_TINTS = {
  * (`useConflictWorkspaceModel` over the pure `conflictWorkspaceModel`), and
  * the transient editing state lives in `useConflictResolver` (GL-179). */
 export const ConflictWorkspace = () => {
+  const { t } = useTranslation("conflicts");
   const operation = useRepo((s) => s.operation);
   const repoPath = useRepo((s) => s.summary?.path ?? null);
   const headBranch = useRepo((s) => s.summary?.headBranch ?? null);
@@ -93,7 +95,7 @@ export const ConflictWorkspace = () => {
     if (!before || before.resolved) return "skipped";
     const fresh = await resolver.revalidate(target);
     if (!fresh) {
-      showToast(`Couldn't re-read ${target} before staging`, "error");
+      showToast(t("workspace.toasts.rereadFailed", { target }), "error");
       return "skipped";
     }
     // Re-read the live entry AFTER the await — the watcher can reclassify or
@@ -123,9 +125,9 @@ export const ConflictWorkspace = () => {
   // is no longer a text conflict at all.
   const notStaged = (target: string, outcome: Awaited<ReturnType<typeof stagePlanned>>) => {
     if (outcome === "changed")
-      showToast(`${target} changed on disk — review the updated conflicts`, "error");
+      showToast(t("workspace.toasts.changedOnDisk", { target }), "error");
     else if (outcome === "reclassified")
-      showToast(`${target} is no longer a text conflict — resolve it as a whole file`, "error");
+      showToast(t("workspace.toasts.reclassified", { target }), "error");
   };
 
   const markResolved = () => {
@@ -248,7 +250,7 @@ export const ConflictWorkspace = () => {
           />
         ) : (
           <section className="grid flex-1 place-content-center rounded-xl border border-black/5 bg-white text-[13px] text-neutral-400 dark:border-white/5 dark:bg-neutral-800">
-            No conflicts left to resolve — continue the {operation.kind}.
+            {t("workspace.emptyState", { operation: t(`operations.${operation.kind}.lower`) })}
           </section>
         )}
       </div>

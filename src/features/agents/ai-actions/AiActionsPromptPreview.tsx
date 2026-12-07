@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ChevronDownIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
@@ -12,6 +13,7 @@ export function AiActionsPromptPreview({
   instruction: string;
   onEdit: () => void;
 }) {
+  const { t } = useTranslation("terminal");
   const [open, setOpen] = useState(false);
   return (
     <div className="shrink-0 border-b border-black/[0.07] bg-black/[0.02] px-4 py-1.5 dark:border-white/[0.07] dark:bg-black/20">
@@ -26,7 +28,7 @@ export function AiActionsPromptPreview({
           )}
         >
           <ChevronDownIcon className={cn("h-3 w-3 transition-transform", !open && "-rotate-90")} />
-          {open ? "Hide prompt" : "Show prompt"}
+          {open ? t("aiActions.hidePrompt") : t("aiActions.showPrompt")}
         </button>
         <button
           type="button"
@@ -36,7 +38,7 @@ export function AiActionsPromptPreview({
             focusRing,
           )}
         >
-          Edit in Settings
+          {t("aiActions.editInSettings")}
         </button>
       </div>
       {open && (

@@ -4,6 +4,7 @@
 // (the graph already updates). Same scaffold as useDeleteWorktreeRun.
 
 import { useState } from "react";
+import { i18n } from "@/lib/i18n";
 import { notifyDeleteWarning } from "@/components/chrome/overlays/progress";
 import { useStepRun } from "@/hooks/useStepRun";
 import { useRepo } from "@/store/repo";
@@ -29,9 +30,17 @@ export interface DeleteBranchRun {
 type RemoteTarget = NonNullable<DeleteBranchRequest["alsoRemote"]>;
 
 export function deleteBranchRows(req: DeleteBranchRequest, withRemote: boolean): string[] {
-  const local = [`Delete local ${req.branch}`, "Refresh graph"];
+  const local = [
+    i18n.t("graph:dialogs.deleteBranch.stepDeleteLocal", { branch: req.branch }),
+    i18n.t("graph:dialogs.deleteBranch.stepRefreshGraph"),
+  ];
   return withRemote && req.alsoRemote
-    ? [`Delete ${req.alsoRemote.remote}/${req.alsoRemote.branch}`, ...local]
+    ? [
+        i18n.t("graph:dialogs.deleteBranch.stepDeleteRemote", {
+          remoteRef: `${req.alsoRemote.remote}/${req.alsoRemote.branch}`,
+        }),
+        ...local,
+      ]
     : local;
 }
 
@@ -66,7 +75,7 @@ export function useDeleteBranchRun(req: DeleteBranchRequest): DeleteBranchRun {
         if (!mounted.current) return;
         setReached(runRows.length);
         // The heading; a warning already went to the notification.
-        setMessage(outcome.message || `Deleted ${req.branch}`);
+        setMessage(outcome.message || i18n.t("graph:dialogs.deleteBranch.deletedFallback", { branch: req.branch }));
         setPhase("done");
       } catch (e) {
         if (!mounted.current) {

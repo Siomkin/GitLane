@@ -7,6 +7,7 @@
 
 import { useEffect, useState } from "react";
 import { ACP_PROGRESS, acpProgressSchema, listenTyped } from "@/lib/api";
+import { i18n } from "@/lib/i18n";
 
 /** `8s`, `1m 04s`, `12m 30s` — seconds stay zero-padded past a minute so the
  *  readout doesn't jitter in width as it ticks. */
@@ -88,10 +89,10 @@ export type AgentVerb = "drafting" | "describing" | "resolving";
 /** What to show when the agent has not reported a tool title yet. Keeps a slow
  *  silent turn from looking identical to a hang. */
 export function waitingFallback(elapsedMs: number, verb: AgentVerb): string {
-  if (elapsedMs < 8_000) return `Starting the agent…`;
-  if (elapsedMs < 25_000) return `Waiting while ${verb}…`;
-  if (elapsedMs < 60_000) return `Still working — this can take a minute…`;
-  return `Still waiting — the agent has not answered yet…`;
+  if (elapsedMs < 8_000) return i18n.t("changes:agentRun.starting");
+  if (elapsedMs < 25_000) return i18n.t(`changes:agentRun.waiting.${verb}`);
+  if (elapsedMs < 60_000) return i18n.t("changes:agentRun.stillWorking");
+  return i18n.t("changes:agentRun.stillWaiting");
 }
 
 /** Prefer a titled progress label; escalate past vague labels with a timed
@@ -110,16 +111,18 @@ export function waitingStatus({
   if (progress && !isVagueProgress(progress)) return progress;
   // The agent is visibly working (thinking, or streaming the answer): a long
   // turn takes minutes, and that is not the same as an agent that never answered.
-  if (progress === "Writing the answer…" || progress === "Thinking…") return `${agentName} · ${progress}`;
+  if (progress === "Writing the answer…")
+    return `${agentName} · ${i18n.t("changes:agentRun.writingAnswer")}`;
+  if (progress === "Thinking…") return `${agentName} · ${i18n.t("changes:agentRun.thinking")}`;
   // No reply to `initialize` yet: an `npx …@latest` adapter re-downloads
   // itself after every upstream release before it can speak.
   if (progress === "Starting the agent…" && elapsedMs >= 25_000)
-    return `Still starting ${agentName} — it may be downloading the adapter…`;
+    return i18n.t("changes:agentRun.stillStarting", { agent: agentName });
 
   const fallback = waitingFallback(elapsedMs, verb);
   if (elapsedMs < 8_000) {
     return progress ?? `${agentName} · ${fallback}`;
   }
-  if (fallback.startsWith("Waiting")) return `${agentName} · ${fallback}`;
+  if (elapsedMs < 25_000) return `${agentName} · ${fallback}`;
   return fallback;
 }

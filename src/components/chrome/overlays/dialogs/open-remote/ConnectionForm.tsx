@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import type { SshConnection } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
@@ -33,6 +34,7 @@ export function ConnectionForm({
   onSaved: (connection: SshConnection) => void;
   onCancel: () => void;
 }) {
+  const { t } = useTranslation("graph");
   const saveConnection = useRemoteSessions((s) => s.saveConnection);
   const testConnection = useRemoteSessions((s) => s.testConnection);
   const [form, setForm] = useState<Form>(editing ? formOf(editing) : EMPTY_FORM);
@@ -53,7 +55,7 @@ export function ConnectionForm({
     setTest({ state: "testing" });
     try {
       const host = await testConnection(`${origin}/`, connection.identityFile);
-      setTest({ state: "ok", detail: host.git ?? "Connected" });
+      setTest({ state: "ok", detail: host.git ?? t("dialogs.openRemote.connected") });
     } catch (e) {
       setTest({ state: "failed", message: e instanceof Error ? e.message : String(e) });
     }
@@ -81,46 +83,46 @@ export function ConnectionForm({
         }}
       >
         <label className={labelClass}>
-          Name
+          {t("dialogs.openRemote.nameLabel")}
           <input
             autoFocus
             value={form.name}
             onChange={(e) => update({ name: e.target.value })}
-            placeholder="Work laptop"
+            placeholder={t("dialogs.openRemote.namePlaceholder")}
             className={fieldClass}
           />
-          <div className={hintClass}>A friendly name, shown in the toolbar for this host.</div>
+          <div className={hintClass}>{t("dialogs.openRemote.nameHint")}</div>
         </label>
         <label className={labelClass}>
-          SSH host
+          {t("dialogs.openRemote.sshHostLabel")}
           <input
             value={form.host}
             onChange={(e) => update({ host: e.target.value })}
-            placeholder="user@hostname"
+            placeholder={t("dialogs.openRemote.sshHostPlaceholder")}
             className={fieldClass}
           />
-          <div className={hintClass}>user@myserver.com, an IP address, or a host from ~/.ssh/config.</div>
+          <div className={hintClass}>{t("dialogs.openRemote.sshHostHint")}</div>
         </label>
         <label className={labelClass}>
-          SSH port
+          {t("dialogs.openRemote.sshPortLabel")}
           <input
             value={form.port}
             inputMode="numeric"
             onChange={(e) => update({ port: e.target.value })}
-            placeholder="22"
+            placeholder={t("dialogs.openRemote.sshPortPlaceholder")}
             className={fieldClass}
           />
-          <div className={hintClass}>Leave empty to use 22 or your SSH configuration.</div>
+          <div className={hintClass}>{t("dialogs.openRemote.sshPortHint")}</div>
         </label>
         <label className={labelClass}>
-          SSH key (optional)
+          {t("dialogs.openRemote.sshKeyLabel")}
           <input
             value={form.identityFile}
             onChange={(e) => update({ identityFile: e.target.value })}
-            placeholder="~/.ssh/server_key"
+            placeholder={t("dialogs.openRemote.sshKeyPlaceholder")}
             className={cn(fieldClass, "font-mono text-[12.5px]")}
           />
-          <div className={hintClass}>Path to a private key. Leave empty to use your SSH configuration or agent.</div>
+          <div className={hintClass}>{t("dialogs.openRemote.sshKeyHint")}</div>
         </label>
         {/* Enter saves from any field. */}
         <button type="submit" hidden aria-hidden tabIndex={-1} />
@@ -136,10 +138,14 @@ export function ConnectionForm({
             focusRing,
           )}
         >
-          {test.state === "testing" ? "Testing…" : "Test connection"}
+          {test.state === "testing" ? t("dialogs.openRemote.testing") : t("dialogs.openRemote.testConnection")}
         </button>
         <span role="status" className="min-w-0 text-[12.5px]">
-          {test.state === "ok" && <span className="text-emerald-600 dark:text-emerald-400">Connected · {test.detail}</span>}
+          {test.state === "ok" && (
+            <span className="text-emerald-600 dark:text-emerald-400">
+              {t("dialogs.openRemote.connectedDetail", { detail: test.detail })}
+            </span>
+          )}
           {test.state === "failed" && <span className="text-rose-500">{test.message}</span>}
         </span>
       </div>
@@ -149,7 +155,7 @@ export function ConnectionForm({
       <DialogFooter>
         <DialogCancelButton onClick={onCancel} />
         <DialogPrimaryButton onClick={() => void save()} disabled={!!problem || saving}>
-          {editing ? "Save" : "Add SSH connection"}
+          {editing ? t("dialogs.common.save") : t("dialogs.openRemote.addTitle")}
         </DialogPrimaryButton>
       </DialogFooter>
     </>

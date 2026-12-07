@@ -2,6 +2,7 @@
 // to `onResize`, which the caller maps to a panel width.
 
 import { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { cn } from "@/lib/cn";
 
@@ -14,6 +15,7 @@ export const Resizer = ({
   overlap?: boolean;
   className?: string;
 }) => {
+  const { t } = useTranslation("common");
   const lastX = useRef(0);
   const [dragging, setDragging] = useState(false);
 
@@ -54,9 +56,9 @@ export const Resizer = ({
       onKeyDown={onKeyDown}
       role="separator"
       aria-orientation="vertical"
-      aria-label="Resize panels"
+      aria-label={t("ui.resizer.ariaLabel")}
       tabIndex={0}
-      title="Drag to resize"
+      title={t("ui.resizer.title")}
       className={cn(
         "group relative z-20 flex cursor-col-resize select-none items-center justify-center outline-none",
         overlap && "-mx-2",

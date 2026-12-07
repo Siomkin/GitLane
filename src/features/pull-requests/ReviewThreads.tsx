@@ -6,6 +6,7 @@
 // the resolve mutation come from the pulls store.
 
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { relativeAge, uiAuthor, type PrSummary } from "@/lib/prs";
 import type { PrComment, ReviewThread } from "@/lib/api";
@@ -20,6 +21,7 @@ import { CheckIcon } from "@/components/ui/icons";
 const isBot = (name: string) => name.toLowerCase().endsWith("[bot]");
 
 export function ReviewThreads({ pr }: { pr: PrSummary }) {
+  const { t } = useTranslation("pulls");
   const threads = usePulls((s) => s.prResources.threads.data[pr.num]?.threads);
   const threadsError = usePulls((s) => s.prResources.threads.errors[pr.num]);
   const threadsTruncated = usePulls((s) => s.prResources.threads.data[pr.num]?.truncated);
@@ -42,12 +44,12 @@ export function ReviewThreads({ pr }: { pr: PrSummary }) {
   if (threadsError && !threads) {
     return (
       <div className="rounded-xl border border-dashed border-rose-300/50 px-4 py-5 text-center text-[12.5px] text-neutral-400 dark:border-rose-400/25">
-        <div className="mb-2.5 whitespace-pre-wrap break-words">Couldn't load review threads.</div>
+        <div className="mb-2.5 whitespace-pre-wrap break-words">{t("threads.loadError")}</div>
         <button type="button"
           onClick={() => void loadPrThreads(pr.num, true)}
           className="rounded-md border border-black/10 px-2.5 py-1 text-[12px] font-medium text-neutral-700 hover:bg-black/5 dark:border-white/10 dark:text-neutral-200 dark:hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--accent)]"
         >
-          Retry
+          {t("actions.retry")}
         </button>
       </div>
     );
@@ -61,13 +63,12 @@ export function ReviewThreads({ pr }: { pr: PrSummary }) {
     <div>
       {threadsTruncated && (
         <PaginationNotice>
-          Showing the first {threads.length} review thread{threads.length === 1 ? "" : "s"} — some
-          threads were not loaded.
+          {t("threads.truncated", { count: threads.length })}
         </PaginationNotice>
       )}
       <div className="mb-3 flex items-center">
         <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
-          Review threads
+          {t("threads.heading")}
         </span>
         <span className="ml-2 grid h-[18px] place-items-center rounded bg-black/[0.06] px-1.5 text-[10px] font-semibold text-neutral-500 dark:bg-white/10">
           {total}
@@ -77,14 +78,14 @@ export function ReviewThreads({ pr }: { pr: PrSummary }) {
             onClick={() => setHideResolved((h) => !h)}
             className="ml-auto rounded text-[12px] font-medium text-[color:var(--accent)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--accent)]"
           >
-            {hideResolved ? `Show resolved (${resolvedCount})` : "Hide resolved"}
+            {hideResolved ? t("threads.showResolved", { count: resolvedCount }) : t("threads.hideResolved")}
           </button>
         )}
       </div>
 
       {allHidden ? (
         <div className="rounded-xl border border-dashed border-black/15 px-4 py-7 text-center text-[13px] text-neutral-400 dark:border-white/15">
-          All {resolvedCount} thread{resolvedCount === 1 ? "" : "s"} resolved.
+          {t("threads.allResolved", { count: resolvedCount })}
         </div>
       ) : (
         <div className="space-y-5">
@@ -105,6 +106,7 @@ export function ReviewThreads({ pr }: { pr: PrSummary }) {
 }
 
 function ThreadCard({ pr, thread }: { pr: PrSummary; thread: ReviewThread }) {
+  const { t } = useTranslation("pulls");
   return (
     <div
       className={cn(
@@ -116,17 +118,17 @@ function ThreadCard({ pr, thread }: { pr: PrSummary; thread: ReviewThread }) {
     >
       <div className="flex items-center gap-2 px-3.5 pb-2.5 pt-3">
         <span className="font-mono text-[11.5px] text-neutral-400">
-          {thread.line != null ? `Line ${thread.line}` : "Original line"}
+          {thread.line != null ? t("threads.line", { line: thread.line }) : t("threads.originalLine")}
         </span>
         {thread.isOutdated && (
           <span className="grid h-5 place-items-center rounded bg-amber-100 px-1.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-400/15 dark:text-amber-300">
-            Outdated
+            {t("threads.outdated")}
           </span>
         )}
         {thread.isResolved && (
           <span className="flex h-5 items-center gap-1 rounded bg-purple-100 px-1.5 text-[10px] font-semibold text-purple-600 dark:bg-purple-400/15 dark:text-purple-300">
             <CheckIcon strokeWidth="3" className="h-2.5 w-2.5" />
-            Resolved
+            {t("threads.resolved")}
           </span>
         )}
       </div>
@@ -143,7 +145,7 @@ function ThreadCard({ pr, thread }: { pr: PrSummary; thread: ReviewThread }) {
         ))}
         {thread.commentsTruncated && (
           <div className="text-[11.5px] italic text-neutral-400">
-            This thread has more comments than shown here — open the pull request on GitHub to see all of them.
+            {t("threads.commentsTruncated")}
           </div>
         )}
       </div>
@@ -154,6 +156,7 @@ function ThreadCard({ pr, thread }: { pr: PrSummary; thread: ReviewThread }) {
 }
 
 function ThreadComment({ comment, prAuthorLogin }: { comment: PrComment; prAuthorLogin: string }) {
+  const { t } = useTranslation("pulls");
   // Thread comments carry only a login (no display name), so identity is the
   // login — comparing display names never matched a PR author who has one.
   const author = uiAuthor(comment.author);
@@ -180,8 +183,8 @@ function ThreadComment({ comment, prAuthorLogin }: { comment: PrComment; prAutho
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-[13px] font-semibold text-neutral-800 dark:text-neutral-100">{name}</span>
-          {bot && <Badge>Bot</Badge>}
-          {isAuthor && <Badge>Author</Badge>}
+          {bot && <Badge>{t("threads.bot")}</Badge>}
+          {isAuthor && <Badge>{t("threads.author")}</Badge>}
           <span className="text-[11px] text-neutral-400">{relativeAge(comment.createdAt)}</span>
         </div>
         <div className="mt-1">

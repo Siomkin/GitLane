@@ -12,6 +12,7 @@ import {
 } from "@/lib/branchSync";
 import type { CurrentBranchSyncView } from "@/lib/branchSync";
 import { workingChangeCount } from "@/lib/changeSummary";
+import { i18n } from "@/lib/i18n";
 import type { LeftTab } from "@/lib/ui";
 import type { PrSummary } from "@/lib/prs";
 import { BranchKind, type RepoForge, type RepoSummary } from "@/lib/api";
@@ -248,11 +249,11 @@ export function useActionBarModel(): ActionBarModel {
         info?.upstreamRemote,
       );
       requestPrompt({
-        title: `Publish ${branch}`,
-        message: `Remote branch for ${branch} to push to and pull from.`,
-        placeholder: "origin/branch",
+        title: i18n.t("chrome:actionBar.publish.title", { branch }),
+        message: i18n.t("chrome:actionBar.publish.message", { branch }),
+        placeholder: i18n.t("chrome:actionBar.publish.placeholder"),
         defaultValue,
-        confirmLabel: "Publish",
+        confirmLabel: i18n.t("chrome:actionBar.publish.confirm"),
         // `publishBranch` rejects for its caller to toast (runOp contract);
         // `push` toasts its own failures.
         onSubmit: (upstream) =>

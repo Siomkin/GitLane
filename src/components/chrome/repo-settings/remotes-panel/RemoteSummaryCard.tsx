@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import type { RemoteInfo } from "@/lib/api";
 import { ForgeIcon } from "@/components/chrome/forges";
@@ -14,26 +15,37 @@ export const RemoteSummaryCard = ({
   remote: RemoteInfo;
   accountLabel: string | null;
 }) => {
+  const { t } = useTranslation("settings");
   const info = detectRemoteUrl(remote.pushUrl || remote.fetchUrl);
   const isGitlab = info.provider === "gitlab";
   const prs = providerSupportsPrs(info.provider);
   const prsReady = prs && Boolean(accountLabel);
   const transportConfigured = Boolean(info.ssh || info.user);
   const transportOnly = prs && !prsReady && transportConfigured;
-  const transportAccountLabel = info.ssh ? "SSH key" : info.user ? `@${info.user}` : null;
-  // The forge's own request noun, so a GitLab card doesn't say "pull requests".
-  const requests = isGitlab ? "merge requests" : "pull requests";
-  const readyLabel = isGitlab ? "Merge requests enabled" : "Pull requests enabled";
-  // Every forge can now sign in with a CLI or a keychain token, so the
-  // not-ready copy asks to sign in rather than to pick an account.
-  const notReadyLabel = `Sign in for ${requests}`;
+  const transportAccountLabel = info.ssh
+    ? t("repoSettings.remotes.summary.sshKey")
+    : info.user
+      ? `@${info.user}`
+      : null;
   const statusLabel = prsReady
-    ? readyLabel
+    ? t(
+        isGitlab
+          ? "repoSettings.remotes.summary.mergeRequestsEnabled"
+          : "repoSettings.remotes.summary.pullRequestsEnabled",
+      )
     : transportOnly
-      ? "Git auth configured"
+      ? t("repoSettings.remotes.summary.gitAuthConfigured")
       : prs
-        ? notReadyLabel
-        : `${requests[0].toUpperCase()}${requests.slice(1)} unavailable`;
+        ? t(
+            isGitlab
+              ? "repoSettings.remotes.summary.signInMergeRequests"
+              : "repoSettings.remotes.summary.signInPullRequests",
+          )
+        : t(
+            isGitlab
+              ? "repoSettings.remotes.summary.mergeRequestsUnavailable"
+              : "repoSettings.remotes.summary.pullRequestsUnavailable",
+          );
 
   return (
     <div className="flex items-center gap-3.5 rounded-xl border border-black/[0.07] bg-white p-4 dark:border-white/[0.08] dark:bg-neutral-800/60">
@@ -42,10 +54,11 @@ export const RemoteSummaryCard = ({
       </span>
       <div className="min-w-0">
         <div className="text-[14px] font-semibold text-neutral-900 dark:text-white">
-          {info.host ?? "Unknown host"}
+          {info.host ?? t("repoSettings.remotes.unknownHostTitle")}
         </div>
         <div className="text-[12.5px] text-neutral-500 dark:text-neutral-400">
-          Default remote · <span className="font-mono">{remote.name}</span>
+          {t("repoSettings.remotes.summary.defaultRemotePrefix")}{" "}
+          <span className="font-mono">{remote.name}</span>
         </div>
       </div>
       <div className="ml-auto flex items-center gap-3">
@@ -71,7 +84,9 @@ export const RemoteSummaryCard = ({
         </span>
         {(accountLabel || transportAccountLabel) && (
           <span className="text-[12.5px] text-neutral-500 dark:text-neutral-400">
-            {accountLabel ? "Account" : "Transport"}{" "}
+            {accountLabel
+              ? t("repoSettings.remotes.summary.account")
+              : t("repoSettings.remotes.summary.transport")}{" "}
             <span className="font-medium text-neutral-700 dark:text-neutral-200">
               {accountLabel ?? transportAccountLabel}
             </span>

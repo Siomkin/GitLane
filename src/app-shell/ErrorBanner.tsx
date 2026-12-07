@@ -1,9 +1,11 @@
+import { useTranslation } from "react-i18next";
 import { useRepo } from "@/store/repo";
 
 /** The global repo-error bar under the title bar: store actions that fail
  * outside a dedicated surface (open, refresh, graph reads) publish one
  * dismissable message here. */
 export const ErrorBanner = () => {
+  const { t } = useTranslation("chrome");
   const error = useRepo((state) => state.error);
   const clearError = useRepo((state) => state.clearError);
   if (!error) return null;
@@ -14,7 +16,7 @@ export const ErrorBanner = () => {
         className="h-7 shrink-0 rounded-lg border border-black/10 px-3 text-[12px] font-medium hover:bg-black/5 dark:border-white/10 dark:hover:bg-white/5"
         onClick={clearError}
       >
-        Dismiss
+        {t("shell.dismiss")}
       </button>
     </div>
   );

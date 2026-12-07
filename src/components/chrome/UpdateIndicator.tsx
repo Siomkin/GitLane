@@ -4,11 +4,13 @@
 // look mirrors the Titlebar entry in the Claude Design project; state comes from
 // the `useUpdates` store.
 
+import { useTranslation } from "react-i18next";
 import { useUi } from "@/store/ui";
 import { useUpdates, hasPendingUpdate } from "@/store/updates";
 import { UpdateIcon } from "@/components/ui/icons";
 
 export const UpdateIndicator = () => {
+  const { t } = useTranslation("chrome");
   const status = useUpdates((s) => s.status);
   const newVersion = useUpdates((s) => s.newVersion);
   const pending = useUpdates(hasPendingUpdate);
@@ -18,10 +20,12 @@ export const UpdateIndicator = () => {
 
   const title =
     status === "ready"
-      ? "Update ready — restart to install"
+      ? t("updateIndicator.ready")
       : status === "downloading"
-        ? "Downloading update…"
-        : `Update available${newVersion ? ` (${newVersion})` : ""}`;
+        ? t("updateIndicator.downloading")
+        : newVersion
+          ? t("updateIndicator.availableVersion", { version: newVersion })
+          : t("updateIndicator.available");
 
   return (
     <button type="button"

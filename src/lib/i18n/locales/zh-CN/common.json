@@ -17,6 +17,17 @@
   "status": {
     "loading": "加载中…"
   },
+  "accents": {
+    "green": "绿色",
+    "teal": "青绿",
+    "cyan": "青色",
+    "blue": "蓝色",
+    "indigo": "靛蓝",
+    "purple": "紫色",
+    "pink": "粉色",
+    "red": "红色",
+    "orange": "橙色"
+  },
   "relativeTime": {
     "justNow": "刚刚",
     "short": {
@@ -37,6 +48,133 @@
       "hour_other": "{{count}} 小时前",
       "minute_one": "{{count}} 分钟前",
       "minute_other": "{{count}} 分钟前"
+    },
+    "compact": {
+      "second": "{{count}}秒",
+      "minute": "{{count}}分钟",
+      "hour": "{{count}}小时",
+      "day": "{{count}}天",
+      "month": "{{count}}个月",
+      "year": "{{count}}年"
+    }
+  },
+  "remoteUnavailable": "远程仓库不可用",
+  "repository": "仓库",
+  "thisRepository": "此仓库",
+  "signing": {
+    "ssh": "SSH 签名",
+    "gpg": "GPG 签名"
+  },
+  "remotes": {
+    "mergeRequests": "合并请求",
+    "pullRequests": "Pull Request",
+    "thisHost": "此主机",
+    "enterUrl": "请输入 https 或 SSH git URL。",
+    "invalidUrl": "不是有效的 git 远程仓库 URL。",
+    "prsEnabled": "{{provider}} · {{host}} — 已启用{{noun}}",
+    "prsUnavailable": "{{host}} — {{provider}} · Pull Request 不可用"
+  },
+  "graphActions": {
+    "fastForward": "将 {{from}} 快进到 {{to}}",
+    "fastForwardSourceSub": "推进拖动的分支，不产生合并提交",
+    "fastForwardTargetSub": "推进目标分支，不产生合并提交",
+    "merge": "将 {{from}} 合并到 {{to}}",
+    "mergeSub": "在目标分支上创建合并提交",
+    "rebase": "将 {{from}} 变基到 {{to}}",
+    "rebaseSourceSub": "将拖动的提交重放到目标上",
+    "rebaseCounterpartSub": "将本地分支 {{branch}} 重放到目标上",
+    "rebaseTargetSub": "将目标分支的提交重放到其上",
+    "reset": "将 {{from}} 重置到 {{to}}",
+    "resetSourceSub": "将拖动的分支指向目标",
+    "resetTargetSub": "将目标分支指向拖动的引用"
+  },
+  "branchName": {
+    "empty": "请输入分支名称。",
+    "leadingDash": "分支名称不能以“-”开头。",
+    "outerSlash": "分支名称不能以“/”开头或结尾。",
+    "trailingDot": "分支名称不能以“.”结尾。",
+    "doubleSlash": "分支名称不能包含“//”。",
+    "doubleDot": "分支名称不能包含“..”。",
+    "atBrace": "分支名称不能包含“@{”。",
+    "loneAt": "分支名称不能为单个“@”。",
+    "reserved": "“{{name}}”是 Git 保留名称。",
+    "controlChars": "分支名称不能包含控制字符。",
+    "spaces": "分支名称不能包含空格。",
+    "invalidChar": "分支名称不能包含“{{char}}”。",
+    "componentLeadingDot": "分支名称的任意部分都不能以“.”开头。",
+    "componentDotLock": "分支名称的任意部分都不能以“.lock”结尾。"
+  },
+  "binaryFile": {
+    "image": "{{ext}} 图像",
+    "file": "{{ext}} 文件",
+    "binaryFile": "二进制文件",
+    "types": {
+      "pdf": "PDF 文档",
+      "word": "Word 文档",
+      "spreadsheet": "电子表格",
+      "presentation": "演示文稿",
+      "archive": "压缩归档",
+      "audio": "音频",
+      "video": "视频",
+      "font": "字体"
+    },
+    "verb": {
+      "added": "已新增",
+      "deleted": "已删除",
+      "renamed": "已重命名",
+      "copied": "已复制",
+      "typeChanged": "类型变更",
+      "conflicted": "有冲突",
+      "modified": "已修改"
+    }
+  },
+  "advancedRepo": {
+    "submodulesDirty_one": "{{count}} 个子模块有更改。请使用 git submodule 命令或终端更新子模块内部内容。",
+    "submodulesDirty_other": "{{count}} 个子模块有更改。请使用 git submodule 命令或终端更新子模块内部内容。",
+    "submodulesConfigured_one": "已配置 {{count}} 个子模块。GitLane 仅显示子模块状态，暂不支持更新子模块。",
+    "submodulesConfigured_other": "已配置 {{count}} 个子模块。GitLane 仅显示子模块状态，暂不支持更新子模块。",
+    "sparseEnabled": "已启用稀疏检出。工作区仅限所选路径；稀疏集合之外的已提交文件仍会显示在历史中。",
+    "sparseTruncated": "此稀疏检出包含的规则数量超出 GitLane 检查上限，部分检出范围外警告可能未显示。暂存或提交时 Git 仍会应用稀疏规则。",
+    "submoduleGuard": "{{message}}。请使用终端更新子模块。",
+    "sparseGuard": "{{message}}。请扩展稀疏检出范围或使用 git add --sparse。",
+    "outsideSparse": "位于稀疏检出范围外。请扩展稀疏检出范围或使用 git add --sparse。",
+    "submoduleStatusGuard": "子模块：{{status}}。请使用终端更新子模块。",
+    "discardAllUnborn": "首次提交前无法使用放弃全部更改。请逐个取消暂存或删除文件，或使用终端。",
+    "discardAllSparse": "已启用稀疏检出。请先禁用稀疏检出再使用放弃全部更改，或使用终端。"
+  },
+  "pr": {
+    "unknown": "未知",
+    "unknownAuthor": "未知作者"
+  },
+  "ui": {
+    "changeCounts": {
+      "binary": "二进制",
+      "cappedAdditions": "至少新增 {{count}} 行；大文件计数已设上限"
+    },
+    "errorFallback": {
+      "tryAgain": "重试"
+    },
+    "markdown": {
+      "noDescription": "暂无描述。",
+      "imageFallback": "图片"
+    },
+    "resizer": {
+      "ariaLabel": "调整面板宽度",
+      "title": "拖动以调整大小"
+    },
+    "searchableSelect": {
+      "placeholder": "搜索…",
+      "noMatches": "无匹配项"
+    },
+    "fileStatus": {
+      "m": "已修改",
+      "a": "已新增",
+      "d": "已删除",
+      "u": "未跟踪",
+      "r": "已重命名",
+      "c": "已复制",
+      "t": "类型变更",
+      "x": "有冲突"
     }
   }
 }

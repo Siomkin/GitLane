@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+
 /** The "this worktree has uncommitted work" dot, trailing the name on a ref pill
  * whose branch lives in another worktree and on a detached worktree pill.
  *
@@ -12,11 +14,12 @@
  * announce the same fact twice. The `title` stays for pointer users, who get no
  * such sentence unless they hover the pill itself. */
 export function WorktreeDirtyDot() {
+  const { t } = useTranslation("graph");
   return (
     <span
       aria-hidden="true"
       data-dirty-dot
-      title="Uncommitted changes in this worktree"
+      title={t("rows.dirtyDotTitle")}
       className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500 dark:bg-amber-300"
     />
   );

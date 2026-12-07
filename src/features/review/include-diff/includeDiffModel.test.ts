@@ -69,6 +69,12 @@ describe("counts and reasons", () => {
   });
   it("explains whole-file-only files", () => {
     expect(wholeFileReason(file({ status: "U" }), [])).toMatch(/included as a whole/);
+    expect(wholeFileReason(file({ truncated: true }), [])).toBeTruthy();
+    expect(wholeFileReason(file({ binary: true }), [])).toBeTruthy();
+    expect(wholeFileReason(file({ status: "R" }), [])).toBeTruthy();
+    expect(wholeFileReason(file({ status: "C" }), [])).toBeTruthy();
+    expect(wholeFileReason(file({ status: "T" }), [])).toBeTruthy();
+    expect(wholeFileReason(file({ status: "M" }), [])).toBeTruthy();
     expect(wholeFileReason(file(), [diff("excluded")])).toBeNull();
     expect(wholeFileReason(file({ hunks: [] }), [])).toBeNull();
   });

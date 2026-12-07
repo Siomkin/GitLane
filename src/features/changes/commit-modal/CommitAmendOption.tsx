@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 
@@ -16,12 +17,13 @@ export function CommitAmendOption({
   disabledReason: string | null;
   onChange: () => void;
 }) {
+  const { t } = useTranslation("changes");
   const commitLabel = headShortId ?? "HEAD";
   const detail = disabled
     ? disabledReason
     : published
-      ? `${commitLabel} is already on a remote; force-push with lease after amending`
-      : `Reuse ${commitLabel}'s message and add the staged changes`;
+      ? t("composer.amendPublishedWarning", { commit: commitLabel })
+      : t("composer.amendReuseDetail", { commit: commitLabel });
 
   return (
     <div className="min-w-0">
@@ -41,7 +43,7 @@ export function CommitAmendOption({
           onChange={onChange}
           className={cn("h-4 w-4 shrink-0 accent-[var(--accent)]", focusRing)}
         />
-        <span>Amend previous commit</span>
+        <span>{t("composer.amendOption")}</span>
       </label>
       {published && checked && (
         <div className="truncate pl-6 text-[11.5px] text-amber-600 dark:text-amber-400">

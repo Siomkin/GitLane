@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import { formatNumber } from "@/lib/i18n/format";
 import { MONO_FONT } from "@/lib/ui";
 import type { Language } from "@/lib/highlight";
 import { Tokens, numCell } from "@/features/review/DiffBody";
@@ -22,6 +24,7 @@ export function FileSourceView({
   lang: Language;
   changes: LineChanges | null;
 }) {
+  const { t } = useTranslation("changes");
   return (
     <div className="py-2 text-[12.5px] leading-[20px]" style={{ fontFamily: MONO_FONT }}>
       {shownLines.map((line, i) => (
@@ -49,7 +52,10 @@ export function FileSourceView({
       )}
       {totalLines > maxRenderLines && (
         <div className="mx-3 mt-1 rounded-md bg-amber-500/[0.08] px-3 py-2 text-[12px] text-amber-700 dark:text-amber-300">
-          Showing the first {maxRenderLines.toLocaleString()} of {totalLines.toLocaleString()} lines.
+          {t("repoFiles.sourceTruncated", {
+            shown: formatNumber(maxRenderLines),
+            total: formatNumber(totalLines),
+          })}
         </div>
       )}
     </div>

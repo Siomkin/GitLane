@@ -3,6 +3,7 @@
 // silence would leave the user with no idea what was written or where.
 
 import { api } from "@/lib/api";
+import { t } from "@/lib/i18n";
 import { useUi } from "@/store/ui";
 import type { RepoGet, RepoState } from "@/store/repoTypes";
 import { runOp, toastOutcome } from "./shared";
@@ -14,13 +15,13 @@ export function createPatchActions(
     createPatchAt: (sha) =>
       runOp(get, async (summary) => {
         const file = await api.createPatch(summary.path, sha);
-        return toastOutcome(`Created patch ${file}`);
+        return toastOutcome(t("errors:patches.created", { file }));
       }),
 
     createPatchRangeAt: (base, head) =>
       runOp(get, async (summary) => {
         const file = await api.createPatchRange(summary.path, base, head);
-        return toastOutcome(`Created patch ${file}`);
+        return toastOutcome(t("errors:patches.created", { file }));
       }),
 
     createWorkingTreePatch: async (path) => {
@@ -30,7 +31,7 @@ export function createPatchActions(
         const file = await api.createWorkingTreePatch(summary.path, path);
         // The sole caller discards the return (`void createWorkingTreePatch`),
         // so the generated filename only reaches the user as a toast.
-        toastOutcome(`Wrote ${file}`);
+        toastOutcome(t("errors:patches.wrote", { file }));
         return file;
       } catch (e) {
         useUi.getState().showToast(e, "error");

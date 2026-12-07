@@ -4,12 +4,14 @@
 // glab, system credentials); the form only asks when the user wants to
 // override, so the first page is just "where from, where to".
 
+import { Trans, useTranslation } from "react-i18next";
 import type { OnboardingApi } from "@/features/onboarding/flows/useOnboarding";
 import { AlertCircle, ChevronLeft, CloneIcon, FolderGlyph } from "@/features/onboarding/icons";
 import { CloneAuthStatus } from "./CloneAuthStatus";
 import { CheckIcon } from "@/components/ui/icons";
 
 export const CloneForm = ({ ob }: { ob: OnboardingApi }) => {
+  const { t } = useTranslation("onboarding");
   const { state, repo } = ob.cloneForm.validated;
   const borderCls =
     state === "valid"
@@ -30,7 +32,7 @@ export const CloneForm = ({ ob }: { ob: OnboardingApi }) => {
           className="mb-6 flex items-center gap-1.5 text-[13px] font-medium text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200"
         >
           <ChevronLeft className="h-4 w-4" />
-          Back
+          {t("actions.back")}
         </button>
 
         <div className="mb-7 flex items-center gap-3">
@@ -39,24 +41,24 @@ export const CloneForm = ({ ob }: { ob: OnboardingApi }) => {
           </span>
           <div>
             <div className="text-[20px] font-semibold tracking-tight text-neutral-900 dark:text-neutral-50">
-              Clone a repository
+              {t("clone.heading")}
             </div>
             <div className="text-[13.5px] text-neutral-500 dark:text-neutral-400">
-              Enter a Git URL and choose where to put it.
+              {t("clone.subheading")}
             </div>
           </div>
         </div>
 
         {/* URL field */}
         <label htmlFor="clone-remote-url" className="mb-1.5 block text-[13px] font-medium text-neutral-700 dark:text-neutral-300">
-          Remote URL
+          {t("clone.remoteUrlLabel")}
         </label>
         <div className="relative">
           <input
             id="clone-remote-url"
             value={ob.cloneForm.url}
             onChange={(e) => ob.cloneForm.changeUrl(e.target.value)}
-            placeholder="https://github.com/owner/repo.git"
+            placeholder={t("clone.remoteUrlPlaceholder")}
             spellCheck={false}
             autoFocus
             className={`h-11 w-full rounded-xl border bg-white pl-3.5 pr-10 font-mono text-[13.5px] text-neutral-800 shadow-sm outline-none transition placeholder:font-sans placeholder:text-neutral-400 focus:ring-2 dark:bg-neutral-800 dark:text-neutral-100 ${borderCls}`}
@@ -69,13 +71,19 @@ export const CloneForm = ({ ob }: { ob: OnboardingApi }) => {
         <div className="mt-1.5 min-h-4 text-[12px]">
           {state === "invalid" && (
             <span className="text-red-500">
-              Enter a valid Git URL — https://, git@host:path, or ssh://
+              {t("clone.urlInvalid")}
             </span>
           )}
           {state === "valid" && (
             <span className="text-neutral-400 dark:text-neutral-500">
-              Looks good — detected{" "}
-              <span className="font-medium text-neutral-600 dark:text-neutral-300">{repo}</span>
+              <Trans
+                t={t}
+                i18nKey="clone.urlValid"
+                values={{ repo }}
+                components={{
+                  repo: <span className="font-medium text-neutral-600 dark:text-neutral-300" />,
+                }}
+              />
             </span>
           )}
         </div>
@@ -85,7 +93,7 @@ export const CloneForm = ({ ob }: { ob: OnboardingApi }) => {
 
         {/* Destination */}
         <div className="mb-1.5 mt-5 block text-[13px] font-medium text-neutral-700 dark:text-neutral-300">
-          Local destination
+          {t("clone.localDestinationLabel")}
         </div>
         <div className="flex gap-2">
           <div className="flex h-11 min-w-0 flex-1 items-center rounded-xl border border-black/10 bg-white px-3.5 font-mono text-[13px] text-neutral-700 shadow-sm dark:border-white/10 dark:bg-neutral-800 dark:text-neutral-200">
@@ -97,13 +105,13 @@ export const CloneForm = ({ ob }: { ob: OnboardingApi }) => {
                   value={ob.cloneForm.folder}
                   onChange={(e) => ob.cloneForm.setFolder(e.target.value)}
                   spellCheck={false}
-                  aria-label="Destination folder name"
+                  aria-label={t("clone.destinationFolderAriaLabel")}
                   size={Math.min(Math.max(ob.cloneForm.folder.length, 1), 32)}
                   className="shrink-0 bg-transparent font-semibold text-[color:var(--accent)] outline-none"
                 />
               </div>
             ) : (
-              <span className="truncate font-sans text-neutral-400">Choose a location…</span>
+              <span className="truncate font-sans text-neutral-400">{t("clone.chooseLocation")}</span>
             )}
           </div>
           <button
@@ -111,15 +119,15 @@ export const CloneForm = ({ ob }: { ob: OnboardingApi }) => {
             onClick={ob.cloneForm.browseParent}
             className="h-11 rounded-xl border border-black/10 bg-white px-4 text-[13px] font-medium text-neutral-700 shadow-sm hover:bg-black/[0.03] dark:border-white/10 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:bg-white/[0.04]"
           >
-            Browse…
+            {t("actions.browse")}
           </button>
         </div>
         <div className="mt-1.5 text-[12px]">
           {ob.cloneForm.parent && !ob.cloneForm.folderValid ? (
-            <span className="text-red-500">Enter a folder name — it can’t contain “/” or “\”.</span>
+            <span className="text-red-500">{t("clone.folderInvalid")}</span>
           ) : (
             <span className="text-neutral-400 dark:text-neutral-500">
-              The repository will be cloned into a new folder here.
+              {t("clone.destinationHint")}
             </span>
           )}
         </div>
@@ -131,7 +139,7 @@ export const CloneForm = ({ ob }: { ob: OnboardingApi }) => {
             onClick={ob.goHome}
             className="h-10 rounded-xl px-4 text-[13.5px] font-medium text-neutral-600 hover:bg-black/5 dark:text-neutral-300 dark:hover:bg-white/5"
           >
-            Cancel
+            {t("actions.cancel")}
           </button>
           <button
             type="button"
@@ -140,7 +148,7 @@ export const CloneForm = ({ ob }: { ob: OnboardingApi }) => {
             className={`flex h-10 items-center gap-2 rounded-xl px-5 text-[13.5px] font-semibold text-white shadow-sm transition ${cloneBtnCls}`}
           >
             <CloneIcon className="h-4 w-4" strokeWidth={1.9} />
-            Clone repository
+            {t("clone.submit")}
           </button>
         </div>
       </div>

@@ -1,6 +1,7 @@
 // Status badge: a colored letter on a tinted background, matching the design.
 // M(odified) A(dded) D(eleted) U(ntracked) R(enamed) etc.
 
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 
 const NEUTRAL_TONE = "bg-black/[0.06] text-neutral-500 dark:bg-white/10";
@@ -30,22 +31,15 @@ export function StatusBadge({ status }: { status: string }) {
   );
 }
 
-const STATUS_LABEL: Record<string, string> = {
-  m: "Modified",
-  a: "Added",
-  d: "Deleted",
-  u: "Untracked",
-  r: "Renamed",
-  c: "Copied",
-  t: "Typechange",
-  x: "Conflicted",
-};
+const KNOWN_STATUS_KEYS = new Set(["m", "a", "d", "u", "r", "c", "t", "x"]);
+type KnownStatusKey = "m" | "a" | "d" | "u" | "r" | "c" | "t" | "x";
 
 /** The word pill (e.g. "Modified") used in diff/review file headers. */
 export function StatusPill({ status }: { status: string }) {
+  const { t } = useTranslation("common");
   const key = status.toLowerCase();
   const tone = STATUS_TONE[key] ?? NEUTRAL_TONE;
-  const label = STATUS_LABEL[key] ?? status;
+  const label = KNOWN_STATUS_KEYS.has(key) ? t(`ui.fileStatus.${key as KnownStatusKey}`) : status;
   return (
     <span
       className={cn(

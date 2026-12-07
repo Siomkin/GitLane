@@ -5,9 +5,10 @@
 // connecting an account never touches `user.name`/`user.email`.
 
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
-import { pullRequestLabel, supportsPullRequests, supportsPullRequestsViaForgeAuth } from "@/lib/forgeHelp";
+import { supportsPullRequests, supportsPullRequestsViaForgeAuth } from "@/lib/forgeHelp";
 import { useAccounts } from "@/store/accounts";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
@@ -57,6 +58,7 @@ function repoTransportCredentials(remotes: ReturnType<typeof useRepo.getState>["
 }
 
 export function AccountsPanel() {
+  const { t } = useTranslation("settings");
   const accounts = useAccounts((s) => s.accounts);
   const accountsLoading = useAccounts((s) => s.accountsLoading);
   const accountsError = useAccounts((s) => s.accountsError);
@@ -144,19 +146,26 @@ export function AccountsPanel() {
     if (provider === "github") {
       // A keychain token serves PRs too: gh runs with it instead of a gh login.
       capability = ghAccounts.some((a) => a.healthy) || tokens.length > 0
-        ? { label: "Pull requests", tone: "pr" }
+        ? { label: t("accounts.capabilities.pullRequests"), tone: "pr" }
         : helpers.length > 0
-          ? { label: "Transport only", tone: "muted" }
-        : { label: "Needs re-auth", tone: "warn" };
+          ? { label: t("accounts.capabilities.transportOnly"), tone: "muted" }
+        : { label: t("accounts.capabilities.needsReauth"), tone: "warn" };
     } else if (supportsPullRequests(provider)) {
       const prReady = (supportsPullRequestsViaForgeAuth(provider) && forges.length > 0) || tokens.length > 0;
       capability = prReady
-        ? { label: pullRequestLabel(provider), tone: "pr" }
+        ? {
+            label: t(
+              provider === "gitlab"
+                ? "accounts.capabilities.mergeRequests"
+                : "accounts.capabilities.pullRequests",
+            ),
+            tone: "pr",
+          }
         : helpers.length > 0
-          ? { label: "Transport only", tone: "muted" }
-          : { label: "Sign-in only", tone: "muted" };
+          ? { label: t("accounts.capabilities.transportOnly"), tone: "muted" }
+          : { label: t("accounts.capabilities.signInOnly"), tone: "muted" };
     } else {
-      capability = { label: "Transport only", tone: "muted" };
+      capability = { label: t("accounts.capabilities.transportOnly"), tone: "muted" };
     }
 
     return { provider, capability, ghAccounts, forges, tokens, helpers };
@@ -169,12 +178,15 @@ export function AccountsPanel() {
       {/* HEADER */}
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-[19px] font-bold tracking-tight text-neutral-900 dark:text-white">Accounts</h2>
+          <h2 className="text-[19px] font-bold tracking-tight text-neutral-900 dark:text-white">
+            {t("accounts.title")}
+          </h2>
           <p className="mt-1.5 max-w-[520px] text-[13px] leading-snug text-neutral-600 dark:text-neutral-300 text-pretty">
-            Provider sign-ins for{" "}
-            <span className="font-semibold text-neutral-800 dark:text-neutral-100">pull requests and push auth</span>{" "}
-            (picked per remote in Repository settings → Remotes). Who your commits are authored as is separate — see
-            Identities.
+            {t("accounts.subtitleBefore")}{" "}
+            <span className="font-semibold text-neutral-800 dark:text-neutral-100">
+              {t("accounts.subtitleEmphasis")}
+            </span>{" "}
+            {t("accounts.subtitleAfter")}
           </p>
         </div>
         <button
@@ -185,7 +197,7 @@ export function AccountsPanel() {
             focusRing,
           )}
         >
-          {accountsLoading ? "Refreshing…" : "Refresh"}
+          {accountsLoading ? t("accounts.refreshing") : t("accounts.refresh")}
         </button>
       </div>
 
@@ -254,7 +266,7 @@ export function AccountsPanel() {
               </div>
             ) : (
               <p className="text-[13px] text-neutral-500 dark:text-neutral-400">
-                No accounts connected yet. Add one to enable pull requests and push auth.
+                {t("accounts.empty")}
               </p>
             )}
 
@@ -269,7 +281,7 @@ export function AccountsPanel() {
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
                 <path d="M12 5v14M5 12h14" />
               </svg>
-              Add a provider
+              {t("accounts.addProvider")}
             </button>
           </>
         )}

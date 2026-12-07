@@ -7,6 +7,7 @@
 // the shared step checklist.
 
 import { useEffect, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import {
   DIALOG_LAYER,
   DialogCloseRow,
@@ -48,9 +49,11 @@ type PreviewState =
       branch: DeleteBranchPreview;
       worktree: RemoveWorktreePreview;
     }
+  | { kind: "requiresForce" }
   | { kind: "error"; error: string };
 
 function DeleteWorktreeDialogBody({ req }: { req: DeleteWorktreeRequest }) {
+  const { t } = useTranslation("graph");
   const closeDeleteWorktree = useUi((s) => s.closeDeleteWorktree);
   // A background delete from a prior, closed dialog may still be running; block a
   // second one and say why, rather than leaving an enabled button that no-ops
@@ -74,11 +77,7 @@ function DeleteWorktreeDialogBody({ req }: { req: DeleteWorktreeRequest }) {
       .then(([branch, worktree]) => {
         if (!alive) return;
         if (worktree.requiresForce) {
-          setPreview({
-            kind: "error",
-            error:
-              "This worktree has uncommitted work or is locked. Combined deletion cannot force-remove it — remove the worktree separately, or clean it first.",
-          });
+          setPreview({ kind: "requiresForce" });
           return;
         }
         setPreview({ kind: "ready", branch, worktree });
@@ -110,7 +109,7 @@ function DeleteWorktreeDialogBody({ req }: { req: DeleteWorktreeRequest }) {
   return (
     <ModalFrame
       z={DIALOG_LAYER.Top}
-      label={`Delete ${req.branch} and its worktree`}
+      label={t("dialogs.deleteWorktree.ariaLabel", { branch: req.branch })}
       // Mid-run a stray backdrop click shouldn't drop the progress view; the
       // explicit close button (and Escape) still work.
       backdropDismiss={phase !== "running"}
@@ -122,23 +121,32 @@ function DeleteWorktreeDialogBody({ req }: { req: DeleteWorktreeRequest }) {
       {phase === "configure" && (
         <>
           <div className="mt-3 text-[15px] font-semibold text-neutral-800 dark:text-neutral-100">
-            Delete branch and its worktree
+            {t("dialogs.deleteWorktree.configureTitle")}
           </div>
           <div className="mt-2 text-[12.5px] leading-relaxed text-neutral-400">
-            Deletes{" "}
-            <span className="rounded-md bg-black/[0.05] px-1.5 py-0.5 font-mono text-[11.5px] text-neutral-700 dark:bg-white/[0.07] dark:text-neutral-200">
-              {req.branch}
-            </span>{" "}
-            and removes its linked worktree — both in one step.
+            <Trans
+              t={t}
+              i18nKey="dialogs.deleteWorktree.configureDescription"
+              values={{ branch: req.branch }}
+              components={{
+                branch: (
+                  <span className="rounded-md bg-black/[0.05] px-1.5 py-0.5 font-mono text-[11.5px] text-neutral-700 dark:bg-white/[0.07] dark:text-neutral-200" />
+                ),
+              }}
+            />
           </div>
           <div className="mt-3.5 overflow-hidden rounded-lg border border-black/[0.07] dark:border-white/[0.08]">
             <div className="flex items-center gap-2 border-b border-black/[0.06] px-3 py-2.5 dark:border-white/[0.07]">
               <BranchIcon className="h-4 w-4 shrink-0 text-neutral-400" />
               <span className="min-w-0 flex-1 truncate text-[12.5px] text-neutral-600 dark:text-neutral-300">
-                Worktree ·{" "}
-                <span className="font-mono text-[11.5px] text-neutral-500 dark:text-neutral-400">
-                  {worktreeLeaf}
-                </span>
+                <Trans
+                  t={t}
+                  i18nKey="dialogs.deleteWorktree.worktreeRowPrefix"
+                  values={{ leaf: worktreeLeaf }}
+                  components={{
+                    leaf: <span className="font-mono text-[11.5px] text-neutral-500 dark:text-neutral-400" />,
+                  }}
+                />
               </span>
             </div>
             <ImpactRow state={preview} />
@@ -149,7 +157,7 @@ function DeleteWorktreeDialogBody({ req }: { req: DeleteWorktreeRequest }) {
               onClick={closeDeleteWorktree}
               className={cn(LARGE_SECONDARY_BUTTON, "flex-1")}
             >
-              Cancel
+              {t("dialogs.common.cancel")}
             </button>
             <button
               type="button"
@@ -161,12 +169,12 @@ function DeleteWorktreeDialogBody({ req }: { req: DeleteWorktreeRequest }) {
               disabled={preview.kind !== "ready" || deleteWorktreeRunning}
               className={cn(LARGE_DANGER_BUTTON, "flex-1")}
             >
-              Delete anyway
+              {t("dialogs.deleteWorktree.deleteAnyway")}
             </button>
           </div>
           {deleteWorktreeRunning && (
             <div className="mt-2.5 text-center text-[11.5px] text-neutral-400">
-              Another delete is still finishing — this will be ready in a moment.
+              {t("dialogs.deleteWorktree.anotherDeleteRunning")}
             </div>
           )}
         </>
@@ -175,12 +183,13 @@ function DeleteWorktreeDialogBody({ req }: { req: DeleteWorktreeRequest }) {
       {(phase === "running" || phase === "done") && (
         <>
           <div className="mt-3 text-[15px] font-semibold text-neutral-800 dark:text-neutral-100">
-            {phase === "done" ? `Deleted ${req.branch} and its worktree` : `Deleting ${req.branch}`}
+            {phase === "done"
+              ? t("dialogs.deleteWorktree.doneTitle", { branch: req.branch })
+              : t("dialogs.deleteWorktree.runningTitle", { branch: req.branch })}
           </div>
           {phase === "running" && (
             <div className="mt-2 text-[12.5px] leading-relaxed text-neutral-400">
-              Hang tight, this only takes a moment. You can close this window — the result will show
-              up as a notification.
+              {t("dialogs.deleteWorktree.runningHint")}
             </div>
           )}
           <StepList
@@ -192,7 +201,7 @@ function DeleteWorktreeDialogBody({ req }: { req: DeleteWorktreeRequest }) {
       {phase === "error" && (
         <>
           <div className="mt-3 text-[15px] font-semibold text-neutral-800 dark:text-neutral-100">
-            Couldn’t delete the branch
+            {t("dialogs.deleteWorktree.errorTitle")}
           </div>
           <div className="mt-2 whitespace-pre-wrap break-words text-[12.5px] leading-relaxed text-neutral-400">
             {message}
@@ -203,7 +212,7 @@ function DeleteWorktreeDialogBody({ req }: { req: DeleteWorktreeRequest }) {
             onClick={closeDeleteWorktree}
             className={cn(LARGE_SECONDARY_BUTTON, "mt-5 w-full")}
           >
-            Close
+            {t("dialogs.common.close")}
           </button>
         </>
       )}
@@ -215,20 +224,25 @@ function DeleteWorktreeDialogBody({ req }: { req: DeleteWorktreeRequest }) {
  * amber destructive warning once it's ready, or a rose failure line if it
  * couldn't be computed (Delete stays disabled in that case). */
 function ImpactRow({ state }: { state: PreviewState }) {
+  const { t } = useTranslation("graph");
   if (state.kind === "loading") {
     return (
       <div className="flex items-center gap-2.5 px-3 py-2.5 text-[12.5px] text-neutral-400">
         <InlineSpinner className="h-4 w-4" />
-        Checking what deleting this loses…
+        {t("dialogs.deleteWorktree.checkingPreview")}
       </div>
     );
   }
-  if (state.kind === "error") {
+  if (state.kind === "error" || state.kind === "requiresForce") {
+    const error =
+      state.kind === "requiresForce"
+        ? t("dialogs.deleteWorktree.requiresForceError")
+        : state.error;
     return (
       <div className="flex items-start gap-2.5 bg-rose-500/[0.08] px-3 py-2.5 dark:bg-rose-400/[0.07]">
         <WarningIcon className="mt-px h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
         <div className="text-[12.5px] leading-relaxed text-neutral-600 dark:text-neutral-300">
-          Couldn’t preview the impact: {state.error}
+          {t("dialogs.deleteWorktree.previewFailed", { error })}
         </div>
       </div>
     );
@@ -237,7 +251,9 @@ function ImpactRow({ state }: { state: PreviewState }) {
   // are the "unmerged commits are lost" emphasis, surfaced bold on one line (the
   // full list view is the confirm dialog).
   const unmerged = state.branch.unmergedCommits;
-  const ahead = unmerged.length ? `Commits ahead of current HEAD: ${unmerged.join("; ")}` : null;
+  const ahead = unmerged.length
+    ? t("dialogs.deleteWorktree.commitsAhead", { commits: unmerged.join("; ") })
+    : null;
   const warnings = [...state.branch.warnings, ...state.worktree.warnings];
   return (
     <div className="flex items-start gap-2.5 bg-amber-500/[0.08] px-3 py-2.5 dark:bg-amber-400/[0.07]">

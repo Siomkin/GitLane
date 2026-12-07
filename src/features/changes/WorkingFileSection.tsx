@@ -1,4 +1,5 @@
 import { useMemo, type MouseEvent } from "react";
+import { useTranslation } from "react-i18next";
 import type { FileChange, WorkingChanges } from "@/lib/api";
 import { fileWriteGuard, findGuardedFile } from "@/lib/advancedRepoState";
 import { ChangedFileList, type FileListView } from "./file-list";
@@ -49,6 +50,7 @@ export function FileSection({
   /** Path of the row whose context menu is open (highlighted), or null. */
   menuPath: string | null;
 }) {
+  const { t } = useTranslation("changes");
   // Block a folder roll-up when any file under it is guarded (advanced repo
   // state), mirroring the per-file guard the rows already apply. A path map
   // keeps this linear in the folder's size, not in the whole section's.
@@ -77,7 +79,7 @@ export function FileSection({
       </div>
       {files.length === 0 ? (
         <div className="px-2 py-1 text-[13px] text-neutral-400">
-          {totalCount > 0 ? "No files match the filter." : "No files."}
+          {totalCount > 0 ? t("fileList.noFilterMatch") : t("fileList.noFiles")}
         </div>
       ) : (
         <ChangedFileList

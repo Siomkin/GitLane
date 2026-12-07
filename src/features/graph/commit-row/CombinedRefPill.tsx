@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { BranchKind, type RefLabel } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { DROP_TARGET_RING } from "@/lib/ui";
@@ -33,6 +34,7 @@ export function CombinedRefPill({
   /** The commit this pill sits on — threaded to the split-out RefPills. */
   targetSha: string;
 }) {
+  const { t } = useTranslation("graph");
   const openMenu = useUi((s) => s.openMenu);
   const worktree = useBranchWorktree(local.name, !current);
   const pending = useRefPending([local, ...remotes]);
@@ -54,8 +56,8 @@ export function CombinedRefPill({
             e.stopPropagation();
             onToggle();
           }}
-          title="Combine local + remote"
-          aria-label="Combine local + remote"
+          title={t("rows.combineLocalRemote")}
+          aria-label={t("rows.combineLocalRemote")}
           className="grid h-[22px] w-[18px] shrink-0 place-items-center rounded-md text-neutral-400 hover:bg-black/5 dark:hover:bg-white/10"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" className="h-3.5 w-3.5">

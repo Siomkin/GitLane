@@ -6,6 +6,7 @@
 // recents (home), the clone form → live progress → error/success, and the init
 // form → empty-repo success.
 
+import { useTranslation } from "react-i18next";
 import { useEscapeOwner } from "@/components/chrome/overlays/dialogs/frame";
 import { CloneForm } from "./screens/clone-form";
 import { CloneProgress } from "./screens/CloneProgress";
@@ -22,6 +23,7 @@ type RepoOnboardingProps =
   | { mode: typeof ONBOARDING_MODE.Overlay; onClose: () => void };
 
 export const RepoOnboarding = (props: RepoOnboardingProps) => {
+  const { t } = useTranslation("onboarding");
   const onClose = props.mode === ONBOARDING_MODE.Overlay ? props.onClose : undefined;
   // Overlay mode: opening a repo (or pressing Close) dismisses the overlay.
   const ob = useOnboarding(onClose);
@@ -59,7 +61,7 @@ export const RepoOnboarding = (props: RepoOnboardingProps) => {
           className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-[13px] font-medium text-neutral-500 hover:bg-black/5 hover:text-neutral-800 dark:hover:bg-white/5 dark:hover:text-neutral-200"
         >
           <ChevronLeft className="h-4 w-4" />
-          Close
+          {t("actions.close")}
         </button>
       </div>
       <main className="min-h-0 flex-1 overflow-y-auto">{body}</main>

@@ -1,4 +1,5 @@
 import { api, toCommandError } from "@/lib/api";
+import { t } from "@/lib/i18n";
 import { isRemoteLocator } from "@/lib/paths";
 import { lineEndingOf, toLf, withLineEnding } from "@/lib/lineEndings";
 import { useUi } from "./ui";
@@ -7,12 +8,13 @@ import { requestLease } from "@/store/requestLease";
 
 /** Shared copy for the "you have unsaved edits" confirmation, used both when
  * closing/leaving the editor and when opening another file over a dirty one. */
-export const DISCARD_UNSAVED_CONFIRM = {
-  title: "Discard unsaved changes?",
-  message: "Your edits to this file haven't been saved.",
-  confirmLabel: "Discard",
-  danger: true,
-} as const;
+export const discardUnsavedConfirm = () =>
+  ({
+    title: t("errors:files.discardUnsavedTitle"),
+    message: t("errors:files.discardUnsavedMessage"),
+    confirmLabel: t("errors:files.discardUnsavedConfirm"),
+    danger: true,
+  }) as const;
 
 /** Whether the file's editable buffer diverges from its last-saved text. Derived
  * (not stored) so a save that republishes `content.text` clears it for free. The
@@ -33,9 +35,9 @@ export const fileViewEditBlockedReason = (
   repoPath?: string | null,
 ): string | null =>
   repoPath && isRemoteLocator(repoPath)
-    ? "Files in a remote repository open read-only"
+    ? t("errors:files.remoteReadOnly")
     : fileView?.content?.text != null && lineEndingOf(fileView.content.text) === "mixed"
-      ? "This file mixes line endings, so it opens read-only: saving would rewrite them"
+      ? t("errors:files.mixedLineEndingsReadOnly")
       : null;
 
 /** Whether a file's current content can be edited in place. Truncated (>2 MiB)
@@ -241,11 +243,11 @@ export function createRepoFilesActions(
       // claim the edits were dropped while the (uncancellable) write still lands
       // on disk. The write is near-instant, so a retry normally just works.
       if (fileView?.edit?.saving) {
-        useUi.getState().showToast("This file is still saving. Try again in a moment.");
+        useUi.getState().showToast(t("errors:files.stillSaving"));
         return undefined;
       }
       useUi.getState().requestConfirm({
-        ...DISCARD_UNSAVED_CONFIRM,
+        ...discardUnsavedConfirm(),
         // Re-check at execution time: a ⌘S between opening this dialog and
         // confirming it must not let navigation proceed while the write lands.
         onConfirm: () => {

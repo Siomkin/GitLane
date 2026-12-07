@@ -1,4 +1,5 @@
 import type { MouseEvent } from "react";
+import { useTranslation } from "react-i18next";
 import type { FileChange } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
@@ -41,7 +42,8 @@ export function FileRow({
   /** Active filter query — its first occurrence is marked in the name/dir. */
   highlight?: string;
 }) {
-  const actionLabel = action?.tone === "stage" ? "Stage file" : "Unstage file";
+  const { t } = useTranslation("changes");
+  const actionLabel = action?.tone === "stage" ? t("fileList.stageFileAria") : t("fileList.unstageFileAria");
   const actionDisabled = !!action?.disabledReason;
   // An include checkbox is always visible at the leading edge; the classic
   // stage/unstage action is a hover overlay at the trailing edge.
@@ -96,7 +98,11 @@ export function FileRow({
       {checkbox && (
         <TriStateCheckbox
           checked={checkbox.checked!}
-          label={checkbox.checked === true ? `Exclude ${file.path}` : `Include ${file.path}`}
+          label={
+            checkbox.checked === true
+              ? t("fileList.excludePath", { path: file.path })
+              : t("fileList.includePath", { path: file.path })
+          }
           onChange={checkbox.onAction}
           disabledReason={checkbox.disabledReason}
           className="absolute left-2 top-1/2 -translate-y-1/2"
@@ -121,7 +127,7 @@ export function FileRow({
               : "border border-black/10 bg-white text-neutral-700 hover:bg-black/5 dark:border-white/10 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:bg-white/10",
           )}
         >
-          {hoverAction.tone === "stage" ? "Stage File" : "Unstage"}
+          {hoverAction.tone === "stage" ? t("fileList.stageFileButton") : t("fileList.unstageButton")}
         </button>
       )}
     </div>

@@ -1,3 +1,4 @@
+import { i18n } from "@/lib/i18n";
 import { startWorktreeHandoff } from "@/lib/worktreeHandoff";
 import { TreeIcon } from "@/components/ui/icons";
 import { type MenuItem } from "@/components/chrome/overlays/shared";
@@ -31,7 +32,7 @@ export function worktreeItems(ctx: BranchMenuContext): MenuItem[] {
     // preselected. A prunable holder can't run the detach step (no dead click).
     if (handoffHere) {
       children.push({
-        label: "Check out here…",
+        label: i18n.t("navigation:menus.branch.checkoutHere"),
         onClick: () =>
           startWorktreeHandoff({
             branch: b,
@@ -40,16 +41,19 @@ export function worktreeItems(ctx: BranchMenuContext): MenuItem[] {
             sourceChanges: null,
             destPath: handoffHere.value,
             openHandoff,
-            onNoDestinations: () => showToast("No worktree to check out into.", "error"),
+            onNoDestinations: () => showToast(i18n.t("navigation:menus.branch.noWorktreeToCheckoutInto"), "error"),
           }),
       });
     }
-    children.push({ label: "Copy worktree path", onClick: () => { close(); void navigator.clipboard?.writeText(existingWt.path); } });
+    children.push({
+      label: i18n.t("navigation:menus.branch.copyWorktreePath"),
+      onClick: () => { close(); void navigator.clipboard?.writeText(existingWt.path); },
+    });
     // Hand off eligibility is derived in the pure policy (source valid + a real
     // destination exists), keeping the menu component a dumb painter.
     if (canHandOff) {
       children.push({
-        label: "Hand off to…",
+        label: i18n.t("navigation:menus.branch.handOffTo"),
         onClick: () =>
           startWorktreeHandoff({
             branch: b,
@@ -57,21 +61,26 @@ export function worktreeItems(ctx: BranchMenuContext): MenuItem[] {
             worktrees,
             sourceChanges: null,
             openHandoff,
-            onNoDestinations: () => showToast("No other worktree to hand off to.", "error"),
+            onNoDestinations: () => showToast(i18n.t("navigation:menus.branch.noOtherWorktreeToHandOff"), "error"),
           }),
       });
     }
     // Git refuses to remove the main worktree; the policy offers Remove for linked ones only.
     if (canRemoveWorktree) {
       children.push({
-        label: "Remove worktree",
+        label: i18n.t("navigation:menus.branch.removeWorktree"),
         danger: true,
         // Shares the worktree row menu's probe-then-confirm so a dirty worktree
         // is warned about and force-removed on confirm (GL-296).
         onClick: () => void requestRemoveWorktree({ name: existingWtInfo?.name ?? existingWt.path, path: existingWt.path }),
       });
     }
-    worktree.push({ label: "Worktree", icon: <TreeIcon className="h-4 w-4 text-[color:var(--accent)]" />, note: existingWt.path, submenu: children });
+    worktree.push({
+      label: i18n.t("navigation:menus.branch.worktreeGroup"),
+      icon: <TreeIcon className="h-4 w-4 text-[color:var(--accent)]" />,
+      note: existingWt.path,
+      submenu: children,
+    });
   }
   return worktree;
 }

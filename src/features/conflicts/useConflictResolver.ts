@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { i18n } from "@/lib/i18n";
 import { cellMatcher, printsOf } from "./conflictResolver/keys";
 import { useDecisionEditing } from "./conflictResolver/useDecisionEditing";
 // eslint-disable-next-line no-restricted-imports -- feature hook owning the conflict-resolution flow (architecture-rules-react.md §1)
@@ -186,7 +187,7 @@ export function useConflictResolver(
         setContentLoading(false);
         // Surface the failure instead of leaving the editor silently blank —
         // otherwise the file looks stuck between loading and an empty editor.
-        useUi.getState().showToast(`Couldn't load conflicts in ${selected}`, "error");
+        useUi.getState().showToast(i18n.t("conflicts:workspace.toasts.loadFailed", { path: selected }), "error");
       });
   }, [repoPath, selected, needsContent, stagedResult, cached, applyFresh, beginFetch]);
 

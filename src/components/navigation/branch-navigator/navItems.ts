@@ -1,3 +1,4 @@
+import { i18n } from "@/lib/i18n";
 import { NavCategory, RowKind } from "./refs";
 import type { NavRefItem, NavigatorSections, StashItem, WorktreeItem } from "./useNavigatorSections";
 
@@ -116,7 +117,7 @@ const stashItems = (sections: NavigatorSections): NavListItem[] => [
         {
           kind: NavItemKind.Notice,
           section: "stashes",
-          text: `Showing the first ${sections.stashes.total} stashes.`,
+          text: i18n.t("navigation:navigator.stashesTruncated", { count: sections.stashes.total }),
         } as NavListItem,
       ]
     : []),
@@ -134,11 +135,11 @@ export function buildNavItems(
   const { locals, remotes, tags } = sections;
   if (category === NavCategory.All) {
     const groups: { label: string; rows: NavListItem[]; sweep?: boolean }[] = [
-      { label: "Branches", rows: refItems(locals, RowKind.Local, "Branches") },
-      { label: "Remotes", rows: refItems(remotes, RowKind.Remote, "Remotes") },
-      { label: "Worktrees", rows: worktreeItems(sections), sweep: showSweep },
-      { label: "Tags", rows: refItems(tags, RowKind.Tag, "Tags") },
-      { label: "Stashes", rows: stashItems(sections) },
+      { label: i18n.t("navigation:navigator.categories.branches"), rows: refItems(locals, RowKind.Local, "Branches") },
+      { label: i18n.t("navigation:navigator.categories.remotes"), rows: refItems(remotes, RowKind.Remote, "Remotes") },
+      { label: i18n.t("navigation:navigator.categories.worktrees"), rows: worktreeItems(sections), sweep: showSweep },
+      { label: i18n.t("navigation:navigator.categories.tags"), rows: refItems(tags, RowKind.Tag, "Tags") },
+      { label: i18n.t("navigation:navigator.categories.stashes"), rows: stashItems(sections) },
     ];
     return groups.flatMap((group) =>
       group.rows.length === 0

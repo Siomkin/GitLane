@@ -6,6 +6,7 @@
 // replaces the token after the last `..`.
 
 import { BranchKind, RefKind, type BranchInfo, type CommitNode } from "@/lib/api";
+import { i18n } from "@/lib/i18n/instance";
 import type { SuggestItem } from "@/components/ui/SuggestInput";
 
 export const MAX_SUGGESTIONS = 8;
@@ -54,7 +55,11 @@ export function revisionSuggestions(
       if (branch.kind !== kind) continue;
       candidates.push({
         value: branch.name,
-        hint: kind === BranchKind.Remote ? "remote" : "branch",
+        hint: i18n.t(
+          kind === BranchKind.Remote
+            ? "graph:advancedSearch.suggestionHint.remote"
+            : "graph:advancedSearch.suggestionHint.branch",
+        ),
       });
     }
   }
@@ -63,7 +68,7 @@ export function revisionSuggestions(
     for (const ref of commit.refs) {
       if (ref.kind !== RefKind.Tag || tagsSeen.has(ref.name)) continue;
       tagsSeen.add(ref.name);
-      candidates.push({ value: ref.name, hint: "tag" });
+      candidates.push({ value: ref.name, hint: i18n.t("graph:advancedSearch.suggestionHint.tag") });
     }
   }
   candidates.push({ value: "HEAD" });

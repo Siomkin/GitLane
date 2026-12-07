@@ -3,6 +3,7 @@
 // covers transport only) and isn't reflected in the backend `authenticated`
 // probe, so it leads; otherwise a signed-in CLI. Nothing when neither.
 
+import { useTranslation } from "react-i18next";
 import type { ForgeAuthStatus } from "@/lib/api";
 import type { StoredProviderToken } from "@/store/accounts";
 import { accountHandle, prSupportedFor } from "@/components/chrome/settings/accounts-panel/providers";
@@ -21,20 +22,26 @@ export function ConnectedBanner({
   /** The background whoami is in flight and no account has landed yet. */
   resolving: boolean;
 }) {
+  const { t } = useTranslation("settings");
   const cli = status.cli ?? "";
   if (keychainToken) {
     return (
       <div className={boxCls}>
-        <div className={headCls}>Pull requests ready — {accountHandle({ username: keychainToken.login })}</div>
+        <div className={headCls}>
+          {t("accounts.connect.banner.prsReady", {
+            handle: accountHandle({ username: keychainToken.login }),
+          })}
+        </div>
         <p className={bodyCls}>
-          GitLane authenticates {status.forge} pull requests with a token in your OS keychain
+          {t("accounts.connect.banner.keychainBodyBefore", { forge: status.forge })}
           {keychainToken.credentialHost ? (
             <>
               {" "}
-              on <span className="font-mono">{keychainToken.credentialHost}</span>
+              {t("accounts.connect.banner.keychainBodyOn")}{" "}
+              <span className="font-mono">{keychainToken.credentialHost}</span>
             </>
           ) : null}
-          . Git transport still uses your remote’s configured credentials.
+          {t("accounts.connect.banner.keychainBodyAfter")}
         </p>
       </div>
     );
@@ -44,21 +51,22 @@ export function ConnectedBanner({
     <div className={boxCls}>
       <div className={headCls}>
         {status.account
-          ? `Signed in as ${accountHandle(status.account)}`
+          ? t("accounts.connect.banner.signedInAs", { handle: accountHandle(status.account) })
           : resolving
-            ? "Signed in — resolving account…"
-            : `Signed in to ${cli}`}
+            ? t("accounts.connect.banner.signedInResolving")
+            : t("accounts.connect.banner.signedInToCli", { cli })}
       </div>
       <p className={bodyCls}>
         {!prSupportedFor(status.provider) ? (
-          <>Authenticated for git transport. Pull requests aren’t available for {status.forge} in GitLane yet.</>
+          <>{t("accounts.connect.banner.noPrsYet", { forge: status.forge })}</>
         ) : status.cli ? (
           <>
-            Authenticated for git transport. Pull requests for {status.forge} work through the{" "}
-            <code className="font-mono">{cli}</code> CLI when that provider supports it.
+            {t("accounts.connect.banner.prsViaCliBefore", { forge: status.forge })}{" "}
+            <code className="font-mono">{cli}</code>{" "}
+            {t("accounts.connect.banner.prsViaCliAfter")}
           </>
         ) : (
-          <>Authenticated for git transport. Pull requests still need a provider API credential path in GitLane.</>
+          <>{t("accounts.connect.banner.prsNeedApi")}</>
         )}
       </p>
     </div>

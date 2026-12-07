@@ -7,6 +7,7 @@
 // button's caret.
 
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ChevronDownIcon } from "@/components/ui/icons";
 import { AgentRunStatus } from "@/features/changes/AgentRunStatus";
 import { useAcpProgress, useElapsed, waitingStatus } from "@/features/changes/agentRun";
@@ -18,6 +19,7 @@ import { DraftAgentControl } from "./DraftAgentControl";
 import { useCommitExecutionController } from "./useCommitExecutionController";
 
 export function CommitComposer() {
+  const { t } = useTranslation("changes");
   // Collapsed by default — the slim bar keeps the file list roomy until the
   // user actually starts a commit.
   const [composerOpen, setComposerOpen] = useState(false);
@@ -75,20 +77,20 @@ export function CommitComposer() {
     return (
       <button
         type="button"
-        aria-label="Expand commit composer"
+        aria-label={t("composer.expandAria")}
         aria-expanded={false}
         onClick={() => setComposerOpen(true)}
         className="flex h-12 w-full items-center gap-2.5 px-4 text-left hover:bg-black/[0.02] dark:hover:bg-white/[0.03]"
       >
         <ChevronDownIcon className="h-4 w-4 shrink-0 -rotate-90 text-neutral-400" />
-        <span className="text-[13px] font-semibold text-neutral-700 dark:text-neutral-200">Commit</span>
-        <span className="text-[12px] text-neutral-400">{staged.length} staged</span>
+        <span className="text-[13px] font-semibold text-neutral-700 dark:text-neutral-200">{t("composer.commit")}</span>
+        <span className="text-[12px] text-neutral-400">{t("composer.stagedCount", { count: staged.length })}</span>
         <span className="ml-auto shrink-0 text-[12px] font-medium text-[color:var(--accent)]">
           {draftStatus
             ? draftStatus
             : msg.trim()
-              ? "Continue message →"
-              : "Write message →"}
+              ? t("composer.continueMessage")
+              : t("composer.writeMessage")}
         </span>
       </button>
     );
@@ -98,11 +100,11 @@ export function CommitComposer() {
     <div className="flex flex-col gap-2.5 px-4 pb-4 pt-2.5">
       <div className="flex items-center">
         <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
-          Commit · {staged.length} staged
+          {t("composer.headerStaged", { count: staged.length })}
         </span>
         <button
           type="button"
-          aria-label="Collapse commit composer"
+          aria-label={t("composer.collapseAria")}
           aria-expanded
           onClick={() => setComposerOpen(false)}
           className="ml-auto grid h-6 w-6 place-items-center rounded-md text-neutral-400 hover:bg-black/5 dark:hover:bg-white/10"
@@ -122,9 +124,9 @@ export function CommitComposer() {
         published={headPublished}
         disabledReason={
           headCommit === null
-            ? "Available after the first commit"
+            ? t("composer.amendAfterFirst")
             : !summary?.headBranch
-              ? "Check out a branch to amend its latest commit"
+              ? t("composer.amendNeedBranch")
               : null
         }
         onChange={toggleAmend}
@@ -140,10 +142,10 @@ export function CommitComposer() {
         actions={
           agents.length === 0 ? (
             <span
-              title="Drafting needs an agent that can answer in-app, which means an ACP adapter"
+              title={t("composer.noInAppAgentTitle")}
               className="text-[12px] text-amber-600 dark:text-amber-400"
             >
-              No in-app agent. Set an ACP adapter in Settings.
+              {t("composer.noInAppAgent")}
             </span>
           ) : (
             <DraftAgentControl
@@ -163,7 +165,7 @@ export function CommitComposer() {
           elapsed={draftElapsed}
           action={
             <button type="button" className="shrink-0 font-semibold" onClick={cancelAgentCommitDraft}>
-              Stop waiting
+              {t("composer.stopWaiting")}
             </button>
           }
         >

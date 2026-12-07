@@ -1,3 +1,224 @@
 {
-  "title": "冲突"
+  "title": "冲突",
+  "operations": {
+    "merge": {
+      "label": "合并",
+      "lower": "合并"
+    },
+    "rebase": {
+      "label": "变基",
+      "lower": "变基"
+    },
+    "cherry-pick": {
+      "label": "拣选",
+      "lower": "拣选"
+    },
+    "revert": {
+      "label": "还原",
+      "lower": "还原"
+    },
+    "carry": {
+      "label": "携带",
+      "lower": "携带"
+    }
+  },
+  "abort": {
+    "title": "中止{{operation}}？",
+    "carryBody": "这会将分支恢复到其最新提交。你携带的更改会保留在储藏中，已跟踪的更改（包括未解决的冲突）会在放弃前保存到备份储藏中。如果 HEAD 在携带后发生移动，则不会更改任何文件。",
+    "defaultBody": "这将运行 git {{kind}} --abort 并将分支恢复到{{operation}}开始前的状态。你已暂存的冲突解决方案将被丢弃。",
+    "keepResolving": "继续解决",
+    "confirm": "中止{{operation}}"
+  },
+  "banner": {
+    "inProgress": "正在{{operation}}",
+    "abort": "中止{{operation}}",
+    "skipCommit": "跳过此提交",
+    "stageToContinue": "暂存已解决的文件以继续",
+    "allResolved": "所有冲突已解决并暂存 — 准备{{action}}",
+    "unresolvedSingleFile": "{{total}} 个文件中有 {{unresolved}} 个存在未解决的冲突",
+    "unresolvedOneOfMany": "{{total}} 个文件中有 {{unresolved}} 个存在未解决的冲突",
+    "unresolvedMany": "{{total}} 个文件中有 {{unresolved}} 个存在未解决的冲突",
+    "continue": {
+      "merge": "提交合并",
+      "carry": "完成携带",
+      "rebase": "继续变基",
+      "cherry-pick": "继续拣选",
+      "revert": "继续还原"
+    },
+    "continueLower": {
+      "merge": "提交合并",
+      "carry": "完成携带",
+      "rebase": "继续变基",
+      "cherry-pick": "继续拣选",
+      "revert": "继续还原"
+    }
+  },
+  "advisory": {
+    "applyMailbox": {
+      "label": "正在应用补丁 (git am)",
+      "detail": "正在进行 git am。请在终端中继续、跳过或中止此操作。"
+    },
+    "bisect": {
+      "label": "正在二分查找",
+      "detail": "正在进行 git bisect 会话。请在终端中标记提交或结束查找。"
+    },
+    "withConflicts": "冲突文件列在“更改”视图中；请在终端中解决冲突并继续此操作。",
+    "readOnly": "只读"
+  },
+  "unavailable": {
+    "title": "无法读取操作状态",
+    "badge": "不可用"
+  },
+  "fileList": {
+    "title": "冲突文件",
+    "stageAllResolved": "暂存所有已解决"
+  },
+  "fileRow": {
+    "aiState": {
+      "resolving": "正在解决此文件",
+      "queued": "正准备解决此文件",
+      "proposed": "已有可用解决方案"
+    },
+    "openAria": "打开 {{path}} 中的冲突",
+    "openAriaWithAi": "打开 {{path}} 中的冲突 — 代理{{state}}",
+    "deletedByBoth": " · 双方均已删除",
+    "deletedOn": " · 在{{side}}已删除",
+    "binary": " · 二进制",
+    "chipReady": "就绪",
+    "chipQueued": "排队",
+    "chipDel": "删",
+    "chipBin": "二进制",
+    "resolved": "已解决",
+    "acceptTitle": "采用{{side}}",
+    "acceptAria": "为 {{path}} 采用{{side}}",
+    "ours": "当前",
+    "theirs": "传入"
+  },
+  "sideLabels": {
+    "rebasedOnto": "变基目标（当前更改）",
+    "branchOurs": "{{branch}}（当前更改）",
+    "currentOurs": "当前更改",
+    "yourCommit": "你的提交（传入更改）",
+    "carriedChanges": "携带的更改（传入更改）",
+    "incomingTheirs": "传入更改"
+  },
+  "editor": {
+    "status": {
+      "resolved": "已解决",
+      "readyToStage": "可暂存",
+      "conflicted": "存在冲突"
+    },
+    "footer": {
+      "malformed": "冲突标记格式异常 — 请在外部编辑器中修复此文件后再暂存",
+      "staged": "已解决并暂存",
+      "ready": "所有冲突已解决 — 暂存以完成此文件",
+      "progress_one": "已解决 {{decided}} / {{count}} 处冲突",
+      "progress_other": "已解决 {{decided}} / {{count}} 处冲突"
+    },
+    "mode": {
+      "split": "并排",
+      "inline": "行内"
+    },
+    "stagedLoading": "正在加载已暂存的结果…",
+    "stagedEmpty": "此文件已解决并暂存。可在下方取消暂存以继续编辑。",
+    "loading": "正在加载冲突…",
+    "unstage": "取消暂存",
+    "stageCurrentVersion": "暂存当前版本",
+    "staged": "已暂存",
+    "markResolvedAndStage": "标记已解决并暂存",
+    "wholeFile": {
+      "deletedBothTitle": "在{{ours}}和{{theirs}}中均已删除",
+      "deletedBothDetail": "双方都移除了 {{path}} — 没有可保留的版本。确认删除以解决此冲突。",
+      "acceptDeletion": "确认删除",
+      "deletedOursTitle": "在{{ours}}中删除，在{{theirs}}中修改",
+      "deletedTheirsTitle": "在{{ours}}中修改，在{{theirs}}中删除",
+      "deletedDetail": "{{path}} 无法自动合并。请保留一个版本，或确认删除。",
+      "keepSide": "保留{{side}}",
+      "takeSide": "采用{{side}}",
+      "tooLargeTitle": "文件过大，无法逐行合并",
+      "binaryTitle": "二进制文件 — 不支持逐行合并",
+      "bothChangedDetail": "双方都修改了 {{name}}。请选择要保留的版本。",
+      "resolvedExternally": "已在其他工具中解决此文件？"
+    }
+  },
+  "inline": {
+    "resolved": {
+      "ours": "已解决 — 保留当前更改",
+      "theirs": "已解决 — 保留传入更改",
+      "both": "已解决 — 保留双方更改",
+      "custom": "已解决 — 已重写",
+      "lines": "已解决 — 已逐行编辑"
+    },
+    "useThis": "采用此版本",
+    "currentOurs": "当前更改",
+    "incomingTheirs": "传入更改",
+    "keepBoth": "保留双方",
+    "undo": "撤销"
+  },
+  "split": {
+    "allAccepted": "已全部采用",
+    "acceptAll": "全部采用",
+    "selectWholeBlock": "选择整个冲突块",
+    "toggleLine": "切换行选择",
+    "output": "输出",
+    "outputHint": "合并结果 — 从 A 或 B 勾选行，或在下方编辑",
+    "conflictCounter": "冲突 {{current}} / {{total}}",
+    "previousConflict": "上一处冲突",
+    "nextConflict": "下一处冲突"
+  },
+  "outputHunk": {
+    "mergedFile": "合并后的文件 — 如有不妥请直接编辑",
+    "conflictOpen": "冲突 {{number}} — 在上方勾选行或输入解决方案",
+    "conflictResolved": "冲突 {{number}} — 如有不妥请直接编辑",
+    "allA": "全选 A",
+    "allB": "全选 B",
+    "both": "保留双方",
+    "undo": "撤销",
+    "placeholder": "输入合并结果…",
+    "mergedFileAria": "合并后的文件解决方案",
+    "conflictAria": "冲突 {{number}} 的解决方案"
+  },
+  "workspace": {
+    "emptyState": "没有剩余冲突需要解决 — 请继续{{operation}}。",
+    "toasts": {
+      "loadFailed": "无法加载 {{path}} 中的冲突",
+      "rereadFailed": "暂存前无法重新读取 {{target}}",
+      "changedOnDisk": "{{target}} 已在磁盘上更改 — 请查看更新后的冲突",
+      "reclassified": "{{target}} 不再是文本冲突 — 请按整个文件解决"
+    }
+  },
+  "ai": {
+    "sectionAria": "AI 冲突解决",
+    "notePlaceholder": "关于 {{name}}，有什么需要告知代理的吗？（可选）",
+    "noteAria": "给代理的备注",
+    "stop": "停止",
+    "discard": "放弃",
+    "resolveAll": "全部解决（{{count}}）",
+    "resolveAllTitle": "在一次代理会话中解决所有未解决的文本冲突",
+    "resolveAllAria": "使用代理解决全部 {{count}} 个冲突文件",
+    "resolveAllMenu": "使用以下代理全部解决",
+    "waitTitle": "请等待当前代理完成解决",
+    "resolving": "正在解决…",
+    "tryAgain": "重试",
+    "resolveAgain": "重新解决",
+    "resolveWithAi": "使用 AI 解决",
+    "resolveButtonAria": "{{label}} — 使用代理解决此冲突",
+    "resolveMenu": "使用以下代理解决",
+    "preparing": "正在为 {{agent}} 准备文件…",
+    "resolvedNotice": "{{agent}} 已解决 {{name}} — 请在输出中审查后应用。",
+    "errors": {
+      "missingFile": "代理未返回此文件。",
+      "incompleteResolution": "代理未解决此文件中的所有冲突。",
+      "noContent": "代理未返回任何文件内容。",
+      "markersRemaining": "代理在文件中遗留了冲突标记 — 请手动解决。",
+      "markersIncomplete": "此文件的冲突标记不完整 — 请手动解决。",
+      "markersAmbiguous": "此文件的冲突标记存在歧义 — 请手动解决。",
+      "sentinelInFile": "无法安全地将此文件发送给代理 — 请手动解决。",
+      "tooLargeSweep": "内容过大，无法一次处理 — 请逐个文件解决。",
+      "tooLargeSingle": "文件过大，代理无法处理 — 请手动解决。",
+      "binary": "此文件为二进制文件 — 请按整个文件解决。",
+      "unreadable": "无法读取此文件。",
+      "changedOnDisk": "文件已在磁盘上更改 — 请重新解决。"
+    }
+  }
 }

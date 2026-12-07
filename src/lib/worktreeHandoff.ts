@@ -5,6 +5,7 @@
 // flow.
 
 import type { WorktreeInfo } from "./api";
+import { t } from "./i18n";
 import type { PromptOption } from "./ui";
 import { trimTrailingSeparators } from "./paths";
 import { worktreeLabel } from "./worktrees";
@@ -55,7 +56,7 @@ export function handoffDestinationOptions(
       label: worktreeLabel(wt, worktrees),
       // The main checkout is marked in the hint; the path is always shown so
       // sibling worktrees stay distinguishable (AC: "with full paths").
-      hint: wt.isMain ? `main · ${wt.path}` : wt.path,
+      hint: wt.isMain ? t("errors:worktreeHandoff.mainHint", { path: wt.path }) : wt.path,
     }));
 }
 
@@ -97,12 +98,12 @@ export function worktreeLeaf(path: string): string {
  * worktree isn't the open repo), so we phrase it conditionally. */
 export function carriedLine(sourceChanges: number | null): string {
   if (sourceChanges === null) {
-    return "Any uncommitted changes in the source worktree travel with the branch.";
+    return t("errors:worktreeHandoff.carriedUnknown");
   }
   if (sourceChanges === 0) {
-    return "The source worktree has no uncommitted changes to carry.";
+    return t("errors:worktreeHandoff.carriedNone");
   }
-  return `${sourceChanges} uncommitted change${sourceChanges === 1 ? "" : "s"} in the source worktree will be carried along.`;
+  return t("errors:worktreeHandoff.carriedCount", { count: sourceChanges });
 }
 
 export interface HandoffStartArgs {

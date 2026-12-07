@@ -2,6 +2,8 @@
 // `lib/shortcuts`, so a binding can never appear here without existing (or
 // exist without appearing). Read-only — customization is not supported yet.
 
+import { useTranslation } from "react-i18next";
+
 import { isMac } from "@/lib/platform";
 import { SHORTCUTS, ShortcutScope, bindingParts, keysFor } from "@/lib/shortcuts";
 import { ShortcutHint } from "@/components/ui/ShortcutHint";
@@ -16,18 +18,17 @@ const SCOPE_ORDER: ShortcutScope[] = [
 ];
 
 export function ShortcutsPanel() {
+  const { t } = useTranslation("settings");
   // A shortcut can be macOS-only; skip it where it isn't offered.
   const available = SHORTCUTS.filter((shortcut) => keysFor(shortcut, isMac) !== null);
 
   return (
     <div className="max-w-[660px]">
       <div className="mb-1 text-[19px] font-bold text-neutral-800 dark:text-neutral-100">
-        Keyboard Shortcuts
+        {t("shortcuts.title")}
       </div>
       <div className="mb-[26px] text-[13px] text-neutral-500 dark:text-neutral-400">
-        Every shortcut GitLane supports on {isMac ? "macOS" : "this platform"}. Shortcuts stand down
-        while you are typing, while a dialog is open, and — apart from tab switching — while the
-        terminal has focus.
+        {t(isMac ? "shortcuts.subtitleMac" : "shortcuts.subtitleOther")}
       </div>
 
       {SCOPE_ORDER.map((scope) => {
@@ -35,7 +36,7 @@ export function ShortcutsPanel() {
         if (rows.length === 0) return null;
         return (
           <div key={scope} className="mb-6">
-            <SectionLabel>{scope.toUpperCase()}</SectionLabel>
+            <SectionLabel>{t(`shortcuts.scopes.${scope}`).toUpperCase()}</SectionLabel>
             <div className="rounded-xl border border-black/10 dark:border-white/10">
               {rows.map((shortcut, index) => (
                 <div
@@ -47,7 +48,7 @@ export function ShortcutsPanel() {
                   }
                 >
                   <span className="flex-1 text-[13px] text-neutral-700 dark:text-neutral-300">
-                    {shortcut.description}
+                    {t(`shortcuts.items.${shortcut.id}`)}
                   </span>
                   <ShortcutHint keys={bindingParts(shortcut, isMac)} size="md" />
                 </div>

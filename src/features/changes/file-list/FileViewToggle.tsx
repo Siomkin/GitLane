@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { FileListView } from "./types";
 
@@ -19,10 +20,11 @@ export function FileViewToggle({
   view: FileListView;
   onChange: (view: FileListView) => void;
 }) {
+  const { t } = useTranslation("changes");
   return (
     <div
       role="group"
-      aria-label="File list view"
+      aria-label={t("viewToggle.fileListViewAria")}
       className="flex rounded-lg bg-black/[0.06] p-0.5 text-[12px] dark:bg-white/[0.06]"
     >
       <button
@@ -31,7 +33,7 @@ export function FileViewToggle({
         className={btn(view === FileListView.Path)}
         onClick={() => onChange(FileListView.Path)}
       >
-        Path
+        {t("viewToggle.path")}
       </button>
       <button
         type="button"
@@ -39,7 +41,7 @@ export function FileViewToggle({
         className={btn(view === FileListView.Tree)}
         onClick={() => onChange(FileListView.Tree)}
       >
-        Tree
+        {t("viewToggle.tree")}
       </button>
     </div>
   );

@@ -8,32 +8,35 @@
 // test is one edit away from not holding, so it lives here instead.
 
 import { api } from "@/lib/api";
+import { i18n } from "@/lib/i18n";
 import type { MenuItem } from "@/components/chrome/overlays/shared";
 import type { ResetMode, ResetPreview } from "@/lib/api";
 import { previewConfirm, type ConfirmFn, type HeadPrecondition } from "./previewConfirm";
 
 export type { ResetMode };
 
-/** The three modes, in the order the menu shows them, with the wording the
- * confirm dialog explains each one with. */
-const MODES: { mode: ResetMode; label: string; message: string }[] = [
+/** The three modes, in the order the menu shows them, with translation keys for
+ * the label, confirm dialog copy, and confirm button. */
+const MODES = [
   {
     mode: "soft",
-    label: "Soft — keep changes staged",
-    message: "Soft reset — changes are kept staged.",
+    labelKey: "navigation:menus.resetSubmenu.softLabel",
+    messageKey: "navigation:menus.resetSubmenu.softMessage",
+    confirmKey: "navigation:menus.resetSubmenu.confirmSoft",
   },
   {
     mode: "mixed",
-    label: "Mixed — keep changes unstaged",
-    message: "Mixed reset — changes are kept in the working tree, unstaged.",
+    labelKey: "navigation:menus.resetSubmenu.mixedLabel",
+    messageKey: "navigation:menus.resetSubmenu.mixedMessage",
+    confirmKey: "navigation:menus.resetSubmenu.confirmMixed",
   },
   {
     mode: "hard",
-    label: "Hard — discard changes",
-    message:
-      "Hard reset — all uncommitted working-tree changes will be permanently discarded.",
+    labelKey: "navigation:menus.resetSubmenu.hardLabel",
+    messageKey: "navigation:menus.resetSubmenu.hardMessage",
+    confirmKey: "navigation:menus.resetSubmenu.confirmHard",
   },
-];
+] as const;
 
 export interface ResetSubmenuOptions {
   /** Confirm-dialog title, e.g. `Reset main to c2abcde?`. Display only, and
@@ -61,8 +64,8 @@ export interface ResetSubmenuOptions {
 /** The three mode rows, ready to hang under a menu's Reset expander. */
 export function resetSubmenu(opts: ResetSubmenuOptions): MenuItem[] {
   const { title, branch, oid, repoPath, requestConfirm, run, headPrecondition, resetBranchTo } = opts;
-  return MODES.map(({ mode, label, message }) => ({
-    label,
+  return MODES.map(({ mode, labelKey, messageKey, confirmKey }) => ({
+    label: i18n.t(labelKey),
     // Only `hard` destroys work, so only `hard` is always rose. The expander
     // above carries `tone: "danger"` for the group as a whole.
     danger: mode === "hard",
@@ -70,13 +73,13 @@ export function resetSubmenu(opts: ResetSubmenuOptions): MenuItem[] {
       void previewConfirm<ResetPreview>({
         requestConfirm,
         title,
-        message,
-        confirmLabel: `Reset (${mode})`,
+        message: i18n.t(messageKey),
+        confirmLabel: i18n.t(confirmKey),
         danger: mode === "hard",
         preview: () =>
           repoPath
             ? api.previewReset(repoPath, oid, mode)
-            : Promise.reject(new Error("No repository")),
+            : Promise.reject(new Error(i18n.t("navigation:menus.common.noRepository"))),
         onConfirm: (preview) => void run(() => resetBranchTo(branch, oid, mode, preview)),
         headPrecondition,
       }),

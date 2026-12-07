@@ -4,6 +4,8 @@
 // auto-check pref in `useUi`. Build info is one line under the name: version and OS.
 
 
+import { useTranslation } from "react-i18next";
+
 import { openExternalUrl } from "@/lib/openExternal";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
@@ -14,10 +16,10 @@ import { GitLaneMarkIcon } from "@/components/ui/icons";
 import { UpdateSection } from "./UpdateSection";
 
 const REPO = "https://github.com/Siomkin/GitLane";
-const LINKS: { label: string; url: string }[] = [
-  { label: "Release notes", url: `${REPO}/releases` },
-  { label: "License", url: `${REPO}/blob/latest/LICENSE` },
-  { label: "Acknowledgements", url: `${REPO}#readme` },
+const LINKS: { key: "releaseNotes" | "license" | "acknowledgements"; url: string }[] = [
+  { key: "releaseNotes", url: `${REPO}/releases` },
+  { key: "license", url: `${REPO}/blob/latest/LICENSE` },
+  { key: "acknowledgements", url: `${REPO}#readme` },
 ];
 
 const platformLabel = isMac ? "macOS" : isWindows ? "Windows" : isLinux ? "Linux" : "—";
@@ -35,6 +37,7 @@ function AppMark() {
 }
 
 export const AboutPanel = () => {
+  const { t } = useTranslation("settings");
   const updatesSupported = useUpdates((s) => s.supported);
   const version = useUpdates((s) => s.version);
   const status = useUpdates((s) => s.status);
@@ -54,9 +57,11 @@ export const AboutPanel = () => {
 
   return (
     <div className="flex min-h-full max-w-[660px] flex-col">
-      <div className="mb-1 text-[19px] font-bold text-neutral-800 dark:text-neutral-100">About</div>
+      <div className="mb-1 text-[19px] font-bold text-neutral-800 dark:text-neutral-100">
+        {t("about.title")}
+      </div>
       <div className="mb-[26px] text-[13px] text-neutral-500 dark:text-neutral-400">
-        Version and software updates.
+        {t("about.subtitle")}
       </div>
 
       <div className="flex items-center gap-5">
@@ -64,7 +69,7 @@ export const AboutPanel = () => {
         <div className="min-w-0">
           <div className="text-[24px] font-bold leading-none tracking-tight text-neutral-900 dark:text-white">GitLane</div>
           <div className="mt-2.5 font-mono text-[13.5px] text-neutral-500 dark:text-neutral-400">
-            Version {version || "—"} · {platformLabel}
+            {t("about.versionLine", { version: version || "—", platform: platformLabel })}
           </div>
         </div>
       </div>
@@ -76,15 +81,17 @@ export const AboutPanel = () => {
       {updatesSupported && (
         <div className="mt-3 flex items-center gap-4 rounded-xl border border-black/[0.07] p-4 dark:border-white/[0.08]">
           <div className="min-w-0 flex-1">
-            <div className="text-[13.5px] font-semibold text-neutral-900 dark:text-white">Automatically check for updates</div>
+            <div className="text-[13.5px] font-semibold text-neutral-900 dark:text-white">
+              {t("about.autoCheckTitle")}
+            </div>
             <div className="mt-0.5 text-[12.5px] text-neutral-500 dark:text-neutral-400">
-              Check once a day and light the titlebar when a new version is available.
+              {t("about.autoCheckDescription")}
             </div>
           </div>
           <button type="button"
             role="switch"
             aria-checked={autoCheck}
-            aria-label="Automatically check for updates"
+            aria-label={t("about.autoCheckTitle")}
             onClick={() => setAutoCheck(!autoCheck)}
             className={cn(
               "flex h-6 w-11 shrink-0 items-center rounded-full px-0.5 transition-colors",
@@ -100,15 +107,17 @@ export const AboutPanel = () => {
       {updatesSupported && (
         <div className="mt-3 flex items-center gap-4 rounded-xl border border-black/[0.07] p-4 dark:border-white/[0.08]">
           <div className="min-w-0 flex-1">
-            <div className="text-[13.5px] font-semibold text-neutral-900 dark:text-white">Receive beta updates</div>
+            <div className="text-[13.5px] font-semibold text-neutral-900 dark:text-white">
+              {t("about.betaTitle")}
+            </div>
             <div className="mt-0.5 text-[12.5px] text-neutral-500 dark:text-neutral-400">
-              Update to pre-release beta builds as soon as they ship. Recommended until a stable release is out.
+              {t("about.betaDescription")}
             </div>
           </div>
           <button type="button"
             role="switch"
             aria-checked={betaUpdates}
-            aria-label="Receive beta updates"
+            aria-label={t("about.betaTitle")}
             disabled={updateBusy}
             onClick={() => {
               setBetaUpdates(!betaUpdates);
@@ -134,14 +143,19 @@ export const AboutPanel = () => {
       {/* Footer: pinned to the bottom of the panel, below everything else. */}
       <div className="mt-auto flex items-center gap-5 pt-7 text-[12.5px] font-medium text-neutral-500 dark:text-neutral-400">
         {LINKS.map((l) => (
-          <button type="button" key={l.label} onClick={() => openExternalUrl(l.url)} className={cn("transition-colors hover:text-[color:var(--accent)]", focusRing)}>
-            {l.label}
+          <button
+            type="button"
+            key={l.key}
+            onClick={() => openExternalUrl(l.url)}
+            className={cn("transition-colors hover:text-[color:var(--accent)]", focusRing)}
+          >
+            {t(`about.links.${l.key}`)}
           </button>
         ))}
       </div>
 
       <p className="mt-5 text-[11.5px] text-neutral-400 dark:text-neutral-600">
-        © 2026 Alexander Siomkin. Released under the GPL-3.0 License.
+        {t("about.copyright")}
       </p>
     </div>
   );

@@ -3,6 +3,7 @@
 // (one axis: split-layout rendering), so they share this file (GL-162).
 
 import { useMemo, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import type { DiffLine, FileDiff } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { HunkCardHeader, LineStageButton, MONO, numCell, Tokens, wordMarkColor } from "./DiffBody";
@@ -53,6 +54,7 @@ export function SplitDiff({
   /** Column headings for the old and new sides (e.g. HEAD / Working tree). */
   sideLabels?: [string, string];
 }) {
+  useTranslation("review");
   const rows = useMemo(() => {
     const all = flattenSplit(file.hunks);
     return hideHunkHeaders ? all.filter((r) => r.kind !== "header") : all;

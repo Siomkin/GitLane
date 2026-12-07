@@ -1,3 +1,320 @@
 {
-  "title": "Pull Request"
+  "title": "Pull Request",
+  "actions": {
+    "cancel": "取消",
+    "openOnForge": "在 {{forge}} 上打开",
+    "retry": "重试"
+  },
+  "checks": {
+    "empty": "此 PR 暂无检查。",
+    "loading": "正在加载检查…",
+    "status": {
+      "fail": "失败",
+      "pass": "已通过",
+      "pending": "进行中",
+      "skipped": "已跳过"
+    },
+    "summary": {
+      "failing_one": "{{count}} 项检查失败",
+      "failing_other": "{{count}} 项检查失败",
+      "none": "暂无检查",
+      "passed": "所有检查均已通过",
+      "running_one": "{{count}} 项检查运行中",
+      "running_other": "{{count}} 项检查运行中",
+      "skipped_one": "{{count}} 项检查已跳过",
+      "skipped_other": "{{count}} 项检查已跳过"
+    }
+  },
+  "commits": {
+    "copySha": "复制完整 SHA：{{oid}}",
+    "empty": "此 Pull Request 暂无提交。",
+    "loading": "正在加载提交…",
+    "openOnForge": "在 {{forge}} 上查看提交",
+    "partialError": "无法加载完整提交列表 — 当前显示的是截断列表，签名标记可能缺失。",
+    "truncated_one": "仅显示前 {{count}} 个提交 — 部分提交未加载。",
+    "truncated_other": "仅显示前 {{count}} 个提交 — 部分提交未加载。",
+    "verified": "已验证",
+    "verifiedTitle": "签名已通过 GitHub 验证"
+  },
+  "conversation": {
+    "approve": "批准",
+    "approveMessage": "不附带评论直接批准。",
+    "approveMessageWithWriter": "不附带评论直接批准。{{writer}}。",
+    "approveTitle": "要批准 #{{num}} 吗？",
+    "approving": "正在批准…",
+    "empty": "暂无评论。",
+    "heading": "讨论"
+  },
+  "createPr": {
+    "basePicker": {
+      "current": "当前",
+      "remote": "远程"
+    },
+    "checkingRepo": "正在检查 Pull Request 仓库…",
+    "commits": {
+      "count_one": "{{count}} 个提交",
+      "count_other": "{{count}} 个提交",
+      "countPlus": "{{count}}+ 个提交",
+      "empty": "没有可合并的提交 — 基准分支已包含此分支。",
+      "failed": "无法读取此范围的提交 — 请检查基准分支是否存在。",
+      "reading": "正在读取提交…",
+      "thisLayerOnly": "仅此层",
+      "truncated": "仅显示前 {{count}} 个提交 — 请检查基准分支。"
+    },
+    "createAsDraft": "创建为草稿",
+    "description": {
+      "ariaLabel": "描述",
+      "fromCommits": "从提交填充",
+      "fromCommitsTitle": "根据此范围的提交主题填充描述",
+      "placeholder": "描述你的更改…（支持 Markdown）",
+      "preview": "预览",
+      "restoreDraft": "恢复我的草稿",
+      "startFromTemplate": "从模板开始",
+      "template": "模板",
+      "write": "编写"
+    },
+    "errors": {
+      "cannotVerifyRepo": "GitLane 无法验证用于发布的 Pull Request 仓库。请手动推送分支或更新远程代理。",
+      "mismatchedPrRemote": "不支持跨仓库 Pull Request — 请将 {{head}} 推送到 {{prRemote}}，或更改 Pull Request 仓库。",
+      "noMatchingPrRemote": "不支持跨仓库 Pull Request — 没有已配置的远程仓库指向解析出的 Pull Request 仓库。",
+      "repoChanged": "Pull Request 仓库已更改。请检查仓库并重新打开创建 Pull Request 对话框。"
+    },
+    "from": "来自",
+    "map": {
+      "baseBranchMeta": "基准分支",
+      "baseTitle": "基准",
+      "commitsUnknown": "提交",
+      "files_one": "{{count}} 个文件",
+      "files_other": "{{count}} 个文件",
+      "layerOf": "第 {{position}} 层，共 {{total}} 层",
+      "mergeOrder": "按自下而上顺序合并：{{list}}，最后合并此 PR。",
+      "singlePr": "1 个 Pull Request",
+      "stackTitle": "堆叠",
+      "stateNew": "新建"
+    },
+    "notPushedWillPublish": "尚未推送，将发布到",
+    "notSignedIn": "未登录",
+    "notifications": {
+      "pushedBody": "未创建 Pull Request — 推送期间对话框已关闭。",
+      "pushedTitle": "已将 {{head}} 推送到 {{target}}"
+    },
+    "openingAs": "创建身份",
+    "openingAsTitle": "将以 {{host}} 上的 {{login}} 身份创建。可在「远程仓库」中更改。",
+    "openingOnServerAs": "将在 {{server}} 上以此身份创建",
+    "reviewers": {
+      "add": "添加",
+      "remove": "移除 {{login}}"
+    },
+    "serverOwnLogin": "服务器默认登录",
+    "submit": {
+      "create": "创建 Pull Request",
+      "createDraft": "创建草稿",
+      "creating": "正在创建…",
+      "pushAndCreate": "推送并创建 Pull Request",
+      "pushAndCreateDraft": "推送并创建草稿",
+      "pushing": "正在推送…"
+    },
+    "target": {
+      "baseBranch": "基准分支",
+      "basePrefix": "基准 {{branch}}",
+      "stackOn": "堆叠在 #{{num}} 上",
+      "stackOnTitle": "以 #{{num}} 的源分支 {{branch}} 作为基准"
+    },
+    "templates": {
+      "readFailed": "无法读取 {{file}}：{{error}}",
+      "repositoryRoot": "仓库根目录",
+      "uncommitted": "{{file}} 没有已提交的内容 — 模板从最新提交读取，而非工作区。"
+    },
+    "title": "新建 Pull Request",
+    "titlePlaceholder": "标题"
+  },
+  "detail": {
+    "empty": "当前视图中没有 Pull Request"
+  },
+  "diff": {
+    "empty": "此 PR 没有文件更改。",
+    "loading": "正在加载 Diff…",
+    "truncated": "为保证性能已截断大型 PR Diff — 其余行未显示。"
+  },
+  "forge": {
+    "invalidUrl": "此 {{noun}} 的 {{forge}} URL 无效",
+    "mergeRequests": "Merge Request",
+    "noUrl": "此 {{noun}} 没有 {{forge}} URL",
+    "openFailed": "无法在 {{forge}} 上打开此 {{noun}}：{{error}}",
+    "pullRequests": "Pull Request",
+    "remoteUnavailable": "远程仓库暂不支持 {{forge}} Pull Request"
+  },
+  "info": {
+    "comments": "评论",
+    "description": "描述",
+    "diff": "Diff",
+    "files": "文件",
+    "noDescription": "未提供描述。"
+  },
+  "lifecycle": {
+    "markingReady": "正在标记…",
+    "ready": "准备就绪",
+    "readyConfirm": "标记为可审查",
+    "readyMessage": "此操作会将该 PR 移出草稿状态，以便进行审查和合并。",
+    "readyTitle": "要将 #{{num}} 标记为可审查吗？",
+    "reopen": "重新打开",
+    "reopenMessage": "此操作会将该 PR 重新设为打开状态。",
+    "reopenTitle": "要重新打开 Pull Request #{{num}} 吗？",
+    "reopening": "正在重新打开…"
+  },
+  "list": {
+    "emptyAll": "暂无 Pull Request",
+    "emptyClosed": "暂无已关闭的 Pull Request",
+    "emptyOpen": "暂无打开的 Pull Request",
+    "filter": {
+      "all": "全部",
+      "closed": "已关闭",
+      "open": "打开"
+    },
+    "itemAriaLabel": "Pull Request #{{num}}：{{title}}",
+    "newPr": "新建 PR",
+    "newPrNoBranch": "请先切换到一个分支",
+    "newPrTitle": "创建新的 Pull Request",
+    "newPrUnborn": "请先完成首次提交，再创建 Pull Request",
+    "newPrUnavailable": "此仓库的远程仓库不支持 Pull Request",
+    "newPrWithWriter": "创建新的 Pull Request。{{writer}}。",
+    "notLoaded": "尚未加载",
+    "refresh": "刷新",
+    "refreshTitle": "刷新 Pull Request 列表",
+    "updatedAgo": "{{age}}前更新",
+    "updating": "正在更新…"
+  },
+  "merge": {
+    "confirmMessage": "执行「{{method}}」。此操作无法撤销。",
+    "confirmMessageWithDelete": "执行「{{method}}」，然后删除 {{branch}} 分支。此操作无法撤销。",
+    "confirmTitle": "要合并 Pull Request #{{num}} 吗？",
+    "conflicts": "存在冲突",
+    "conflictsTooltip": "此分支存在冲突，必须先解决冲突才能合并。",
+    "deleteBranchAfterMerge": "合并后删除分支",
+    "merge": "合并",
+    "merging": "正在合并…",
+    "methods": {
+      "merge": {
+        "label": "创建合并提交",
+        "sub": "保留所有提交并添加一个合并提交"
+      },
+      "rebase": {
+        "label": "变基并合并",
+        "sub": "将提交逐个重放到目标分支上"
+      },
+      "squash": {
+        "label": "压缩并合并",
+        "sub": "合并为一个提交到目标分支"
+      }
+    }
+  },
+  "meta": {
+    "applyLabels": "应用标签",
+    "assignPeople": "指派负责人",
+    "assignees": "负责人",
+    "labels": "标签",
+    "milestone": "里程碑",
+    "people": "参与者",
+    "planned": "计划中",
+    "plannedDescription": "尚未实现 — 目前为只读状态，暂不支持编辑。",
+    "requestReviewers": "请求审查者",
+    "reviewState": {
+      "approved": "已批准",
+      "changes_requested": "请求修改",
+      "commented": "已评论",
+      "pending": "待审查"
+    },
+    "reviewers": "审查者",
+    "setMilestone": "设置里程碑",
+    "showLess": "收起",
+    "showMore": "展开更多"
+  },
+  "more": {
+    "checkingOut": "正在切换…",
+    "checkingOutBranch": "正在切换分支…",
+    "checkoutBranch": "切换分支",
+    "closeConfirm": "关闭 Pull Request",
+    "closeMessage": "你以后可以随时重新打开它。",
+    "closeTitle": "要关闭 Pull Request #{{num}} 吗？",
+    "closing": "正在关闭 Pull Request…",
+    "moreActions": "更多操作"
+  },
+  "serverLogin": {
+    "notInstalled": "{{server}} 上未安装 {{tool}}。请先在该服务器上安装后再使用 {{forge}} Pull Request。",
+    "notInstalledWithVersion": "{{server}} 上未安装 {{tool}}。请先在该服务器上安装后再使用 {{forge}} Pull Request。GitLane 需要 {{version}} 或更高版本。",
+    "notSignedIn": "{{server}} 尚未在 {{host}} 上登录 {{forge}}。请在 {{server}} 的终端中运行以下命令：",
+    "openTerminal": "打开终端",
+    "tooOld": "{{server}} 上的 {{tool}} 版本过旧，请在该服务器上升级。",
+    "tooOldWithVersion": "{{server}} 上的 {{tool}} 版本过旧。GitLane 需要 {{version}} 或更高版本，请在该服务器上升级。"
+  },
+  "stack": {
+    "badgeTitle": "堆叠 {{stackNumber}} 的第 {{position}}/{{size}} 层",
+    "blockedBy": "受 #{{num}} 阻塞",
+    "collapse": "折叠堆叠",
+    "confirmMessageMulti": "使用「{{method}}」一次性合并 #{{num}}（{{branch}}）及其下方所有未合并的层级。如果有任意一层无法合并，则全部不会合并。此操作无法撤销。",
+    "confirmMessageSingle": "使用「{{method}}」合并 #{{num}}（{{branch}}）。此操作无法撤销。",
+    "confirmTitle_one": "要按堆叠方式合并 {{count}} 个 Pull Request 吗？",
+    "confirmTitle_other": "要按堆叠方式合并 {{count}} 个 Pull Request 吗？",
+    "expand": "展开堆叠",
+    "headline": {
+      "blockedLayerDetail": "此堆叠中有部分 Pull Request 无法合并。",
+      "blockedPartialDetail": "此堆叠中有部分层级不可见，因此无法从此处合并。",
+      "blockedTitle": "无法按堆叠方式合并",
+      "bottomDetail": "这是最底部的未合并层级 — 合并它只会合入此 Pull Request。",
+      "bottomTitle": "堆叠底层",
+      "mergingDetail_one": "正在合并 {{count}} 个 Pull Request。",
+      "mergingDetail_other": "正在合并 {{count}} 个 Pull Request。",
+      "mergingTitle": "正在合并堆叠…",
+      "readyDetail_one": "合并此 Pull Request 时将一并合并其下方的 {{count}} 个 Pull Request。",
+      "readyDetail_other": "合并此 Pull Request 时将一并合并其下方的 {{count}} 个 Pull Request。",
+      "readyTitle": "可按堆叠方式合并"
+    },
+    "mergeBlockedTitle": "此堆叠中有部分 Pull Request 无法合并",
+    "mergeButton": "合并堆叠",
+    "mergeMethodAria": "合并方式",
+    "showingPartial": "显示 {{total}} 层中的 {{shown}} 层。",
+    "status": {
+      "blocked": "未就绪",
+      "blockedDownstack": "受下游层阻塞",
+      "closed": "已关闭",
+      "conflicts": "存在冲突",
+      "draft": "草稿",
+      "merged": "已合并",
+      "merging": "合并中",
+      "ready": "已就绪"
+    }
+  },
+  "state": {
+    "closed": "已关闭",
+    "draft": "草稿",
+    "merged": "已合并",
+    "open": "打开",
+    "other": "其他"
+  },
+  "tabs": {
+    "checks": "检查",
+    "commits": "提交",
+    "diff": "Diff",
+    "info": "信息"
+  },
+  "threads": {
+    "allResolved_one": "全部 {{count}} 条讨论串均已解决。",
+    "allResolved_other": "全部 {{count}} 条讨论串均已解决。",
+    "author": "作者",
+    "bot": "机器人",
+    "commentsTruncated": "此讨论串包含的评论多于当前显示数量 — 请在 GitHub 上打开此 Pull Request 查看全部评论。",
+    "heading": "审查讨论串",
+    "hideResolved": "隐藏已解决",
+    "line": "第 {{line}} 行",
+    "loadError": "无法加载审查讨论串。",
+    "originalLine": "原始行",
+    "outdated": "已过期",
+    "resolve": "解决讨论",
+    "resolved": "已解决",
+    "resolvedNotice": "此讨论已解决。",
+    "showResolved": "显示已解决（{{count}}）",
+    "truncated_one": "仅显示前 {{count}} 条审查讨论串 — 部分讨论串未加载。",
+    "truncated_other": "仅显示前 {{count}} 条审查讨论串 — 部分讨论串未加载。",
+    "unresolve": "取消解决讨论"
+  }
 }

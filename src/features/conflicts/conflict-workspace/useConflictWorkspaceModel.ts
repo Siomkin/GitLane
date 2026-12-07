@@ -4,6 +4,7 @@
 // No store or IPC access here — the container owns store/API wiring.
 
 import { useCallback, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import type { OperationFile, OperationState } from "@/store/repo";
 import {
   buildLineEditor,
@@ -72,6 +73,7 @@ export function useConflictWorkspaceModel(
   headBranch: string | null,
   resolver: ConflictResolver,
 ): ConflictWorkspaceModel {
+  useTranslation("conflicts");
   const files = operation?.files ?? NO_FILES;
   const total = files.length;
   const resolvedCount = files.filter((f) => f.resolved).length;

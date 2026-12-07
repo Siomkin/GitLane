@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { OnboardingApi } from "@/features/onboarding/flows/useOnboarding";
 import { GITIGNORE_TEMPLATES, type GitignoreTemplate } from "@/features/onboarding/onboarding";
 import { ChevronLeft, DocIcon, FolderGlyph, NewRepoIcon } from "@/features/onboarding/icons";
@@ -7,6 +8,7 @@ import { PlusIcon } from "@/components/ui/icons";
 /** The initialize-repository form: location, folder name, initial branch, and
  * the README + .gitignore starter options. */
 export const InitForm = ({ ob }: { ob: OnboardingApi }) => {
+  const { t } = useTranslation("onboarding");
   const inputCls =
     "h-11 w-full rounded-xl border border-black/10 bg-white px-3.5 font-mono text-[13.5px] text-neutral-800 shadow-sm outline-none focus:border-[color:var(--accent)] focus:ring-2 focus:ring-[color:var(--accent)]/40 dark:border-white/10 dark:bg-neutral-800 dark:text-neutral-100";
 
@@ -19,7 +21,7 @@ export const InitForm = ({ ob }: { ob: OnboardingApi }) => {
           className="mb-6 flex items-center gap-1.5 text-[13px] font-medium text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200"
         >
           <ChevronLeft className="h-4 w-4" />
-          Back
+          {t("actions.back")}
         </button>
 
         <div className="mb-7 flex items-center gap-3">
@@ -28,16 +30,16 @@ export const InitForm = ({ ob }: { ob: OnboardingApi }) => {
           </span>
           <div>
             <div className="text-[20px] font-semibold tracking-tight text-neutral-900 dark:text-neutral-50">
-              Initialize a repository
+              {t("init.heading")}
             </div>
             <div className="text-[13.5px] text-neutral-500 dark:text-neutral-400">
-              Create an empty Git repo in a local folder.
+              {t("init.subheading")}
             </div>
           </div>
         </div>
 
         <div className="mb-1.5 block text-[13px] font-medium text-neutral-700 dark:text-neutral-300">
-          Location
+          {t("init.locationLabel")}
         </div>
         <div className="flex gap-2">
           <div className="flex h-11 min-w-0 flex-1 items-center rounded-xl border border-black/10 bg-white px-3.5 font-mono text-[13px] text-neutral-700 shadow-sm dark:border-white/10 dark:bg-neutral-800 dark:text-neutral-200">
@@ -50,7 +52,7 @@ export const InitForm = ({ ob }: { ob: OnboardingApi }) => {
                 </span>
               </span>
             ) : (
-              <span className="truncate font-sans text-neutral-400">Choose a location…</span>
+              <span className="truncate font-sans text-neutral-400">{t("init.chooseLocation")}</span>
             )}
           </div>
           <button
@@ -58,14 +60,14 @@ export const InitForm = ({ ob }: { ob: OnboardingApi }) => {
             onClick={ob.browseInitParent}
             className="h-11 rounded-xl border border-black/10 bg-white px-4 text-[13px] font-medium text-neutral-700 shadow-sm hover:bg-black/[0.03] dark:border-white/10 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:bg-white/[0.04]"
           >
-            Browse…
+            {t("actions.browse")}
           </button>
         </div>
 
         <div className="mt-5 grid grid-cols-2 gap-4">
           <div>
             <label htmlFor="init-folder-name" className="mb-1.5 block text-[13px] font-medium text-neutral-700 dark:text-neutral-300">
-              Folder name
+              {t("init.folderNameLabel")}
             </label>
             <input
               id="init-folder-name"
@@ -77,7 +79,7 @@ export const InitForm = ({ ob }: { ob: OnboardingApi }) => {
           </div>
           <div>
             <label htmlFor="init-branch-name" className="mb-1.5 block text-[13px] font-medium text-neutral-700 dark:text-neutral-300">
-              Initial branch
+              {t("init.initialBranchLabel")}
             </label>
             <input
               id="init-branch-name"
@@ -100,10 +102,10 @@ export const InitForm = ({ ob }: { ob: OnboardingApi }) => {
             </span>
             <span className="flex-1">
               <span className="block text-[13.5px] font-medium text-neutral-800 dark:text-neutral-100">
-                Add a README.md
+                {t("init.addReadmeTitle")}
               </span>
               <span className="block text-[12px] text-neutral-400 dark:text-neutral-500">
-                Create a starter readme in the new repository.
+                {t("init.addReadmeDescription")}
               </span>
             </span>
             <span
@@ -125,21 +127,21 @@ export const InitForm = ({ ob }: { ob: OnboardingApi }) => {
             </span>
             <span className="flex-1">
               <span className="block text-[13.5px] font-medium text-neutral-800 dark:text-neutral-100">
-                .gitignore template
+                {t("init.gitignoreTitle")}
               </span>
               <span className="block text-[12px] text-neutral-400 dark:text-neutral-500">
-                Optional starter ignore rules.
+                {t("init.gitignoreDescription")}
               </span>
             </span>
             <Select
-              aria-label=".gitignore template"
+              aria-label={t("init.gitignoreTitle")}
               value={ob.initIgnore}
               onChange={(e) => ob.setInitIgnore(e.target.value as GitignoreTemplate)}
               className="h-8 rounded-lg border border-black/10 bg-white pl-3 text-[12.5px] font-medium text-neutral-600 dark:border-white/10 dark:bg-neutral-800 dark:text-neutral-300"
             >
               {GITIGNORE_TEMPLATES.map((tpl) => (
                 <option key={tpl} value={tpl}>
-                  {tpl}
+                  {tpl === "None" ? t("init.gitignoreNone") : tpl}
                 </option>
               ))}
             </Select>
@@ -158,7 +160,7 @@ export const InitForm = ({ ob }: { ob: OnboardingApi }) => {
             onClick={ob.goHome}
             className="h-10 rounded-xl px-4 text-[13.5px] font-medium text-neutral-600 hover:bg-black/5 dark:text-neutral-300 dark:hover:bg-white/5"
           >
-            Cancel
+            {t("actions.cancel")}
           </button>
           <button
             type="button"
@@ -171,7 +173,7 @@ export const InitForm = ({ ob }: { ob: OnboardingApi }) => {
             }`}
           >
             <PlusIcon strokeWidth={1.9} className="h-4 w-4" />
-            {ob.initBusy ? "Creating…" : "Create repository"}
+            {ob.initBusy ? t("init.creating") : t("init.submit")}
           </button>
         </div>
       </div>

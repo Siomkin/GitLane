@@ -4,6 +4,7 @@
 // these helpers never ship a diff to the agent.
 
 import type { FileChange } from "@/lib/api";
+import { t } from "@/lib/i18n";
 import {
   AiActionScopeKind,
   formatTally,
@@ -108,8 +109,18 @@ export function idleHint({
 }): string {
   // No tally means the diff isn't loaded (or can't be, for a range) — say the
   // scope once rather than parroting it into the stats slot.
-  const stats = tally ? ` (${tally.stats}, ${tally.add} ${tally.del})` : "";
-  const what =
-    req.kind === AiActionScopeKind.Working ? "the working tree" : scopeLabel(req).toLowerCase();
-  return `${agentName} will read ${what}${stats} in the repo and stream the result here.`;
+  const scope =
+    req.kind === AiActionScopeKind.Working
+      ? t("terminal:aiActions.scope.workingTree")
+      : scopeLabel(req).toLowerCase();
+  if (tally) {
+    return t("terminal:aiActions.idleHintWithStats", {
+      agent: agentName,
+      scope,
+      stats: tally.stats,
+      add: tally.add,
+      del: tally.del,
+    });
+  }
+  return t("terminal:aiActions.idleHint", { agent: agentName, scope });
 }

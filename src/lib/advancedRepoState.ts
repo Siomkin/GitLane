@@ -1,4 +1,5 @@
 import type { AdvancedRepoState, FileChange, WorkingChanges } from "./api";
+import { i18n } from "./i18n/instance";
 
 export const emptyAdvancedState: AdvancedRepoState = {
   submodules: [],
@@ -17,21 +18,21 @@ export const advancedNotices = (changes: WorkingChanges): string[] => {
     const dirty = advanced.submodules.filter((submodule) => submodule.dirty || !submodule.initialized);
     notices.push(
       dirty.length > 0
-        ? `${dirty.length} submodule ${dirty.length === 1 ? "has" : "have"} changes. Use git submodule commands or the terminal to update submodule internals.`
-        : `${advanced.submodules.length} submodule ${advanced.submodules.length === 1 ? "is" : "are"} configured. GitLane shows submodule state but does not update submodules yet.`,
+        ? i18n.t("common:advancedRepo.submodulesDirty", { count: dirty.length })
+        : i18n.t("common:advancedRepo.submodulesConfigured", { count: advanced.submodules.length }),
     );
   }
   if (advanced.lfs.issues.length > 0) {
     notices.push(advanced.lfs.issues[0]);
   }
   if (advanced.sparseCheckout.enabled) {
-    notices.push("Sparse checkout is enabled. The working tree is limited to selected paths; committed files outside the sparse set can still appear in history.");
+    notices.push(i18n.t("common:advancedRepo.sparseEnabled"));
     if (advanced.sparseCheckout.truncated) {
       // The pattern list was capped (see fileWriteGuard): GitLane can't verify
       // every path against it, so its outside-checkout warnings become
       // best-effort. Say so, and reassure that git itself still enforces the
       // sparse rules when the change is actually staged/committed.
-      notices.push("This sparse checkout has more patterns than GitLane inspects, so some outside-checkout warnings may be missing. Git still applies the sparse rules when you stage or commit.");
+      notices.push(i18n.t("common:advancedRepo.sparseTruncated"));
     }
   }
 
@@ -41,10 +42,10 @@ export const advancedNotices = (changes: WorkingChanges): string[] => {
 export const advancedFileGuard = (file: FileChange | undefined): string | null => {
   if (!file?.advanced) return null;
   if (file.advanced.kind === "submodule") {
-    return `${file.advanced.message}. Use the terminal for submodule updates.`;
+    return i18n.t("common:advancedRepo.submoduleGuard", { message: file.advanced.message });
   }
   if (file.advanced.kind === "sparse") {
-    return `${file.advanced.message}. Expand the sparse checkout or use git add --sparse.`;
+    return i18n.t("common:advancedRepo.sparseGuard", { message: file.advanced.message });
   }
   return file.advanced.message;
 };
@@ -69,7 +70,7 @@ export const fileWriteGuard = (
     !sparse.truncated &&
     !pathIsInSparseCheckout(file.path, sparse.patterns)
   ) {
-    return "Outside sparse checkout. Expand the sparse checkout or use git add --sparse.";
+    return i18n.t("common:advancedRepo.outsideSparse");
   }
 
   return null;
@@ -86,7 +87,7 @@ export const guardedAdvancedWriteMessage = (changes: WorkingChanges): string | n
   const submodule = advancedState(changes).submodules.find(
     (entry) => entry.dirty || !entry.initialized,
   );
-  if (submodule) return `Submodule: ${submodule.status}. Use the terminal for submodule updates.`;
+  if (submodule) return i18n.t("common:advancedRepo.submoduleStatusGuard", { status: submodule.status });
   return null;
 };
 
@@ -99,10 +100,10 @@ export const discardAllGuardMessage = (
   unborn = false,
 ): string | null => {
   if (unborn) {
-    return "Discard all is unavailable before the first commit. Unstage or remove files individually, or use the terminal.";
+    return i18n.t("common:advancedRepo.discardAllUnborn");
   }
   if (advancedState(changes).sparseCheckout.enabled) {
-    return "Sparse checkout is enabled. Disable sparse checkout before using Discard all, or use the terminal.";
+    return i18n.t("common:advancedRepo.discardAllSparse");
   }
   return guardedAdvancedWriteMessage(changes);
 };

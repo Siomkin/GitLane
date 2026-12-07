@@ -8,6 +8,7 @@ import {
   checkoutKey,
   type PendingCheckoutRef,
 } from "@/lib/checkoutPending";
+import { t } from "@/lib/i18n";
 import { basename } from "@/lib/paths";
 import { useNotifications } from "@/store/notifications";
 import type { RepoGet, RepoSet } from "@/store/repoTypes";
@@ -38,10 +39,39 @@ export interface CheckoutFeedbackOptions {
   endProgress?: () => void;
 }
 
-const TITLES: Record<CheckoutFeedbackMode, { busy: string; done: string }> = {
-  checkout: { busy: "Checking out", done: "Checked out" },
-  update: { busy: "Updating", done: "Updated" },
-};
+function busyTitle(
+  mode: CheckoutFeedbackMode,
+  label: string,
+  repoPath?: string,
+  isCurrent?: () => boolean,
+): string {
+  const repo = repoPath && isCurrent && !isCurrent() ? basename(repoPath) : null;
+  if (mode === "update") {
+    return repo
+      ? t("errors:checkout.updatingInRepo", { label, repo })
+      : t("errors:checkout.updating", { label });
+  }
+  return repo
+    ? t("errors:checkout.checkingOutInRepo", { label, repo })
+    : t("errors:checkout.checkingOut", { label });
+}
+
+function doneTitle(
+  mode: CheckoutFeedbackMode,
+  label: string,
+  repoPath?: string,
+  isCurrent?: () => boolean,
+): string {
+  const repo = repoPath && isCurrent && !isCurrent() ? basename(repoPath) : null;
+  if (mode === "update") {
+    return repo
+      ? t("errors:checkout.updatedTitleInRepo", { label, repo })
+      : t("errors:checkout.updatedTitle", { label });
+  }
+  return repo
+    ? t("errors:checkout.checkedOutTitleInRepo", { label, repo })
+    : t("errors:checkout.checkedOutTitle", { label });
+}
 
 /** Keep the first and last lines of long output, eliding the middle. */
 export function clipOutput(text: string): string {
@@ -50,7 +80,7 @@ export function clipOutput(text: string): string {
   if (lines.length <= keep + 1) return text;
   return [
     ...lines.slice(0, OUTPUT_HEAD_LINES),
-    `… ${lines.length - keep} lines omitted …`,
+    t("errors:checkout.linesOmitted", { count: lines.length - keep }),
     ...lines.slice(-OUTPUT_TAIL_LINES),
   ].join("\n");
 }
@@ -70,9 +100,6 @@ function delayedProgressCard(title: () => string): () => void {
   };
 }
 
-const whereSuffix = (repoPath?: string, isCurrent?: () => boolean) =>
-  repoPath && isCurrent && !isCurrent() ? ` in ${basename(repoPath)}` : "";
-
 /** Run a checkout write, showing a progress card if it outlasts the delay and,
  *  on success, the backend's output — git's own switch messages are dropped, so
  *  what is left is hook output and warnings, already secret-redacted. The body
@@ -82,10 +109,9 @@ export async function withCheckoutFeedback(
   run: () => Promise<string>,
   { mode = "checkout", repoPath, isCurrent, endProgress }: CheckoutFeedbackOptions = {},
 ): Promise<string> {
-  const titles = TITLES[mode];
   const stop = endProgress
     ? () => {}
-    : delayedProgressCard(() => `${titles.busy} ${label}${whereSuffix(repoPath, isCurrent)}…`);
+    : delayedProgressCard(() => busyTitle(mode, label, repoPath, isCurrent));
   let output: string;
   try {
     output = await run();
@@ -97,7 +123,7 @@ export async function withCheckoutFeedback(
     endProgress?.();
     useNotifications.getState().notify({
       kind: "info",
-      title: `${titles.done} ${label}${whereSuffix(repoPath, isCurrent)}`,
+      title: doneTitle(mode, label, repoPath, isCurrent),
       body: clipOutput(trimmed),
       duration: CHECKOUT_OUTPUT_MS,
     });
@@ -153,7 +179,7 @@ export function runPendingCheckout(
   body: (summary: RepoSummary, owner: RepoWriteOwner, endProgress: () => void) => Promise<string>,
 ): Promise<string> {
   const { summary } = get();
-  if (!summary) return Promise.reject(new Error("No repository"));
+  if (!summary) return Promise.reject(new Error(t("errors:repo.noRepository")));
   const owner = captureOwner(summary);
   let release: () => void;
   try {
@@ -161,10 +187,8 @@ export function runPendingCheckout(
   } catch (e) {
     return Promise.reject(e);
   }
-  const endProgress = delayedProgressCard(
-    () =>
-      `${TITLES[target.mode?.() ?? "checkout"].busy} ${target.label}` +
-      `${whereSuffix(owner.path, () => ownerIsCurrent(get, owner))}…`,
+  const endProgress = delayedProgressCard(() =>
+    busyTitle(target.mode?.() ?? "checkout", target.label, owner.path, () => ownerIsCurrent(get, owner)),
   );
   return body(summary, owner, endProgress).finally(() => {
     endProgress();

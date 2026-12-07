@@ -5,6 +5,7 @@
 // Follows the GL-106 GitHub sign-in shell and the shared step checklist. Cancel /
 // close discards the codes and stops the flow.
 
+import { useTranslation } from "react-i18next";
 import {
   DIALOG_LAYER,
   DialogCloseRow,
@@ -33,6 +34,7 @@ export function ProviderOauthDialog() {
 }
 
 function ProviderOauthDialogBody({ req }: { req: ProviderOauthSigninRequest }) {
+  const { t } = useTranslation("graph");
   const close = useUi((s) => s.closeProviderOauthSignin);
   const run = useProviderOauthRun(req);
   const mode = oauthModeFor(req.provider);
@@ -52,10 +54,11 @@ function ProviderOauthDialogBody({ req }: { req: ProviderOauthSigninRequest }) {
     />
   );
 
+  const title = t("dialogs.providerOauth.title", { forge: forge.name });
   return (
     <ModalFrame
       z={DIALOG_LAYER.Top}
-      label={`Sign in to ${forge.name}`}
+      label={title}
       // Mid-run a stray backdrop click shouldn't drop the progress view; the
       // explicit close button (and Escape) still work.
       backdropDismiss={run.phase !== "running"}
@@ -67,14 +70,12 @@ function ProviderOauthDialogBody({ req }: { req: ProviderOauthSigninRequest }) {
       {run.phase === "configure" && (
         <>
           <div className="mt-3 text-[15px] font-semibold text-neutral-800 dark:text-neutral-100">
-            Sign in to {forge.name}
+            {title}
           </div>
           <div className="mt-2 text-[12.5px] leading-relaxed text-neutral-400">
             {mode === "device"
-              ? `Authorize GitLane on ${req.host} with a one-time code. `
-              : `Authorize GitLane in your browser on ${req.host}. `}
-            The token is stored in your OS keychain and fed to git for you — it never leaves your
-            machine.
+              ? t("dialogs.providerOauth.deviceDescription", { host: req.host })
+              : t("dialogs.providerOauth.pkceDescription", { host: req.host })}
           </div>
           <button
             type="button"
@@ -89,10 +90,10 @@ function ProviderOauthDialogBody({ req }: { req: ProviderOauthSigninRequest }) {
             {run.busy ? (
               <>
                 <InlineSpinner className="h-4 w-4" />
-                Finishing previous sign-in…
+                {t("dialogs.providerOauth.finishingPrevious")}
               </>
             ) : (
-              <>Sign in to {forge.name}</>
+              <>{title}</>
             )}
           </button>
         </>
@@ -101,7 +102,9 @@ function ProviderOauthDialogBody({ req }: { req: ProviderOauthSigninRequest }) {
       {run.phase === "running" && (
         <>
           <div className="mt-3 text-[15px] font-semibold text-neutral-800 dark:text-neutral-100">
-            {mode === "device" ? `Enter this code at ${req.host}` : `Authorize in your browser`}
+            {mode === "device"
+              ? t("dialogs.providerOauth.enterCodeTitle", { host: req.host })
+              : t("dialogs.providerOauth.authorizeBrowserTitle")}
           </div>
 
           {mode === "device" && (
@@ -114,7 +117,7 @@ function ProviderOauthDialogBody({ req }: { req: ProviderOauthSigninRequest }) {
                 ) : (
                   <span className="inline-flex items-center gap-2 text-[13px] text-neutral-400">
                     <InlineSpinner className="h-4 w-4" />
-                    Requesting a one-time code…
+                    {t("dialogs.providerOauth.requestingCode")}
                   </span>
                 )}
               </div>
@@ -125,10 +128,10 @@ function ProviderOauthDialogBody({ req }: { req: ProviderOauthSigninRequest }) {
                     onClick={() => run.url && openExternalUrl(run.url)}
                     className="hover:text-neutral-600 hover:underline dark:hover:text-neutral-300"
                   >
-                    Didn’t open? Open {displayUrl(run.url)}
+                    {t("dialogs.providerOauth.didntOpenUrl", { url: displayUrl(run.url) })}
                   </button>
                 ) : (
-                  `A browser will open to ${req.host}`
+                  t("dialogs.providerOauth.browserWillOpen", { host: req.host })
                 )}
               </div>
             </>
@@ -138,14 +141,14 @@ function ProviderOauthDialogBody({ req }: { req: ProviderOauthSigninRequest }) {
             <div className="mt-4 flex items-center gap-3 rounded-xl border border-black/10 bg-black/[0.02] px-4 py-3.5 text-[13px] text-neutral-500 dark:border-white/10 dark:bg-white/[0.03] dark:text-neutral-400">
               <InlineSpinner className="h-4 w-4 shrink-0" />
               <span>
-                Approve GitLane in the browser tab that opened.{" "}
+                {t("dialogs.providerOauth.approveInBrowser")}{" "}
                 {run.url && (
                   <button
                     type="button"
                     onClick={() => run.url && openExternalUrl(run.url)}
                     className="underline hover:text-neutral-700 dark:hover:text-neutral-200"
                   >
-                    Didn’t open?
+                    {t("dialogs.providerOauth.didntOpenShort")}
                   </button>
                 )}
               </span>
@@ -171,7 +174,7 @@ function ProviderOauthDialogBody({ req }: { req: ProviderOauthSigninRequest }) {
             onClick={run.cancel}
             className={cn(LARGE_SECONDARY_BUTTON, "mt-5 w-full")}
           >
-            Cancel
+            {t("dialogs.common.cancel")}
           </button>
         </>
       )}
@@ -179,12 +182,12 @@ function ProviderOauthDialogBody({ req }: { req: ProviderOauthSigninRequest }) {
       {run.phase === "done" && run.done && (
         <>
           <div className="mt-3 text-[15px] font-semibold text-neutral-800 dark:text-neutral-100">
-            Signed in as @{run.done.login}
+            {t("dialogs.providerOauth.signedInAs", { login: run.done.login })}
           </div>
           <div className="mt-2 text-[12.5px] leading-relaxed text-neutral-400">
             {run.done.boundRemote
-              ? `${run.done.boundRemote} now authenticates as this account — fetch and push use your keychain token.`
-              : `Fetch, push, and clone for ${run.done.host} now authenticate with this token automatically — no per-remote setup. Manage it in Settings → Accounts.`}
+              ? t("dialogs.providerOauth.boundRemoteNote", { remote: run.done.boundRemote })
+              : t("dialogs.providerOauth.hostTokenNote", { host: run.done.host })}
           </div>
           <button
             type="button"
@@ -192,7 +195,7 @@ function ProviderOauthDialogBody({ req }: { req: ProviderOauthSigninRequest }) {
             onClick={close}
             className={cn(LARGE_SECONDARY_BUTTON, "mt-5 w-full")}
           >
-            Done
+            {t("dialogs.common.done")}
           </button>
         </>
       )}
@@ -200,7 +203,7 @@ function ProviderOauthDialogBody({ req }: { req: ProviderOauthSigninRequest }) {
       {run.phase === "error" && (
         <>
           <div className="mt-3 text-[15px] font-semibold text-neutral-800 dark:text-neutral-100">
-            Sign-in didn’t finish
+            {t("dialogs.providerOauth.errorTitle")}
           </div>
           <div className="mt-2 whitespace-pre-wrap break-words text-[12.5px] leading-relaxed text-neutral-400">
             {run.message}
@@ -211,7 +214,7 @@ function ProviderOauthDialogBody({ req }: { req: ProviderOauthSigninRequest }) {
               onClick={close}
               className={cn(LARGE_SECONDARY_BUTTON, "flex-1")}
             >
-              Close
+              {t("dialogs.common.close")}
             </button>
             <button
               type="button"
@@ -226,10 +229,10 @@ function ProviderOauthDialogBody({ req }: { req: ProviderOauthSigninRequest }) {
               {run.busy ? (
                 <>
                   <InlineSpinner className="h-4 w-4" />
-                  Finishing…
+                  {t("dialogs.providerOauth.finishing")}
                 </>
               ) : (
-                "Try again"
+                t("dialogs.common.tryAgain")
               )}
             </button>
           </div>

@@ -6,6 +6,7 @@
 // toggle.
 
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 // eslint-disable-next-line no-restricted-imports -- local signing-keys read probe for the key picker (architecture-rules-react.md §1)
@@ -26,6 +27,7 @@ export function SigningKeyField({
   format: "openpgp" | "ssh";
   onChange: (value: string, format: "openpgp" | "ssh") => void;
 }) {
+  const { t } = useTranslation("settings");
   const [keys, setKeys] = useState<SigningKey[]>([]);
   const [manual, setManual] = useState(false);
 
@@ -68,14 +70,14 @@ export function SigningKeyField({
     <div className="flex flex-col gap-2">
       {!noKeys && (
         <Select
-          aria-label="Signing key"
+          aria-label={t("identities.signingKey.ariaLabel")}
           value={showManual ? MANUAL : inList ? value : ""}
           onChange={(e) => onSelect(e.target.value)}
           className={cn(fieldCls, "w-full pl-3", focusRing)}
         >
-          <option value="">No signing key</option>
+          <option value="">{t("identities.signingKey.none")}</option>
           {gpgKeys.length > 0 && (
-            <optgroup label="GPG / OpenPGP">
+            <optgroup label={t("identities.signingKey.gpgGroup")}>
               {gpgKeys.map((k) => (
                 <option key={k.value} value={k.value}>
                   {k.label}
@@ -84,7 +86,7 @@ export function SigningKeyField({
             </optgroup>
           )}
           {sshKeys.length > 0 && (
-            <optgroup label="SSH">
+            <optgroup label={t("identities.signingKey.sshGroup")}>
               {sshKeys.map((k) => (
                 <option key={k.value} value={k.value}>
                   {k.label}
@@ -92,7 +94,7 @@ export function SigningKeyField({
               ))}
             </optgroup>
           )}
-          <option value={MANUAL}>Paste a key manually…</option>
+          <option value={MANUAL}>{t("identities.signingKey.pasteManual")}</option>
         </Select>
       )}
 
@@ -108,7 +110,7 @@ export function SigningKeyField({
             <input
               value={value}
               onChange={(e) => onChange(e.target.value, format)}
-              placeholder="4A9F2C1B7E… or ~/.ssh/id_ed25519.pub"
+              placeholder={t("identities.signingKey.placeholder")}
               className={cn(fieldCls, "w-full pl-9 pr-3.5 font-mono")}
             />
           </div>

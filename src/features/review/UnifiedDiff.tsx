@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import type { FileDiff } from "@/lib/api";
 import { HunkCardHeader, UnifiedLine } from "./DiffBody";
 import { buildLineMeta, useLineComments } from "./comments";
@@ -27,6 +28,7 @@ export function UnifiedDiff({
   /** Drop the `@@` cards — a whole-file diff is one hunk with nothing to label. */
   hideHunkHeaders?: boolean;
 }) {
+  useTranslation("review");
   const rows = useMemo(() => {
     const all = flattenUnified(file.hunks);
     return hideHunkHeaders ? all.filter((r) => r.kind !== "header") : all;

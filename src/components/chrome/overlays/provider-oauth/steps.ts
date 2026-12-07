@@ -4,6 +4,7 @@
 // derivation lives in the shared `../progress` primitive; this file owns only the
 // event map and labels.
 
+import { i18n } from "@/lib/i18n";
 import { deviceFlowStepLabel, stepIndexIn, stepStatus, type StepStatus } from "@/components/chrome/overlays/progress";
 
 /** GitLab = device flow; Bitbucket = PKCE loopback. */
@@ -50,11 +51,15 @@ export function oauthStepLabel(
   if (mode === "device") return deviceFlowStepLabel(index, host, done);
   switch (index) {
     case 0:
-      return done ? `Opened ${host}` : `Opening ${host} in your browser`;
+      return done
+        ? i18n.t("graph:dialogs.deviceFlow.openedHost", { host })
+        : i18n.t("graph:dialogs.deviceFlow.openingHost", { host });
     case 1:
-      return done ? "Authorized" : "Waiting for authorization…";
+      return done
+        ? i18n.t("graph:dialogs.deviceFlow.authorized")
+        : i18n.t("graph:dialogs.deviceFlow.waitingForAuth");
     default:
-      return "Account added";
+      return i18n.t("graph:dialogs.deviceFlow.accountAdded");
   }
 }
 

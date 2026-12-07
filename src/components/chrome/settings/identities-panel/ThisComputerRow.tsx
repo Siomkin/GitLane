@@ -4,6 +4,7 @@
 // not to GitLane's stores — surfacing it completes the picture without GitLane
 // taking ownership of it.
 
+import { useTranslation } from "react-i18next";
 import type { RepoIdentity } from "@/store/accounts";
 import { GitBranchIcon } from "@/components/ui/icons";
 import { identityColor } from "@/lib/identityColor";
@@ -11,6 +12,7 @@ import { useUi } from "@/store/ui";
 import { GraphColorPicker } from "./GraphColorPicker";
 
 export function ThisComputerRow({ identity }: { identity: RepoIdentity | null }) {
+  const { t } = useTranslation("settings");
   const overrides = useUi((s) => s.identityColors);
   // Preview this identity's graph colour once it has an email; with none set,
   // stay neutral (nothing to colour).
@@ -29,23 +31,25 @@ export function ThisComputerRow({ identity }: { identity: RepoIdentity | null })
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[13.5px] font-semibold text-neutral-900 dark:text-white">Default git identity</span>
+          <span className="text-[13.5px] font-semibold text-neutral-900 dark:text-white">
+            {t("identities.defaultIdentity.title")}
+          </span>
           <span className="grid h-[17px] place-items-center rounded bg-black/[0.05] px-1.5 text-[10px] font-semibold uppercase tracking-wide text-neutral-500 dark:bg-white/[0.07] dark:text-neutral-400">
-            Global config
+            {t("identities.defaultIdentity.badge")}
           </span>
         </div>
         <div className="mt-0.5 truncate text-[12px] text-neutral-500 dark:text-neutral-400">
           {identity
             ? `${identity.name} · ${identity.email}`
-            : "No identity set in global git config"}
+            : t("identities.defaultIdentity.noneSet")}
         </div>
       </div>
       {identity?.email && <GraphColorPicker email={identity.email} />}
       <span
         className="shrink-0 px-2.5 text-[11.5px] text-neutral-400 dark:text-neutral-500"
-        title="This identity comes from your global git config (git config --global user.name / user.email) — edit it there. Repos with nothing pinned commit as this."
+        title={t("identities.defaultIdentity.managedByGitTitle")}
       >
-        Managed by git
+        {t("identities.defaultIdentity.managedByGit")}
       </span>
     </div>
   );

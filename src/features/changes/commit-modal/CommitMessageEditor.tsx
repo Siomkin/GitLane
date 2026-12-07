@@ -5,6 +5,7 @@
 // composition live in the container.
 
 import { useCallback, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 
 import { Select } from "@/components/ui/Select";
 import { cn } from "@/lib/cn";
@@ -84,6 +85,7 @@ export function CommitMessageEditor({
   /** Visible rows for the free-form message field. */
   messageRows?: number;
 }) {
+  const { t } = useTranslation("changes");
   const conventional = mode === ComposerMode.Conventional;
   // Focus the active field on mount, and again when the style switch swaps
   // which field is active. The caret lands after the seeded text: reword opens
@@ -111,10 +113,10 @@ export function CommitMessageEditor({
       <div className="flex items-center gap-2">
         <div className="flex rounded-lg bg-black/[0.06] p-0.5 text-[11.5px] font-medium dark:bg-white/[0.08]">
           <ModeTab active={!conventional} onClick={() => onModeChange(ComposerMode.Message)}>
-            Message
+            {t("composer.modeMessage")}
           </ModeTab>
           <ModeTab active={conventional} onClick={() => onModeChange(ComposerMode.Conventional)}>
-            Conventional
+            {t("composer.modeConventional")}
           </ModeTab>
         </div>
         <div className="ml-auto flex items-center">{actions}</div>
@@ -125,7 +127,7 @@ export function CommitMessageEditor({
           <>
             <div className="flex h-10 items-center gap-1 border-b border-black/[0.06] px-2 dark:border-white/[0.06]">
               <Select
-                aria-label="Commit type"
+                aria-label={t("composer.commitTypeAria")}
                 value={fields.type}
                 onChange={(event) => onFieldsChange({ type: event.target.value })}
                 wrapperClassName="shrink-0"
@@ -137,11 +139,11 @@ export function CommitMessageEditor({
                 )}
               >
                 <option value="" className="dark:bg-neutral-800">
-                  type
+                  {t("composer.commitTypePlaceholder")}
                 </option>
-                {typeOptions.map((t) => (
-                  <option key={t} value={t} className="dark:bg-neutral-800">
-                    {t}
+                {typeOptions.map((typeOption) => (
+                  <option key={typeOption} value={typeOption} className="dark:bg-neutral-800">
+                    {typeOption}
                   </option>
                 ))}
               </Select>
@@ -151,11 +153,11 @@ export function CommitMessageEditor({
                     (
                   </span>
                   <input
-                    aria-label="Commit scope"
+                    aria-label={t("composer.commitScopeAria")}
                     value={fields.scope}
                     // Parens can't round-trip through `type(scope): subject`.
                     onChange={(event) => onFieldsChange({ scope: event.target.value.replace(/[()]/g, "") })}
-                    placeholder="scope"
+                    placeholder={t("composer.commitScopePlaceholder")}
                     className="w-[64px] shrink-0 bg-transparent font-mono text-[13px] text-neutral-700 outline-none placeholder:text-neutral-300 dark:text-neutral-200 dark:placeholder:text-neutral-600"
                   />
                   <span aria-hidden className="shrink-0 font-mono text-[13px] text-neutral-300 dark:text-neutral-600">
@@ -165,28 +167,31 @@ export function CommitMessageEditor({
               )}
               <input
                 ref={focusField}
-                aria-label="Commit summary"
+                aria-label={t("composer.commitSummaryAria")}
                 autoCorrect="on"
                 autoCapitalize="sentences"
                 value={fields.subject}
                 onChange={(event) => onFieldsChange({ subject: event.target.value })}
-                placeholder="short summary"
+                placeholder={t("composer.commitSummaryPlaceholder")}
                 className="min-w-0 flex-1 bg-transparent text-[13px] text-neutral-800 outline-none placeholder:text-neutral-400 dark:text-neutral-100"
               />
               <span
-                title={`Full subject line: ${subjectLine.length} characters. Aim for ${SUBJECT_SOFT_LIMIT}; git UIs truncate past 72.`}
+                title={t("composer.subjectMeterTitle", {
+                  length: subjectLine.length,
+                  limit: SUBJECT_SOFT_LIMIT,
+                })}
                 className={cn("shrink-0 pl-0.5 font-mono text-[11px] tabular-nums", METER_CLASS[meter])}
               >
                 {subjectLine.length}/{SUBJECT_SOFT_LIMIT}
               </span>
             </div>
             <textarea
-              aria-label="Commit body"
+              aria-label={t("composer.commitBodyAria")}
               autoCorrect="on"
               autoCapitalize="sentences"
               value={fields.body}
               onChange={(event) => onFieldsChange({ body: event.target.value })}
-              placeholder="Optional body — explain the why"
+              placeholder={t("composer.commitBodyPlaceholder")}
               rows={bodyRows}
               className="block w-full resize-y bg-transparent px-2.5 py-2 text-[12.5px] leading-relaxed text-neutral-600 outline-none placeholder:text-neutral-400 dark:text-neutral-300"
             />
@@ -194,12 +199,16 @@ export function CommitMessageEditor({
         ) : (
           <textarea
             ref={focusField}
-            aria-label="Commit message"
+            aria-label={t("composer.commitMessageAria")}
             autoCorrect="on"
             autoCapitalize="sentences"
             value={msg}
             onChange={(event) => onMsgChange(event.target.value)}
-            placeholder={amend ? "Amended commit message" : "Commit message"}
+            placeholder={
+              amend
+                ? t("composer.amendedMessagePlaceholder")
+                : t("composer.commitMessagePlaceholder")
+            }
             rows={messageRows}
             className="block w-full resize-y bg-transparent px-2.5 py-2.5 text-[13px] leading-relaxed text-neutral-800 outline-none placeholder:text-neutral-400 dark:text-neutral-100"
           />

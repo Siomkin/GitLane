@@ -4,6 +4,7 @@
 // Needs install tabs filter the catalogue; the panel itself is the only scroll.
 
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useCopyFeedback } from "@/hooks/useCopyFeedback";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
@@ -27,6 +28,7 @@ export function SupportedAgentsCard({
   /** Blank custom ACP adapter — any command that speaks the protocol. */
   onAddCustom: () => void;
 }) {
+  const { t } = useTranslation("terminal");
   const adapters = useAcpAgents((s) => s.adapters);
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState<CatalogTab>("ready");
@@ -46,7 +48,7 @@ export function SupportedAgentsCard({
   if (adapters.length === 0) {
     return (
       <section
-        aria-label="Add an agent"
+        aria-label={t("catalog.sectionAria")}
         className="overflow-hidden rounded-2xl border border-black/[0.08] bg-black/[0.02] dark:border-white/[0.08] dark:bg-black/20"
       >
         <CustomAdapterRow onAddCustom={onAddCustom} />
@@ -56,21 +58,21 @@ export function SupportedAgentsCard({
 
   return (
     <section
-      aria-label="Add an agent"
+      aria-label={t("catalog.sectionAria")}
       className="overflow-hidden rounded-2xl border border-black/[0.08] bg-black/[0.02] dark:border-white/[0.08] dark:bg-black/20"
     >
       <div className="flex h-[56px] items-center gap-3 border-b border-black/[0.06] px-4 dark:border-white/[0.06]">
         <span className="text-[11px] font-semibold tracking-[0.08em] text-neutral-400 dark:text-neutral-500">
-          ADD AN AGENT
+          {t("catalog.heading")}
         </span>
         <div className="ml-auto flex h-9 w-[210px] items-center gap-2 rounded-lg border border-black/[0.1] bg-black/[0.03] px-3 dark:border-white/[0.1] dark:bg-white/[0.04]">
           <SearchIcon className="h-4 w-4 shrink-0 text-neutral-400 dark:text-neutral-500" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search agents"
+            placeholder={t("catalog.searchPlaceholder")}
             spellCheck={false}
-            aria-label="Search agents"
+            aria-label={t("catalog.searchPlaceholder")}
             className="min-w-0 flex-1 border-0 bg-transparent text-[13px] text-neutral-900 outline-none placeholder:text-neutral-400 dark:text-neutral-100 dark:placeholder:text-neutral-500"
           />
         </div>
@@ -79,18 +81,18 @@ export function SupportedAgentsCard({
       <div className="px-4 pt-3">
         <div
           role="tablist"
-          aria-label="Agent readiness"
+          aria-label={t("catalog.readinessAria")}
           className="inline-grid grid-cols-2 gap-1 rounded-lg bg-black/[0.05] p-1 dark:bg-white/[0.06]"
         >
           <CatalogTabButton
             active={tab === "ready"}
             onClick={() => setTab("ready")}
-            label={`Ready to use · ${ready.length}`}
+            label={t("catalog.readyTab", { count: ready.length })}
           />
           <CatalogTabButton
             active={tab === "install"}
             onClick={() => setTab("install")}
-            label={`Needs install · ${missing.length}`}
+            label={t("catalog.installTab", { count: missing.length })}
           />
         </div>
       </div>
@@ -99,10 +101,10 @@ export function SupportedAgentsCard({
         {list.length === 0 ? (
           <p className="col-span-2 py-6 text-center text-[12.5px] text-neutral-400 dark:text-neutral-500">
             {q
-              ? "No agents match that search."
+              ? t("catalog.noMatches")
               : tab === "ready"
-                ? "None of the agents GitLane knows about are installed yet."
-                : "Every known agent already resolves on PATH."}
+                ? t("catalog.noneInstalled")
+                : t("catalog.allInstalled")}
           </p>
         ) : (
           list.map((adapter) => (
@@ -158,6 +160,7 @@ function CatalogCard({
   added: boolean;
   onAdd: () => void;
 }) {
+  const { t } = useTranslation("terminal");
   const { copied, copy } = useCopyFeedback();
 
   const copyInstall = () => {
@@ -171,49 +174,49 @@ function CatalogCard({
   const dot = (() => {
     switch (readinessOf(adapter.command, adapter.available)) {
       case "ready":
-        return { tone: "bg-emerald-400", title: `${adapter.name} resolves on PATH.` };
+        return { tone: "bg-emerald-400", title: t("catalog.dotReady", { name: adapter.name }) };
       case "unproven":
         return {
           tone: "bg-neutral-300 dark:bg-neutral-600",
-          title: `Its package runner fetches ${adapter.name} at launch — add it, then Connect to check it.`,
+          title: t("catalog.dotUnproven", { name: adapter.name }),
         };
       default:
-        return { tone: "bg-amber-400", title: `${adapter.name} was not found on PATH.` };
+        return { tone: "bg-amber-400", title: t("catalog.dotMissing", { name: adapter.name }) };
     }
   })();
 
   const action = (() => {
     if (adapter.available) {
       return {
-        label: added ? "Added" : "Add",
+        label: added ? t("catalog.added") : t("catalog.add"),
         disabled: added,
         onClick: onAdd,
         title: added
-          ? `${adapter.name} is already in your list — open its menu to add another profile`
-          : `Add ${adapter.name} to your agents so it appears in Draft and AI actions`,
+          ? t("catalog.addedTitle", { name: adapter.name })
+          : t("catalog.addTitle", { name: adapter.name }),
       };
     }
     if (adapter.install) {
       return {
-        label: copied ? "Copied" : "Copy install",
+        label: copied ? t("aiAgents.copied") : t("catalog.copyInstall"),
         disabled: false,
         onClick: copyInstall,
-        title: `Copy: ${adapter.install}`,
+        title: t("acp.copyCommandTitle", { command: adapter.install }),
       };
     }
     if (adapter.docs) {
       return {
-        label: "Get the CLI",
+        label: t("catalog.getCli"),
         disabled: false,
         onClick: () => openExternalUrl(adapter.docs),
         title: adapter.docs,
       };
     }
     return {
-      label: "Unavailable",
+      label: t("catalog.unavailable"),
       disabled: true,
       onClick: () => {},
-      title: "No install command or docs for this adapter yet",
+      title: t("catalog.unavailableTitle"),
     };
   })();
 
@@ -253,6 +256,7 @@ function CatalogCard({
 }
 
 function CustomAdapterRow({ onAddCustom }: { onAddCustom: () => void }) {
+  const { t } = useTranslation("terminal");
   return (
     <button
       type="button"
@@ -263,9 +267,9 @@ function CustomAdapterRow({ onAddCustom }: { onAddCustom: () => void }) {
       )}
     >
       <PlusIcon strokeWidth={1.8} className="h-4 w-4 shrink-0" />
-      Add a custom ACP adapter
+      {t("catalog.addCustomTitle")}
       <span className="ml-2 hidden text-[12px] font-normal text-neutral-400 dark:text-neutral-600 sm:inline">
-        Any command that speaks the protocol over stdio
+        {t("catalog.addCustomSubtitle")}
       </span>
       <span className="ml-auto text-neutral-400 dark:text-neutral-600" aria-hidden>
         →

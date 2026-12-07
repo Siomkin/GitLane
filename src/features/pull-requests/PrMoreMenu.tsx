@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import type { PrSummary } from "@/lib/prs";
 import { PR_PENDING_ACTION, anyPrActionPending, isPrActionPending, usePulls } from "@/store/pulls";
 import { useRepo } from "@/store/repo";
@@ -12,6 +13,7 @@ import { CloseIcon } from "@/components/ui/icons";
 /** "..." overflow menu for secondary PR actions. "Checkout branch" is a local
  * git op (any forge); `canClose` follows the provider's lifecycle support. */
 export const PrMoreMenu = ({ pr, canClose }: { pr: PrSummary; canClose: boolean }) => {
+  const { t } = useTranslation("pulls");
   const setPrState = usePulls((s) => s.setPrState);
   // Close is a PR write (setPrState); gate it on the same flag as the other
   // controls so a concurrent write can't start while one is already in flight.
@@ -49,10 +51,10 @@ export const PrMoreMenu = ({ pr, canClose }: { pr: PrSummary; canClose: boolean 
       <button type="button"
         title={
           closing
-            ? "Closing pull request…"
+            ? t("more.closing")
             : checkingOut
-              ? "Checking out branch…"
-              : "More actions"
+              ? t("more.checkingOutBranch")
+              : t("more.moreActions")
         }
         onClick={() => setOpen((o) => !o)}
         // Close runs after the menu has dismissed, so the overflow trigger is the
@@ -87,7 +89,7 @@ export const PrMoreMenu = ({ pr, canClose }: { pr: PrSummary; canClose: boolean 
                 <path d="M5 21h14" />
               </svg>
             )}
-            {checkingOut ? "Checking out…" : "Checkout branch"}
+            {checkingOut ? t("more.checkingOut") : t("more.checkoutBranch")}
           </button>
           {pr.state === "open" && canClose && <div className="my-1 h-px bg-black/5 dark:bg-white/5" />}
           {pr.state === "open" && canClose && (
@@ -96,9 +98,9 @@ export const PrMoreMenu = ({ pr, canClose }: { pr: PrSummary; canClose: boolean 
               onClick={() => {
                 setOpen(false);
                 requestConfirm({
-                  title: `Close pull request #${pr.num}?`,
-                  message: "You can reopen it later.",
-                  confirmLabel: "Close pull request",
+                  title: t("more.closeTitle", { num: pr.num }),
+                  message: t("more.closeMessage"),
+                  confirmLabel: t("more.closeConfirm"),
                   danger: true,
                   onConfirm: () => void start(PR_ACTION_KEY.Close, () => setPrState(pr.num, pr.url, "close")),
                 });
@@ -106,7 +108,7 @@ export const PrMoreMenu = ({ pr, canClose }: { pr: PrSummary; canClose: boolean 
               className="flex h-9 w-full items-center gap-2.5 px-3 text-left text-[13px] font-medium text-rose-600 transition-colors hover:bg-rose-500/10 disabled:opacity-45 disabled:hover:bg-transparent dark:text-rose-400"
             >
               <CloseIcon strokeWidth="2" className="h-4 w-4" />
-              Close pull request
+              {t("more.closeConfirm")}
             </button>
           )}
         </div>

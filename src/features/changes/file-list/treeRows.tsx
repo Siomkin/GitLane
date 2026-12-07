@@ -1,4 +1,5 @@
 import type { MouseEvent } from "react";
+import { useTranslation } from "react-i18next";
 import type { FileChange } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
@@ -144,11 +145,12 @@ const hovers = (action?: FileRowAction) => !!action && action.checked === undefi
 /** The hover-revealed stage/unstage button overlaying a tree row's right edge —
  * the same reveal idiom as `FileRow`'s action, sized for the shorter tree rows. */
 function RowAction({ action, left }: { action: FileRowAction; left: number }) {
+  const { t } = useTranslation("changes");
   if (action.checked !== undefined) {
     return (
       <TriStateCheckbox
         checked={action.checked}
-        label={action.checked === true ? "Exclude from commit" : "Include in commit"}
+        label={action.checked === true ? t("fileList.excludeFromCommit") : t("fileList.includeInCommit")}
         onChange={action.onAction}
         disabledReason={action.disabledReason}
         className="absolute top-1/2 -translate-y-1/2"
@@ -156,7 +158,7 @@ function RowAction({ action, left }: { action: FileRowAction; left: number }) {
       />
     );
   }
-  const label = action.tone === "stage" ? "Stage" : "Unstage";
+  const label = action.tone === "stage" ? t("fileList.stageButton") : t("fileList.unstageButton");
   const disabled = !!action.disabledReason;
   return (
     <button
