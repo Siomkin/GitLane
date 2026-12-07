@@ -331,6 +331,37 @@ describe("BranchRow", () => {
     expect(marks).toEqual(["feature/", "log"]);
     expect(labelEl.textContent).toBe("feature/login");
     expect(labelEl.firstElementChild?.className).toMatch(/text-neutral-400/);
+
+    // Query matching mid-string preserves unmatched prefix/suffix text around the highlight.
+    rerender(
+      <BranchRow
+        name="feature/login"
+        kind="local"
+        oid="abc123"
+        isCurrent
+        dimmedPrefix="feature/"
+        displayName="login"
+        query="log"
+      />,
+    );
+    expect(Array.from(labelEl.querySelectorAll("mark")).map((m) => m.textContent)).toEqual(["log"]);
+    expect(labelEl.textContent).toBe("feature/login");
+
+    // Query >= 3 chars with no match renders plain dimmed prefix + leaf without <mark>.
+    rerender(
+      <BranchRow
+        name="feature/login"
+        kind="local"
+        oid="abc123"
+        isCurrent
+        dimmedPrefix="feature/"
+        displayName="login"
+        query="zzz"
+      />,
+    );
+    expect(labelEl.querySelectorAll("mark")).toHaveLength(0);
+    expect(labelEl.textContent).toBe("feature/login");
+    expect(labelEl.firstElementChild).toHaveTextContent("feature/");
   });
 });
 
