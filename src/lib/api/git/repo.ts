@@ -9,7 +9,7 @@ import {
   historySearchPageSchema,
   rangeCommitsSchema,
   recentStatusSchema,
-  repoGraphSchema,
+  repoGraphFastSchema,
   repoSummarySchema,
 } from "@/lib/api/schemas";
 import { parse } from "@/lib/api/validate";
@@ -40,7 +40,7 @@ export const repoApi = {
   },
 
   commitGraph: async (path: string, limit?: number): Promise<RepoGraph> =>
-    parse(repoGraphSchema, await invoke("commit_graph", { path, limit: limit ?? null }), "commit_graph"),
+    parse(repoGraphFastSchema, await invoke("commit_graph", { path, limit: limit ?? null }), "commit_graph"),
 
   searchHistory: async (path: string, query: HistorySearchQuery): Promise<HistorySearchPage> =>
     parse(historySearchPageSchema, await invoke("search_history", { path, query }), "search_history"),

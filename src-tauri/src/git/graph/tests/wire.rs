@@ -32,3 +32,17 @@ fn serialized_graph_drops_redundant_color_fields() {
         assert_eq!(edge["color"], edge["toLane"]);
     }
 }
+
+#[test]
+fn huge_limit_does_not_overallocate_or_panic() {
+    let dir = std::env::temp_dir().join("gitlane-graph-huge-limit-test");
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).unwrap();
+    let repo = Repository::init(&dir).unwrap();
+    let c1 = commit_on(&repo, &dir, "HEAD", "a.txt", "v1\n", &[], 100);
+    commit_on(&repo, &dir, "HEAD", "a.txt", "v2\n", &[c1], 200);
+
+    let graph = build(&repo, usize::MAX).unwrap();
+    assert_eq!(graph.commits.len(), 2);
+    assert!(!graph.truncated);
+}

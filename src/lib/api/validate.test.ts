@@ -6,6 +6,7 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
 
 import { IpcValidationError, parse } from "./validate";
 import { api } from "./index";
+import { repoGraphFastSchema, repoGraphSchema } from "./schemas";
 import { emptyAdvancedState } from "@/lib/advancedRepoState";
 
 beforeEach(() => invokeMock.mockReset());
@@ -46,7 +47,152 @@ describe("lib/api seam validation", () => {
 
     const valid = { commits: [], edges: [], laneCount: 1, head: null, wipLane: null, truncated: false };
     invokeMock.mockResolvedValueOnce(valid);
-    await expect(api.commitGraph("/r")).resolves.toEqual(valid);
+    await expect(api.commitGraph("/r")).resolves.toBe(valid);
+  });
+
+  it("commit_graph: rejects malformed nested commit, ref, stash, and edge fields", async () => {
+    const baseCommit = {
+      id: "abc",
+      shortId: "abc",
+      summary: "init",
+      body: "",
+      authorName: "Ada",
+      authorEmail: "ada@example.com",
+      timestamp: 1,
+      parents: ["def"],
+      lane: 0,
+      row: 0,
+      refs: [{ name: "main", kind: "branch", targetOid: null }],
+      stash: null,
+    };
+    const baseEdge = {
+      fromRow: 0,
+      fromLane: 0,
+      toRow: 1,
+      toLane: 0,
+      parentIndex: 0,
+      color: 0,
+    };
+    const baseGraph = {
+      commits: [baseCommit],
+      edges: [baseEdge],
+      laneCount: 1,
+      wipLane: null,
+      head: "abc",
+      truncated: false,
+    };
+
+    invokeMock.mockResolvedValueOnce({
+      ...baseGraph,
+      commits: [{ ...baseCommit, refs: [{ name: "main", kind: "invalid" }] }],
+    });
+    await expect(api.commitGraph("/r")).rejects.toThrow(/commit_graph[\s\S]*commits\.0\.refs\.0\.kind/);
+
+    invokeMock.mockResolvedValueOnce({
+      ...baseGraph,
+      commits: [{ ...baseCommit, parents: [123] }],
+    });
+    await expect(api.commitGraph("/r")).rejects.toThrow(/commit_graph[\s\S]*commits\.0\.parents\.0/);
+
+    invokeMock.mockResolvedValueOnce({
+      ...baseGraph,
+      commits: [{ ...baseCommit, stash: { index: "0", message: "wip" } }],
+    });
+    await expect(api.commitGraph("/r")).rejects.toThrow(/commit_graph[\s\S]*commits\.0\.stash\.index/);
+
+    invokeMock.mockResolvedValueOnce({
+      ...baseGraph,
+      edges: [{ ...baseEdge, toRow: "1" }],
+    });
+    await expect(api.commitGraph("/r")).rejects.toThrow(/commit_graph[\s\S]*edges\.0\.toRow/);
+
+    invokeMock.mockResolvedValueOnce(baseGraph);
+    await expect(api.commitGraph("/r")).resolves.toBe(baseGraph);
+  });
+
+  it("repoGraphFastSchema: stays in lockstep with every key in repoGraphSchema shapes", () => {
+    const makeValid = () => ({
+      commits: [
+        {
+          id: "abc",
+          shortId: "abc",
+          summary: "init",
+          body: "",
+          authorName: "Ada",
+          authorEmail: "ada@example.com",
+          timestamp: 1,
+          parents: ["def"],
+          lane: 0,
+          row: 0,
+          refs: [{ name: "main", kind: "branch" as const, targetOid: "abc" }],
+          stash: { index: 0, message: "wip" },
+        },
+      ],
+      edges: [
+        {
+          fromRow: 0,
+          fromLane: 0,
+          toRow: 1,
+          toLane: 0,
+          parentIndex: 0,
+          color: 0,
+        },
+      ],
+      laneCount: 1,
+      wipLane: 0,
+      head: "abc",
+      truncated: false,
+    });
+
+    const valid = makeValid();
+    const fastValid = repoGraphFastSchema.safeParse(valid);
+    expect(fastValid.success).toBe(true);
+    if (fastValid.success) {
+      expect(fastValid.data).toBe(valid);
+    }
+
+    const targets: Array<{
+      label: string;
+      shape: Record<string, unknown>;
+      pick: (root: ReturnType<typeof makeValid>) => Record<string, unknown>;
+    }> = [
+      { label: "RepoGraph", shape: repoGraphSchema.shape, pick: (root) => root },
+      {
+        label: "CommitNode",
+        shape: repoGraphSchema.shape.commits.element.shape,
+        pick: (root) => root.commits[0],
+      },
+      {
+        label: "GraphEdge",
+        shape: repoGraphSchema.shape.edges.element.shape,
+        pick: (root) => root.edges[0],
+      },
+      {
+        label: "RefLabel",
+        shape: repoGraphSchema.shape.commits.element.shape.refs.element.shape,
+        pick: (root) => root.commits[0].refs[0],
+      },
+      {
+        label: "StashRef",
+        shape: repoGraphSchema.shape.commits.element.shape.stash.unwrap().unwrap().shape,
+        pick: (root) => root.commits[0].stash,
+      },
+    ];
+
+    for (const { label, shape, pick } of targets) {
+      for (const key of Object.keys(shape)) {
+        const wrongTypePayload = makeValid();
+        pick(wrongTypePayload)[key] = Symbol("bad");
+        expect(repoGraphSchema.safeParse(wrongTypePayload).success, `${label}.${key} (zod wrong type)`).toBe(false);
+        expect(repoGraphFastSchema.safeParse(wrongTypePayload).success, `${label}.${key} (fast wrong type)`).toBe(false);
+
+        const deletedPayload = makeValid();
+        delete pick(deletedPayload)[key];
+        if (!repoGraphSchema.safeParse(deletedPayload).success) {
+          expect(repoGraphFastSchema.safeParse(deletedPayload).success, `${label}.${key} (fast missing)`).toBe(false);
+        }
+      }
+    }
   });
 
   it("working_changes: defaults a missing `conflicted`/`advanced`, rejects a wrong-typed field", async () => {

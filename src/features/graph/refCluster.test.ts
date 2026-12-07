@@ -68,4 +68,10 @@ describe("buildClusterItems", () => {
     expect(items).toHaveLength(1);
     expect(items[0].type).toBe("group");
   });
+
+  it("returns a fresh empty array so caller mutation cannot leak across calls", () => {
+    const first = buildClusterItems([], null);
+    first.push({ type: "single", ref: r("leaked", "branch") });
+    expect(buildClusterItems([], null)).toEqual([]);
+  });
 });

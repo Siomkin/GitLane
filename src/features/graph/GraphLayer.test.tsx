@@ -212,8 +212,6 @@ describe("GraphLayer paint candidates", () => {
     expect(vi.mocked(context.setLineDash).mock.calls).toEqual([
       [[2, 3]],
       [[]],
-      [[]],
-      [[]],
       [[3, 4]],
       [[]],
     ]);
@@ -448,5 +446,36 @@ describe("GraphLayer paint candidates", () => {
     // without an explicit reset the whole graph stays dimmed after any search.
     expect(paintState.alphas).not.toHaveLength(0);
     expect(paintState.alphas.every((alpha) => alpha === 1)).toBe(true);
+  });
+
+  it("reuses cached theme styles across scroll-only repaints", () => {
+    const spy = vi.spyOn(window, "getComputedStyle");
+    const layer = (viewportTop: number) => (
+      <section>
+        <div className="gp-root">
+          <GraphLayer
+            viewportTop={viewportTop}
+            viewportHeight={340}
+            hasWip={false}
+            rowHeight={34}
+            graphWidth={210}
+            branchOffset={0}
+            visualRowByGraphRow={[]}
+            stashConnectors={[]}
+          />
+        </div>
+      </section>
+    );
+
+    const { rerender } = render(layer(0));
+    const initialCalls = spy.mock.calls.length;
+    expect(initialCalls).toBeGreaterThan(0);
+
+    spy.mockClear();
+    rerender(layer(340));
+    rerender(layer(680));
+    expect(spy).not.toHaveBeenCalled();
+
+    spy.mockRestore();
   });
 });
