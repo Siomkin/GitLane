@@ -66,7 +66,7 @@
     "oxlint": "^1.95.0",
     "png-to-ico": "^3.0.2",
     "tailwindcss": "^4.3.5",
-    "typescript": "7.1.0-dev.20261127.1",
+    "typescript": "7.1.1-rc",
     "vite": "^8.4.0",
     "vitest": "5.1.2"
   },
