@@ -3,6 +3,8 @@
 //! frontend's `invoke()` routes any call whose path argument is an `ssh://`
 //! locator here, so the 100+ commands themselves need no remote branch.
 
+mod connect;
+
 use std::sync::Arc;
 
 use serde_json::Value;
@@ -11,16 +13,14 @@ use tauri::{AppHandle, Manager, Runtime, State};
 use super::{CommandError, blocking, boundary};
 use crate::agent::dispatch::is_remote_capable;
 use crate::git::types::{
-    CommandErrorKind, RemoteHost, RemoteProgress, RemoteProgressStage, RemoteSessionEvent,
-    RemoteSessionState, SshConnection, SshPromptEvent,
+    CommandErrorKind, RemoteHost, RemoteSessionState, SshConnection, SshEnvVar, SshPromptEvent,
 };
-use crate::remote::announced::Announced;
-use crate::remote::askpass::{self, SshPrompts};
-use crate::remote::install::{self, Step};
+use crate::remote::askpass::SshPrompts;
 use crate::remote::locator::Locator;
 use crate::remote::registry::RemoteSessions;
 use crate::remote::session::Session;
-use crate::remote::{connect, connections, forward, server_auth, ssh_config};
+use crate::remote::{connections, forward, server_auth, ssh_config};
+use connect::{Announce, LaunchOverrides, connect_to, emit_state};
 
 /// Run `command` for the repository its `ssh://` path argument names, on that
 /// repository's host. Anything not remote-capable is refused before any
@@ -115,19 +115,27 @@ pub async fn remote_connect<R: Runtime>(
     boundary(connected.await)
 }
 
-/// Test a connection as the form has it (`identity_file` included), on a fresh
-/// connection of its own that is closed straight after: a live session to the
-/// same host is neither reused nor disturbed. Asks sign-in questions and
-/// installs the agent like any connect.
+/// Test a connection as the form has it (`identity_file`, `env`, and
+/// `init_command` included), on a fresh connection of its own that is closed
+/// straight after: a live session to the same host is neither reused nor
+/// disturbed. Asks sign-in questions and installs the agent like any connect.
 #[tauri::command]
 pub async fn test_ssh_connection<R: Runtime>(
     app: AppHandle<R>,
     locator: String,
     identity_file: Option<String>,
+    env: Vec<SshEnvVar>,
+    init_command: Option<String>,
 ) -> Result<RemoteHost, CommandError> {
     let tested = blocking(move || {
         let locator = Locator::parse(&locator).map_err(CommandError::internal)?;
-        let session = connect_to(&app, &locator, identity_file, Announce::Silent)?;
+        let launch = connections::validate_launch_config(&env, init_command.as_deref())
+            .map_err(CommandError::internal)?;
+        let overrides = LaunchOverrides {
+            identity_file,
+            launch: Some(launch),
+        };
+        let session = connect_to(&app, &locator, overrides, Announce::Silent)?;
         let hello = session.hello().clone();
         session.close();
         Ok::<_, CommandError>(RemoteHost {
@@ -217,25 +225,6 @@ pub async fn list_ssh_hosts() -> Result<Vec<String>, CommandError> {
     blocking(|| Ok::<_, CommandError>(ssh_config::user_hosts())).await
 }
 
-fn emit_state<R: Runtime>(
-    app: &AppHandle<R>,
-    origin: &str,
-    state: RemoteSessionState,
-    progress: Option<RemoteProgress>,
-    error: Option<CommandError>,
-) {
-    crate::events::emit(
-        app,
-        crate::events::REMOTE_SESSION_CHANGED,
-        RemoteSessionEvent {
-            origin: origin.to_string(),
-            state,
-            progress,
-            error,
-        },
-    );
-}
-
 /// The host's live session, connecting (and installing the agent) when there
 /// is none. Each state change is announced as `remote-session-changed`.
 /// A connect re-installs the watches of the repositories already open on the
@@ -254,7 +243,12 @@ async fn session_for<R: Runtime>(
             emit_state(&app, &origin, RemoteSessionState::Connecting, None, None);
             // `connect_to` announces `Connected` itself, ordered against the
             // session's end.
-            let result = connect_to(&app, &locator, None, Announce::Announce);
+            let result = connect_to(
+                &app,
+                &locator,
+                LaunchOverrides::default(),
+                Announce::Announce,
+            );
             if let Err(e) = &result {
                 emit_state(
                     &app,
@@ -280,109 +274,3 @@ async fn session_for<R: Runtime>(
     }
     Ok(session)
 }
-
-/// Whether [`connect_to`] reports the attempt as `remote-session-changed`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Announce {
-    Silent,
-    Announce,
-}
-
-/// `identity_file` overrides the saved connection's key (the form's Test).
-/// [`Announce::Announce`] reports install progress and the session's end as
-/// `remote-session-changed`; a test connection reports neither, so it never
-/// changes what a live tab on the same host shows.
-fn connect_to<R: Runtime>(
-    app: &AppHandle<R>,
-    locator: &Locator,
-    identity_file: Option<String>,
-    announce: Announce,
-) -> Result<Session, CommandError> {
-    let origin = locator.origin();
-    let data = app_data(app)?;
-    let cache = data.join("remote-agents");
-    let ssh_args =
-        connections::key_args(&data, &origin, identity_file).map_err(CommandError::internal)?;
-    let progress = {
-        let app = app.clone();
-        let origin = origin.clone();
-        move |step: Step| {
-            if announce == Announce::Silent {
-                return;
-            }
-            let (stage, percent) = match step {
-                Step::Downloading(p) => (RemoteProgressStage::Downloading, p),
-                Step::Uploading(p) => (RemoteProgressStage::Uploading, p),
-            };
-            let progress = RemoteProgress { stage, percent };
-            emit_state(
-                &app,
-                &origin,
-                RemoteSessionState::Installing,
-                Some(progress),
-                None,
-            );
-        }
-    };
-    // Questions `ssh` asks during this attempt (probe, upload, session) come
-    // to the user as `ssh-prompt`; the lease ends with the attempt.
-    let ask: askpass::Ask = {
-        let app = app.clone();
-        let origin = origin.clone();
-        Arc::new(move |prompt: &str, kind| {
-            app.state::<SshPrompts>().ask(
-                |id| SshPromptEvent {
-                    id,
-                    origin: origin.clone(),
-                    prompt: prompt.to_string(),
-                    kind,
-                },
-                |event| crate::events::emit(&app, crate::events::SSH_PROMPT, event.clone()),
-            )
-        })
-    };
-    let replay_named = askpass::named_prompts_are_marked();
-    let _askpass =
-        askpass::start(&origin, ask, ssh_args, replay_named).map_err(CommandError::internal)?;
-    install::ensure_installed(locator, &cache, &progress)?;
-
-    let on_event = {
-        let app = app.clone();
-        let locator = locator.clone();
-        Arc::new(move |name: &str, payload: Value| {
-            if let Some((name, payload)) = forward::to_webview_event(name, payload, &locator) {
-                crate::events::emit(&app, name, payload);
-            }
-        })
-    };
-    let attempt = ANNOUNCED.attempt();
-    let ended = {
-        let app = app.clone();
-        let origin = origin.clone();
-        move || {
-            ANNOUNCED.ended(&origin, attempt, || {
-                emit_state(&app, &origin, RemoteSessionState::Disconnected, None, None);
-            });
-        }
-    };
-    let on_close: Box<dyn FnOnce() + Send> = if announce == Announce::Announce {
-        Box::new(ended.clone())
-    } else {
-        Box::new(|| {})
-    };
-    let session = connect::connect(locator, on_event, on_close).map(|(session, _)| session)?;
-    if announce == Announce::Announce {
-        ANNOUNCED.connected(&origin, attempt, || {
-            emit_state(app, &origin, RemoteSessionState::Connected, None, None);
-        });
-        // A session that ended before it was marked connected had its end
-        // ignored; announce it now.
-        if !session.is_alive() {
-            ended();
-        }
-    }
-    Ok(session)
-}
-
-/// Which connect attempt each host's announced `Connected` belongs to.
-static ANNOUNCED: Announced = Announced::new();

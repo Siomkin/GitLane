@@ -99,30 +99,33 @@ export function OpenRemoteDialog() {
     <ModalFrame
       z={DIALOG_LAYER.Top}
       label={title}
-      panelClassName="w-[520px]"
+      panelClassName="flex w-[520px] max-h-[85vh] flex-col overflow-hidden"
       busy={step.kind === "connecting"}
       backdropDismiss={step.kind !== "add"}
       onDismiss={dismiss}
     >
-      <DialogTitle>
-        {title}
-        {step.kind !== "add" && (
-          <span className="ml-2 rounded-md bg-[var(--accent-soft)] px-1.5 py-0.5 align-middle text-[10.5px] font-semibold uppercase tracking-wide text-[color:var(--accent)]">
-            {t("dialogs.openRemote.betaBadge")}
-          </span>
-        )}
-      </DialogTitle>
-      <div className="mt-1 text-[12.5px] leading-relaxed text-neutral-400">
-        {step.kind === "browse"
-          ? t("dialogs.openRemote.browseDescription", { host: nameOf(step.origin) })
-          : step.kind === "add"
-            ? t("dialogs.openRemote.addDescription")
-            : t("dialogs.openRemote.pickDescription")}
+      <div className="flex-none">
+        <DialogTitle>
+          {title}
+          {step.kind !== "add" && (
+            <span className="ml-2 rounded-md bg-[var(--accent-soft)] px-1.5 py-0.5 align-middle text-[10.5px] font-semibold uppercase tracking-wide text-[color:var(--accent)]">
+              {t("dialogs.openRemote.betaBadge")}
+            </span>
+          )}
+        </DialogTitle>
+        <div className="mt-1 text-[12.5px] leading-relaxed text-neutral-400">
+          {step.kind === "browse"
+            ? t("dialogs.openRemote.browseDescription", { host: nameOf(step.origin) })
+            : step.kind === "add"
+              ? t("dialogs.openRemote.addDescription")
+              : t("dialogs.openRemote.pickDescription")}
+        </div>
       </div>
 
       {step.kind === "add" && (
         <ConnectionForm
           editing={null}
+          scrollable
           onSaved={(c) => void pick(connectionOrigin(c))}
           onCancel={() => setStep({ kind: "pick" })}
         />

@@ -92,11 +92,11 @@ impl RemoteSessions {
         true
     }
 
-    /// End `locator`'s host session now, whatever is open on it.
+    /// End `locator`'s host session now, preserving open repository tracking
+    /// so a subsequent reconnect re-installs their watches.
     pub async fn disconnect(&self, locator: &Locator) {
         let host = self.host(&locator.origin());
         let mut host = host.lock().await;
-        host.repos.clear();
         if let Some(session) = host.session.take() {
             close_off_thread(session).await;
         }

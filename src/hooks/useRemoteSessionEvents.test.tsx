@@ -31,7 +31,7 @@ const emit = (payload: unknown) => handlers.get(REMOTE_SESSION_CHANGED)?.({ payl
 beforeEach(() => {
   handlers.clear();
   unlisten.mockReset();
-  useRemoteSessions.setState({ byOrigin: {}, prompts: [] });
+  useRemoteSessions.setState({ byOrigin: {}, prompts: [], reconnectingOrigins: {} });
 });
 
 describe("useRemoteSessionEvents", () => {
@@ -68,6 +68,16 @@ describe("useRemoteSessionEvents", () => {
     const refresh = vi.fn();
     useRepo.setState({ summary: summary("/local/repo"), refresh });
     renderHook(() => useRemoteSessionEvents());
+    emit({ origin: "ssh://devbox", state: "disconnected" });
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("suppresses the disconnected bounce while an explicit reconnect is in flight", () => {
+    const refresh = vi.fn().mockResolvedValue(undefined);
+    useRepo.setState({ summary: summary("ssh://devbox/srv/app"), refresh });
+    useRemoteSessions.setState({ reconnectingOrigins: { "ssh://devbox": true } });
+    renderHook(() => useRemoteSessionEvents());
+
     emit({ origin: "ssh://devbox", state: "disconnected" });
     expect(refresh).not.toHaveBeenCalled();
   });

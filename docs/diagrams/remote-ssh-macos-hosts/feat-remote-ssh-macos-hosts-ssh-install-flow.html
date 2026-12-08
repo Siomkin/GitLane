@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Remote SSH host detection, agent pruning, and terminal decode on macOS</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:  #f5f5f5;
+      --color-ink:    #2d3142;
+      --color-muted:  #4f5d75;
+      --color-accent: #bf4520;
+      --font-sans:    'Geist', system-ui, sans-serif;
+      --font-serif:   'Instrument Serif', 'Noto Serif', serif;
+      --font-mono:    'Geist Mono', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+    figure[data-export] {
+      max-width: 1120px;
+      width: 100%;
+      padding: 24px;
+      background: var(--color-paper);
+    }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.45rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.3vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.25rem;
+    }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    svg { width: 100%; min-width: 960px; display: block; }
+    .footnote {
+      margin-top: 0.9rem;
+      font-size: 0.78rem;
+      line-height: 1.45;
+      color: var(--color-muted);
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.25rem;
+      margin-top: 0.85rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid rgba(45,49,66,0.14);
+      font-size: 0.75rem;
+      color: var(--color-muted);
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 0.45rem; }
+    .swatch {
+      width: 14px; height: 10px; border-radius: 2px; display: inline-block;
+    }
+    .swatch-accent { background: rgba(191,69,32,0.12); border: 1.5px solid #bf4520; }
+    .swatch-new { background: #ffffff; border: 1.5px dashed #2d3142; }
+    .swatch-base { background: #ffffff; border: 1px solid rgba(45,49,66,0.35); }
+  </style>
+</head>
+<body>
+  <figure data-export>
+    <p class="eyebrow">feat/remote-ssh-macos-hosts · Flow</p>
+    <h1>Remote SSH host detection, agent pruning, and terminal decode on macOS</h1>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 1000 470" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ssh-flow-title ssh-flow-desc">
+        <title id="ssh-flow-title">Remote SSH host detection, agent pruning, and terminal decode on macOS</title>
+        <desc id="ssh-flow-desc">Flow from probing a remote host with uname -sm through target_for platform mapping (Linux or Darwin x86_64/arm64 vs UNSUPPORTED_PLATFORM), install_script version pruning (/proc on Linux or ps fallback on macOS), and terminal_args base64 -d with -D fallback for macOS 13 and older.</desc>
+        <defs>
+          <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+            <circle cx="1" cy="1" r="0.9" fill="rgba(45,49,66,0.10)"/>
+          </pattern>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/>
+          </marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#bf4520"/>
+          </marker>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+        <rect width="100%" height="100%" fill="url(#dots)" opacity="0.55"/>
+
+        <!-- Section dividers -->
+        <text x="28" y="28" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" letter-spacing="0.12em">1. PROBE &amp; INSTALL</text>
+        <line x1="28" y1="336" x2="972" y2="336" stroke="rgba(45,49,66,0.14)" stroke-width="1" stroke-dasharray="4,4"/>
+        <text x="28" y="360" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" letter-spacing="0.12em">2. REMOTE TERMINAL</text>
+
+        <!-- Node 1: probe() -->
+        <rect x="28" y="88" width="165" height="68" rx="6" fill="#ffffff" stroke="rgba(45,49,66,0.32)" stroke-width="1.2"/>
+        <text x="110" y="114" fill="#2d3142" font-size="13" font-weight="600" text-anchor="middle">probe()</text>
+        <text x="110" y="133" fill="#4f5d75" font-size="10.5" font-family="'Geist Mono', monospace" text-anchor="middle">install.rs · uname -sm</text>
+
+        <!-- Node 2: target_for() [ACCENT] -->
+        <rect x="255" y="76" width="210" height="92" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.6"/>
+        <text x="360" y="102" fill="#2d3142" font-size="13" font-weight="600" text-anchor="middle">target_for(platform)</text>
+        <text x="360" y="121" fill="#4f5d75" font-size="10.5" font-family="'Geist Mono', monospace" text-anchor="middle">install.rs</text>
+        <text x="360" y="142" fill="#bf4520" font-size="10.5" font-family="'Geist Mono', monospace" text-anchor="middle">Linux | Darwin × x86_64/arm64</text>
+
+        <!-- Node 3: UNSUPPORTED_PLATFORM -->
+        <rect x="255" y="230" width="210" height="62" rx="6" fill="#ffffff" stroke="rgba(45,49,66,0.32)" stroke-width="1.2"/>
+        <text x="360" y="255" fill="#2d3142" font-size="12.5" font-weight="600" text-anchor="middle">UNSUPPORTED_PLATFORM</text>
+        <text x="360" y="274" fill="#4f5d75" font-size="10.5" font-family="'Geist Mono', monospace" text-anchor="middle">Names Linux &amp; macOS</text>
+
+        <!-- Node 4: install_script() [ACCENT] -->
+        <rect x="535" y="76" width="205" height="92" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.6"/>
+        <text x="637" y="102" fill="#2d3142" font-size="13" font-weight="600" text-anchor="middle">install_script()</text>
+        <text x="637" y="121" fill="#4f5d75" font-size="10.5" font-family="'Geist Mono', monospace" text-anchor="middle">Verify .sig · upload · prune</text>
+        <text x="637" y="142" fill="#bf4520" font-size="10.5" font-family="'Geist Mono', monospace" text-anchor="middle">[ -d /proc ] check</text>
+
+        <!-- Node 5: Linux /proc check -->
+        <rect x="790" y="54" width="182" height="62" rx="6" fill="#ffffff" stroke="rgba(45,49,66,0.32)" stroke-width="1.2"/>
+        <text x="881" y="79" fill="#2d3142" font-size="12.5" font-weight="600" text-anchor="middle">Linux: /proc/*/exe</text>
+        <text x="881" y="98" fill="#4f5d75" font-size="10.5" font-family="'Geist Mono', monospace" text-anchor="middle">readlink == old agent</text>
+
+        <!-- Node 6: macOS ps fallback [NEW] -->
+        <rect x="790" y="142" width="182" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1.4" stroke-dasharray="5,3"/>
+        <rect x="928" y="148" width="38" height="15" rx="3" fill="rgba(191,69,32,0.12)"/>
+        <text x="947" y="159" fill="#bf4520" font-size="8.5" font-weight="600" font-family="'Geist Mono', monospace" text-anchor="middle">NEW</text>
+        <text x="881" y="172" fill="#2d3142" font-size="12.5" font-weight="600" text-anchor="middle">macOS: ps fallback</text>
+        <text x="881" y="191" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" text-anchor="middle">ps -ww -x -u | grep -Fqx</text>
+
+        <!-- Node 7: Prune result -->
+        <rect x="790" y="240" width="182" height="56" rx="6" fill="#ffffff" stroke="rgba(45,49,66,0.32)" stroke-width="1.2"/>
+        <text x="881" y="264" fill="#2d3142" font-size="12" font-weight="600" text-anchor="middle">Keep running + latest</text>
+        <text x="881" y="281" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" text-anchor="middle">rm -rf unreferenced</text>
+
+        <!-- Arrows Section 1 -->
+        <line x1="193" y1="122" x2="251" y2="122" stroke="#bf4520" stroke-width="1.5" marker-end="url(#arrow-accent)"/>
+        <rect x="197" y="103" width="49" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="221" y="113" fill="#bf4520" font-size="9.5" font-family="'Geist Mono', monospace" text-anchor="middle">stdout</text>
+
+        <line x1="360" y1="168" x2="360" y2="226" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="318" y="188" width="84" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="360" y="198" fill="#4f5d75" font-size="9.5" font-family="'Geist Mono', monospace" text-anchor="middle">other / extra</text>
+
+        <line x1="465" y1="122" x2="531" y2="122" stroke="#bf4520" stroke-width="1.5" marker-end="url(#arrow-accent)"/>
+        <rect x="471" y="103" width="54" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="498" y="113" fill="#bf4520" font-size="9.5" font-family="'Geist Mono', monospace" text-anchor="middle">darwin-*</text>
+
+        <polyline points="740,104 764,104 764,85 786,85" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="744" y="69" width="38" height="13" rx="2" fill="#f5f5f5"/>
+        <text x="763" y="79" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">exists</text>
+
+        <polyline points="740,140 764,140 764,178 786,178" fill="none" stroke="#bf4520" stroke-width="1.5" marker-end="url(#arrow-accent)"/>
+        <rect x="742" y="182" width="42" height="13" rx="2" fill="#f5f5f5"/>
+        <text x="763" y="192" fill="#bf4520" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">absent</text>
+
+        <line x1="881" y1="214" x2="881" y2="236" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- Section 2: terminal_args() -->
+        <rect x="28" y="382" width="210" height="62" rx="6" fill="#ffffff" stroke="rgba(45,49,66,0.32)" stroke-width="1.2"/>
+        <text x="133" y="407" fill="#2d3142" font-size="13" font-weight="600" text-anchor="middle">terminal_args()</text>
+        <text x="133" y="426" fill="#4f5d75" font-size="10.5" font-family="'Geist Mono', monospace" text-anchor="middle">connect.rs · base64 path</text>
+
+        <rect x="305" y="382" width="210" height="62" rx="6" fill="#ffffff" stroke="rgba(45,49,66,0.32)" stroke-width="1.2"/>
+        <text x="410" y="407" fill="#2d3142" font-size="12.5" font-weight="600" text-anchor="middle">base64 -d 2&gt;/dev/null</text>
+        <text x="410" y="426" fill="#4f5d75" font-size="10.5" font-family="'Geist Mono', monospace" text-anchor="middle">Linux &amp; macOS 14+</text>
+
+        <rect x="580" y="382" width="200" height="62" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1.4" stroke-dasharray="5,3"/>
+        <rect x="736" y="388" width="38" height="15" rx="3" fill="rgba(191,69,32,0.12)"/>
+        <text x="755" y="399" fill="#bf4520" font-size="8.5" font-weight="600" font-family="'Geist Mono', monospace" text-anchor="middle">NEW</text>
+        <text x="680" y="407" fill="#2d3142" font-size="12.5" font-weight="600" text-anchor="middle">base64 -D</text>
+        <text x="680" y="426" fill="#4f5d75" font-size="10.5" font-family="'Geist Mono', monospace" text-anchor="middle">macOS &le; 13 BSD fallback</text>
+
+        <rect x="836" y="382" width="136" height="62" rx="6" fill="#ffffff" stroke="rgba(45,49,66,0.32)" stroke-width="1.2"/>
+        <text x="904" y="407" fill="#2d3142" font-size="12.5" font-weight="600" text-anchor="middle">cd "$d"</text>
+        <text x="904" y="426" fill="#4f5d75" font-size="10.5" font-family="'Geist Mono', monospace" text-anchor="middle">exec $SHELL -l</text>
+
+        <line x1="238" y1="413" x2="301" y2="413" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <line x1="515" y1="413" x2="576" y2="413" stroke="#bf4520" stroke-width="1.5" marker-end="url(#arrow-accent)"/>
+        <rect x="526" y="395" width="39" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="545" y="405" fill="#bf4520" font-size="9.5" font-family="'Geist Mono', monospace" text-anchor="middle">||</text>
+        <line x1="780" y1="413" x2="832" y2="413" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      </svg>
+    </div>
+
+    <p class="footnote">
+      Note: Exact full-line matching (<code>grep -Fqx -- "$old/gitlane-agent"</code>) avoids matching the install shell itself. Login-shell PATH resolution (<code>shell/timed.rs</code>) also calls <code>setsid()</code> in <code>pre_exec</code> so <code>zsh -lic</code> does not stop on <code>SIGTTOU</code>/<code>SIGTTIN</code> under a PTY.
+    </p>
+    <div class="legend">
+      <span class="legend-item"><span class="swatch swatch-accent"></span> Modified focal component &amp; macOS path</span>
+      <span class="legend-item"><span class="swatch swatch-new"></span> New macOS fallback branch</span>
+      <span class="legend-item"><span class="swatch swatch-base"></span> Existing / unchanged path</span>
+    </div>
+  </figure>
+</body>
+</html>

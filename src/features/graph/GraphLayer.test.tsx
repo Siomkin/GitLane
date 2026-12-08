@@ -337,7 +337,7 @@ describe("GraphLayer paint candidates", () => {
     ]);
   });
 
-  it("forwards a visible merge as a larger hollow node", () => {
+  it("forwards a visible merge at the regular node radius", () => {
     const merge = { ...commit("merge", 0, 1), parents: ["left", "right"] };
     useRepo.setState({
       graph: {
@@ -372,8 +372,10 @@ describe("GraphLayer paint candidates", () => {
     expect(drawCommitNodeMock).toHaveBeenCalledWith(
       expect.objectContaining({
         merge: true,
-        outerRadius: 7.5,
+        outerRadius: 5,
         nodeAlpha: 1,
+        identity: null,
+        badge: null,
       }),
     );
   });

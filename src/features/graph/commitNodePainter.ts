@@ -6,6 +6,18 @@ const BADGE_NEUTRAL = "#4b5563";
 // Design proportions (30px avatar: 2px gap, 1px ring) scaled to node size.
 const GAP_RATIO = 2 / 15;
 const RING_RATIO = 3 / 15;
+// Hollow junction ring for merge commits (Variant 2, issue #684): compact
+// enough that avatar/initial work commits dominate the row, while staying
+// legible and targetable on 1x displays over 2.4px lane strokes.
+const MERGE_RING_RADIUS_COMPACT = 4;
+const MERGE_RING_RADIUS_COMFORTABLE = 4.5;
+const MERGE_RING_SELECTED_BUMP = 0.5;
+const MERGE_RING_STROKE = 1.8;
+const MERGE_RING_SELECTED_STROKE = 2;
+const MERGE_SELECTED_OFFSET = 3.5;
+const COMFORTABLE_AVATAR_THRESHOLD = 12;
+const HEAD_RING_OFFSET = 2.5;
+const HEAD_RING_STROKE = 1.6;
 
 /** Companion badge for co-authored commits: one co-author shows their own
  * mini avatar (agent icon or initials on their identity colour); several
@@ -40,11 +52,17 @@ interface DrawCommitNodeOptions {
 }
 
 /** Paint one commit node. A null identity is the preference-off fast path and
- * deliberately executes the classic dot/donut painter unchanged. Agent images
- * that are still decoding (or failed) use that same fallback. Avatar nodes
- * follow the "Author on the dot" design: the filled identity-coloured avatar
- * sits in a surface gap ringed by the lane colour (the accent ring when
- * selected), with the co-author badge tucked on the bottom-right edge. */
+ * paints regular commits with the classic dot painter. Agent images that are
+ * still decoding (or failed) use that same fallback. Avatar nodes follow the
+ * "Author on the dot" design: the filled identity-coloured avatar sits in a
+ * surface gap ringed by the lane colour (the accent ring when selected), with
+ * the co-author badge tucked on the bottom-right edge.
+ *
+ * A merge commit paints as a compact hollow junction ring (surface-filled
+ * cutout stroked in its lane colour) — no avatar, no initials, no co-author
+ * badge — so real work commits stand out while merge junctions stay clearly
+ * legible over lane lines (issue #684). Selection rings the junction, and a
+ * merge that happens to be HEAD keeps the checked-out ring. */
 export function drawCommitNode({
   ctx,
   x,
@@ -64,16 +82,26 @@ export function drawCommitNode({
   agentImage,
   badge,
 }: DrawCommitNodeOptions) {
+  // Merges always paint as a hollow junction ring regardless of the icons
+  // preference — author identity stays reserved for regular commits.
   const iconIdentity =
-    identity?.kind === "human" || (identity?.kind === "agent" && agentImage)
+    !merge && (identity?.kind === "human" || (identity?.kind === "agent" && agentImage))
       ? identity
       : null;
-  const paintedRadius = iconIdentity
-    ? Math.max(outerRadius, avatarRadius + (merge ? 1 : 0))
-    : outerRadius;
+  const comfortable = avatarRadius >= COMFORTABLE_AVATAR_THRESHOLD;
+  const paintedRadius = merge
+    ? (comfortable ? MERGE_RING_RADIUS_COMFORTABLE : MERGE_RING_RADIUS_COMPACT) +
+      (selected ? MERGE_RING_SELECTED_BUMP : 0)
+    : iconIdentity
+      ? Math.max(outerRadius, avatarRadius)
+      : outerRadius;
   const gap = iconIdentity ? Math.max(1.2, paintedRadius * GAP_RATIO) : 0;
   const ringRadius = paintedRadius + gap + Math.max(1, paintedRadius * (RING_RATIO - GAP_RATIO));
-  const selectedOffset = iconIdentity ? ringRadius - paintedRadius + 2 : 4;
+  const selectedOffset = merge
+    ? MERGE_SELECTED_OFFSET
+    : iconIdentity
+      ? ringRadius - paintedRadius + 2
+      : 4;
 
   ctx.globalAlpha = nodeAlpha;
   if (selected) {
@@ -86,15 +114,17 @@ export function drawCommitNode({
     ctx.globalAlpha = nodeAlpha;
   }
 
+  if (merge) {
+    const strokeWidth =
+      selected || comfortable ? MERGE_RING_SELECTED_STROKE : MERGE_RING_STROKE;
+    drawMergeNode(ctx, x, y, paintedRadius, color, surface, strokeWidth);
+    if (head) drawHeadRing(ctx, x, y, paintedRadius, headRing);
+    return;
+  }
+
   if (!iconIdentity) {
-    drawClassicNode(ctx, x, y, outerRadius, color, surface, nodeStroke, merge);
-    if (head) {
-      ctx.beginPath();
-      ctx.arc(x, y, outerRadius + 2.5, 0, Math.PI * 2);
-      ctx.strokeStyle = headRing;
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-    }
+    drawClassicNode(ctx, x, y, outerRadius, color, nodeStroke);
+    if (head) drawHeadRing(ctx, x, y, outerRadius, headRing);
     return;
   }
 
@@ -122,28 +152,46 @@ export function drawCommitNode({
   }
 }
 
-function drawClassicNode(
+function drawMergeNode(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
   radius: number,
   color: string,
   surface: string,
-  nodeStroke: string,
-  merge: boolean,
+  lineWidth: number,
 ) {
-  if (merge) {
-    ctx.beginPath();
-    ctx.arc(x, y, radius, 0, Math.PI * 2);
-    ctx.fillStyle = color;
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(x, y, radius - 2.8, 0, Math.PI * 2);
-    ctx.fillStyle = surface;
-    ctx.fill();
-    return;
-  }
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.fillStyle = surface;
+  ctx.fill();
+  ctx.lineWidth = lineWidth;
+  ctx.strokeStyle = color;
+  ctx.stroke();
+}
 
+function drawHeadRing(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  radius: number,
+  headRing: string,
+) {
+  ctx.beginPath();
+  ctx.arc(x, y, radius + HEAD_RING_OFFSET, 0, Math.PI * 2);
+  ctx.strokeStyle = headRing;
+  ctx.lineWidth = HEAD_RING_STROKE;
+  ctx.stroke();
+}
+
+function drawClassicNode(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  radius: number,
+  color: string,
+  nodeStroke: string,
+) {
   ctx.beginPath();
   ctx.arc(x, y, radius, 0, Math.PI * 2);
   ctx.fillStyle = color;

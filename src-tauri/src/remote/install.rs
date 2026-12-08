@@ -9,18 +9,22 @@ use std::path::{Path, PathBuf};
 use std::process::Stdio;
 
 mod fetch;
+mod scripts;
 
 use fetch::verified_unpack;
 #[cfg(test)]
 use fetch::verify;
 pub use fetch::{download, release_public_key};
+#[cfg(test)]
+use scripts::SCRIPT_ERROR;
+use scripts::{PROBE_MARK, SCRIPT_RAN, VERSION};
+pub use scripts::{install_script, probe_script};
+pub(super) use scripts::{launch_body, launch_script, remote_sh, script_error};
 
-use super::connect::{agent_path, ssh_command};
+use super::connect::ssh_command;
 use super::locator::Locator;
 use super::ssh_errors::{self, AGENT_INSTALL, UNSUPPORTED_PLATFORM};
 use crate::git::types::CommandError;
-
-const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Where releases publish `gitlane-agent-<target>.gz` and its `.sig`.
 const RELEASE_DOWNLOADS: &str = "https://github.com/Siomkin/GitLane/releases/download";
@@ -48,41 +52,6 @@ impl Probe {
     pub fn is_current(&self) -> bool {
         self.installed.as_deref() == Some(format!("gitlane-agent {VERSION}").as_str())
     }
-}
-
-/// Run `script` through `sh -c` on the host: the user's login shell may be
-/// fish or zsh, so everything after it is plain POSIX `sh`.
-pub(super) fn remote_sh(script: &str) -> String {
-    format!("sh -c '{}'", script.replace('\'', r"'\''"))
-}
-
-/// Printed before the probe's answer, so a shell that prints a banner first
-/// can't be read as the platform.
-const PROBE_MARK: &str = "--gitlane-probe--";
-
-/// Starts every error the install script reports itself, as opposed to ssh's.
-const SCRIPT_ERROR: &str = "gitlane-install: ";
-
-/// The first thing the install script writes to stderr: with it there, a
-/// failure is the script's, whatever its text, and not ssh's.
-const SCRIPT_RAN: &str = "gitlane-install-started";
-
-/// `own <path>`: the user owns it. Where even `$HOME` does not read as theirs
-/// (an id-mapped mount, no `-O` in the shell) ownership says nothing: all pass.
-const OWN: &str = r#"own() { ! [ -O "$HOME" ] || [ -O "$1" ]; }"#;
-
-/// Tightens an install made by an earlier version, and runs the agent only
-/// when this user owns it and both directories above it. `-O` follows links,
-/// so a link someone planted to another of the user's files is refused too.
-pub fn probe_script() -> String {
-    let agent = agent_path();
-    let dir = agent.trim_end_matches("/gitlane-agent");
-    remote_sh(&format!(
-        "{OWN}; chmod 700 \"$HOME/.gitlane-server\" 2>/dev/null; echo {PROBE_MARK}; uname -sm; \
-         if own \"$HOME/.gitlane-server\" && own \"$HOME/{dir}\" && own \"$HOME/{agent}\" \
-         && ! [ -L \"$HOME/{dir}\" ] && ! [ -L \"$HOME/{agent}\" ]; \
-         then \"$HOME/{agent}\" --version 2>/dev/null || true; fi"
-    ))
 }
 
 pub fn parse_probe(stdout: &str) -> Probe {
@@ -113,31 +82,53 @@ pub fn probe(locator: &Locator) -> Result<Probe, CommandError> {
             )
         })?;
     let stdout = String::from_utf8_lossy(&output.stdout);
-    if !output.status.success() && stdout.trim().is_empty() {
+    if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
-        return Err(ssh_errors::classify(locator.display_host(), &stderr));
+        if let Some(err) = probe_failure(locator.display_host(), &stdout, &stderr) {
+            return Err(err);
+        }
     }
     Ok(parse_probe(&stdout))
 }
 
-/// The agent build for a `uname -sm` platform. Only Linux x86_64 and aarch64
-/// are supported (`remote/ssh-repos`).
+/// Map a non-zero probe exit to its error: a `SCRIPT_ERROR` from the probe
+/// script itself fails fast (even if a login banner printed to stdout), while
+/// an empty stdout with no script error is classified as an SSH failure.
+fn probe_failure(host: &str, stdout: &str, stderr: &str) -> Option<CommandError> {
+    if let Some(why) = script_error(stderr) {
+        return Some(ssh_errors::unavailable(
+            AGENT_INSTALL,
+            format!(
+                "Could not install the GitLane agent on {host}: {}",
+                crate::redact::redact_secrets(why)
+            ),
+        ));
+    }
+    stdout
+        .trim()
+        .is_empty()
+        .then(|| ssh_errors::classify(host, stderr))
+}
+
+/// The agent build for a `uname -sm` platform. Linux and macOS on x86_64 and
+/// arm64/aarch64 are supported (`remote/ssh-repos`).
 pub fn target_for(platform: &str) -> Result<&'static str, CommandError> {
     let mut words = platform.split_whitespace();
-    match (words.next(), words.next()) {
-        (Some("Linux"), Some("x86_64" | "amd64")) => Ok("linux-x86_64"),
-        (Some("Linux"), Some("aarch64" | "arm64")) => Ok("linux-arm64"),
-        _ => Err(ssh_errors::unavailable(
-            UNSUPPORTED_PLATFORM,
-            format!(
-                "GitLane can open repositories on Linux x86_64 and aarch64 servers; this one is {}.",
-                if platform.is_empty() {
-                    "unknown"
-                } else {
-                    platform
-                }
-            ),
-        )),
+    match (words.next(), words.next(), words.next()) {
+        (Some("Linux"), Some("x86_64" | "amd64"), None) => Ok("linux-x86_64"),
+        (Some("Linux"), Some("aarch64" | "arm64"), None) => Ok("linux-arm64"),
+        (Some("Darwin"), Some("x86_64" | "amd64"), None) => Ok("darwin-x86_64"),
+        (Some("Darwin"), Some("aarch64" | "arm64"), None) => Ok("darwin-arm64"),
+        _ => {
+            let shown = platform.trim();
+            Err(ssh_errors::unavailable(
+                UNSUPPORTED_PLATFORM,
+                format!(
+                    "GitLane can open repositories on Linux and macOS (x86_64 and arm64) servers; this one is {}.",
+                    if shown.is_empty() { "unknown" } else { shown }
+                ),
+            ))
+        }
     }
 }
 
@@ -183,45 +174,6 @@ pub fn agent_binary(
         .and_then(|()| keep(&cached_gz, &packed))
         .and_then(|()| keep(&cached_sig, &sig));
     Ok(binary)
-}
-
-/// The script that installs `size` bytes from stdin as this version's agent,
-/// checks it runs, and prunes every other version but the newest previous one
-/// and any agent still running.
-pub fn install_script(size: usize) -> String {
-    let dir = agent_path();
-    let dir = dir.trim_end_matches("/gitlane-agent");
-    format!(
-        r#"set -e
-echo {SCRIPT_RAN} >&2
-umask 077
-{OWN}
-base="$HOME/.gitlane-server"
-dir="$HOME/{dir}"
-part="$dir/.gitlane-agent.partial"
-for d in "$base" "$dir"; do
-  if [ -L "$d" ] && [ "$d" != "$base" ]; then rm -f "$d"; fi
-  if [ -e "$d" ] && ! own "$d"; then echo "{SCRIPT_ERROR}$d belongs to another account; remove it on the server" >&2; exit 4; fi
-  mkdir -p "$d"
-  chmod 700 "$d"
-done
-rm -f "$part"
-cat > "$part"
-got=$(wc -c < "$part" | tr -d " ")
-if [ "$got" != "{size}" ]; then rm -f "$part"; echo "{SCRIPT_ERROR}upload truncated: $got of {size} bytes" >&2; exit 3; fi
-chmod 700 "$part"
-mv -f "$part" "$dir/gitlane-agent"
-"$dir/gitlane-agent" --version
-keep=$(ls -1t "$base" | grep -vx "{VERSION}" | head -n 1 || true)
-for old in "$base"/*; do
-  name=${{old##*/}}
-  if [ "$name" = "{VERSION}" ] || [ "$name" = "$keep" ]; then continue; fi
-  for exe in /proc/[0-9]*/exe; do
-    if [ "$(readlink "$exe" 2>/dev/null)" = "$old/gitlane-agent" ]; then continue 2; fi
-  done
-  rm -rf "$old" || true
-done"#
-    )
 }
 
 /// Upload `binary` to `locator`'s host as this version's agent.
@@ -274,10 +226,7 @@ pub fn upload(
 /// A failed upload's error: what the install script said (its own message, else
 /// whatever stopped it), or what ssh said when the script never started.
 fn upload_error(host: &str, stdout: &str, stderr: &str) -> CommandError {
-    let own = stderr
-        .lines()
-        .find_map(|line| line.split_once(SCRIPT_ERROR))
-        .map(|(_, why)| why.to_string());
+    let own = script_error(stderr).map(str::to_string);
     if own.is_none() && !stderr.contains(SCRIPT_RAN) && stdout.trim().is_empty() {
         return ssh_errors::classify(host, stderr);
     }

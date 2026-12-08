@@ -127,3 +127,35 @@ fn a_reconnect_reports_the_open_repositories_to_watch_again() {
         assert_eq!(lost, ["ssh://devbox/srv/a"]);
     });
 }
+
+#[test]
+fn explicit_disconnect_preserves_open_repos_for_reconnect_watch_reinstall() {
+    run(async {
+        let sessions = RemoteSessions::default();
+        let root = at("ssh://devbox/");
+        let a = at("ssh://devbox/srv/a");
+        let b = at("ssh://devbox/srv/b");
+
+        let first = sessions.session(&a, || Ok(echo_session())).await.unwrap();
+        sessions.opened(&a).await;
+        sessions.opened(&b).await;
+
+        sessions.disconnect(&root).await;
+        assert!(!first.is_alive(), "disconnect must close the live session");
+        assert!(sessions.live(&a).await.is_none());
+
+        let (second, mut lost) = sessions
+            .session_and_lost_watches(&root, || Ok(echo_session()))
+            .await
+            .unwrap();
+        lost.sort();
+        assert_eq!(lost, ["ssh://devbox/srv/a", "ssh://devbox/srv/b"]);
+        assert!(second.is_alive());
+
+        // Tab ref-counting remains intact after reconnect.
+        assert!(!sessions.closed(&a).await, "b is still open");
+        assert!(second.is_alive());
+        assert!(sessions.closed(&b).await, "closing last tab ends session");
+        assert!(!second.is_alive());
+    });
+}

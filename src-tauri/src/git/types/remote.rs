@@ -82,9 +82,19 @@ pub struct SshPromptEvent {
     pub kind: SshPromptKind,
 }
 
+/// One environment variable exported before `gitlane-agent` starts on a saved
+/// SSH connection.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SshEnvVar {
+    pub key: String,
+    pub value: String,
+}
+
 /// A saved SSH connection (remote-ssh-repos D11): one per
 /// `ssh://[user@]host[:port]` origin. The key file is a path, never key
-/// material.
+/// material. `env` and `init_command` apply to `gitlane-agent` only and must
+/// not carry secrets.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SshConnection {
@@ -99,4 +109,11 @@ pub struct SshConnection {
     /// A private key file (`/…` or `~/…`), used exclusively when set.
     #[serde(default)]
     pub identity_file: Option<String>,
+    /// Environment variables exported before starting `gitlane-agent`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub env: Vec<SshEnvVar>,
+    /// Optional POSIX `sh` command run before exporting `env` and starting
+    /// `gitlane-agent`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub init_command: Option<String>,
 }

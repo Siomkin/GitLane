@@ -11,6 +11,7 @@
 
 pub mod announced;
 pub mod askpass;
+pub mod bootstrap;
 pub mod connect;
 pub mod connections;
 #[cfg(test)]

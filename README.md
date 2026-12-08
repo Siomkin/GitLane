@@ -227,8 +227,8 @@ server**; only what you're looking at crosses the connection.
 - **Saved connections.** Name a server and optionally pin a key file, or just
   pick a host from your SSH config.
 - **Nothing to set up on the server.** GitLane installs its own signed
-  `gitlane-agent` under `~/.gitlane-server/`. It needs Linux (x86_64 or aarch64)
-  and git 2.36+, with no internet access or admin rights.
+  `gitlane-agent` under `~/.gitlane-server/`. It needs Linux or macOS (x86_64
+  or arm64) and git 2.36+, with no internet access or admin rights.
 - **Server-side credentials.** Fetch, pull, and push use the server's own
   credentials, and no GitLane secret is sent there.
 - **A terminal on the server.** A remote tab's terminal is an `ssh` session in

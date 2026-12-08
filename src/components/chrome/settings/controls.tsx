@@ -5,9 +5,14 @@ import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 
 /** Uppercase section heading above a group of settings controls. */
-export function SectionLabel({ children }: { children: React.ReactNode }) {
+export function SectionLabel({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className="mb-[11px] text-[11px] font-bold tracking-[0.05em] text-neutral-500 dark:text-neutral-400">
+    <div
+      className={cn(
+        "mb-[11px] text-[11px] font-bold tracking-[0.05em] text-neutral-500 dark:text-neutral-400",
+        className,
+      )}
+    >
       {children}
     </div>
   );
