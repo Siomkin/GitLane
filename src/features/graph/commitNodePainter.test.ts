@@ -12,12 +12,19 @@ function fakeContext() {
     args: unknown[];
     fillStyle: string | CanvasGradient | CanvasPattern;
     strokeStyle: string | CanvasGradient | CanvasPattern;
+    lineWidth: number;
   }> = [];
   const call =
     (name: string) =>
     (...args: unknown[]) =>
       // Snapshot the styles as of the call: the painter mutates them per shape.
-      calls.push({ name, args, fillStyle: ctx.fillStyle, strokeStyle: ctx.strokeStyle });
+      calls.push({
+        name,
+        args,
+        fillStyle: ctx.fillStyle,
+        strokeStyle: ctx.strokeStyle,
+        lineWidth: ctx.lineWidth,
+      });
   const ctx = {
     globalAlpha: 1,
     fillStyle: "",
@@ -179,39 +186,95 @@ describe("drawCommitNode", () => {
     expect(calls.some((call) => call.name === "fillText")).toBe(false);
   });
 
-  it("collapses a merge into a small solid lane-coloured dot", () => {
+  it("paints a merge as a compact hollow junction ring in the lane colour", () => {
     const { ctx, calls } = fakeContext();
     drawCommitNode({ ...baseOptions, ctx, identity: null, agentImage: null, merge: true });
 
-    // One filled arc, half the regular radius, in the lane colour — no stroke,
-    // no initials, no badge.
     const arcs = calls.filter((call) => call.name === "arc");
     expect(arcs).toHaveLength(1);
-    expect(arcs[0]?.args[2]).toBe(2.5);
+    expect(arcs[0]?.args[2]).toBe(4);
     const fill = calls.find((call) => call.name === "fill");
-    expect(fill?.fillStyle).toBe("#5b8def");
+    expect(fill?.fillStyle).toBe("#16181d");
+    const stroke = calls.find((call) => call.name === "stroke");
+    expect(stroke?.strokeStyle).toBe("#5b8def");
+    expect(stroke?.lineWidth).toBe(1.8);
     expect(calls.some((call) => call.name === "fillText")).toBe(false);
     expect(calls.some((call) => call.name === "drawImage")).toBe(false);
   });
 
-  it("keeps a merge a dot even when the icons preference resolves an identity", () => {
+  it("keeps a merge a hollow ring even when an author identity and badge are passed", () => {
     const { ctx, calls } = fakeContext();
-    drawCommitNode({ ...baseOptions, ctx, identity: human, agentImage: null, merge: true });
+    drawCommitNode({
+      ...baseOptions,
+      ctx,
+      identity: human,
+      agentImage: null,
+      badge: { count: 2, initials: "JD", color: "#e0843b", image: null },
+      merge: true,
+    });
 
     const arcs = calls.filter((call) => call.name === "arc");
     expect(arcs).toHaveLength(1);
-    expect(arcs[0]?.args[2]).toBe(2.5);
+    expect(arcs[0]?.args[2]).toBe(4);
     expect(calls.some((call) => call.name === "fillText")).toBe(false);
+    expect(calls.some((call) => call.name === "drawImage")).toBe(false);
   });
 
-  it("still rings a selected merge around the dot", () => {
+  it("scales a selected merge ring and hugs it with the selection halo regardless of icons", () => {
     const { ctx, calls } = fakeContext();
-    drawCommitNode({ ...baseOptions, ctx, identity: null, agentImage: null, merge: true, selected: true });
+    drawCommitNode({
+      ...baseOptions,
+      ctx,
+      identity: human,
+      agentImage: null,
+      merge: true,
+      selected: true,
+    });
 
+    const arcs = calls.filter((call) => call.name === "arc");
     const strokes = calls.filter((call) => call.name === "stroke");
-    expect(strokes).toHaveLength(1);
-    expect(strokes[0]?.strokeStyle).toBe("#2f9e7e");
-    // The ring hugs the dot, not the regular node radius.
-    expect(calls.filter((call) => call.name === "arc")[0]?.args[2]).toBe(6.5);
+    // Selection halo (4.5 + 3.5 = 8) first, then the hollow merge ring (4.5).
+    expect(arcs.map((call) => call.args[2])).toEqual([8, 4.5]);
+    expect(strokes.map((call) => [call.strokeStyle, call.lineWidth])).toEqual([
+      ["#2f9e7e", 2],
+      ["#5b8def", 2],
+    ]);
+  });
+
+  it("keeps the checked-out HEAD ring outside the hollow merge ring", () => {
+    const { ctx, calls } = fakeContext();
+    drawCommitNode({
+      ...baseOptions,
+      ctx,
+      identity: null,
+      agentImage: null,
+      merge: true,
+      head: true,
+    });
+
+    const arcs = calls.filter((call) => call.name === "arc");
+    const strokes = calls.filter((call) => call.name === "stroke");
+    expect(arcs.map((call) => call.args[2])).toEqual([4, 6.5]);
+    expect(strokes.map((call) => [call.strokeStyle, call.lineWidth])).toEqual([
+      ["#5b8def", 1.8],
+      ["#e8ebf2", 1.6],
+    ]);
+  });
+
+  it("scales the hollow merge ring up slightly at comfortable density", () => {
+    const { ctx, calls } = fakeContext();
+    drawCommitNode({
+      ...baseOptions,
+      avatarRadius: 13,
+      ctx,
+      identity: null,
+      agentImage: null,
+      merge: true,
+    });
+
+    const arcs = calls.filter((call) => call.name === "arc");
+    const stroke = calls.find((call) => call.name === "stroke");
+    expect(arcs.map((call) => call.args[2])).toEqual([4.5]);
+    expect(stroke?.lineWidth).toBe(2);
   });
 });

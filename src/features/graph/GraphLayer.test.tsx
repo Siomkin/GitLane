@@ -374,6 +374,8 @@ describe("GraphLayer paint candidates", () => {
         merge: true,
         outerRadius: 5,
         nodeAlpha: 1,
+        identity: null,
+        badge: null,
       }),
     );
   });

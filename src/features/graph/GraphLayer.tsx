@@ -66,8 +66,8 @@ export function GraphLayer({
   const commitAgentImageRevision = useCommitAgentImages(showCommitNodeIcons);
   // Subscribe to the theme so a light/dark toggle re-runs the paint: the effect
   // samples theme-dependent colors (--nodeStroke, --headRing, and the section
-  // background for merge-donut holes) that would otherwise stay stale until an
-  // unrelated repaint.
+  // background for hollow merge rings and avatar gaps) that would otherwise stay
+  // stale until an unrelated repaint.
   const theme = useResolvedTheme();
   // Same for the accent, which the selected-node ring is sampled from.
   const accent = useUi((state) => state.accent);
@@ -127,8 +127,8 @@ export function GraphLayer({
       // The accent, like the selected row's tint, so the two never disagree.
       const selectedRing = cssVar(styles, "--accent", "#2f9e7e");
       // The colour actually painted behind the canvas — the workspace surface, not
-      // a token. Merge nodes punch a hole filled with this so the centre reads as a
-      // clean cut-out (a donut) rather than a dot, regardless of theme.
+      // a token. Hollow merge rings and avatar gaps fill with this so the cutout
+      // blends cleanly into the pane, regardless of theme.
       const surfaceEl = canvas.closest("section");
       const surface = surfaceEl
         ? getComputedStyle(surfaceEl).backgroundColor
@@ -297,11 +297,12 @@ export function GraphLayer({
         !matchedIds || matchedIds.has(commit.id) || isSelected ? 1 : DIM_ALPHA;
       ctx.globalAlpha = nodeAlpha;
 
-      // Resolve metadata only after the viewport gate, and bypass it entirely
-      // for the classic-dots preference. The icon cache contains only the tiny
-      // fixed registry; a loading icon falls back to this exact classic painter,
-      // and a failed icon safely stays there.
-      const identity = showCommitNodeIcons ? commitNodeIdentity(commit, identityColors) : null;
+      // Resolve metadata only after the viewport gate, and bypass it for merges
+      // and the classic-dots preference — merges always paint as hollow rings.
+      // The icon cache contains only the tiny fixed registry; a loading icon
+      // falls back to the classic painter, and a failed icon safely stays there.
+      const identity =
+        showCommitNodeIcons && !isMerge ? commitNodeIdentity(commit, identityColors) : null;
       const agentImage =
         identity?.kind === "agent" ? readyCommitAgentImage(identity.agent) : null;
       const coAuthors = identity && identity.kind !== "fallback" ? identity.coAuthors : [];
