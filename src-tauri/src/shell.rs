@@ -68,9 +68,17 @@ fn login_path() -> Option<String> {
 /// otherwise be glued onto the first PATH entry. `None` past `timeout`.
 #[cfg(not(windows))]
 fn login_path_of(shell: &str, timeout: Duration) -> Option<String> {
+    login_path_with_env(shell, &[], timeout)
+}
+
+#[cfg(not(windows))]
+fn login_path_with_env(shell: &str, envs: &[(&str, &Path)], timeout: Duration) -> Option<String> {
     const PATH_START: &str = "__GL_PATH_START__";
     const PATH_END: &str = "__GL_PATH_END__";
     let mut cmd = Command::new(shell);
+    for (key, value) in envs {
+        cmd.env(key, value);
+    }
     cmd.args([
         "-lic",
         &format!("printf '{PATH_START}%s{PATH_END}' \"$PATH\""),
@@ -357,28 +365,73 @@ mod tests {
 
     #[cfg(not(windows))]
     #[test]
-    fn login_path_is_resolvable_on_this_machine() {
-        // The dev machine has zsh with a profile; login PATH must resolve and
-        // must be richer than the minimal GUI PATH (more than one entry).
-        let p = login_path();
-        assert!(p.is_some(), "login_path should resolve under a real shell");
-        let p = p.unwrap();
-        assert!(p.contains(':'), "login PATH should have multiple dirs: {p}");
-    }
+    fn login_path_captures_real_shell_profile_and_rc_additions() {
+        use std::sync::atomic::{AtomicU64, Ordering};
 
-    #[cfg(not(windows))]
-    #[test]
-    fn login_path_sees_homebrew() {
-        // Sanity: the resolved login PATH includes the Homebrew dir that exists
-        // on this machine, proving we're capturing profile additions.
-        let existing = HOMEBREW_BINS.iter().find(|d| Path::new(d).is_dir());
-        if let Some(dir) = existing {
-            let p = login_path().expect("login_path should resolve");
-            assert!(
-                p.split(':').any(|s| s == *dir),
-                "login PATH missing {dir}: {p}"
-            );
+        static SEQ: AtomicU64 = AtomicU64::new(0);
+        struct TempDirGuard(PathBuf);
+        impl Drop for TempDirGuard {
+            fn drop(&mut self) {
+                let _ = std::fs::remove_dir_all(&self.0);
+            }
         }
+
+        let dir = std::env::temp_dir().join(format!(
+            "gitlane-login-path-{}-{}",
+            std::process::id(),
+            SEQ.fetch_add(1, Ordering::Relaxed)
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let _guard = TempDirGuard(dir.clone());
+
+        let profile_dir = "/opt/gitlane-test-profile-bin";
+        let rc_dir = "/opt/gitlane-test-rc-bin";
+
+        let (shell, envs): (&str, Vec<(&str, &Path)>) = if Path::new("/bin/zsh").is_file() {
+            std::fs::write(
+                dir.join(".zprofile"),
+                format!("export PATH=\"{profile_dir}:$PATH\"\n"),
+            )
+            .unwrap();
+            std::fs::write(
+                dir.join(".zshrc"),
+                format!("export PATH=\"$PATH:{rc_dir}\"\n"),
+            )
+            .unwrap();
+            (
+                "/bin/zsh",
+                vec![("ZDOTDIR", dir.as_path()), ("HOME", dir.as_path())],
+            )
+        } else if Path::new("/bin/bash").is_file() {
+            std::fs::write(
+                dir.join(".bash_profile"),
+                format!(
+                    "export PATH=\"{profile_dir}:$PATH\"\n[ -f \"$HOME/.bashrc\" ] && . \"$HOME/.bashrc\"\n"
+                ),
+            )
+            .unwrap();
+            std::fs::write(
+                dir.join(".bashrc"),
+                format!("export PATH=\"$PATH:{rc_dir}\"\n"),
+            )
+            .unwrap();
+            ("/bin/bash", vec![("HOME", dir.as_path())])
+        } else {
+            panic!("expected /bin/zsh or /bin/bash on Unix host");
+        };
+
+        let resolved = login_path_with_env(shell, &envs, LOGIN_PATH_TIMEOUT)
+            .unwrap_or_else(|| panic!("login_path_with_env should resolve under {shell}"));
+        let entries: Vec<&str> = resolved.split(':').collect();
+        assert!(
+            entries.contains(&profile_dir),
+            "login PATH from {shell} missing profile dir {profile_dir}: {resolved}"
+        );
+        assert!(
+            entries.contains(&rc_dir),
+            "login PATH from {shell} missing rc dir {rc_dir}: {resolved}"
+        );
     }
 
     #[test]
