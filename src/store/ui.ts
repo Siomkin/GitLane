@@ -55,6 +55,12 @@ import {
   sanitizeRepoLabels,
   type RepoLabelsSlice,
 } from "./ui/repoLabels";
+import {
+  createReviewSlice,
+  persistedReview,
+  sanitizeDiffMode,
+  type ReviewSlice,
+} from "./ui/review";
 import { createReviewNotesSlice, overlayOpenReviewNotes, resetReviewNotes, type ReviewNotesSlice } from "./ui/reviewNotes";
 import { createSettingsSlice, overlayOpenSettings, type SettingsSlice } from "./ui/settings";
 import {
@@ -180,6 +186,7 @@ type UiState = UiTransitions &
   PanelWidthsSlice &
   PrViewSlice &
   RepoLabelsSlice &
+  ReviewSlice &
   ReviewNotesSlice &
   SettingsSlice &
   TerminalChromeSlice &
@@ -280,6 +287,7 @@ export const persistedUiState = (s: UiState) => ({
   ...persistedNavigator(s),
   ...persistedComposer(s),
   ...persistedRepoLabels(s),
+  ...persistedReview(s),
 });
 
 /** v0 → v1: v2.4.0 saved `changesView: "include"` for everyone (it was the
@@ -311,6 +319,7 @@ export const useUi = create<UiState>()(
       ...createPrViewSlice(set, get),
       ...createComposerSlice(set, get),
       ...createRepoLabelsSlice(set),
+      ...createReviewSlice(set),
       ...createReviewNotesSlice(set),
       ...createDialogsSlice(set),
       ...createToastSlice(get),
@@ -354,6 +363,7 @@ export const useUi = create<UiState>()(
           repoGroups: sanitizeRepoGroups(saved.repoGroups),
           repoLabelsByIdentity: sanitizeRepoLabels(saved.repoLabelsByIdentity),
           collapsedRepoGroups: sanitizeCollapsedRepoGroups(saved.collapsedRepoGroups),
+          diffMode: sanitizeDiffMode(saved.diffMode),
           skippedUpdateVersion: typeof saved.skippedUpdateVersion === "string" ? saved.skippedUpdateVersion : null,
         };
       },

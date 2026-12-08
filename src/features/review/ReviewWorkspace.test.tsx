@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DiffLine, FileDiff } from "@/lib/api";
 import { useRepo } from "@/store/repo";
+import { useUi } from "@/store/ui";
 import { ReviewWorkspace } from "./ReviewWorkspace";
 
 const invokeMock = vi.hoisted(() => vi.fn());
@@ -320,5 +321,80 @@ describe("ReviewWorkspace — virtualized diff", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Unstage line" })[0]);
 
     expect(applyLine).toHaveBeenCalledWith("src/huge.ts", true, 0, 0, fileDiff.hunks[0].lines[0]);
+  });
+});
+
+// The layout preference and the Esc exit (issue #687). The layout lives in the
+// ui store so it survives remounts and restarts; Esc reuses whatever callback
+// the header's back button would run.
+describe("ReviewWorkspace — persisted layout & Esc", () => {
+  it("keeps the chosen layout across a remount", () => {
+    try {
+      useUi.setState({ diffMode: "unified" });
+      const { unmount } = render(<ReviewWorkspace />);
+      expect(screen.getByTestId("review-unified-scroll")).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "Split" }));
+      expect(useUi.getState().diffMode).toBe("split");
+      expect(screen.getByTestId("review-split-scroll")).toBeInTheDocument();
+      unmount();
+
+      // Reopening the review (a fresh mount) picks up the persisted choice.
+      render(<ReviewWorkspace />);
+      expect(screen.getByTestId("review-split-scroll")).toBeInTheDocument();
+    } finally {
+      useUi.setState({ diffMode: "unified" });
+    }
+  });
+
+  it("returns the way the back button does when Escape is pressed", () => {
+    const onBack = vi.fn();
+    render(<ReviewWorkspace onBack={onBack} />);
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("falls back to clearing the selection when no back route is wired", () => {
+    const clearSelectedFile = vi.fn();
+    useRepo.setState({ clearSelectedFile });
+    render(<ReviewWorkspace />);
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(clearSelectedFile).toHaveBeenCalledTimes(1);
+  });
+
+  it("stands down while an overlay owns the keyboard", () => {
+    const onBack = vi.fn();
+    useUi.setState({ settingsOpen: true });
+    try {
+      render(<ReviewWorkspace onBack={onBack} />);
+      fireEvent.keyDown(document.body, { key: "Escape" });
+      expect(onBack).not.toHaveBeenCalled();
+    } finally {
+      useUi.setState({ settingsOpen: false });
+    }
+  });
+
+  it("leaves Escape to text entry and the terminal", () => {
+    const onBack = vi.fn();
+    render(<ReviewWorkspace onBack={onBack} />);
+
+    const input = document.createElement("input");
+    document.body.appendChild(input);
+    const terminal = document.createElement("div");
+    terminal.setAttribute("data-terminal-host", "");
+    const termTextarea = document.createElement("textarea");
+    terminal.appendChild(termTextarea);
+    document.body.appendChild(terminal);
+    try {
+      fireEvent.keyDown(input, { key: "Escape" });
+      fireEvent.keyDown(termTextarea, { key: "Escape" });
+      expect(onBack).not.toHaveBeenCalled();
+
+      fireEvent.keyDown(document.body, { key: "Escape" });
+      expect(onBack).toHaveBeenCalledTimes(1);
+    } finally {
+      input.remove();
+      terminal.remove();
+    }
   });
 });

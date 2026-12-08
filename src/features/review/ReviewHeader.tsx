@@ -2,13 +2,13 @@ import { useTranslation } from "react-i18next";
 import type { FileDiff } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { basename, dirname } from "@/lib/paths";
-import { focusRing } from "@/lib/ui";
+import { type DiffMode, focusRing } from "@/lib/ui";
 import { FileIcon } from "@/components/ui/FileIcon";
 import { CodeIcon, EyeIcon } from "@/components/ui/icons";
 import { StatusPill } from "@/components/ui/StatusBadge";
 import { ChangeCounts } from "@/components/ui/ChangeCounts";
 
-export type DiffMode = "split" | "unified";
+export type { DiffMode };
 
 /** How a markdown file is shown: the raw diff ("code") or rendered ("preview"). */
 export type MdView = "code" | "preview";

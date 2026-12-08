@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { DiffLine } from "@/lib/api";
 import { fileWriteGuard } from "@/lib/advancedRepoState";
 import { isMarkdownPath } from "@/lib/paths";
 import { ChangesView } from "@/lib/ui";
 import { useRepo } from "@/store/repo";
-import { useUi } from "@/store/ui";
+import { overlayOpen, useUi } from "@/store/ui";
 import { IncludeReview } from "./include-diff/IncludeReview";
 import { BinaryDiff } from "./BinaryDiff";
 import { MarkdownPreview } from "./markdown-preview";
@@ -14,7 +14,7 @@ import { reviewSurface } from "./reviewSurface";
 import { type HunkActionApi } from "./hunkActions";
 import { emptyDiffNotice } from "./diffRows";
 import { EmptyDiff } from "./EmptyDiff";
-import { ReviewHeader, type DiffMode, type MdView } from "./ReviewHeader";
+import { ReviewHeader, type MdView } from "./ReviewHeader";
 import { SplitDiff } from "./SplitDiff";
 import { UnifiedDiff } from "./UnifiedDiff";
 
@@ -29,9 +29,12 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
   const selectedCommit = useRepo((state) => state.selectedCommit);
   const selectionDiff = useRepo((state) => state.selectionDiff);
   const changes = useRepo((state) => state.changes);
-  const [mode, setMode] = useState<DiffMode>("unified");
+  // The layout is a persisted preference, not view state: it must survive
+  // remounts and restarts, so it lives in the ui store (GL: issue #687).
+  const mode = useUi((state) => state.diffMode);
+  const setMode = useUi((state) => state.setDiffMode);
   const changesView = useUi((state) => state.changesView);
-  // Sticky across file switches like `mode`; only the Include diff reads it.
+  // Sticky across file switches like `diffMode`; only the Include diff reads it.
   const [wholeFile, setWholeFile] = useState(false);
   // Sticky across file switches (like `mode`): browsing several .md files keeps
   // the chosen view; non-markdown files simply ignore it.
@@ -72,6 +75,31 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
             applyLine(selectedFile.path, selectedFile.source === "staged", hunkIndex, lineIndex, line),
         }
       : null;
+
+  // Esc backs out the same way the header's back button does — the shared
+  // convention for closing a diff (issue #687). Wherever focus sits: keyboard
+  // navigation parks focus on rows, not buttons. Capture phase so the key lands
+  // here ahead of anything that stops it mid-flight, standing down while an
+  // overlay owns the keyboard (that layer's own Escape must win) and while
+  // focus sits in text entry or the terminal, whose Escape means something
+  // else (cancel a draft, reach the shell).
+  const back = onBack ?? clearSelectedFile;
+  useEffect(() => {
+    const onEscape = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || overlayOpen(useUi.getState())) return;
+      const target = e.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.closest("input, textarea, select, [contenteditable]") ||
+          target.closest("[data-terminal-host]"))
+      )
+        return;
+      e.preventDefault();
+      back();
+    };
+    document.addEventListener("keydown", onEscape, true);
+    return () => document.removeEventListener("keydown", onEscape, true);
+  }, [back]);
 
   // Changes tab, Include view: a working-tree file shows its HEAD-to-working-tree
   // diff with per-difference include controls instead of one bucket's diff.

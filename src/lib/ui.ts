@@ -3,6 +3,12 @@ export type LeftTab = "history" | "changes" | "pulls";
 /** Right inspector panel tabs: contextual details vs the repository Files browser. */
 export type RightTab = "details" | "files";
 
+/** How a file diff renders: one unified +/- column, or old/new side by side. A
+ * user preference the review workspace reads from the ui store, so it lives
+ * here (not in a feature) where the store can own it without importing from
+ * features. */
+export type DiffMode = "unified" | "split";
+
 /** How a changed-files list is laid out: a flat repo-relative **Path** list, or
  * a collapsible directory **Tree**. A view preference shared across the changed-
  * files inspectors and the stacked "review all" ordering, so it lives here (not
