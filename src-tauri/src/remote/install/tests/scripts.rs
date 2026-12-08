@@ -22,7 +22,11 @@ fn run_remote(home: &Path, command: &str, stdin: &[u8]) -> std::process::Output 
         .stderr(Stdio::piped())
         .spawn()
         .unwrap();
-    child.stdin.take().unwrap().write_all(stdin).unwrap();
+    if let Err(err) = child.stdin.take().unwrap().write_all(stdin)
+        && err.kind() != std::io::ErrorKind::BrokenPipe
+    {
+        panic!("writing remote stdin failed: {err}");
+    }
     child.wait_with_output().unwrap()
 }
 
