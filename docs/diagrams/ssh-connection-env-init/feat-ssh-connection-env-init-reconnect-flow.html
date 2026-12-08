@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Test unsaved env/init, non-disruptive save, and explicit Reconnect now</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:  #f5f5f5;
+      --color-ink:    #2d3142;
+      --color-muted:  #4f5d75;
+      --color-accent: #bf4520;
+      --font-sans:    'Geist', system-ui, sans-serif;
+      --font-serif:   'Instrument Serif', 'Noto Serif', serif;
+      --font-mono:    'Geist Mono', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+    figure[data-export] {
+      max-width: 1120px;
+      width: 100%;
+      padding: 24px;
+      background: var(--color-paper);
+    }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.45rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.3vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.25rem;
+    }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    svg { width: 100%; min-width: 960px; display: block; }
+    .footnote {
+      margin-top: 0.9rem;
+      font-size: 0.78rem;
+      line-height: 1.45;
+      color: var(--color-muted);
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.25rem;
+      margin-top: 0.85rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid rgba(45,49,66,0.14);
+      font-size: 0.75rem;
+      color: var(--color-muted);
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 0.45rem; }
+    .swatch {
+      width: 14px; height: 10px; border-radius: 2px; display: inline-block;
+    }
+    .swatch-accent { background: rgba(191,69,32,0.12); border: 1.5px solid #bf4520; }
+    .swatch-new { background: #ffffff; border: 1.5px dashed #2d3142; }
+    .swatch-base { background: #ffffff; border: 1px solid rgba(45,49,66,0.35); }
+  </style>
+</head>
+<body>
+  <figure data-export>
+    <p class="eyebrow">feat/ssh-connection-env-init · Sequence (#686)</p>
+    <h1>Test unsaved env/init, non-disruptive save, and explicit Reconnect now</h1>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 1000 545" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="reconn-title reconn-desc">
+        <title id="reconn-title">Test unsaved env/init, non-disruptive save, and explicit Reconnect now</title>
+        <desc id="reconn-desc">Sequence across SshConnectionsPanel/ConnectionForm, useRemoteSessions, commands/remote, RemoteSessions registry, and useRemoteSessionEvents/useRepo showing: (1) Test connection invoking test_ssh_connection with LaunchOverrides and Announce::Silent on a temporary session without disturbing a live connection, (2) Save writing ssh-connections.json with 0600 permissions while keeping open tabs connected and showing the Saved banner, and (3) Reconnect now suppressing the automatic disconnected bounce via reconnectingOrigins, preserving host.repos across RemoteSessions::disconnect, re-installing watch_repo on remote_connect, and reloading the active tab via loadRepoGuarded.</desc>
+        <defs>
+          <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+            <circle cx="1" cy="1" r="0.9" fill="rgba(45,49,66,0.10)"/>
+          </pattern>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/>
+          </marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#bf4520"/>
+          </marker>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+        <rect width="100%" height="100%" fill="url(#dots)" opacity="0.55"/>
+
+        <!-- Lifelines (5 actors) -->
+        <!-- x centers: 105, 302, 500, 698, 895 -->
+        <line x1="105" y1="68" x2="105" y2="525" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="4,4"/>
+        <line x1="302" y1="68" x2="302" y2="525" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="4,4"/>
+        <line x1="500" y1="68" x2="500" y2="525" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="4,4"/>
+        <line x1="698" y1="68" x2="698" y2="525" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="4,4"/>
+        <line x1="895" y1="68" x2="895" y2="525" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="4,4"/>
+
+        <!-- Actor headers -->
+        <rect x="20" y="18" width="170" height="50" rx="6" fill="#ffffff" stroke="rgba(45,49,66,0.32)" stroke-width="1.2"/>
+        <text x="105" y="40" fill="#2d3142" font-size="12" font-weight="600" text-anchor="middle">SshConnectionsPanel</text>
+        <text x="105" y="56" fill="#4f5d75" font-size="9.5" font-family="'Geist Mono', monospace" text-anchor="middle">&amp; ConnectionForm</text>
+
+        <rect x="217" y="18" width="170" height="50" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.6"/>
+        <text x="302" y="40" fill="#2d3142" font-size="12" font-weight="600" text-anchor="middle">useRemoteSessions</text>
+        <text x="302" y="56" fill="#bf4520" font-size="9.5" font-family="'Geist Mono', monospace" text-anchor="middle">remoteSessions.ts</text>
+
+        <rect x="415" y="18" width="170" height="50" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.6"/>
+        <text x="500" y="40" fill="#2d3142" font-size="12" font-weight="600" text-anchor="middle">commands/remote</text>
+        <text x="500" y="56" fill="#bf4520" font-size="9.5" font-family="'Geist Mono', monospace" text-anchor="middle">remote.rs · connect.rs</text>
+
+        <rect x="613" y="18" width="170" height="50" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1.4" stroke-dasharray="5,3"/>
+        <text x="698" y="40" fill="#2d3142" font-size="12" font-weight="600" text-anchor="middle">RemoteSessions</text>
+        <text x="698" y="56" fill="#4f5d75" font-size="9.5" font-family="'Geist Mono', monospace" text-anchor="middle">registry.rs (host.repos)</text>
+
+        <rect x="810" y="18" width="170" height="50" rx="6" fill="#ffffff" stroke="rgba(45,49,66,0.32)" stroke-width="1.2"/>
+        <text x="895" y="40" fill="#2d3142" font-size="11.5" font-weight="600" text-anchor="middle">SessionEvents &amp; Repo</text>
+        <text x="895" y="56" fill="#4f5d75" font-size="9.5" font-family="'Geist Mono', monospace" text-anchor="middle">useRepo · loadRepo</text>
+
+        <!-- Frame 1: TEST UNSAVED -->
+        <rect x="20" y="88" width="960" height="92" rx="6" fill="rgba(255,255,255,0.45)" stroke="rgba(45,49,66,0.18)" stroke-width="1"/>
+        <rect x="20" y="88" width="210" height="20" rx="4" fill="rgba(45,49,66,0.08)"/>
+        <text x="30" y="102" fill="#2d3142" font-size="9.5" font-weight="600" font-family="'Geist Mono', monospace">1. TEST CONNECTION (UNSAVED)</text>
+
+        <line x1="105" y1="130" x2="298" y2="130" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="122" y="114" width="162" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="203" y="124" fill="#2d3142" font-size="9.5" font-family="'Geist Mono', monospace" text-anchor="middle">testConnection(env, init)</text>
+
+        <line x1="302" y1="146" x2="496" y2="146" stroke="#bf4520" stroke-width="1.5" marker-end="url(#arrow-accent)"/>
+        <rect x="314" y="130" width="172" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="400" y="140" fill="#bf4520" font-size="9.5" font-family="'Geist Mono', monospace" text-anchor="middle">test_ssh_connection (IPC)</text>
+
+        <rect x="526" y="122" width="268" height="44" rx="5" fill="#ffffff" stroke="rgba(45,49,66,0.28)" stroke-width="1"/>
+        <text x="660" y="140" fill="#2d3142" font-size="10.5" font-weight="600" text-anchor="middle">LaunchOverrides + Announce::Silent</text>
+        <text x="660" y="156" fill="#4f5d75" font-size="9.5" font-family="'Geist Mono', monospace" text-anchor="middle">Fresh ssh · closed right after · live tab safe</text>
+
+        <line x1="496" y1="166" x2="109" y2="166" stroke="#4f5d75" stroke-width="1.1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+        <rect x="195" y="152" width="214" height="13" rx="2" fill="#f5f5f5"/>
+        <text x="302" y="162" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">RemoteHost.git or sshInitCommandFailed</text>
+
+        <!-- Frame 2: SAVE WHILE CONNECTED -->
+        <rect x="20" y="196" width="960" height="86" rx="6" fill="rgba(255,255,255,0.45)" stroke="rgba(45,49,66,0.18)" stroke-width="1"/>
+        <rect x="20" y="196" width="210" height="20" rx="4" fill="rgba(45,49,66,0.08)"/>
+        <text x="30" y="210" fill="#2d3142" font-size="9.5" font-weight="600" font-family="'Geist Mono', monospace">2. SAVE ON ACTIVE HOST</text>
+
+        <line x1="105" y1="238" x2="496" y2="238" stroke="#bf4520" stroke-width="1.5" marker-end="url(#arrow-accent)"/>
+        <rect x="190" y="222" width="224" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="302" y="232" fill="#bf4520" font-size="9.5" font-family="'Geist Mono', monospace" text-anchor="middle">save_ssh_connection (atomic 0600)</text>
+
+        <rect x="526" y="222" width="268" height="44" rx="5" fill="#ffffff" stroke="rgba(45,49,66,0.28)" stroke-width="1"/>
+        <text x="660" y="240" fill="#2d3142" font-size="10.5" font-weight="600" text-anchor="middle">ssh-connections.json updated</text>
+        <text x="660" y="256" fill="#4f5d75" font-size="9.5" font-family="'Geist Mono', monospace" text-anchor="middle">Active host.session stays open (no auto-drop)</text>
+
+        <rect x="34" y="248" width="234" height="26" rx="4" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+        <text x="151" y="265" fill="#2d3142" font-size="9.5" font-weight="600" text-anchor="middle">Show "Saved &lt;name&gt;" · Reconnect now / Later</text>
+
+        <!-- Frame 3: EXPLICIT RECONNECT NOW -->
+        <rect x="20" y="298" width="960" height="218" rx="6" fill="rgba(255,255,255,0.45)" stroke="rgba(45,49,66,0.18)" stroke-width="1"/>
+        <rect x="20" y="298" width="224" height="20" rx="4" fill="rgba(191,69,32,0.12)"/>
+        <text x="30" y="312" fill="#bf4520" font-size="9.5" font-weight="600" font-family="'Geist Mono', monospace">3. RECONNECT NOW (EXPLICIT)</text>
+
+        <line x1="105" y1="342" x2="298" y2="342" stroke="#bf4520" stroke-width="1.5" marker-end="url(#arrow-accent)"/>
+        <rect x="142" y="326" width="122" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="203" y="336" fill="#bf4520" font-size="9.5" font-family="'Geist Mono', monospace" text-anchor="middle">reconnect(origin)</text>
+
+        <rect x="218" y="352" width="168" height="22" rx="4" fill="#ffffff" stroke="#2d3142" stroke-width="1.1" stroke-dasharray="4,3"/>
+        <text x="302" y="366" fill="#2d3142" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">reconnectingOrigins[o]=true</text>
+
+        <line x1="302" y1="392" x2="694" y2="392" stroke="#bf4520" stroke-width="1.5" marker-end="url(#arrow-accent)"/>
+        <rect x="372" y="376" width="254" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="499" y="386" fill="#bf4520" font-size="9.5" font-family="'Geist Mono', monospace" text-anchor="middle">remote_disconnect → drop session, keep repos</text>
+
+        <line x1="698" y1="418" x2="891" y2="418" stroke="#4f5d75" stroke-width="1.1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+        <rect x="716" y="402" width="158" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="795" y="412" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Disconnected (suppressed)</text>
+
+        <line x1="302" y1="448" x2="694" y2="448" stroke="#bf4520" stroke-width="1.5" marker-end="url(#arrow-accent)"/>
+        <rect x="364" y="432" width="272" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="500" y="442" fill="#bf4520" font-size="9.5" font-family="'Geist Mono', monospace" text-anchor="middle">remote_connect → new env/init + watch_repo</text>
+
+        <line x1="105" y1="484" x2="891" y2="484" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="352" y="468" width="296" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="500" y="478" fill="#2d3142" font-size="9.5" font-family="'Geist Mono', monospace" text-anchor="middle">clear banner → loadRepoGuarded(activePath)</text>
+
+        <text x="302" y="504" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">finally: clear reconnectingOrigins[o]</text>
+      </svg>
+    </div>
+
+    <p class="footnote">
+      Store boundary: <code>useRemoteSessions</code> remains a leaf store (never imports <code>useRepo</code>); <code>SshConnectionsPanel</code> reads <code>useRepo.getState()</code> after <code>reconnect()</code> resolves and refreshes the active tab if it belongs to <code>origin</code>.
+    </p>
+    <div class="legend">
+      <span class="legend-item"><span class="swatch swatch-accent"></span> Modified store / IPC orchestrator &amp; main path</span>
+      <span class="legend-item"><span class="swatch swatch-new"></span> Updated registry guard (preserves <code>host.repos</code>)</span>
+      <span class="legend-item"><span class="swatch swatch-base"></span> Existing UI / event consumer</span>
+    </div>
+  </figure>
+</body>
+</html>

@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SSH agent bootstrap, stdio isolation, and failure classification</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:  #f5f5f5;
+      --color-ink:    #2d3142;
+      --color-muted:  #4f5d75;
+      --color-accent: #bf4520;
+      --font-sans:    'Geist', system-ui, sans-serif;
+      --font-serif:   'Instrument Serif', 'Noto Serif', serif;
+      --font-mono:    'Geist Mono', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+    figure[data-export] {
+      max-width: 1120px;
+      width: 100%;
+      padding: 24px;
+      background: var(--color-paper);
+    }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.45rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.3vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.25rem;
+    }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    svg { width: 100%; min-width: 960px; display: block; }
+    .footnote {
+      margin-top: 0.9rem;
+      font-size: 0.78rem;
+      line-height: 1.45;
+      color: var(--color-muted);
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.25rem;
+      margin-top: 0.85rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid rgba(45,49,66,0.14);
+      font-size: 0.75rem;
+      color: var(--color-muted);
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 0.45rem; }
+    .swatch {
+      width: 14px; height: 10px; border-radius: 2px; display: inline-block;
+    }
+    .swatch-accent { background: rgba(191,69,32,0.12); border: 1.5px solid #bf4520; }
+    .swatch-new { background: #ffffff; border: 1.5px dashed #2d3142; }
+    .swatch-base { background: #ffffff; border: 1px solid rgba(45,49,66,0.35); }
+  </style>
+</head>
+<body>
+  <figure data-export>
+    <p class="eyebrow">feat/ssh-connection-env-init · Flow (#686)</p>
+    <h1>SSH agent bootstrap, stdio isolation, and failure classification</h1>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 1000 500" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="boot-title boot-desc">
+        <title id="boot-title">SSH agent bootstrap, stdio isolation, and failure classification</title>
+        <desc id="boot-desc">Flow from connect_with_launch through bootstrap::build_remote_command: empty LaunchConfig runs install::launch_script directly, while configured env or init_command wraps a base64 POSIX sh script with -d/-D fallback, fd 3/4 JSON-RPC stdio isolation, eval init_command before explicit env exports, install::launch_body hardening checks before exec, and sentinel-based error classification in ssh_errors::classify_bootstrap separating sshInitCommandFailed, agentInstall, and SSH auth errors.</desc>
+        <defs>
+          <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+            <circle cx="1" cy="1" r="0.9" fill="rgba(45,49,66,0.10)"/>
+          </pattern>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/>
+          </marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#bf4520"/>
+          </marker>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+        <rect width="100%" height="100%" fill="url(#dots)" opacity="0.55"/>
+
+        <!-- Section labels -->
+        <text x="28" y="28" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" letter-spacing="0.12em">1. REMOTE AGENT LAUNCH (DESKTOP → SSH → POSIX sh)</text>
+        <line x1="28" y1="292" x2="972" y2="292" stroke="rgba(45,49,66,0.14)" stroke-width="1" stroke-dasharray="4,4"/>
+        <text x="28" y="316" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" letter-spacing="0.12em">2. FAILURE CLASSIFICATION ON HELLO CLOSED</text>
+
+        <!-- Node 1: connect_with_launch -->
+        <rect x="28" y="100" width="184" height="72" rx="6" fill="#ffffff" stroke="rgba(45,49,66,0.32)" stroke-width="1.2"/>
+        <text x="120" y="128" fill="#2d3142" font-size="13" font-weight="600" text-anchor="middle">connect_with_launch()</text>
+        <text x="120" y="148" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" text-anchor="middle">connect.rs · LaunchConfig</text>
+
+        <!-- Node 2: build_remote_command [ACCENT 1] -->
+        <rect x="272" y="92" width="212" height="88" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.6"/>
+        <text x="378" y="118" fill="#2d3142" font-size="13" font-weight="600" text-anchor="middle">build_remote_command()</text>
+        <text x="378" y="137" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" text-anchor="middle">bootstrap.rs · max 24 KiB</text>
+        <text x="378" y="158" fill="#bf4520" font-size="10" font-family="'Geist Mono', monospace" text-anchor="middle">config.is_empty() check</text>
+
+        <!-- Node 3: Fast path (top right) -->
+        <rect x="562" y="44" width="206" height="64" rx="6" fill="#ffffff" stroke="rgba(45,49,66,0.32)" stroke-width="1.2"/>
+        <text x="665" y="70" fill="#2d3142" font-size="12.5" font-weight="600" text-anchor="middle">install::launch_script()</text>
+        <text x="665" y="89" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" text-anchor="middle">! -L · own · no_acl → exec</text>
+
+        <!-- Node 4: Bootstrap wrapper (bottom right) [NEW] -->
+        <rect x="562" y="136" width="242" height="134" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1.4" stroke-dasharray="5,3"/>
+        <rect x="760" y="143" width="38" height="15" rx="3" fill="rgba(191,69,32,0.12)"/>
+        <text x="779" y="154" fill="#bf4520" font-size="8.5" font-weight="600" font-family="'Geist Mono', monospace" text-anchor="middle">NEW</text>
+        <text x="683" y="166" fill="#2d3142" font-size="12.5" font-weight="600" text-anchor="middle">Base64 POSIX sh bootstrap</text>
+        <text x="683" y="185" fill="#4f5d75" font-size="9.5" font-family="'Geist Mono', monospace" text-anchor="middle">base64 -d || base64 -D · EXIT trap</text>
+        <text x="683" y="204" fill="#4f5d75" font-size="9.5" font-family="'Geist Mono', monospace" text-anchor="middle">1. Isolate stdio (fd 3/4, 1&gt;&amp;2)</text>
+        <text x="683" y="222" fill="#4f5d75" font-size="9.5" font-family="'Geist Mono', monospace" text-anchor="middle">2. eval init_command → export env</text>
+        <text x="683" y="240" fill="#4f5d75" font-size="9.5" font-family="'Geist Mono', monospace" text-anchor="middle">3. Restore stdio · BOOTSTRAP_EXEC</text>
+        <text x="683" y="258" fill="#4f5d75" font-size="9.5" font-family="'Geist Mono', monospace" text-anchor="middle">4. launch_body() → exec "$agent"</text>
+
+        <!-- Node 5: gitlane-agent -->
+        <rect x="852" y="100" width="122" height="72" rx="6" fill="#ffffff" stroke="rgba(45,49,66,0.32)" stroke-width="1.2"/>
+        <text x="913" y="128" fill="#2d3142" font-size="12.5" font-weight="600" text-anchor="middle">gitlane-agent</text>
+        <text x="913" y="148" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" text-anchor="middle">JSON-RPC hello</text>
+
+        <!-- Arrows Section 1 -->
+        <line x1="212" y1="136" x2="268" y2="136" stroke="#bf4520" stroke-width="1.5" marker-end="url(#arrow-accent)"/>
+        <rect x="218" y="118" width="44" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="240" y="128" fill="#bf4520" font-size="9.5" font-family="'Geist Mono', monospace" text-anchor="middle">launch</text>
+
+        <polyline points="484,114 518,114 518,76 558,76" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="494" y="61" width="48" height="13" rx="2" fill="#f5f5f5"/>
+        <text x="518" y="71" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">empty</text>
+
+        <polyline points="484,158 518,158 518,200 558,200" fill="none" stroke="#bf4520" stroke-width="1.5" marker-end="url(#arrow-accent)"/>
+        <rect x="490" y="204" width="60" height="13" rx="2" fill="#f5f5f5"/>
+        <text x="520" y="214" fill="#bf4520" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">env / init</text>
+
+        <polyline points="768,76 826,76 826,120 848,120" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <polyline points="804,200 826,200 826,152 848,152" fill="none" stroke="#bf4520" stroke-width="1.5" marker-end="url(#arrow-accent)"/>
+
+        <!-- Section 2: Classification -->
+        <!-- Node 6: HelloError::Closed -->
+        <rect x="28" y="366" width="170" height="68" rx="6" fill="#ffffff" stroke="rgba(45,49,66,0.32)" stroke-width="1.2"/>
+        <text x="113" y="394" fill="#2d3142" font-size="12.5" font-weight="600" text-anchor="middle">HelloError::Closed</text>
+        <text x="113" y="413" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" text-anchor="middle">8 KiB stderr tail</text>
+
+        <!-- Node 7: classify_bootstrap [ACCENT 2] -->
+        <rect x="260" y="356" width="234" height="88" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.6"/>
+        <text x="377" y="383" fill="#2d3142" font-size="13" font-weight="600" text-anchor="middle">classify_bootstrap()</text>
+        <text x="377" y="402" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" text-anchor="middle">ssh_errors.rs · redact_secrets</text>
+        <text x="377" y="423" fill="#bf4520" font-size="10" font-family="'Geist Mono', monospace" text-anchor="middle">Inspects stderr sentinels first</text>
+
+        <!-- Outcomes -->
+        <rect x="616" y="330" width="358" height="44" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1.4" stroke-dasharray="5,3"/>
+        <text x="795" y="349" fill="#2d3142" font-size="12" font-weight="600" text-anchor="middle">sshInitCommandFailed</text>
+        <text x="795" y="365" fill="#4f5d75" font-size="9.5" font-family="'Geist Mono', monospace" text-anchor="middle">INIT_FAILED:&lt;rc&gt; or STARTED without EXEC</text>
+
+        <rect x="616" y="384" width="358" height="44" rx="6" fill="#ffffff" stroke="rgba(45,49,66,0.32)" stroke-width="1.2"/>
+        <text x="795" y="403" fill="#2d3142" font-size="12" font-weight="600" text-anchor="middle">agentInstall</text>
+        <text x="795" y="419" fill="#4f5d75" font-size="9.5" font-family="'Geist Mono', monospace" text-anchor="middle">BOOTSTRAP_EXEC reached · script_error() stripped</text>
+
+        <rect x="616" y="438" width="358" height="44" rx="6" fill="#ffffff" stroke="rgba(45,49,66,0.32)" stroke-width="1.2"/>
+        <text x="795" y="457" fill="#2d3142" font-size="12" font-weight="600" text-anchor="middle">ssh_errors::classify()</text>
+        <text x="795" y="473" fill="#4f5d75" font-size="9.5" font-family="'Geist Mono', monospace" text-anchor="middle">No sentinel → sshAuthRequired / hostKey / unreachable</text>
+
+        <!-- Arrows Section 2 -->
+        <line x1="198" y1="400" x2="256" y2="400" stroke="#bf4520" stroke-width="1.5" marker-end="url(#arrow-accent)"/>
+        <rect x="206" y="382" width="42" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="227" y="392" fill="#bf4520" font-size="9.5" font-family="'Geist Mono', monospace" text-anchor="middle">stderr</text>
+
+        <polyline points="494,376 540,376 540,352 612,352" fill="none" stroke="#bf4520" stroke-width="1.5" marker-end="url(#arrow-accent)"/>
+        <rect x="546" y="336" width="60" height="13" rx="2" fill="#f5f5f5"/>
+        <text x="576" y="346" fill="#bf4520" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">init failed</text>
+
+        <line x1="494" y1="406" x2="612" y2="406" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="524" y="390" width="64" height="13" rx="2" fill="#f5f5f5"/>
+        <text x="556" y="400" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">post-exec</text>
+
+        <polyline points="494,428 540,428 540,460 612,460" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="546" y="464" width="58" height="13" rx="2" fill="#f5f5f5"/>
+        <text x="575" y="474" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">no marker</text>
+      </svg>
+    </div>
+
+    <p class="footnote">
+      Scope &amp; guards: <code>HELLO_TIMEOUT</code> (45s) watchdog kills hanging init commands; <code>terminal_args()</code> and <code>install.rs</code> (<code>probe</code>/<code>upload</code>) never invoke <code>bootstrap.rs</code>. Explicit <code>env</code> exports run after <code>init_command</code> so per-connection overrides win.
+    </p>
+    <div class="legend">
+      <span class="legend-item"><span class="swatch swatch-accent"></span> New / focal bootstrap &amp; error classifier</span>
+      <span class="legend-item"><span class="swatch swatch-new"></span> New remote bootstrap &amp; init-error outcome</span>
+      <span class="legend-item"><span class="swatch swatch-base"></span> Existing launch / SSH error path</span>
+    </div>
+  </figure>
+</body>
+</html>
