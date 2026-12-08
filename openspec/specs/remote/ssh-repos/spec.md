@@ -151,22 +151,27 @@ The directory GitLane installs its agent into, and everything GitLane puts in it
 
 ### Requirement: Only an agent owned by the connecting user is run
 
-GitLane SHALL run an agent on the server only when the agent file and the directories GitLane keeps it in are owned by the connecting user. It SHALL NOT write into an agent directory owned by another account. Where the server does not report even the user's home directory as theirs, ownership cannot be judged and this check SHALL NOT block the connect.
+GitLane SHALL run an agent on the server only when `~/.gitlane-server`, the version directory, and the agent binary are real (non-symlink) entries owned by the connecting user and (on macOS) free of ACLs, and SHALL verify those invariants before launching the agent. It SHALL NOT follow or modify a symlinked `~/.gitlane-server`, and SHALL NOT write into or execute from an agent directory owned by another account. On macOS, installing the agent SHALL strip inherited ACLs from `~/.gitlane-server`, the version directory, and the agent binary and fail installation if an ACL cannot be removed.
 
-#### Scenario: Home directory on a mount that maps owners
+#### Scenario: Symlinked agent root
 
-- **WHEN** the server reports the connecting user's own home directory as owned by another account
-- **THEN** GitLane installs and runs the agent as it does elsewhere, protected by the owner-only permissions alone
+- **WHEN** `~/.gitlane-server` on the server is a symbolic link
+- **THEN** GitLane does not follow, modify, or execute through it, and opening fails fast with an error naming the path and saying to remove it on the server
 
 #### Scenario: Agent file placed by another account
 
-- **WHEN** the agent file for the app's version exists on the server but is owned by another account
+- **WHEN** the agent file for the app's version exists under `~/.gitlane-server` but is owned by another account
 - **THEN** GitLane does not run it, and installs its own verified agent in its place before opening the repository
 
 #### Scenario: Agent directory owned by another account
 
-- **WHEN** the agent directory for the app's version is owned by another account
+- **WHEN** `~/.gitlane-server` or the version directory for the app's version is owned by another account
 - **THEN** GitLane runs nothing from it and writes nothing into it, and opening fails with an error that names the directory and says to remove it on the server
+
+#### Scenario: macOS host with inherited ACLs on home
+
+- **WHEN** GitLane installs the agent under a macOS home directory carrying inherited write ACLs
+- **THEN** `~/.gitlane-server`, the version directory, and the installed agent binary have those inherited ACLs stripped and are accessible only to the connecting user
 
 ### Requirement: Old agent versions are pruned
 
@@ -179,7 +184,7 @@ After installing an agent, GitLane SHALL remove the agent directories for versio
 
 ### Requirement: Supported server platforms
 
-GitLane SHALL support remote repositories on Linux servers running x86_64 or aarch64. On any other server operating system or architecture, opening SHALL fail with an error naming the detected platform, and nothing SHALL be installed.
+GitLane SHALL support remote repositories on Linux and macOS servers running x86_64 or arm64/aarch64. On any other server operating system or architecture, opening SHALL fail with an error naming the detected platform, and nothing SHALL be installed.
 
 #### Scenario: Linux arm64 server
 
@@ -188,7 +193,12 @@ GitLane SHALL support remote repositories on Linux servers running x86_64 or aar
 
 #### Scenario: macOS server
 
-- **WHEN** the user opens a repository on a macOS server
+- **WHEN** the user opens a repository on a macOS server running arm64 or x86_64
+- **THEN** the matching agent (`darwin-arm64` or `darwin-x86_64`) is installed and the repository opens
+
+#### Scenario: Unsupported server platform
+
+- **WHEN** the user opens a repository on a server running another OS or architecture (such as FreeBSD or 32-bit ARM)
 - **THEN** opening fails with an error naming the platform as unsupported, and nothing is installed
 
 ### Requirement: Git operations behave the same on a remote repository

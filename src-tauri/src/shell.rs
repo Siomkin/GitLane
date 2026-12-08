@@ -68,9 +68,17 @@ fn login_path() -> Option<String> {
 /// otherwise be glued onto the first PATH entry. `None` past `timeout`.
 #[cfg(not(windows))]
 fn login_path_of(shell: &str, timeout: Duration) -> Option<String> {
+    login_path_with_env(shell, &[], timeout)
+}
+
+#[cfg(not(windows))]
+fn login_path_with_env(shell: &str, envs: &[(&str, &Path)], timeout: Duration) -> Option<String> {
     const PATH_START: &str = "__GL_PATH_START__";
     const PATH_END: &str = "__GL_PATH_END__";
     let mut cmd = Command::new(shell);
+    for (key, value) in envs {
+        cmd.env(key, value);
+    }
     cmd.args([
         "-lic",
         &format!("printf '{PATH_START}%s{PATH_END}' \"$PATH\""),
@@ -357,28 +365,54 @@ mod tests {
 
     #[cfg(not(windows))]
     #[test]
-    fn login_path_is_resolvable_on_this_machine() {
-        // The dev machine has zsh with a profile; login PATH must resolve and
-        // must be richer than the minimal GUI PATH (more than one entry).
-        let p = login_path();
-        assert!(p.is_some(), "login_path should resolve under a real shell");
-        let p = p.unwrap();
-        assert!(p.contains(':'), "login PATH should have multiple dirs: {p}");
-    }
+    fn login_path_captures_real_shell_profile_and_rc_additions() {
+        let temp = crate::test_support::PrivateTempDir::new("login-path");
+        let dir = temp.path();
 
-    #[cfg(not(windows))]
-    #[test]
-    fn login_path_sees_homebrew() {
-        // Sanity: the resolved login PATH includes the Homebrew dir that exists
-        // on this machine, proving we're capturing profile additions.
-        let existing = HOMEBREW_BINS.iter().find(|d| Path::new(d).is_dir());
-        if let Some(dir) = existing {
-            let p = login_path().expect("login_path should resolve");
-            assert!(
-                p.split(':').any(|s| s == *dir),
-                "login PATH missing {dir}: {p}"
-            );
-        }
+        let profile_dir = "/opt/gitlane-test-profile-bin";
+        let rc_dir = "/opt/gitlane-test-rc-bin";
+
+        let (shell, envs): (&str, Vec<(&str, &Path)>) = if Path::new("/bin/zsh").is_file() {
+            std::fs::write(
+                dir.join(".zprofile"),
+                format!("export PATH=\"{profile_dir}:$PATH\"\n"),
+            )
+            .unwrap();
+            std::fs::write(
+                dir.join(".zshrc"),
+                format!("export PATH=\"$PATH:{rc_dir}\"\n"),
+            )
+            .unwrap();
+            ("/bin/zsh", vec![("ZDOTDIR", dir), ("HOME", dir)])
+        } else if Path::new("/bin/bash").is_file() {
+            std::fs::write(
+                dir.join(".bash_profile"),
+                format!(
+                    "export PATH=\"{profile_dir}:$PATH\"\n[ -f \"$HOME/.bashrc\" ] && . \"$HOME/.bashrc\"\n"
+                ),
+            )
+            .unwrap();
+            std::fs::write(
+                dir.join(".bashrc"),
+                format!("export PATH=\"$PATH:{rc_dir}\"\n"),
+            )
+            .unwrap();
+            ("/bin/bash", vec![("HOME", dir)])
+        } else {
+            panic!("expected /bin/zsh or /bin/bash on Unix host");
+        };
+
+        let resolved = login_path_with_env(shell, &envs, LOGIN_PATH_TIMEOUT)
+            .unwrap_or_else(|| panic!("login_path_with_env should resolve under {shell}"));
+        let entries: Vec<&str> = resolved.split(':').collect();
+        assert!(
+            entries.contains(&profile_dir),
+            "login PATH from {shell} missing profile dir {profile_dir}: {resolved}"
+        );
+        assert!(
+            entries.contains(&rc_dir),
+            "login PATH from {shell} missing rc dir {rc_dir}: {resolved}"
+        );
     }
 
     #[test]
@@ -443,9 +477,8 @@ mod tests {
     #[test]
     fn command_in_dirs_respects_the_executable_bit() {
         use std::os::unix::fs::PermissionsExt;
-        let dir = std::env::temp_dir().join("gitlane-command-in-dirs-test");
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
+        let temp = crate::test_support::PrivateTempDir::new("command-in-dirs");
+        let dir = temp.path();
         let exec = dir.join("git-lfs");
         std::fs::write(&exec, "#!/bin/sh\n").unwrap();
         std::fs::set_permissions(&exec, std::fs::Permissions::from_mode(0o755)).unwrap();
@@ -458,16 +491,13 @@ mod tests {
             "plain file must not match"
         );
         assert!(resolve_in_dirs("absent", dirs).is_none());
-
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[cfg(windows)]
     #[test]
     fn command_in_dirs_resolves_exe_via_pathext_on_windows() {
-        let dir = std::env::temp_dir().join("gitlane-command-in-dirs-test");
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
+        let temp = crate::test_support::PrivateTempDir::new("command-in-dirs");
+        let dir = temp.path();
         // A normal Windows install ships `git-lfs.exe`; the bare name must
         // resolve to it. A bare extensionless file must NOT match.
         std::fs::write(dir.join("git-lfs.exe"), "").unwrap();
@@ -481,8 +511,6 @@ mod tests {
             Some("git-lfs.exe")
         );
         assert!(resolve_in_dirs("other-tool", dirs).is_none());
-
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[cfg(windows)]
@@ -493,9 +521,8 @@ mod tests {
         // for `npx.exe`. Resolution must name the `.cmd`, never the
         // extensionless sibling — spawning that one fails with "not a valid
         // Win32 application".
-        let dir = std::env::temp_dir().join("gitlane-resolve-npx-test");
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
+        let temp = crate::test_support::PrivateTempDir::new("resolve-npx");
+        let dir = temp.path();
         std::fs::write(dir.join("npx"), "#!/bin/sh\n").unwrap();
         std::fs::write(dir.join("npx.cmd"), "@echo off\n").unwrap();
 
@@ -504,8 +531,6 @@ mod tests {
             resolved_file_name(resolve_in_dirs("npx", dirs)).as_deref(),
             Some("npx.cmd")
         );
-
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// The resolved file name, lowercased — PATHEXT is uppercase, the files on
@@ -526,10 +551,8 @@ mod tests {
     fn login_path_ignores_what_the_rc_file_prints() {
         use std::os::unix::fs::PermissionsExt;
 
-        let dir = std::env::temp_dir().join(format!("gitlane-banner-shell-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        let shell = dir.join("bannersh");
+        let dir = crate::test_support::PrivateTempDir::new("banner-shell");
+        let shell = dir.path().join("bannersh");
         // Drops `-lic` and runs the command as `$SHELL -lic <command>` would.
         std::fs::write(
             &shell,
@@ -551,7 +574,6 @@ mod tests {
         let path = login_path_of(shell.to_str().unwrap(), LOGIN_PATH_TIMEOUT);
 
         assert_eq!(path.as_deref(), Some("/opt/fake/bin:/usr/bin"));
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// A shell whose rc hangs is abandoned at the timeout, not waited on.
@@ -560,11 +582,8 @@ mod tests {
     fn login_path_gives_up_on_a_shell_that_hangs() {
         use std::os::unix::fs::PermissionsExt;
 
-        let dir =
-            std::env::temp_dir().join(format!("gitlane-hanging-shell-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        let shell = dir.join("hangsh");
+        let dir = crate::test_support::PrivateTempDir::new("hanging-shell");
+        let shell = dir.path().join("hangsh");
         std::fs::write(&shell, "#!/bin/sh\nsleep 30\n").unwrap();
         std::fs::set_permissions(&shell, std::fs::Permissions::from_mode(0o755)).unwrap();
 
@@ -573,7 +592,6 @@ mod tests {
 
         assert_eq!(path, None);
         assert!(started.elapsed() < Duration::from_secs(5));
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

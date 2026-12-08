@@ -16,7 +16,7 @@ at crosses the connection.
 
 ## What you need
 
-- A **Linux** server on **x86_64** or **aarch64** with `sshd` and **git 2.36 or newer**.
+- A **Linux** or **macOS** server on **x86_64** or **arm64/aarch64** with `sshd` and **git 2.36 or newer**.
   It needs no internet access and no administrator rights.
 - **SSH access** with a key, a password, or both. GitLane connects with your own
   `ssh` and its settings in `~/.ssh/config`. When `ssh` needs to ask something (a
@@ -162,7 +162,7 @@ reason, and a **Reconnect** button. Your other tabs keep working.
 | Host key has changed | Find out why first. If the server was reinstalled, remove its old entry with `ssh-keygen -R <host>`, then connect again. |
 | Didn't accept the sign-in | Check the user name, password, passphrase or key. |
 | Could not connect | Check the host name, network, VPN, or `ProxyJump` in your SSH config. |
-| Unsupported platform | GitLane's helper runs on Linux x86_64 and aarch64 servers only. |
+| Unsupported platform | GitLane's helper runs on Linux and macOS (x86_64 and arm64) servers only. |
 
 ## Removing the helper
 

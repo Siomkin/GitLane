@@ -52,6 +52,8 @@ mod smoke;
 mod terminal;
 #[cfg(feature = "desktop")]
 mod terminal_agents;
+#[cfg(test)]
+mod test_support;
 #[cfg(feature = "desktop")]
 mod updater;
 // Shared with the agent, which watches the repository it serves.

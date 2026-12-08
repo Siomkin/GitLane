@@ -25,7 +25,25 @@ pub(crate) fn output_within(
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
     #[cfg(unix)]
-    std::os::unix::process::CommandExt::process_group(&mut cmd, 0);
+    {
+        let detach_session = || {
+            // SAFETY: `setsid` is async-signal-safe (POSIX.1), takes no pointers or
+            // Rust state, and runs in a freshly forked child that is not yet a
+            // process-group leader. It creates a new session and process group
+            // (`pgid == pid`, for `killpg`) while detaching any inherited
+            // controlling terminal so interactive shells (`zsh -lic`) cannot stop
+            // on `SIGTTOU`/`SIGTTIN` when spawned from a PTY.
+            if unsafe { libc::setsid() } == -1 {
+                return Err(std::io::Error::last_os_error());
+            }
+            Ok(())
+        };
+        // SAFETY: `detach_session` invokes only async-signal-safe `libc::setsid`
+        // (and `last_os_error` on failure) with no heap allocation or locking.
+        unsafe {
+            std::os::unix::process::CommandExt::pre_exec(&mut cmd, detach_session);
+        }
+    }
     let mut child = cmd.spawn().ok()?;
     let stdout = child.stdout.take()?;
     let child: ChildSlot = Arc::new(Mutex::new(Some(child)));
