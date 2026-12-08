@@ -16,8 +16,11 @@ import { previewConfirm, type ConfirmFn, type HeadPrecondition } from "./preview
 export type { ResetMode };
 
 /** The three modes, in the order the menu shows them, with translation keys for
- * the label, confirm dialog copy, and confirm button. */
-const MODES = [
+ * the label, confirm dialog copy, and confirm button. Exported so the drop
+ * action menu's reset rows reuse the exact same per-mode copy (ADR 0004) —
+ * a reset menu that drifts from this list is a reset menu that drifted from
+ * the branch and commit context menus. */
+export const MODES = [
   {
     mode: "soft",
     labelKey: "navigation:menus.resetSubmenu.softLabel",

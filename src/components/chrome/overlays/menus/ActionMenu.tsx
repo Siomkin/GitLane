@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { localized } from "@/lib/i18n";
-import { api, BranchKind, headStateOf } from "@/lib/api";
+import { api, BranchKind, headStateOf, type ResetMode } from "@/lib/api";
 import {
   buildGraphActionSpecs,
   findOtherBranchWorktree,
@@ -24,6 +24,7 @@ import { previewConfirm } from "./previewConfirm";
 import { confirmCheckoutPrereq } from "./checkoutPrereq";
 import { confirmRebase } from "./rebaseConfirm";
 import { menuAction } from "./menuAction";
+import { MODES } from "./resetSubmenu";
 import { DropActionRow, DropMenuHeader } from "./action-menu";
 
 export function ActionMenu() {
@@ -101,12 +102,26 @@ export function ActionMenu() {
 
   // Reset checks out `branch` first; when that's a real branch switch, the one
   // preview confirm covers both steps (GL-217 — no stacked prerequisite popup).
-  const requestMixedReset = (branch: string, target: string, targetLabel: string) => {
+  // The per-mode message and plain confirm copy come from the shared reset
+  // submenu so every reset menu reads identically (ADR 0004); the checkout
+  // variants live here because only this path resets a branch that may not be
+  // HEAD.
+  const CHECKOUT_CONFIRM_KEY = {
+    soft: "navigation:menus.actionMenu.checkoutAndResetSoft",
+    mixed: "navigation:menus.actionMenu.checkoutAndResetMixed",
+    hard: "navigation:menus.actionMenu.checkoutAndResetHard",
+  } as const;
+
+  const requestReset = (branch: string, target: string, targetLabel: string, mode: ResetMode) => {
     const needsCheckout = headBranch !== branch;
+    const modeCopy = MODES.find((m) => m.mode === mode);
+    const confirmKey = needsCheckout
+      ? CHECKOUT_CONFIRM_KEY[mode]
+      : modeCopy?.confirmKey ?? "navigation:menus.resetSubmenu.confirmMixed";
     void previewConfirm({
       requestConfirm,
       title: localized("navigation:menus.actionMenu.resetTitle"),
-      message: localized("navigation:menus.actionMenu.resetMixedMessage"),
+      message: localized(modeCopy?.messageKey ?? "navigation:menus.resetSubmenu.mixedMessage"),
       icon: "branch",
       // Refs go in facts, as in `confirmRebase`: a long branch name in the
       // title or button has no spaces to wrap at.
@@ -119,25 +134,21 @@ export function ActionMenu() {
             { label: localized("navigation:menus.actionMenu.factReset"), value: branch, kind: "ref" },
             { label: localized("navigation:menus.actionMenu.factTo"), value: targetLabel, kind: "ref" },
           ],
-      confirmLabel: localized(
-        needsCheckout
-          ? "navigation:menus.actionMenu.checkoutAndResetMixed"
-          : "navigation:menus.actionMenu.resetMixed",
-      ),
+      confirmLabel: localized(confirmKey),
       preview: () =>
         repoPath
           ? // `branch` (not HEAD) is the ref being reset — it's checked out in
             // onConfirm first — so the preview must be anchored on it. GL-42 review.
-            api.previewReset(repoPath, target, "mixed", branch)
+            api.previewReset(repoPath, target, mode, branch)
           : Promise.reject(new Error(t("menus.common.noRepository"))),
       onConfirm: (preview) =>
         void run(async () => {
-          return resetBranchTo(branch, target, "mixed", preview);
+          return resetBranchTo(branch, target, mode, preview);
         }),
     });
   };
 
-  const handler = (kind: GraphActionKind): (() => void) => {
+  const handler = (kind: GraphActionKind, mode?: ResetMode): (() => void) => {
     // Read-only targets (a commit or a remote-tracking ref) can only receive the
     // dragged local branch — the source moves, the target never does. The rev is
     // a commit sha or the remote ref's name.
@@ -158,7 +169,7 @@ export function ActionMenu() {
                 act(() => rebaseOnto(from.name, rev)),
             });
         case "reset-source":
-          return () => requestMixedReset(from.name, rev, revLabel);
+          return () => requestReset(from.name, rev, revLabel, mode ?? "mixed");
         default:
           return () => {};
       }
@@ -223,9 +234,9 @@ export function ActionMenu() {
           });
       }
       case "reset-target":
-        return () => requestMixedReset(to.name, from.name, from.name);
+        return () => requestReset(to.name, from.name, from.name, mode ?? "mixed");
       case "reset-source":
-        return () => requestMixedReset(from.name, to.name, to.name);
+        return () => requestReset(from.name, to.name, to.name, mode ?? "mixed");
       default:
         return () => {};
     }
@@ -269,7 +280,7 @@ export function ActionMenu() {
       : heldElsewhere?.path ?? null;
     return {
       ...spec,
-      onClick: handler(spec.kind),
+      onClick: handler(spec.kind, spec.mode),
       disabled: !!heldElsewhere,
       heldBy,
       disabledReason: heldElsewhere
@@ -296,7 +307,7 @@ export function ActionMenu() {
           }
         />
         {items.map((item) => (
-          <DropActionRow key={item.kind} {...item} />
+          <DropActionRow key={`${item.kind}:${item.mode ?? "-"}`} {...item} />
         ))}
       </div>
     </>

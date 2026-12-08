@@ -84,9 +84,7 @@
     "rebaseSourceSub": "将拖动的提交重放到目标上",
     "rebaseCounterpartSub": "将本地分支 {{branch}} 重放到目标上",
     "rebaseTargetSub": "将目标分支的提交重放到其上",
-    "reset": "将 {{from}} 重置到 {{to}}",
-    "resetSourceSub": "将拖动的分支指向目标",
-    "resetTargetSub": "将目标分支指向拖动的引用"
+    "reset": "将 {{from}} 重置到 {{to}}"
   },
   "branchName": {
     "empty": "请输入分支名称。",

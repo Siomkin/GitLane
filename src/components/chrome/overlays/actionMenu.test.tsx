@@ -252,7 +252,8 @@ describe("ActionMenu", () => {
 
     // feature is the actor; main (the target) is never the one rebased/reset.
     expect(screen.getByRole("menuitem", { name: /Rebase feature onto main/ })).toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: /Reset feature to main/ })).toBeInTheDocument();
+    // Reset comes as the soft/mixed/hard trio on the same sentence.
+    expect(screen.getAllByRole("menuitem", { name: /Reset feature to main/ })).toHaveLength(3);
     expect(screen.queryByRole("menuitem", { name: /Rebase main onto feature/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("menuitem", { name: /Reset main to feature/ })).not.toBeInTheDocument();
   });
@@ -311,7 +312,7 @@ describe("ActionMenu", () => {
     );
   });
 
-  it("reset-source previews then resets the dragged branch to the drop target on confirm", async () => {
+  it("reset-source previews then resets the dragged branch to the drop target, per mode", async () => {
     const checkoutBranch = vi.fn().mockResolvedValue(undefined);
     const resetBranchTo = vi.fn().mockResolvedValue("Reset feature to main");
     useRepo.setState({
@@ -320,37 +321,68 @@ describe("ActionMenu", () => {
       checkoutBranch,
       resetBranchTo,
     });
-    openActionMenu("feature", "main");
+    // Each mode row confirms in its own words and passes its own mode through
+    // preview and write — the trio the branch/commit context menus offer.
+    const cases = [
+      { row: /Reset feature to main · Soft/, message: "Soft reset — changes are kept staged.", confirm: "Check out and reset (soft)" },
+      { row: /Reset feature to main · Mixed/, message: "Mixed reset — changes are kept in the working tree, unstaged.", confirm: "Check out and reset (mixed)" },
+      { row: /Reset feature to main · Hard/, message: "Hard reset — all uncommitted working-tree changes will be permanently discarded.", confirm: "Check out and reset (hard)" },
+    ];
+    for (const [i, c] of cases.entries()) {
+      const mode = ["soft", "mixed", "hard"][i];
+      invokeMock.mockClear();
+      openActionMenu("feature", "main");
+      const { unmount } = render(<ActionMenu />);
+      fireEvent.click(screen.getByRole("menuitem", { name: c.row }));
+
+      // Preview is anchored on the branch being reset (feature), not HEAD.
+      await waitFor(() => expect(useUi.getState().confirm).not.toBeNull());
+      expect(invokeMock).toHaveBeenCalledWith(
+        "preview_reset",
+        expect.objectContaining({ target: "main", mode, source: "feature" }),
+      );
+      // HEAD is main, so the single dialog also covers the checkout prerequisite
+      // (GL-217) — no second popup stacks on top of the preview confirm.
+      const fact0 = useUi.getState().confirm!.facts?.[0];
+      expect(fact0 && { ...fact0, label: resolveText(fact0.label) }).toEqual({
+        label: "1. Check out",
+        value: "feature",
+        kind: "ref",
+      });
+      expect(resolveText(useUi.getState().confirm!.message!)).toBe(c.message);
+      expect(resolveText(useUi.getState().confirm!.confirmLabel!)).toBe(c.confirm);
+
+      useUi.getState().confirm!.onConfirm();
+      await waitFor(() =>
+        expect(resetBranchTo).toHaveBeenCalledWith(
+          "feature",
+          "main",
+          mode,
+          expect.objectContaining({ targetOid: "target-preview-oid" }),
+        ),
+      );
+      expect(checkoutBranch).not.toHaveBeenCalled();
+      resetBranchTo.mockClear();
+      unmount();
+      useUi.setState({ menu: null, confirm: null });
+    }
+  });
+
+  it("names the plain reset confirm like the context menus when no checkout is needed", async () => {
+    const resetBranchTo = vi.fn().mockResolvedValue("Reset main to abc");
+    useRepo.setState({
+      summary: localSummary,
+      branches: [localBranch("feature"), localBranch("main")],
+      resetBranchTo,
+    });
+    openActionMenu("main", "feature");
     render(<ActionMenu />);
 
-    fireEvent.click(screen.getByRole("menuitem", { name: /Reset feature to main/ }));
-
-    // Preview is anchored on the branch being reset (feature), not HEAD.
+    // HEAD already sits on main: no checkout prerequisite, and the confirm
+    // button reuses the shared submenu copy (ADR 0004).
+    fireEvent.click(screen.getByRole("menuitem", { name: /Reset main to feature · Mixed/ }));
     await waitFor(() => expect(useUi.getState().confirm).not.toBeNull());
-    expect(invokeMock).toHaveBeenCalledWith(
-      "preview_reset",
-      expect.objectContaining({ target: "main", mode: "mixed", source: "feature" }),
-    );
-    // HEAD is main, so the single dialog also covers the checkout prerequisite
-    // (GL-217) — no second popup stacks on top of the preview confirm.
-    const fact0 = useUi.getState().confirm!.facts?.[0];
-    expect(fact0 && { ...fact0, label: resolveText(fact0.label) }).toEqual({
-      label: "1. Check out",
-      value: "feature",
-      kind: "ref",
-    });
-    expect(resolveText(useUi.getState().confirm!.confirmLabel!)).toBe("Check out and reset (mixed)");
-
-    useUi.getState().confirm!.onConfirm();
-    await waitFor(() =>
-      expect(resetBranchTo).toHaveBeenCalledWith(
-        "feature",
-        "main",
-        "mixed",
-        expect.objectContaining({ targetOid: "target-preview-oid" }),
-      ),
-    );
-    expect(checkoutBranch).not.toHaveBeenCalled();
+    expect(resolveText(useUi.getState().confirm!.confirmLabel!)).toBe("Reset (mixed)");
   });
 
   it("rebases a remote feature's local counterpart onto the drop target, not the target onto the remote", async () => {
@@ -514,9 +546,10 @@ describe("ActionMenu", () => {
     render(<ActionMenu />);
 
     const rebase = screen.getByRole("menuitem", { name: /Rebase feature onto main/ });
-    const reset = screen.getByRole("menuitem", { name: /Reset feature to main/ });
+    const resets = screen.getAllByRole("menuitem", { name: /Reset feature to main/ });
     expect(rebase).toBeDisabled();
-    expect(reset).toBeDisabled();
+    expect(resets).toHaveLength(3);
+    for (const reset of resets) expect(reset).toBeDisabled();
     expect(rebase).toHaveTextContent("feature is checked out in worktree repo-feature");
 
     // Clicking the disabled op does nothing — no checkout is attempted.
@@ -589,7 +622,9 @@ describe("ActionMenu", () => {
 
     // Dropping the held branch on a commit still checks it out to rebase/reset.
     expect(screen.getByRole("menuitem", { name: /Rebase feature onto deadbee/ })).toBeDisabled();
-    expect(screen.getByRole("menuitem", { name: /Reset feature to deadbee/ })).toBeDisabled();
+    const resets = screen.getAllByRole("menuitem", { name: /Reset feature to deadbee/ });
+    expect(resets).toHaveLength(3);
+    for (const reset of resets) expect(reset).toBeDisabled();
   });
 
   it("rebases and resets the dragged branch onto a dropped-on commit by its full sha", async () => {
@@ -624,7 +659,7 @@ describe("ActionMenu", () => {
     useUi.setState({ confirm: null });
     dropOnCommit();
     render(<ActionMenu />);
-    fireEvent.click(screen.getByRole("menuitem", { name: /Reset feature to deadbee/ }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /Reset feature to deadbee · Mixed/ }));
     await waitFor(() => expect(useUi.getState().confirm).not.toBeNull());
     const fact1 = useUi.getState().confirm!.facts?.[1];
     expect(fact1 && { ...fact1, label: resolveText(fact1.label) }).toEqual({
@@ -658,7 +693,9 @@ describe("ActionMenu", () => {
     // feature onto main, and feature is free in this worktree.
     expect(screen.getByRole("menuitem", { name: /Merge origin\/feature into main/ })).toBeDisabled();
     expect(screen.getByRole("menuitem", { name: /Rebase feature onto main/ })).toBeEnabled();
-    expect(screen.getByRole("menuitem", { name: /Reset main to origin\/feature/ })).toBeDisabled();
+    const resets = screen.getAllByRole("menuitem", { name: /Reset main to origin\/feature/ });
+    expect(resets).toHaveLength(3);
+    for (const reset of resets) expect(reset).toBeDisabled();
   });
 
   it("disables rebase of a remote feature when its local counterpart is held elsewhere", () => {

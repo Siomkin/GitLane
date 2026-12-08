@@ -29,6 +29,14 @@ describe("buildGraphActionSpecs", () => {
       "merge-target",
       "rebase-source",
       "reset-source",
+      "reset-source",
+      "reset-source",
+    ]);
+    // Reset comes as the full soft/mixed/hard trio, in the shared menu order.
+    expect(specs.filter((x) => x.kind === "reset-source").map((x) => x.mode)).toEqual([
+      "soft",
+      "mixed",
+      "hard",
     ]);
   });
 
@@ -39,7 +47,9 @@ describe("buildGraphActionSpecs", () => {
     });
     const label = (kind: string) => specs.find((x) => x.kind === kind)?.label;
     expect(label("rebase-source")).toBe("Rebase feature onto main");
-    expect(label("reset-source")).toBe("Reset feature to main");
+    // Each reset row names the sentence plus its shared mode label — the same
+    // copy the context menus' reset submenu shows (ADR 0004).
+    expect(label("reset-source")).toBe("Reset feature to main · Soft — keep changes staged");
     expect(label("merge-target")).toBe("Merge feature into main");
     // The reverse-direction variants must not be offered for a local drag.
     expect(specs.some((x) => x.kind === "rebase-target")).toBe(false);
@@ -56,6 +66,8 @@ describe("buildGraphActionSpecs", () => {
       "merge-target",
       "rebase-target",
       "reset-target",
+      "reset-target",
+      "reset-target",
     ]);
   });
 
@@ -68,6 +80,8 @@ describe("buildGraphActionSpecs", () => {
       "fast-forward-target",
       "merge-target",
       "rebase-source",
+      "reset-target",
+      "reset-target",
       "reset-target",
     ]);
     expect(specs.find((x) => x.kind === "rebase-source")?.label).toBe("Rebase feature onto main");
@@ -84,9 +98,14 @@ describe("buildGraphActionSpecs", () => {
       "merge-target",
       "rebase-source",
       "reset-target",
+      "reset-target",
+      "reset-target",
     ]);
     expect(specs.find((x) => x.kind === "merge-target")?.label).toBe("Merge origin/feature into develop");
-    expect(specs.find((x) => x.kind === "reset-target")?.label).toBe("Reset develop to origin/feature");
+    // The hard row carries the shared hard label, danger semantics in the confirm.
+    expect(specs.filter((x) => x.kind === "reset-target").slice(-1)[0]?.label).toBe(
+      "Reset develop to origin/feature · Hard — discard changes",
+    );
   });
 
   it("treats an unresolved remote counterpart as feed-the-target rebase", () => {
@@ -97,6 +116,8 @@ describe("buildGraphActionSpecs", () => {
     expect(specs.map((x) => x.kind)).toEqual([
       "merge-target",
       "rebase-target",
+      "reset-target",
+      "reset-target",
       "reset-target",
     ]);
   });
@@ -110,6 +131,8 @@ describe("buildGraphActionSpecs", () => {
       "fast-forward-source",
       "rebase-source",
       "reset-source",
+      "reset-source",
+      "reset-source",
     ]);
   });
 
@@ -121,6 +144,8 @@ describe("buildGraphActionSpecs", () => {
     expect(specs.map((x) => x.kind)).toEqual([
       "fast-forward-source",
       "rebase-source",
+      "reset-source",
+      "reset-source",
       "reset-source",
     ]);
   });

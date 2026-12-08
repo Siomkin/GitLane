@@ -84,9 +84,7 @@
     "rebaseSourceSub": "Replay dragged commits on target",
     "rebaseCounterpartSub": "Replay local {{branch}} on target",
     "rebaseTargetSub": "Replay target's commits on top",
-    "reset": "Reset {{from}} to {{to}}",
-    "resetSourceSub": "Point dragged branch at target",
-    "resetTargetSub": "Point target at dragged ref"
+    "reset": "Reset {{from}} to {{to}}"
   },
   "branchName": {
     "empty": "Enter a branch name.",

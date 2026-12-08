@@ -123,15 +123,15 @@
       "heldInWorktree": "已在工作树 {{worktree}} 中检出",
       "heldInWorktreeFull": "{{branch}} 已在工作树 {{worktree}} 中检出",
       "resetTitle": "重置分支？",
-      "resetMixedMessage": "混合重置 — 更改保留在工作区，状态为未暂存。",
       "factStepCheckout": "1. 切换分支",
       "factStepResetTo": "2. 重置到",
       "factReset": "重置",
       "factTo": "到",
       "checkoutAndResetMixed": "切换并重置（混合）",
-      "resetMixed": "重置（混合）",
       "mergeOperation": "将 {{from}} 合并到 {{to}}",
-      "checkoutAndMerge": "切换并合并"
+      "checkoutAndMerge": "切换并合并",
+      "checkoutAndResetSoft": "切换并重置（软重置）",
+      "checkoutAndResetHard": "切换并重置（硬重置）"
     },
     "checkoutPrereq": {
       "title": "切换分支？",

@@ -1,4 +1,4 @@
-import { BranchKind } from "./api";
+import { BranchKind, type ResetMode } from "./api";
 import { i18n } from "./i18n/instance";
 import { trimTrailingSeparators } from "./paths";
 
@@ -45,6 +45,38 @@ export interface GraphActionSpec {
   kind: GraphActionKind;
   label: string;
   sub: string;
+  /** The reset mode, set on the reset rows only — one row per mode so the
+   * drop menu offers the same soft/mixed/hard trio as the branch and commit
+   * context menus (ADR 0004, issue #696). */
+  mode?: ResetMode;
+}
+
+/** The reset modes in the order every reset menu shows them, with the shared
+ * per-mode labels from the context-menu submenu — the drop menu's mode rows
+ * reuse those exact strings so ADR 0004's "reads identically" holds here too. */
+const RESET_MODES: readonly ResetMode[] = ["soft", "mixed", "hard"];
+const RESET_MODE_LABEL_KEY = {
+  soft: "navigation:menus.resetSubmenu.softLabel",
+  mixed: "navigation:menus.resetSubmenu.mixedLabel",
+  hard: "navigation:menus.resetSubmenu.hardLabel",
+} as const;
+
+/** One row per reset mode: the visible line is the shared mode label, the
+ * tooltip/accessible name the full "reset X to Y" sentence with the mode
+ * appended so the three rows stay distinguishable to assistive tech. */
+function resetSpecs(
+  kind: Extract<GraphActionKind, "reset-source" | "reset-target">,
+  sentence: { from: string; to: string },
+): GraphActionSpec[] {
+  return RESET_MODES.map((mode) => {
+    const modeLabel = i18n.t(RESET_MODE_LABEL_KEY[mode]).toString();
+    return {
+      kind,
+      mode,
+      label: `${i18n.t("common:graphActions.reset", sentence)} · ${modeLabel}`,
+      sub: modeLabel,
+    };
+  });
 }
 
 export interface WorktreeRef {
@@ -110,11 +142,7 @@ export function buildGraphActionSpecs(
         label: i18n.t("common:graphActions.rebase", { from: source.name, to: at }),
         sub: i18n.t("common:graphActions.rebaseSourceSub"),
       },
-      {
-        kind: "reset-source",
-        label: i18n.t("common:graphActions.reset", { from: source.name, to: at }),
-        sub: i18n.t("common:graphActions.resetSourceSub"),
-      },
+      ...resetSpecs("reset-source", { from: source.name, to: at }),
     ];
   }
 
@@ -139,11 +167,7 @@ export function buildGraphActionSpecs(
         label: i18n.t("common:graphActions.rebase", { from: source.name, to: target.name }),
         sub: i18n.t("common:graphActions.rebaseSourceSub"),
       },
-      {
-        kind: "reset-source",
-        label: i18n.t("common:graphActions.reset", { from: source.name, to: target.name }),
-        sub: i18n.t("common:graphActions.resetSourceSub"),
-      },
+      ...resetSpecs("reset-source", { from: source.name, to: target.name }),
     ];
   }
 
@@ -177,10 +201,6 @@ export function buildGraphActionSpecs(
           label: i18n.t("common:graphActions.rebase", { from: target.name, to: source.name }),
           sub: i18n.t("common:graphActions.rebaseTargetSub"),
         },
-    {
-      kind: "reset-target",
-      label: i18n.t("common:graphActions.reset", { from: target.name, to: source.name }),
-      sub: i18n.t("common:graphActions.resetTargetSub"),
-    },
+    ...resetSpecs("reset-target", { from: target.name, to: source.name }),
   ];
 }
