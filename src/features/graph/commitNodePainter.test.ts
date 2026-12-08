@@ -7,8 +7,17 @@ import {
 import { drawCommitNode, type CommitNodeBadge } from "./commitNodePainter";
 
 function fakeContext() {
-  const calls: Array<{ name: string; args: unknown[] }> = [];
-  const call = (name: string) => (...args: unknown[]) => calls.push({ name, args });
+  const calls: Array<{
+    name: string;
+    args: unknown[];
+    fillStyle: string | CanvasGradient | CanvasPattern;
+    strokeStyle: string | CanvasGradient | CanvasPattern;
+  }> = [];
+  const call =
+    (name: string) =>
+    (...args: unknown[]) =>
+      // Snapshot the styles as of the call: the painter mutates them per shape.
+      calls.push({ name, args, fillStyle: ctx.fillStyle, strokeStyle: ctx.strokeStyle });
   const ctx = {
     globalAlpha: 1,
     fillStyle: "",
@@ -168,5 +177,41 @@ describe("drawCommitNode", () => {
       badge: { count: 2, initials: "JD", color: "#e0843b", image: null },
     });
     expect(calls.some((call) => call.name === "fillText")).toBe(false);
+  });
+
+  it("collapses a merge into a small solid lane-coloured dot", () => {
+    const { ctx, calls } = fakeContext();
+    drawCommitNode({ ...baseOptions, ctx, identity: null, agentImage: null, merge: true });
+
+    // One filled arc, half the regular radius, in the lane colour — no stroke,
+    // no initials, no badge.
+    const arcs = calls.filter((call) => call.name === "arc");
+    expect(arcs).toHaveLength(1);
+    expect(arcs[0]?.args[2]).toBe(2.5);
+    const fill = calls.find((call) => call.name === "fill");
+    expect(fill?.fillStyle).toBe("#5b8def");
+    expect(calls.some((call) => call.name === "fillText")).toBe(false);
+    expect(calls.some((call) => call.name === "drawImage")).toBe(false);
+  });
+
+  it("keeps a merge a dot even when the icons preference resolves an identity", () => {
+    const { ctx, calls } = fakeContext();
+    drawCommitNode({ ...baseOptions, ctx, identity: human, agentImage: null, merge: true });
+
+    const arcs = calls.filter((call) => call.name === "arc");
+    expect(arcs).toHaveLength(1);
+    expect(arcs[0]?.args[2]).toBe(2.5);
+    expect(calls.some((call) => call.name === "fillText")).toBe(false);
+  });
+
+  it("still rings a selected merge around the dot", () => {
+    const { ctx, calls } = fakeContext();
+    drawCommitNode({ ...baseOptions, ctx, identity: null, agentImage: null, merge: true, selected: true });
+
+    const strokes = calls.filter((call) => call.name === "stroke");
+    expect(strokes).toHaveLength(1);
+    expect(strokes[0]?.strokeStyle).toBe("#2f9e7e");
+    // The ring hugs the dot, not the regular node radius.
+    expect(calls.filter((call) => call.name === "arc")[0]?.args[2]).toBe(6.5);
   });
 });

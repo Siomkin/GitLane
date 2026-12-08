@@ -285,10 +285,7 @@ export function GraphLayer({
       const y = globalY - viewportTop;
       const isSelected = selectedSet.has(commit.id);
       const isMerge = commit.parents.length > 1;
-      const baseR = isSelected ? GEOMETRY.nodeRadius + 1.5 : GEOMETRY.nodeRadius;
-      // Merge commits render as a noticeably larger hollow donut so they read
-      // clearly as merges, distinct from the smaller filled commit dots.
-      const outerR = isMerge ? baseR + 2.5 : baseR;
+      const outerR = isSelected ? GEOMETRY.nodeRadius + 1.5 : GEOMETRY.nodeRadius;
       const color = laneColor(commit.lane);
 
       // Non-matching commits fade to the skeleton's strength; matched, selected,

@@ -6,6 +6,10 @@ const BADGE_NEUTRAL = "#4b5563";
 // Design proportions (30px avatar: 2px gap, 1px ring) scaled to node size.
 const GAP_RATIO = 2 / 15;
 const RING_RATIO = 3 / 15;
+/** A merge commit collapses to a solid dot this fraction of the regular node
+ * radius — clearly the smallest thing on a row, so avatar/initial nodes read
+ * as the actual work and merges fade into the wiring (issue #684). */
+const MERGE_DOT_RATIO = 0.5;
 
 /** Companion badge for co-authored commits: one co-author shows their own
  * mini avatar (agent icon or initials on their identity colour); several
@@ -44,7 +48,12 @@ interface DrawCommitNodeOptions {
  * that are still decoding (or failed) use that same fallback. Avatar nodes
  * follow the "Author on the dot" design: the filled identity-coloured avatar
  * sits in a surface gap ringed by the lane colour (the accent ring when
- * selected), with the co-author badge tucked on the bottom-right edge. */
+ * selected), with the co-author badge tucked on the bottom-right edge.
+ *
+ * A merge commit paints as a small solid dot on its lane colour — no avatar,
+ * no initials, no co-author badge — visibly smaller than every regular node,
+ * per the GitKraken convention (issue #684). Selection still rings the dot,
+ * and a merge that happens to be HEAD keeps the checked-out ring. */
 export function drawCommitNode({
   ctx,
   x,
@@ -68,9 +77,13 @@ export function drawCommitNode({
     identity?.kind === "human" || (identity?.kind === "agent" && agentImage)
       ? identity
       : null;
-  const paintedRadius = iconIdentity
-    ? Math.max(outerRadius, avatarRadius + (merge ? 1 : 0))
-    : outerRadius;
+  // A merge is the dot, regardless of the icons preference — author identity
+  // stays reserved for regular commits.
+  const paintedRadius = merge
+    ? Math.max(2, outerRadius * MERGE_DOT_RATIO)
+    : iconIdentity
+      ? Math.max(outerRadius, avatarRadius)
+      : outerRadius;
   const gap = iconIdentity ? Math.max(1.2, paintedRadius * GAP_RATIO) : 0;
   const ringRadius = paintedRadius + gap + Math.max(1, paintedRadius * (RING_RATIO - GAP_RATIO));
   const selectedOffset = iconIdentity ? ringRadius - paintedRadius + 2 : 4;
@@ -86,8 +99,23 @@ export function drawCommitNode({
     ctx.globalAlpha = nodeAlpha;
   }
 
+  if (merge) {
+    ctx.beginPath();
+    ctx.arc(x, y, paintedRadius, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    if (head) {
+      ctx.beginPath();
+      ctx.arc(x, y, paintedRadius + 2.5, 0, Math.PI * 2);
+      ctx.strokeStyle = headRing;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+    }
+    return;
+  }
+
   if (!iconIdentity) {
-    drawClassicNode(ctx, x, y, outerRadius, color, surface, nodeStroke, merge);
+    drawClassicNode(ctx, x, y, outerRadius, color, nodeStroke);
     if (head) {
       ctx.beginPath();
       ctx.arc(x, y, outerRadius + 2.5, 0, Math.PI * 2);
@@ -128,22 +156,8 @@ function drawClassicNode(
   y: number,
   radius: number,
   color: string,
-  surface: string,
   nodeStroke: string,
-  merge: boolean,
 ) {
-  if (merge) {
-    ctx.beginPath();
-    ctx.arc(x, y, radius, 0, Math.PI * 2);
-    ctx.fillStyle = color;
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(x, y, radius - 2.8, 0, Math.PI * 2);
-    ctx.fillStyle = surface;
-    ctx.fill();
-    return;
-  }
-
   ctx.beginPath();
   ctx.arc(x, y, radius, 0, Math.PI * 2);
   ctx.fillStyle = color;
