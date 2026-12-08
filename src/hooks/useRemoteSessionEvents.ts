@@ -27,6 +27,7 @@ export function useRemoteSessionEvents() {
     const unlisten = listenTyped(REMOTE_SESSION_CHANGED, remoteSessionEventSchema, (event) => {
       useRemoteSessions.getState().apply(event);
       if (event.state !== "disconnected") return;
+      if (useRemoteSessions.getState().reconnectingOrigins[event.origin]) return;
       const { summary, refresh } = useRepo.getState();
       if (summary && isRemoteLocator(summary.path) && remoteOrigin(summary.path) === event.origin) {
         void refresh({ prs: false, quiet: true });

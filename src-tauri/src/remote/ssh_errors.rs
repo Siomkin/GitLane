@@ -3,6 +3,7 @@
 //! failure is `remoteUnavailable`, names the host, and carries a stable `code`
 //! the frontend picks copy by.
 
+use super::bootstrap::{BOOTSTRAP_EXEC, BOOTSTRAP_STARTED, INIT_FAILED_PREFIX};
 use crate::git::types::{CommandError, CommandErrorKind};
 
 pub const SSH_AUTH_REQUIRED: &str = "sshAuthRequired";
@@ -11,6 +12,7 @@ pub const UNREACHABLE: &str = "unreachable";
 pub const DISCONNECTED: &str = "disconnected";
 pub const UNSUPPORTED_PLATFORM: &str = "unsupportedPlatform";
 pub const AGENT_INSTALL: &str = "agentInstall";
+pub const SSH_INIT_COMMAND_FAILED: &str = "sshInitCommandFailed";
 
 pub fn unavailable(code: &str, message: String) -> CommandError {
     CommandError::new(CommandErrorKind::RemoteUnavailable, message).with_code(code)
@@ -65,6 +67,71 @@ pub fn classify(host: &str, stderr: &str) -> CommandError {
             None => format!("Could not connect to {host}."),
         },
     )
+}
+
+/// Classify why a bootstrapped `ssh` session exited before the agent said
+/// hello. Inspects bootstrap sentinels first so init-command or post-exec
+/// failures are never misclassified as SSH authentication or host-key errors.
+pub fn classify_bootstrap(host: &str, stderr: &str) -> CommandError {
+    let init_rc = stderr
+        .lines()
+        .map(str::trim)
+        .rev()
+        .find_map(|line| line.strip_prefix(INIT_FAILED_PREFIX))
+        .map(str::trim);
+    let started = stderr.lines().any(|line| line.trim() == BOOTSTRAP_STARTED);
+    let exec_reached = stderr.lines().any(|line| line.trim() == BOOTSTRAP_EXEC);
+    let detail = last_non_sentinel_line(stderr);
+
+    if let Some(rc) = init_rc {
+        return unavailable(
+            SSH_INIT_COMMAND_FAILED,
+            match (rc.is_empty(), detail) {
+                (false, Some(d)) => format!("The init command for {host} failed (exit {rc}): {d}"),
+                (false, None) => format!("The init command for {host} failed (exit {rc})."),
+                (true, Some(d)) => format!("The init command for {host} failed: {d}"),
+                (true, None) => {
+                    format!("The init command for {host} failed before the GitLane agent started.")
+                }
+            },
+        );
+    }
+    if started && !exec_reached {
+        return unavailable(
+            SSH_INIT_COMMAND_FAILED,
+            match detail {
+                Some(d) => format!("The init command for {host} failed: {d}"),
+                None => {
+                    format!("The init command for {host} failed before the GitLane agent started.")
+                }
+            },
+        );
+    }
+    if exec_reached {
+        let why = super::install::script_error(stderr)
+            .map(crate::redact::redact_secrets)
+            .or(detail);
+        return unavailable(
+            AGENT_INSTALL,
+            match why {
+                Some(d) => format!("Could not start the GitLane agent on {host}: {d}"),
+                None => format!("Could not start the GitLane agent on {host}."),
+            },
+        );
+    }
+    classify(host, stderr)
+}
+
+fn is_bootstrap_sentinel(line: &str) -> bool {
+    line == BOOTSTRAP_STARTED || line == BOOTSTRAP_EXEC || line.starts_with(INIT_FAILED_PREFIX)
+}
+
+fn last_non_sentinel_line(stderr: &str) -> Option<String> {
+    stderr
+        .lines()
+        .map(str::trim)
+        .rfind(|l| !l.is_empty() && !is_bootstrap_sentinel(l))
+        .map(crate::redact::redact_secrets)
 }
 
 fn last_line(stderr: &str) -> Option<String> {
@@ -136,5 +203,57 @@ mod tests {
             "{}",
             declined.message
         );
+    }
+
+    #[test]
+    fn classify_bootstrap_separates_init_failure_from_ssh_auth_and_redacts() {
+        let stderr = format!(
+            "{BOOTSTRAP_STARTED}\n/etc/setproxy: Permission denied\n{INIT_FAILED_PREFIX}1\n"
+        );
+        let err = classify_bootstrap("devbox", &stderr);
+        assert_eq!(err.kind, CommandErrorKind::RemoteUnavailable);
+        assert_eq!(err.code.as_deref(), Some(SSH_INIT_COMMAND_FAILED));
+        assert!(err.message.contains("devbox"), "{}", err.message);
+        assert!(err.message.contains("exit 1"), "{}", err.message);
+        assert!(err.message.contains("Permission denied"), "{}", err.message);
+
+        let with_secret = format!(
+            "{BOOTSTRAP_STARTED}\ncurl: http://alice:topsecret@proxy.corp:8080 refused\n{INIT_FAILED_PREFIX}22\n"
+        );
+        let redacted = classify_bootstrap("devbox", &with_secret);
+        assert_eq!(redacted.code.as_deref(), Some(SSH_INIT_COMMAND_FAILED));
+        assert!(
+            !redacted.message.contains("topsecret"),
+            "{}",
+            redacted.message
+        );
+        assert!(
+            redacted.message.contains("alice:***"),
+            "{}",
+            redacted.message
+        );
+    }
+
+    #[test]
+    fn classify_bootstrap_handles_cleared_trap_post_exec_and_plain_ssh_errors() {
+        let cleared_trap = format!("{BOOTSTRAP_STARTED}\nsetproxy: not found\n");
+        let err = classify_bootstrap("devbox", &cleared_trap);
+        assert_eq!(err.code.as_deref(), Some(SSH_INIT_COMMAND_FAILED));
+        assert!(
+            err.message.contains("setproxy: not found"),
+            "{}",
+            err.message
+        );
+
+        let exec_failed = format!(
+            "{BOOTSTRAP_STARTED}\n{BOOTSTRAP_EXEC}\nsh: /home/u/.gitlane-server/1.4.0/gitlane-agent: Permission denied\n"
+        );
+        let err = classify_bootstrap("devbox", &exec_failed);
+        assert_eq!(err.code.as_deref(), Some(AGENT_INSTALL));
+        assert!(err.message.contains("Permission denied"), "{}", err.message);
+
+        let ssh_auth = "me@devbox: Permission denied (publickey).\n";
+        let err = classify_bootstrap("devbox", ssh_auth);
+        assert_eq!(err.code.as_deref(), Some(SSH_AUTH_REQUIRED));
     }
 }

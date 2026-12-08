@@ -10,7 +10,18 @@ import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
 import { OpenRemoteDialog } from "./OpenRemoteDialog";
 
-const WORK: SshConnection = { name: "Work laptop", host: "build.example", user: "me", port: null, identityFile: "~/.ssh/work" };
+const WORK: SshConnection = {
+  name: "Work laptop",
+  host: "build.example",
+  user: "me",
+  port: null,
+  identityFile: "~/.ssh/work",
+  env: [
+    { key: "http_proxy", value: "http://127.0.0.1:7890" },
+    { key: "https_proxy", value: "http://127.0.0.1:7890" },
+  ],
+  initCommand: ". /etc/setproxy",
+};
 
 function raise(onOpen = vi.fn()) {
   useUi.getState().openOpenRemote({ onOpen });
@@ -47,11 +58,15 @@ beforeEach(() => {
 });
 
 describe("OpenRemoteDialog", () => {
-  it("offers saved connections, SSH config hosts and adding one", async () => {
+  it("offers saved connections with env/init indicators, SSH config hosts and adding one", async () => {
     raise();
     await waitFor(() => expect(within(hosts()).getByText("Work laptop")).toBeInTheDocument());
     expect(within(hosts()).getByText("me@build.example · ~/.ssh/work")).toBeInTheDocument();
-    expect(within(hosts()).getByText("devbox")).toBeInTheDocument();
+    expect(within(hosts()).getByText("2 env vars")).toBeInTheDocument();
+    expect(within(hosts()).getByText("init command")).toBeInTheDocument();
+    const devboxButton = within(hosts()).getByRole("button", { name: /devbox/ });
+    expect(within(devboxButton).queryByText(/env var/)).toBeNull();
+    expect(within(devboxButton).queryByText("init command")).toBeNull();
     expect(within(hosts()).getByRole("button", { name: /Add SSH connection/ })).toBeInTheDocument();
   });
 
@@ -87,16 +102,27 @@ describe("OpenRemoteDialog", () => {
     expect(useRemoteSessions.getState().releaseUnused).toHaveBeenCalledWith("ssh://me@build.example", []);
   });
 
-  it("adds a connection: test uses the form's key and saves nothing, save connects", async () => {
+  it("adds a connection: test uses the form's key, env and init command and saves nothing, save connects", async () => {
     raise();
     fireEvent.click(await within(hosts()).findByRole("button", { name: /Add SSH connection/ }));
+    expect(screen.getByText(/Do not store passwords, proxy URL credentials/)).toBeInTheDocument();
+
     fireEvent.change(screen.getByPlaceholderText("Work laptop"), { target: { value: "Devbox" } });
     fireEvent.change(screen.getByPlaceholderText("user@hostname"), { target: { value: "me@devbox" } });
     fireEvent.change(screen.getByPlaceholderText("~/.ssh/server_key"), { target: { value: "~/.ssh/dev" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add variable" }));
+    fireEvent.change(screen.getByLabelText("Variable name"), { target: { value: "https_proxy" } });
+    fireEvent.change(screen.getByLabelText("Variable value"), { target: { value: "http://127.0.0.1:7890" } });
+    fireEvent.change(screen.getByLabelText("Pre-agent init command (optional)"), { target: { value: ". /etc/setproxy" } });
 
     fireEvent.click(screen.getByRole("button", { name: "Test connection" }));
     expect(await screen.findByText("Connected · git version 2.53.0")).toBeInTheDocument();
-    expect(useRemoteSessions.getState().testConnection).toHaveBeenCalledWith("ssh://me@devbox/", "~/.ssh/dev");
+    expect(useRemoteSessions.getState().testConnection).toHaveBeenCalledWith(
+      "ssh://me@devbox/",
+      "~/.ssh/dev",
+      [{ key: "https_proxy", value: "http://127.0.0.1:7890" }],
+      ". /etc/setproxy",
+    );
     expect(useRemoteSessions.getState().connect).not.toHaveBeenCalled();
     expect(useRemoteSessions.getState().saveConnection).not.toHaveBeenCalled();
 
@@ -108,9 +134,22 @@ describe("OpenRemoteDialog", () => {
         user: "me",
         port: null,
         identityFile: "~/.ssh/dev",
+        env: [{ key: "https_proxy", value: "http://127.0.0.1:7890" }],
+        initCommand: ". /etc/setproxy",
       }),
     );
     await waitFor(() => expect(useRemoteSessions.getState().connect).toHaveBeenLastCalledWith("ssh://me@devbox/"));
+  });
+
+  it("shows env validation error immediately even before a connection name is entered", async () => {
+    raise();
+    fireEvent.click(await within(hosts()).findByRole("button", { name: /Add SSH connection/ }));
+    fireEvent.change(screen.getByPlaceholderText("user@hostname"), { target: { value: "devbox" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add variable" }));
+    fireEvent.change(screen.getByLabelText("Variable name"), { target: { value: "1BAD" } });
+    expect(screen.getByText(/Environment variable names must start with a letter or underscore/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Test connection" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Add SSH connection" })).toBeDisabled();
   });
 
   it("opens the folder being browsed, and cancelling the add form returns to the picker", async () => {

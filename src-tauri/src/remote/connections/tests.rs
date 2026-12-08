@@ -23,6 +23,15 @@ fn conn(name: &str, host: &str, user: Option<&str>, port: Option<u16>) -> SshCon
         user: user.map(str::to_string),
         port,
         identity_file: None,
+        env: Vec::new(),
+        init_command: None,
+    }
+}
+
+fn env_var(key: &str, value: &str) -> SshEnvVar {
+    SshEnvVar {
+        key: key.into(),
+        value: value.into(),
     }
 }
 
@@ -148,4 +157,127 @@ fn adding_a_connection_keeps_an_entry_this_version_cannot_parse() {
     std::fs::write(dir.join(FILE), serde_json::to_vec(&vec![odd]).unwrap()).unwrap();
     let saved = save(dir, None, &conn("Devbox", "devbox", None, None)).unwrap();
     assert_eq!(saved.len(), 2);
+}
+
+#[test]
+fn legacy_json_without_env_or_init_command_loads_cleanly() {
+    let tmp = TempDir::new("legacy");
+    let dir = tmp.0.as_path();
+    std::fs::create_dir_all(dir).unwrap();
+    let legacy = r#"[{"name":"Old","host":"devbox","user":"me","port":2222,"identityFile":null}]"#;
+    std::fs::write(dir.join(FILE), legacy).unwrap();
+    let loaded = load(dir);
+    assert_eq!(loaded.len(), 1);
+    assert_eq!(loaded[0].name, "Old");
+    assert!(loaded[0].env.is_empty());
+    assert!(loaded[0].init_command.is_none());
+}
+
+#[test]
+fn case_sensitive_proxy_vars_coexist_and_whitespace_init_trims_to_none() {
+    let mut c = conn("Proxy", "devbox", None, None);
+    c.env = vec![
+        env_var("http_proxy", "http://127.0.0.1:7890"),
+        env_var("HTTP_PROXY", "http://127.0.0.1:7891"),
+        env_var("_CUSTOM_2", "a b 'c' $d"),
+    ];
+    c.init_command = Some("   \n\t  ".into());
+    let clean = validate(&c).unwrap();
+    assert_eq!(clean.env.len(), 3);
+    assert_eq!(clean.env[0].key, "http_proxy");
+    assert_eq!(clean.env[1].key, "HTTP_PROXY");
+    assert!(clean.init_command.is_none());
+
+    // Non-empty init command is trimmed but preserves internal newlines.
+    c.init_command = Some("  . /etc/proxy.sh\nexport FOO=1  ".into());
+    let clean = validate(&c).unwrap();
+    assert_eq!(
+        clean.init_command.as_deref(),
+        Some(". /etc/proxy.sh\nexport FOO=1")
+    );
+}
+
+#[test]
+fn invalid_or_duplicate_env_keys_and_forbidden_chars_are_rejected() {
+    for bad_key in ["", "1BAD", "FOO-BAR", " FOO", "FOO ", "FOO=1", "FOO;id"] {
+        let err = validate_launch_config(&[env_var(bad_key, "x")], None).unwrap_err();
+        assert!(!err.is_empty(), "key {bad_key:?} should fail");
+    }
+    let dup = validate_launch_config(&[env_var("FOO", "1"), env_var("FOO", "2")], None);
+    assert!(dup.is_err(), "exact duplicate key must fail");
+
+    for bad_val in ["a\nb", "a\rb", "a\0b"] {
+        assert!(
+            validate_launch_config(&[env_var("FOO", bad_val)], None).is_err(),
+            "value {bad_val:?} must fail"
+        );
+    }
+    assert!(
+        validate_launch_config(&[], Some("echo hi\0bad")).is_err(),
+        "NUL in init command must fail"
+    );
+}
+
+#[test]
+fn env_and_init_size_caps_are_enforced() {
+    let too_many: Vec<SshEnvVar> = (0..=MAX_ENV_VARS)
+        .map(|i| env_var(&format!("V_{i}"), "1"))
+        .collect();
+    assert!(validate_launch_config(&too_many, None).is_err());
+
+    let long_key = "A".repeat(MAX_ENV_KEY_BYTES + 1);
+    assert!(validate_launch_config(&[env_var(&long_key, "1")], None).is_err());
+
+    let long_val = "x".repeat(MAX_ENV_VALUE_BYTES + 1);
+    assert!(validate_launch_config(&[env_var("FOO", &long_val)], None).is_err());
+
+    let long_init = "x".repeat(MAX_INIT_COMMAND_BYTES + 1);
+    assert!(validate_launch_config(&[], Some(&long_init)).is_err());
+
+    // Individual values under 4 KiB each, but combined base64 remote command exceeds 24 KiB.
+    let big_env: Vec<SshEnvVar> = (0..8)
+        .map(|i| env_var(&format!("BIG_{i}"), &"x".repeat(3000)))
+        .collect();
+    assert!(validate_launch_config(&big_env, None).is_err());
+}
+
+#[test]
+fn launch_config_loads_saved_env_and_defaults_empty_for_unsaved() {
+    let tmp = TempDir::new("launchcfg");
+    let dir = tmp.0.as_path();
+    assert_eq!(
+        launch_config(dir, "ssh://devbox").unwrap(),
+        LaunchConfig::default()
+    );
+
+    let mut c = conn("Dev", "devbox", None, None);
+    c.env = vec![env_var("https_proxy", "http://127.0.0.1:7890")];
+    c.init_command = Some("eval \"$(setproxy)\"".into());
+    save(dir, None, &c).unwrap();
+
+    let cfg = launch_config(dir, "ssh://devbox").unwrap();
+    assert_eq!(cfg.env, c.env);
+    assert_eq!(cfg.init_command, c.init_command);
+}
+
+#[cfg(unix)]
+#[test]
+fn saved_connections_file_is_written_owner_only() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let tmp = TempDir::new("mode600");
+    let dir = tmp.0.as_path();
+    std::fs::create_dir_all(dir).unwrap();
+    // Pre-create a world-readable stale .tmp file to confirm permissions are tightened.
+    let stale_tmp = dir.join(format!("{FILE}.tmp"));
+    std::fs::write(&stale_tmp, b"stale").unwrap();
+    std::fs::set_permissions(&stale_tmp, std::fs::Permissions::from_mode(0o644)).unwrap();
+
+    save(dir, None, &conn("Devbox", "devbox", None, None)).unwrap();
+    let mode = std::fs::metadata(dir.join(FILE))
+        .unwrap()
+        .permissions()
+        .mode()
+        & 0o777;
+    assert_eq!(mode, 0o600, "ssh-connections.json must be owner-only");
 }

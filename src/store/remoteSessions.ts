@@ -12,6 +12,7 @@ import {
   type DirectoryEntry,
   type ForgeServerLogin,
   type SshConnection,
+  type SshEnvVar,
   type RemoteHost,
   type RemoteSessionEvent,
   type SshPromptEvent,
@@ -46,8 +47,20 @@ interface RemoteSessionsState {
   /** Connect to `locator`'s host, installing the agent first if needed.
    * Rejects with the classified `CommandError` when the host can't be used. */
   connect: (locator: string) => Promise<RemoteHost>;
+  /** Disconnect `origin`'s live session (preserving open tabs for reconnect). */
+  disconnect: (origin: string) => Promise<void>;
+  /** Origins currently running an explicit reconnect (suppresses the
+   * `disconnected` event's automatic bounce in `useRemoteSessionEvents`). */
+  reconnectingOrigins: Record<string, boolean>;
+  /** Disconnect `origin`'s live session and open a fresh one with saved settings. */
+  reconnect: (origin: string) => Promise<RemoteHost>;
   /** Test a connection form's values on a connection of its own. */
-  testConnection: (locator: string, identityFile: string | null) => Promise<RemoteHost>;
+  testConnection: (
+    locator: string,
+    identityFile: string | null,
+    env: SshEnvVar[],
+    initCommand: string | null,
+  ) => Promise<RemoteHost>;
   /** End `origin`'s session when no open tab uses it: a test, or an open
    * dialog closed without opening a repository, mustn't leave one running.
    * `openPaths` is passed in: this leaf store can't read the repo store. */
@@ -109,7 +122,22 @@ export const useRemoteSessions = create<RemoteSessionsState>((set) => ({
     set({ sshHosts });
   },
   connect: (locator) => api.remoteConnect(locator),
-  testConnection: (locator, identityFile) => api.testSshConnection(locator, identityFile),
+  disconnect: (origin) => api.remoteDisconnect(`${origin}/`),
+  reconnectingOrigins: {},
+  reconnect: async (origin) => {
+    set((s) => ({ reconnectingOrigins: { ...s.reconnectingOrigins, [origin]: true } }));
+    try {
+      await api.remoteDisconnect(`${origin}/`);
+      return await api.remoteConnect(`${origin}/`);
+    } finally {
+      set((s) => {
+        const { [origin]: _, ...rest } = s.reconnectingOrigins;
+        return { reconnectingOrigins: rest };
+      });
+    }
+  },
+  testConnection: (locator, identityFile, env, initCommand) =>
+    api.testSshConnection(locator, identityFile, env, initCommand),
   releaseUnused: async (origin, openPaths) => {
     if (openPaths.some((p) => p.startsWith(`${origin}/`))) return;
     await api.remoteDisconnect(`${origin}/`).catch(() => undefined);
