@@ -55,35 +55,59 @@ export function splitDestination(destination: string): { user: string | null; ho
   return at === -1 ? { user: null, host: value } : { user: value.slice(0, at), host: value.slice(at + 1) };
 }
 
+export interface EnvRowProblem {
+  field: "key" | "value";
+  message: string;
+}
+
+/** Per-row validation problems for the env-var editor, aligned by index with `env`. */
+export function envRowProblems(env: readonly SshEnvVar[]): (EnvRowProblem | null)[] {
+  const seen = new Set<string>();
+  return env.map((row) => {
+    if (row.key === "" && row.value === "") return null;
+    if (row.key === "") {
+      return { field: "key", message: i18n.t("graph:dialogs.openRemote.validation.envKeyRequired") };
+    }
+    if (!ENV_KEY.test(row.key) || utf8Bytes(row.key) > MAX_ENV_KEY_BYTES) {
+      return {
+        field: "key",
+        message: i18n.t("graph:dialogs.openRemote.validation.envKeyInvalid", { max: MAX_ENV_KEY_BYTES }),
+      };
+    }
+    if (seen.has(row.key)) {
+      return {
+        field: "key",
+        message: i18n.t("graph:dialogs.openRemote.validation.envKeyDuplicate", { key: row.key }),
+      };
+    }
+    seen.add(row.key);
+    if (/[\0\r\n]/.test(row.value)) {
+      return {
+        field: "value",
+        message: i18n.t("graph:dialogs.openRemote.validation.envValueInvalid", { key: row.key }),
+      };
+    }
+    if (utf8Bytes(row.value) > MAX_ENV_VALUE_BYTES) {
+      return {
+        field: "value",
+        message: i18n.t("graph:dialogs.openRemote.validation.envValueTooLong", {
+          key: row.key,
+          max: MAX_ENV_VALUE_BYTES,
+        }),
+      };
+    }
+    return null;
+  });
+}
+
 /** Why `env` can't be saved or tested, or null. Mirrors Rust validation. */
 export function envProblem(env: readonly SshEnvVar[]): string | null {
   const rows = activeEnvRows(env);
   if (rows.length > MAX_ENV_VARS) {
     return i18n.t("graph:dialogs.openRemote.validation.envTooMany", { max: MAX_ENV_VARS });
   }
-  const seen = new Set<string>();
-  for (const row of rows) {
-    if (row.key === "") {
-      return i18n.t("graph:dialogs.openRemote.validation.envKeyRequired");
-    }
-    if (!ENV_KEY.test(row.key) || utf8Bytes(row.key) > MAX_ENV_KEY_BYTES) {
-      return i18n.t("graph:dialogs.openRemote.validation.envKeyInvalid", { max: MAX_ENV_KEY_BYTES });
-    }
-    if (seen.has(row.key)) {
-      return i18n.t("graph:dialogs.openRemote.validation.envKeyDuplicate", { key: row.key });
-    }
-    seen.add(row.key);
-    if (/[\0\r\n]/.test(row.value)) {
-      return i18n.t("graph:dialogs.openRemote.validation.envValueInvalid", { key: row.key });
-    }
-    if (utf8Bytes(row.value) > MAX_ENV_VALUE_BYTES) {
-      return i18n.t("graph:dialogs.openRemote.validation.envValueTooLong", {
-        key: row.key,
-        max: MAX_ENV_VALUE_BYTES,
-      });
-    }
-  }
-  return null;
+  const firstRow = envRowProblems(env).find((p): p is EnvRowProblem => p !== null);
+  return firstRow?.message ?? null;
 }
 
 /** Why `initCommand` can't be saved or tested, or null. Mirrors Rust validation. */

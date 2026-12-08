@@ -89,7 +89,8 @@ describe("SshConnectionsPanel", () => {
     expect(screen.getByText(/This host is currently connected/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByText("Changes to Work laptop take effect on next connect.")).toBeInTheDocument();
+    expect(await screen.findByText("Saved Work laptop")).toBeInTheDocument();
+    expect(screen.getByText(/Environment and startup changes take effect on next connect\./)).toBeInTheDocument();
     expect(useRemoteSessions.getState().disconnect).not.toHaveBeenCalled();
     expect(useRemoteSessions.getState().reconnect).not.toHaveBeenCalled();
 
@@ -127,7 +128,7 @@ describe("SshConnectionsPanel", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Init command exited with status 1");
     expect(screen.getByRole("button", { name: "Reconnect now" })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    fireEvent.click(screen.getByRole("button", { name: "Later" }));
     expect(screen.queryByRole("button", { name: "Reconnect now" })).toBeNull();
   });
 

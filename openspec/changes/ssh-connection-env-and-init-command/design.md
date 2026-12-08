@@ -47,18 +47,17 @@ Today, saved SSH connections live in `<app_data_dir>/ssh-connections.json` (`src
 
 Extract bootstrap generation and sentinel parsing into a focused module `src-tauri/src/remote/bootstrap.rs` (keeping `connect.rs` under the 400-line ceiling).
 
-- **Fast path unchanged:** When `env.is_empty() && init_command.is_none()`, `connect.rs` still passes `format!("~/{}", agent_path())` directly.
-- **Login-shell safety (base64 inside `sh -c '...'`):**
-  - Mirror `terminal_args` (`connect.rs:74-86`): encode the entire inner POSIX `sh` script as standard base64 (`[A-Za-z0-9+/=]`) and pass:
+- **Fast path hardened (`#685`):** When `env.is_empty() && init_command.is_none()`, `bootstrap::build_remote_command` returns `install::launch_script()` directly (verifying non-symlink, ownership, and macOS ACL invariants before `exec "$agent"`).
+- **Login-shell safety & macOS <= 13 compatibility (base64 inside `sh -c '...'`):**
+  - Mirror `terminal_args` (`connect.rs`): encode the entire inner POSIX `sh` script as standard base64 (`[A-Za-z0-9+/=]`) and pass:
     ```sh
-    sh -c 's=$(printf %s <BASE64> | base64 -d) && eval "$s"'
+    sh -c 'b=<BASE64>; s=$(printf %s "$b" | base64 -d 2>/dev/null || printf %s "$b" | base64 -D) && eval "$s"'
     ```
-  - **Why this over `remote_sh` escaping:** `fish` and `tcsh` interpret `\` (and `tcsh` interprets `!`) inside single quotes. The wrapper above contains zero `'`, `\`, `!`, or user characters; `s=$(...)` decodes without touching fd 0 (`ssh` stdin), unlike piping `base64 -d | sh` which would replace stdin with the script pipe and break JSON-RPC.
+  - **Why this over `remote_sh` escaping:** `fish` and `tcsh` interpret `\` (and `tcsh` interprets `!`) inside single quotes. The wrapper above contains zero `'`, `\`, `!`, or user characters, keeps `<BASE64>` once (preserving the 24 KiB budget), falls back to BSD `base64 -D` on macOS <= 13, and decodes via `s=$(...)` without touching fd 0 (`ssh` stdin).
 - **Inner POSIX `sh` script structure:**
   ```sh
-  __gl_agent="$HOME/.gitlane-server/<VERSION>/gitlane-agent"
   __gl_phase=init
-  trap '__gl_rc=$?; if [ "$__gl_phase" != "exec" ]; then printf "__GITLANE_INIT_FAILED__:%s\n" "$__gl_rc" >&2; fi' EXIT
+  trap '__gl_rc=$?; if [ "$__gl_phase" != "exec" ]; then if [ "$__gl_rc" -eq 0 ]; then __gl_rc=1; fi; printf "__GITLANE_INIT_FAILED__:%s\n" "$__gl_rc" >&2; exit "$__gl_rc"; fi' EXIT
   printf '%s\n' '__GITLANE_BOOTSTRAP_STARTED__' >&2
   exec 3>&1 4<&0
   exec 1>&2 </dev/null
@@ -73,7 +72,7 @@ Extract bootstrap generation and sentinel parsing into a focused module `src-tau
   set +e
   exec 1>&3 3>&- 0<&4 4<&-
   printf '%s\n' '__GITLANE_BOOTSTRAP_EXEC__' >&2
-  exec "$__gl_agent"
+  <install::launch_body()>                    # verifies ! -L, own, no_acl, then exec "$agent"
   ```
   - **Why `eval '<single-quoted init_command>'` instead of raw inline splicing:** If `init_command` contains a shell syntax error, outer `eval "$s"` still parses cleanly, installs the `EXIT` trap, emits `__GITLANE_BOOTSTRAP_STARTED__`, redirects fds, and then inner `eval` fails and triggers `__GITLANE_INIT_FAILED__:2`.
   - **Why current shell (not subshell):** `init_command` (e.g. `. /etc/setproxy` or `eval "$(setproxy)"`) must mutate the environment inherited by `exec "$__gl_agent"`.
@@ -111,14 +110,14 @@ All remote commands remain `LOCAL_ONLY` (`src-tauri/src/commands/registration_te
 - **Live-session reconnect UX (`SshConnectionsPanel.tsx` & `ConnectionForm.tsx`):**
   - Saving a connection never auto-disconnects live sessions.
   - While editing a connection whose origin has `byOrigin[origin]?.state === "connected"`, `ConnectionForm` shows an inline note that saved changes apply on next connect.
-  - On `onSaved` in `SshConnectionsPanel`, if the saved connection's origin (or the edited connection's previous origin if still connected) has `byOrigin[origin]?.state === "connected"`, display an inline notice banner above the list (`"Changes to <name> take effect on next connect."`) with a **Reconnect now** button and dismiss button.
-  - Clicking **Reconnect now** invokes `useRemoteSessions.getState().reconnect(origin)`. Because `RemoteSessions::disconnect` preserves `host.repos`, the subsequent `remote_connect` re-installs `watch_repo` on the new agent for every open tab on `origin` (active and background) without breaking tab ref-counting. On success, `SshConnectionsPanel` checks `useRepo.getState()` (allowed in components, keeping `remoteSessions` a leaf store): if the active tab (`summary?.path` or `missingRepo?.path`) is on `origin`, it calls `loadRepo(activePath)` so the active tab re-reads repository state. On failure, the error renders inline inside the banner so the user can edit and retry.
-- **Folder-module split & scrolling (`open-remote/`):**
-  - Split env-var rows and init-command UI into `src/components/chrome/overlays/dialogs/open-remote/EnvVarsEditor.tsx` (key/value rows with add/remove controls, placeholders like `https_proxy` / `http://127.0.0.1:7890`, POSIX `sh` init command textarea/input, and the amber non-secret warning callout using `border-amber-500/25 bg-amber-500/[0.08]` + `WarningIcon`).
-  - Keep pure validation helpers (`envProblem`, `initCommandProblem`, `connectionBadges` summary helper) in `open-remote/model.ts`.
-  - Surface validation errors in `ConnectionForm.tsx` whenever env/init/host/port/key fields have a problem (not gated solely on `form.name` being non-empty).
-  - Add `max-h-[85vh] overflow-y-auto` to `OpenRemoteDialog`'s `ModalFrame` `panelClassName` so the `add` step scrolls cleanly on shorter viewports.
-  - Display concise summary indicators (e.g. `2 env vars · init command`) on saved connection rows in both `SshConnectionsPanel.tsx` and `HostPicker.tsx`.
+  - On `onSaved` in `SshConnectionsPanel`, if the saved connection's origin (or the edited connection's previous origin if still connected) has `byOrigin[origin]?.state === "connected"`, display an accent-tinted notice banner above the list (`"Saved <name>"` + `"Environment and startup changes take effect on next connect."` with open-tab count when applicable) with a **Reconnect now** button and **Later** dismiss button.
+  - Clicking **Reconnect now** invokes `useRemoteSessions.getState().reconnect(origin)`. Because `RemoteSessions::disconnect` preserves `host.repos`, the subsequent `remote_connect` re-installs `watch_repo` on the new agent for every open tab on `origin` (active and background) without breaking tab ref-counting. On success, `SshConnectionsPanel` checks `useRepo.getState()` (allowed in components, keeping `remoteSessions` a leaf store): if the active tab (`summary?.path` or `missingRepo?.path`) is on `origin`, it calls `loadRepoGuarded(activePath)` so the active tab re-reads repository state. On failure, the error renders inline inside the banner so the user can edit and retry.
+- **Folder-module split, Doop layout & scrolling (`open-remote/`):**
+  - Split env-var rows and init-command UI into `src/components/chrome/overlays/dialogs/open-remote/EnvVarsEditor.tsx` (`NAME` / `VALUE` headers, per-row inline validation via `envRowProblems`, `spellCheck={false}` + `autoCorrect="off"` so macOS Smart Quotes never corrupt shell syntax, `POSIX sh` tag, and the titled amber non-secret warning callout with `WarningIcon`).
+  - Extract shared `ConnectedBadge` and sub-row monospace `EnvInitBadges` into `src/components/chrome/overlays/dialogs/open-remote/SshConnectionBadges.tsx`, reused across `SshConnectionsPanel.tsx` and `HostPicker.tsx`.
+  - Keep pure validation helpers (`envRowProblems`, `envProblem`, `initCommandProblem`, `connectionBadges`) in `open-remote/model.ts`.
+  - Use a compact 2-column top grid in `ConnectionForm.tsx` (`Name` + `SSH key (optional)`, `SSH host` + `Port`) spanning the full Settings popup width; inside `OpenRemoteDialog`, pin the modal header and footer (`flex w-[520px] max-h-[85vh] flex-col overflow-hidden`) while scrolling the form body.
+  - Surface validation errors immediately without gating solely on `form.name` being non-empty.
   - Update `src/lib/i18n/locales/{en,zh-CN}/{graph,settings}.json` in lockstep (verified by `catalogParity.test.ts`).
 
 ### 5. Size-Ceiling Plan
@@ -126,7 +125,7 @@ All remote commands remain `LOCAL_ONLY` (`src-tauri/src/commands/registration_te
 | File | Current lines | Ceiling | Plan |
 | --- | --- | --- | --- |
 | `src-tauri/src/commands/remote.rs` | 388 | 400 | Tight margin (12 lines). Extract `connect_to` + `ANNOUNCED` into a private submodule `src-tauri/src/commands/remote/connect.rs` (keeping `src-tauri/src/remote/` Tauri-free) so `commands/remote.rs` drops well below 300 lines. |
-| `src-tauri/src/remote/connect.rs` | 345 | 400 | Extract bootstrap builder + sentinel parser into `src-tauri/src/remote/bootstrap.rs` so `connect.rs` stays ~355 lines. |
+| `src-tauri/src/remote/connect.rs` | 345 | 400 | Extract bootstrap builder into `src-tauri/src/remote/bootstrap.rs` and tests into `src-tauri/src/remote/connect/tests.rs` so `connect.rs` stays ~280 lines. |
 | `src-tauri/src/remote/connections.rs` | 169 | 400 | Add env/init validation + `0o600` write (~250 lines); keep tests in existing `connections/tests.rs`. |
 | `src/components/chrome/overlays/dialogs/open-remote/ConnectionForm.tsx` | 163 | 400 | Extract `EnvVarsEditor.tsx`; `ConnectionForm.tsx` stays ~210 lines, `EnvVarsEditor.tsx` ~150 lines. |
 | `src/components/chrome/settings/SshConnectionsPanel.tsx` | 109 | 400 | Add inline reconnect notice + row indicators (~180 lines). |

@@ -105,7 +105,7 @@ describe("OpenRemoteDialog", () => {
   it("adds a connection: test uses the form's key, env and init command and saves nothing, save connects", async () => {
     raise();
     fireEvent.click(await within(hosts()).findByRole("button", { name: /Add SSH connection/ }));
-    expect(screen.getByText(/Do not put passwords, proxy credentials/)).toBeInTheDocument();
+    expect(screen.getByText(/Do not store passwords, proxy URL credentials/)).toBeInTheDocument();
 
     fireEvent.change(screen.getByPlaceholderText("Work laptop"), { target: { value: "Devbox" } });
     fireEvent.change(screen.getByPlaceholderText("user@hostname"), { target: { value: "me@devbox" } });
@@ -113,7 +113,7 @@ describe("OpenRemoteDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add variable" }));
     fireEvent.change(screen.getByLabelText("Variable name"), { target: { value: "https_proxy" } });
     fireEvent.change(screen.getByLabelText("Variable value"), { target: { value: "http://127.0.0.1:7890" } });
-    fireEvent.change(screen.getByLabelText("Init command (optional)"), { target: { value: ". /etc/setproxy" } });
+    fireEvent.change(screen.getByLabelText("Pre-agent init command (optional)"), { target: { value: ". /etc/setproxy" } });
 
     fireEvent.click(screen.getByRole("button", { name: "Test connection" }));
     expect(await screen.findByText("Connected · git version 2.53.0")).toBeInTheDocument();

@@ -125,10 +125,14 @@
     "removeAria": "Remove {{name}}",
     "empty": "No saved connections yet.",
     "addButton": "Add SSH connection",
-    "reconnectNotice": "Changes to {{name}} take effect on next connect.",
+    "storageHint": "Stored in ssh-connections.json (0600)",
+    "reconnectTitle": "Saved {{name}}",
+    "reconnectNotice": "Environment and startup changes take effect on next connect.",
+    "reconnectNoticeWithTabs_one": "Environment and startup changes take effect on next connect. {{count}} open tab is using this session.",
+    "reconnectNoticeWithTabs_other": "Environment and startup changes take effect on next connect. {{count}} open tabs are using this session.",
     "reconnectNow": "Reconnect now",
     "reconnecting": "Reconnecting…",
-    "dismissNotice": "Dismiss"
+    "dismissNotice": "Later"
   },
   "shortcuts": {
     "title": "Keyboard Shortcuts",

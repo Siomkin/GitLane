@@ -125,10 +125,14 @@
     "removeAria": "移除 {{name}}",
     "empty": "尚无已保存的连接。",
     "addButton": "添加 SSH 连接",
-    "reconnectNotice": "对 {{name}} 的更改将在下次连接时生效。",
+    "storageHint": "保存在 ssh-connections.json (0600)",
+    "reconnectTitle": "已保存 {{name}}",
+    "reconnectNotice": "环境变量和启动命令更改将在下次连接时生效。",
+    "reconnectNoticeWithTabs_one": "环境变量和启动命令更改将在下次连接时生效。当前有 {{count}} 个已打开的标签页正在使用此会话。",
+    "reconnectNoticeWithTabs_other": "环境变量和启动命令更改将在下次连接时生效。当前有 {{count}} 个已打开的标签页正在使用此会话。",
     "reconnectNow": "立即重新连接",
     "reconnecting": "正在重新连接…",
-    "dismissNotice": "忽略"
+    "dismissNotice": "稍后"
   },
   "shortcuts": {
     "title": "键盘快捷键",
