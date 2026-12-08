@@ -99,7 +99,7 @@ export function OpenRemoteDialog() {
     <ModalFrame
       z={DIALOG_LAYER.Top}
       label={title}
-      panelClassName="w-[520px]"
+      panelClassName="w-[520px] max-h-[85vh] overflow-y-auto"
       busy={step.kind === "connecting"}
       backdropDismiss={step.kind !== "add"}
       onDismiss={dismiss}

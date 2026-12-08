@@ -21,26 +21,40 @@ through `watcher.rs` with an `OnChange` callback in place of an `AppHandle`.
 
 - `locator.rs` — parses locators and refuses option-like hosts.
 - `connect.rs` — runs the user's own `ssh -T`, with no host-key override and no agent forwarding.
+- `bootstrap.rs` — builds the remote agent command for a saved connection's `LaunchConfig`.
+  Empty configs use the direct `install::launch_script()` fast path; connections with `env`
+  or `initCommand` run a base64-encoded POSIX `sh` wrapper (with `-d`/`-D` fallback, safe
+  under fish/tcsh login shells) that isolates stdout/stdin from JSON-RPC, runs `initCommand`
+  before explicit `env` overrides, fails closed with `sshInitCommandFailed` via stderr
+  sentinels (`ssh_errors.rs`), and then runs `install::launch_body()` (verifying non-symlink,
+  ownership, and macOS ACL invariants) before `exec`ing `gitlane-agent`. Applies to agent
+  startup only, never to `install.rs` or `terminal_args`. Note that inside `gitlane-agent`, `crate::shell::path()` still resolves
+  `PATH` via `$SHELL -lic` for `git`/`gh`/`glab`, so `PATH` changes in connection
+  `env`/`initCommand` can be overwritten while proxy, TLS, and git variables (`https_proxy`,
+  `no_proxy`, `SSL_CERT_FILE`, etc.) are inherited normally.
 - `askpass.rs` — brings `ssh`'s questions (password, passphrase, trusting a new host key)
   into the app: `ssh` re-runs this binary as `SSH_ASKPASS`, which asks the app over a
   nonce-guarded loopback for one connect attempt (`ssh-prompt` event, answered by `answer_ssh_prompt`).
 - `session.rs` — keeps one session per host.
-- `registry.rs` — shares sessions and ends them when the last tab closes.
+- `registry.rs` — shares sessions, ends them when the last tab closes, and preserves open
+  repository tracking across explicit `disconnect` so reconnecting re-installs every tab's watch.
 - `forward.rs` — rewrites arguments and events.
-- `connections.rs` — keeps saved SSH connections (name, host, user, port, key file path) in
-  `ssh-connections.json` in app data, one per origin; a key file rides every `ssh` of that
-  origin's connect as `-i … -o IdentitiesOnly=yes`.
+- `connections.rs` — keeps saved SSH connections (name, host, user, port, key file path,
+  optional non-secret `env` variables and POSIX `sh` `initCommand`) in
+  `ssh-connections.json` in app data (written `0o600` on Unix), one per origin; a key file
+  rides every `ssh` of that origin's connect as `-i … -o IdentitiesOnly=yes`.
 - `install.rs` — agent delivery: probe, download, verification with the updater key, upload
   to `~/.gitlane-server/<version>/`, and pruning. That directory is owner-only, and only an
   agent the user owns is run. The signed `.gz` and its `.sig` are cached in app data and
   re-verified on every install; `GITLANE_AGENT_PATH` (an unsigned local agent) is read in
   debug builds only.
 
-`commands/remote.rs` holds `remote_invoke`, `remote_connect`, `remote_disconnect`,
-`test_ssh_connection` (a fresh, unregistered connection for the form's Test), the prompt
-pair `answer_ssh_prompt` / `list_ssh_prompts`, the saved-connection commands, and
-`list_ssh_hosts`. A reconnect re-installs the watches of the host's open repositories;
-`unwatch_repo` never connects.
+`commands/remote.rs` (with session establishment in `commands/remote/connect.rs`) holds
+`remote_invoke`, `remote_connect`, `remote_disconnect`, `test_ssh_connection` (a fresh,
+unregistered connection for the form's Test, including unsaved `identityFile`, `env`, and
+`initCommand` overrides), the prompt pair `answer_ssh_prompt` / `list_ssh_prompts`, the
+saved-connection commands, and `list_ssh_hosts`. A reconnect re-installs the watches of the
+host's open repositories; `unwatch_repo` never connects.
 
 ## Routing and classification
 

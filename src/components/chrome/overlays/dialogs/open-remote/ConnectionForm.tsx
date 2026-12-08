@@ -3,14 +3,22 @@ import { useTranslation } from "react-i18next";
 import type { SshConnection } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
-import { connectionOrigin, useRemoteSessions } from "@/store/remoteSessions";
+import { connectionOrigin, remoteSessionOf, useRemoteSessions } from "@/store/remoteSessions";
 import {
   DialogCancelButton,
   DialogFooter,
   DialogPrimaryButton,
   DialogValidationError,
 } from "@/components/chrome/overlays/dialogs/frame";
-import { connectionOf, EMPTY_FORM, formOf, formProblem, type ConnectionForm as Form } from "./model";
+import { EnvVarsEditor } from "./EnvVarsEditor";
+import {
+  connectionOf,
+  EMPTY_FORM,
+  formOf,
+  formProblem,
+  visibleFormProblem,
+  type ConnectionForm as Form,
+} from "./model";
 
 export const fieldClass = cn(
   "mt-1 h-9 w-full rounded-lg border border-black/10 bg-transparent px-3 text-[13.5px] text-neutral-800 outline-none placeholder:text-neutral-400 focus:border-[color:var(--accent)] disabled:opacity-60 dark:border-white/10 dark:text-neutral-100",
@@ -37,12 +45,16 @@ export function ConnectionForm({
   const { t } = useTranslation("graph");
   const saveConnection = useRemoteSessions((s) => s.saveConnection);
   const testConnection = useRemoteSessions((s) => s.testConnection);
+  const editingOrigin = editing ? connectionOrigin(editing) : "";
+  const editingSession = useRemoteSessions(remoteSessionOf(editingOrigin));
+  const isEditingConnected = Boolean(editing && editingSession?.state === "connected");
   const [form, setForm] = useState<Form>(editing ? formOf(editing) : EMPTY_FORM);
   const [test, setTest] = useState<TestState>({ state: "idle" });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const problem = formProblem(form, { needName: true });
   const testProblem = formProblem(form, { needName: false });
+  const shownProblem = visibleFormProblem(form, { editing: editing !== null });
   const update = (patch: Partial<Form>) => {
     setForm({ ...form, ...patch });
     setTest({ state: "idle" });
@@ -54,7 +66,12 @@ export function ConnectionForm({
     const origin = connectionOrigin(connection);
     setTest({ state: "testing" });
     try {
-      const host = await testConnection(`${origin}/`, connection.identityFile);
+      const host = await testConnection(
+        `${origin}/`,
+        connection.identityFile,
+        connection.env,
+        connection.initCommand,
+      );
       setTest({ state: "ok", detail: host.git ?? t("dialogs.openRemote.connected") });
     } catch (e) {
       setTest({ state: "failed", message: e instanceof Error ? e.message : String(e) });
@@ -124,9 +141,24 @@ export function ConnectionForm({
           />
           <div className={hintClass}>{t("dialogs.openRemote.sshKeyHint")}</div>
         </label>
+        <EnvVarsEditor
+          env={form.env}
+          initCommand={form.initCommand}
+          onEnvChange={(env) => update({ env })}
+          onInitCommandChange={(initCommand) => update({ initCommand })}
+        />
         {/* Enter saves from any field. */}
         <button type="submit" hidden aria-hidden tabIndex={-1} />
       </form>
+
+      {isEditingConnected && (
+        <div
+          role="note"
+          className="mt-3 rounded-lg border border-black/10 bg-black/[0.03] px-3 py-2 text-[12px] text-neutral-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-300"
+        >
+          {t("dialogs.openRemote.connectedEditNote")}
+        </div>
+      )}
 
       <div className="mt-4 flex items-center gap-3">
         <button
@@ -150,7 +182,7 @@ export function ConnectionForm({
         </span>
       </div>
 
-      {form.name && problem && <DialogValidationError>{problem}</DialogValidationError>}
+      {shownProblem && <DialogValidationError>{shownProblem}</DialogValidationError>}
       {error && <DialogValidationError>{error}</DialogValidationError>}
       <DialogFooter>
         <DialogCancelButton onClick={onCancel} />

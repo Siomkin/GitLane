@@ -124,7 +124,11 @@
     "remove": "Remove",
     "removeAria": "Remove {{name}}",
     "empty": "No saved connections yet.",
-    "addButton": "Add SSH connection"
+    "addButton": "Add SSH connection",
+    "reconnectNotice": "Changes to {{name}} take effect on next connect.",
+    "reconnectNow": "Reconnect now",
+    "reconnecting": "Reconnecting…",
+    "dismissNotice": "Dismiss"
   },
   "shortcuts": {
     "title": "Keyboard Shortcuts",

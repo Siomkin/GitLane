@@ -5,11 +5,19 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
 
 import { connectionFor, connectionOrigin, remoteSessionOf, serverLoginOf, useRemoteSessions } from "./remoteSessions";
 
-const WORK = { name: "Work", host: "build.example", user: "me", port: 2222, identityFile: null };
+const WORK = {
+  name: "Work",
+  host: "build.example",
+  user: "me",
+  port: 2222,
+  identityFile: null,
+  env: [],
+  initCommand: null,
+};
 
 beforeEach(() => {
   invokeMock.mockReset();
-  useRemoteSessions.setState({ connections: [], prompts: [] });
+  useRemoteSessions.setState({ connections: [], prompts: [], reconnectingOrigins: {} });
 });
 
 describe("remoteSessions", () => {
@@ -116,9 +124,15 @@ describe("remoteSessions", () => {
   });
 
   it("tests through its own command and tolerates a failed prompt listing", async () => {
+    const env = [{ key: "https_proxy", value: "http://127.0.0.1:7890" }];
     invokeMock.mockResolvedValueOnce({ origin: "ssh://devbox", home: null, git: null });
-    await useRemoteSessions.getState().testConnection("ssh://devbox/", "~/.ssh/k");
-    expect(invokeMock).toHaveBeenCalledWith("test_ssh_connection", { locator: "ssh://devbox/", identityFile: "~/.ssh/k" });
+    await useRemoteSessions.getState().testConnection("ssh://devbox/", "~/.ssh/k", env, ". /etc/proxy");
+    expect(invokeMock).toHaveBeenCalledWith("test_ssh_connection", {
+      locator: "ssh://devbox/",
+      identityFile: "~/.ssh/k",
+      env,
+      initCommand: ". /etc/proxy",
+    });
 
     invokeMock.mockResolvedValueOnce({ origin: "ssh://devbox", home: null, git: null });
     await useRemoteSessions.getState().connect("ssh://devbox/");
@@ -127,6 +141,31 @@ describe("remoteSessions", () => {
     invokeMock.mockRejectedValueOnce(new Error("gone"));
     await useRemoteSessions.getState().loadPrompts();
     expect(useRemoteSessions.getState().prompts).toEqual([]);
+  });
+
+  it("disconnects and reconnects an origin while tracking reconnectingOrigins", async () => {
+    invokeMock.mockResolvedValueOnce(undefined);
+    await useRemoteSessions.getState().disconnect("ssh://devbox");
+    expect(invokeMock).toHaveBeenCalledWith("remote_disconnect", { locator: "ssh://devbox/" });
+
+    let finishConnect!: (value: unknown) => void;
+    invokeMock.mockResolvedValueOnce(undefined);
+    invokeMock.mockReturnValueOnce(new Promise((resolve) => (finishConnect = resolve)));
+
+    const pending = useRemoteSessions.getState().reconnect("ssh://devbox");
+    expect(useRemoteSessions.getState().reconnectingOrigins["ssh://devbox"]).toBe(true);
+    finishConnect({ origin: "ssh://devbox", home: "/home/me", git: "git version 2.53.0" });
+    await expect(pending).resolves.toEqual({ origin: "ssh://devbox", home: "/home/me", git: "git version 2.53.0" });
+    expect(useRemoteSessions.getState().reconnectingOrigins["ssh://devbox"]).toBeUndefined();
+    expect(invokeMock).toHaveBeenNthCalledWith(2, "remote_disconnect", { locator: "ssh://devbox/" });
+    expect(invokeMock).toHaveBeenNthCalledWith(3, "remote_connect", { locator: "ssh://devbox/" });
+  });
+
+  it("clears reconnectingOrigins even when reconnect fails", async () => {
+    invokeMock.mockResolvedValueOnce(undefined);
+    invokeMock.mockRejectedValueOnce({ kind: "sshInitCommandFailed", message: "init failed" });
+    await expect(useRemoteSessions.getState().reconnect("ssh://devbox")).rejects.toThrow("init failed");
+    expect(useRemoteSessions.getState().reconnectingOrigins["ssh://devbox"]).toBeUndefined();
   });
 
   it("queues ssh questions and drops one once it is answered", async () => {

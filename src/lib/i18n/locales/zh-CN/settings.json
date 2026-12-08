@@ -124,7 +124,11 @@
     "remove": "移除",
     "removeAria": "移除 {{name}}",
     "empty": "尚无已保存的连接。",
-    "addButton": "添加 SSH 连接"
+    "addButton": "添加 SSH 连接",
+    "reconnectNotice": "对 {{name}} 的更改将在下次连接时生效。",
+    "reconnectNow": "立即重新连接",
+    "reconnecting": "正在重新连接…",
+    "dismissNotice": "忽略"
   },
   "shortcuts": {
     "title": "键盘快捷键",

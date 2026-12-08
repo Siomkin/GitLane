@@ -58,7 +58,9 @@ describe("RepoTabStrip", () => {
   it("keeps a remote tab's label to the repo, naming its host or connection in the tooltip", () => {
     useRepo.setState({ openPaths: ["ssh://devbox/srv/app", "ssh://me@build.example/srv/x", ACME] });
     useRemoteSessions.setState({
-      connections: [{ name: "Work laptop", host: "build.example", user: "me", port: null, identityFile: null }],
+      connections: [
+        { name: "Work laptop", host: "build.example", user: "me", port: null, identityFile: null, env: [], initCommand: null },
+      ],
     });
     render(<RepoTabStrip />);
     expect(screen.getByText("app")).toBeInTheDocument();

@@ -18,6 +18,18 @@ export interface RemoteHost {
   git: string | null;
 }
 
+/** A single environment variable exported before `gitlane-agent` starts (Rust `SshEnvVar`). */
+export interface SshEnvVar {
+  key: string;
+  value: string;
+}
+
+export const sshEnvVarSchema = z.object({
+  key: z.string(),
+  value: z.string(),
+});
+assertEqual<z.infer<typeof sshEnvVarSchema>, SshEnvVar>(true);
+
 /** A saved SSH connection (Rust `SshConnection`): one per
  * `ssh://[user@]host[:port]` origin. `identityFile` is a path, never a key. */
 export interface SshConnection {
@@ -27,6 +39,10 @@ export interface SshConnection {
   user: string | null;
   port: number | null;
   identityFile: string | null;
+  /** Environment variables exported for `gitlane-agent` (not the remote terminal). */
+  env: SshEnvVar[];
+  /** Optional POSIX `sh` command run before `gitlane-agent` starts. */
+  initCommand: string | null;
 }
 
 export const sshConnectionSchema = z.object({
@@ -35,6 +51,8 @@ export const sshConnectionSchema = z.object({
   user: z.string().nullable(),
   port: z.number().nullable(),
   identityFile: z.string().nullable(),
+  env: z.array(sshEnvVarSchema).default([]),
+  initCommand: z.string().nullable().default(null),
 });
 assertEqual<z.infer<typeof sshConnectionSchema>, SshConnection>(true);
 
@@ -51,11 +69,20 @@ export const remoteApi = {
   remoteConnect: async (locator: string) =>
     parse(remoteHostSchema, await invoke("remote_connect", { locator }), "remote_connect"),
 
-  /** Test a connection as the form has it, key file included, on a fresh
-   * connection that is closed straight after. A live session to the host is
-   * neither reused nor disturbed. */
-  testSshConnection: async (locator: string, identityFile: string | null) =>
-    parse(remoteHostSchema, await invoke("test_ssh_connection", { locator, identityFile }), "test_ssh_connection"),
+  /** Test a connection as the form has it—key file, environment variables and
+   * init command included—on a fresh connection that is closed straight after.
+   * A live session to the host is neither reused nor disturbed. */
+  testSshConnection: async (
+    locator: string,
+    identityFile: string | null,
+    env: SshEnvVar[],
+    initCommand: string | null,
+  ) =>
+    parse(
+      remoteHostSchema,
+      await invoke("test_ssh_connection", { locator, identityFile, env, initCommand }),
+      "test_ssh_connection",
+    ),
 
   /** `ssh` questions still waiting on the user, oldest first. */
   listSshPrompts: async () =>

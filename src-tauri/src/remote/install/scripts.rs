@@ -62,8 +62,8 @@ pub fn probe_script() -> String {
 /// `$HOME/.gitlane-server`, the version directory, and the agent binary, then
 /// `exec` the agent in place so `connect()` never launches a swapped or
 /// symlink-redirected binary.
-pub(in crate::remote) fn launch_script() -> String {
-    remote_sh(&format!(
+pub(in crate::remote) fn launch_body() -> String {
+    format!(
         "{OWN}; {NO_ACL}; os=$(uname -s); \
          base=\"$HOME/.gitlane-server\"; dir=\"$base/{VERSION}\"; agent=\"$dir/gitlane-agent\"; \
          if [ -L \"$base\" ]; then echo \"{SCRIPT_ERROR}$base must not be a symbolic link; remove it on the server\" >&2; exit 4; fi; \
@@ -72,7 +72,13 @@ pub(in crate::remote) fn launch_script() -> String {
          && no_acl \"$base\" && no_acl \"$dir\" && no_acl \"$agent\"; \
          then exec \"$agent\"; fi; \
          echo \"{SCRIPT_ERROR}$agent failed ownership or ACL verification; reconnect to reinstall\" >&2; exit 4"
-    ))
+    )
+}
+
+/// [`launch_body`] wrapped in [`remote_sh`] for direct (unbootstrapped) agent
+/// startup over `ssh`.
+pub(in crate::remote) fn launch_script() -> String {
+    remote_sh(&launch_body())
 }
 
 /// The script that installs `size` bytes from stdin as this version's agent,

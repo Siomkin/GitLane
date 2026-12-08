@@ -19,7 +19,7 @@ pub use fetch::{download, release_public_key};
 use scripts::SCRIPT_ERROR;
 use scripts::{PROBE_MARK, SCRIPT_RAN, VERSION};
 pub use scripts::{install_script, probe_script};
-pub(super) use scripts::{launch_script, remote_sh, script_error};
+pub(super) use scripts::{launch_body, launch_script, remote_sh, script_error};
 
 use super::connect::ssh_command;
 use super::locator::Locator;

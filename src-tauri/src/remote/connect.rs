@@ -11,6 +11,7 @@ use std::thread;
 use std::time::Duration;
 
 use super::askpass;
+use super::bootstrap::{self, LaunchConfig};
 use super::locator::Locator;
 use super::session::{Hello, HelloError, OnEvent, Session};
 use super::ssh_errors::{self, UNREACHABLE};
@@ -78,17 +79,52 @@ pub fn terminal_args(locator: &Locator, key_args: Vec<String>) -> Vec<String> {
     args
 }
 
-/// Run the installed agent on `locator`'s host and wait for its hello.
+/// Build the `ssh` command that starts the agent for `launch`, paired with
+/// whether the bootstrap wrapper is in use.
+fn agent_command(locator: &Locator, launch: &LaunchConfig) -> (Command, bool) {
+    let remote = bootstrap::build_remote_command(launch);
+    let mut cmd = ssh_command(locator);
+    cmd.arg(&remote.command);
+    (cmd, remote.uses_bootstrap)
+}
+
+fn classify_closed(host: &str, uses_bootstrap: bool, stderr: &str) -> CommandError {
+    if uses_bootstrap {
+        return ssh_errors::classify_bootstrap(host, stderr);
+    }
+    match super::install::script_error(stderr) {
+        Some(why) => ssh_errors::unavailable(
+            ssh_errors::AGENT_INSTALL,
+            format!(
+                "Could not start the GitLane agent on {host}: {}",
+                crate::redact::redact_secrets(why)
+            ),
+        ),
+        None => ssh_errors::classify(host, stderr),
+    }
+}
+
+/// Run the installed agent on `locator`'s host with default launch settings.
+#[cfg(test)]
 pub fn connect(
     locator: &Locator,
     on_event: OnEvent,
     on_close: Box<dyn FnOnce() + Send>,
 ) -> Result<(Session, Hello), CommandError> {
+    connect_with_launch(locator, &LaunchConfig::default(), on_event, on_close)
+}
+
+/// Run the installed agent on `locator`'s host with `launch` applied and wait
+/// for its hello.
+pub fn connect_with_launch(
+    locator: &Locator,
+    launch: &LaunchConfig,
+    on_event: OnEvent,
+    on_close: Box<dyn FnOnce() + Send>,
+) -> Result<(Session, Hello), CommandError> {
     let host = locator.display_host();
-    // Verify ownership and non-symlink invariants before `exec`ing the
-    // installed agent so a swapped or symlink-redirected path cannot run.
-    let mut child = ssh_command(locator)
-        .arg(super::install::launch_script())
+    let (mut cmd, uses_bootstrap) = agent_command(locator, launch);
+    let mut child = cmd
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -163,16 +199,7 @@ pub fn connect(
                 ));
             }
             Err(match failure {
-                HelloError::Closed => match super::install::script_error(&stderr) {
-                    Some(why) => ssh_errors::unavailable(
-                        ssh_errors::AGENT_INSTALL,
-                        format!(
-                            "Could not start the GitLane agent on {host}: {}",
-                            crate::redact::redact_secrets(why)
-                        ),
-                    ),
-                    None => ssh_errors::classify(host, &stderr),
-                },
+                HelloError::Closed => classify_closed(host, uses_bootstrap, &stderr),
                 HelloError::Invalid(why) => ssh_errors::unavailable(
                     ssh_errors::AGENT_INSTALL,
                     format!("The GitLane agent on {host} did not answer as expected: {why}"),
@@ -373,6 +400,66 @@ mod tests {
         assert_eq!(
             String::from_utf8_lossy(&out.stdout).trim_end(),
             expected.to_string_lossy()
+        );
+    }
+
+    #[test]
+    fn launch_config_switches_between_fast_path_and_bootstrap_and_classifies_sentinels() {
+        let locator = Locator::parse("ssh://me@devbox/srv/app").unwrap();
+        let last_arg = |cmd: &Command| {
+            cmd.get_args()
+                .last()
+                .map(|a| a.to_string_lossy().into_owned())
+                .unwrap()
+        };
+
+        let (fast_cmd, fast_boot) = agent_command(&locator, &LaunchConfig::default());
+        assert!(!fast_boot, "empty launch config keeps fast path");
+        assert_eq!(last_arg(&fast_cmd), crate::remote::install::launch_script());
+
+        let configured = LaunchConfig {
+            env: vec![crate::git::types::SshEnvVar {
+                key: "https_proxy".into(),
+                value: "http://127.0.0.1:7890".into(),
+            }],
+            init_command: Some("eval \"$(setproxy)\"".into()),
+        };
+        let (boot_cmd, uses_boot) = agent_command(&locator, &configured);
+        assert!(uses_boot, "configured launch must wrap in bootstrap");
+        assert!(last_arg(&boot_cmd).starts_with("sh -c 'b="));
+
+        let init_stderr = format!(
+            "{}\n/etc/setproxy: Permission denied\n{}1\n",
+            bootstrap::BOOTSTRAP_STARTED,
+            bootstrap::INIT_FAILED_PREFIX
+        );
+        assert_eq!(
+            classify_closed("devbox", true, &init_stderr)
+                .code
+                .as_deref(),
+            Some(ssh_errors::SSH_INIT_COMMAND_FAILED)
+        );
+        let script_err = classify_closed(
+            "devbox",
+            false,
+            "gitlane-install: /home/me/.gitlane-server must not be a symbolic link\n",
+        );
+        assert_eq!(script_err.code.as_deref(), Some(ssh_errors::AGENT_INSTALL));
+        assert!(
+            script_err.message.contains("must not be a symbolic link")
+                && !script_err.message.contains("gitlane-install:"),
+            "{}",
+            script_err.message
+        );
+        assert_eq!(
+            classify_closed(
+                "devbox",
+                false,
+                "me@devbox: Permission denied (publickey).\n"
+            )
+            .code
+            .as_deref(),
+            Some(ssh_errors::SSH_AUTH_REQUIRED)
         );
     }
 }
