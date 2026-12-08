@@ -16,8 +16,6 @@ on:
   # current lockfiles weekly so the gate does not depend only on PR activity.
   schedule:
     - cron: "17 4 * * 1"
-  # Base-branch workflow controls runner selection; see the checkout refs below.
-  #
   # `branches` filters on the PR's base. A stacked pull request targets the layer
   # below it, not `latest` — but once it is a member of a stack GitHub resolves
   # the base through the stack, so stack members DO match this filter and run CI
@@ -30,7 +28,7 @@ on:
   # *before* opening its PR (what `gh stack submit` does), or reopen the PR
   # afterwards to re-trigger. A dispatched run does not fill this in — see the
   # workflow_dispatch note above.
-  pull_request_target:
+  pull_request:
     branches: [latest]
     # `ready_for_review` re-runs the checks a draft skipped (see `changes`).
     types: [opened, synchronize, reopened, ready_for_review]
@@ -42,21 +40,20 @@ concurrency:
   # supersedes, is cancelled: every commit on latest already passed CI as a PR,
   # and the newest run checks everything the older one would have.
   group: ci-${{ github.workflow }}-${{ github.event_name == 'schedule' && 'scheduled-audit' || github.event.pull_request.number || format('{0}-{1}', github.event_name, github.ref) }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request_target' || github.event_name == 'push' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
 
-# Fork PRs do NOT build here: actions/checkout v7 refuses to check out
-# refs/pull/N/merge when the head repo differs from the base repo, so
-# pr-checkout fails closed on a fork and its jobs never reach a build step.
-# Same-repo PRs are exempt from that guard and are what this workflow actually
-# runs. Restoring fork CI is a deliberate opt-in — `allow-unsafe-pr-checkout:
-# true` on the checkout in .github/actions/pr-checkout — not something to flip
-# to make a red fork PR go green.
+# Fork PRs run under `pull_request` in an isolated PR cache scope with a
+# read-only token and no access to base secrets.
 #
-# Own-repo PR code is still untrusted-ish (the merge ref is built and tested
-# under pull_request_target with no approval gate), and the opt-in above would
-# make that literally true for forks. Both are only safe while the token stays
-# read-only and this file references no secrets. Never add `secrets.*` or write
-# permissions here.
+# Because self-hosted runners are attached to this personal repository (which
+# does not support Organization runner groups), Settings -> Actions -> General ->
+# Fork pull request workflows MUST be set to "Require approval for all external
+# contributors". Under `pull_request`, GitHub evaluates workflow YAML from the
+# PR merge commit, so the `runs-on` expression below is only a routing default,
+# not a security boundary against a PR that edits `.github/`: human review of
+# `.github/` changes before clicking "Approve and run" is what keeps untrusted
+# fork code off the self-hosted runners. Keep `permissions` strictly read-only
+# and never add `secrets.*` here.
 permissions:
   contents: read
   pull-requests: read
@@ -73,10 +70,14 @@ jobs:
     # -> Variables. Its value is the one GitHub login allowed to run PR CI here.
     # If it is unset or mismatched, all PRs safely fall back to GitHub-hosted.
     # Both the PR opener and the event actor (for example, the commit pusher on
-    # synchronize) must be `vars.TRUSTED_CI_USER` to use the persistent runner.
-    # Every other PR is contributor-controlled code and must stay GitHub-hosted.
-    # Pushes to `latest` use the trusted, base-branch workflow and remain self-hosted.
-    runs-on: ${{ fromJSON(github.event_name == 'pull_request_target' && (github.event.pull_request.user.login != vars.TRUSTED_CI_USER || github.actor != vars.TRUSTED_CI_USER) && '["ubuntu-latest"]' || '["self-hosted","Linux","X64"]') }}
+    # synchronize) must be `vars.TRUSTED_CI_USER`, and the PR must be from the
+    # same repository (`head.repo.full_name == github.repository`), to use the
+    # persistent runner. Every other PR (including all fork PRs) is routed to
+    # GitHub-hosted. Pushes to `latest` remain self-hosted.
+    # Note: because `pull_request` reads this file from the PR merge commit,
+    # this expression is a routing default — human review of `.github/` before
+    # approving a fork PR run is the actual security boundary.
+    runs-on: ${{ fromJSON(github.event_name == 'pull_request' && (github.event.pull_request.head.repo.full_name != github.repository || github.event.pull_request.user.login != vars.TRUSTED_CI_USER || github.actor != vars.TRUSTED_CI_USER) && '["ubuntu-latest"]' || '["self-hosted","Linux","X64"]') }}
     timeout-minutes: 5
     outputs:
       frontend: ${{ steps.filter.outputs.frontend }}
@@ -84,17 +85,17 @@ jobs:
       security_js: ${{ github.event_name == 'schedule' && 'true' || steps.filter.outputs.security_js }}
       security_rust: ${{ github.event_name == 'schedule' && 'true' || steps.filter.outputs.security_rust }}
       # The policy above, exported once so the downstream jobs cannot drift.
-      runner: ${{ github.event_name == 'pull_request_target' && (github.event.pull_request.user.login != vars.TRUSTED_CI_USER || github.actor != vars.TRUSTED_CI_USER) && '["ubuntu-latest"]' || '["self-hosted","Linux","X64"]' }}
+      runner: ${{ github.event_name == 'pull_request' && (github.event.pull_request.head.repo.full_name != github.repository || github.event.pull_request.user.login != vars.TRUSTED_CI_USER || github.actor != vars.TRUSTED_CI_USER) && '["ubuntu-latest"]' || '["self-hosted","Linux","X64"]' }}
       # Same trust policy, for the CPU-bound jobs (vitest, cargo). `gitlane-heavy`
       # is a custom label on the 20-core runners only; the 6-core VPS runners keep
       # the small jobs. A trusted job on this label waits for one of those runners.
-      heavy-runner: ${{ github.event_name == 'pull_request_target' && (github.event.pull_request.user.login != vars.TRUSTED_CI_USER || github.actor != vars.TRUSTED_CI_USER) && '["ubuntu-latest"]' || '["self-hosted","Linux","X64","gitlane-heavy"]' }}
+      heavy-runner: ${{ github.event_name == 'pull_request' && (github.event.pull_request.head.repo.full_name != github.repository || github.event.pull_request.user.login != vars.TRUSTED_CI_USER || github.actor != vars.TRUSTED_CI_USER) && '["ubuntu-latest"]' || '["self-hosted","Linux","X64","gitlane-heavy"]' }}
     steps:
       # On PR events paths-filter reads the changed-file list from the GitHub
-      # API, so the mutable merge ref is never checked out in this job — only
-      # push events need the repo on disk to diff against the base.
+      # API, so no checkout is needed — only push events need the repo on disk
+      # to diff against the base.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        if: github.event_name != 'pull_request_target'
+        if: github.event_name != 'pull_request'
         with:
           persist-credentials: false
 
@@ -114,12 +115,10 @@ jobs:
               - 'package.json'
               - 'bun.lock'
               - '.github/workflows/ci.yml'
-              - '.github/actions/pr-checkout/**'
             rust:
               - 'src-tauri/**'
               - 'rust-toolchain*'
               - '.github/actions/setup-rust/**'
-              - '.github/actions/pr-checkout/**'
               - '.github/workflows/ci.yml'
             # One filter per ecosystem, so a Cargo.lock bump does not re-run the
             # bun audit (and a bun.lock bump the cargo audit). The shared policy
@@ -129,7 +128,6 @@ jobs:
               - 'bun.lock'
               - 'SECURITY.md'
               - '.github/dependabot.yml'
-              - '.github/actions/pr-checkout/**'
               - '.github/workflows/**'
             security_rust:
               - 'src-tauri/Cargo.toml'
@@ -140,7 +138,6 @@ jobs:
               - '.github/dependabot.yml'
               - '.github/agent-build/**'
               - '.github/actions/setup-rust/**'
-              - '.github/actions/pr-checkout/**'
               - '.github/workflows/**'
 
   # The two audits are split by runner. `bun audit` POSTs the lockfile to
@@ -158,27 +155,17 @@ jobs:
     permissions:
       contents: read
     steps:
-      # Local composites resolve against GITHUB_WORKSPACE, so the trusted
-      # github.sha (the base on pull_request_target) must land first.
-      # pr-checkout then re-checkouts the merge ref and TOCTOU-guards it.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: ./.github/actions/pr-checkout
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           # 1.2.20's audit client stalls on the npm advisory API ("Timeout:
           # audit request failed" after 5m). 1.4.0 returns in ~1s. Pin here so
-          # pull_request_target PRs that have not bumped packageManager still
-          # get a working auditor once this file is on latest.
+          # PRs that have not bumped packageManager still get a working auditor
+          # once this file is on latest.
           bun-version: "1.4.4"
-          # Same reasoning as rust-cache's save-if in the `rust` job: a
-          # pull_request_target run executes untrusted code and would write its
-          # bun tool cache into the *base branch* scope, where trusted runs
-          # restore it. Skip the cache entirely on those runs.
-          no-cache: ${{ github.event_name == 'pull_request_target' }}
 
       # Expression/schema lint only (`-shellcheck=` `-pyflakes=`). A `secrets.*`
       # in `if:` is what broke release.yml in #401; catch that class in PR CI
@@ -255,14 +242,9 @@ jobs:
     permissions:
       contents: read
     steps:
-      # Local composites resolve against GITHUB_WORKSPACE, so the trusted
-      # github.sha (the base on pull_request_target) must land first.
-      # pr-checkout then re-checkouts the merge ref and TOCTOU-guards it.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: ./.github/actions/pr-checkout
 
       - uses: ./.github/actions/setup-rust
 
@@ -304,9 +286,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: ./.github/actions/pr-checkout
 
       - name: Enforce the file-size ratchet
         run: node scripts/check-file-sizes.mjs
@@ -324,18 +304,11 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: ./.github/actions/pr-checkout
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: "1.4.4"
-          # Same reasoning as rust-cache's save-if in the `rust` job: a
-          # pull_request_target run executes untrusted code and would write its
-          # bun tool cache into the *base branch* scope, where trusted runs
-          # restore it. Skip the cache entirely on those runs.
-          no-cache: ${{ github.event_name == 'pull_request_target' }}
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -376,9 +349,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: ./.github/actions/pr-checkout
 
       - name: Install Rust stable
         uses: ./.github/actions/setup-rust
@@ -407,12 +378,6 @@ jobs:
         uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: "./src-tauri -> target"
-          # pull_request_target runs write caches into the *base branch* scope,
-          # where they would outlive the untrusted run and could poison trusted
-          # consumers. The only github-hosted runs are PRs that failed the trust
-          # gate above (opener or actor != TRUSTED_CI_USER, or the var is unset),
-          # so keep them restore-only.
-          save-if: ${{ github.event_name != 'pull_request_target' }}
 
       - name: Rust formatting
         working-directory: src-tauri
@@ -465,9 +430,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: ./.github/actions/pr-checkout
 
       - name: Install Rust stable
         uses: ./.github/actions/setup-rust
@@ -489,8 +452,6 @@ jobs:
         with:
           workspaces: "./src-tauri -> target"
           key: agent
-          # Restore-only on pull_request_target; see `rust-tests`.
-          save-if: ${{ github.event_name != 'pull_request_target' }}
 
       # Hosted fallback only; see the same step in `rust-tests` (mold is required).
       - name: Install Linux Tauri dependencies
