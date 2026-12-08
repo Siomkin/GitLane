@@ -53,6 +53,10 @@ export function useEscapeOwner(onDismiss: (() => void) | undefined, active = tru
     escapeOwners.push(dismissRef);
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
+      // An IME composition's own Escape cancels the composing text — it must
+      // not also dismiss the surface and drop the draft. keyCode 229 covers
+      // engines that don't set `isComposing` on the cancelling keydown.
+      if (e.isComposing || e.keyCode === 229) return;
       if (escapeOwners[escapeOwners.length - 1] !== dismissRef) return;
       dismissRef.current?.();
     };
