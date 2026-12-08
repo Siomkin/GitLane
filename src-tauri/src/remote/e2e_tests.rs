@@ -47,7 +47,7 @@ fn install_connect_read_and_watch_over_real_ssh() {
     let repo = on_host(
         &probe,
         &format!(
-            "rm -rf {raw_repo} && git init -q {raw_repo} && cd {raw_repo} && echo one > a.txt && git add a.txt && git -c user.name=e2e -c user.email=e2e@example.test commit -qm first && pwd -P"
+            "rm -rf {raw_repo} && git init -q {raw_repo} && cd {raw_repo} && echo one > a.txt && git add a.txt && git -c commit.gpgsign=false -c user.name=e2e -c user.email=e2e@example.test commit -qm first && pwd -P"
         ),
     );
     assert!(
