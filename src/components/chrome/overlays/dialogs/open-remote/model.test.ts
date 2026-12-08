@@ -73,10 +73,12 @@ describe("open-remote connection form", () => {
     // Six 4000-byte env vars exceed the 24 KiB base64-encoded command cap.
     const bigEnv = Array.from({ length: 6 }, (_, i) => ({ key: `BIG_${i}`, value: "x".repeat(4000) }));
     expect(formProblem(form({ host: "devbox", env: bigEnv }), { needName: false })).not.toBeNull();
+    expect(formProblem(form({ host: "devbox", initCommand: ". /etc/setproxy" }), { needName: false })).toBeNull();
   });
 
   it("surfaces field errors even when name is empty, while staying quiet on an empty new form", () => {
     expect(visibleFormProblem(EMPTY_FORM, { editing: false })).toBeNull();
+    expect(visibleFormProblem({ ...EMPTY_FORM, host: "-oProxyCommand=x" }, { editing: false })).not.toBeNull();
     expect(visibleFormProblem({ ...EMPTY_FORM, env: [{ key: "1BAD", value: "x" }] }, { editing: false })).not.toBeNull();
     expect(visibleFormProblem({ ...EMPTY_FORM, initCommand: "bad\0cmd" }, { editing: false })).not.toBeNull();
     expect(visibleFormProblem({ ...EMPTY_FORM, port: "99999" }, { editing: false })).not.toBeNull();
