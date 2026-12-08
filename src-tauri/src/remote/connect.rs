@@ -79,8 +79,9 @@ pub fn terminal_args(locator: &Locator, key_args: Vec<String>) -> Vec<String> {
     args.extend(locator.ssh_destination());
     args.push("--".into());
     let path = base64::engine::general_purpose::STANDARD.encode(&locator.path);
+    // macOS <= 13 BSD base64 accepts `-D`, while Linux/BusyBox and macOS 14+ accept `-d`.
     args.push(super::install::remote_sh(&format!(
-        "d=$(printf %s {path} | base64 -d) && cd \"$d\" && exec \"${{SHELL:-/bin/sh}}\" -l"
+        "d=$(printf %s {path} | base64 -d 2>/dev/null || printf %s {path} | base64 -D) && cd \"$d\" && exec \"${{SHELL:-/bin/sh}}\" -l"
     )));
     args
 }
@@ -299,14 +300,13 @@ mod tests {
         );
     }
 
-    /// The real command under a POSIX login shell, in a directory whose name
-    /// holds a quote, a space, `$` and a backslash: the shell `exec`ed there
-    /// (a stand-in that prints its directory) starts in exactly that place.
     #[cfg(unix)]
-    #[test]
-    fn a_terminal_command_opens_its_login_shell_in_an_awkward_directory() {
+    fn run_terminal_in_awkward_dir(
+        tag: &str,
+        prepend_bin: Option<&std::path::Path>,
+    ) -> (std::process::Output, std::path::PathBuf) {
         use std::os::unix::fs::PermissionsExt;
-        let root = std::env::temp_dir().join(format!("gitlane-term-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("gitlane-term-{tag}-{}", std::process::id()));
         let dir = root.join("it's a $dir\\x");
         std::fs::create_dir_all(&dir).unwrap();
         let shell = root.join("login-shell");
@@ -315,17 +315,63 @@ mod tests {
         let locator = Locator::parse(&format!("ssh://devbox{}", dir.display())).unwrap();
         // `pwd -P` resolves symlinks (macOS's temp dir is under one).
         let expected = dir.canonicalize().unwrap();
-
         let remote = terminal_args(&locator, Vec::new()).pop().unwrap();
-        let out = std::process::Command::new("sh")
-            .arg("-c")
-            .arg(&remote)
-            .env("SHELL", &shell)
-            .output()
-            .unwrap();
+        let mut cmd = std::process::Command::new("sh");
+        cmd.arg("-c").arg(&remote).env("SHELL", &shell);
+        if let Some(bin) = prepend_bin {
+            let orig = std::env::var("PATH").unwrap_or_default();
+            cmd.env("PATH", format!("{}:{orig}", bin.display()));
+        }
+        let out = cmd.output().unwrap();
         let _ = std::fs::remove_dir_all(&root);
+        (out, expected)
+    }
+
+    /// The real command under a POSIX login shell, in a directory whose name
+    /// holds a quote, a space, `$` and a backslash: the shell `exec`ed there
+    /// (a stand-in that prints its directory) starts in exactly that place.
+    #[cfg(unix)]
+    #[test]
+    fn a_terminal_command_opens_its_login_shell_in_an_awkward_directory() {
+        let (out, expected) = run_terminal_in_awkward_dir("default", None);
+        assert!(out.status.success(), "{out:?}");
+        assert_eq!(
+            String::from_utf8_lossy(&out.stdout).trim_end(),
+            expected.to_string_lossy()
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_terminal_command_falls_back_to_bsd_base64_decode_flag() {
+        use std::os::unix::fs::PermissionsExt;
+        let fake_bin =
+            std::env::temp_dir().join(format!("gitlane-term-b64bin-{}", std::process::id()));
+        std::fs::create_dir_all(&fake_bin).unwrap();
+        // Mimic macOS <= 13 BSD base64, which rejects `-d` and accepts `-D`.
+        let fake_base64 = fake_bin.join("base64");
+        let orig_path = std::env::var("PATH").unwrap_or_default();
+        std::fs::write(
+            &fake_base64,
+            format!(
+                "#!/bin/sh\n\
+                 if [ \"$1\" = \"-d\" ]; then echo 'base64: invalid option -- d' >&2; exit 64; fi\n\
+                 if [ \"$1\" = \"-D\" ]; then PATH=\"{orig_path}\" exec base64 -d; fi\n\
+                 exit 2\n"
+            ),
+        )
+        .unwrap();
+        std::fs::set_permissions(&fake_base64, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+        let (out, expected) = run_terminal_in_awkward_dir("b64", Some(&fake_bin));
+        let _ = std::fs::remove_dir_all(&fake_bin);
 
         assert!(out.status.success(), "{out:?}");
+        assert!(
+            out.stderr.is_empty(),
+            "stderr should be clean: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
         assert_eq!(
             String::from_utf8_lossy(&out.stdout).trim_end(),
             expected.to_string_lossy()

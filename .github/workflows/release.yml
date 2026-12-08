@@ -625,10 +625,11 @@ jobs:
           uploadUpdaterJson: false
 
   # The headless agent GitLane uploads to a server to open a repository over
-  # SSH (remote-ssh-repos D7). Each target builds natively in the pinned
-  # toolchain's Alpine image, whose libc is musl, so the binary is static and
-  # no cross toolchain is needed; an emulated build is ~10x slower (S2). The
-  # .gz is signed with the updater key, which the app verifies before upload.
+  # SSH (remote-ssh-repos D7). Linux targets build natively in the pinned
+  # toolchain's Alpine image (static musl, no cross toolchain needed; an
+  # emulated build is ~10x slower, S2). macOS targets build on the self-hosted
+  # Mac runner against system frameworks only, ad-hoc signed. Each `.gz` is
+  # signed with the updater key, which the app verifies before upload.
   release-agent:
     name: Release remote agent (${{ matrix.target }})
     needs: [preflight, prepare-release]
@@ -645,6 +646,14 @@ jobs:
             runner: ubuntu-24.04
           - target: linux-arm64
             runner: ubuntu-24.04-arm
+          - target: darwin-arm64
+            runner: [self-hosted, macOS, ARM64]
+            rust_target: aarch64-apple-darwin
+            macosx_deployment_target: "11.0"
+          - target: darwin-x86_64
+            runner: [self-hosted, macOS, ARM64]
+            rust_target: x86_64-apple-darwin
+            macosx_deployment_target: "10.15"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -658,7 +667,7 @@ jobs:
           RELEASE_TAG: ${{ needs.preflight.outputs.release_tag }}
         run: |
           version="${RELEASE_TAG#v}"
-          sed -i -E "0,/^version = \"[^\"]+\"/s//version = \"${version}\"/" src-tauri/Cargo.toml
+          VERSION="$version" perl -0777 -i -pe 's/^version = "[^"]+"/version = "$ENV{VERSION}"/m or die "no version line\n"' src-tauri/Cargo.toml
           grep -m1 '^version = ' src-tauri/Cargo.toml | grep -qx "version = \"${version}\""
 
       # The image is named once, in .github/agent-build/Dockerfile, pinned by
@@ -667,6 +676,7 @@ jobs:
       # built for another version rustup would download the pinned toolchain
       # at build time, which is an unpinned compiler, so that is refused.
       - name: Build the agent (static musl)
+        if: startsWith(matrix.target, 'linux-')
         run: |
           image="$(sed -n 's/^FROM //p' .github/agent-build/Dockerfile)"
           toolchain="$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)"
@@ -685,6 +695,34 @@ jobs:
           asset="gitlane-agent-${{ matrix.target }}"
           cp src-tauri/target-agent/agent/gitlane-agent "$asset"
           gzip -9 -n "$asset"
+
+      - uses: ./.github/actions/setup-rust
+        if: startsWith(matrix.target, 'darwin-')
+        with:
+          targets: ${{ matrix.rust_target }}
+
+      - name: Build the agent (macOS)
+        if: startsWith(matrix.target, 'darwin-')
+        shell: bash
+        env:
+          MACOSX_DEPLOYMENT_TARGET: ${{ matrix.macosx_deployment_target }}
+          RUST_TARGET: ${{ matrix.rust_target }}
+          AGENT_TARGET: ${{ matrix.target }}
+        run: |
+          export CARGO_TARGET_DIR="$HOME/.cache/gitlane-release/target-agent-${AGENT_TARGET}"
+          cargo build --manifest-path src-tauri/Cargo.toml \
+            --profile agent --no-default-features --features agent \
+            --bin gitlane-agent --target "$RUST_TARGET"
+          asset="gitlane-agent-${AGENT_TARGET}"
+          cp "$CARGO_TARGET_DIR/$RUST_TARGET/agent/gitlane-agent" "$asset"
+          # Only stock macOS system libraries may be linked dynamically.
+          libs="$(otool -L "$asset")"
+          if printf '%s\n' "$libs" | tail -n +2 | grep -Ev '^[[:space:]]+(/System/Library/|/usr/lib/)'; then
+            echo "::error::$asset links non-system libraries."
+            exit 1
+          fi
+          codesign --force -s - "$asset"
+          gzip -9 -n -f "$asset"
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
 
@@ -768,8 +806,14 @@ jobs:
             }
             // Signatures of the remote agent (release-agent) are verified by the app
             // before upload, not by the updater, so they never enter the manifest.
-            for (const target of ["linux-x86_64", "linux-arm64"]) {
-              consumed.add(`gitlane-agent-${target}.gz.sig`);
+            // Verify the archive and signature for every target landed on the draft release.
+            for (const target of ["linux-x86_64", "linux-arm64", "darwin-arm64", "darwin-x86_64"]) {
+              const agent = `gitlane-agent-${target}.gz`;
+              if (!byName.has(agent)) throw new Error(`${agent} is not attached to ${process.env.TAG}`);
+              if (!byName.has(`${agent}.sig`)) throw new Error(`${agent} has no .sig on the release`);
+              const signature = fs.readFileSync(`signatures/${agent}.sig`, "utf8").trim();
+              if (!signature) throw new Error(`${agent}.sig is empty`);
+              consumed.add(`${agent}.sig`);
             }
             // Fail closed on drift. Silently skipping a signature we do not
             // recognise is how a manifest passes the gate below (it checks only

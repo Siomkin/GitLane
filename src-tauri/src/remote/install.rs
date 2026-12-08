@@ -120,24 +120,25 @@ pub fn probe(locator: &Locator) -> Result<Probe, CommandError> {
     Ok(parse_probe(&stdout))
 }
 
-/// The agent build for a `uname -sm` platform. Only Linux x86_64 and aarch64
-/// are supported (`remote/ssh-repos`).
+/// The agent build for a `uname -sm` platform. Linux and macOS on x86_64 and
+/// arm64/aarch64 are supported (`remote/ssh-repos`).
 pub fn target_for(platform: &str) -> Result<&'static str, CommandError> {
     let mut words = platform.split_whitespace();
-    match (words.next(), words.next()) {
-        (Some("Linux"), Some("x86_64" | "amd64")) => Ok("linux-x86_64"),
-        (Some("Linux"), Some("aarch64" | "arm64")) => Ok("linux-arm64"),
-        _ => Err(ssh_errors::unavailable(
-            UNSUPPORTED_PLATFORM,
-            format!(
-                "GitLane can open repositories on Linux x86_64 and aarch64 servers; this one is {}.",
-                if platform.is_empty() {
-                    "unknown"
-                } else {
-                    platform
-                }
-            ),
-        )),
+    match (words.next(), words.next(), words.next()) {
+        (Some("Linux"), Some("x86_64" | "amd64"), None) => Ok("linux-x86_64"),
+        (Some("Linux"), Some("aarch64" | "arm64"), None) => Ok("linux-arm64"),
+        (Some("Darwin"), Some("x86_64" | "amd64"), None) => Ok("darwin-x86_64"),
+        (Some("Darwin"), Some("aarch64" | "arm64"), None) => Ok("darwin-arm64"),
+        _ => {
+            let shown = platform.trim();
+            Err(ssh_errors::unavailable(
+                UNSUPPORTED_PLATFORM,
+                format!(
+                    "GitLane can open repositories on Linux and macOS (x86_64 and arm64) servers; this one is {}.",
+                    if shown.is_empty() { "unknown" } else { shown }
+                ),
+            ))
+        }
     }
 }
 
@@ -216,9 +217,13 @@ keep=$(ls -1t "$base" | grep -vx "{VERSION}" | head -n 1 || true)
 for old in "$base"/*; do
   name=${{old##*/}}
   if [ "$name" = "{VERSION}" ] || [ "$name" = "$keep" ]; then continue; fi
-  for exe in /proc/[0-9]*/exe; do
-    if [ "$(readlink "$exe" 2>/dev/null)" = "$old/gitlane-agent" ]; then continue 2; fi
-  done
+  if [ -d /proc ]; then
+    for exe in /proc/[0-9]*/exe; do
+      if [ "$(readlink "$exe" 2>/dev/null)" = "$old/gitlane-agent" ]; then continue 2; fi
+    done
+  elif ps -ww -x -u "$(id -u)" -o args= 2>/dev/null | grep -Fqx -- "$old/gitlane-agent"; then
+    continue
+  fi
   rm -rf "$old" || true
 done"#
     )

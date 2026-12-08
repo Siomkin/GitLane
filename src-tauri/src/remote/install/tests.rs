@@ -45,15 +45,41 @@ fn agent_gz() -> Vec<u8> {
 }
 
 #[test]
-fn only_linux_x86_64_and_aarch64_are_supported() {
+fn linux_and_macos_x86_64_and_arm64_are_supported() {
     assert_eq!(target_for("Linux x86_64").unwrap(), "linux-x86_64");
+    assert_eq!(target_for("Linux amd64").unwrap(), "linux-x86_64");
     assert_eq!(target_for("Linux aarch64").unwrap(), "linux-arm64");
-    for other in ["Darwin arm64", "FreeBSD amd64", "Linux armv7l", ""] {
+    assert_eq!(target_for("Linux arm64").unwrap(), "linux-arm64");
+    assert_eq!(target_for("Darwin arm64").unwrap(), "darwin-arm64");
+    assert_eq!(target_for("Darwin aarch64").unwrap(), "darwin-arm64");
+    assert_eq!(target_for("Darwin x86_64").unwrap(), "darwin-x86_64");
+    assert_eq!(target_for("Darwin amd64").unwrap(), "darwin-x86_64");
+    assert_eq!(target_for("  Darwin   arm64  ").unwrap(), "darwin-arm64");
+    for other in [
+        "FreeBSD amd64",
+        "Linux armv7l",
+        "Darwin i386",
+        "Darwin arm64 extra",
+        "",
+        "   ",
+    ] {
         let err = target_for(other).unwrap_err();
         assert_eq!(err.code.as_deref(), Some(UNSUPPORTED_PLATFORM));
-        if !other.is_empty() {
-            assert!(err.message.contains(other), "{}", err.message);
-        }
+        assert!(
+            err.message.contains("Linux and macOS"),
+            "unexpected error copy for {other:?}: {}",
+            err.message
+        );
+        let expected = if other.trim().is_empty() {
+            "unknown"
+        } else {
+            other.trim()
+        };
+        assert!(
+            err.message.contains(expected),
+            "expected {expected:?} in {}",
+            err.message
+        );
     }
 }
 

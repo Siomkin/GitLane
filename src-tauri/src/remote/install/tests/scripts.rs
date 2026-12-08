@@ -62,6 +62,79 @@ fn the_install_script_installs_checks_and_prunes() {
 }
 
 #[test]
+fn a_running_older_agent_is_not_pruned_via_ps_when_proc_is_absent() {
+    use std::os::unix::fs::PermissionsExt;
+    if Path::new("/proc").is_dir() {
+        return;
+    }
+    let home = TempDir::new("ps-prune");
+    let base = home.0.join(".gitlane-server");
+    for (old, stamp) in [
+        ("0.0.1", "202001010000"),
+        ("0.0.2", "202006010000"),
+        ("0.0.3", "202101010000"),
+    ] {
+        std::fs::create_dir_all(base.join(old)).unwrap();
+        Command::new("touch")
+            .args(["-t", stamp])
+            .arg(base.join(old))
+            .status()
+            .unwrap();
+    }
+    let fake_bin = home.0.join("fake-bin");
+    std::fs::create_dir_all(&fake_bin).unwrap();
+    let fake_ps = fake_bin.join("ps");
+    std::fs::write(
+        &fake_ps,
+        format!(
+            "#!/bin/sh\n\
+             if [ \"$1\" != \"-ww\" ] || [ \"$2\" != \"-x\" ] || [ \"$3\" != \"-u\" ] || [ \"$4\" != \"$(id -u)\" ] || [ \"$5\" != \"-o\" ] || [ \"$6\" != \"args=\" ]; then\n\
+               exit 2\n\
+             fi\n\
+             printf '%s\\n' \"{0}/0.0.1/gitlane-agent\"\n\
+             printf '%s\\n' \"{0}/0.0.2/gitlane-agent --version\"\n\
+             printf '%s\\n' \"sh -c {0}/0.0.2/gitlane-agent\"\n",
+            base.display()
+        ),
+    )
+    .unwrap();
+    std::fs::set_permissions(&fake_ps, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+    let path = format!(
+        "{}:{}",
+        fake_bin.display(),
+        std::env::var("PATH").unwrap_or_default()
+    );
+    let agent = fake_agent();
+    let mut child = Command::new("sh")
+        .arg("-c")
+        .arg(remote_sh(&install_script(agent.len())))
+        .env("HOME", &home.0)
+        .env("PATH", path)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child.stdin.take().unwrap().write_all(&agent).unwrap();
+    let out = child.wait_with_output().unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert!(base.join("0.0.3").exists(), "newest previous version kept");
+    assert!(
+        base.join("0.0.1").exists(),
+        "running older agent reported by ps must not be pruned"
+    );
+    assert!(
+        !base.join("0.0.2").exists(),
+        "non-exact ps args match must still be pruned"
+    );
+}
+
+#[test]
 fn a_truncated_upload_installs_nothing() {
     let home = TempDir::new("truncated");
     let agent = fake_agent();

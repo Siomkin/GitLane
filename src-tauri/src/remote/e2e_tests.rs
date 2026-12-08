@@ -1,8 +1,8 @@
 //! End to end over real `ssh`: install this build's agent on a host, connect,
 //! read a repository, and see a change made on the server arrive as an event.
-//! Opt-in, since it needs a reachable host and a Linux agent build:
+//! Opt-in, since it needs a reachable host and a matching agent build:
 //!
-//! GITLANE_E2E_HOST=<ssh alias> GITLANE_AGENT_PATH=<musl agent> \
+//! GITLANE_E2E_HOST=<ssh alias> GITLANE_AGENT_PATH=<agent binary> \
 //!   cargo test --lib remote::e2e_tests -- --nocapture
 
 use std::sync::{Arc, Mutex};
@@ -41,12 +41,18 @@ fn install_connect_read_and_watch_over_real_ssh() {
         return;
     };
     let probe = Locator::parse(&format!("ssh://{host}/tmp")).unwrap();
-    let repo = format!("/tmp/gitlane-e2e-{}", std::process::id());
-    on_host(
+    let raw_repo = format!("/tmp/gitlane-e2e-{}", std::process::id());
+    // Resolve symlinks (e.g. macOS `/tmp` -> `/private/tmp`) so `open_repo`,
+    // `watch_repo`, and `REPO_CHANGED` all observe the same canonical path.
+    let repo = on_host(
         &probe,
         &format!(
-            "rm -rf {repo} && git init -q {repo} && cd {repo} && echo one > a.txt && git add a.txt && git -c user.name=e2e -c user.email=e2e@example.test commit -qm first"
+            "rm -rf {raw_repo} && git init -q {raw_repo} && cd {raw_repo} && echo one > a.txt && git add a.txt && git -c user.name=e2e -c user.email=e2e@example.test commit -qm first && pwd -P"
         ),
+    );
+    assert!(
+        repo.starts_with('/') && !repo.contains('\n'),
+        "expected canonical remote repo path, got {repo:?}"
     );
     let locator = Locator::parse(&format!("ssh://{host}{repo}")).unwrap();
 
