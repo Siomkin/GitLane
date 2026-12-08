@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import type { GraphActionKind } from "@/lib/graphActions";
-import { FastForwardIcon, MergeIcon, RebaseIcon, ResetIcon } from "@/components/ui/icons";
+import { ChevronRightIcon, FastForwardIcon, MergeIcon, RebaseIcon, ResetIcon } from "@/components/ui/icons";
 import { middleEllipsis } from "@/components/chrome/overlays/dialogs/impactLines";
 
 type LookKey = "fastForward" | "merge" | "rebase" | "reset";
@@ -29,10 +29,16 @@ interface Props {
   heldBy: string | null;
   disabledReason: string | null;
   onClick: () => void;
+  /** The row expands in place into mode children instead of acting outright —
+   * the reset verb: dropping offers soft/mixed/hard exactly as the right-click
+   * menus' Reset submenu does. */
+  expandable?: boolean;
+  /** The expander's open state (only read when `expandable`). */
+  expanded?: boolean;
 }
 
 /** A drop-menu outcome: tone tile, the verb, and one line saying which side moves. */
-export function DropActionRow({ kind, label, sub, disabled, heldBy, disabledReason, onClick }: Props) {
+export function DropActionRow({ kind, label, sub, disabled, heldBy, disabledReason, onClick, expandable, expanded }: Props) {
   const { t } = useTranslation("navigation");
   const { verbKey, Icon, tile } = lookOf(kind);
   const verb = t(`menus.actionMenu.verbs.${verbKey}`);
@@ -49,6 +55,8 @@ export function DropActionRow({ kind, label, sub, disabled, heldBy, disabledReas
       aria-label={label}
       aria-describedby={reasonId}
       title={disabledReason ?? label}
+      aria-haspopup={expandable ? "true" : undefined}
+      aria-expanded={expandable ? !!expanded : undefined}
       onClick={disabled ? undefined : onClick}
       className={cn(
         "flex w-full items-center gap-2.5 rounded-lg px-2 py-[7px] text-left",
@@ -64,6 +72,15 @@ export function DropActionRow({ kind, label, sub, disabled, heldBy, disabledReas
         {/* Only the counterpart rebase names a ref here; cut it in the middle like the chips. */}
         <span className="truncate text-[11.5px] text-neutral-500 dark:text-neutral-400">{middleEllipsis(line, 38)}</span>
       </span>
+      {expandable && (
+        <ChevronRightIcon
+          aria-hidden
+          className={cn(
+            "ml-auto h-3.5 w-3.5 flex-none text-neutral-400 transition-transform",
+            expanded && "rotate-90",
+          )}
+        />
+      )}
       {reasonId && (
         <span id={reasonId} className="sr-only">
           {disabledReason}
