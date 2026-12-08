@@ -21,14 +21,6 @@ use crate::git::types::CommandError;
 /// its own timeout, this one covers a login shell that hangs before exec.
 const HELLO_TIMEOUT: Duration = Duration::from_secs(45);
 
-/// The installed agent for this app version, relative to the remote `$HOME`.
-pub fn agent_path() -> String {
-    format!(
-        ".gitlane-server/{}/gitlane-agent",
-        env!("CARGO_PKG_VERSION")
-    )
-}
-
 /// Options every `ssh` GitLane starts gets, the agent's and a terminal's alike.
 const SSH_OPTIONS: [&str; 6] = [
     "-o",
@@ -93,9 +85,10 @@ pub fn connect(
     on_close: Box<dyn FnOnce() + Send>,
 ) -> Result<(Session, Hello), CommandError> {
     let host = locator.display_host();
-    // The remote shell expands `~` and runs the agent; the path is ours, not the user's.
+    // Verify ownership and non-symlink invariants before `exec`ing the
+    // installed agent so a swapped or symlink-redirected path cannot run.
     let mut child = ssh_command(locator)
-        .arg(format!("~/{}", agent_path()))
+        .arg(super::install::launch_script())
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -170,7 +163,16 @@ pub fn connect(
                 ));
             }
             Err(match failure {
-                HelloError::Closed => ssh_errors::classify(host, &stderr),
+                HelloError::Closed => match super::install::script_error(&stderr) {
+                    Some(why) => ssh_errors::unavailable(
+                        ssh_errors::AGENT_INSTALL,
+                        format!(
+                            "Could not start the GitLane agent on {host}: {}",
+                            crate::redact::redact_secrets(why)
+                        ),
+                    ),
+                    None => ssh_errors::classify(host, &stderr),
+                },
                 HelloError::Invalid(why) => ssh_errors::unavailable(
                     ssh_errors::AGENT_INSTALL,
                     format!("The GitLane agent on {host} did not answer as expected: {why}"),
@@ -306,10 +308,10 @@ mod tests {
         prepend_bin: Option<&std::path::Path>,
     ) -> (std::process::Output, std::path::PathBuf) {
         use std::os::unix::fs::PermissionsExt;
-        let root = std::env::temp_dir().join(format!("gitlane-term-{tag}-{}", std::process::id()));
-        let dir = root.join("it's a $dir\\x");
+        let root = crate::test_support::PrivateTempDir::new(&format!("term-{tag}"));
+        let dir = root.path().join("it's a $dir\\x");
         std::fs::create_dir_all(&dir).unwrap();
-        let shell = root.join("login-shell");
+        let shell = root.path().join("login-shell");
         std::fs::write(&shell, "#!/bin/sh\npwd -P\n").unwrap();
         std::fs::set_permissions(&shell, std::fs::Permissions::from_mode(0o755)).unwrap();
         let locator = Locator::parse(&format!("ssh://devbox{}", dir.display())).unwrap();
@@ -323,7 +325,6 @@ mod tests {
             cmd.env("PATH", format!("{}:{orig}", bin.display()));
         }
         let out = cmd.output().unwrap();
-        let _ = std::fs::remove_dir_all(&root);
         (out, expected)
     }
 
@@ -345,11 +346,9 @@ mod tests {
     #[test]
     fn a_terminal_command_falls_back_to_bsd_base64_decode_flag() {
         use std::os::unix::fs::PermissionsExt;
-        let fake_bin =
-            std::env::temp_dir().join(format!("gitlane-term-b64bin-{}", std::process::id()));
-        std::fs::create_dir_all(&fake_bin).unwrap();
+        let fake_bin = crate::test_support::PrivateTempDir::new("term-b64bin");
         // Mimic macOS <= 13 BSD base64, which rejects `-d` and accepts `-D`.
-        let fake_base64 = fake_bin.join("base64");
+        let fake_base64 = fake_bin.path().join("base64");
         let orig_path = std::env::var("PATH").unwrap_or_default();
         std::fs::write(
             &fake_base64,
@@ -363,8 +362,7 @@ mod tests {
         .unwrap();
         std::fs::set_permissions(&fake_base64, std::fs::Permissions::from_mode(0o755)).unwrap();
 
-        let (out, expected) = run_terminal_in_awkward_dir("b64", Some(&fake_bin));
-        let _ = std::fs::remove_dir_all(&fake_bin);
+        let (out, expected) = run_terminal_in_awkward_dir("b64", Some(fake_bin.path()));
 
         assert!(out.status.success(), "{out:?}");
         assert!(
@@ -375,17 +373,6 @@ mod tests {
         assert_eq!(
             String::from_utf8_lossy(&out.stdout).trim_end(),
             expected.to_string_lossy()
-        );
-    }
-
-    #[test]
-    fn the_agent_lives_under_a_per_version_directory() {
-        assert_eq!(
-            agent_path(),
-            format!(
-                ".gitlane-server/{}/gitlane-agent",
-                env!("CARGO_PKG_VERSION")
-            )
         );
     }
 }
