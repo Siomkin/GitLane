@@ -6,9 +6,11 @@ use std::path::Path;
 #[cfg(target_os = "macos")]
 use std::process::Command;
 
+#[cfg(target_os = "macos")]
+use super::super::super::parse_probe;
 use super::super::super::{
-    AGENT_INSTALL, PROBE_MARK, VERSION, install_script, launch_script, parse_probe, probe_failure,
-    probe_script, remote_sh, script_error, upload_error,
+    AGENT_INSTALL, PROBE_MARK, VERSION, install_script, launch_script, probe_failure, probe_script,
+    remote_sh, script_error, upload_error,
 };
 use super::{fake_agent, mode, run_remote};
 use crate::test_support::PrivateTempDir;
