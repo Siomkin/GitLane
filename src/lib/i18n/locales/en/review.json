@@ -117,7 +117,9 @@
     "preview": "Preview",
     "unified": "Unified",
     "split": "Split",
-    "graph": "Graph"
+    "graph": "Graph",
+    "edit": "Edit",
+    "editTitle": "Edit this file in the built-in editor"
   },
   "workspace": {
     "loadingDiff": "Loading diff",

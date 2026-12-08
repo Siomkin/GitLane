@@ -4,7 +4,7 @@ import { cn } from "@/lib/cn";
 import { basename, dirname } from "@/lib/paths";
 import { type DiffMode, focusRing } from "@/lib/ui";
 import { FileIcon } from "@/components/ui/FileIcon";
-import { CodeIcon, EyeIcon } from "@/components/ui/icons";
+import { CodeIcon, EditIcon, EyeIcon } from "@/components/ui/icons";
 import { StatusPill } from "@/components/ui/StatusBadge";
 import { ChangeCounts } from "@/components/ui/ChangeCounts";
 
@@ -21,6 +21,9 @@ export function ReviewHeader({
   mdView,
   onMdViewChange,
   onBack,
+  onEdit,
+  editDisabled,
+  editDisabledReason,
 }: {
   file: FileDiff | null;
   mode: DiffMode;
@@ -29,6 +32,11 @@ export function ReviewHeader({
   mdView: MdView;
   onMdViewChange: (view: MdView) => void;
   onBack: () => void;
+  /** Open this file in the in-app editor (issue #687 item 3). Absent when no
+   * file is selected, and for binary diffs the editor can never open. */
+  onEdit?: () => void;
+  editDisabled?: boolean;
+  editDisabledReason?: string | null;
 }) {
   const { t } = useTranslation("review");
   const previewing = markdown && mdView === "preview";
@@ -52,6 +60,28 @@ export function ReviewHeader({
           hide the toggle (they render an image/size card, not line hunks) —
           Graph stays put because the wrapper owns the margin. */}
       <div className="ml-auto flex items-center gap-2.5">
+        {/* Edit hands the file to the Files-tab editor (in a fresh center view);
+            binary diffs hide it like the layout toggle — the editor refuses
+            binary targets anyway. Remote repositories open files read-only, so
+            the button sits disabled with that reason as its tooltip. */}
+        {file && !file.binary && onEdit && (
+          <button type="button"
+            className={cn(
+              "flex items-center gap-1.5 h-7 px-2.5 rounded-lg text-[12px] font-medium",
+              focusRing,
+              editDisabled
+                ? "cursor-not-allowed text-neutral-400 dark:text-neutral-500"
+                : "text-neutral-600 dark:text-neutral-300 hover:bg-black/5 dark:hover:bg-white/5",
+            )}
+            disabled={editDisabled}
+            title={editDisabled ? (editDisabledReason ?? undefined) : t("header.editTitle")}
+            aria-label={t("header.edit")}
+            onClick={editDisabled ? undefined : onEdit}
+          >
+            <EditIcon className="w-3.5 h-3.5" />
+            {t("header.edit")}
+          </button>
+        )}
         {markdown && (
           <div className="flex p-0.5 rounded-lg bg-black/[0.06] dark:bg-white/[0.06] text-[12px]">
             <button type="button"

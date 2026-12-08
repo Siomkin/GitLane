@@ -398,3 +398,56 @@ describe("ReviewWorkspace — persisted layout & Esc", () => {
     }
   });
 });
+
+// The Edit button hands the file to the Files-tab editor (issue #687 item 3):
+// hidden for binary diffs, disabled with the read-only reason on a remote
+// repository, otherwise a one-click route into that file's edit session.
+describe("ReviewWorkspace — edit button", () => {
+  const localSummary = {
+    path: "/r",
+    workdir: "/r",
+    headBranch: "main",
+    headOid: "c1",
+    detached: false,
+    unborn: false,
+    isWorktree: false,
+  };
+  const remoteSummary = { ...localSummary, path: "ssh://devbox/srv/app", workdir: "ssh://devbox/srv/app" };
+
+  it("opens the file in the editor when Edit is clicked", () => {
+    const openRepoFile = vi.fn().mockResolvedValue(undefined);
+    useRepo.setState({
+      summary: localSummary,
+      selectedFile: { path: "src/huge.ts", source: "unstaged" },
+      openRepoFile,
+    });
+
+    render(<ReviewWorkspace />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+
+    expect(openRepoFile).toHaveBeenCalledWith("src/huge.ts", true);
+  });
+
+  it("hides Edit for a binary diff", () => {
+    useRepo.setState({
+      summary: localSummary,
+      selectedFile: { path: "logo.png", source: "unstaged" },
+      fileDiff: { ...bigDiff(3), binary: true },
+    });
+
+    render(<ReviewWorkspace />);
+    expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
+  });
+
+  it("disables Edit on a remote repository with the read-only reason", () => {
+    useRepo.setState({
+      summary: remoteSummary,
+      selectedFile: { path: "src/huge.ts", source: "unstaged" },
+    });
+
+    render(<ReviewWorkspace />);
+    const edit = screen.getByRole("button", { name: "Edit" });
+    expect(edit).toBeDisabled();
+    expect(edit).toHaveAccessibleDescription("Files in a remote repository open read-only");
+  });
+});

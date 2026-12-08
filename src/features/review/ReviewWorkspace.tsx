@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { DiffLine } from "@/lib/api";
 import { fileWriteGuard } from "@/lib/advancedRepoState";
-import { isMarkdownPath } from "@/lib/paths";
+import { isMarkdownPath, isRemoteLocator } from "@/lib/paths";
+import { t as i18nT } from "@/lib/i18n";
 import { ChangesView } from "@/lib/ui";
 import { useRepo } from "@/store/repo";
 import { overlayOpen, useUi } from "@/store/ui";
@@ -26,6 +27,7 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
   const applyHunk = useRepo((state) => state.applyHunk);
   const applyLine = useRepo((state) => state.applyLine);
   const clearSelectedFile = useRepo((state) => state.clearSelectedFile);
+  const openRepoFile = useRepo((state) => state.openRepoFile);
   const selectedCommit = useRepo((state) => state.selectedCommit);
   const selectionDiff = useRepo((state) => state.selectionDiff);
   const changes = useRepo((state) => state.changes);
@@ -116,6 +118,17 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
     );
   }
 
+  // Edit hands the file to the Files-tab editor. Remote repositories are
+  // read-only there (the store refuses the edit), so the button disables with
+  // that reason rather than opening a dead end; binary diffs hide the button —
+  // the editor refuses binary targets outright.
+  const repoPath = useRepo.getState().summary?.path ?? null;
+  const remote = !!repoPath && isRemoteLocator(repoPath);
+  const openInEditor =
+    selectedFile && !fileDiff?.binary
+      ? () => void openRepoFile(selectedFile.path, true)
+      : undefined;
+
   return (
     <main className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-black/5 dark:border-white/5 bg-white dark:bg-neutral-800 shadow-sm">
       <ReviewHeader
@@ -126,6 +139,9 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
         mdView={mdView}
         onMdViewChange={setMdView}
         onBack={onBack ?? clearSelectedFile}
+        onEdit={openInEditor}
+        editDisabled={remote}
+        editDisabledReason={remote ? i18nT("errors:files.remoteReadOnly") : null}
       />
 
       {diffLoading ? (
