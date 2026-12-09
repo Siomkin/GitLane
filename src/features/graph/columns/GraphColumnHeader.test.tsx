@@ -115,4 +115,82 @@ describe("GraphColumnHeader", () => {
       DEFAULT_GRAPH_COLUMN_WIDTHS.sha + 12,
     );
   });
+
+  it("supports Shift+ArrowLeft/ArrowRight keyboard steps on left-edge and right-edge handles", () => {
+    const onResizeColumn = vi.fn();
+    const layout = computeColumnLayout(
+      { ...DEFAULT_GRAPH_COLUMNS, branchTag: true, author: true },
+      DEFAULT_GRAPH_COLUMN_WIDTHS,
+      100,
+    );
+    render(
+      <GraphColumnHeader
+        layout={layout}
+        onResizeGraph={vi.fn()}
+        onResizeColumn={onResizeColumn}
+      />,
+    );
+
+    const branchSep = screen.getByRole("separator", { name: "Resize Branch / Tag column" });
+    fireEvent.keyDown(branchSep, { key: "ArrowLeft", shiftKey: true });
+    expect(onResizeColumn).toHaveBeenCalledWith(
+      GraphColumnId.BranchTag,
+      DEFAULT_GRAPH_COLUMN_WIDTHS.branchTag - 32,
+    );
+
+    // Author sits on the right of Commit message, so its handle is on the left edge (-1 direction)
+    const authorSep = screen.getByRole("separator", { name: "Resize Author column" });
+    expect(authorSep.className).toContain("-left-1");
+    fireEvent.keyDown(authorSep, { key: "ArrowLeft", shiftKey: true });
+    expect(onResizeColumn).toHaveBeenCalledWith(
+      GraphColumnId.Author,
+      DEFAULT_GRAPH_COLUMN_WIDTHS.author + 32,
+    );
+  });
+
+  it("resizes columns on mouse drag and cleans up listeners and body styles on mouseup", () => {
+    const onResizeColumn = vi.fn();
+    const layout = computeColumnLayout(
+      { ...DEFAULT_GRAPH_COLUMNS, branchTag: true, author: true },
+      DEFAULT_GRAPH_COLUMN_WIDTHS,
+      100,
+    );
+    render(
+      <GraphColumnHeader
+        layout={layout}
+        onResizeGraph={vi.fn()}
+        onResizeColumn={onResizeColumn}
+      />,
+    );
+
+    // Right-edge drag on Branch / Tag (+dx grows width)
+    const branchSep = screen.getByRole("separator", { name: "Resize Branch / Tag column" });
+    fireEvent.mouseDown(branchSep, { clientX: 140 });
+    expect(document.body.style.cursor).toBe("col-resize");
+    expect(document.body.style.userSelect).toBe("none");
+
+    fireEvent.mouseMove(window, { clientX: 165 });
+    expect(onResizeColumn).toHaveBeenCalledWith(
+      GraphColumnId.BranchTag,
+      DEFAULT_GRAPH_COLUMN_WIDTHS.branchTag + 25,
+    );
+
+    fireEvent.mouseUp(window);
+    expect(document.body.style.cursor).toBe("");
+    expect(document.body.style.userSelect).toBe("");
+
+    onResizeColumn.mockClear();
+    fireEvent.mouseMove(window, { clientX: 200 });
+    expect(onResizeColumn).not.toHaveBeenCalled();
+
+    // Left-edge drag on Author (-dx grows width when Commit message is visible)
+    const authorSep = screen.getByRole("separator", { name: "Resize Author column" });
+    fireEvent.mouseDown(authorSep, { clientX: 500 });
+    fireEvent.mouseMove(window, { clientX: 480 });
+    expect(onResizeColumn).toHaveBeenCalledWith(
+      GraphColumnId.Author,
+      DEFAULT_GRAPH_COLUMN_WIDTHS.author + 20,
+    );
+    fireEvent.mouseUp(window);
+  });
 });
