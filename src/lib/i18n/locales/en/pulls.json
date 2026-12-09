@@ -181,6 +181,8 @@
     "notLoaded": "Not loaded",
     "refresh": "Refresh",
     "refreshTitle": "Refresh pull requests",
+    "switchAccount": "Switch account",
+    "updateToken": "Update token",
     "updatedAgo": "Updated {{age}} ago",
     "updating": "Updating…"
   },

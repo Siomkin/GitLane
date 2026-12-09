@@ -46,6 +46,13 @@ export type AccountsConnectIntent = "github" | ForgeAuthProvider;
  * token's Contents: Read and write setting. */
 export type AccountsConnectReason = "authFailure" | "permission";
 
+/** Non-secret host + username prefill when opening a provider's token form to
+ * replace an existing keychain token in place. */
+export interface AccountsConnectPrefill {
+  host: string;
+  username: string;
+}
+
 /** Where App settings was opened from when a remote's "Connect account" handed
  * off to Accounts: drives the "Back to <repo>" link, and the account ids that
  * existed at hand-off let Repository settings spot the one new account to bind.
@@ -64,6 +71,7 @@ export interface SettingsSlice {
   identitiesIntent: IdentitiesIntent | null;
   accountsConnectIntent: AccountsConnectIntent | null;
   accountsConnectReason: AccountsConnectReason | null;
+  accountsConnectPrefill: AccountsConnectPrefill | null;
   settingsReturn: SettingsReturn | null;
   /** One-shot hand-back for Repository settings after "Back to <repo>". */
   repoSettingsBindHint: SettingsReturn | null;
@@ -82,6 +90,7 @@ export interface SettingsSlice {
     intent?: AccountsConnectIntent,
     reason?: AccountsConnectReason,
     from?: SettingsReturn,
+    prefill?: AccountsConnectPrefill,
   ) => void;
   /** Clear the pending Accounts connect request once the panel has consumed it. */
   clearAccountsConnectIntent: () => void;
@@ -103,6 +112,7 @@ export function createSettingsSlice(
     identitiesIntent: null,
     accountsConnectIntent: null,
     accountsConnectReason: null,
+    accountsConnectPrefill: null,
     settingsReturn: null,
     repoSettingsBindHint: null,
 
@@ -113,6 +123,7 @@ export function createSettingsSlice(
         identitiesIntent: null,
         accountsConnectIntent: null,
         accountsConnectReason: null,
+        accountsConnectPrefill: null,
         settingsReturn: null,
       }),
     setSettingsTab: (tab) => set({ settingsTab: tab }),
@@ -120,19 +131,22 @@ export function createSettingsSlice(
       set({ settingsOpen: true, settingsTab: "identities", identitiesIntent: intent ?? null }),
     clearIdentitiesIntent: () =>
       set((s) => (s.identitiesIntent === null ? s : { identitiesIntent: null })),
-    openAccountsSettings: (intent, reason, from) =>
+    openAccountsSettings: (intent, reason, from, prefill) =>
       set({
         settingsOpen: true,
         settingsTab: "accounts",
         accountsConnectIntent: intent ?? null,
         accountsConnectReason: reason ?? null,
+        accountsConnectPrefill: prefill ?? null,
         settingsReturn: from ?? null,
       }),
     clearAccountsConnectIntent: () =>
       set((s) =>
-        s.accountsConnectIntent === null && s.accountsConnectReason === null
+        s.accountsConnectIntent === null &&
+        s.accountsConnectReason === null &&
+        s.accountsConnectPrefill === null
           ? s
-          : { accountsConnectIntent: null, accountsConnectReason: null },
+          : { accountsConnectIntent: null, accountsConnectReason: null, accountsConnectPrefill: null },
       ),
     returnToRepoSettings: () =>
       set((s) =>

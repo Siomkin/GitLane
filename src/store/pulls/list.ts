@@ -3,7 +3,7 @@
 // caches this list feeds are pruned here too, since the list defines which
 // numbers still exist.
 
-import { api } from "@/lib/api";
+import { api, isCommandError } from "@/lib/api";
 import { prCapabilities, remotePullRequestsUnavailable } from "@/lib/forgeHelp";
 import { t } from "@/lib/i18n";
 import { isRemoteLocator } from "@/lib/paths";
@@ -59,6 +59,8 @@ export function createPrListActions(
         prsRefresh: null,
         prsRefreshQueued: null,
         prError: null,
+        prErrorKind: null,
+        prErrorCode: null,
         prsLoading: false,
         prPendingActions: [],
       });
@@ -70,7 +72,7 @@ export function createPrListActions(
     loadPullRequests: async (force = false, quiet = false) => {
       const { summary, forge } = storeLinks.openRepo();
       if (!summary) {
-        set({ pullRequests: [], prError: null });
+        set({ pullRequests: [], prError: null, prErrorKind: null, prErrorCode: null });
         return;
       }
       // Pull requests are supported where the backend declares capabilities for
@@ -78,7 +80,7 @@ export function createPrListActions(
       // instead of surfacing a confusing "couldn't resolve a repository" error.
       const remoteOff = isRemoteLocator(summary.path) ? remotePullRequestsUnavailable(forge) : null;
       if (remoteOff) {
-        set({ pullRequests: [], prsLoading: false, prError: `${remoteOff}.` });
+        set({ pullRequests: [], prsLoading: false, prError: `${remoteOff}.`, prErrorKind: null, prErrorCode: null });
         return;
       }
       if (forge && !prCapabilities(forge)) {
@@ -90,6 +92,8 @@ export function createPrListActions(
                 target: forge.forge ?? forge.host ?? t("errors:pulls.thisRemote"),
               })
             : t("errors:pulls.noRemoteNoPrs"),
+          prErrorKind: null,
+          prErrorCode: null,
         });
         return;
       }
@@ -101,7 +105,7 @@ export function createPrListActions(
         const queuedPromise = shouldQueue
           ? new Promise<void>((resolve, reject) => {
               set((s) => ({
-                ...(!quiet ? { prsLoading: true, prError: null } : {}),
+                ...(!quiet ? { prsLoading: true, prError: null, prErrorKind: null, prErrorCode: null } : {}),
                 prsRefreshQueued: mergeQueuedPrListLoad(s.prsRefreshQueued, {
                   force,
                   quiet,
@@ -111,7 +115,7 @@ export function createPrListActions(
             })
           : undefined;
         if (!shouldQueue && !quiet) {
-          set({ prsLoading: true, prError: null });
+          set({ prsLoading: true, prError: null, prErrorKind: null, prErrorCode: null });
         }
         await queuedPromise;
         return;
@@ -121,6 +125,8 @@ export function createPrListActions(
         prsRefresh: { requestId, key },
         ...(quiet ? {} : { prsLoading: true }),
         prError: null,
+        prErrorKind: null,
+        prErrorCode: null,
         ...(force
           ? {
               // Every resource's cache, error, and in-flight slot cleared (the
@@ -209,6 +215,8 @@ export function createPrListActions(
             // preserve and silently drop the real error.
             prsFetchedAt: null,
             prError: String(e),
+            prErrorKind: isCommandError(e) ? e.kind : null,
+            prErrorCode: isCommandError(e) ? (e.code ?? null) : null,
           });
         }
         await runQueued();

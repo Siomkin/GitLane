@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Which account authenticates GitHub PRs</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:  #f5f5f5;
+      --color-ink:    #2d3142;
+      --color-muted:  #4f5d75;
+      --color-accent: #bf4520;
+      --font-sans:    'Geist', system-ui, sans-serif;
+      --font-serif:   'Instrument Serif', 'Noto Serif', serif;
+      --font-mono:    'Geist Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+
+    .frame { max-width: 1360px; width: 100%; padding: 24px; background: var(--color-paper); }
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+
+    svg { width: 100%; min-width: 1280px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <figure class="frame" data-export>
+    <p class="eyebrow">#702 · Architecture delta</p>
+    <h1>Which account authenticates GitHub PRs</h1>
+    <div class="diagram-container">
+      <svg data-diagram="architecture-delta" viewBox="0 0 1280 540" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="acc-title acc-desc">
+        <title id="acc-title">Which account authenticates GitHub PRs</title>
+        <desc id="acc-desc">Before the fix, a stale legacy gh binding on a bare GitHub HTTPS remote overrode the saved OS keychain token, so git pull and push worked while PR queries failed with a gh auth login error. After the fix, resolveRepoDefaultAccount prefers the keychain token on bare HTTPS remotes, v3 migration skips the default remote before resolving legacy gh accounts so other remotes like fork still migrate, and GhProvider passes GH_TOKEN from the OS keychain.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/>
+          </marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#bf4520"/>
+          </marker>
+        </defs>
+        <style>
+          .panel-label { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 9px; letter-spacing: 0.14em; }
+          .name { font-family: 'Geist', system-ui, sans-serif; font-size: 12.5px; font-weight: 600; fill: #2d3142; }
+          .sub { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 9.5px; fill: #4f5d75; }
+          .sub-accent { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 9.5px; fill: #bf4520; }
+          .edge { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 8.5px; letter-spacing: 0.06em; fill: #4f5d75; }
+          .edge-accent { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 8.5px; letter-spacing: 0.06em; fill: #bf4520; }
+          .change-title { font-family: 'Geist', system-ui, sans-serif; font-size: 12px; font-weight: 600; fill: #2d3142; }
+          .change-body { font-family: 'Geist', system-ui, sans-serif; font-size: 11px; fill: #4f5d75; }
+          .note { font-family: 'Geist', system-ui, sans-serif; font-size: 11.5px; fill: #4f5d75; }
+        </style>
+
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+        <!-- PANEL FRAMES AND HEADINGS -->
+        <rect x="40" y="64" width="460" height="364" rx="6" fill="none" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <rect x="780" y="64" width="460" height="364" rx="6" fill="none" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <text x="40" y="50" fill="#4f5d75" class="panel-label">BEFORE · LEGACY GH BINDING WINS</text>
+        <text x="530" y="50" fill="#4f5d75" class="panel-label">CHANGES</text>
+        <text x="780" y="50" fill="#bf4520" class="panel-label">AFTER · KEYCHAIN TOKEN + V3 MIGRATION</text>
+
+        <!-- BEFORE PANEL (translate 40, 64; inner width 460, height 364) -->
+        <g transform="translate(40 64)">
+          <!-- Edges -->
+          <path d="M230 78 L230 100 Q230 108 222 108 L130 108 Q122 108 122 116 L122 138" fill="none" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+          <path d="M230 78 L230 100 Q230 108 238 108 L342 108 Q350 108 350 116 L350 138" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <path d="M122 204 L122 268" fill="none" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+          <path d="M350 204 L350 268" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+          <!-- Edge labels -->
+          <rect x="74" y="99" width="84" height="14" rx="2" fill="#f5f5f5"/>
+          <text x="116" y="109" text-anchor="middle" class="edge">STALE BINDING</text>
+          <rect x="304" y="99" width="84" height="14" rx="2" fill="#f5f5f5"/>
+          <text x="346" y="109" text-anchor="middle" class="edge">GIT CREDENTIAL</text>
+          <rect x="82" y="228" width="80" height="14" rx="2" fill="#f5f5f5"/>
+          <text x="122" y="238" text-anchor="middle" class="edge">− REMOVED</text>
+
+          <!-- Top: Bare HTTPS remote -->
+          <rect x="90" y="18" width="280" height="60" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+          <text x="230" y="42" text-anchor="middle" class="name">Bare GitHub HTTPS remote</text>
+          <text x="230" y="60" text-anchor="middle" class="sub">https://github.com/org/repo.git</text>
+
+          <!-- Mid-left: Legacy gh binding -->
+          <rect x="20" y="142" width="204" height="62" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1" stroke-dasharray="4,3"/>
+          <text x="122" y="167" text-anchor="middle" class="name">Legacy gh binding</text>
+          <text x="122" y="185" text-anchor="middle" class="sub">origin → @alice (gh CLI)</text>
+
+          <!-- Mid-right: Keychain token -->
+          <rect x="252" y="142" width="192" height="62" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+          <text x="348" y="167" text-anchor="middle" class="name">Keychain token</text>
+          <text x="348" y="185" text-anchor="middle" class="sub">@alice · OS keychain</text>
+
+          <!-- Bottom-left: PRs fail -->
+          <rect x="20" y="272" width="204" height="70" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1" stroke-dasharray="4,3"/>
+          <text x="122" y="297" text-anchor="middle" class="name">PRs · GhProvider</text>
+          <text x="122" y="314" text-anchor="middle" class="sub">fails: "Run gh auth login"</text>
+          <text x="122" y="329" text-anchor="middle" class="sub">keychain token ignored</text>
+
+          <!-- Bottom-right: Git fetch/push works -->
+          <rect x="252" y="272" width="192" height="70" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+          <text x="348" y="297" text-anchor="middle" class="name">git fetch / push</text>
+          <text x="348" y="314" text-anchor="middle" class="sub">uses keychain token</text>
+          <text x="348" y="329" text-anchor="middle" class="sub">succeeds</text>
+        </g>
+
+        <!-- MIDDLE COLUMN: CHANGES (x=530..750) -->
+        <g transform="translate(530 84)">
+          <circle cx="6" cy="10" r="3.5" fill="#bf4520"/>
+          <text x="18" y="14" class="change-title">Bare-URL keychain guard</text>
+          <text x="18" y="32" class="change-body">On a bare HTTPS remote with</text>
+          <text x="18" y="47" class="change-body">no embedded user@, prefer the</text>
+          <text x="18" y="62" class="change-body">saved GitHub keychain token.</text>
+
+          <line x1="0" y1="88" x2="220" y2="88" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+
+          <circle cx="6" cy="112" r="3.5" fill="#bf4520"/>
+          <text x="18" y="116" class="change-title">Skip default in v3 migration</text>
+          <text x="18" y="134" class="change-body">Check skipRemote before</text>
+          <text x="18" y="149" class="change-body">resolving origin's old gh account</text>
+          <text x="18" y="164" class="change-body">so fork &amp; upstream still migrate.</text>
+
+          <line x1="0" y1="190" x2="220" y2="190" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+
+          <circle cx="6" cy="214" r="3.5" fill="#4f5d75"/>
+          <text x="18" y="218" class="change-title">Pinned &amp; SSH untouched</text>
+          <text x="18" y="236" class="change-body">URL-pinned user@host, SSH</text>
+          <text x="18" y="251" class="change-body">remotes, and explicit gh choices</text>
+          <text x="18" y="266" class="change-body">keep their existing bindings.</text>
+        </g>
+
+        <!-- AFTER PANEL (translate 780, 64; inner width 460, height 364) -->
+        <g transform="translate(780 64)">
+          <!-- Edges -->
+          <path d="M230 78 L230 100 Q230 108 222 108 L138 108 Q130 108 130 116 L130 138" fill="none" stroke="#bf4520" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
+          <path d="M230 78 L230 100 Q230 108 238 108 L354 108 Q362 108 362 116 L362 138" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <path d="M130 208 L130 268" fill="none" stroke="#bf4520" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
+          <path d="M362 208 L362 268" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+          <!-- Edge labels -->
+          <rect x="68" y="99" width="108" height="14" rx="2" fill="#f5f5f5"/>
+          <text x="122" y="109" text-anchor="middle" class="edge-accent">DEFAULT REMOTE</text>
+          <rect x="312" y="99" width="96" height="14" rx="2" fill="#f5f5f5"/>
+          <text x="360" y="109" text-anchor="middle" class="edge">OTHER REMOTES</text>
+          <rect x="78" y="228" width="104" height="14" rx="2" fill="#f5f5f5"/>
+          <text x="130" y="238" text-anchor="middle" class="edge-accent">GH_TOKEN (ENV)</text>
+
+          <!-- Top: Bare HTTPS remote -->
+          <rect x="90" y="18" width="280" height="60" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+          <text x="230" y="42" text-anchor="middle" class="name">Bare GitHub HTTPS remote</text>
+          <text x="230" y="60" text-anchor="middle" class="sub">https://github.com/org/repo.git</text>
+
+          <!-- Mid-left: Resolver (focal) -->
+          <rect x="18" y="142" width="224" height="66" rx="6" fill="#ffffff" stroke="#bf4520" stroke-width="2"/>
+          <text x="130" y="166" text-anchor="middle" class="name">resolveRepoDefaultAccount</text>
+          <text x="130" y="183" text-anchor="middle" class="sub-accent">bareGithubRemoteUsesKeychainToken</text>
+          <text x="130" y="198" text-anchor="middle" class="sub">selects @alice (keychain)</text>
+
+          <!-- Mid-right: v3 migration -->
+          <rect x="264" y="142" width="180" height="66" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+          <text x="354" y="166" text-anchor="middle" class="name">v3 migration</text>
+          <text x="354" y="183" text-anchor="middle" class="sub">skips origin first</text>
+          <text x="354" y="198" text-anchor="middle" class="sub">migrates fork cleanly</text>
+
+          <!-- Bottom-left: PRs & Git unified (focal) -->
+          <rect x="18" y="272" width="224" height="70" rx="6" fill="#ffffff" stroke="#bf4520" stroke-width="2"/>
+          <text x="130" y="297" text-anchor="middle" class="name">PRs &amp; git unified</text>
+          <text x="130" y="314" text-anchor="middle" class="sub">GhProvider uses OS keychain</text>
+          <text x="130" y="329" text-anchor="middle" class="sub-accent">PRs load without gh CLI login</text>
+
+          <!-- Bottom-right: Fork binding preserved -->
+          <rect x="264" y="272" width="180" height="70" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+          <text x="354" y="297" text-anchor="middle" class="name">fork / upstream</text>
+          <text x="354" y="314" text-anchor="middle" class="sub">keeps valid gh binding</text>
+          <text x="354" y="329" text-anchor="middle" class="sub">even if origin gh gone</text>
+        </g>
+
+        <!-- FOOTNOTES -->
+        <text x="40" y="466" class="note">• When origin is a bare GitHub HTTPS URL and a keychain token exists for that host, accounts.ts resolves the keychain token and avoids migrating a stale gh binding onto origin.</text>
+        <text x="40" y="488" class="note">• Skipping origin before resolveRemoteBinding() ensures a removed gh account on origin never aborts migration for other remotes (such as fork).</text>
+        <text x="40" y="510" class="note">• Explicit per-remote user selections, URL-pinned credentials (user@github.com), and SSH remotes continue to take precedence.</text>
+      </svg>
+    </div>
+  </figure>
+</body>
+</html>

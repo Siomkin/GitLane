@@ -7,7 +7,7 @@
 
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { AccountsConnectReason } from "@/store/ui";
+import type { AccountsConnectPrefill, AccountsConnectReason } from "@/store/ui";
 import { MethodSwitch } from "@/components/chrome/settings/accounts-panel/provider-connect/methods";
 import { CliMethod } from "./CliMethod";
 import { githubMethods, initialMethod } from "./methods";
@@ -17,19 +17,24 @@ import { TokenMethod } from "./TokenMethod";
 export function GithubConnect({
   refresh,
   reason = null,
+  prefill = null,
 }: {
   refresh: React.ReactNode;
   /** Why the screen opened (a "Fix authentication…" toast), if it did. */
   reason?: AccountsConnectReason | null;
+  /** Host + username prefill when replacing an existing keychain token. */
+  prefill?: AccountsConnectPrefill | null;
 }) {
   useTranslation("settings");
-  const [method, setMethod] = useState(() => initialMethod(reason));
-  const fromFailure = reason !== null;
+  const [method, setMethod] = useState(() => (prefill ? "token" : initialMethod(reason)));
+  const fromFailure = reason !== null || prefill !== null;
   return (
     <div className="flex flex-col gap-4">
       <MethodSwitch value={method} options={githubMethods()} onChange={setMethod} />
       {method === "cli" && <CliMethod refresh={refresh} showTerminal={!fromFailure} />}
-      {method === "token" && <TokenMethod autoFocus={fromFailure} highlightContents={reason === "permission"} />}
+      {method === "token" && (
+        <TokenMethod autoFocus={fromFailure} highlightContents={reason === "permission"} prefill={prefill} />
+      )}
       {method === "ssh" && <SshMethod />}
     </div>
   );

@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { ForgeKind } from "@/lib/api";
 import { applyLocale } from "@/lib/i18n";
 import type { PrDetail, PrAuthor } from "@/lib/prs";
+import { useAccounts } from "@/store/accounts";
 import { usePulls } from "@/store/pulls";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
@@ -52,14 +54,17 @@ beforeEach(() => {
     pullRequests: [],
     prsLoading: false,
     prError: null,
+    prErrorKind: null,
+    prErrorCode: null,
     prsFetchedAt: Date.now(),
     loadPullRequests: vi.fn().mockResolvedValue(undefined),
   });
 });
 
-afterEach(() => {
+afterEach(async () => {
   vi.restoreAllMocks();
   vi.useRealTimers();
+  await applyLocale("en");
 });
 
 describe("LeftPanel pull request list", () => {
@@ -134,5 +139,137 @@ describe("LeftPanel pull request list", () => {
     expect(screen.getByRole("button", { name: "新建 PR" })).toBeInTheDocument();
     expect(screen.getByText("草稿")).toBeInTheDocument();
     expect(screen.getByText("Draft check status UI")).toBeInTheDocument();
+  });
+
+  it("offers Update token and Switch account actions when a GitHub keychain token fails", () => {
+    const openAccountsSettings = vi.fn();
+    const openRepoSettings = vi.fn();
+    useUi.setState({ openAccountsSettings, openRepoSettings });
+    useRepo.setState({
+      forge: {
+        hasRemote: true,
+        kind: ForgeKind.GitHub,
+        forge: "GitHub",
+        host: "github.com",
+        webUrl: "https://github.com/org/repo",
+      },
+      remotes: [
+        {
+          name: "origin",
+          fetchUrl: "https://github.com/org/repo.git",
+          pushUrl: "https://github.com/org/repo.git",
+          isDefault: true,
+        },
+      ],
+    });
+    useAccounts.setState({
+      repoAccountRef: null,
+      providerTokens: {
+        "github.com\u0000alice": {
+          provider: "github",
+          credentialHost: "github.com",
+          accountId: "alice",
+          login: "alice",
+          savedAt: 1,
+        },
+      },
+    });
+    usePulls.setState({
+      prError: "GitLane's saved keychain token for @alice on github.com does not allow pull requests.",
+      prErrorKind: "auth",
+      prErrorCode: "notAuthenticated",
+    });
+
+    render(<LeftPanel />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Update token" }));
+    expect(openAccountsSettings).toHaveBeenCalledWith("github", "authFailure", undefined, {
+      host: "github.com",
+      username: "alice",
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Switch account" }));
+    expect(openRepoSettings).toHaveBeenCalledWith("remotes");
+  });
+
+  it("shows only Switch account (not Update token) on permissionDenied auth errors", () => {
+    useRepo.setState({
+      forge: {
+        hasRemote: true,
+        kind: ForgeKind.GitHub,
+        forge: "GitHub",
+        host: "github.com",
+        webUrl: "https://github.com/org/repo",
+      },
+      remotes: [
+        {
+          name: "origin",
+          fetchUrl: "https://github.com/org/repo.git",
+          pushUrl: "https://github.com/org/repo.git",
+          isDefault: true,
+        },
+      ],
+    });
+    useAccounts.setState({
+      repoAccountRef: null,
+      providerTokens: {
+        "github.com\u0000alice": {
+          provider: "github",
+          credentialHost: "github.com",
+          accountId: "alice",
+          login: "alice",
+          savedAt: 1,
+        },
+      },
+    });
+    usePulls.setState({
+      prError: "Permission denied for list pull requests.",
+      prErrorKind: "auth",
+      prErrorCode: "permissionDenied",
+    });
+
+    render(<LeftPanel />);
+
+    expect(screen.queryByRole("button", { name: "Update token" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Switch account" })).toBeInTheDocument();
+  });
+
+  it("hides keychain-token actions for non-auth errors even when a GitHub keychain token is active", () => {
+    useRepo.setState({
+      forge: {
+        hasRemote: true,
+        kind: ForgeKind.GitHub,
+        forge: "GitHub",
+        host: "github.com",
+        webUrl: "https://github.com/org/repo",
+      },
+      remotes: [
+        {
+          name: "origin",
+          fetchUrl: "https://github.com/org/repo.git",
+          pushUrl: "https://github.com/org/repo.git",
+          isDefault: true,
+        },
+      ],
+    });
+    useAccounts.setState({
+      repoAccountRef: null,
+      providerTokens: {
+        "github.com\u0000alice": {
+          provider: "github",
+          credentialHost: "github.com",
+          accountId: "alice",
+          login: "alice",
+          savedAt: 1,
+        },
+      },
+    });
+    usePulls.setState({ prError: "Rate limit reached. Try again later.", prErrorKind: "network" });
+
+    render(<LeftPanel />);
+
+    expect(screen.getByText("Rate limit reached. Try again later.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Update token" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Switch account" })).not.toBeInTheDocument();
   });
 });

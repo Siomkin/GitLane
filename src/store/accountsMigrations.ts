@@ -49,12 +49,14 @@ export function planRemoteUsernameMigration(
   remotes: RemoteInfo[],
   accounts: BindableAccount[],
   defaultRemoteName: string | null,
+  skipRemote: string | null = null,
 ): RemoteUsernameMigrationPlan | null {
   if (!entry || remotes.length === 0) return null;
   if (isV3Binding(entry) && accounts.length === 0) return null;
 
   const writes: RemoteUsernameWrite[] = [];
   const addWrite = (remote: RemoteInfo, username: string | null) => {
+    if (skipRemote && remote.name === skipRemote) return;
     const info = detectRemoteUrl(remote.pushUrl || remote.fetchUrl);
     if (!info.valid || info.ssh) return;
     const current = info.user?.toLowerCase() ?? null;
@@ -66,6 +68,7 @@ export function planRemoteUsernameMigration(
 
   if (isV3Binding(entry)) {
     for (const remote of remotes) {
+      if (skipRemote && remote.name === skipRemote) continue;
       const resolved = resolveRemoteBinding(entry.remotes[remote.name], accounts);
       if (resolved.kind === STORED_ACCOUNT.Unresolved) return null;
       if (resolved.kind === STORED_ACCOUNT.Unset) continue;
@@ -74,9 +77,12 @@ export function planRemoteUsernameMigration(
     return {
       writes,
       collapseV3: true,
-      nextEntry: defaultRemoteName
-        ? prEntryFromRemoteBinding(entry.remotes[defaultRemoteName], accounts)
-        : undefined,
+      nextEntry:
+        defaultRemoteName && defaultRemoteName === skipRemote
+          ? { version: 2, unbound: true }
+          : defaultRemoteName
+            ? prEntryFromRemoteBinding(entry.remotes[defaultRemoteName], accounts)
+            : undefined,
     };
   }
 
@@ -99,8 +105,9 @@ export async function migrateStoredRemoteUsernames(
   remotes: RemoteInfo[],
   accounts: BindableAccount[],
   defaultRemoteName: string | null,
+  skipRemote: string | null = null,
 ) {
-  const plan = planRemoteUsernameMigration(entry, remotes, accounts, defaultRemoteName);
+  const plan = planRemoteUsernameMigration(entry, remotes, accounts, defaultRemoteName, skipRemote);
   if (!plan) return;
 
   const collapseV3 = () => {

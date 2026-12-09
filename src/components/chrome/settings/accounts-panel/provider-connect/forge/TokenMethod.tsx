@@ -7,6 +7,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { openExternalUrl } from "@/lib/openExternal";
 import type { ForgeAuthStatus } from "@/lib/api";
+import type { AccountsConnectPrefill } from "@/store/ui";
 import { DEFAULT_CREDENTIAL_HOST, supportsProviderTokenAuth, tokenHelp } from "@/lib/forgeHelp";
 import { openProviderRemote } from "@/store/accounts/credentialChecks";
 import { KeychainTokenForm } from "@/components/chrome/settings/accounts-panel/provider-connect/KeychainTokenForm";
@@ -60,11 +61,25 @@ function Needs({ status }: { status: ForgeAuthStatus }) {
   );
 }
 
-export function TokenMethod({ status, recommended }: { status: ForgeAuthStatus; recommended: boolean }) {
+export function TokenMethod({
+  status,
+  recommended,
+  autoFocus = false,
+  prefill = null,
+}: {
+  status: ForgeAuthStatus;
+  recommended: boolean;
+  autoFocus?: boolean;
+  prefill?: AccountsConnectPrefill | null;
+}) {
   const { t } = useTranslation("settings");
   const keychainSupported = supportsProviderTokenAuth(status.provider);
   const [host, setHost] = useState(
-    () => openProviderRemote(status.provider)?.credentialHost ?? DEFAULT_CREDENTIAL_HOST[status.provider] ?? "",
+    () =>
+      prefill?.host ??
+      openProviderRemote(status.provider)?.credentialHost ??
+      DEFAULT_CREDENTIAL_HOST[status.provider] ??
+      "",
   );
   const { createUrl } = tokenHelp(status.provider, host);
 
@@ -89,7 +104,15 @@ export function TokenMethod({ status, recommended }: { status: ForgeAuthStatus; 
       }
       needs={<Needs status={status} />}
       keychainForm={
-        keychainSupported ? <KeychainTokenForm provider={status.provider} onHostChange={setHost} /> : undefined
+        keychainSupported ? (
+          <KeychainTokenForm
+            provider={status.provider}
+            autoFocus={autoFocus}
+            initialHost={prefill?.host}
+            initialUsername={prefill?.username}
+            onHostChange={setHost}
+          />
+        ) : undefined
       }
       helperForm={<CredentialEntryForm provider={status.provider} usernameHint={status.account?.username} />}
       helperExtra={

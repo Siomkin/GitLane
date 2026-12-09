@@ -11,6 +11,7 @@ import { create, type StoreApi } from "zustand";
 import { storeLinks } from "./links";
 
 import type {
+  CommandErrorKind,
   MergeMethod,
   PrCreateInput,
   PrReviewerCandidate,
@@ -43,6 +44,12 @@ export interface PullsState {
    * the sidebar — those surface in the per-PR error maps below instead.
    */
   prError: string | null;
+  /** Structured backend error kind when `prError` came from an IPC `CommandError`
+   * (e.g. `"auth"`, `"network"`, `"rateLimit"`), else `null`. */
+  prErrorKind: CommandErrorKind | null;
+  /** Structured backend error code (e.g. `"notAuthenticated"`, `"permissionDenied"`,
+   * `"hostMismatch"`), else `null`. */
+  prErrorCode: string | null;
   /** Epoch ms when the PR list was last successfully fetched (for "updated …"). */
   prsFetchedAt: number | null;
   /** Active PR-list fetch. `null` when idle; `requestId` so stale completions
@@ -137,6 +144,8 @@ export const usePulls = create<PullsState>((set, get) => ({
   pullRequests: [],
   prsLoading: false,
   prError: null,
+  prErrorKind: null,
+  prErrorCode: null,
   prsFetchedAt: null,
   prsRefresh: null,
   prsRefreshQueued: null,
