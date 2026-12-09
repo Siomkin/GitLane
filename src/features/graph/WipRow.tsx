@@ -69,7 +69,7 @@ export function WipRow({
       <div className={cn("absolute bottom-0 left-0 top-0 w-[3px]", selected && "bg-[var(--accent)]")} />
       {visibility.branchTag && (
         <div
-          className="z-10 flex shrink-0 items-center gap-1.5 overflow-hidden pl-3.5 pr-2"
+          className="z-10 flex shrink-0 items-center gap-1.5 overflow-hidden px-2"
           style={{ width: widths.branchTag }}
         >
           {!visibility.message && wipBadge}

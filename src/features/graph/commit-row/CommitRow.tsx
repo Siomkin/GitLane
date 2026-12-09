@@ -133,10 +133,12 @@ export const CommitRow = memo(function CommitRow({
       {visibility.branchTag && (
         <div
           data-testid="commit-branch-cell"
-          className="z-10 flex shrink-0 items-center gap-1.5 overflow-hidden pl-3.5 pr-2"
+          className="group/branch relative z-10 shrink-0 hover:z-30 focus-within:z-30"
           style={{ width: widths.branchTag }}
         >
-          <RefCluster refs={commit.refs} currentBranch={currentBranch} commitId={commit.id} />
+          <div className="absolute inset-y-0 left-0 right-0 flex items-center gap-1.5 overflow-hidden pl-2 pr-2 [&>*]:min-w-0 [&>*]:max-w-full has-[>*]:group-hover/branch:right-auto has-[>*]:group-hover/branch:w-max has-[>*]:group-hover/branch:overflow-visible has-[>*]:group-hover/branch:[&>*]:max-w-none has-[>*]:group-hover/branch:[&>*]:shadow-md has-[>*]:group-focus-within/branch:right-auto has-[>*]:group-focus-within/branch:w-max has-[>*]:group-focus-within/branch:overflow-visible has-[>*]:group-focus-within/branch:[&>*]:max-w-none">
+            <RefCluster refs={commit.refs} currentBranch={currentBranch} commitId={commit.id} />
+          </div>
         </div>
       )}
       {visibility.graph && (

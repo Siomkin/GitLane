@@ -93,7 +93,7 @@ export function StashRow({
       />
       {visibility.branchTag && (
         <div
-          className="z-10 flex shrink-0 items-center overflow-hidden pl-3.5 pr-2"
+          className="z-10 flex shrink-0 items-center overflow-hidden px-2"
           style={{ width: widths.branchTag }}
         >
           {!visibility.message && stashBadge}
@@ -189,7 +189,7 @@ export function StashFallbackRow({
     >
       {visibility.branchTag && (
         <div
-          className="z-10 flex shrink-0 items-center overflow-hidden pl-3.5 pr-2"
+          className="z-10 flex shrink-0 items-center overflow-hidden px-2"
           style={{ width: widths.branchTag }}
         >
           {!visibility.message && fallbackBadge}
@@ -298,7 +298,7 @@ export function StashContextRow({
     >
       {visibility.branchTag && (
         <div
-          className="z-10 flex shrink-0 items-center overflow-hidden pl-3.5 pr-2 font-mono text-[11px] text-neutral-400"
+          className="z-10 flex shrink-0 items-center overflow-hidden px-2 font-mono text-[11px] text-neutral-400"
           style={{ width: widths.branchTag }}
         >
           {!visibility.message && commit.shortId}

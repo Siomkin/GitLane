@@ -106,7 +106,7 @@ export function GraphColumnHeader({
           role="columnheader"
           aria-label={t("columns.headers.branchTag")}
           style={{ width: widths.branchTag }}
-          className="relative flex h-full shrink-0 items-center truncate pl-3.5 pr-2"
+          className="relative flex h-full shrink-0 items-center truncate pl-2 pr-2"
         >
           <span className="truncate">{t("columns.headers.branchTag")}</span>
           <HeaderResizeHandle
