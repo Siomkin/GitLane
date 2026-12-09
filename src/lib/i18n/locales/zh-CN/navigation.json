@@ -408,6 +408,7 @@
       "openFile": "打开文件",
       "openIn": "在 {{name}} 中打开",
       "openInEditor": "在编辑器中打开",
+      "lastUsed": "最近使用",
       "unstageAndDiscard": "取消暂存并放弃更改",
       "discardChanges": "放弃更改",
       "discardTitle": "放弃对 {{fileName}} 的更改？",

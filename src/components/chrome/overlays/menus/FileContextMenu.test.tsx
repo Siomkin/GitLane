@@ -571,6 +571,7 @@ describe("FileContextMenu", () => {
       openMenu();
       const { unmount } = render(<FileContextMenu />);
       expect(screen.queryByRole("menuitem", { name: "Open in Editor" })).not.toBeInTheDocument();
+      expect(screen.queryByText("Last used")).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole("menuitem", { name: "Open in Zed" }));
       expect(openPathInEditor).toHaveBeenCalledWith("src/App.tsx", "zed");
       expect(fileMenuOf(useUi.getState())).toBeNull();
@@ -615,7 +616,9 @@ describe("FileContextMenu", () => {
       // WorkingFileMenu: direct quick action for last-used + one-level Open in Editor accordion + Open accordion
       openMenu();
       const { unmount } = render(<FileContextMenu />);
-      expect(screen.getByRole("menuitem", { name: "Open in Zed" })).toBeInTheDocument();
+      const directRow = screen.getByRole("menuitem", { name: "Open in Zed" });
+      expect(directRow).toBeInTheDocument();
+      expect(directRow).toHaveTextContent("Last used");
       fireEvent.click(screen.getByRole("menuitem", { name: "Open in Editor" }));
       const items = screen.getAllByRole("menuitem").map((el) => el.textContent);
       const zedIdx = items.indexOf("Zed");

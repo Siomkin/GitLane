@@ -34,11 +34,20 @@ export function useExternalEditorItems(path: string): MenuItem[] {
   };
 
   const [first] = available;
+  const isLastUsed = !localOnly && first.id === lastUsedEditorId;
   const directItem: MenuItem = {
     label: t("menus.file.openIn", { name: first.name }),
     icon: <CodeIcon className="h-4 w-4" />,
     disabled: !!localOnly,
     disabledReason: localOnly,
+    trailing: isLastUsed ? (
+      <span
+        aria-hidden="true"
+        className="ml-auto shrink-0 text-[11px] font-medium text-[var(--accent)]"
+      >
+        {t("menus.file.lastUsed")}
+      </span>
+    ) : undefined,
     onClick: () => launch(first.id),
   };
 

@@ -408,6 +408,7 @@
       "openFile": "Open file",
       "openIn": "Open in {{name}}",
       "openInEditor": "Open in Editor",
+      "lastUsed": "Last used",
       "unstageAndDiscard": "Unstage & discard changes",
       "discardChanges": "Discard changes",
       "discardTitle": "Discard changes to {{fileName}}?",

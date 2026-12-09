@@ -92,6 +92,8 @@ export interface MenuItem {
   /** Trailing key-cap hint from the shortcut registry. Hidden from the
    *  accessible name; rendered the way this platform writes the binding. */
   shortcut?: ShortcutId;
+  /** Optional trailing metadata (e.g. a subtle "Last used" badge). */
+  trailing?: ReactNode;
 }
 
 /** A thin divider row between menu items — state-free. */
@@ -206,6 +208,7 @@ export function MenuPanel({
               </span>
             )}
           </span>
+          {it.trailing}
           {it.shortcut && <ShortcutHint keys={shortcutParts(it.shortcut, isMac)} />}
         </button>
       </div>
