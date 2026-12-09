@@ -103,4 +103,49 @@ describe("StashRows", () => {
     expect(screen.queryByTestId("stash-graph-marker")).not.toBeInTheDocument();
     expect(screen.getByText("abc1234")).toBeInTheDocument();
   });
+
+  it("keeps accessible names and shows compact badges when only Branch / Tag is visible", () => {
+    const layout = computeColumnLayout(
+      { branchTag: true, graph: false, message: false, author: false, date: false, sha: false },
+      DEFAULT_GRAPH_COLUMN_WIDTHS,
+      80,
+    );
+    render(
+      <div>
+        <StashRow
+          stash={{
+            index: 2,
+            oid: "abc1234999",
+            message: "WIP on feat",
+            timestamp: 1700000000,
+            baseOid: "def5678",
+            baseTimestamp: 1699999000,
+            context: [],
+          }}
+          top={0}
+          rowHeight={34}
+          graphColW={0}
+          columnLayout={layout}
+          nodeX={20}
+          selected={false}
+          focused={false}
+          flash={false}
+          dimmed={false}
+          onSelect={vi.fn()}
+        />
+        <StashFallbackRow
+          count={3}
+          top={34}
+          rowHeight={34}
+          graphColW={0}
+          columnLayout={layout}
+          nodeX={20}
+          dimmed={false}
+        />
+      </div>,
+    );
+
+    expect(screen.getByRole("button", { name: "stash@{2} WIP on feat" })).toHaveTextContent("stash@{2}");
+    expect(screen.getByRole("button", { name: /3 stash/i })).toHaveTextContent("3 stashes");
+  });
 });

@@ -101,6 +101,8 @@ export {
   GRAPH_COLUMN_WIDTH_LIMITS,
   GraphColumnId,
   canToggleGraphColumn,
+  isDefaultGraphColumnPrefs,
+  isDefaultGraphColumnWidths,
   isDefaultGraphColumns,
   sanitizeGraphColumnWidths,
   sanitizeGraphColumns,

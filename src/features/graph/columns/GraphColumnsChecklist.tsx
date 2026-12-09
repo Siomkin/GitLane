@@ -5,7 +5,7 @@ import { CheckIcon, RestoreIcon } from "@/components/ui/icons";
 import {
   GRAPH_COLUMN_ORDER,
   canToggleGraphColumn,
-  isDefaultGraphColumns,
+  isDefaultGraphColumnPrefs,
   useUi,
 } from "@/store/ui";
 
@@ -19,9 +19,10 @@ export function GraphColumnsChecklist({
 }) {
   const { t } = useTranslation("graph");
   const graphColumns = useUi((s) => s.graphColumns);
+  const graphColumnWidths = useUi((s) => s.graphColumnWidths);
   const toggleGraphColumn = useUi((s) => s.toggleGraphColumn);
   const resetGraphColumns = useUi((s) => s.resetGraphColumns);
-  const isDefault = isDefaultGraphColumns(graphColumns);
+  const isDefault = isDefaultGraphColumnPrefs(graphColumns, graphColumnWidths);
 
   return (
     <div className="w-[220px] select-none p-1.5">

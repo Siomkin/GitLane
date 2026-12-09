@@ -43,8 +43,16 @@ export function WipRow({
     columnLayout ??
     computeColumnLayout(DEFAULT_GRAPH_COLUMNS, DEFAULT_GRAPH_COLUMN_WIDTHS, graphColW);
   const { visibility, widths } = layout;
+  const wipBadge = (
+    <span className="flex h-[22px] items-center whitespace-nowrap rounded-md bg-amber-100 px-2 font-mono text-[11px] font-semibold text-amber-700 dark:bg-amber-400/15 dark:text-amber-300">
+      {t("rows.wipBadge")}
+    </span>
+  );
+
   return (
-    <button type="button"
+    <button
+      type="button"
+      aria-label={t("rows.wipBadge")}
       className={cn(
         "group absolute left-0 flex w-full cursor-pointer items-stretch text-left transition-opacity hover:bg-black/[0.025] dark:hover:bg-white/[0.025]",
         focusRing,
@@ -59,23 +67,25 @@ export function WipRow({
       }}
     >
       <div className={cn("absolute bottom-0 left-0 top-0 w-[3px]", selected && "bg-[var(--accent)]")} />
-      {visibility.branchTag && <div className="shrink-0" style={{ width: widths.branchTag }} />}
+      {visibility.branchTag && (
+        <div
+          className="z-10 flex shrink-0 items-center gap-1.5 overflow-hidden pl-3.5 pr-2"
+          style={{ width: widths.branchTag }}
+        >
+          {!visibility.message && wipBadge}
+        </div>
+      )}
       {visibility.graph && <div className="shrink-0" style={{ width: layout.graphColW }} />}
       {visibility.message && (
         <div className="z-10 flex min-w-0 flex-1 items-center gap-1.5 px-3.5">
-          <span className="flex h-[22px] items-center whitespace-nowrap rounded-md bg-amber-100 px-2 font-mono text-[11px] font-semibold text-amber-700 dark:bg-amber-400/15 dark:text-amber-300">
-            {t("rows.wipBadge")}
-          </span>
+          {wipBadge}
           <ChangeTypeCounts summary={summary} />
         </div>
       )}
       {visibility.author && (
         <div
-          style={visibility.message ? { width: widths.author } : undefined}
-          className={cn(
-            "z-10 flex shrink-0 items-center px-3 text-xs text-neutral-400",
-            !visibility.message && "min-w-0 flex-1",
-          )}
+          style={{ width: widths.author }}
+          className="z-10 flex shrink-0 items-center px-3 text-xs text-neutral-400"
         >
           —
         </div>

@@ -606,4 +606,15 @@ describe("CommitRow row behavior", () => {
     expect(screen.queryByTestId("node-hover-target")).not.toBeInTheDocument();
     expect(screen.queryByTestId("commit-date-cell")).not.toBeInTheDocument();
   });
+
+  it("applies the saved Author width even when Commit message is hidden", () => {
+    const layout = computeColumnLayout(
+      { ...DEFAULT_GRAPH_COLUMNS, message: false, author: true },
+      { ...DEFAULT_GRAPH_COLUMN_WIDTHS, author: 184 },
+      90,
+    );
+    render(<CommitRow {...baseProps} columnLayout={layout} commit={commit({ authorName: "Alice" })} />);
+
+    expect(screen.getByTestId("commit-author-cell")).toHaveStyle({ width: "184px" });
+  });
 });

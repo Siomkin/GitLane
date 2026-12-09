@@ -148,6 +148,7 @@ export const HistoryWorkspace = () => {
     },
     [rowModel.rows],
   );
+  const scrollMargin = columnLayout.isCustom ? GRAPH_COLUMN_HEADER_HEIGHT : 0;
   const virtualizer = useVirtualizer({
     count: rowCount,
     getScrollElement: () => scrollRef.current,
@@ -156,7 +157,8 @@ export const HistoryWorkspace = () => {
     getItemKey,
     useFlushSync: false,
     useScrollendEvent: true,
-    scrollPaddingStart: columnLayout.isCustom ? GRAPH_COLUMN_HEADER_HEIGHT : 0,
+    scrollMargin,
+    scrollPaddingStart: scrollMargin,
     // Keeps the first bounded window deterministic before the element observer
     // reports its real size (also mirrors the pre-layout state in jsdom).
     initialRect: { width: 0, height: rowHeight },
@@ -164,10 +166,10 @@ export const HistoryWorkspace = () => {
   // Density changes `rowHeight`, but the virtualizer keeps its per-item
   // measurement cache — so rows keep their old height until a remount while the
   // canvas (which reads rowHeight directly) already repaints at the new size.
-  // Reset the cache on a density change so the rows re-estimate immediately.
+  // Reset the cache on a density or scrollMargin change so rows re-estimate immediately.
   useEffect(() => {
     virtualizer.measure();
-  }, [virtualizer, rowHeight]);
+  }, [virtualizer, rowHeight, scrollMargin]);
 
   // ↑/↓ move the selection (Shift extends it); Enter opens the WIP row's changes.
   const onListKeyDown = historyKeyDownHandler(rowModel.rows, virtualizer, scrollRef);
@@ -175,10 +177,10 @@ export const HistoryWorkspace = () => {
   const virtualItems = virtualizer.getVirtualItems();
   const firstVirtualItem = virtualItems[0];
   const lastVirtualItem = virtualItems[virtualItems.length - 1];
-  const viewportTop = firstVirtualItem?.start ?? 0;
+  const viewportTop = Math.max(0, (firstVirtualItem?.start ?? scrollMargin) - scrollMargin);
   const viewportHeight = Math.max(
     rowHeight,
-    (lastVirtualItem?.end ?? rowHeight) - viewportTop,
+    (lastVirtualItem ? lastVirtualItem.end - scrollMargin : rowHeight) - viewportTop,
   );
   const surfaceHeight = Math.max(virtualizer.getTotalSize(), rowHeight);
 
@@ -298,6 +300,7 @@ export const HistoryWorkspace = () => {
                 key={item.key}
                 item={item}
                 row={row}
+                scrollMargin={scrollMargin}
                 columnLayout={columnLayout}
                 currentBranch={summary?.headBranch ?? null}
                 selectedSet={selectedSet}

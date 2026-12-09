@@ -52,8 +52,16 @@ export function StashRow({
   const select = (e: ReactMouseEvent<HTMLButtonElement>) =>
     onSelect(stash.oid, { shift: e.shiftKey, additive: e.metaKey || e.ctrlKey });
 
+  const stashBadge = (
+    <span className="flex h-[22px] items-center whitespace-nowrap rounded-md bg-amber-100 px-1.5 font-mono text-[11px] font-semibold text-amber-700 dark:bg-amber-400/15 dark:text-amber-300">
+      stash@&#123;{stash.index}&#125;
+    </span>
+  );
+
   return (
-    <button type="button"
+    <button
+      type="button"
+      aria-label={`stash@{${stash.index}} ${stash.message}`}
       className={cn(
         "group absolute left-0 flex w-full cursor-pointer select-none items-stretch text-left transition-opacity hover:bg-black/[0.025] dark:hover:bg-white/[0.025]",
         focusRing,
@@ -83,7 +91,14 @@ export function StashRow({
           focused ? "bg-[var(--accent)]" : selected && "bg-[color:var(--accent)]/50",
         )}
       />
-      {visibility.branchTag && <div className="shrink-0" style={{ width: widths.branchTag }} />}
+      {visibility.branchTag && (
+        <div
+          className="z-10 flex shrink-0 items-center overflow-hidden pl-3.5 pr-2"
+          style={{ width: widths.branchTag }}
+        >
+          {!visibility.message && stashBadge}
+        </div>
+      )}
       {visibility.graph && (
         <div className="relative z-10 shrink-0" style={{ width: layout.graphColW }}>
           <StashGraphMarker tone="active" left={nodeX} />
@@ -91,19 +106,14 @@ export function StashRow({
       )}
       {visibility.message && (
         <div className="z-10 flex min-w-0 flex-1 items-center gap-2.5 px-3.5">
-          <span className="flex h-[22px] items-center whitespace-nowrap rounded-md bg-amber-100 px-1.5 font-mono text-[11px] font-semibold text-amber-700 dark:bg-amber-400/15 dark:text-amber-300">
-            stash@&#123;{stash.index}&#125;
-          </span>
+          {stashBadge}
           <span className="min-w-0 truncate text-[13px] text-neutral-500 dark:text-neutral-400">{stash.message}</span>
         </div>
       )}
       {visibility.author && (
         <div
-          style={visibility.message ? { width: widths.author } : undefined}
-          className={cn(
-            "z-10 flex shrink-0 items-center px-3 text-xs text-neutral-400",
-            !visibility.message && "min-w-0 flex-1",
-          )}
+          style={{ width: widths.author }}
+          className="z-10 flex shrink-0 items-center px-3 text-xs text-neutral-400"
         >
           —
         </div>
@@ -154,8 +164,16 @@ export function StashFallbackRow({
     computeColumnLayout(DEFAULT_GRAPH_COLUMNS, DEFAULT_GRAPH_COLUMN_WIDTHS, graphColW);
   const { visibility, widths } = layout;
 
+  const fallbackBadge = (
+    <span className="flex h-[22px] items-center whitespace-nowrap rounded-md bg-neutral-100 px-1.5 font-mono text-[11px] font-semibold text-neutral-600 dark:bg-white/10 dark:text-neutral-300">
+      {count} {t("rows.stashesLabel")}
+    </span>
+  );
+
   return (
-    <button type="button"
+    <button
+      type="button"
+      aria-label={`${count} ${t("rows.stashesOutside", { count })}`}
       className={cn(
         "group absolute left-0 flex w-full cursor-pointer select-none items-stretch text-left transition-opacity hover:bg-black/[0.025] dark:hover:bg-white/[0.025]",
         focusRing,
@@ -164,7 +182,14 @@ export function StashFallbackRow({
       style={{ top, height: rowHeight }}
       onClick={openNav}
     >
-      {visibility.branchTag && <div className="shrink-0" style={{ width: widths.branchTag }} />}
+      {visibility.branchTag && (
+        <div
+          className="z-10 flex shrink-0 items-center overflow-hidden pl-3.5 pr-2"
+          style={{ width: widths.branchTag }}
+        >
+          {!visibility.message && fallbackBadge}
+        </div>
+      )}
       {visibility.graph && (
         <div className="relative z-10 shrink-0" style={{ width: layout.graphColW }}>
           <StashGraphMarker tone="muted" left={nodeX} />
@@ -182,11 +207,8 @@ export function StashFallbackRow({
       )}
       {visibility.author && (
         <div
-          style={visibility.message ? { width: widths.author } : undefined}
-          className={cn(
-            "z-10 flex shrink-0 items-center px-3 text-xs text-neutral-400",
-            !visibility.message && "min-w-0 flex-1",
-          )}
+          style={{ width: widths.author }}
+          className="z-10 flex shrink-0 items-center px-3 text-xs text-neutral-400"
         >
           —
         </div>
@@ -256,7 +278,9 @@ export function StashContextRow({
   const { visibility, widths } = layout;
 
   return (
-    <button type="button"
+    <button
+      type="button"
+      aria-label={commit.summary}
       className={cn(
         "group absolute left-0 flex w-full cursor-pointer select-none items-stretch text-left transition-opacity hover:bg-black/[0.025] dark:hover:bg-white/[0.025]",
         focusRing,
@@ -265,7 +289,14 @@ export function StashContextRow({
       style={{ top, height: rowHeight }}
       onClick={() => openStackedReview(commit.id, commit.summary)}
     >
-      {visibility.branchTag && <div className="shrink-0" style={{ width: widths.branchTag }} />}
+      {visibility.branchTag && (
+        <div
+          className="z-10 flex shrink-0 items-center overflow-hidden pl-3.5 pr-2 font-mono text-[11px] text-neutral-400"
+          style={{ width: widths.branchTag }}
+        >
+          {!visibility.message && commit.shortId}
+        </div>
+      )}
       {visibility.graph && (
         <div className="relative z-10 shrink-0" style={{ width: layout.graphColW }}>
           <span
@@ -284,11 +315,8 @@ export function StashContextRow({
       )}
       {visibility.author && (
         <div
-          style={visibility.message ? { width: widths.author } : undefined}
-          className={cn(
-            "z-10 flex shrink-0 items-center px-3 text-xs text-neutral-400",
-            !visibility.message && "min-w-0 flex-1",
-          )}
+          style={{ width: widths.author }}
+          className="z-10 flex shrink-0 items-center px-3 text-xs text-neutral-400"
         >
           —
         </div>

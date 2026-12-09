@@ -165,11 +165,8 @@ export const CommitRow = memo(function CommitRow({
         <div
           data-testid="commit-author-cell"
           title={commit.authorEmail ? `${commit.authorName} <${commit.authorEmail}>` : commit.authorName}
-          style={visibility.message ? { width: widths.author } : undefined}
-          className={cn(
-            "z-10 flex shrink-0 items-center truncate px-3 text-[12.5px] text-neutral-500 dark:text-neutral-400",
-            !visibility.message && "min-w-0 flex-1",
-          )}
+          style={{ width: widths.author }}
+          className="z-10 flex shrink-0 items-center truncate px-3 text-[12.5px] text-neutral-500 dark:text-neutral-400"
         >
           <span className="truncate">{commit.authorName}</span>
         </div>

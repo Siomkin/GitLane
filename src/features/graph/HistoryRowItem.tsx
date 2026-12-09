@@ -13,6 +13,7 @@ import { WipRow } from "./WipRow";
 export function HistoryRowItem({
   item,
   row,
+  scrollMargin,
   columnLayout,
   currentBranch,
   selectedSet,
@@ -31,6 +32,7 @@ export function HistoryRowItem({
 }: {
   item: VirtualItem;
   row: HistoryRow;
+  scrollMargin: number;
   columnLayout: GraphColumnLayout;
   currentBranch: string | null;
   selectedSet: Set<string>;
@@ -47,11 +49,13 @@ export function HistoryRowItem({
   onSelectWip: () => void;
   onLoadMore: () => void;
 }) {
+  const top = item.start - scrollMargin;
+
   if (row.kind === "stash") {
     return (
       <StashRow
         stash={row.stash}
-        top={item.start}
+        top={top}
         rowHeight={item.size}
         graphColW={columnLayout.graphColW}
         columnLayout={columnLayout}
@@ -68,7 +72,7 @@ export function HistoryRowItem({
   if (row.kind === "wip") {
     return (
       <WipRow
-        top={item.start}
+        top={top}
         rowHeight={item.size}
         graphColW={columnLayout.graphColW}
         columnLayout={columnLayout}
@@ -88,7 +92,7 @@ export function HistoryRowItem({
     return (
       <StashContextRow
         commit={row.commit}
-        top={item.start}
+        top={top}
         rowHeight={item.size}
         graphColW={columnLayout.graphColW}
         columnLayout={columnLayout}
@@ -108,7 +112,7 @@ export function HistoryRowItem({
         flash={flashId === row.commit.id}
         dimmed={matchedIds !== null && !matchedIds.has(row.commit.id)}
         query={deferredQuery}
-        top={item.start}
+        top={top}
         rowHeight={item.size}
         graphColW={columnLayout.graphColW}
         columnLayout={columnLayout}
@@ -121,7 +125,7 @@ export function HistoryRowItem({
     return (
       <StashFallbackRow
         count={row.stashes.length}
-        top={item.start}
+        top={top}
         rowHeight={item.size}
         graphColW={columnLayout.graphColW}
         columnLayout={columnLayout}
@@ -133,7 +137,7 @@ export function HistoryRowItem({
 
   return row.kind === "load-more" ? (
     <LoadMoreRow
-      top={item.start}
+      top={top}
       rowHeight={item.size}
       loading={loadingMoreHistory}
       onLoadMore={onLoadMore}

@@ -149,13 +149,10 @@ export function GraphColumnHeader({
           role="columnheader"
           aria-label={t("columns.headers.author")}
           style={{ width: widths.author }}
-          className={cn(
-            "relative flex h-full shrink-0 items-center truncate px-3",
-            !visibility.message && "min-w-0 flex-1",
-          )}
+          className="relative flex h-full shrink-0 items-center truncate px-3"
         >
           <HeaderResizeHandle
-            side="left"
+            side={visibility.message ? "left" : "right"}
             width={widths.author}
             columnLabel={t("columns.labels.author")}
             onResize={(w) => onResizeColumn(GraphColumnId.Author, w)}

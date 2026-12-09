@@ -725,4 +725,22 @@ describe("HistoryWorkspace customizable columns", () => {
     expect(screen.getAllByTitle("Drag to resize Branch / Tag column").length).toBeGreaterThanOrEqual(2);
     expect(screen.queryByTitle("Drag to resize the graph column")).not.toBeInTheDocument();
   });
+
+  it("keeps WipRow labeled and subtracts sticky-header scrollMargin from row positions", () => {
+    useUi.getState().resetGraphColumns();
+    useUi.getState().toggleGraphColumn("branchTag");
+    useUi.getState().toggleGraphColumn("graph");
+    useUi.getState().toggleGraphColumn("message");
+    useUi.getState().toggleGraphColumn("date");
+    useRepo.setState({
+      changes: { staged: [file], unstaged: [], conflicted: [], advanced: emptyAdvancedState },
+    });
+
+    render(<HistoryWorkspace />);
+
+    const wipBtn = screen.getByRole("button", { name: "WIP" });
+    expect(wipBtn).toHaveTextContent("WIP");
+    // First row inside the surface starts at top: 0px (scrollMargin subtracted from item.start)
+    expect(wipBtn).toHaveStyle({ top: "0px" });
+  });
 });

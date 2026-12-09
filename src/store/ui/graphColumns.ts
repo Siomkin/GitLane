@@ -75,6 +75,20 @@ export function isDefaultGraphColumns(visibility: GraphColumnVisibility): boolea
   return true;
 }
 
+export function isDefaultGraphColumnWidths(widths: GraphColumnWidths): boolean {
+  for (const id of RESIZABLE_COLUMNS) {
+    if (widths[id] !== DEFAULT_GRAPH_COLUMN_WIDTHS[id]) return false;
+  }
+  return true;
+}
+
+export function isDefaultGraphColumnPrefs(
+  visibility: GraphColumnVisibility,
+  widths: GraphColumnWidths,
+): boolean {
+  return isDefaultGraphColumns(visibility) && isDefaultGraphColumnWidths(widths);
+}
+
 export function visibleGraphColumnCount(visibility: GraphColumnVisibility): number {
   let count = 0;
   for (const id of GRAPH_COLUMN_ORDER) {

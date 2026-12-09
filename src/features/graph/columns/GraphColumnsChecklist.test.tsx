@@ -66,6 +66,16 @@ describe("GraphColumnsChecklist", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "Reset to default" }));
     expect(useUi.getState().graphColumns).toEqual(DEFAULT_GRAPH_COLUMNS);
   });
+
+  it("keeps Reset enabled when visibility is default but a column width was customized", () => {
+    useUi.getState().setGraphColumnWidth("date", 120);
+    render(<GraphColumnsChecklist variant="menu" />);
+
+    const resetBtn = screen.getByRole("menuitem", { name: "Reset to default" });
+    expect(resetBtn).not.toBeDisabled();
+    fireEvent.click(resetBtn);
+    expect(useUi.getState().graphColumnWidths.date).toBe(76);
+  });
 });
 
 describe("GraphColumnsPopover", () => {
