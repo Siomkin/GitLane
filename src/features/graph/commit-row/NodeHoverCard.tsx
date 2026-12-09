@@ -3,12 +3,14 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { CommitNode } from "@/lib/api";
 import { commitNodeIdentity, type CommitCoAuthor } from "@/lib/commitAgents";
+import { ClockIcon } from "@/components/ui/icons";
+import { formatFullDate } from "@/features/graph/historyRowShared";
 import { graphLaneX } from "@/features/graph/palette";
 import { useUi } from "@/store/ui";
 
 /** Hover target sitting on the painted commit node; the author card drops in
  * beside it. The node is the author, the card is the "rest" (name, full email,
- * co-authors) so the row itself stays message + sha only. The card is portaled
+ * commit timestamp, co-authors) so the row itself stays message + sha only. The card is portaled
  * into `.gp-root` as a `position: fixed` layer (the same escape hatch the
  * change surfaces use) so it clears the history surface's scroll clipping — a
  * plain absolute card would be cut off on the first/last visible rows — and is
@@ -54,6 +56,7 @@ export function NodeHoverCard({
           anchor={anchor}
           name={name}
           email={commit.authorEmail}
+          timestamp={commit.timestamp}
           initials={identity.kind === "human" ? identity.initials : name.slice(0, 1).toUpperCase()}
           color={identity.kind === "human" ? identity.color : identity.agent.color}
           iconUrl={identity.kind === "agent" ? identity.agent.iconUrl : null}
@@ -68,6 +71,7 @@ function HoverCard({
   anchor,
   name,
   email,
+  timestamp,
   initials,
   color,
   iconUrl,
@@ -76,12 +80,14 @@ function HoverCard({
   anchor: { x: number; y: number };
   name: string;
   email: string;
+  timestamp: number;
   initials: string;
   color: string;
   iconUrl: string | null;
   coAuthors: CommitCoAuthor[];
 }) {
   const { t } = useTranslation("graph");
+  const formattedDate = formatFullDate(timestamp);
   const cardRef = useRef<HTMLDivElement>(null);
   // Start beside/centred on the node; a layout pass (before paint, so no flash)
   // clamps the card into the viewport on both axes once its real size is known.
@@ -97,7 +103,7 @@ function HoverCard({
       left: Math.min(Math.max(8, anchor.x + 10), Math.max(8, maxLeft)),
       top: Math.min(Math.max(8, anchor.y - height / 2), Math.max(8, maxTop)),
     });
-  }, [anchor, coAuthors.length]);
+  }, [anchor, coAuthors.length, formattedDate]);
 
   const host = document.querySelector<HTMLElement>(".gp-root") ?? document.body;
 
@@ -115,6 +121,15 @@ function HoverCard({
             {name}
           </div>
           <div className="break-all font-mono text-[11px] text-neutral-400">{email}</div>
+          {formattedDate && (
+            <div
+              data-testid="node-hover-timestamp"
+              className="mt-1 flex items-center gap-1.5 text-[11px] text-neutral-400"
+            >
+              <ClockIcon className="h-[11px] w-[11px] shrink-0" />
+              <span>{formattedDate}</span>
+            </div>
+          )}
         </div>
       </div>
 

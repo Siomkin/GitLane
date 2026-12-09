@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { CommitNode } from "@/lib/api";
+import { applyLocale, resetToDefaultLocale } from "@/lib/i18n/instance";
 import { useUi } from "@/store/ui";
 import { identityColor } from "@/lib/identityColor";
 import { NodeHoverCard } from "./NodeHoverCard";
+import { formatFullDate } from "@/features/graph/historyRowShared";
 import { graphLaneX } from "@/features/graph/palette";
 
 function hover() {
@@ -15,6 +17,7 @@ const WIDE_COL = 210;
 
 afterEach(() => {
   useUi.setState({ identityColors: {} });
+  resetToDefaultLocale();
 });
 
 function commit(overrides: Partial<CommitNode> = {}): CommitNode {
@@ -35,15 +38,43 @@ function commit(overrides: Partial<CommitNode> = {}): CommitNode {
 }
 
 describe("NodeHoverCard", () => {
-  it("shows the author name and full email in the hover card on hover", () => {
-    render(<NodeHoverCard commit={commit({ authorEmail: "marta@example.com" })} graphColW={WIDE_COL} />);
+  it("shows the author name, full email, and formatted commit timestamp in the hover card on hover", () => {
+    const sample = commit({ authorEmail: "marta@example.com" });
+    const expectedDate = formatFullDate(sample.timestamp);
+    expect(expectedDate).toBeDefined();
+
+    render(<NodeHoverCard commit={sample} graphColW={WIDE_COL} />);
     expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
     hover();
     expect(screen.getByRole("tooltip")).toBeInTheDocument();
     expect(screen.getByText("Marta Kowalska")).toBeInTheDocument();
     // Full email, not truncated with an ellipsis.
     expect(screen.getByText("marta@example.com")).toBeInTheDocument();
+    expect(screen.getByTestId("node-hover-timestamp")).toHaveTextContent(expectedDate ?? "");
     expect(screen.queryByText(/co-authored/i)).not.toBeInTheDocument();
+  });
+
+  it("renders a formatted timestamp for Unix epoch 0 and updates on locale switch", async () => {
+    render(<NodeHoverCard commit={commit({ timestamp: 0 })} graphColW={WIDE_COL} />);
+    hover();
+    const enTimestamp = formatFullDate(0);
+    expect(enTimestamp).toBeDefined();
+    expect(screen.getByTestId("node-hover-timestamp")).toHaveTextContent(enTimestamp ?? "");
+
+    await act(async () => {
+      await applyLocale("zh-CN");
+    });
+    const zhTimestamp = formatFullDate(0);
+    expect(zhTimestamp).toBeDefined();
+    expect(zhTimestamp).not.toBe(enTimestamp);
+    expect(screen.getByTestId("node-hover-timestamp")).toHaveTextContent(zhTimestamp ?? "");
+  });
+
+  it("omits the timestamp row when the commit timestamp is invalid", () => {
+    render(<NodeHoverCard commit={commit({ timestamp: Number.NaN })} graphColW={WIDE_COL} />);
+    hover();
+    expect(screen.getByRole("tooltip")).toBeInTheDocument();
+    expect(screen.queryByTestId("node-hover-timestamp")).not.toBeInTheDocument();
   });
 
   it("lists co-authors from trailers", () => {

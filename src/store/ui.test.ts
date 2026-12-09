@@ -12,8 +12,11 @@ import {
   actionMenuOf,
   commitMenuOf,
   contextMenuOf,
+  DEFAULT_GRAPH_COLUMNS,
+  DEFAULT_GRAPH_COLUMN_WIDTHS,
   fileMenuOf,
   FileMenuKind,
+  isDefaultGraphColumnPrefs,
   MenuKind,
   NavViewMode,
   overlayOpen,
@@ -577,6 +580,56 @@ describe("changes view preference", () => {
   it("drops the v2.4.0 saved Include default but keeps a later choice", () => {
     expect(migrateUiState({ changesView: "include", theme: "dark" }, 0)).toEqual({ theme: "dark" });
     expect(migrateUiState({ changesView: "include" }, 1)).toEqual({ changesView: "include" });
+  });
+
+  it("migrates the legacy 76px Date column default on v1 -> v2 hydration while preserving custom widths", () => {
+    const { migrate, merge, version } = useUi.persist.getOptions();
+    expect(version).toBe(2);
+    const current = useUi.getState();
+
+    // Legacy v1 state with untouched 76px default upgrades to the wider default
+    // and keeps Reset-to-default disabled when visibility is default.
+    const upgraded = merge?.(
+      migrate?.(
+        {
+          graphColumns: { ...DEFAULT_GRAPH_COLUMNS },
+          graphColumnWidths: { branchTag: 140, author: 116, date: 76, sha: 72 },
+        },
+        1,
+      ),
+      current,
+    );
+    expect(upgraded?.graphColumnWidths.date).toBe(DEFAULT_GRAPH_COLUMN_WIDTHS.date);
+    expect(
+      isDefaultGraphColumnPrefs(
+        upgraded!.graphColumns,
+        upgraded!.graphColumnWidths,
+      ),
+    ).toBe(true);
+
+    // Distinct custom Date width from v1 survives hydration untouched.
+    const preservedCustom = merge?.(
+      migrate?.(
+        {
+          graphColumnWidths: { branchTag: 140, author: 116, date: 96, sha: 72 },
+        },
+        1,
+      ),
+      current,
+    );
+    expect(preservedCustom?.graphColumnWidths.date).toBe(96);
+
+    // An intentional 76px width saved at v2 is not overwritten on subsequent loads.
+    const preservedV2 = merge?.(
+      migrate?.(
+        {
+          graphColumnWidths: { branchTag: 140, author: 116, date: 76, sha: 72 },
+        },
+        2,
+      ),
+      current,
+    );
+    expect(preservedV2?.graphColumnWidths.date).toBe(76);
   });
 });
 

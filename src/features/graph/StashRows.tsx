@@ -12,7 +12,7 @@ import {
   computeColumnLayout,
   type GraphColumnLayout,
 } from "./columns";
-import { formatDate } from "./historyRowShared";
+import { formatDate, formatFullDate } from "./historyRowShared";
 
 /** A stash anchored next to its base commit. Click selects it (the inspector
  * shows its file list); right-click opens apply/pop/drop. */
@@ -330,10 +330,12 @@ export function StashContextRow({
       )}
       {visibility.date && (
         <div
+          data-testid="stash-context-date-cell"
+          title={formatFullDate(commit.timestamp)}
           style={layout.isCustom ? { width: widths.date } : undefined}
-          className="z-10 flex shrink-0 items-center justify-end whitespace-nowrap pl-2 pr-4 font-mono text-xs text-neutral-400"
+          className="z-10 flex shrink-0 items-center justify-end overflow-hidden whitespace-nowrap pl-2 pr-4 font-mono text-xs text-neutral-400"
         >
-          {formatDate(commit.timestamp)}
+          <span className="truncate">{formatDate(commit.timestamp)}</span>
         </div>
       )}
       {visibility.sha && (

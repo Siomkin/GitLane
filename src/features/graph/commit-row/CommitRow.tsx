@@ -14,7 +14,7 @@ import {
   computeColumnLayout,
   type GraphColumnLayout,
 } from "@/features/graph/columns";
-import { formatDate } from "@/features/graph/historyRowShared";
+import { formatDate, formatFullDate } from "@/features/graph/historyRowShared";
 import { NodeHoverCard } from "./NodeHoverCard";
 import { RefCluster } from "./RefCluster";
 
@@ -176,10 +176,11 @@ export const CommitRow = memo(function CommitRow({
       {visibility.date && (
         <div
           data-testid="commit-date-cell"
+          title={formatFullDate(commit.timestamp)}
           style={layout.isCustom ? { width: widths.date } : undefined}
-          className="z-10 flex shrink-0 items-center justify-end whitespace-nowrap pl-2 pr-4 font-mono text-xs text-neutral-400"
+          className="z-10 flex shrink-0 items-center justify-end overflow-hidden whitespace-nowrap pl-2 pr-4 font-mono text-xs text-neutral-400"
         >
-          {formatDate(commit.timestamp)}
+          <span className="truncate">{formatDate(commit.timestamp)}</span>
         </div>
       )}
       {visibility.sha && (
