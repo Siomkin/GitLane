@@ -1,10 +1,47 @@
 //! Direct detached process spawning for configured external editors.
 
-use super::probe::{is_batch_command_on_path, is_shell_script_target, resolve_executable};
+use super::probe::{ResolveOutcome, resolve_executable_outcome};
 use super::template;
 use crate::shell;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+
+/// Whether `Command::new` requires a pre-resolved executable path.
+/// On Windows this is mandatory so `Command::new` never falls back to
+/// `CreateProcessW` / `SearchPathW` on an unnormalized path that could resolve
+/// to a `.cmd`/`.bat` batch file and route through `cmd.exe`.
+#[derive(Clone, Copy)]
+pub(super) enum LaunchResolutionPolicy {
+    #[cfg_attr(
+        all(not(windows), not(test)),
+        expect(
+            dead_code,
+            reason = "Windows requires a pre-resolved executable; unit tests cover it everywhere"
+        )
+    )]
+    RequireResolved,
+    #[cfg_attr(
+        all(windows, not(test)),
+        expect(
+            dead_code,
+            reason = "Unix allows raw program fallback when unresolved; unit tests cover it everywhere"
+        )
+    )]
+    AllowUnresolvedProgram,
+}
+
+impl LaunchResolutionPolicy {
+    const fn platform_default() -> Self {
+        #[cfg(windows)]
+        {
+            Self::RequireResolved
+        }
+        #[cfg(not(windows))]
+        {
+            Self::AllowUnresolvedProgram
+        }
+    }
+}
 
 /// Build the `Command` for launching an external editor without executing it,
 /// parameterized on `path_dirs` and `home` for deterministic unit testing.
@@ -18,20 +55,34 @@ pub(super) fn build_command_in(
     home: Option<&Path>,
 ) -> Result<(Command, String), String> {
     let expanded = template::expand(command_template, file, workdir, line)?;
-    if is_shell_script_target(Path::new(&expanded.program)) {
-        return Err(batch_target_error(&expanded.program));
-    }
-    let resolved = resolve_executable(&expanded.program, path_dirs, fallback_paths, home);
-    if resolved.as_deref().is_some_and(is_shell_script_target)
-        || (resolved.is_none() && is_batch_command_on_path(&expanded.program, path_dirs))
-    {
-        return Err(batch_target_error(&expanded.program));
-    }
-    let mut cmd = Command::new(
-        resolved
-            .as_deref()
-            .unwrap_or_else(|| Path::new(&expanded.program)),
-    );
+    let outcome = resolve_executable_outcome(&expanded.program, path_dirs, fallback_paths, home);
+    build_command_from_outcome(
+        workdir,
+        expanded,
+        outcome,
+        path_dirs,
+        LaunchResolutionPolicy::platform_default(),
+    )
+}
+
+pub(super) fn build_command_from_outcome(
+    workdir: &Path,
+    expanded: template::ExpandedCommand,
+    outcome: ResolveOutcome,
+    path_dirs: &str,
+    policy: LaunchResolutionPolicy,
+) -> Result<(Command, String), String> {
+    let program_path = match outcome {
+        ResolveOutcome::Executable(path) => path,
+        ResolveOutcome::BatchScript => return Err(batch_target_error(&expanded.program)),
+        ResolveOutcome::NotFound => match policy {
+            LaunchResolutionPolicy::RequireResolved => {
+                return Err(not_found_error(&expanded.program));
+            }
+            LaunchResolutionPolicy::AllowUnresolvedProgram => PathBuf::from(&expanded.program),
+        },
+    };
+    let mut cmd = Command::new(&program_path);
     cmd.args(&expanded.args)
         .current_dir(workdir)
         .env("PATH", path_dirs)
@@ -83,11 +134,15 @@ fn batch_target_error(program: &str) -> String {
     )
 }
 
+fn not_found_error(program: &str) -> String {
+    format!(
+        "Could not find external editor executable '{program}'. Check External Editors in Settings."
+    )
+}
+
 fn format_spawn_error(program: &str, err: &std::io::Error) -> String {
     if err.kind() == std::io::ErrorKind::NotFound {
-        format!(
-            "Could not find external editor executable '{program}'. Check External Editors in Settings."
-        )
+        not_found_error(program)
     } else {
         format!("Failed to launch external editor '{program}': {err}")
     }

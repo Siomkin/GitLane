@@ -107,6 +107,98 @@ describe("useExternalEditors", () => {
     expect(useExternalEditors.getState().editors).toEqual(defaults);
   });
 
+  it("lets a pending reset win over a load started during the write (both settle orders)", async () => {
+    const oldList = [editor("custom")];
+    const defaults = [editor("vscode")];
+
+    // Order 1: load starts while reset is pending and resolves first with oldList;
+    // reset resolves second with defaults and must overwrite oldList.
+    const slowReset1 = deferred<ExternalEditor[]>();
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "external_editors_reset") return slowReset1.promise;
+      if (cmd === "external_editors_get") return Promise.resolve(oldList);
+      return Promise.resolve([]);
+    });
+
+    const resetP1 = useExternalEditors.getState().reset();
+    await useExternalEditors.getState().load();
+    expect(useExternalEditors.getState().editors).toEqual(oldList);
+
+    slowReset1.resolve(defaults);
+    await resetP1;
+    expect(useExternalEditors.getState().editors).toEqual(defaults);
+    expect(useExternalEditors.getState().loaded).toBe(true);
+    expect(useExternalEditors.getState().loading).toBe(false);
+
+    // Order 2: load starts while reset is pending; reset resolves first with defaults,
+    // then the stale load resolves later with oldList and must be discarded.
+    const slowReset2 = deferred<ExternalEditor[]>();
+    const slowGet = deferred<ExternalEditor[]>();
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "external_editors_reset") return slowReset2.promise;
+      if (cmd === "external_editors_get") return slowGet.promise;
+      return Promise.resolve([]);
+    });
+
+    const resetP2 = useExternalEditors.getState().reset();
+    const loadP = useExternalEditors.getState().load();
+
+    slowReset2.resolve(defaults);
+    await resetP2;
+    expect(useExternalEditors.getState().editors).toEqual(defaults);
+
+    slowGet.resolve(oldList);
+    await loadP;
+    expect(useExternalEditors.getState().editors).toEqual(defaults);
+    expect(useExternalEditors.getState().loading).toBe(false);
+  });
+
+  it("serializes overlapping reset and save calls so IPC and cache stay in sync", async () => {
+    const defaults = [editor("vscode")];
+    const saved = [editor("zed")];
+    const slowReset = deferred<ExternalEditor[]>();
+    const callOrder: string[] = [];
+
+    invokeMock.mockImplementation((cmd: string) => {
+      callOrder.push(cmd);
+      if (cmd === "external_editors_reset") return slowReset.promise;
+      if (cmd === "external_editors_set") return Promise.resolve();
+      if (cmd === "external_editors_get") return Promise.resolve(saved);
+      return Promise.resolve([]);
+    });
+
+    const resetP = useExternalEditors.getState().reset();
+    const saveP = useExternalEditors.getState().save(saved);
+
+    // Flush microtasks: save must wait until reset settles before hitting IPC.
+    await Promise.resolve();
+    expect(callOrder).toEqual(["external_editors_reset"]);
+
+    slowReset.resolve(defaults);
+    await Promise.all([resetP, saveP]);
+
+    expect(callOrder).toEqual([
+      "external_editors_reset",
+      "external_editors_set",
+      "external_editors_get",
+    ]);
+    expect(useExternalEditors.getState().editors).toEqual(saved);
+  });
+
+  it("keeps the write queue usable after a failed reset", async () => {
+    const saved = [editor("zed")];
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "external_editors_reset") return Promise.reject(new Error("disk full"));
+      if (cmd === "external_editors_set") return Promise.resolve();
+      if (cmd === "external_editors_get") return Promise.resolve(saved);
+      return Promise.resolve([]);
+    });
+
+    await expect(useExternalEditors.getState().reset()).rejects.toThrow("disk full");
+    await useExternalEditors.getState().save(saved);
+    expect(useExternalEditors.getState().editors).toEqual(saved);
+  });
+
   it("probes a single editor command", async () => {
     invokeMock.mockResolvedValueOnce({
       available: true,

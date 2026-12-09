@@ -1,7 +1,11 @@
-use super::super::launch::{build_command_in, launch_editor};
+use super::super::launch::{
+    LaunchResolutionPolicy, build_command_from_outcome, build_command_in, launch_editor,
+};
+use super::super::probe::ResolveOutcome;
+use super::super::template;
 use super::TempDir;
 use std::ffi::OsStr;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 #[test]
 fn missing_binary_returns_actionable_error() {
@@ -153,4 +157,61 @@ fn launch_refuses_windows_batch_scripts() {
     )
     .unwrap_err();
     assert!(bare_err.contains("cmd.exe"), "{bare_err}");
+
+    let trailing_dot_err = build_command_in(
+        &workdir,
+        &file,
+        "code.cmd. {file}",
+        &[],
+        None,
+        &dir.0.to_string_lossy(),
+        None,
+    )
+    .unwrap_err();
+    assert!(trailing_dot_err.contains("cmd.exe"), "{trailing_dot_err}");
+}
+
+#[test]
+fn require_resolved_policy_never_spawns_unresolved_or_batch_programs() {
+    let dir = TempDir::new("strict-policy");
+    let workdir = dir.0.join("repo");
+    std::fs::create_dir_all(&workdir).unwrap();
+    let file = workdir.join("a.txt");
+    std::fs::write(&file, "x").unwrap();
+
+    let expanded_missing = template::expand("code {file}", &file, &workdir, None).unwrap();
+    let missing_err = build_command_from_outcome(
+        &workdir,
+        expanded_missing,
+        ResolveOutcome::NotFound,
+        "",
+        LaunchResolutionPolicy::RequireResolved,
+    )
+    .unwrap_err();
+    assert!(missing_err.contains("Could not find"), "{missing_err}");
+    assert!(missing_err.contains("Settings"), "{missing_err}");
+
+    let expanded_batch = template::expand("code {file}", &file, &workdir, None).unwrap();
+    let batch_err = build_command_from_outcome(
+        &workdir,
+        expanded_batch,
+        ResolveOutcome::BatchScript,
+        "",
+        LaunchResolutionPolicy::RequireResolved,
+    )
+    .unwrap_err();
+    assert!(batch_err.contains("cmd.exe"), "{batch_err}");
+
+    let normalized = PathBuf::from(r"C:\Programs\VS Code\Code.exe");
+    let expanded_ok = template::expand("code {file}", &file, &workdir, None).unwrap();
+    let (cmd, program) = build_command_from_outcome(
+        &workdir,
+        expanded_ok,
+        ResolveOutcome::Executable(normalized.clone()),
+        "",
+        LaunchResolutionPolicy::RequireResolved,
+    )
+    .unwrap();
+    assert_eq!(program, "code");
+    assert_eq!(cmd.get_program(), normalized.as_os_str());
 }

@@ -59,7 +59,20 @@ export interface ExternalEditorsState {
 }
 
 const lease = requestLease();
+// Serialize `save` and `reset` across the shared store so overlapping writes
+// (e.g. after closing and reopening Settings while a write is pending) execute
+// in strict FIFO order on both disk and the frontend cache.
+let writeQueue: Promise<void> = Promise.resolve();
 let loadInFlight = false;
+
+function enqueueWrite<T>(task: () => Promise<T>): Promise<T> {
+  const next = writeQueue.then(task, task);
+  writeQueue = next.then(
+    () => undefined,
+    () => undefined,
+  );
+  return next;
+}
 
 export const useExternalEditors = create<ExternalEditorsState>()((set) => ({
   editors: [],
@@ -86,24 +99,23 @@ export const useExternalEditors = create<ExternalEditorsState>()((set) => ({
     }
   },
 
-  save: async (editors) => {
-    await api.externalEditorsSet(editors);
-    // Reload so each editor's `available` / `resolvedPath` reflects the just-saved
-    // command, and claim a fresh lease so any load still in flight can't overwrite it.
-    const token = lease.claim();
-    const fresh = await api.externalEditorsGet();
-    if (lease.isCurrent(token)) {
+  save: (editors) =>
+    enqueueWrite(async () => {
+      await api.externalEditorsSet(editors);
+      // Reload so each editor's `available` / `resolvedPath` reflects the just-saved
+      // command, and claim a fresh read lease when publishing so any load started
+      // before or during the write cannot overwrite it.
+      const fresh = await api.externalEditorsGet();
+      lease.claim();
       set({ editors: fresh, loaded: true, error: null, loading: false });
-    }
-  },
+    }),
 
-  reset: async () => {
-    const token = lease.claim();
-    const editors = await api.externalEditorsReset();
-    if (lease.isCurrent(token)) {
+  reset: () =>
+    enqueueWrite(async () => {
+      const editors = await api.externalEditorsReset();
+      lease.claim();
       set({ editors, loaded: true, error: null, loading: false });
-    }
-  },
+    }),
 
   probe: (command) => api.externalEditorProbe(command),
 
