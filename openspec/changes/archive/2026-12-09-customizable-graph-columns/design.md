@@ -40,7 +40,7 @@ See `proposal.md` for motivation and scope.
 
 ### 3. Auto-revealed sticky header inside the scroll container
 - **Choice:** Render `GraphColumnHeader` (`h-7` / `28px`, `sticky top-0 z-30`) inside the horizontal scroll surface (or synced with the scroll container's horizontal width) whenever `isCustomized(graphColumns)` is `true` (i.e. any column differs from the default `{ branchTag: false, graph: true, message: true, author: false, date: true, sha: false }`).
-- **Why:** Placing the sticky header inside the scroll surface guarantees horizontal alignment when wide column combinations trigger horizontal scroll, while keeping `sticky top-0` pinned during vertical scroll. Wait: `@tanstack/react-virtual` uses `scrollRef.current` with absolute `top: item.start` rows — to prevent the sticky `28px` header from overlapping row `0` (`top: 0`), we place `GraphColumnHeader` as a sticky sibling immediately *above* the `relative` virtualized surface inside `scrollRef` (both sharing `minWidth: totalMinWidth`). That way `top: 0` of the virtualized rows starts cleanly at `y = 28px` with zero overlap and zero virtualizer offset math!
+- **Why:** Placing the sticky header inside the scroll surface guarantees horizontal alignment when wide column combinations trigger horizontal scroll, while keeping `sticky top-0` pinned during vertical scroll. `GraphColumnHeader` renders as a sticky sibling immediately above the `relative` virtualized surface inside `scrollRef` (both sharing `minWidth: minSurfaceWidth`), and `scrollMargin` (`28px` when custom, `0` when default) is passed to `useVirtualizer` and subtracted from `item.start` and `viewportTop`/`viewportHeight` so keyboard navigation and `scrollToIndex` stay aligned with the visible viewport.
 - **Alternative considered:** Putting `GraphColumnHeader` outside `scrollRef` — rejected because horizontal scrolling would desync column headers from row cells.
 
 ### 4. Shared column layout computation & `branchOffset` wiring
@@ -51,15 +51,15 @@ See `proposal.md` for motivation and scope.
   - `minSurfaceWidth`: sum of visible fixed widths + `240` (when `message` is visible) so rows never collapse into unreadable slivers.
 - **Wiring into rows & canvas:**
   - `GraphLayer`: render only when `visibility.graph` is `true`, passing `branchOffset={layout.branchOffset}`.
-  - `ColumnHandle`: render for `Graph` (at `left = branchOffset + graphColW`) when `visibility.graph` is `true`, and for `Branch / Tag` (at `left = widths.branchTag`) when `visibility.branchTag` is `true`. In `GraphColumnHeader`, also allow dragging the `Author` / `Date` / `SHA` dividers via small header resize handles.
+  - `ColumnHandle`: render for `Graph` (at `left = branchOffset + graphColW`) when `visibility.graph` is `true`, and for `Branch / Tag` (at `left = widths.branchTag`) when `visibility.branchTag` is `true`. In `GraphColumnHeader`, also allow dragging the `Author` / `Date` / `SHA` dividers via header resize handles (left-edge when `Commit message` is visible, right-edge when `Commit message` is hidden so fixed-width columns grow from their right edge).
   - `NodeHoverCard`: render only when `visibility.graph && showCommitNodeIcons && !commit.stash`, passing `branchOffset` so its `left` is `branchOffset + graphLaneX(commit.lane)`.
   - `CommitRow`:
-    - `branchTag` on → render `<RefCluster />` in a `shrink-0` left cell (`width: widths.branchTag`), omit from message cell.
+    - `branchTag` on → render `<RefCluster />` in a `shrink-0` left cell (`width: widths.branchTag`, `px-2`) that truncates long pills with an ellipsis at rest and expands to full width (`w-max`, `max-w-none`, subtle pill shadow lift) on hover/focus-within; omit from message cell.
     - `branchTag` off → render `<RefCluster />` inline inside the message cell (exact current behavior). Note: if *both* `branchTag` and `message` are off, refs are simply not shown.
     - `author` on → render `commit.authorName` in a truncated `shrink-0` cell (`width: widths.author`, title tooltip with `authorName <authorEmail>`).
     - `date` on → render `formatDate(commit.timestamp)` in a right-aligned monospace `shrink-0` cell (`width: widths.date`).
     - `sha` on → render `commit.shortId` in a right-aligned monospace `shrink-0` cell (`width: widths.sha`).
-  - `WipRow`, `StashRow`, `StashContextRow`, `StashFallbackRow`: accept the same `columnLayout` prop so each renders matching spacers/cells (`—` or blank for `Author`/`SHA`, existing label/date for `Date`, hidden `StashGraphMarker` when `Graph` is off).
+  - `WipRow`, `StashRow`, `StashContextRow`, `StashFallbackRow`: accept the same `columnLayout` prop so each renders matching spacers/cells (`—` for `Author`/`SHA`, existing label/date for `Date`, hidden `StashGraphMarker` when `Graph` is off), keep stable `aria-label` names, and show a compact row badge in the first visible cell (or count-only badge for `StashFallbackRow` in a narrow `SHA`-only column) when `Commit message` is hidden.
 
 ### 5. Size-ceiling & folder-module plan
 - New folder module `src/features/graph/columns/`:
@@ -68,10 +68,10 @@ See `proposal.md` for motivation and scope.
   - `GraphColumnsChecklist.tsx` (shared checkbox list + last-column guard + Reset action)
   - `GraphColumnsPopover.tsx` (toolbar-anchored popover wrapping `GraphColumnsChecklist`)
   - `index.ts` (barrel)
-- `HistoryWorkspace.tsx` stays ~370–385 lines (under 400) by delegating header/layout math to `columns/`. If it nears 390 lines during implementation, extract the row-switch renderer (`HistoryRowSwitch.tsx`) into `features/graph/`.
+- `HistoryWorkspace.tsx` stays well under 400 lines (~325 lines) by delegating header/layout math to `columns/` and extracting the virtual row dispatcher into `src/features/graph/HistoryRowItem.tsx`.
 
 ## Risks / Trade-offs
 
-- **Sticky header inside `scrollRef` vs `scrollToIndex`:** `@tanstack/react-virtual`'s `scrollToIndex` (used by `useRevealScroll` and keyboard navigation) scrolls relative to `scrollRef`. With a `28px` sticky header above the virtual surface, scrolling *up* to a row with `align: "start"` could tuck the row behind the sticky header → **Mitigation:** pass `scrollMargin` / `scrollPaddingStart: isCustom ? HEADER_HEIGHT : 0` to `useVirtualizer` so `scrollToIndex` always clears the `28px` sticky header.
-- **Narrow `Branch / Tag` column clipping multiple refs:** Commits with 3+ refs may overflow a `140px` `Branch / Tag` rail → **Mitigation:** clip cleanly with `overflow-hidden` and let the user drag-resize the `Branch / Tag` divider (clamped `88–320px`).
+- **Sticky header inside `scrollRef` vs `scrollToIndex`:** `@tanstack/react-virtual`'s `scrollToIndex` (used by `useRevealScroll` and keyboard navigation) scrolls relative to `scrollRef`. With a `28px` sticky header above the virtual surface, scrolling *up* or *down* could misalign rows → **Mitigation:** pass `scrollMargin` and `scrollPaddingStart: isCustom ? HEADER_HEIGHT : 0` to `useVirtualizer` and subtract `scrollMargin` from `item.start` and `viewportTop`/`viewportHeight`.
+- **Narrow `Branch / Tag` column clipping long or multiple refs:** Long branch names or commits with multiple refs can exceed the `140px` `Branch / Tag` rail → **Mitigation:** truncate cleanly with an ellipsis at rest, expand pills to their full width on hover/focus-within above adjacent columns, and let the user drag-resize the `Branch / Tag` divider (clamped `88–320px`).
 - **Right-click on `HistorySearchBar` search input:** Right-clicking inside the `<input>` while quick search is open should keep the native text-edit context menu (Cut/Copy/Paste) → **Mitigation:** ignore `onContextMenu` when `e.target instanceof HTMLInputElement`.

@@ -48,11 +48,15 @@ The commit history MUST automatically reveal a compact sticky column header row 
 
 ### Requirement: Branch / Tag column relocates ref pills into a dedicated left rail
 
-When the Branch / Tag column is disabled, branch, tag, detached HEAD, and worktree pills MUST remain inline before the commit summary. When the Branch / Tag column is enabled, those pills MUST render in a dedicated left column ahead of the Graph column and MUST NOT duplicate inside the Commit message column.
+When the Branch / Tag column is disabled, branch, tag, detached HEAD, and worktree pills MUST remain inline before the commit summary. When enabled, those pills MUST render in a dedicated left column ahead of Graph without duplicating in Commit message, truncating cleanly with an ellipsis at rest and expanding to their full width on hover or focus-within.
 
 #### Scenario: Enabling Branch / Tag moves pills into the left column
 - **WHEN** the user enables the Branch / Tag column
 - **THEN** branch, tag, detached HEAD, and worktree pills render in the leftmost Branch / Tag column, the Graph column shifts right of it, and Commit message renders only the commit summary
+
+#### Scenario: Hovering a truncated pill in Branch / Tag reveals the full badge
+- **WHEN** a branch or tag pill is wider than the Branch / Tag column and the user hovers over or focuses it
+- **THEN** the pill expands above adjacent columns to show the full ref name without shifting layout
 
 #### Scenario: Disabling Branch / Tag returns pills inline
 - **WHEN** the user disables the Branch / Tag column
@@ -60,11 +64,15 @@ When the Branch / Tag column is disabled, branch, tag, detached HEAD, and worktr
 
 ### Requirement: Hiding the Graph column suppresses graph visuals while keeping all row types aligned
 
-When the Graph column is disabled, the commit history MUST NOT render the lane canvas, graph resize handle, node hover card, or stash graph markers, and all row types (commit, WIP, stash, stash-context, and stash-fallback) MUST align cleanly across the remaining visible columns.
+When the Graph column is disabled, the commit history MUST NOT render the lane canvas, graph resize handle, node hover card, or stash graph markers, and all row types (commit, WIP, stash, stash-context, and stash-fallback) MUST align cleanly across the remaining visible columns. When Commit message is hidden, WIP and stash rows MUST retain accessible names and show a compact row badge (or count-only badge in a narrow SHA-only column) instead of only placeholder dashes.
 
 #### Scenario: Unchecking Graph hides canvas and markers without breaking row alignment
 - **WHEN** the user unchecks the Graph column
 - **THEN** the swimlane canvas, graph resize handle, node hover cards, and stash graph markers are hidden, and commit, WIP, and stash rows align under the remaining visible column headers
+
+#### Scenario: Actionable WIP and stash rows stay labeled when Commit message is hidden
+- **WHEN** the user hides Commit message so only Branch / Tag, Author, or SHA remains visible
+- **THEN** WIP and stash rows retain their accessible names and display a compact badge in the first visible column (or a count-only badge for stash fallback in a SHA-only view)
 
 ### Requirement: At least one column must remain visible
 
@@ -76,11 +84,15 @@ The commit history MUST prevent the user from unchecking the last remaining visi
 
 ### Requirement: Column preferences persist across sessions and can be reset in one click
 
-Column visibility and user-resized column widths MUST persist across application restarts and repository switches, and selecting Reset to default MUST restore the default visibility (`Graph`, `Commit message`, `Date / Time`) and default widths for optional columns.
+Column visibility and user-resized column widths MUST persist across application restarts and repository switches. Reset to default MUST stay enabled whenever either column visibility or any saved column width differs from defaults, and clicking it MUST restore default visibility (`Graph`, `Commit message`, `Date / Time`) and default widths.
 
 #### Scenario: Custom columns survive reload
 - **WHEN** the user enables Author and SHA and restarts GitLane
 - **THEN** Author and SHA remain visible with their saved widths
+
+#### Scenario: Reset stays enabled when only a saved column width differs from defaults
+- **WHEN** the user resizes Date and then restores the default three visible columns
+- **THEN** Reset remains enabled until clicked, and clicking Reset restores the default Date width
 
 #### Scenario: Reset to default restores the initial three-column layout
 - **WHEN** the user clicks Reset to default while viewing customized columns
