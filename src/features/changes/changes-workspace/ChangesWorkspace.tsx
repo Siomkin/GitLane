@@ -7,7 +7,9 @@ import type { MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { advancedNotices, fileWriteGuard, findGuardedFile } from "@/lib/advancedRepoState";
 import { summarizeChanges } from "@/lib/changeSummary";
-import { control } from "@/lib/ui";
+import { cn } from "@/lib/cn";
+import { control, focusRing } from "@/lib/ui";
+import { useWorkspaceEscape } from "@/hooks/useWorkspaceEscape";
 import { selectFileGuarded as selectFile } from "@/store/guardedExits";
 import { useRepo } from "@/store/repo";
 import { useUi, fileMenuOf, FileMenuKind, MenuKind } from "@/store/ui";
@@ -34,6 +36,9 @@ export function ChangesWorkspace({ onBack }: { onBack: () => void }) {
   const unstageAllBlocked = fileWriteGuard(findGuardedFile(changes.staged, changes), changes);
 
   const { rows, total, open, setOpen, diffs } = useWorkingTreeDiffs(changes, repoPath);
+
+  // Esc backs out the same way the header's Graph button does (issue #687).
+  useWorkspaceEscape(onBack);
 
   // Same shared ADR 0002 menu as WorkingInspector (GL-337): discard bucket
   // matches the row's staged/unstaged source so Ignore/Discard labels stay right.
@@ -77,13 +82,23 @@ export function ChangesWorkspace({ onBack }: { onBack: () => void }) {
         </div>
         <button
           type="button"
-          className="flex flex-none items-center gap-1 h-8 px-2.5 rounded-lg border border-black/10 dark:border-white/10 text-[12px] font-medium text-neutral-600 dark:text-neutral-300 hover:bg-black/5 dark:hover:bg-white/5"
+          className={cn(
+            "flex flex-none items-center gap-1.5 h-8 px-2.5 rounded-lg border border-black/10 dark:border-white/10 text-[12px] font-medium text-neutral-600 dark:text-neutral-300 hover:bg-black/5 dark:hover:bg-white/5",
+            focusRing,
+          )}
+          title={t("changesWorkspace.graphTitle")}
           onClick={onBack}
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-3 h-3">
             <path d="m15 18-6-6 6-6" />
           </svg>
           {t("changesWorkspace.graph")}
+          <kbd
+            aria-hidden="true"
+            className="rounded bg-black/[0.06] px-1 py-0.5 font-mono text-[10px] leading-none text-neutral-500 dark:bg-white/[0.08] dark:text-neutral-400"
+          >
+            Esc
+          </kbd>
         </button>
       </div>
 

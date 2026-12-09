@@ -151,6 +151,7 @@
     "reviewing_other": "正在审查 {{count}} 个更改的文件",
     "tickToStage": "勾选文件以暂存",
     "graph": "提交图",
+    "graphTitle": "返回提交图 (Esc)",
     "noLocalChanges": "无本地更改。",
     "collapsePath": "折叠 {{path}}",
     "expandPath": "展开 {{path}}",

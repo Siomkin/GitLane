@@ -8,10 +8,12 @@ import { useTranslation } from "react-i18next";
 import { api, type FileChange } from "@/lib/api";
 import { summarizeFiles } from "@/lib/changeSummary";
 import { useLazyDiffs } from "@/hooks/useLazyDiffs";
+import { useWorkspaceEscape } from "@/hooks/useWorkspaceEscape";
+import { cn } from "@/lib/cn";
 import { returnToGraphGuarded } from "@/store/guardedExits";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
-import { FileListView } from "@/lib/ui";
+import { FileListView, focusRing } from "@/lib/ui";
 import { SparkleIcon } from "@/components/ui/icons";
 import { ChangeTypeCounts } from "@/features/changes/ChangeTypeCounts";
 import { treeOrderedFiles } from "@/features/changes/commitTree";
@@ -269,6 +271,9 @@ export function StackedReview() {
     [evict],
   );
 
+  // Esc backs out the same way the header's Graph button does (issue #687).
+  useWorkspaceEscape(() => void returnToGraphGuarded(), !!review);
+
   if (!review) return null;
 
   return (
@@ -288,16 +293,26 @@ export function StackedReview() {
             {t("stacked.aiActions")}
           </button>
           <button type="button"
-            className="flex h-8 items-center gap-1 rounded-lg border border-black/10 px-2.5 text-[12px] font-medium text-neutral-600 hover:bg-black/5 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/5"
+            className={cn(
+              "flex h-8 items-center gap-1.5 rounded-lg border border-black/10 px-2.5 text-[12px] font-medium text-neutral-600 hover:bg-black/5 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/5",
+              focusRing,
+            )}
+            title={t("header.graphTitle")}
             // Back to the commit graph from wherever the review was raised —
             // over a file view, the Changes tab or a committed file's review.
             // The commit itself stays selected.
             onClick={() => void returnToGraphGuarded()}
           >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-3 h-3">
-            <path d="m15 18-6-6 6-6" />
-          </svg>
-          {t("header.graph")}
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-3 h-3">
+              <path d="m15 18-6-6 6-6" />
+            </svg>
+            {t("header.graph")}
+            <kbd
+              aria-hidden="true"
+              className="rounded bg-black/[0.06] px-1 py-0.5 font-mono text-[10px] leading-none text-neutral-500 dark:bg-white/[0.08] dark:text-neutral-400"
+            >
+              Esc
+            </kbd>
           </button>
         </div>
       </div>
