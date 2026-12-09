@@ -104,7 +104,8 @@
     "repoClosedAfterRemove": "Sperre entfernt, aber dieses Repository ist nicht mehr geöffnet — wechsle zurück, um es erneut zu versuchen.",
     "indexLockInUse": "Die Index-Sperre ist noch in Verwendung.",
     "openTerminal": "Terminal öffnen",
-    "howToSetUp": "Einrichtungsanleitung"
+    "howToSetUp": "Einrichtungsanleitung",
+    "openSettings": "Einstellungen öffnen"
   },
   "composer": {
     "emptyDraft": "Der Agent hat einen leeren Commit-Nachrichtenentwurf zurückgegeben.",
@@ -141,7 +142,8 @@
     "discardUnsavedConfirm": "Verwerfen",
     "remoteReadOnly": "Dateien in einem Remote-Repository werden schreibgeschützt geöffnet",
     "mixedLineEndingsReadOnly": "Diese Datei enthält gemischte Zeilenenden und wird daher schreibgeschützt geöffnet: Speichern würde sie umschreiben",
-    "stillSaving": "Diese Datei wird noch gespeichert. Versuche es gleich erneut."
+    "stillSaving": "Diese Datei wird noch gespeichert. Versuche es gleich erneut.",
+    "openInEditorFailed": "Datei konnte nicht im externen Editor geöffnet werden"
   },
   "compare": {
     "comparing": "Vergleiche {{base}} mit {{head}}"
