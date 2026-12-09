@@ -1,8 +1,12 @@
 //! Executable availability probing for external editor command templates.
 
 use super::defaults::fallback_paths_for_program;
+#[cfg(not(windows))]
+use super::defaults::is_builtin_macos_app_bundle;
 use super::{EditorProbeResult, ExternalEditor};
 use crate::shell;
+#[cfg(not(windows))]
+use std::path::Component;
 use std::path::{Path, PathBuf};
 
 /// Probe whether `editor`'s command resolves on PATH or via macOS `.app` bundle
@@ -266,6 +270,48 @@ where
     }
 }
 
+/// Extract the outermost macOS `.app` bundle name (e.g. `"Cursor.app"`) from
+/// `path`, matching `.app` case-insensitively on normal path components.
+#[cfg(not(windows))]
+pub(super) fn macos_app_bundle_name(path: &Path) -> Option<&str> {
+    path.components().find_map(|component| {
+        let Component::Normal(name) = component else {
+            return None;
+        };
+        let name = name.to_str()?;
+        let is_app = Path::new(name)
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("app"));
+        is_app.then_some(name)
+    })
+}
+
+/// True when `candidate` on PATH canonicalizes into a built-in macOS `.app`
+/// bundle that belongs to a different preset than `fallbacks` (e.g.
+/// `/usr/local/bin/code -> /Applications/Cursor.app/.../code` while resolving
+/// VS Code). Skipping these prevents one editor's PATH shim from hijacking
+/// another preset.
+#[cfg(not(windows))]
+fn is_conflicting_builtin_app_bundle(candidate: &Path, fallbacks: &[&str]) -> bool {
+    let has_fallback_bundle = fallbacks
+        .iter()
+        .any(|fallback| macos_app_bundle_name(Path::new(fallback)).is_some());
+    if !has_fallback_bundle {
+        return false;
+    }
+    let Ok(canonical) = std::fs::canonicalize(candidate) else {
+        return false;
+    };
+    let Some(bundle_name) = macos_app_bundle_name(&canonical) else {
+        return false;
+    };
+    let matches_current_fallbacks = fallbacks.iter().any(|fallback| {
+        macos_app_bundle_name(Path::new(fallback))
+            .is_some_and(|expected| expected.eq_ignore_ascii_case(bundle_name))
+    });
+    !matches_current_fallbacks && is_builtin_macos_app_bundle(bundle_name)
+}
+
 #[cfg(not(windows))]
 fn resolve_unix_outcome(
     program: &str,
@@ -289,7 +335,10 @@ fn resolve_unix_outcome(
 
     for dir in std::env::split_paths(path_dirs) {
         let candidate = dir.join(program);
-        if !is_shell_script_target(&candidate) && shell::executable_exists(&candidate) {
+        if !is_shell_script_target(&candidate)
+            && shell::executable_exists(&candidate)
+            && !is_conflicting_builtin_app_bundle(&candidate, fallbacks)
+        {
             return ResolveOutcome::Executable(candidate);
         }
     }

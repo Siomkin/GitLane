@@ -10,7 +10,7 @@ pub(super) struct BuiltinPreset {
     pub(super) command: &'static str,
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     pub(super) program: &'static str,
-    #[cfg(target_os = "macos")]
+    #[cfg(not(windows))]
     pub(super) macos_fallbacks: &'static [&'static str],
     #[cfg(target_os = "windows")]
     pub(super) windows_fallbacks: &'static [&'static str],
@@ -28,7 +28,7 @@ pub(super) const BUILTIN_PRESETS: &[BuiltinPreset] = &[
         program: "code",
         #[cfg(target_os = "windows")]
         program: "Code.exe",
-        #[cfg(target_os = "macos")]
+        #[cfg(not(windows))]
         macos_fallbacks: &[
             "/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code",
             "~/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code",
@@ -50,7 +50,7 @@ pub(super) const BUILTIN_PRESETS: &[BuiltinPreset] = &[
         program: "cursor",
         #[cfg(target_os = "windows")]
         program: "Cursor.exe",
-        #[cfg(target_os = "macos")]
+        #[cfg(not(windows))]
         macos_fallbacks: &[
             "/Applications/Cursor.app/Contents/Resources/app/bin/cursor",
             "~/Applications/Cursor.app/Contents/Resources/app/bin/cursor",
@@ -67,7 +67,7 @@ pub(super) const BUILTIN_PRESETS: &[BuiltinPreset] = &[
         command: "zed {file}:{line}",
         #[cfg(any(target_os = "macos", target_os = "windows"))]
         program: "zed",
-        #[cfg(target_os = "macos")]
+        #[cfg(not(windows))]
         macos_fallbacks: &[
             "/Applications/Zed.app/Contents/MacOS/cli",
             "~/Applications/Zed.app/Contents/MacOS/cli",
@@ -81,7 +81,7 @@ pub(super) const BUILTIN_PRESETS: &[BuiltinPreset] = &[
         command: "subl {file}:{line}",
         #[cfg(any(target_os = "macos", target_os = "windows"))]
         program: "subl",
-        #[cfg(target_os = "macos")]
+        #[cfg(not(windows))]
         macos_fallbacks: &[
             "/Applications/Sublime Text.app/Contents/SharedSupport/bin/subl",
             "~/Applications/Sublime Text.app/Contents/SharedSupport/bin/subl",
@@ -103,7 +103,7 @@ pub(super) const BUILTIN_PRESETS: &[BuiltinPreset] = &[
         program: "idea",
         #[cfg(target_os = "windows")]
         program: "idea64.exe",
-        #[cfg(target_os = "macos")]
+        #[cfg(not(windows))]
         macos_fallbacks: &[
             "/Applications/IntelliJ IDEA.app/Contents/MacOS/idea",
             "~/Applications/IntelliJ IDEA.app/Contents/MacOS/idea",
@@ -150,4 +150,16 @@ pub fn fallback_paths_for_program(program: &str) -> &'static [&'static str] {
         let _ = program;
         &[]
     }
+}
+
+/// True when `bundle_name` (e.g. `"Cursor.app"`) matches a `.app` bundle
+/// referenced by any built-in macOS preset fallback (case-insensitive).
+#[cfg(not(windows))]
+pub(super) fn is_builtin_macos_app_bundle(bundle_name: &str) -> bool {
+    BUILTIN_PRESETS.iter().any(|preset| {
+        preset.macos_fallbacks.iter().any(|fallback| {
+            super::probe::macos_app_bundle_name(std::path::Path::new(fallback))
+                .is_some_and(|preset_bundle| preset_bundle.eq_ignore_ascii_case(bundle_name))
+        })
+    })
 }

@@ -135,6 +135,94 @@ fn probe_command_in_finds_path_hits_and_macos_bundle_fallbacks_including_tilde()
     assert!(!non_exec_res.available);
 }
 
+#[cfg(unix)]
+#[test]
+fn probe_command_in_skips_conflicting_builtin_app_bundle_symlink_on_path() {
+    use std::os::unix::fs::symlink;
+
+    let temp = TempDir::new("probe-cursor-code-symlink");
+    let path_bin = temp.0.join("path-bin");
+    std::fs::create_dir_all(&path_bin).unwrap();
+
+    let cursor_cli = temp
+        .0
+        .join("Applications/Cursor.app/Contents/Resources/app/bin/code");
+    let vscode_cli = temp
+        .0
+        .join("Applications/Visual Studio Code.app/Contents/Resources/app/bin/code");
+    super::make_executable(&cursor_cli, "#!/bin/sh\n");
+    super::make_executable(&vscode_cli, "#!/bin/sh\n");
+
+    let path_code = path_bin.join("code");
+    symlink(&cursor_cli, &path_code).unwrap();
+
+    let path_str = path_bin.to_string_lossy();
+    let vscode_str = vscode_cli.to_string_lossy().into_owned();
+
+    // When Visual Studio Code.app is installed, the Cursor symlink on PATH is
+    // skipped and VS Code resolves to its own bundle fallback.
+    let with_vscode =
+        probe_command_in("code --goto {file}:{line}", &path_str, &[&vscode_str], None);
+    assert!(with_vscode.available);
+    assert_eq!(
+        with_vscode.resolved_path.as_deref(),
+        Some(vscode_str.as_str())
+    );
+
+    // Without the VS Code fallback present on disk, the Cursor symlink is still
+    // skipped so VS Code reports unavailable instead of resolving to Cursor.app.
+    let missing_vscode = temp
+        .0
+        .join("Missing/Visual Studio Code.app/Contents/Resources/app/bin/code");
+    let missing_vscode_str = missing_vscode.to_string_lossy().into_owned();
+    let without_vscode = probe_command_in(
+        "code --goto {file}:{line}",
+        &path_str,
+        &[&missing_vscode_str],
+        None,
+    );
+    assert!(!without_vscode.available);
+    assert_eq!(without_vscode.resolved_path, None);
+
+    // Non-conflicting bundles (e.g. VS Code Insiders) and custom wrappers on
+    // PATH still resolve normally.
+    let insiders_bin = temp.0.join("insiders-bin");
+    std::fs::create_dir_all(&insiders_bin).unwrap();
+    let insiders_cli = temp
+        .0
+        .join("Applications/Visual Studio Code - Insiders.app/Contents/Resources/app/bin/code");
+    super::make_executable(&insiders_cli, "#!/bin/sh\n");
+    let insiders_link = insiders_bin.join("code");
+    symlink(&insiders_cli, &insiders_link).unwrap();
+
+    let insiders_res = probe_command_in(
+        "code --goto {file}:{line}",
+        &insiders_bin.to_string_lossy(),
+        &[&missing_vscode_str],
+        None,
+    );
+    assert!(insiders_res.available);
+    assert_eq!(
+        insiders_res.resolved_path.as_deref(),
+        Some(insiders_link.to_string_lossy().as_ref())
+    );
+
+    let wrapper_bin = temp.0.join("wrapper-bin");
+    let wrapper_code = wrapper_bin.join("code");
+    super::make_executable(&wrapper_code, "#!/bin/sh\n");
+    let wrapper_res = probe_command_in(
+        "code --goto {file}:{line}",
+        &wrapper_bin.to_string_lossy(),
+        &[&missing_vscode_str],
+        None,
+    );
+    assert!(wrapper_res.available);
+    assert_eq!(
+        wrapper_res.resolved_path.as_deref(),
+        Some(wrapper_code.to_string_lossy().as_ref())
+    );
+}
+
 #[test]
 fn probe_never_executes_shell_metacharacters() {
     let marker = std::env::temp_dir().join("gitlane_editor_probe_must_not_run");
