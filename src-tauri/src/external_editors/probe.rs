@@ -333,6 +333,16 @@ fn resolve_unix_outcome(
         return ResolveOutcome::NotFound;
     }
 
+    // Prefer canonical `.app` bundle CLI paths over PATH shims (e.g. Cursor
+    // Agent CLI's `~/.local/bin/cursor` shim) when a built-in bundle is
+    // installed; fall back to PATH for custom/Insiders/Homebrew installs.
+    for candidate in fallbacks {
+        let expanded = expand_fallback_path(candidate, home);
+        if !is_shell_script_target(&expanded) && shell::executable_exists(&expanded) {
+            return ResolveOutcome::Executable(expanded);
+        }
+    }
+
     for dir in std::env::split_paths(path_dirs) {
         let candidate = dir.join(program);
         if !is_shell_script_target(&candidate)
@@ -340,13 +350,6 @@ fn resolve_unix_outcome(
             && !is_conflicting_builtin_app_bundle(&candidate, fallbacks)
         {
             return ResolveOutcome::Executable(candidate);
-        }
-    }
-
-    for candidate in fallbacks {
-        let expanded = expand_fallback_path(candidate, home);
-        if !is_shell_script_target(&expanded) && shell::executable_exists(&expanded) {
-            return ResolveOutcome::Executable(expanded);
         }
     }
     ResolveOutcome::NotFound

@@ -223,6 +223,35 @@ fn probe_command_in_skips_conflicting_builtin_app_bundle_symlink_on_path() {
     );
 }
 
+#[cfg(unix)]
+#[test]
+fn probe_command_in_prefers_app_bundle_fallback_over_path_shim() {
+    let temp = TempDir::new("probe-cursor-bundle-over-shim");
+    let local_bin = temp.0.join("local-bin");
+    let path_shim = local_bin.join("cursor");
+    let cursor_bundle_cli = temp
+        .0
+        .join("Applications/Cursor.app/Contents/Resources/app/bin/cursor");
+
+    super::make_executable(
+        &path_shim,
+        "#!/bin/sh\necho 'No Cursor IDE installation found'\n",
+    );
+    super::make_executable(&cursor_bundle_cli, "#!/bin/sh\n");
+
+    let path_str = local_bin.to_string_lossy();
+    let bundle_str = cursor_bundle_cli.to_string_lossy().into_owned();
+
+    let res = probe_command_in(
+        "cursor --goto {file}:{line}",
+        &path_str,
+        &[&bundle_str],
+        None,
+    );
+    assert!(res.available);
+    assert_eq!(res.resolved_path.as_deref(), Some(bundle_str.as_str()));
+}
+
 #[test]
 fn probe_never_executes_shell_metacharacters() {
     let marker = std::env::temp_dir().join("gitlane_editor_probe_must_not_run");
