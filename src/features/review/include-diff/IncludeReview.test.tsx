@@ -146,6 +146,17 @@ describe("IncludeReview", () => {
     await waitFor(() => expect(useRepo.getState().selectedFile?.path).toBe("b.ts"));
   });
 
+  it("steps through differences and crosses into the next file with the difference-navigation chord", async () => {
+    renderInclude();
+    await screen.findByText("2 differences, 1 included");
+    fireEvent.keyDown(window, { code: "ArrowDown", altKey: true });
+    expect(useRepo.getState().selectedFile?.path).toBe("a.ts");
+    fireEvent.keyDown(window, { code: "ArrowDown", altKey: true });
+    expect(useRepo.getState().selectedFile?.path).toBe("a.ts");
+    fireEvent.keyDown(window, { code: "ArrowDown", altKey: true });
+    await waitFor(() => expect(useRepo.getState().selectedFile?.path).toBe("b.ts"));
+  });
+
   it("opens the file editor from the pencil, read-only only for mixed line endings", async () => {
     const content = (text: string) => ({ text, size: text.length, truncated: false, binary: false, expectedState: "s1" });
     const reads = [content("x\r\na\r\n"), content("x\r\na\n")];
