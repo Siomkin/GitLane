@@ -104,7 +104,8 @@
     "repoClosedAfterRemove": "Bloqueo eliminado, pero ese repositorio ya no está abierto — vuelve a él para reintentar.",
     "indexLockInUse": "El bloqueo del índice sigue en uso.",
     "openTerminal": "Abrir terminal",
-    "howToSetUp": "Cómo configurarlo"
+    "howToSetUp": "Cómo configurarlo",
+    "openSettings": "Abrir Ajustes"
   },
   "composer": {
     "emptyDraft": "El agente devolvió un borrador de mensaje de commit vacío.",
@@ -141,7 +142,8 @@
     "discardUnsavedConfirm": "Descartar",
     "remoteReadOnly": "Los archivos en un repositorio remoto se abren en solo lectura",
     "mixedLineEndingsReadOnly": "Este archivo mezcla saltos de línea, por lo que se abre en solo lectura: guardarlo los reescribiría",
-    "stillSaving": "Este archivo aún se está guardando. Inténtalo de nuevo en un momento."
+    "stillSaving": "Este archivo aún se está guardando. Inténtalo de nuevo en un momento.",
+    "openInEditorFailed": "No se pudo abrir el archivo en el editor externo"
   },
   "compare": {
     "comparing": "Comparando {{base}} con {{head}}"

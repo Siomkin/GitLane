@@ -104,7 +104,8 @@
     "repoClosedAfterRemove": "Verrou supprimé, mais ce dépôt n’est plus ouvert — revenez dessus pour réessayer.",
     "indexLockInUse": "Le verrou d’index est toujours utilisé.",
     "openTerminal": "Ouvrir le terminal",
-    "howToSetUp": "Comment configurer ceci"
+    "howToSetUp": "Comment configurer ceci",
+    "openSettings": "Ouvrir les paramètres"
   },
   "composer": {
     "emptyDraft": "L’agent a renvoyé un brouillon de message de commit vide.",
@@ -141,7 +142,8 @@
     "discardUnsavedConfirm": "Abandonner",
     "remoteReadOnly": "Les fichiers d’un dépôt distant s’ouvrent en lecture seule",
     "mixedLineEndingsReadOnly": "Ce fichier mélange différents types de fins de ligne et s’ouvre donc en lecture seule : l’enregistrer les réécrirait",
-    "stillSaving": "Ce fichier est encore en cours d’enregistrement. Réessayez dans un instant."
+    "stillSaving": "Ce fichier est encore en cours d’enregistrement. Réessayez dans un instant.",
+    "openInEditorFailed": "Impossible d’ouvrir le fichier dans l’éditeur externe"
   },
   "compare": {
     "comparing": "Comparaison de {{base}} avec {{head}}"
