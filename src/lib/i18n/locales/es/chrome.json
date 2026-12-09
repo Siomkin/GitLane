@@ -1,0 +1,236 @@
+{
+  "rootError": {
+    "title": "GitLane encontró un error.",
+    "message": "GitLane encontró un error.\n{{message}}",
+    "reload": "Recargar"
+  },
+  "shell": {
+    "prListError": "La lista de pull requests encontró un error.",
+    "restoringWorkspace": "Restaurando espacio de trabajo…",
+    "terminalError": "El panel de terminal encontró un error.",
+    "viewError": "Algo salió mal en esta vista.\n{{message}}",
+    "backToGraph": "Volver al grafo",
+    "dismiss": "Descartar",
+    "overlayErrorLabel": "Algo salió mal",
+    "overlayErrorMessage": "Algo salió mal en esta ventana.\n{{message}}",
+    "closeGuard": {
+      "title": "Este archivo aún se está guardando",
+      "message": "Cerrar ahora podría interrumpir la escritura.",
+      "confirm": "Cerrar de todos modos"
+    }
+  },
+  "titleBar": {
+    "scrollTabsLeft": "Desplazar pestañas a la izquierda",
+    "scrollTabsRight": "Desplazar pestañas a la derecha",
+    "openOrCreateRepo": "Abrir o crear un repositorio",
+    "searchHistory": "Buscar en el historial",
+    "search": "Buscar",
+    "settings": "Configuración"
+  },
+  "appearance": {
+    "menuLabel": "Apariencia",
+    "title": "Apariencia: {{mode}}",
+    "options": {
+      "system": "Auto",
+      "light": "Claro",
+      "dark": "Oscuro"
+    }
+  },
+  "windowControls": {
+    "minimize": "Minimizar",
+    "restore": "Restaurar",
+    "maximize": "Maximizar"
+  },
+  "updateIndicator": {
+    "ready": "Actualización lista — reinicia para instalar",
+    "downloading": "Descargando actualización…",
+    "available": "Actualización disponible",
+    "availableVersion": "Actualización disponible ({{version}})"
+  },
+  "identityChip": {
+    "signedIn": "Sesión iniciada",
+    "noAccount": "Sin cuenta",
+    "remotePullRequests": "{{host}} · remoto + pull requests",
+    "remoteMergeRequests": "{{host}} · remoto + merge requests",
+    "remotePrs": "{{host}} · remoto + PRs",
+    "remoteHostMismatch": "{{host}} · el host no coincide",
+    "remoteNeedsReauth": "{{host}} · requiere volver a autenticar",
+    "systemCredsPullRequestsOff": "Credenciales de Git del sistema; pull requests desactivados",
+    "systemCredsMergeRequestsOff": "Credenciales de Git del sistema; merge requests desactivados",
+    "systemCredsPrsOff": "Credenciales de Git del sistema; PRs desactivados",
+    "defaultGitIdentity": "Identidad de Git predeterminada",
+    "customIdentity": "Identidad personalizada",
+    "noIdentityInConfig": "No hay identidad definida en la configuración de Git",
+    "buttonTitle": "Identidad de commit para este repositorio",
+    "heading": "IDENTIDAD",
+    "commitAs": "HACER COMMIT COMO",
+    "commitAsTitle": "Cambiar en la página de configuración de Autor de commit",
+    "remotePrAs": "REMOTO Y PR COMO",
+    "remotePrAsTitle": "Cambiar en la página de configuración de Acceso remoto",
+    "remoteAccessSettings": "Configuración de acceso remoto…"
+  },
+  "repoTabs": {
+    "collapseGroupTitle": "{{name}} — clic para contraer, clic derecho para acciones del grupo",
+    "expandGroupTitle": "{{name}} — clic para expandir, clic derecho para acciones del grupo",
+    "expandGroupLabel_one": "Expandir grupo {{name}}, {{count}} pestaña",
+    "expandGroupLabel_other": "Expandir grupo {{name}}, {{count}} pestañas",
+    "dragToReorder": "Arrastra para reordenar el repositorio",
+    "dragLabelToReorder": "Arrastra {{label}} para reordenar",
+    "closeRepository": "Cerrar repositorio",
+    "closeLabel": "Cerrar {{label}}"
+  },
+  "actionBar": {
+    "commits": "Commits",
+    "prs": "PRs",
+    "branchTriggerTitle": "Ramas, worktrees y stashes. {{syncTitle}}",
+    "openPrTitle": "PR #{{num}} — {{title}}",
+    "fetch": "Fetch",
+    "pull": "Pull",
+    "pullUnavailable": "Pull no disponible. {{syncTitle}}",
+    "push": "Push",
+    "pushUnavailable": "Push no disponible. {{syncTitle}}",
+    "forcePush": "Force push",
+    "forcePushTitle": "Force push de {{branch}} con lease. {{syncTitle}}",
+    "branch": "Rama",
+    "recover": "Recuperar",
+    "stash": "Stash",
+    "terminal": "Terminal",
+    "detachedAt": "detached @ {{oid}}",
+    "noCommitsYet": "Aún no hay commits",
+    "noBranch": "Sin rama",
+    "publish": {
+      "title": "Publicar {{branch}}",
+      "message": "Rama remota para hacer push y pull desde {{branch}}.",
+      "placeholder": "origin/branch",
+      "confirm": "Publicar"
+    }
+  },
+  "remoteHost": {
+    "notSignedIn": "{{host}} no ha iniciado sesión en {{forge}}. Ejecuta `{{command}}` en la terminal de {{host}}.",
+    "cliMissingOrOld": "{{provider}} en {{host}} falta o es demasiado antiguo. Instálalo o actualízalo allí.",
+    "cliMissingOrOldVersion": "{{provider}} en {{host}} falta o es demasiado antiguo (GitLane necesita {{version}} o superior). Instálalo o actualízalo allí.",
+    "statusTitle": "En {{host}} por SSH ({{state}}). Git se ejecuta en el servidor con sus propias credenciales y configuración. La edición de archivos, la apertura local y los agentes están desactivados para repositorios remotos.",
+    "openOnForge": "Abrir en {{forge}}",
+    "openOnForgeSignedIn": "Abrir en {{forge}} · {{host}} ha iniciado sesión como {{login}}",
+    "asLogin": "como {{login}}",
+    "signIn": "Iniciar sesión"
+  },
+  "worktree": {
+    "noDestinations": "No hay otro worktree al cual transferir.",
+    "backToMainTitle": "Volver al checkout principal · {{path}}",
+    "backToMainLabel": "Volver al checkout principal",
+    "handoff": "Transferir {{branch}} a otro espacio de trabajo",
+    "currentTitle": "Worktree actual: {{name}} · {{path}}",
+    "currentLabel": "Worktree actual {{name}}. Mostrar worktrees"
+  },
+  "provider": {
+    "remoteFallback": "remoto",
+    "thisRemoteFallback": "este remoto",
+    "repoSettings": "Config. del repo",
+    "repoSettingsTitle": "Configuración del repositorio — identidad y remotos de este repo",
+    "ariaLabel": "Proveedor remoto: {{title}}",
+    "inGitLane": "En GitLane",
+    "repositorySettings": "Configuración del repositorio…",
+    "manageRemotes": "Administrar remotos…",
+    "tooltip": {
+      "missing": "No hay remoto configurado",
+      "error": "GitHub CLI no disponible — pull requests no disponibles",
+      "pullRequestsUnavailable": "{{slug}} · pull requests no disponibles",
+      "pullRequestsEnabled": "{{slug}} · pull requests habilitados",
+      "mergeRequestsEnabled": "{{slug}} · merge requests habilitados",
+      "transportPullRequestsUnavailable": "{{slug}} · autenticación de Git configurada, pull requests no disponibles",
+      "transportMergeRequestsUnavailable": "{{slug}} · autenticación de Git configurada, merge requests no disponibles",
+      "bitbucketSetupAuth": "{{slug}} · configura la autenticación para pull requests",
+      "signInPullRequests": "{{slug}} · inicia sesión para ver pull requests",
+      "signInMergeRequests": "{{slug}} · inicia sesión para ver merge requests"
+    },
+    "popover": {
+      "onHost": "En {{host}}",
+      "settingsOnHost": "Configuración en {{host}}",
+      "pullRequestsCount": "Pull requests ({{count}})",
+      "mergeRequestsCount": "Merge requests ({{count}})",
+      "issues": "Issues",
+      "general": "General",
+      "branches": "Ramas",
+      "collaboratorsTeams": "Colaboradores y equipos",
+      "webhooks": "Webhooks",
+      "prsOn": "PRs activos",
+      "mrsOn": "MRs activos",
+      "gitAuth": "Autenticación Git",
+      "noPrs": "Sin PRs",
+      "error": "Error",
+      "viewPullRequests": "Ver pull requests",
+      "viewPullRequestsCount_one": "Ver {{count}} pull request",
+      "viewPullRequestsCount_other": "Ver {{count}} pull requests",
+      "viewMergeRequests": "Ver merge requests",
+      "viewMergeRequestsCount_one": "Ver {{count}} merge request",
+      "viewMergeRequestsCount_other": "Ver {{count}} merge requests",
+      "signInForPullRequests": "Iniciar sesión para pull requests",
+      "signInForMergeRequests": "Iniciar sesión para merge requests",
+      "openOn": "Abrir en {{label}}",
+      "unsupportedNote": "Los pull requests no están disponibles para remotos de {{label}}. La navegación, push, fetch y pull siguen funcionando.",
+      "missingTitle": "Sin remoto",
+      "missingHost": "Repositorio solo local",
+      "missingNote": "Este repositorio no tiene ningún remoto. Añade uno para habilitar push, fetch y pull requests.",
+      "addRemote": "Añadir un remoto…",
+      "errorTitle": "GitHub CLI no disponible",
+      "errorHostFallback": "Proveedor no disponible",
+      "errorNote": "Los pull requests necesitan GitHub CLI (gh). Instálalo o actualízalo para verlos — push, fetch y pull no se ven afectados.",
+      "setupGh": "Configurar gh",
+      "github": {
+        "transportNote": "Git fetch y push usan la URL HTTPS de este remoto con GCM/asistente, o SSH. Inicia sesión con gh para habilitar pull requests de GitHub en GitLane.",
+        "needsAuthChip": "Iniciar sesión",
+        "needsAuthNote": "Es un remoto de GitHub, pero no hay ninguna cuenta de gh vinculada. Inicia sesión con gh para pull requests; GCM/asistente o SSH pueden seguir manejando el transporte de Git.",
+        "needsAuthPrimary": "Iniciar sesión en GitHub"
+      },
+      "gitlab": {
+        "transportNote": "Git fetch y push usan la URL HTTPS de este remoto con GCM/asistente, o SSH. Inicia sesión con glab para habilitar merge requests en GitLane.",
+        "needsAuthChip": "Iniciar sesión",
+        "needsAuthNote": "Es un remoto de GitLab, pero aún no hay autenticación de Git configurada. Añade un usuario HTTPS para GCM/asistente, usa SSH o inicia sesión con glab.",
+        "needsAuthPrimary": "Iniciar sesión en GitLab"
+      },
+      "bitbucket": {
+        "transportNote": "Git fetch y push usan la URL HTTPS de este remoto con GCM/asistente, o SSH. Los pull requests de Bitbucket no se habilitan solo con credenciales de GCM.",
+        "needsAuthChip": "Configurar acceso",
+        "needsAuthNote": "Es un remoto de Bitbucket, pero aún no hay autenticación de Git configurada. Añade un usuario HTTPS para GCM/asistente o usa SSH.",
+        "needsAuthPrimary": "Configurar acceso de Bitbucket"
+      },
+      "cursorOrigin": {
+        "transportNote": "Git fetch y push usan la URL HTTPS de este remoto con GCM/asistente, o SSH. Inicia sesión con origin para habilitar pull requests de Cursor Origin en GitLane.",
+        "needsAuthChip": "Iniciar sesión",
+        "needsAuthNote": "Es un remoto de Cursor Origin, pero origin no tiene sesión iniciada. Inicia sesión con origin para pull requests; GCM/asistente o SSH pueden seguir manejando el transporte de Git.",
+        "needsAuthPrimary": "Iniciar sesión en Cursor Origin"
+      }
+    }
+  },
+  "softwareUpdate": {
+    "whatsNew": "Novedades",
+    "beta": "Beta",
+    "noUpdateWaiting": "No hay ninguna actualización pendiente.",
+    "later": "Más tarde",
+    "skipVersion": "Omitir esta versión",
+    "installUpdate": "Instalar actualización",
+    "hide": "Ocultar",
+    "installedRestart": "Instalada — reinicia para terminar",
+    "relaunch": "Reiniciar",
+    "downloadFailed": "Error al descargar",
+    "downloadFailedDetail": "Error al descargar: {{error}}",
+    "retryDownload": "Reintentar descarga",
+    "progress": "{{pct}}% — {{downloaded}} de {{total}}",
+    "startingDownload": "Iniciando descarga…",
+    "loadingReleaseNotes": "Cargando notas de la versión",
+    "couldntLoadReleaseNotes": "No se pudieron cargar las notas de la versión.",
+    "viewOnGitHub": "Ver en GitHub",
+    "noReleaseNotesForVersion": "No hay notas de la versión para {{version}}.",
+    "latest": "Más reciente",
+    "installed": "Instalada",
+    "skipped": "Omitida",
+    "noReleaseNotes": "Sin notas de la versión",
+    "earlierVersionsOnGitHub": "Las versiones anteriores están en GitHub.",
+    "viewAllReleases": "Ver todas las versiones"
+  },
+  "shortcuts": {
+    "reviewingCommits_one": "Revisando {{count}} commit",
+    "reviewingCommits_other": "Revisando {{count}} commits"
+  }
+}

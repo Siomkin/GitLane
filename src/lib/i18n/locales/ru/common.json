@@ -1,0 +1,194 @@
+{
+  "actions": {
+    "cancel": "Отмена",
+    "close": "Закрыть",
+    "save": "Сохранить",
+    "delete": "Удалить",
+    "retry": "Повторить",
+    "reload": "Перезагрузить",
+    "copy": "Копировать",
+    "confirm": "Подтвердить",
+    "apply": "Применить",
+    "reset": "Сбросить",
+    "done": "Готово",
+    "back": "Назад",
+    "continue": "Продолжить"
+  },
+  "status": {
+    "loading": "Загрузка…"
+  },
+  "accents": {
+    "green": "Зелёный",
+    "teal": "Бирюзовый",
+    "cyan": "Голубой",
+    "blue": "Синий",
+    "indigo": "Индиго",
+    "purple": "Фиолетовый",
+    "pink": "Розовый",
+    "red": "Красный",
+    "orange": "Оранжевый"
+  },
+  "relativeTime": {
+    "justNow": "только что",
+    "short": {
+      "year": "{{count}} г. назад",
+      "month": "{{count}} мес. назад",
+      "day": "{{count}} дн. назад",
+      "hour": "{{count}} ч. назад",
+      "minute": "{{count}} мин. назад"
+    },
+    "long": {
+      "year_one": "{{count}} год назад",
+      "year_few": "{{count}} года назад",
+      "year_many": "{{count}} лет назад",
+      "year_other": "{{count}} года назад",
+      "month_one": "{{count}} месяц назад",
+      "month_few": "{{count}} месяца назад",
+      "month_many": "{{count}} месяцев назад",
+      "month_other": "{{count}} месяца назад",
+      "day_one": "{{count}} день назад",
+      "day_few": "{{count}} дня назад",
+      "day_many": "{{count}} дней назад",
+      "day_other": "{{count}} дня назад",
+      "hour_one": "{{count}} час назад",
+      "hour_few": "{{count}} часа назад",
+      "hour_many": "{{count}} часов назад",
+      "hour_other": "{{count}} часа назад",
+      "minute_one": "{{count}} минуту назад",
+      "minute_few": "{{count}} минуты назад",
+      "minute_many": "{{count}} минут назад",
+      "minute_other": "{{count}} минуты назад"
+    },
+    "compact": {
+      "second": "{{count}}с",
+      "minute": "{{count}}м",
+      "hour": "{{count}}ч",
+      "day": "{{count}}д",
+      "month": "{{count}}мес",
+      "year": "{{count}}г"
+    }
+  },
+  "remoteUnavailable": "Недоступно для удалённых репозиториев",
+  "repository": "Репозиторий",
+  "thisRepository": "этот репозиторий",
+  "signing": {
+    "ssh": "Подписано SSH",
+    "gpg": "Подписано GPG"
+  },
+  "remotes": {
+    "mergeRequests": "мердж-реквесты",
+    "pullRequests": "пул-реквесты",
+    "thisHost": "Этот хост",
+    "enterUrl": "Введите https- или SSH-адрес Git.",
+    "invalidUrl": "Некорректный URL удалённого репозитория Git.",
+    "prsEnabled": "{{provider}} · {{host}} — {{noun}} включены",
+    "prsUnavailable": "{{host}} — {{provider}} · пул-реквесты недоступны"
+  },
+  "graphActions": {
+    "fastForward": "Fast-forward {{from}} до {{to}}",
+    "fastForwardSourceSub": "Продвинуть перетаскиваемую ветку без слияния",
+    "fastForwardTargetSub": "Продвинуть целевую ветку без коммита слияния",
+    "merge": "Слить {{from}} в {{to}}",
+    "mergeSub": "Коммит слияния в целевой ветке",
+    "rebase": "Ребейз {{from}} на {{to}}",
+    "rebaseSourceSub": "Применить перетаскиваемые коммиты поверх цели",
+    "rebaseCounterpartSub": "Применить локальную {{branch}} поверх цели",
+    "rebaseTargetSub": "Применить коммиты целевой ветки поверх",
+    "reset": "Сбросить {{from}} на {{to}}",
+    "resetSourceSub": "Указать перетаскиваемой веткой на цель",
+    "resetTargetSub": "Указать целевой веткой на перетаскиваемую ссылку"
+  },
+  "branchName": {
+    "empty": "Введите имя ветки.",
+    "leadingDash": "Имя ветки не может начинаться с «-».",
+    "outerSlash": "Имя ветки не может начинаться или заканчиваться на «/».",
+    "trailingDot": "Имя ветки не может заканчиваться на «.».",
+    "doubleSlash": "Имя ветки не может содержать «//».",
+    "doubleDot": "Имя ветки не может содержать «..».",
+    "atBrace": "Имя ветки не может содержать «@{».",
+    "loneAt": "Имя ветки не может быть просто «@».",
+    "reserved": "«{{name}}» — зарезервированное имя Git.",
+    "controlChars": "Имя ветки не может содержать управляющие символы.",
+    "spaces": "Имя ветки не может содержать пробелы.",
+    "invalidChar": "Имя ветки не может содержать «{{char}}».",
+    "componentLeadingDot": "Ни одна часть имени ветки не может начинаться с «.».",
+    "componentDotLock": "Ни одна часть имени ветки не может заканчиваться на «.lock»."
+  },
+  "binaryFile": {
+    "image": "Изображение {{ext}}",
+    "file": "Файл {{ext}}",
+    "binaryFile": "Бинарный файл",
+    "types": {
+      "pdf": "Документ PDF",
+      "word": "Документ Word",
+      "spreadsheet": "Таблица",
+      "presentation": "Презентация",
+      "archive": "Архив",
+      "audio": "Аудио",
+      "video": "Видео",
+      "font": "Шрифт"
+    },
+    "verb": {
+      "added": "Добавлен",
+      "deleted": "Удалён",
+      "renamed": "Переименован",
+      "copied": "Скопирован",
+      "typeChanged": "Изменён тип",
+      "conflicted": "Конфликт",
+      "modified": "Изменён"
+    }
+  },
+  "advancedRepo": {
+    "submodulesDirty_one": "В {{count}} подмодуле есть изменения. Используйте команды git submodule или терминал для обновления подмодулей.",
+    "submodulesDirty_few": "В {{count}} подмодулях есть изменения. Используйте команды git submodule или терминал для обновления подмодулей.",
+    "submodulesDirty_many": "В {{count}} подмодулях есть изменения. Используйте команды git submodule или терминал для обновления подмодулей.",
+    "submodulesDirty_other": "В {{count}} подмодулях есть изменения. Используйте команды git submodule или терминал для обновления подмодулей.",
+    "submodulesConfigured_one": "Настроен {{count}} подмодуль. GitLane показывает состояние подмодулей, но пока не обновляет их.",
+    "submodulesConfigured_few": "Настроено {{count}} подмодуля. GitLane показывает состояние подмодулей, но пока не обновляет их.",
+    "submodulesConfigured_many": "Настроено {{count}} подмодулей. GitLane показывает состояние подмодулей, но пока не обновляет их.",
+    "submodulesConfigured_other": "Настроено {{count}} подмодулей. GitLane показывает состояние подмодулей, но пока не обновляет их.",
+    "sparseEnabled": "Включён sparse checkout. Рабочее дерево ограничено выбранными путями; закоммиченные файлы вне этого набора всё равно могут отображаться в истории.",
+    "sparseTruncated": "В этом sparse checkout больше шаблонов, чем проверяет GitLane, поэтому часть предупреждений о файлах вне набора может не отображаться. Git по-прежнему применяет правила sparse checkout при индексировании и коммите.",
+    "submoduleGuard": "{{message}}. Используйте терминал для обновления подмодулей.",
+    "sparseGuard": "{{message}}. Расширьте sparse checkout или используйте git add --sparse.",
+    "outsideSparse": "Вне области sparse checkout. Расширьте sparse checkout или используйте git add --sparse.",
+    "submoduleStatusGuard": "Подмодуль: {{status}}. Используйте терминал для обновления подмодулей.",
+    "discardAllUnborn": "«Отменить все» недоступно до первого коммита. Убирайте из индекса или удаляйте файлы по одному либо используйте терминал.",
+    "discardAllSparse": "Включён sparse checkout. Отключите sparse checkout перед использованием «Отменить все» или используйте терминал."
+  },
+  "pr": {
+    "unknown": "неизвестно",
+    "unknownAuthor": "Неизвестный автор"
+  },
+  "ui": {
+    "changeCounts": {
+      "binary": "бинарный",
+      "cappedAdditions": "Не менее {{count}} добавленных строк; подсчёт для большого файла ограничен"
+    },
+    "errorFallback": {
+      "tryAgain": "Попробовать снова"
+    },
+    "markdown": {
+      "noDescription": "Нет описания.",
+      "imageFallback": "изображение"
+    },
+    "resizer": {
+      "ariaLabel": "Изменить размер панелей",
+      "title": "Потяните, чтобы изменить размер"
+    },
+    "searchableSelect": {
+      "placeholder": "Поиск…",
+      "noMatches": "Нет совпадений"
+    },
+    "fileStatus": {
+      "m": "Изменён",
+      "a": "Добавлен",
+      "d": "Удалён",
+      "u": "Неотслеживаемый",
+      "r": "Переименован",
+      "c": "Скопирован",
+      "t": "Изменён тип",
+      "x": "Конфликт"
+    }
+  }
+}

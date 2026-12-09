@@ -12,6 +12,10 @@ export type LocaleLoader = () => Promise<LocaleCatalog>;
  */
 export const LOCALE_LOADERS: Record<LazyLocale, LocaleLoader> = {
   "zh-CN": async () => (await import("./locales/zh-CN/index")).zhCN,
+  es: async () => (await import("./locales/es/index")).es,
+  fr: async () => (await import("./locales/fr/index")).fr,
+  de: async () => (await import("./locales/de/index")).de,
+  ru: async () => (await import("./locales/ru/index")).ru,
 };
 
 export async function loadLocaleCatalog(locale: SupportedLocale): Promise<LocaleCatalog> {
