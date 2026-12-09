@@ -4,6 +4,7 @@ import type { CommitNode } from "@/lib/api";
 import { useUi } from "@/store/ui";
 import { identityColor } from "@/lib/identityColor";
 import { NodeHoverCard } from "./NodeHoverCard";
+import { graphLaneX } from "@/features/graph/palette";
 
 function hover() {
   fireEvent.mouseEnter(screen.getByTestId("node-hover-target"));
@@ -90,5 +91,11 @@ describe("NodeHoverCard", () => {
     // lane 1 → graphLaneX ≈ 51px; a very narrow column clips the node.
     render(<NodeHoverCard commit={commit()} graphColW={20} />);
     expect(screen.queryByTestId("node-hover-target")).not.toBeInTheDocument();
+  });
+
+  it("offsets the hover target horizontally by branchOffset when the Branch / Tag column is visible", () => {
+    render(<NodeHoverCard commit={commit({ lane: 0 })} graphColW={100} branchOffset={140} />);
+    const target = screen.getByTestId("node-hover-target");
+    expect(target.style.left).toBe(`${140 + graphLaneX(0)}px`);
   });
 });

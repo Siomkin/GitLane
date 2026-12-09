@@ -607,6 +607,16 @@ export function ListIcon(props: IconProps) {
   );
 }
 
+/** Three vertical columns — commit-history column visibility trigger. */
+export function ColumnsIcon(props: IconProps) {
+  return (
+    <IconBase strokeWidth="1.7" {...props}>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M9 4v16M15 4v16" />
+    </IconBase>
+  );
+}
+
 export function MessageSquareIcon(props: IconProps) {
   return (
     <IconBase {...props}>

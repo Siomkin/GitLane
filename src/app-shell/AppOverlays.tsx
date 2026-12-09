@@ -5,6 +5,7 @@ import {
   ConfirmDialog,
   CreateBranchDialog,
   FileContextMenu,
+  GraphColumnsContextMenu,
   HandoffDialog,
   PromptDialog,
   RepoGroupContextMenu,
@@ -69,6 +70,7 @@ export const OVERLAYS: readonly OverlayEntry[] = [
   menu("worktree-menu", WorktreeContextMenu),
   menu("repo-tab-menu", RepoTabContextMenu),
   menu("repo-group-menu", RepoGroupContextMenu),
+  menu("graph-columns-menu", GraphColumnsContextMenu),
   {
     id: "create-branch",
     Overlay: CreateBranchDialog,

@@ -5,6 +5,9 @@
 // released builds already wrote. No Zustand, no IPC.
 
 import type { GithubAccountRef } from "@/lib/api";
+import { isRemoteLocator } from "@/lib/paths";
+import type { RemoteUrlInfo } from "@/lib/remotes";
+import { pickProviderTokenForHost, readRemoteTokenChoice, type StoredProviderToken } from "./accountsStorage";
 
 export interface RepoAccountBindingV2 extends GithubAccountRef {
   version: 2;
@@ -223,6 +226,57 @@ export function selectDefaultAccount<A extends BindableAccount>({
     case STORED_ACCOUNT.Account:
       return stored.account;
   }
+}
+
+/** Whether a local repository's default remote is a bare GitHub HTTPS URL
+ * (no URL username) whose transport and account picker already resolve to a
+ * saved GitHub keychain token. When true, stale legacy `gh` bindings in
+ * localStorage must not shadow that token for pull requests. */
+export function bareGithubRemoteUsesKeychainToken(
+  path: string,
+  bindingKey: string,
+  defaultRemoteName: string | null,
+  defaultInfo: RemoteUrlInfo | null,
+  providerTokens: Record<string, StoredProviderToken>,
+): boolean {
+  if (isRemoteLocator(path) || !defaultInfo || defaultInfo.ssh || defaultInfo.user) return false;
+  if (defaultInfo.provider !== "github" || !defaultInfo.credentialHost) return false;
+  const chosen = defaultRemoteName ? readRemoteTokenChoice(bindingKey, defaultRemoteName) : undefined;
+  return pickProviderTokenForHost(providerTokens, defaultInfo.credentialHost, "github", chosen) !== undefined;
+}
+
+/** Resolve the default-remote `gh` account for `syncRepoAccount`, suppressing
+ * stale legacy `localStorage` bindings when a bare GitHub HTTPS remote already
+ * resolves to a saved keychain token. */
+export function resolveRepoDefaultAccount<A extends BindableAccount>(opts: {
+  path: string;
+  bindingKey: string;
+  entry: StoredRepoAccountEntry | undefined;
+  defaultRemoteName: string | null;
+  defaultInfo: RemoteUrlInfo | null;
+  derivedDefault: A | null;
+  activeAccountId: string | null;
+  accounts: A[];
+  providerTokens: Record<string, StoredProviderToken>;
+}): { selected: A | null; usesKeychainToken: boolean } {
+  const usesKeychainToken = bareGithubRemoteUsesKeychainToken(
+    opts.path,
+    opts.bindingKey,
+    opts.defaultRemoteName,
+    opts.defaultInfo,
+    opts.providerTokens,
+  );
+  const stored = usesKeychainToken
+    ? { kind: STORED_ACCOUNT.Unset }
+    : legacyDefaultSelection(opts.entry, opts.defaultRemoteName, opts.accounts);
+  const selected = selectDefaultAccount({
+    defaultRemote: opts.defaultInfo ? { ssh: opts.defaultInfo.ssh } : null,
+    derived: opts.derivedDefault,
+    stored,
+    activeAccountId: opts.activeAccountId,
+    accounts: opts.accounts,
+  });
+  return { selected, usesKeychainToken };
 }
 
 export function accountRefFromApi(a: {

@@ -21,6 +21,7 @@ export const MenuKind = {
   Worktree: "worktree",
   RepoTab: "repoTab",
   RepoGroup: "repoGroup",
+  GraphColumns: "graphColumns",
 } as const;
 export type MenuKind = (typeof MenuKind)[keyof typeof MenuKind];
 
@@ -109,6 +110,13 @@ export interface RepoGroupMenu {
   groupId: string;
 }
 
+/** Right-click menu on the commit-history header bar / column header to toggle
+ * visible columns or reset to the default three-column layout. */
+export interface GraphColumnsMenu {
+  x: number;
+  y: number;
+}
+
 /** Which file-menu variant a [`FileMenu`] carries. Compare against these
  * consts, never the raw strings. */
 export const FileMenuKind = {
@@ -158,7 +166,8 @@ export type OpenMenu =
   | { kind: typeof MenuKind.Tag; state: TagMenu }
   | { kind: typeof MenuKind.Worktree; state: WorktreeMenu }
   | { kind: typeof MenuKind.RepoTab; state: RepoTabMenu }
-  | { kind: typeof MenuKind.RepoGroup; state: RepoGroupMenu };
+  | { kind: typeof MenuKind.RepoGroup; state: RepoGroupMenu }
+  | { kind: typeof MenuKind.GraphColumns; state: GraphColumnsMenu };
 
 export interface MenuSlice {
   /** The single open-menu slot — see [`OpenMenu`]. Read through the
@@ -192,6 +201,8 @@ export const repoTabMenuOf = (s: MenuSlice) =>
   s.menu?.kind === MenuKind.RepoTab ? s.menu.state : null;
 export const repoGroupMenuOf = (s: MenuSlice) =>
   s.menu?.kind === MenuKind.RepoGroup ? s.menu.state : null;
+export const graphColumnsMenuOf = (s: MenuSlice) =>
+  s.menu?.kind === MenuKind.GraphColumns ? s.menu.state : null;
 
 /** Menus and the drag payload they can carry. Every one is repo-bound: a switch
  * can land after a menu opened while `open_repo` was still pending, and keeping

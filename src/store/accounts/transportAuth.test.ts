@@ -181,6 +181,45 @@ describe("per-remote accounts — choosing a keychain token", () => {
     expect(invokeMock).toHaveBeenCalledWith("set_remote_username", { path, name: "origin", username: "octocat" });
     expect(useAccounts.getState().transportAuthForRemote("origin")).toMatchObject({ mode: "githubGh" });
   });
+
+  it("ignores a stale legacy gh binding on a bare GitHub HTTPS remote when a keychain token is active", () => {
+    save("Octocat");
+    useRepo.setState({ summary, remotes: [origin] });
+    // Legacy v2 gh binding left in localStorage from before the keychain token existed.
+    localStorage.setItem("gitlane.repoAccounts", JSON.stringify({ [path]: { version: 2, ...account.ref } }));
+
+    useAccounts.getState().syncRepoAccount(path);
+
+    expect(useAccounts.getState().repoAccountRef).toBeNull();
+    expect(useAccounts.getState().prAccountRef()).toEqual({
+      provider: "native",
+      host: "github.com",
+      accountId: "Octocat-token",
+      login: "Octocat",
+    });
+    expect(invokeMock).not.toHaveBeenCalledWith("set_remote_username", expect.anything());
+  });
+
+  it("still uses the gh account when the GitHub HTTPS remote URL explicitly pins its username", () => {
+    save("Octocat");
+    useRepo.setState({ summary, remotes: [originAs("octocat")] });
+
+    useAccounts.getState().syncRepoAccount(path);
+
+    expect(useAccounts.getState().repoAccountRef).toEqual(account.ref);
+    expect(useAccounts.getState().prAccountRef()).toEqual(account.ref);
+  });
+
+  it("keeps a stored gh PR binding on an SSH remote even when a keychain token exists", () => {
+    save("Octocat");
+    useRepo.setState({ summary, remotes: [remoteInfo("origin", "git@github.com:owner/repo.git", true)] });
+    localStorage.setItem("gitlane.repoAccounts", JSON.stringify({ [path]: { version: 2, ...account.ref } }));
+
+    useAccounts.getState().syncRepoAccount(path);
+
+    expect(useAccounts.getState().repoAccountRef).toEqual(account.ref);
+    expect(useAccounts.getState().prAccountRef()).toEqual(account.ref);
+  });
 });
 
 describe("per-remote accounts — git-native (URL username, gitcredentials(7))", () => {

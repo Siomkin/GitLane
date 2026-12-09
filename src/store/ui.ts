@@ -23,6 +23,13 @@ import { createComposerSlice, persistedComposer, resetCommitComposer, type Compo
 import { createDialogsSlice, overlayOpenDialogs, resetDialogs, type DialogsSlice } from "./ui/dialogs";
 export { friendlyRepoError } from "./ui/toasts";
 import {
+  createGraphColumnsSlice,
+  persistedGraphColumns,
+  sanitizeGraphColumns,
+  sanitizeGraphColumnWidths,
+  type GraphColumnsSlice,
+} from "./ui/graphColumns";
+import {
   createGraphFilterSlice,
   type GraphFilterSlice,
 } from "./ui/graphFilter";
@@ -94,12 +101,30 @@ export {
   type AutoFetchMinutes,
 } from "./ui/updatePrefs";
 export {
+  DEFAULT_GRAPH_COLUMNS,
+  DEFAULT_GRAPH_COLUMN_WIDTHS,
+  GRAPH_COLUMN_ORDER,
+  GRAPH_COLUMN_WIDTH_LIMITS,
+  GraphColumnId,
+  canToggleGraphColumn,
+  isDefaultGraphColumnPrefs,
+  isDefaultGraphColumnWidths,
+  isDefaultGraphColumns,
+  sanitizeGraphColumnWidths,
+  sanitizeGraphColumns,
+  visibleGraphColumnCount,
+  type GraphColumnVisibility,
+  type GraphColumnWidths,
+  type ResizableGraphColumnId,
+} from "./ui/graphColumns";
+export {
   FileMenuKind,
   MenuKind,
   actionMenuOf,
   commitMenuOf,
   contextMenuOf,
   fileMenuOf,
+  graphColumnsMenuOf,
   repoGroupMenuOf,
   repoTabMenuOf,
   stashMenuOf,
@@ -110,6 +135,7 @@ export {
   type CommitMenu,
   type ContextMenu,
   type FileMenu,
+  type GraphColumnsMenu,
   type OpenMenu,
   type RepoGroupMenu,
   type RepoTabMenu,
@@ -136,6 +162,7 @@ export type { StackedReviewRoute } from "./ui/viewRouting";
 export type { ReviewNote } from "./ui/reviewNotes";
 export type {
   AccountsConnectIntent,
+  AccountsConnectPrefill,
   AccountsConnectReason,
   IdentitiesIntent,
   ProfilePrefill,
@@ -179,6 +206,7 @@ type UiState = UiTransitions &
   AppearanceSlice &
   ComposerSlice &
   DialogsSlice &
+  GraphColumnsSlice &
   GraphFilterSlice &
   HistorySearchSlice &
   MenuSlice &
@@ -280,6 +308,7 @@ export function overlayOpen(state: UiState): boolean {
  * state it persists them from. */
 export const persistedUiState = (s: UiState) => ({
   ...persistedAppearance(s),
+  ...persistedGraphColumns(s),
   ...persistedPanelWidths(s),
   ...persistedUpdatePrefs(s),
   ...persistedTerminalChrome(s),
@@ -305,6 +334,7 @@ export const useUi = create<UiState>()(
       // One spread per concern. Each owns its own state, actions, persisted keys
       // and — where it has one — its reset.
       ...createAppearanceSlice(set),
+      ...createGraphColumnsSlice(set),
       ...createPanelWidthsSlice(set),
       ...createUpdatePrefsSlice(set),
       ...createHistorySearchSlice(set),
@@ -358,6 +388,8 @@ export const useUi = create<UiState>()(
           ...current,
           ...saved,
           language: sanitizeLanguagePreference(saved.language),
+          graphColumns: sanitizeGraphColumns(saved.graphColumns),
+          graphColumnWidths: sanitizeGraphColumnWidths(saved.graphColumnWidths),
           navViewMode: sanitizeNavViewMode(saved.navViewMode),
           collapsedNavGroupsByRepo: sanitizeCollapsedNavGroups(saved.collapsedNavGroupsByRepo),
           repoGroups: sanitizeRepoGroups(saved.repoGroups),

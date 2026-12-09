@@ -26,10 +26,14 @@ import {
 export function KeychainTokenForm({
   provider = "github",
   autoFocus = false,
+  initialHost,
+  initialUsername,
   onHostChange,
 }: {
   provider?: TokenProvider;
   autoFocus?: boolean;
+  initialHost?: string;
+  initialUsername?: string;
   /** The typed host, so the surrounding guidance links that host's pages. */
   onHostChange?: (host: string) => void;
 }) {
@@ -43,11 +47,13 @@ export function KeychainTokenForm({
   // The open repo's remote for this provider picks the host (a cloud host, an
   // Enterprise or self-managed server) and the username its URL already carries.
   const [target] = useState(() => openProviderRemote(provider));
-  const [host, setHost] = useState(() => target?.credentialHost ?? defaultHost);
+  const [host, setHost] = useState(() => initialHost ?? target?.credentialHost ?? defaultHost);
   // A known host is shown as text with an Edit escape (Enterprise / self-hosted);
   // only a forge with no default host asks for it up front.
   const [hostEditable, setHostEditable] = useState(() => host === "");
-  const [username, setUsername] = useState(() => target?.user ?? defaultTransportUsername(provider) ?? "");
+  const [username, setUsername] = useState(
+    () => initialUsername ?? target?.user ?? defaultTransportUsername(provider) ?? "",
+  );
   const [token, setToken] = useState("");
   // The last save went to the helper after the keychain refused: a missing
   // helper then means neither storage is available.

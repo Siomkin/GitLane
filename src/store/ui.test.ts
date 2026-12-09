@@ -541,6 +541,8 @@ describe("persisted UI preferences", () => {
       "density",
       "diffMode",
       "fileListView",
+      "graphColumnWidths",
+      "graphColumns",
       "graphWidthsByRepo",
       "identityColors",
       "language",

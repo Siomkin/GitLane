@@ -144,6 +144,31 @@ describe("AccountsPanel", () => {
     expect(within(tokenRow).getByText("PRs enabled")).toBeInTheDocument();
   });
 
+  it("opens the prefilled Access token form directly when Update token is clicked on a keychain card", () => {
+    useAccounts.setState({
+      providerTokens: {
+        "github.com\u0000alice": {
+          provider: "github",
+          credentialHost: "github.com",
+          accountId: "alice",
+          login: "alice",
+          savedAt: 1,
+        },
+      },
+    });
+
+    render(<AccountsPanel />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Update token" }));
+
+    expect(screen.getByRole("radio", { name: "Access token" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByDisplayValue("alice")).toBeInTheDocument();
+
+    // Back from Update token returns straight to the connected accounts list.
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.getByText("@alice")).toBeInTheDocument();
+  });
+
   it("offers GitHub, GitLab, Bitbucket, Cursor Origin, and Azure DevOps in the picker", () => {
     useAccounts.setState({ forgeAuth: [gitlabMissing, bitbucketManual, azureMissing] });
     render(<AccountsPanel />);

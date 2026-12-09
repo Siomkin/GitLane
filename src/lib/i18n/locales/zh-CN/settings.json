@@ -404,6 +404,7 @@
       "gcmHelperBadge": "GCM/凭据助手",
       "transportOnlyLine": "{{remote}} · {{host}} · 仅 Git 传输",
       "update": "更新",
+      "updateToken": "更新令牌",
       "forget": "忘记",
       "remove": "移除",
       "forgetTitle": "忘记 {{forge}} 凭据？",

@@ -20,13 +20,18 @@ import { KeychainAccountCard } from "./KeychainAccountCard";
 import { ProviderSection, type Capability } from "./ProviderSection";
 import { ProviderPicker } from "./ProviderPicker";
 import { ProviderConnect } from "./provider-connect";
-import type { AccountsConnectReason } from "@/store/ui";
+import type { AccountsConnectPrefill, AccountsConnectReason } from "@/store/ui";
 import { TransportCredentialCard, type TransportCredentialAccount } from "./TransportCredentialCard";
 
 type View =
   | { k: "list" }
   | { k: "pick" }
-  | { k: "connect"; provider: ProviderKey; reason?: AccountsConnectReason | null };
+  | {
+      k: "connect";
+      provider: ProviderKey;
+      reason?: AccountsConnectReason | null;
+      prefill?: AccountsConnectPrefill | null;
+    };
 
 function providerKeyForRemote(provider: RemoteProvider): ProviderKey | null {
   const key = provider === "github" ? "github" : forgeAuthProviderFor(provider);
@@ -72,6 +77,7 @@ export function AccountsPanel() {
   const [view, setView] = useState<View>({ k: "list" });
   const connectIntent = useUi((s) => s.accountsConnectIntent);
   const connectReason = useUi((s) => s.accountsConnectReason);
+  const connectPrefill = useUi((s) => s.accountsConnectPrefill);
 
   useEffect(() => {
     void loadForgeAuth();
@@ -86,11 +92,11 @@ export function AccountsPanel() {
     if (!connectIntent) return;
     setView(
       PROVIDERS.some((p) => p.key === connectIntent)
-        ? { k: "connect", provider: connectIntent, reason: connectReason }
+        ? { k: "connect", provider: connectIntent, reason: connectReason, prefill: connectPrefill }
         : { k: "pick" },
     );
     useUi.getState().clearAccountsConnectIntent();
-  }, [connectIntent, connectReason]);
+  }, [connectIntent, connectReason, connectPrefill]);
 
   const refresh = () => {
     void loadAccounts();
@@ -215,7 +221,8 @@ export function AccountsPanel() {
             }
             accountLoading={forgeAccountsLoadingSet.has(view.provider)}
             reason={view.reason}
-            onBack={() => setView({ k: "pick" })}
+            prefill={view.prefill}
+            onBack={() => setView(view.prefill ? { k: "list" } : { k: "pick" })}
             onRefresh={refresh}
           />
         ) : (
@@ -253,6 +260,17 @@ export function AccountsPanel() {
                           login: t.login,
                           transportUsername: t.transportUsername,
                         }}
+                        onUpdateToken={() =>
+                          setView({
+                            k: "connect",
+                            provider: t.provider,
+                            reason: "authFailure",
+                            prefill: {
+                              host: t.credentialHost,
+                              username: t.transportUsername ?? t.login,
+                            },
+                          })
+                        }
                       />
                     ))}
                     {sec.helpers.map((credential) => (

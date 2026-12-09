@@ -181,6 +181,8 @@
     "notLoaded": "尚未加载",
     "refresh": "刷新",
     "refreshTitle": "刷新 Pull Request 列表",
+    "switchAccount": "切换账号",
+    "updateToken": "更新令牌",
     "updatedAgo": "{{age}}前更新",
     "updating": "正在更新…"
   },

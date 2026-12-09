@@ -19,3 +19,4 @@ export { WorktreeContextMenu } from "./WorktreeContextMenu";
 export { StashContextMenu } from "./StashContextMenu";
 export { RepoGroupContextMenu } from "./RepoGroupContextMenu";
 export { RepoTabContextMenu } from "./RepoTabContextMenu";
+export { GraphColumnsContextMenu } from "./GraphColumnsContextMenu";

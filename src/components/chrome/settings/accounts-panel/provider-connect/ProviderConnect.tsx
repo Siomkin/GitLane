@@ -10,7 +10,7 @@ import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import type { ForgeAuthStatus } from "@/lib/api";
 import { providerInitials, type ProviderMeta } from "@/components/chrome/settings/accounts-panel/providers";
-import type { AccountsConnectReason } from "@/store/ui";
+import type { AccountsConnectPrefill, AccountsConnectReason } from "@/store/ui";
 import { GithubConnect } from "./github/GithubConnect";
 import { ForgeConnect } from "./forge/ForgeConnect";
 import { refreshBtnCls } from "./ui";
@@ -20,6 +20,7 @@ export function ProviderConnect({
   status,
   accountLoading = false,
   reason = null,
+  prefill = null,
   onBack,
   onRefresh,
 }: {
@@ -30,6 +31,8 @@ export function ProviderConnect({
   accountLoading?: boolean;
   /** Why it opened: a "Fix authentication…" toast, if any. */
   reason?: AccountsConnectReason | null;
+  /** Host + username prefill when replacing an existing keychain token. */
+  prefill?: AccountsConnectPrefill | null;
   /** Back to the provider picker. */
   onBack: () => void;
   onRefresh: () => void;
@@ -82,9 +85,21 @@ export function ProviderConnect({
 
       <div className="mt-3.5">
         {meta.key === "github" ? (
-          <GithubConnect key={reason ?? ""} refresh={refresh} reason={reason} />
+          <GithubConnect
+            key={`${reason ?? ""}:${prefill?.host ?? ""}:${prefill?.username ?? ""}`}
+            refresh={refresh}
+            reason={reason}
+            prefill={prefill}
+          />
         ) : status ? (
-          <ForgeConnect key={status.provider} status={status} accountLoading={accountLoading} refresh={refresh} />
+          <ForgeConnect
+            key={`${status.provider}:${reason ?? ""}:${prefill?.host ?? ""}:${prefill?.username ?? ""}`}
+            status={status}
+            accountLoading={accountLoading}
+            refresh={refresh}
+            reason={reason}
+            prefill={prefill}
+          />
         ) : (
           <p className="text-[12.5px] text-neutral-500 dark:text-neutral-400">
             {t("settings:accounts.connect.noStatus")}

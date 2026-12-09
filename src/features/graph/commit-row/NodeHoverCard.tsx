@@ -14,7 +14,15 @@ import { useUi } from "@/store/ui";
  * plain absolute card would be cut off on the first/last visible rows — and is
  * clamped into the viewport. It is purely informational; identity colours are
  * customised in Settings → Identities. */
-export function NodeHoverCard({ commit, graphColW }: { commit: CommitNode; graphColW: number }) {
+export function NodeHoverCard({
+  commit,
+  graphColW,
+  branchOffset = 0,
+}: {
+  commit: CommitNode;
+  graphColW: number;
+  branchOffset?: number;
+}) {
   const identityColors = useUi((state) => state.identityColors);
   const identity = commitNodeIdentity(commit, identityColors);
   const targetRef = useRef<HTMLDivElement>(null);
@@ -36,7 +44,7 @@ export function NodeHoverCard({ commit, graphColW }: { commit: CommitNode; graph
     <div
       ref={targetRef}
       className="absolute top-1/2 z-20 h-[30px] w-[30px] -translate-x-1/2 -translate-y-1/2"
-      style={{ left: graphLaneX(commit.lane) }}
+      style={{ left: branchOffset + graphLaneX(commit.lane) }}
       onMouseEnter={show}
       onMouseLeave={() => setAnchor(null)}
       data-testid="node-hover-target"
