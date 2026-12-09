@@ -43,6 +43,39 @@ describe("i18n instance", () => {
     expect(t("actions.cancel")).toBe("Cancel");
   });
 
+  it("loads es, fr, de, and ru lazily, updates document lang, and renders localized strings", async () => {
+    for (const locale of ["es", "fr", "de", "ru"] as const) {
+      const active = await applyLocale(locale);
+
+      expect(active).toBe(locale);
+      expect(getActiveLocale()).toBe(locale);
+      expect(document.documentElement.lang).toBe(locale);
+
+      const cancelLabel = t("actions.cancel");
+      expect(cancelLabel.trim().length).toBeGreaterThan(0);
+      expect(cancelLabel).not.toBe("Cancel");
+
+      const errorMessage = t("chrome:rootError.message", { message: "boom" });
+      expect(errorMessage).toContain("boom");
+      expect(errorMessage).not.toBe("GitLane hit an error.\nboom");
+    }
+
+    // Verify Russian CLDR pluralization selects distinct one / few / many forms for 1, 2, and 5.
+    const oneDay = t("relativeTime.long.day", { count: 1 });
+    const twoDays = t("relativeTime.long.day", { count: 2 });
+    const fiveDays = t("relativeTime.long.day", { count: 5 });
+
+    expect(oneDay).toContain("1");
+    expect(twoDays).toContain("2");
+    expect(fiveDays).toContain("5");
+    expect(oneDay).not.toBe("1 day ago");
+    expect(twoDays).not.toBe("2 days ago");
+    expect(fiveDays).not.toBe("5 days ago");
+
+    const normalizedForms = [oneDay, twoDays, fiveDays].map((value) => value.replace(/\d+/g, "#"));
+    expect(new Set(normalizedForms).size).toBe(3);
+  });
+
   it("falls back to English when a key is missing in the active non-English locale", async () => {
     await applyLocale("zh-CN");
     i18n.addResource("en", "common", "testFallbackKey", "English only value");
