@@ -90,8 +90,10 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
 
   // Committed diffs carry historical status, and a staged deletion can still
   // have a gitignored file recreated at the same path on disk. Probe the exact
-  // working-tree path directly (1-byte cap) instead of trusting historical
-  // diff status or the untracked/non-ignored file listing.
+  // working-tree path directly (8,000-byte binary-sniff cap) instead of
+  // trusting historical diff status or the untracked/non-ignored file listing.
+  const isIncludeView =
+    !!onBack && !!selectedFile && selectedFile.source !== "commit" && changesView === ChangesView.Include;
   const unstagedEntry = selectedFile
     ? changes.unstaged.find((f) => f.path === selectedFile.path)
     : undefined;
@@ -103,6 +105,7 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
     !unstagedEntry &&
     (stagedEntry?.status === "D" || (!stagedEntry && fileDiff?.status === "D"));
   const needsDiskProbe =
+    !isIncludeView &&
     !!selectedFile &&
     !remote &&
     !fileDiff?.binary &&
@@ -116,7 +119,7 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
 
   // Changes tab, Include view: a working-tree file shows its HEAD-to-working-tree
   // diff with per-difference include controls instead of one bucket's diff.
-  if (onBack && selectedFile && selectedFile.source !== "commit" && changesView === ChangesView.Include) {
+  if (isIncludeView) {
     return (
       <IncludeReview
         path={selectedFile.path}
@@ -178,7 +181,7 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
         markdown={markdown}
         mdView={mdView}
         onMdViewChange={setMdView}
-        onBack={onBack ?? clearSelectedFile}
+        onBack={back}
         onEdit={openInEditor}
         editDisabled={!!editDisabledReason}
         editDisabledReason={editDisabledReason}

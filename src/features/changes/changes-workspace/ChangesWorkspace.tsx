@@ -13,6 +13,7 @@ import { useWorkspaceEscape } from "@/hooks/useWorkspaceEscape";
 import { selectFileGuarded as selectFile } from "@/store/guardedExits";
 import { useRepo } from "@/store/repo";
 import { useUi, fileMenuOf, FileMenuKind, MenuKind } from "@/store/ui";
+import { ShortcutHint } from "@/components/ui/ShortcutHint";
 import { AdvancedRepoBanner } from "@/features/advanced-repo/AdvancedRepoBanner";
 import { HandToAgentBar } from "@/features/review/comments/HandToAgentBar";
 import { ChangeTypeCounts } from "@/features/changes/ChangeTypeCounts";
@@ -93,12 +94,7 @@ export function ChangesWorkspace({ onBack }: { onBack: () => void }) {
             <path d="m15 18-6-6 6-6" />
           </svg>
           {t("changesWorkspace.graph")}
-          <kbd
-            aria-hidden="true"
-            className="rounded bg-black/[0.06] px-1 py-0.5 font-mono text-[10px] leading-none text-neutral-500 dark:bg-white/[0.08] dark:text-neutral-400"
-          >
-            Esc
-          </kbd>
+          <ShortcutHint keys={["Esc"]} />
         </button>
       </div>
 

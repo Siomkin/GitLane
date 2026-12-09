@@ -5,6 +5,7 @@ import { basename, dirname } from "@/lib/paths";
 import { type DiffMode, focusRing } from "@/lib/ui";
 import { FileIcon } from "@/components/ui/FileIcon";
 import { CodeIcon, EditIcon, EyeIcon } from "@/components/ui/icons";
+import { ShortcutHint } from "@/components/ui/ShortcutHint";
 import { StatusPill } from "@/components/ui/StatusBadge";
 import { ChangeCounts } from "@/components/ui/ChangeCounts";
 
@@ -129,12 +130,7 @@ export function ReviewHeader({
             <path d="m15 18-6-6 6-6" />
           </svg>
           {t("header.graph")}
-          <kbd
-            aria-hidden="true"
-            className="rounded bg-black/[0.06] px-1 py-0.5 font-mono text-[10px] leading-none text-neutral-500 dark:bg-white/[0.08] dark:text-neutral-400"
-          >
-            Esc
-          </kbd>
+          <ShortcutHint keys={["Esc"]} />
         </button>
       </div>
     </div>

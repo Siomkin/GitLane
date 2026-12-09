@@ -640,4 +640,57 @@ describe("ReviewWorkspace — edit button", () => {
     await waitFor(() => expect(edit).toHaveAccessibleDescription("Deleted files can't be edited"));
     expect(edit).toBeDisabled();
   });
+
+  it("stands down on Escape when a modal dialog outside useUi is mounted (e.g. SshPromptDialog)", () => {
+    const onBack = vi.fn();
+    useRepo.setState({
+      summary: localSummary,
+      selectedFile: { path: "src/app.ts", source: "unstaged" },
+      fileDiff: { ...bigDiff(3), path: "src/app.ts", status: "M" },
+    });
+
+    const { rerender } = render(
+      <>
+        <ReviewWorkspace onBack={onBack} />
+        <div role="dialog" aria-modal="true">
+          <button type="button">Trust and connect</button>
+        </div>
+      </>,
+    );
+    fireEvent.keyDown(screen.getByRole("button", { name: "Trust and connect" }), { key: "Escape" });
+    expect(onBack).not.toHaveBeenCalled();
+
+    rerender(<ReviewWorkspace onBack={onBack} />);
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("skips the ReviewWorkspace disk probe when delegating to IncludeReview", async () => {
+    invokeMock.mockReset();
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "working_file_differences") {
+        return Promise.resolve({
+          diff: { ...bigDiff(2), path: "src/deleted.ts", status: "D" },
+          differences: [],
+          wholeFile: false,
+        });
+      }
+      return Promise.reject(new Error(`unexpected invoke: ${cmd}`));
+    });
+    useUi.setState({ changesView: "include" });
+    useRepo.setState({
+      summary: localSummary,
+      changes: {
+        ...useRepo.getState().changes,
+        staged: [{ path: "src/deleted.ts", status: "D", add: 0, del: 2, binary: false }],
+        unstaged: [],
+      },
+      selectedFile: { path: "src/deleted.ts", source: "staged" },
+      fileDiff: { ...bigDiff(2), path: "src/deleted.ts", status: "D" },
+    });
+
+    render(<ReviewWorkspace onBack={() => {}} />);
+    await waitFor(() => expect(invokeMock).toHaveBeenCalledWith("working_file_differences", expect.anything()));
+    expect(invokeMock).not.toHaveBeenCalledWith("repo_file_text", expect.anything());
+  });
 });

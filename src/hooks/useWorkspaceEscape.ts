@@ -18,6 +18,9 @@ export function useWorkspaceEscape(onEscape: () => void, enabled = true) {
       if (e.key !== "Escape" || e.defaultPrevented) return;
       if (e.isComposing || e.keyCode === 229) return;
       if (overlayOpen(useUi.getState())) return;
+      // Modal surfaces outside useUi (SshPromptDialog, OverlayBoundary error
+      // fallback) still mount ModalFrame with role="dialog" aria-modal="true".
+      if (document.querySelector('[role="dialog"][aria-modal="true"]') !== null) return;
       const target = e.target;
       if (
         target instanceof HTMLElement &&
