@@ -224,9 +224,8 @@ export const useAccounts = create<AccountsState>((set, get) => ({
       // then reconcile against git config — the build-independent truth.
       repoIdentity: identities[key] ?? null,
     });
-    if (!usesKeychainToken) {
-      void migrateStoredRemoteUsernames(path, key, bindings[key], remotes, accounts, defaultRemoteName);
-    }
+    const skipRemote = usesKeychainToken ? defaultRemoteName : null;
+    void migrateStoredRemoteUsernames(path, key, bindings[key], remotes, accounts, defaultRemoteName, skipRemote);
     void get().hydrateRepoIdentity(path);
   },
 

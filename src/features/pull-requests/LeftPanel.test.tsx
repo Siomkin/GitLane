@@ -54,6 +54,7 @@ beforeEach(() => {
     pullRequests: [],
     prsLoading: false,
     prError: null,
+    prErrorKind: null,
     prsFetchedAt: Date.now(),
     loadPullRequests: vi.fn().mockResolvedValue(undefined),
   });
@@ -174,6 +175,7 @@ describe("LeftPanel pull request list", () => {
     });
     usePulls.setState({
       prError: "GitLane's saved keychain token for @alice on github.com does not allow pull requests.",
+      prErrorKind: "auth",
     });
 
     render(<LeftPanel />);
@@ -185,13 +187,41 @@ describe("LeftPanel pull request list", () => {
     expect(openRepoSettings).toHaveBeenCalledWith("remotes");
   });
 
-  it("hides keychain-token actions when PR error is not from a GitHub keychain token", () => {
-    useAccounts.setState({ repoAccountRef: null, providerTokens: {} });
-    usePulls.setState({ prError: "Network error" });
+  it("hides keychain-token actions for non-auth errors even when a GitHub keychain token is active", () => {
+    useRepo.setState({
+      forge: {
+        hasRemote: true,
+        kind: ForgeKind.GitHub,
+        forge: "GitHub",
+        host: "github.com",
+        webUrl: "https://github.com/org/repo",
+      },
+      remotes: [
+        {
+          name: "origin",
+          fetchUrl: "https://github.com/org/repo.git",
+          pushUrl: "https://github.com/org/repo.git",
+          isDefault: true,
+        },
+      ],
+    });
+    useAccounts.setState({
+      repoAccountRef: null,
+      providerTokens: {
+        "github.com\u0000alice": {
+          provider: "github",
+          credentialHost: "github.com",
+          accountId: "alice",
+          login: "alice",
+          savedAt: 1,
+        },
+      },
+    });
+    usePulls.setState({ prError: "Rate limit reached. Try again later.", prErrorKind: "network" });
 
     render(<LeftPanel />);
 
-    expect(screen.getByText("Network error")).toBeInTheDocument();
+    expect(screen.getByText("Rate limit reached. Try again later.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Update token" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Switch account" })).not.toBeInTheDocument();
   });

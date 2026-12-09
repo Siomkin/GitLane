@@ -118,6 +118,21 @@ describe("planRemoteUsernameMigration", () => {
       nextEntry: { version: 2, ...ref },
     });
   });
+
+  it("skips writing the skipped default remote while still migrating other v3 remotes", () => {
+    const plan = planRemoteUsernameMigration(
+      { version: 3, remotes: { origin: ref, fork: ref } },
+      [remote(), remote({ name: "fork", isDefault: false })],
+      [alice],
+      "origin",
+      "origin",
+    );
+    expect(plan).toEqual({
+      writes: [{ remote: "fork", username: "alice" }],
+      collapseV3: true,
+      nextEntry: { version: 2, unbound: true },
+    });
+  });
 });
 
 describe("migrateStoredRemoteUsernames", () => {

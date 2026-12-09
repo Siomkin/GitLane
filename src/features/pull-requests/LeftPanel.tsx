@@ -39,6 +39,7 @@ function PullRequestsPanel() {
   const stackBadges = usePulls((state) => state.prStackBadges);
   const prsLoading = usePulls((state) => state.prsLoading);
   const prError = usePulls((state) => state.prError);
+  const prErrorKind = usePulls((state) => state.prErrorKind);
   const prsFetchedAt = usePulls((state) => state.prsFetchedAt);
   const refreshPullRequests = usePulls((state) => state.refreshPullRequests);
   const loadPullRequests = usePulls((state) => state.loadPullRequests);
@@ -133,7 +134,9 @@ function PullRequestsPanel() {
         {prError && !prsLoading && (
           <div className="space-y-2.5 px-2 py-3 text-[11.5px] leading-relaxed text-neutral-500 dark:text-neutral-400">
             <p>{prError}</p>
-            {forge?.kind === ForgeKind.GitHub && prAccountProvider === "native" && (
+            {forge?.kind === ForgeKind.GitHub &&
+              prAccountProvider === "native" &&
+              prErrorKind === "auth" && (
               <div className="flex flex-wrap gap-1.5">
                 <button
                   type="button"
