@@ -365,3 +365,29 @@ describe("RepoFileWorkspace — line endings", () => {
     expect(useRepo.getState().fileView?.edit).toBeFalsy();
   });
 });
+
+describe("RepoFileWorkspace — Escape to close", () => {
+  it("closes a read-only file on Escape, but stands down while editing", () => {
+    useRepo.setState({
+      fileView: {
+        path: "src/app.ts",
+        loading: false,
+        error: null,
+        content: { text: "hello\n", size: 6, binary: false, truncated: false, expectedState: FILE_STATE_1 },
+      },
+    });
+    render(<RepoFileWorkspace />);
+
+    // Enter edit mode: Esc must not drop the edit session.
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    expect(useRepo.getState().fileView?.edit).toBeTruthy();
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(useRepo.getState().fileView).not.toBeNull();
+
+    // Leave edit mode (Done): now read-only, so Esc closes the file view.
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(useRepo.getState().fileView?.edit).toBeFalsy();
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(useRepo.getState().fileView).toBeNull();
+  });
+});

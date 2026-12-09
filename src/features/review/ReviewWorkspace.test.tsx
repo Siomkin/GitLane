@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { AppearanceMenu } from "@/components/chrome/AppearanceMenu";
 import type { DiffLine, FileDiff } from "@/lib/api";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
@@ -374,6 +375,28 @@ describe("ReviewWorkspace — persisted layout & Esc", () => {
     }
   });
 
+  it("lets an open local menu (Appearance) claim Escape before backing out", () => {
+    const onBack = vi.fn();
+    render(
+      <>
+        <AppearanceMenu />
+        <ReviewWorkspace onBack={onBack} />
+      </>,
+    );
+
+    fireEvent.click(screen.getByLabelText("Appearance: Auto"));
+    expect(screen.getByRole("menu")).toBeInTheDocument();
+
+    // First Escape closes only the Appearance menu; the diff stays open.
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    expect(onBack).not.toHaveBeenCalled();
+
+    // Second Escape backs out of the diff workspace.
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
   it("leaves Escape to text entry and the terminal", () => {
     const onBack = vi.fn();
     render(<ReviewWorkspace onBack={onBack} />);
@@ -449,5 +472,172 @@ describe("ReviewWorkspace — edit button", () => {
     const edit = screen.getByRole("button", { name: "Edit" });
     expect(edit).toBeDisabled();
     expect(edit).toHaveAccessibleDescription("Files in a remote repository open read-only");
+  });
+
+  it("disables Edit for a deleted working-tree file with the deleted reason", () => {
+    useRepo.setState({
+      summary: localSummary,
+      selectedFile: { path: "src/gone.ts", source: "unstaged" },
+      fileDiff: { ...bigDiff(3), path: "src/gone.ts", status: "D" },
+      changes: {
+        ...useRepo.getState().changes,
+        staged: [],
+        unstaged: [{ path: "src/gone.ts", status: "D", add: 0, del: 3, binary: false }],
+        conflicted: [],
+      },
+    });
+
+    render(<ReviewWorkspace />);
+    const edit = screen.getByRole("button", { name: "Edit" });
+    expect(edit).toBeDisabled();
+    expect(edit).toHaveAccessibleDescription("Deleted files can't be edited");
+  });
+
+  it("waits for the path probe, then enables Edit for a historical deletion present on disk (even if omitted from repoFiles)", async () => {
+    const openRepoFile = vi.fn().mockResolvedValue(undefined);
+    let resolveInitial!: (v: unknown) => void;
+    let callCount = 0;
+    invokeMock.mockReset();
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "repo_file_text") {
+        callCount += 1;
+        if (callCount === 1) return new Promise((r) => (resolveInitial = r));
+        return Promise.resolve({ text: "x", size: 10, truncated: false, binary: false });
+      }
+      return Promise.reject(new Error(`unexpected invoke: ${cmd}`));
+    });
+    useRepo.setState({
+      summary: localSummary,
+      selectedFile: { path: "src/restored-ignored.log", source: "commit" },
+      fileDiff: { ...bigDiff(3), path: "src/restored-ignored.log", status: "D" },
+      // Even an untruncated listing omits gitignored files — Edit must rely on the direct path probe.
+      repoFiles: { files: ["src/other.ts"], truncated: false, loading: false, error: null },
+      openRepoFile,
+    });
+
+    render(<ReviewWorkspace />);
+    const edit = screen.getByRole("button", { name: "Edit" });
+    // Disabled while the path probe is still in flight.
+    expect(edit).toBeDisabled();
+    expect(invokeMock).toHaveBeenCalledWith("repo_file_text", {
+      path: "/r",
+      file: "src/restored-ignored.log",
+      maxBytes: 8000,
+    });
+
+    resolveInitial({ text: "x", size: 10, truncated: false, binary: false });
+    await waitFor(() => expect(edit).not.toBeDisabled());
+    fireEvent.click(edit);
+    await waitFor(() => expect(openRepoFile).toHaveBeenCalledWith("src/restored-ignored.log", true));
+  });
+
+  it("invalidates a prior present result when changes refresh and handles unwatched deletion on click without leaving the diff", async () => {
+    const openRepoFile = vi.fn().mockResolvedValue(undefined);
+    const resolvers: Array<(v: unknown) => void> = [];
+    let failNextMissing = false;
+    invokeMock.mockReset();
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "repo_file_text") {
+        if (failNextMissing) {
+          return Promise.reject({ kind: "git", code: "fileMissing", message: "missing" });
+        }
+        return new Promise((r) => resolvers.push(r));
+      }
+      return Promise.reject(new Error(`unexpected invoke: ${cmd}`));
+    });
+    useRepo.setState({
+      summary: localSummary,
+      selectedFile: { path: "src/ignored.log", source: "commit" },
+      fileDiff: { ...bigDiff(3), path: "src/ignored.log", status: "D" },
+      openRepoFile,
+    });
+
+    render(<ReviewWorkspace />);
+    const edit = screen.getByRole("button", { name: "Edit" });
+    resolvers.shift()?.({ text: "ok", size: 2, truncated: false, binary: false });
+    await waitFor(() => expect(edit).not.toBeDisabled());
+
+    // A worktree refresh immediately invalidates the stale present result while re-probing.
+    useRepo.setState((s) => ({ changes: { ...s.changes } }));
+    await waitFor(() => expect(edit).toBeDisabled());
+    resolvers.shift()?.({ text: "ok", size: 2, truncated: false, binary: false });
+    await waitFor(() => expect(edit).not.toBeDisabled());
+
+    // File disappears without triggering a watcher refresh; clicking Edit re-checks and stays on the diff.
+    failNextMissing = true;
+    fireEvent.click(edit);
+    await waitFor(() => expect(edit).toHaveAccessibleDescription("Deleted files can't be edited"));
+    expect(edit).toBeDisabled();
+    expect(openRepoFile).not.toHaveBeenCalled();
+  });
+
+  it("cancels a pending Edit if the review unmounts before verification resolves", async () => {
+    const openRepoFile = vi.fn().mockResolvedValue(undefined);
+    const resolvers: Array<(v: unknown) => void> = [];
+    invokeMock.mockReset();
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "repo_file_text") return new Promise((r) => resolvers.push(r));
+      return Promise.reject(new Error(`unexpected invoke: ${cmd}`));
+    });
+    useRepo.setState({
+      summary: localSummary,
+      selectedFile: { path: "src/delayed.ts", source: "commit" },
+      fileDiff: { ...bigDiff(3), path: "src/delayed.ts", status: "M" },
+      openRepoFile,
+    });
+
+    const { unmount } = render(<ReviewWorkspace />);
+    const edit = screen.getByRole("button", { name: "Edit" });
+    resolvers.shift()?.({ text: "ok", size: 2, truncated: false, binary: false });
+    await waitFor(() => expect(edit).not.toBeDisabled());
+
+    fireEvent.click(edit);
+    unmount();
+    resolvers.shift()?.({ text: "ok", size: 2, truncated: false, binary: false });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(openRepoFile).not.toHaveBeenCalled();
+  });
+
+  it("keeps Edit disabled with a read error (not deleted) on non-fileMissing probe failures", async () => {
+    invokeMock.mockReset();
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "repo_file_text") {
+        return Promise.reject({ kind: "git", message: "permission denied" });
+      }
+      return Promise.reject(new Error(`unexpected invoke: ${cmd}`));
+    });
+    useRepo.setState({
+      summary: localSummary,
+      selectedFile: { path: "src/unreadable.ts", source: "commit" },
+      fileDiff: { ...bigDiff(3), path: "src/unreadable.ts", status: "M" },
+    });
+
+    render(<ReviewWorkspace />);
+    const edit = screen.getByRole("button", { name: "Edit" });
+    await waitFor(() => expect(edit).toHaveAccessibleDescription("Couldn't read this file."));
+    expect(edit).toBeDisabled();
+  });
+
+  it("keeps Edit disabled for a historical modification when the path probe reports missing", async () => {
+    invokeMock.mockReset();
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "repo_file_text") {
+        return Promise.reject({ kind: "git", code: "fileMissing", message: "missing" });
+      }
+      return Promise.reject(new Error(`unexpected invoke: ${cmd}`));
+    });
+    useRepo.setState({
+      summary: localSummary,
+      selectedFile: { path: "src/removed-later.ts", source: "commit" },
+      fileDiff: { ...bigDiff(3), path: "src/removed-later.ts", status: "M" },
+      repoFiles: null,
+    });
+
+    render(<ReviewWorkspace />);
+    const edit = screen.getByRole("button", { name: "Edit" });
+    expect(edit).toBeDisabled();
+    await waitFor(() => expect(edit).toHaveAccessibleDescription("Deleted files can't be edited"));
+    expect(edit).toBeDisabled();
   });
 });

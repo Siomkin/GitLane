@@ -33,6 +33,7 @@
     "done": "Done",
     "edit": "Edit",
     "closeFile": "Close file",
+    "closeFileTitle": "Close file (Esc)",
     "overviewRulerTitle": "Uncommitted changes — click to jump"
   },
   "agentControl": {

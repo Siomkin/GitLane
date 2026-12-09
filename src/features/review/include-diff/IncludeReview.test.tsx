@@ -155,11 +155,11 @@ describe("IncludeReview", () => {
       return emptyIpcInvoke(cmd);
     });
     renderInclude();
-    fireEvent.click(await screen.findByRole("button", { name: "Edit file" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
     await waitFor(() => expect(useRepo.getState().fileView?.edit?.draft).toBe("x\na\n"));
 
     useRepo.setState({ fileView: null });
-    fireEvent.click(screen.getByRole("button", { name: "Edit file" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     await waitFor(() => expect(useRepo.getState().fileView?.content?.text).toBe("x\r\na\n"));
     expect(useRepo.getState().fileView?.edit).toBeFalsy();
   });

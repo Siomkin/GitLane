@@ -118,6 +118,7 @@
     "unified": "Unified",
     "split": "Split",
     "graph": "Graph",
+    "graphTitle": "Back to commit graph (Esc)",
     "edit": "Edit",
     "editTitle": "Edit this file in the built-in editor"
   },

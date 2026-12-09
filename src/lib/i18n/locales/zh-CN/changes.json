@@ -33,6 +33,7 @@
     "done": "完成",
     "edit": "编辑",
     "closeFile": "关闭文件",
+    "closeFileTitle": "关闭文件 (Esc)",
     "overviewRulerTitle": "未提交的更改 — 点击跳转"
   },
   "agentControl": {

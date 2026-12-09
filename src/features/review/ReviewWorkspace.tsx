@@ -1,12 +1,14 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { DiffLine } from "@/lib/api";
 import { fileWriteGuard } from "@/lib/advancedRepoState";
-import { isMarkdownPath, isRemoteLocator } from "@/lib/paths";
+import { isMarkdownPath } from "@/lib/paths";
 import { t as i18nT } from "@/lib/i18n";
 import { ChangesView } from "@/lib/ui";
+import { useIsRemoteRepo } from "@/hooks/useIsRemoteRepo";
+import { useWorkspaceEscape } from "@/hooks/useWorkspaceEscape";
 import { useRepo } from "@/store/repo";
-import { overlayOpen, useUi } from "@/store/ui";
+import { useUi } from "@/store/ui";
 import { IncludeReview } from "./include-diff/IncludeReview";
 import { BinaryDiff } from "./BinaryDiff";
 import { MarkdownPreview } from "./markdown-preview";
@@ -18,6 +20,7 @@ import { EmptyDiff } from "./EmptyDiff";
 import { ReviewHeader, type MdView } from "./ReviewHeader";
 import { SplitDiff } from "./SplitDiff";
 import { UnifiedDiff } from "./UnifiedDiff";
+import { useWorkingTreeFilePresence } from "./useWorkingTreeFilePresence";
 
 export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
   const { t } = useTranslation("review");
@@ -28,6 +31,7 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
   const applyLine = useRepo((state) => state.applyLine);
   const clearSelectedFile = useRepo((state) => state.clearSelectedFile);
   const openRepoFile = useRepo((state) => state.openRepoFile);
+  const repoPath = useRepo((state) => state.summary?.path ?? null);
   const selectedCommit = useRepo((state) => state.selectedCommit);
   const selectionDiff = useRepo((state) => state.selectionDiff);
   const changes = useRepo((state) => state.changes);
@@ -79,29 +83,36 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
       : null;
 
   // Esc backs out the same way the header's back button does — the shared
-  // convention for closing a diff (issue #687). Wherever focus sits: keyboard
-  // navigation parks focus on rows, not buttons. Capture phase so the key lands
-  // here ahead of anything that stops it mid-flight, standing down while an
-  // overlay owns the keyboard (that layer's own Escape must win) and while
-  // focus sits in text entry or the terminal, whose Escape means something
-  // else (cancel a draft, reach the shell).
+  // convention for closing a diff (issue #687).
   const back = onBack ?? clearSelectedFile;
-  useEffect(() => {
-    const onEscape = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || overlayOpen(useUi.getState())) return;
-      const target = e.target;
-      if (
-        target instanceof HTMLElement &&
-        (target.closest("input, textarea, select, [contenteditable]") ||
-          target.closest("[data-terminal-host]"))
-      )
-        return;
-      e.preventDefault();
-      back();
-    };
-    document.addEventListener("keydown", onEscape, true);
-    return () => document.removeEventListener("keydown", onEscape, true);
-  }, [back]);
+  useWorkspaceEscape(back);
+  const remote = useIsRemoteRepo();
+
+  // Committed diffs carry historical status, and a staged deletion can still
+  // have a gitignored file recreated at the same path on disk. Probe the exact
+  // working-tree path directly (1-byte cap) instead of trusting historical
+  // diff status or the untracked/non-ignored file listing.
+  const unstagedEntry = selectedFile
+    ? changes.unstaged.find((f) => f.path === selectedFile.path)
+    : undefined;
+  const stagedEntry = selectedFile
+    ? changes.staged.find((f) => f.path === selectedFile.path)
+    : undefined;
+  const stagedDeletionWithoutUnstaged =
+    selectedFile?.source === "staged" &&
+    !unstagedEntry &&
+    (stagedEntry?.status === "D" || (!stagedEntry && fileDiff?.status === "D"));
+  const needsDiskProbe =
+    !!selectedFile &&
+    !remote &&
+    !fileDiff?.binary &&
+    (selectedFile.source === "commit" || stagedDeletionWithoutUnstaged);
+  const { status: diskPresence, verifyNow } = useWorkingTreeFilePresence(
+    repoPath,
+    selectedFile?.path ?? null,
+    changes,
+    needsDiskProbe,
+  );
 
   // Changes tab, Include view: a working-tree file shows its HEAD-to-working-tree
   // diff with per-difference include controls instead of one bucket's diff.
@@ -118,15 +129,44 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
     );
   }
 
-  // Edit hands the file to the Files-tab editor. Remote repositories are
-  // read-only there (the store refuses the edit), so the button disables with
-  // that reason rather than opening a dead end; binary diffs hide the button —
-  // the editor refuses binary targets outright.
-  const repoPath = useRepo.getState().summary?.path ?? null;
-  const remote = !!repoPath && isRemoteLocator(repoPath);
+  // Edit hands the file to the Files-tab editor, which always reads the current
+  // working tree. When a disk probe is required, wait for its result before
+  // enabling Edit so missing paths never open a read-error screen.
+  const workingTreeDeleted =
+    !needsDiskProbe &&
+    (unstagedEntry ? unstagedEntry.status === "D" : fileDiff?.status === "D");
+
+  const editDisabledReason = remote
+    ? i18nT("errors:files.remoteReadOnly")
+    : needsDiskProbe
+      ? diskPresence === "checking"
+        ? t("include.editDisabledLoading")
+        : diskPresence === "binary"
+          ? t("include.editDisabledBinary")
+          : diskPresence === "missing"
+            ? t("include.editDisabledDeleted")
+            : diskPresence === "error"
+              ? i18nT("changes:repoFiles.readError")
+              : null
+      : workingTreeDeleted
+        ? t("include.editDisabledDeleted")
+        : null;
   const openInEditor =
     selectedFile && !fileDiff?.binary
-      ? () => void openRepoFile(selectedFile.path, true)
+      ? () => {
+          const targetPath = selectedFile.path;
+          if (!needsDiskProbe) {
+            void openRepoFile(targetPath, true);
+            return;
+          }
+          const targetRepo = repoPath;
+          void verifyNow().then((status) => {
+            if (status !== "present") return;
+            const current = useRepo.getState();
+            if (current.summary?.path !== targetRepo || current.selectedFile?.path !== targetPath) return;
+            void openRepoFile(targetPath, true);
+          });
+        }
       : undefined;
 
   return (
@@ -140,8 +180,8 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
         onMdViewChange={setMdView}
         onBack={onBack ?? clearSelectedFile}
         onEdit={openInEditor}
-        editDisabled={remote}
-        editDisabledReason={remote ? i18nT("errors:files.remoteReadOnly") : null}
+        editDisabled={!!editDisabledReason}
+        editDisabledReason={editDisabledReason}
       />
 
       {diffLoading ? (

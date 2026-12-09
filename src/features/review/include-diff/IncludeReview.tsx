@@ -3,14 +3,14 @@ import { useTranslation } from "react-i18next";
 import type { Difference } from "@/lib/api";
 import { fileWriteGuard } from "@/lib/advancedRepoState";
 import { cn } from "@/lib/cn";
-import { localized } from "@/lib/i18n";
+import { localized, t as i18nT } from "@/lib/i18n";
 import { isMac } from "@/lib/platform";
 import { matchesEvent, SHORTCUTS, ShortcutId } from "@/lib/shortcuts";
 import { focusRing } from "@/lib/ui";
+import { useIsRemoteRepo } from "@/hooks/useIsRemoteRepo";
 import { selectFileGuarded as selectFile } from "@/store/guardedExits";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
-import { EditIcon } from "@/components/ui/icons";
 import { TriStateCheckbox } from "@/components/ui/TriStateCheckbox";
 import { includeRows } from "@/features/changes/includeList";
 import { BinaryDiff } from "@/features/review/BinaryDiff";
@@ -72,7 +72,7 @@ export function IncludeReview({
   const revertLineRange = useRepo((s) => s.revertLineRange);
   const requestConfirm = useUi((s) => s.requestConfirm);
   const openRepoFile = useRepo((s) => s.openRepoFile);
-  const beginFileEdit = useRepo((s) => s.beginFileEdit);
+  const remote = useIsRemoteRepo();
   const { data, error, loading } = useFileDifferences(repoPath, path, changes, wholeFile);
   const rows = useMemo(() => includeRows(changes), [changes]);
   const order = useMemo(() => rows.map((r) => r.path), [rows]);
@@ -191,18 +191,17 @@ export function IncludeReview({
   const changeFile = [...changes.unstaged, ...changes.staged].find((f) => f.path === path);
   const editReason = !diff
     ? t("include.editDisabledLoading")
-    : diff.binary
-      ? t("include.editDisabledBinary")
-      : diff.status === "D"
-        ? t("include.editDisabledDeleted")
-        : null;
-  // The pencil opens the full-file editor (its save + unsaved-changes guards);
+    : remote
+      ? i18nT("errors:files.remoteReadOnly")
+      : diff.binary
+        ? t("include.editDisabledBinary")
+        : diff.status === "D"
+          ? t("include.editDisabledDeleted")
+          : null;
+  // Edit opens the full-file editor (its save + unsaved-changes guards);
   // closing it returns here. A file the editor can't round-trip (mixed line
   // endings) opens read-only, with the reason on its Edit button.
-  const edit = async () => {
-    await openRepoFile(path);
-    if (useRepo.getState().fileView?.path === path) beginFileEdit();
-  };
+  const openInEditor = diff && !diff.binary ? () => void openRepoFile(path, true) : undefined;
   const reason = fileWriteGuard(changeFile, changes) ?? (diff ? wholeFileReason(diff, differences) : null);
   // Asked for the whole file but the backend fell back to hunks (too long).
   const tooLong = wholeFile && !!data && !data.wholeFile && diff?.status !== "U";
@@ -220,6 +219,9 @@ export function IncludeReview({
         mdView="code"
         onMdViewChange={() => {}}
         onBack={onBack}
+        onEdit={openInEditor}
+        editDisabled={!!editReason}
+        editDisabledReason={editReason}
       />
       <IncludeToolbar
         position={position}
@@ -229,36 +231,21 @@ export function IncludeReview({
         canPrevFile={position.index > 0}
         canNextFile={position.index >= 0 && position.index < position.total - 1}
         extra={
-          <>
-            <button
-              type="button"
-              aria-label={t("include.editFile")}
-              title={editReason ?? t("include.editFile")}
-              disabled={!!editReason}
-              onClick={() => void edit()}
-              className={cn(
-                "ml-1 grid h-7 w-7 place-items-center rounded-md text-neutral-500 hover:bg-black/5 hover:text-neutral-800 disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-white/10 dark:hover:text-neutral-100",
-                focusRing,
-              )}
-            >
-              <EditIcon className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              aria-pressed={wholeFile}
-              onClick={() => onWholeFileChange(!wholeFile)}
-              title={t("include.wholeFileTitle")}
-              className={cn(
-                "ml-1 h-7 rounded-md px-2 text-[12px]",
-                wholeFile
-                  ? "bg-[var(--accent-soft)] font-medium text-neutral-800 dark:text-neutral-100"
-                  : "text-neutral-500 hover:bg-black/5 dark:text-neutral-400 dark:hover:bg-white/10",
-                focusRing,
-              )}
-            >
-              {t("include.wholeFile")}
-            </button>
-          </>
+          <button
+            type="button"
+            aria-pressed={wholeFile}
+            onClick={() => onWholeFileChange(!wholeFile)}
+            title={t("include.wholeFileTitle")}
+            className={cn(
+              "ml-1 h-7 rounded-md px-2 text-[12px]",
+              wholeFile
+                ? "bg-[var(--accent-soft)] font-medium text-neutral-800 dark:text-neutral-100"
+                : "text-neutral-500 hover:bg-black/5 dark:text-neutral-400 dark:hover:bg-white/10",
+              focusRing,
+            )}
+          >
+            {t("include.wholeFile")}
+          </button>
         }
       />
       {tooLong && (

@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FileIcon } from "@/components/ui/FileIcon";
 import { WarningIcon } from "@/components/ui/icons";
+import { useWorkspaceEscape } from "@/hooks/useWorkspaceEscape";
 import { languageForPath } from "@/lib/highlight";
 import { useRepo } from "@/store/repo";
 import {
@@ -40,6 +41,10 @@ export function RepoFileWorkspace() {
   const repoPath = useRepo((state) => state.summary?.path ?? null);
   const editable = isFileViewEditable(fileView, repoPath);
   const showPreview = !!fileView && hasPreview(path);
+
+  // Esc closes a read-only file view (returning to the diff or graph behind it),
+  // standing down while editing so Esc never drops an edit session.
+  useWorkspaceEscape(() => guardedDiscard(closeRepoFile), !!fileView && !editing);
 
   // Per-file view mode without an effect: the stored mode only applies while the
   // same path is open, so switching files falls back to Source automatically.

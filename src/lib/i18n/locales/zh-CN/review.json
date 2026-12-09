@@ -118,6 +118,7 @@
     "unified": "统一",
     "split": "并排",
     "graph": "提交图",
+    "graphTitle": "返回提交图 (Esc)",
     "edit": "编辑",
     "editTitle": "在内置编辑器中编辑此文件"
   },
