@@ -40,6 +40,7 @@ function PullRequestsPanel() {
   const prsLoading = usePulls((state) => state.prsLoading);
   const prError = usePulls((state) => state.prError);
   const prErrorKind = usePulls((state) => state.prErrorKind);
+  const prErrorCode = usePulls((state) => state.prErrorCode);
   const prsFetchedAt = usePulls((state) => state.prsFetchedAt);
   const refreshPullRequests = usePulls((state) => state.refreshPullRequests);
   const loadPullRequests = usePulls((state) => state.loadPullRequests);
@@ -138,16 +139,18 @@ function PullRequestsPanel() {
               prAccountProvider === "native" &&
               prErrorKind === "auth" && (
               <div className="flex flex-wrap gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => openSettings("accounts")}
-                  className={cn(
-                    "rounded-md border border-black/10 px-2 py-1 text-[11.5px] font-medium text-neutral-600 hover:bg-black/5 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/5",
-                    focusRing,
-                  )}
-                >
-                  {t("list.updateToken")}
-                </button>
+                {prErrorCode === "notAuthenticated" && (
+                  <button
+                    type="button"
+                    onClick={() => openSettings("accounts")}
+                    className={cn(
+                      "rounded-md border border-black/10 px-2 py-1 text-[11.5px] font-medium text-neutral-600 hover:bg-black/5 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/5",
+                      focusRing,
+                    )}
+                  >
+                    {t("list.updateToken")}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => openRepoSettings("remotes")}

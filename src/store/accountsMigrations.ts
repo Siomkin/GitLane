@@ -68,6 +68,7 @@ export function planRemoteUsernameMigration(
 
   if (isV3Binding(entry)) {
     for (const remote of remotes) {
+      if (skipRemote && remote.name === skipRemote) continue;
       const resolved = resolveRemoteBinding(entry.remotes[remote.name], accounts);
       if (resolved.kind === STORED_ACCOUNT.Unresolved) return null;
       if (resolved.kind === STORED_ACCOUNT.Unset) continue;

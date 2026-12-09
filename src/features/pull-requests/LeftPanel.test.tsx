@@ -55,6 +55,7 @@ beforeEach(() => {
     prsLoading: false,
     prError: null,
     prErrorKind: null,
+    prErrorCode: null,
     prsFetchedAt: Date.now(),
     loadPullRequests: vi.fn().mockResolvedValue(undefined),
   });
@@ -176,6 +177,7 @@ describe("LeftPanel pull request list", () => {
     usePulls.setState({
       prError: "GitLane's saved keychain token for @alice on github.com does not allow pull requests.",
       prErrorKind: "auth",
+      prErrorCode: "notAuthenticated",
     });
 
     render(<LeftPanel />);
@@ -185,6 +187,48 @@ describe("LeftPanel pull request list", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Switch account" }));
     expect(openRepoSettings).toHaveBeenCalledWith("remotes");
+  });
+
+  it("shows only Switch account (not Update token) on permissionDenied auth errors", () => {
+    useRepo.setState({
+      forge: {
+        hasRemote: true,
+        kind: ForgeKind.GitHub,
+        forge: "GitHub",
+        host: "github.com",
+        webUrl: "https://github.com/org/repo",
+      },
+      remotes: [
+        {
+          name: "origin",
+          fetchUrl: "https://github.com/org/repo.git",
+          pushUrl: "https://github.com/org/repo.git",
+          isDefault: true,
+        },
+      ],
+    });
+    useAccounts.setState({
+      repoAccountRef: null,
+      providerTokens: {
+        "github.com\u0000alice": {
+          provider: "github",
+          credentialHost: "github.com",
+          accountId: "alice",
+          login: "alice",
+          savedAt: 1,
+        },
+      },
+    });
+    usePulls.setState({
+      prError: "Permission denied for list pull requests.",
+      prErrorKind: "auth",
+      prErrorCode: "permissionDenied",
+    });
+
+    render(<LeftPanel />);
+
+    expect(screen.queryByRole("button", { name: "Update token" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Switch account" })).toBeInTheDocument();
   });
 
   it("hides keychain-token actions for non-auth errors even when a GitHub keychain token is active", () => {

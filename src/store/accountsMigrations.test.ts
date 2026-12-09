@@ -119,9 +119,9 @@ describe("planRemoteUsernameMigration", () => {
     });
   });
 
-  it("skips writing the skipped default remote while still migrating other v3 remotes", () => {
+  it("skips a removed default remote binding while still migrating other v3 remotes", () => {
     const plan = planRemoteUsernameMigration(
-      { version: 3, remotes: { origin: ref, fork: ref } },
+      { version: 3, remotes: { origin: "removed-gh-user", fork: ref } },
       [remote(), remote({ name: "fork", isDefault: false })],
       [alice],
       "origin",
