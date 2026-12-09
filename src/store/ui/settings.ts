@@ -13,6 +13,7 @@ export type SettingsTab =
   | "ssh"
   | "agents"
   | "terminal"
+  | "editors"
   | "prompts"
   | "shortcuts"
   | "about";

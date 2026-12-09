@@ -13,6 +13,7 @@ import { DIALOG_LAYER, ModalFrame } from "./overlays/dialogs/frame";
 import { overlayOpenDialogs, useUi, type SettingsTab } from "@/store/ui";
 import { useTerminalAgents } from "@/store/terminalAgents";
 import { useAcpAgents } from "@/store/acpAgents";
+import { useExternalEditors } from "@/store/externalEditors";
 import { useUpdates } from "@/store/updates";
 import { useRepo } from "@/store/repo";
 import { repoSlug } from "@/lib/paths";
@@ -21,6 +22,7 @@ import { SettingsLinkCard } from "./SettingsLinkCard";
 import { TerminalAgentsSettings } from "@/features/terminal/TerminalAgentsSettings";
 import { AiAgentsSettings } from "@/features/agents/AiAgentsSettings";
 import { AgentPromptsSettings } from "@/features/agents/AgentPromptsSettings";
+import { ExternalEditorsSettings } from "@/features/external-editors";
 import { GeneralPanel } from "./settings/GeneralPanel";
 import { AccountsPanel } from "./settings/accounts-panel";
 import { IdentitiesPanel } from "./settings/identities-panel";
@@ -43,6 +45,7 @@ const NAV: { key: SettingsTab; group: NavGroupKey }[] = [
   { key: "terminal", group: "ai" },
   { key: "prompts", group: "ai" },
   { key: "general", group: "application" },
+  { key: "editors", group: "application" },
   { key: "shortcuts", group: "application" },
   { key: "about", group: "application" },
 ];
@@ -55,6 +58,9 @@ export function SettingsModal() {
   const setTab = useUi((s) => s.setSettingsTab);
   const enabledAgentCount = useTerminalAgents((s) => s.agents.filter((a) => a.enabled).length);
   const enabledAiAgentCount = useAcpAgents((s) => s.agents.filter((a) => a.enabled).length);
+  const availableEditorCount = useExternalEditors(
+    (s) => s.editors.filter((e) => e.enabled && e.available).length,
+  );
   const version = useUpdates((s) => s.version);
   const summary = useRepo((s) => s.summary);
   const forge = useRepo((s) => s.forge);
@@ -136,6 +142,11 @@ export function SettingsModal() {
                       {enabledAgentCount}
                     </span>
                   )}
+                  {item.key === "editors" && availableEditorCount > 0 && (
+                    <span className="grid h-5 min-w-[20px] place-items-center rounded-full bg-black/[0.06] px-1.5 text-[11px] font-semibold tabular-nums text-neutral-500 dark:bg-white/10 dark:text-neutral-400">
+                      {availableEditorCount}
+                    </span>
+                  )}
                 </button>
               ))}
             </div>
@@ -183,7 +194,7 @@ export function SettingsModal() {
         <div
           className={cn(
             "min-h-0 flex-1 px-9 pt-1",
-            tab === "terminal" || tab === "agents" || tab === "prompts"
+            tab === "terminal" || tab === "agents" || tab === "prompts" || tab === "editors"
               ? "overflow-hidden pb-0"
               : "overflow-auto pb-9",
           )}
@@ -195,6 +206,7 @@ export function SettingsModal() {
           {tab === "agents" && <AiAgentsSettings />}
           {tab === "terminal" && <TerminalAgentsSettings />}
           {tab === "prompts" && <AgentPromptsSettings />}
+          {tab === "editors" && <ExternalEditorsSettings />}
           {tab === "shortcuts" && <ShortcutsPanel />}
           {tab === "about" && <AboutPanel />}
         </div>

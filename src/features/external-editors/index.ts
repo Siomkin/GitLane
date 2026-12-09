@@ -1,0 +1,1 @@
+export { ExternalEditorsSettings } from "./ExternalEditorsSettings";

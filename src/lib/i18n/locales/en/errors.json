@@ -104,7 +104,8 @@
     "repoClosedAfterRemove": "Lock removed, but that repository is no longer open — switch back to retry.",
     "indexLockInUse": "The index lock is still in use.",
     "openTerminal": "Open terminal",
-    "howToSetUp": "How to set this up"
+    "howToSetUp": "How to set this up",
+    "openSettings": "Open Settings"
   },
   "composer": {
     "emptyDraft": "The agent returned an empty commit-message draft.",
@@ -141,7 +142,8 @@
     "discardUnsavedConfirm": "Discard",
     "remoteReadOnly": "Files in a remote repository open read-only",
     "mixedLineEndingsReadOnly": "This file mixes line endings, so it opens read-only: saving would rewrite them",
-    "stillSaving": "This file is still saving. Try again in a moment."
+    "stillSaving": "This file is still saving. Try again in a moment.",
+    "openInEditorFailed": "Couldn't open file in external editor"
   },
   "compare": {
     "comparing": "Comparing {{base}} with {{head}}"

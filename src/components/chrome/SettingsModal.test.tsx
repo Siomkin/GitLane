@@ -75,6 +75,15 @@ describe("SettingsModal", () => {
     expect(screen.getByRole("heading", { name: "Prompts" })).toBeInTheDocument();
   });
 
+  it("routes External Editors under Application to the ExternalEditorsSettings panel", async () => {
+    render(<SettingsModal />);
+    const nav = within(screen.getByRole("navigation"));
+    expect(nav.getByText("APPLICATION")).toBeInTheDocument();
+    fireEvent.click(nav.getByRole("button", { name: "External Editors" }));
+    expect(useUi.getState().settingsTab).toBe("editors");
+    expect(await screen.findByRole("heading", { name: "External Editors" })).toBeInTheDocument();
+  });
+
   it("no longer exposes an Identity tab in the global nav (it moved to repo settings)", () => {
     render(<SettingsModal />);
     expect(within(screen.getByRole("navigation")).queryByRole("button", { name: "Identity" })).toBeNull();

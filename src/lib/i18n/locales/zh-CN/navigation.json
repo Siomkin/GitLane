@@ -406,6 +406,8 @@
       "restoreMessage": "使用 {{shortOid}} 中的版本替换磁盘上的文件。此路径的本地修改将丢失。",
       "restoreConfirm": "恢复",
       "openFile": "打开文件",
+      "openIn": "在 {{name}} 中打开",
+      "openInEditor": "在编辑器中打开",
       "unstageAndDiscard": "取消暂存并放弃更改",
       "discardChanges": "放弃更改",
       "discardTitle": "放弃对 {{fileName}} 的更改？",

@@ -406,6 +406,8 @@
       "restoreMessage": "Replace the on-disk file with the version from {{shortOid}}. Local edits to this path will be lost.",
       "restoreConfirm": "Restore",
       "openFile": "Open file",
+      "openIn": "Open in {{name}}",
+      "openInEditor": "Open in Editor",
       "unstageAndDiscard": "Unstage & discard changes",
       "discardChanges": "Discard changes",
       "discardTitle": "Discard changes to {{fileName}}?",

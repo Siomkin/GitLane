@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { useRepoWatcher } from "@/hooks/useRepoWatcher";
 import { isTauri } from "@/lib/platform";
 import { useAccounts } from "@/store/accounts";
+import { useExternalEditors } from "@/store/externalEditors";
 import { useRepo } from "@/store/repo";
 import { useUpdates } from "@/store/updates";
 import { useCloseGuard } from "./useCloseGuard";
@@ -31,6 +32,7 @@ export const useAppBootstrap = () => {
   useEffect(() => {
     if (!isTauri) return;
     void useUpdates.getState().checkOnLaunch();
+    void useExternalEditors.getState().load();
   }, []);
 
   useRepoWatcher(refresh);

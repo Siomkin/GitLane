@@ -19,6 +19,7 @@ import { MenuPanel, type MenuItem } from "@/components/chrome/overlays/shared";
 import { uncommittedFileMenuActions } from "@/features/changes/uncommittedFileMenu";
 import { previewConfirm } from "@/components/chrome/overlays/menus/previewConfirm";
 import { useCopyCluster } from "./copyCluster";
+import { useExternalEditorItems } from "./externalEditorItems";
 import { useIgnoreSubmenu } from "./ignoreSubmenu";
 import { getRevealLabel } from "./revealLabel";
 import { lookupWorkingEntry } from "./workingEntry";
@@ -47,6 +48,7 @@ export function WorkingFileMenu({
   const { path, discard } = menu;
   const fileName = basename(path);
   const copyCluster = useCopyCluster(path);
+  const editorItems = useExternalEditorItems(path);
   const ignoreSubmenu = useIgnoreSubmenu(path);
 
   const entry = lookupWorkingEntry(changes.unstaged, changes.staged, path, discard.staged);
@@ -162,6 +164,9 @@ export function WorkingFileMenu({
   // Open / Edit / Delete share one section — open-in-app, OS open, and
   // remove-from-disk are the local file verbs (GL-337). Diff Tool stays
   // out until prefs exist to configure it.
+  if (deferred.openDefaultApp) {
+    openGroup.push(...editorItems);
+  }
   const openSubmenu: MenuItem[] = [];
   if (deferred.openDefaultApp) {
     openSubmenu.push({

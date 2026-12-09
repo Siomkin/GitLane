@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { RepoFiles } from "@/lib/api/git/types";
 import { resolveText } from "@/lib/i18n";
 import { useRepo } from "@/store/repo";
-import { useUi } from "@/store/ui";
+import { fileMenuOf, FileMenuKind, useUi } from "@/store/ui";
 import { FilesPanel } from "./FilesPanel";
 
 const { buildFileTreeMock, invokeMock } = vi.hoisted(() => ({
@@ -36,7 +36,7 @@ beforeEach(() => {
     cmd === "repo_file_head_text" ? Promise.resolve(null) : Promise.resolve(undefined),
   );
   useRepo.setState({ summary, repoFiles: null, fileView: null });
-  useUi.setState({ confirm: null });
+  useUi.setState({ confirm: null, menu: null });
 });
 
 describe("FilesPanel", () => {
@@ -530,5 +530,41 @@ describe("FilesPanel", () => {
     render(<FilesPanel />);
     expect(await screen.findByText("a.ts")).toBeInTheDocument();
     expect(screen.queryByText("Partial")).not.toBeInTheDocument();
+  });
+
+  it("opens FileMenuKind.RepoFile on right-clicking a FileRow in tree and filtered modes", async () => {
+    useRepo.setState({
+      repoFiles: { files: ["README.md", "src/App.tsx"], truncated: false, loading: false, error: null },
+    });
+    render(<FilesPanel />);
+
+    // Tree mode: expand folder then right-click file row
+    fireEvent.click(screen.getByText("src"));
+    const treeRow = screen.getByText("App.tsx").closest("button")!;
+    const treeEvent = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 120, clientY: 240 });
+    fireEvent(treeRow, treeEvent);
+    expect(treeEvent.defaultPrevented).toBe(true);
+    expect(fileMenuOf(useUi.getState())).toEqual({
+      kind: FileMenuKind.RepoFile,
+      x: 120,
+      y: 240,
+      path: "src/App.tsx",
+    });
+
+    // Filtered mode: right-click matching file row
+    useUi.setState({ menu: null });
+    fireEvent.change(screen.getByLabelText("Filter repository files"), {
+      target: { value: "App" },
+    });
+    const filteredRow = screen.getByText("src/App.tsx").closest("button")!;
+    const filteredEvent = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 55, clientY: 85 });
+    fireEvent(filteredRow, filteredEvent);
+    expect(filteredEvent.defaultPrevented).toBe(true);
+    expect(fileMenuOf(useUi.getState())).toEqual({
+      kind: FileMenuKind.RepoFile,
+      x: 55,
+      y: 85,
+      path: "src/App.tsx",
+    });
   });
 });

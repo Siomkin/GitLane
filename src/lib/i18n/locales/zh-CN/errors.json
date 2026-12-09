@@ -104,7 +104,8 @@
     "repoClosedAfterRemove": "锁已移除，但该仓库已不再处于打开状态 — 请切换回该仓库后重试。",
     "indexLockInUse": "索引锁仍在使用中。",
     "openTerminal": "打开终端",
-    "howToSetUp": "如何配置"
+    "howToSetUp": "如何配置",
+    "openSettings": "打开设置"
   },
   "composer": {
     "emptyDraft": "代理返回了空的提交说明草稿。",
@@ -141,7 +142,8 @@
     "discardUnsavedConfirm": "放弃更改",
     "remoteReadOnly": "远程仓库中的文件以只读模式打开",
     "mixedLineEndingsReadOnly": "此文件混合了多种换行符，因此以只读模式打开：保存将会改写换行符",
-    "stillSaving": "此文件仍在保存中，请稍后再试。"
+    "stillSaving": "此文件仍在保存中，请稍后再试。",
+    "openInEditorFailed": "无法在外部编辑器中打开文件"
   },
   "compare": {
     "comparing": "正在比较 {{base}} 与 {{head}}"

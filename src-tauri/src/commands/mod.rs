@@ -22,6 +22,8 @@ pub mod commits;
 pub mod conflicts;
 #[cfg(feature = "desktop")]
 pub mod diagnostics;
+#[cfg(feature = "desktop")]
+pub mod external_editors;
 pub mod files;
 #[cfg(feature = "desktop")]
 pub mod github;
