@@ -1,9 +1,21 @@
 import type { MouseEvent as ReactMouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 
-/** Full-height drag handle for resizing the graph column. */
-export function ColumnHandle({ left, onResize }: { left: number; onResize: (width: number) => void }) {
+/** Full-height drag handle for resizing a graph-surface column. */
+export function ColumnHandle({
+  left,
+  onResize,
+  ariaLabel,
+  title,
+}: {
+  left: number;
+  onResize: (width: number) => void;
+  ariaLabel?: string;
+  title?: string;
+}) {
   const { t } = useTranslation("graph");
+  const resolvedAriaLabel = ariaLabel ?? t("rows.resizeGraphAriaLabel");
+  const resolvedTitle = title ?? t("rows.resizeGraphTitle");
   const onMouseDown = (e: ReactMouseEvent) => {
     e.preventDefault();
     const startX = e.clientX;
@@ -30,7 +42,7 @@ export function ColumnHandle({ left, onResize }: { left: number; onResize: (widt
     <div
       role="separator"
       aria-orientation="vertical"
-      aria-label={t("rows.resizeGraphAriaLabel")}
+      aria-label={resolvedAriaLabel}
       tabIndex={0}
       onMouseDown={onMouseDown}
       onKeyDown={(e) => {
@@ -44,7 +56,7 @@ export function ColumnHandle({ left, onResize }: { left: number; onResize: (widt
           onResize(left + step);
         }
       }}
-      title={t("rows.resizeGraphTitle")}
+      title={resolvedTitle}
       className="group absolute inset-y-0 z-20 w-2.5 cursor-col-resize outline-none focus-visible:bg-[color:var(--accent)]/40"
       style={{ left, transform: "translateX(-50%)" }}
     >

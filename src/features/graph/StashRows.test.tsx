@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { StashContextRow, StashFallbackRow, StashRow } from "./StashRows";
+import {
+  DEFAULT_GRAPH_COLUMNS,
+  DEFAULT_GRAPH_COLUMN_WIDTHS,
+  computeColumnLayout,
+} from "./columns";
 
 describe("StashRows", () => {
   it("renders StashRow, StashFallbackRow, and StashContextRow", () => {
@@ -52,5 +57,50 @@ describe("StashRows", () => {
 
     fireEvent.click(screen.getByText("WIP on main"));
     expect(onSelect).toHaveBeenCalledWith("abc1234", { shift: false, additive: false });
+  });
+
+  it("hides stash graph markers and renders SHA cells when Graph is off and SHA is on", () => {
+    const layout = computeColumnLayout(
+      { ...DEFAULT_GRAPH_COLUMNS, graph: false, sha: true },
+      DEFAULT_GRAPH_COLUMN_WIDTHS,
+      80,
+    );
+    render(
+      <div>
+        <StashRow
+          stash={{
+            index: 0,
+            oid: "abc1234999",
+            message: "WIP on main",
+            timestamp: 1700000000,
+            baseOid: "def5678",
+            baseTimestamp: 1699999000,
+            context: [],
+          }}
+          top={0}
+          rowHeight={34}
+          graphColW={0}
+          columnLayout={layout}
+          nodeX={20}
+          selected={false}
+          focused={false}
+          flash={false}
+          dimmed={false}
+          onSelect={vi.fn()}
+        />
+        <StashFallbackRow
+          count={2}
+          top={34}
+          rowHeight={34}
+          graphColW={0}
+          columnLayout={layout}
+          nodeX={20}
+          dimmed={false}
+        />
+      </div>,
+    );
+
+    expect(screen.queryByTestId("stash-graph-marker")).not.toBeInTheDocument();
+    expect(screen.getByText("abc1234")).toBeInTheDocument();
   });
 });

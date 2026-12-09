@@ -11,14 +11,16 @@ import {
   selectWipGuarded as selectWip,
 } from "@/store/guardedExits";
 import { useRepo } from "@/store/repo";
-import { WIP_SELECTION_ID } from "@/store/selection";
 import { rowHeightFor, useUi } from "@/store/ui";
 import { useRevealScroll } from "@/hooks/useRevealScroll";
-import { CommitRow } from "./commit-row";
-import { StashRow, StashFallbackRow, StashContextRow } from "./StashRows";
-import { WipRow } from "./WipRow";
-import { LoadMoreRow } from "./LoadMoreRow";
 import { ColumnHandle } from "./ColumnHandle";
+import {
+  GRAPH_COLUMN_HEADER_HEIGHT,
+  GraphColumnHeader,
+  GraphColumnId,
+  computeColumnLayout,
+} from "./columns";
+import { HistoryRowItem } from "./HistoryRowItem";
 import { historyKeyDownHandler } from "./historyKeyboardNav";
 import { useAutoLoadHistory } from "./useAutoLoadHistory";
 import { HistorySkeleton } from "./HistorySkeleton";
@@ -55,6 +57,9 @@ export const HistoryWorkspace = () => {
       : undefined,
   );
   const setRepoGraphWidth = useUi((state) => state.setRepoGraphWidth);
+  const graphColumns = useUi((state) => state.graphColumns);
+  const graphColumnWidths = useUi((state) => state.graphColumnWidths);
+  const setGraphColumnWidth = useUi((state) => state.setGraphColumnWidth);
   // The header (HistorySearchBar) owns the rest of the search/filter state; the
   // workspace only needs the query + kind to decide which commits to highlight.
   const histQuery = useUi((state) => state.histQuery);
@@ -125,6 +130,10 @@ export const HistoryWorkspace = () => {
   // clipped off-canvas; the user can still resize via repoGraphWidth.
   const autoGraphW = Math.min(480, Math.max(56, GEOMETRY.padLeft + lanesNeeded * GEOMETRY.laneWidth + 22));
   const graphColW = repoGraphWidth ?? autoGraphW;
+  const columnLayout = useMemo(
+    () => computeColumnLayout(graphColumns, graphColumnWidths, graphColW),
+    [graphColumns, graphColumnWidths, graphColW],
+  );
   const resizeGraphColumn = useCallback(
     (width: number) => {
       if (graphWidthKey) setRepoGraphWidth(graphWidthKey, width);
@@ -147,6 +156,7 @@ export const HistoryWorkspace = () => {
     getItemKey,
     useFlushSync: false,
     useScrollendEvent: true,
+    scrollPaddingStart: columnLayout.isCustom ? GRAPH_COLUMN_HEADER_HEIGHT : 0,
     // Keeps the first bounded window deterministic before the element observer
     // reports its real size (also mirrors the pre-layout state in jsdom).
     initialRect: { width: 0, height: rowHeight },
@@ -225,8 +235,14 @@ export const HistoryWorkspace = () => {
             onRetry={() => void refresh()}
           />
         ) : (
-        <div className="relative" style={{ height: surfaceHeight, minWidth: graphColW + 320 }}>
-          {graph && (
+        <>
+        <GraphColumnHeader
+          layout={columnLayout}
+          onResizeGraph={resizeGraphColumn}
+          onResizeColumn={setGraphColumnWidth}
+        />
+        <div className="relative" style={{ height: surfaceHeight, minWidth: columnLayout.minSurfaceWidth }}>
+          {graph && columnLayout.visibility.graph && (
             // The lane canvas is decorative: a paint crash degrades to just the
             // lanes (the commit rows below stay fully interactive) rather than
             // taking down the whole history view. The fallback is a subtle badge
@@ -251,115 +267,57 @@ export const HistoryWorkspace = () => {
                 viewportHeight={viewportHeight}
                 hasWip={hasWip}
                 rowHeight={rowHeight}
-                graphWidth={graphColW}
-                branchOffset={0}
+                graphWidth={columnLayout.graphColW}
+                branchOffset={columnLayout.branchOffset}
                 visualRowByGraphRow={rowModel.visualRowByGraphRow}
                 stashConnectors={rowModel.stashConnectors}
                 matchedIds={matchedIds}
               />
             </ErrorBoundary>
           )}
-          <ColumnHandle left={graphColW} onResize={resizeGraphColumn} />
+          {columnLayout.visibility.branchTag && (
+            <ColumnHandle
+              left={columnLayout.branchOffset}
+              onResize={(w) => setGraphColumnWidth(GraphColumnId.BranchTag, w)}
+              ariaLabel={t("columns.resizeAriaLabel", { column: t("columns.labels.branchTag") })}
+              title={t("columns.resizeTitle", { column: t("columns.labels.branchTag") })}
+            />
+          )}
+          {columnLayout.visibility.graph && (
+            <ColumnHandle
+              left={columnLayout.branchOffset + columnLayout.graphColW}
+              onResize={(x) => resizeGraphColumn(x - columnLayout.branchOffset)}
+            />
+          )}
 
           {virtualItems.map((item) => {
             const row = rowModel.rows[item.index];
             if (!row) return null;
-
-            if (row.kind === "stash") {
-              return (
-                <StashRow
-                  key={item.key}
-                  stash={row.stash}
-                  top={item.start}
-                  rowHeight={item.size}
-                  graphColW={graphColW}
-                  nodeX={graphLaneX(row.markerLane)}
-                  selected={selectedSet.has(row.stash.oid)}
-                  focused={selectedCommit === row.stash.oid}
-                  flash={flashId === row.stash.oid}
-                  dimmed={filtering}
-                  onSelect={selectCommitMulti}
-                />
-              );
-            }
-
-            if (row.kind === "wip") {
-              return (
-                <WipRow
-                  key={item.key}
-                  top={item.start}
-                  rowHeight={item.size}
-                  graphColW={graphColW}
-                  selected={wipSelected}
-                  dimmed={filtering}
-                  summary={changeSummary}
-                  onSelect={(mods) =>
-                    mods.shift || mods.additive
-                      ? void selectCommitMulti(WIP_SELECTION_ID, mods)
-                      : void selectWip()
-                  }
-                />
-              );
-            }
-
-            if (row.kind === "stash-context") {
-              return (
-                <StashContextRow
-                  key={item.key}
-                  commit={row.commit}
-                  top={item.start}
-                  rowHeight={item.size}
-                  graphColW={graphColW}
-                  nodeX={graphLaneX(row.markerLane)}
-                  dimmed={matchedIds !== null && !matchedIds.has(row.commit.id)}
-                />
-              );
-            }
-
-            if (row.kind === "commit") {
-              return (
-                <CommitRow
-                  key={item.key}
-                  commit={row.commit}
-                  currentBranch={summary?.headBranch ?? null}
-                  selected={selectedSet.has(row.commit.id)}
-                  focused={selectedCommit === row.commit.id}
-                  flash={flashId === row.commit.id}
-                  dimmed={matchedIds !== null && !matchedIds.has(row.commit.id)}
-                  query={deferredQuery}
-                  top={item.start}
-                  rowHeight={item.size}
-                  graphColW={graphColW}
-                  onSelect={selectCommitMulti}
-                />
-              );
-            }
-
-            if (row.kind === "stash-fallback") {
-              return (
-                <StashFallbackRow
-                  key={item.key}
-                  count={row.stashes.length}
-                  top={item.start}
-                  rowHeight={item.size}
-                  graphColW={graphColW}
-                  nodeX={fallbackNodeX}
-                  dimmed={filtering}
-                />
-              );
-            }
-
-            return row.kind === "load-more" ? (
-              <LoadMoreRow
+            return (
+              <HistoryRowItem
                 key={item.key}
-                top={item.start}
-                rowHeight={item.size}
-                loading={loadingMoreHistory}
+                item={item}
+                row={row}
+                columnLayout={columnLayout}
+                currentBranch={summary?.headBranch ?? null}
+                selectedSet={selectedSet}
+                selectedCommit={selectedCommit}
+                wipSelected={wipSelected}
+                flashId={flashId}
+                filtering={filtering}
+                matchedIds={matchedIds}
+                deferredQuery={deferredQuery}
+                changeSummary={changeSummary}
+                fallbackNodeX={fallbackNodeX}
+                loadingMoreHistory={loadingMoreHistory}
+                onSelectCommit={selectCommitMulti}
+                onSelectWip={() => void selectWip()}
                 onLoadMore={() => void loadMoreHistory()}
               />
-            ) : null;
+            );
           })}
         </div>
+        </>
         )}
       </div>
     </section>

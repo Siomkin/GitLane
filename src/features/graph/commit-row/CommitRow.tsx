@@ -8,6 +8,12 @@ import { useRepo } from "@/store/repo";
 import { selectionForContextMenu } from "@/store/selection";
 import { useUi, MenuKind } from "@/store/ui";
 import { HighlightMatch } from "@/components/ui/HighlightMatch";
+import {
+  DEFAULT_GRAPH_COLUMNS,
+  DEFAULT_GRAPH_COLUMN_WIDTHS,
+  computeColumnLayout,
+  type GraphColumnLayout,
+} from "@/features/graph/columns";
 import { formatDate } from "@/features/graph/historyRowShared";
 import { NodeHoverCard } from "./NodeHoverCard";
 import { RefCluster } from "./RefCluster";
@@ -23,6 +29,7 @@ export const CommitRow = memo(function CommitRow({
   top,
   rowHeight,
   graphColW,
+  columnLayout,
   onSelect,
 }: {
   commit: CommitNode;
@@ -39,11 +46,16 @@ export const CommitRow = memo(function CommitRow({
   top: number;
   rowHeight: number;
   graphColW: number;
+  columnLayout?: GraphColumnLayout;
   onSelect: (id: string, mods: { shift?: boolean; additive?: boolean }) => void;
 }) {
   useTranslation("graph");
   const openMenu = useUi((s) => s.openMenu);
   const showCommitNodeIcons = useUi((state) => state.showCommitNodeIcons);
+  const layout =
+    columnLayout ??
+    computeColumnLayout(DEFAULT_GRAPH_COLUMNS, DEFAULT_GRAPH_COLUMN_WIDTHS, graphColW);
+  const { visibility, widths } = layout;
 
   const select = (e: ReactMouseEvent<HTMLDivElement>) =>
     onSelect(commit.id, { shift: e.shiftKey, additive: e.metaKey || e.ctrlKey });
@@ -118,19 +130,69 @@ export const CommitRow = memo(function CommitRow({
           focused ? "bg-[var(--accent)]" : selected && "bg-[color:var(--accent)]/50",
         )}
       />
-      <div className="shrink-0" style={{ width: graphColW }} />
-      {showCommitNodeIcons && !commit.stash && (
-        <NodeHoverCard commit={commit} graphColW={graphColW} />
+      {visibility.branchTag && (
+        <div
+          data-testid="commit-branch-cell"
+          className="z-10 flex shrink-0 items-center gap-1.5 overflow-hidden pl-3.5 pr-2"
+          style={{ width: widths.branchTag }}
+        >
+          <RefCluster refs={commit.refs} currentBranch={currentBranch} commitId={commit.id} />
+        </div>
       )}
-      <div className="z-10 flex min-w-0 flex-1 items-center gap-1.5 px-3.5">
-        <RefCluster refs={commit.refs} currentBranch={currentBranch} commitId={commit.id} />
-        <span className="min-w-0 truncate text-[13px] text-neutral-700 dark:text-neutral-200">
-          <HighlightMatch text={commit.summary} query={query} />
-        </span>
-      </div>
-      <div className="z-10 flex shrink-0 items-center justify-end whitespace-nowrap pl-3 pr-4 font-mono text-xs text-neutral-400">
-        {formatDate(commit.timestamp)}
-      </div>
+      {visibility.graph && (
+        <>
+          <div className="shrink-0" style={{ width: layout.graphColW }} />
+          {showCommitNodeIcons && !commit.stash && (
+            <NodeHoverCard
+              commit={commit}
+              graphColW={layout.graphColW}
+              branchOffset={layout.branchOffset}
+            />
+          )}
+        </>
+      )}
+      {visibility.message && (
+        <div className="z-10 flex min-w-0 flex-1 items-center gap-1.5 px-3.5">
+          {!visibility.branchTag && (
+            <RefCluster refs={commit.refs} currentBranch={currentBranch} commitId={commit.id} />
+          )}
+          <span className="min-w-0 truncate text-[13px] text-neutral-700 dark:text-neutral-200">
+            <HighlightMatch text={commit.summary} query={query} />
+          </span>
+        </div>
+      )}
+      {visibility.author && (
+        <div
+          data-testid="commit-author-cell"
+          title={commit.authorEmail ? `${commit.authorName} <${commit.authorEmail}>` : commit.authorName}
+          style={visibility.message ? { width: widths.author } : undefined}
+          className={cn(
+            "z-10 flex shrink-0 items-center truncate px-3 text-[12.5px] text-neutral-500 dark:text-neutral-400",
+            !visibility.message && "min-w-0 flex-1",
+          )}
+        >
+          <span className="truncate">{commit.authorName}</span>
+        </div>
+      )}
+      {visibility.date && (
+        <div
+          data-testid="commit-date-cell"
+          style={layout.isCustom ? { width: widths.date } : undefined}
+          className="z-10 flex shrink-0 items-center justify-end whitespace-nowrap pl-2 pr-4 font-mono text-xs text-neutral-400"
+        >
+          {formatDate(commit.timestamp)}
+        </div>
+      )}
+      {visibility.sha && (
+        <div
+          data-testid="commit-sha-cell"
+          title={commit.id}
+          style={{ width: widths.sha }}
+          className="z-10 flex shrink-0 items-center justify-end whitespace-nowrap pl-2 pr-4 font-mono text-xs text-neutral-400"
+        >
+          {commit.shortId}
+        </div>
+      )}
     </div>
   );
 });

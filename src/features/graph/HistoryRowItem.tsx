@@ -1,0 +1,142 @@
+import type { VirtualItem } from "@tanstack/react-virtual";
+import type { ChangeSummary } from "@/lib/changeSummary";
+import { WIP_SELECTION_ID } from "@/store/selection";
+import { CommitRow } from "./commit-row";
+import type { GraphColumnLayout } from "./columns";
+import type { HistoryRow } from "./historyRows";
+import { LoadMoreRow } from "./LoadMoreRow";
+import { graphLaneX } from "./palette";
+import { StashContextRow, StashFallbackRow, StashRow } from "./StashRows";
+import { WipRow } from "./WipRow";
+
+/** Dispatches a single virtualized history row to its concrete row component. */
+export function HistoryRowItem({
+  item,
+  row,
+  columnLayout,
+  currentBranch,
+  selectedSet,
+  selectedCommit,
+  wipSelected,
+  flashId,
+  filtering,
+  matchedIds,
+  deferredQuery,
+  changeSummary,
+  fallbackNodeX,
+  loadingMoreHistory,
+  onSelectCommit,
+  onSelectWip,
+  onLoadMore,
+}: {
+  item: VirtualItem;
+  row: HistoryRow;
+  columnLayout: GraphColumnLayout;
+  currentBranch: string | null;
+  selectedSet: Set<string>;
+  selectedCommit: string | null;
+  wipSelected: boolean;
+  flashId: string | null;
+  filtering: boolean;
+  matchedIds: Set<string> | null;
+  deferredQuery: string;
+  changeSummary: ChangeSummary;
+  fallbackNodeX: number;
+  loadingMoreHistory: boolean;
+  onSelectCommit: (id: string, mods: { shift?: boolean; additive?: boolean }) => void;
+  onSelectWip: () => void;
+  onLoadMore: () => void;
+}) {
+  if (row.kind === "stash") {
+    return (
+      <StashRow
+        stash={row.stash}
+        top={item.start}
+        rowHeight={item.size}
+        graphColW={columnLayout.graphColW}
+        columnLayout={columnLayout}
+        nodeX={graphLaneX(row.markerLane)}
+        selected={selectedSet.has(row.stash.oid)}
+        focused={selectedCommit === row.stash.oid}
+        flash={flashId === row.stash.oid}
+        dimmed={filtering}
+        onSelect={onSelectCommit}
+      />
+    );
+  }
+
+  if (row.kind === "wip") {
+    return (
+      <WipRow
+        top={item.start}
+        rowHeight={item.size}
+        graphColW={columnLayout.graphColW}
+        columnLayout={columnLayout}
+        selected={wipSelected}
+        dimmed={filtering}
+        summary={changeSummary}
+        onSelect={(mods) =>
+          mods.shift || mods.additive
+            ? onSelectCommit(WIP_SELECTION_ID, mods)
+            : onSelectWip()
+        }
+      />
+    );
+  }
+
+  if (row.kind === "stash-context") {
+    return (
+      <StashContextRow
+        commit={row.commit}
+        top={item.start}
+        rowHeight={item.size}
+        graphColW={columnLayout.graphColW}
+        columnLayout={columnLayout}
+        nodeX={graphLaneX(row.markerLane)}
+        dimmed={matchedIds !== null && !matchedIds.has(row.commit.id)}
+      />
+    );
+  }
+
+  if (row.kind === "commit") {
+    return (
+      <CommitRow
+        commit={row.commit}
+        currentBranch={currentBranch}
+        selected={selectedSet.has(row.commit.id)}
+        focused={selectedCommit === row.commit.id}
+        flash={flashId === row.commit.id}
+        dimmed={matchedIds !== null && !matchedIds.has(row.commit.id)}
+        query={deferredQuery}
+        top={item.start}
+        rowHeight={item.size}
+        graphColW={columnLayout.graphColW}
+        columnLayout={columnLayout}
+        onSelect={onSelectCommit}
+      />
+    );
+  }
+
+  if (row.kind === "stash-fallback") {
+    return (
+      <StashFallbackRow
+        count={row.stashes.length}
+        top={item.start}
+        rowHeight={item.size}
+        graphColW={columnLayout.graphColW}
+        columnLayout={columnLayout}
+        nodeX={fallbackNodeX}
+        dimmed={filtering}
+      />
+    );
+  }
+
+  return row.kind === "load-more" ? (
+    <LoadMoreRow
+      top={item.start}
+      rowHeight={item.size}
+      loading={loadingMoreHistory}
+      onLoadMore={onLoadMore}
+    />
+  ) : null;
+}

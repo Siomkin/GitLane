@@ -333,12 +333,37 @@
     "searchCommitsButton": "搜索提交",
     "searchRepoButton": "搜索整个仓库",
     "highlightByKindButton": "按类型高亮提交",
+    "columnsButton": "自定义显示列",
     "highlightLabel": "高亮",
     "filters": {
       "all": "全部",
       "commits": "普通提交",
       "merges": "合并提交",
       "tags": "含标签"
+    }
+  },
+  "columns": {
+    "heading": "显示列",
+    "reset": "重置",
+    "resetToDefault": "恢复默认",
+    "rightClickHint": "提示：也可以右键表头区域快速开关列。",
+    "resizeAriaLabel": "调整{{column}}列宽",
+    "resizeTitle": "拖动以调整{{column}}列宽",
+    "labels": {
+      "branchTag": "分支 / 标签",
+      "graph": "图",
+      "message": "提交消息",
+      "author": "作者",
+      "date": "日期 / 时间",
+      "sha": "SHA"
+    },
+    "headers": {
+      "branchTag": "分支 / 标签",
+      "graph": "图",
+      "message": "提交消息",
+      "author": "作者",
+      "date": "日期",
+      "sha": "SHA"
     }
   },
   "searchResults": {

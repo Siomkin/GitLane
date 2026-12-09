@@ -9,7 +9,7 @@ import { isMac } from "@/lib/platform";
 import { ShortcutId, shortcutParts } from "@/lib/shortcuts";
 import { BranchRow } from "@/components/navigation/branch-navigator/rows";
 import { MenuPanel } from "@/components/chrome/overlays/shared";
-import { TagContextMenu, WipContextMenu, WorktreeContextMenu } from "./menus";
+import { GraphColumnsContextMenu, TagContextMenu, WipContextMenu, WorktreeContextMenu } from "./menus";
 
 // useBranchFastForwardProbe calls `api.canFastForward` (→ invoke) while a branch
 // other than HEAD is selected, so the IPC boundary must be mocked. Reject
@@ -504,5 +504,23 @@ describe("MenuPanel groups (ADR 0004 skeleton)", () => {
       />,
     );
     expectShortcut("AI actions…", ShortcutId.AiActions);
+  });
+});
+
+describe("GraphColumnsContextMenu", () => {
+  it("stays open across multiple column toggles and closes on Escape", () => {
+    useUi.getState().resetGraphColumns();
+    useUi.setState({ menu: { kind: MenuKind.GraphColumns, state: { x: 40, y: 40 } } });
+    render(<GraphColumnsContextMenu />);
+
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Author" }));
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "SHA" }));
+    expect(useUi.getState().graphColumns.author).toBe(true);
+    expect(useUi.getState().graphColumns.sha).toBe(true);
+    // Still open so the user can toggle several columns in one pass
+    expect(useUi.getState().menu?.kind).toBe(MenuKind.GraphColumns);
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(useUi.getState().menu).toBeNull();
   });
 });
