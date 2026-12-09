@@ -148,4 +148,71 @@ describe("StashRows", () => {
     expect(screen.getByRole("button", { name: "stash@{2} WIP on feat" })).toHaveTextContent("stash@{2}");
     expect(screen.getByRole("button", { name: /3 stash/i })).toHaveTextContent("3 stashes");
   });
+
+  it("shows compact badges in Author cell in an Author-only layout instead of only dashes", () => {
+    const layout = computeColumnLayout(
+      { branchTag: false, graph: false, message: false, author: true, date: false, sha: false },
+      DEFAULT_GRAPH_COLUMN_WIDTHS,
+      80,
+    );
+    render(
+      <div>
+        <StashRow
+          stash={{
+            index: 1,
+            oid: "abc1234999",
+            message: "WIP on auth",
+            timestamp: 1700000000,
+            baseOid: "def5678",
+            baseTimestamp: 1699999000,
+            context: [],
+          }}
+          top={0}
+          rowHeight={34}
+          graphColW={0}
+          columnLayout={layout}
+          nodeX={20}
+          selected={false}
+          focused={false}
+          flash={false}
+          dimmed={false}
+          onSelect={vi.fn()}
+        />
+        <StashFallbackRow
+          count={2}
+          top={34}
+          rowHeight={34}
+          graphColW={0}
+          columnLayout={layout}
+          nodeX={20}
+          dimmed={false}
+        />
+      </div>,
+    );
+
+    expect(screen.getByRole("button", { name: "stash@{1} WIP on auth" })).toHaveTextContent("stash@{1}");
+    expect(screen.getByRole("button", { name: /2 stash/i })).toHaveTextContent("2 stashes");
+  });
+
+  it("uses a count-only badge for StashFallbackRow in a narrow SHA-only layout", () => {
+    const layout = computeColumnLayout(
+      { branchTag: false, graph: false, message: false, author: false, date: false, sha: true },
+      { ...DEFAULT_GRAPH_COLUMN_WIDTHS, sha: 64 },
+      80,
+    );
+    render(
+      <StashFallbackRow
+        count={4}
+        top={0}
+        rowHeight={34}
+        graphColW={0}
+        columnLayout={layout}
+        nodeX={20}
+        dimmed={false}
+      />,
+    );
+
+    const btn = screen.getByRole("button", { name: /4 stash/i });
+    expect(btn).toHaveTextContent(/^4$/);
+  });
 });

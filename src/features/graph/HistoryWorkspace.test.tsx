@@ -743,4 +743,19 @@ describe("HistoryWorkspace customizable columns", () => {
     // First row inside the surface starts at top: 0px (scrollMargin subtracted from item.start)
     expect(wipBtn).toHaveStyle({ top: "0px" });
   });
+
+  it("shows the WIP badge in an Author-only view instead of only a placeholder dash", () => {
+    useUi.getState().resetGraphColumns();
+    useUi.getState().toggleGraphColumn("author");
+    useUi.getState().toggleGraphColumn("graph");
+    useUi.getState().toggleGraphColumn("message");
+    useUi.getState().toggleGraphColumn("date");
+    useRepo.setState({
+      changes: { staged: [file], unstaged: [], conflicted: [], advanced: emptyAdvancedState },
+    });
+
+    render(<HistoryWorkspace />);
+
+    expect(screen.getByRole("button", { name: "WIP" })).toHaveTextContent("WIP");
+  });
 });

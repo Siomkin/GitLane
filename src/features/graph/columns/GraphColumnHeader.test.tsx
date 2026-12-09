@@ -79,4 +79,40 @@ describe("GraphColumnHeader", () => {
     });
     expect(onResizeGraph).toHaveBeenCalledWith(112);
   });
+
+  it("uses right-edge resize handles for Author, Date, and SHA when Commit message is hidden", () => {
+    const onResizeColumn = vi.fn();
+    const layout = computeColumnLayout(
+      { branchTag: false, graph: false, message: false, author: true, date: true, sha: true },
+      DEFAULT_GRAPH_COLUMN_WIDTHS,
+      100,
+    );
+    render(
+      <GraphColumnHeader
+        layout={layout}
+        onResizeGraph={vi.fn()}
+        onResizeColumn={onResizeColumn}
+      />,
+    );
+
+    const authorSep = screen.getByRole("separator", { name: "Resize Author column" });
+    const dateSep = screen.getByRole("separator", { name: "Resize Date / Time column" });
+    const shaSep = screen.getByRole("separator", { name: "Resize SHA column" });
+
+    expect(authorSep.className).toContain("-right-1");
+    expect(dateSep.className).toContain("-right-1");
+    expect(shaSep.className).toContain("-right-1");
+
+    // Dragging / nudging right grows each fixed-width column when Commit message is hidden
+    fireEvent.keyDown(dateSep, { key: "ArrowRight" });
+    expect(onResizeColumn).toHaveBeenCalledWith(
+      GraphColumnId.Date,
+      DEFAULT_GRAPH_COLUMN_WIDTHS.date + 12,
+    );
+    fireEvent.keyDown(shaSep, { key: "ArrowRight" });
+    expect(onResizeColumn).toHaveBeenCalledWith(
+      GraphColumnId.Sha,
+      DEFAULT_GRAPH_COLUMN_WIDTHS.sha + 12,
+    );
+  });
 });

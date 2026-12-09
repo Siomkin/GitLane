@@ -85,9 +85,9 @@ export function WipRow({
       {visibility.author && (
         <div
           style={{ width: widths.author }}
-          className="z-10 flex shrink-0 items-center px-3 text-xs text-neutral-400"
+          className="z-10 flex shrink-0 items-center overflow-hidden px-3 text-xs text-neutral-400"
         >
-          —
+          {!visibility.message && !visibility.branchTag ? wipBadge : "—"}
         </div>
       )}
       {visibility.date && (
@@ -101,9 +101,11 @@ export function WipRow({
       {visibility.sha && (
         <div
           style={{ width: widths.sha }}
-          className="z-10 flex shrink-0 items-center justify-end pl-2 pr-4 font-mono text-xs text-neutral-400"
+          className="z-10 flex shrink-0 items-center justify-end overflow-hidden pl-2 pr-4 font-mono text-xs text-neutral-400"
         >
-          —
+          {!visibility.message && !visibility.branchTag && !visibility.author && !visibility.date
+            ? wipBadge
+            : "—"}
         </div>
       )}
     </button>

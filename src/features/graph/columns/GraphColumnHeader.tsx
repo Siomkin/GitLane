@@ -169,7 +169,7 @@ export function GraphColumnHeader({
           className="relative flex h-full shrink-0 items-center justify-end truncate pl-2 pr-4"
         >
           <HeaderResizeHandle
-            side="left"
+            side={visibility.message ? "left" : "right"}
             width={widths.date}
             columnLabel={t("columns.labels.date")}
             onResize={(w) => onResizeColumn(GraphColumnId.Date, w)}
@@ -186,7 +186,7 @@ export function GraphColumnHeader({
           className="relative flex h-full shrink-0 items-center justify-end truncate pl-2 pr-4"
         >
           <HeaderResizeHandle
-            side="left"
+            side={visibility.message ? "left" : "right"}
             width={widths.sha}
             columnLabel={t("columns.labels.sha")}
             onResize={(w) => onResizeColumn(GraphColumnId.Sha, w)}

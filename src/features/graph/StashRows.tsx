@@ -113,9 +113,9 @@ export function StashRow({
       {visibility.author && (
         <div
           style={{ width: widths.author }}
-          className="z-10 flex shrink-0 items-center px-3 text-xs text-neutral-400"
+          className="z-10 flex shrink-0 items-center overflow-hidden px-3 text-xs text-neutral-400"
         >
-          —
+          {!visibility.message && !visibility.branchTag ? stashBadge : "—"}
         </div>
       )}
       {visibility.date && (
@@ -164,6 +164,11 @@ export function StashFallbackRow({
     computeColumnLayout(DEFAULT_GRAPH_COLUMNS, DEFAULT_GRAPH_COLUMN_WIDTHS, graphColW);
   const { visibility, widths } = layout;
 
+  const fallbackCountBadge = (
+    <span className="flex h-[22px] items-center whitespace-nowrap rounded-md bg-neutral-100 px-1.5 font-mono text-[11px] font-semibold text-neutral-600 dark:bg-white/10 dark:text-neutral-300">
+      {count}
+    </span>
+  );
   const fallbackBadge = (
     <span className="flex h-[22px] items-center whitespace-nowrap rounded-md bg-neutral-100 px-1.5 font-mono text-[11px] font-semibold text-neutral-600 dark:bg-white/10 dark:text-neutral-300">
       {count} {t("rows.stashesLabel")}
@@ -208,9 +213,9 @@ export function StashFallbackRow({
       {visibility.author && (
         <div
           style={{ width: widths.author }}
-          className="z-10 flex shrink-0 items-center px-3 text-xs text-neutral-400"
+          className="z-10 flex shrink-0 items-center overflow-hidden px-3 text-xs text-neutral-400"
         >
-          —
+          {!visibility.message && !visibility.branchTag ? fallbackBadge : "—"}
         </div>
       )}
       {visibility.date && (
@@ -224,9 +229,11 @@ export function StashFallbackRow({
       {visibility.sha && (
         <div
           style={{ width: widths.sha }}
-          className="z-10 flex shrink-0 items-center justify-end pl-2 pr-4 font-mono text-xs text-neutral-400"
+          className="z-10 flex shrink-0 items-center justify-end overflow-hidden pl-2 pr-4 font-mono text-xs text-neutral-400"
         >
-          —
+          {!visibility.message && !visibility.branchTag && !visibility.author && !visibility.date
+            ? fallbackCountBadge
+            : "—"}
         </div>
       )}
     </button>
@@ -316,9 +323,9 @@ export function StashContextRow({
       {visibility.author && (
         <div
           style={{ width: widths.author }}
-          className="z-10 flex shrink-0 items-center px-3 text-xs text-neutral-400"
+          className="z-10 flex shrink-0 items-center overflow-hidden px-3 font-mono text-[11px] text-neutral-400"
         >
-          —
+          {!visibility.message && !visibility.branchTag ? commit.shortId : "—"}
         </div>
       )}
       {visibility.date && (
