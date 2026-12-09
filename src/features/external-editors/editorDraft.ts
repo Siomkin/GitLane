@@ -105,6 +105,34 @@ export function moveItem<T>(list: T[], from: number, to: number): T[] {
   return next;
 }
 
+/** Build the list safe to persist immediately: omits newly-added rows that have
+ *  not yet been committed via Done (except `commitId`), and falls back to the
+ *  last-saved copy for any other row whose in-progress edit is invalid. */
+export function buildPersistableEditors(
+  draft: readonly ExternalEditor[],
+  saved: readonly ExternalEditor[],
+  unsavedIds: ReadonlySet<string>,
+  editingIds: ReadonlySet<string>,
+  commitId?: string,
+): ExternalEditor[] {
+  const savedById = new Map(saved.map((editor) => [editor.id, editor]));
+  const result: ExternalEditor[] = [];
+  for (const editor of draft) {
+    if (editor.id === commitId) {
+      result.push(editor);
+      continue;
+    }
+    if (unsavedIds.has(editor.id)) continue;
+    if (editingIds.has(editor.id) && !isEditorValid(editor)) {
+      const prior = savedById.get(editor.id);
+      if (prior) result.push(prior);
+      continue;
+    }
+    result.push(editor);
+  }
+  return result;
+}
+
 /** Resolve availability to display for a draft row: live Check results take
  *  precedence when their command still matches; otherwise an unchanged saved
  *  command reuses the backend-probed `available` and `resolvedPath`. Edited or

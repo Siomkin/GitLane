@@ -1,7 +1,7 @@
 // Focused editor hook for the External Editors settings panel. Owns the local
-// `draft` (in-progress edits), per-row live availability "Check" state, inline
-// expanded row tracking, and load/save/reset orchestration against
-// `useExternalEditors`. All draft transforms live in `editorDraft.ts`.
+// `draft` (for in-progress inline edits and newly-added rows), per-row live
+// availability "Check CLI" state, and instant persistence against
+// `useExternalEditors` (whose `save` serializes writes via `writeQueue`).
 
 import { useEffect, useRef, useState } from "react";
 import { useDraftState } from "@/hooks/useDraftState";
@@ -12,10 +12,10 @@ import type { ExternalEditor } from "@/lib/api";
 import {
   type EditorAvailability,
   type EditorCheck,
-  areEditorsValid,
   blankEditor,
+  buildPersistableEditors,
   editorSignature,
-  isDraftDirty,
+  isEditorValid,
   moveItem,
   removeEditor,
   resolveEditorAvailability,
@@ -28,19 +28,18 @@ export interface ExternalEditorDraft {
   error: string | null;
   draft: ExternalEditor[];
   saving: boolean;
-  dirty: boolean;
-  valid: boolean;
+  lastUsedEditorId: string | null;
   availabilityOf: (editor: ExternalEditor) => EditorAvailability;
   isEditing: (id: string) => boolean;
   startEdit: (id: string) => void;
-  stopEdit: (id: string) => void;
+  commitEdit: (id: string) => Promise<void>;
   add: () => void;
-  update: (id: string, patch: Partial<ExternalEditor>) => void;
+  toggleEnabled: (id: string) => void;
+  updateName: (id: string, name: string) => void;
   editCommand: (id: string, command: string) => void;
   checkEditor: (id: string) => Promise<void>;
   move: (from: number, to: number) => void;
   confirmDelete: (editor: ExternalEditor) => void;
-  save: () => Promise<void>;
   reset: () => void;
 }
 
@@ -48,6 +47,7 @@ export function useExternalEditorDraft(): ExternalEditorDraft {
   const saved = useExternalEditors((s) => s.editors);
   const loading = useExternalEditors((s) => s.loading);
   const error = useExternalEditors((s) => s.error);
+  const lastUsedEditorId = useExternalEditors((s) => s.lastUsedEditorId);
   const load = useExternalEditors((s) => s.load);
   const saveEditors = useExternalEditors((s) => s.save);
   const resetEditors = useExternalEditors((s) => s.reset);
@@ -55,10 +55,13 @@ export function useExternalEditorDraft(): ExternalEditorDraft {
   const showToast = useUi((s) => s.showToast);
   const requestConfirm = useUi((s) => s.requestConfirm);
 
-  const { draft, apply, adopt } = useDraftState(saved, editorSignature);
-  const [saving, setSaving] = useState(false);
+  const { draft, draftRef, apply, adopt } = useDraftState(saved, editorSignature);
+  const savedRef = useRef(saved);
+  savedRef.current = saved;
+
+  const [pendingWrites, setPendingWrites] = useState(0);
   const [resetting, setResetting] = useState(false);
-  const busy = saving || resetting;
+  const saving = pendingWrites > 0 || resetting;
 
   useEffect(() => {
     void load();
@@ -94,38 +97,150 @@ export function useExternalEditorDraft(): ExternalEditorDraft {
   };
 
   const [editingIds, setEditingIds] = useState<Set<string>>(() => new Set());
+  const editingIdsRef = useRef(editingIds);
+  editingIdsRef.current = editingIds;
+
+  // Newly-added custom editors stay local until committed via Done; deleting
+  // one before commit discards it without touching disk.
+  const [unsavedIds, setUnsavedIds] = useState<Set<string>>(() => new Set());
+  const unsavedIdsRef = useRef(unsavedIds);
+  unsavedIdsRef.current = unsavedIds;
+
   const isEditing = (id: string) => editingIds.has(id);
-  const startEdit = (id: string) =>
-    setEditingIds((current) => (current.has(id) ? current : new Set(current).add(id)));
-  const stopEdit = (id: string) =>
+
+  const startEdit = (id: string) => {
+    setEditingIds((current) => {
+      if (current.has(id)) return current;
+      const next = new Set(current).add(id);
+      editingIdsRef.current = next;
+      return next;
+    });
+  };
+
+  const stopEdit = (id: string) => {
     setEditingIds((current) => {
       if (!current.has(id)) return current;
       const next = new Set(current);
       next.delete(id);
+      editingIdsRef.current = next;
       return next;
     });
+  };
 
-  const dirty = isDraftDirty(draft, saved);
-  const valid = areEditorsValid(draft);
+  const dropUnsaved = (id: string) => {
+    setUnsavedIds((current) => {
+      if (!current.has(id)) return current;
+      const next = new Set(current);
+      next.delete(id);
+      unsavedIdsRef.current = next;
+      return next;
+    });
+  };
+
+  const persist = async (payload: ExternalEditor[]): Promise<boolean> => {
+    setPendingWrites((n) => n + 1);
+    try {
+      await saveEditors(payload);
+      if (editingIdsRef.current.size === 0 && unsavedIdsRef.current.size === 0) {
+        adopt(useExternalEditors.getState().editors);
+      }
+      return true;
+    } catch (e) {
+      showToast(e, "error");
+      return false;
+    } finally {
+      setPendingWrites((n) => Math.max(0, n - 1));
+    }
+  };
 
   const add = () => {
     const row = blankEditor();
     apply((current) => [...current, row]);
+    setUnsavedIds((current) => {
+      const next = new Set(current).add(row.id);
+      unsavedIdsRef.current = next;
+      return next;
+    });
     startEdit(row.id);
   };
 
-  const update = (id: string, patch: Partial<ExternalEditor>) =>
-    apply((current) => updateEditor(current, id, patch));
+  const toggleEnabled = (id: string) => {
+    const prev = draftRef.current;
+    const target = prev.find((item) => item.id === id);
+    if (!target) return;
+    const next = apply((current) => updateEditor(current, id, { enabled: !target.enabled }));
+    if (unsavedIdsRef.current.has(id)) return;
+    const payload = buildPersistableEditors(
+      next,
+      savedRef.current,
+      unsavedIdsRef.current,
+      editingIdsRef.current,
+    );
+    void persist(payload).then((ok) => {
+      if (!ok) apply((current) => updateEditor(current, id, { enabled: target.enabled }));
+    });
+  };
+
+  const updateName = (id: string, name: string) => {
+    apply((current) => updateEditor(current, id, { name }));
+  };
 
   const editCommand = (id: string, command: string) => {
     apply((current) => updateEditor(current, id, { command }));
     clearCheck(id);
   };
 
-  const move = (from: number, to: number) => apply((current) => moveItem(current, from, to));
+  const move = (from: number, to: number) => {
+    const prev = draftRef.current;
+    const next = apply((current) => moveItem(current, from, to));
+    if (next === prev) return;
+    const payload = buildPersistableEditors(
+      next,
+      savedRef.current,
+      unsavedIdsRef.current,
+      editingIdsRef.current,
+    );
+    if (editorSignature(payload) === editorSignature(savedRef.current)) return;
+    void persist(payload).then((ok) => {
+      if (!ok) adopt(useExternalEditors.getState().editors);
+    });
+  };
+
+  const commitEdit = async (id: string) => {
+    const item = draftRef.current.find((editor) => editor.id === id);
+    if (!item) {
+      stopEdit(id);
+      dropUnsaved(id);
+      return;
+    }
+    if (!isEditorValid(item)) return;
+
+    const payload = buildPersistableEditors(
+      draftRef.current,
+      savedRef.current,
+      unsavedIdsRef.current,
+      editingIdsRef.current,
+      id,
+    );
+    if (editorSignature(payload) === editorSignature(savedRef.current)) {
+      stopEdit(id);
+      dropUnsaved(id);
+      return;
+    }
+
+    const ok = await persist(payload);
+    if (ok) {
+      stopEdit(id);
+      dropUnsaved(id);
+      clearCheck(id);
+      if (editingIdsRef.current.size === 0 && unsavedIdsRef.current.size === 0) {
+        adopt(useExternalEditors.getState().editors);
+      }
+    }
+  };
 
   const checkEditor = async (id: string) => {
-    const editor = draft.find((item) => item.id === id);
+    const editor = draftRef.current.find((item) => item.id === id);
     if (!editor || !editor.command.trim()) {
       clearCheck(id);
       return;
@@ -149,6 +264,13 @@ export function useExternalEditorDraft(): ExternalEditorDraft {
   };
 
   const confirmDelete = (editor: ExternalEditor) => {
+    if (unsavedIdsRef.current.has(editor.id)) {
+      apply((current) => removeEditor(current, editor.id));
+      clearCheck(editor.id);
+      stopEdit(editor.id);
+      dropUnsaved(editor.id);
+      return;
+    }
     requestConfirm({
       title: localized("settings:externalEditors.confirmDeleteTitle"),
       message: localized("settings:externalEditors.confirmDeleteMessage", {
@@ -157,41 +279,40 @@ export function useExternalEditorDraft(): ExternalEditorDraft {
       confirmLabel: localized("settings:externalEditors.confirmDeleteButton"),
       danger: true,
       onConfirm: () => {
-        apply((current) => removeEditor(current, editor.id));
+        const next = apply((current) => removeEditor(current, editor.id));
         clearCheck(editor.id);
         stopEdit(editor.id);
+        const payload = buildPersistableEditors(
+          next,
+          savedRef.current,
+          unsavedIdsRef.current,
+          editingIdsRef.current,
+        );
+        void persist(payload).then((ok) => {
+          if (!ok) adopt(useExternalEditors.getState().editors);
+        });
       },
     });
   };
 
-  const save = async () => {
-    if (busy) return;
-    setSaving(true);
-    try {
-      await saveEditors(draft);
-      clearAllChecks();
-    } catch (e) {
-      showToast(e, "error");
-    } finally {
-      setSaving(false);
-    }
-  };
-
   const reset = () => {
-    if (busy) return;
+    if (saving) return;
     requestConfirm({
       title: localized("settings:externalEditors.confirmResetTitle"),
       message: localized("settings:externalEditors.confirmResetMessage"),
       confirmLabel: localized("settings:externalEditors.confirmResetButton"),
       danger: true,
       onConfirm: async () => {
-        if (busy) return;
+        if (resetting) return;
         setResetting(true);
         try {
           await resetEditors();
           adopt(useExternalEditors.getState().editors);
           clearAllChecks();
+          editingIdsRef.current = new Set();
+          unsavedIdsRef.current = new Set();
           setEditingIds(new Set());
+          setUnsavedIds(new Set());
         } catch (e) {
           showToast(e, "error");
         } finally {
@@ -206,20 +327,19 @@ export function useExternalEditorDraft(): ExternalEditorDraft {
     loading,
     error,
     draft,
-    saving: busy,
-    dirty,
-    valid,
+    saving,
+    lastUsedEditorId,
     availabilityOf,
     isEditing,
     startEdit,
-    stopEdit,
+    commitEdit,
     add,
-    update,
+    toggleEnabled,
+    updateName,
     editCommand,
     checkEditor,
     move,
     confirmDelete,
-    save,
     reset,
   };
 }

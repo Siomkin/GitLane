@@ -4,6 +4,7 @@ import {
   areEditorsValid,
   bin,
   blankEditor,
+  buildPersistableEditors,
   editorSignature,
   isDraftDirty,
   isEditorValid,
@@ -158,5 +159,28 @@ describe("resolveEditorAvailability", () => {
       status: "unchecked",
       fromCheck: false,
     });
+  });
+});
+
+describe("buildPersistableEditors", () => {
+  it("omits uncommitted unsaved rows unless explicitly committed, and protects invalid peer edits", () => {
+    const saved = [editor({ id: "vscode" }), editor({ id: "zed" })];
+    const draft = [
+      editor({ id: "vscode", command: "" }), // invalid peer edit
+      editor({ id: "zed", enabled: false }),
+      editor({ id: "new-blank", name: "", command: "", builtin: false }),
+      editor({ id: "new-ready", name: "Neovim", command: "nvim {file}", builtin: false }),
+    ];
+    const unsaved = new Set(["new-blank", "new-ready"]);
+    const editing = new Set(["vscode", "new-blank", "new-ready"]);
+
+    const withoutCommit = buildPersistableEditors(draft, saved, unsaved, editing);
+    expect(withoutCommit.map((e) => [e.id, e.command, e.enabled])).toEqual([
+      ["vscode", "vscode {file}", true],
+      ["zed", "zed {file}", false],
+    ]);
+
+    const committingNew = buildPersistableEditors(draft, saved, unsaved, editing, "new-ready");
+    expect(committingNew.map((e) => e.id)).toEqual(["vscode", "zed", "new-ready"]);
   });
 });

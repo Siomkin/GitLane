@@ -78,7 +78,8 @@ beforeEach(() => {
 });
 
 describe("ExternalEditorsSettings", () => {
-  it("renders built-in presets with detected and missing availability badges", async () => {
+  it("renders built-in presets, availability badges, menu order preview, and no Save editors button", async () => {
+    useExternalEditors.setState({ lastUsedEditorId: "vscode" });
     stubBackend();
     render(<ExternalEditorsSettings />);
 
@@ -90,10 +91,13 @@ describe("ExternalEditorsSettings", () => {
       "Resolved to /Applications/Visual Studio Code.app/Contents/Resources/app/bin/code",
     );
     expect(screen.getByText("Not found")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Save editors" })).toBeDisabled();
+    expect(screen.getByText("Context menu order (last used appears first)")).toBeInTheDocument();
+    expect(screen.getByText(/Last used/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Save editors/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reset to defaults" })).toBeInTheDocument();
   });
 
-  it("toggles enabled state and marks the draft dirty", async () => {
+  it("toggles enabled state and persists immediately", async () => {
     stubBackend();
     render(<ExternalEditorsSettings />);
 
@@ -104,10 +108,16 @@ describe("ExternalEditorsSettings", () => {
       "aria-checked",
       "false",
     );
-    expect(screen.getByRole("button", { name: "Save editors" })).not.toBeDisabled();
+    await waitFor(() =>
+      expect(invokeMock).toHaveBeenCalledWith("external_editors_set", {
+        editors: expect.arrayContaining([
+          expect.objectContaining({ id: "vscode", enabled: false }),
+        ]),
+      }),
+    );
   });
 
-  it("shows template placeholder hints and resolvedPath when editing a row", async () => {
+  it("shows template placeholder chips and resolvedPath when editing, and persists on Done", async () => {
     stubBackend();
     render(<ExternalEditorsSettings />);
 
@@ -117,35 +127,58 @@ describe("ExternalEditorsSettings", () => {
     expect(screen.getByText("{repo}")).toBeInTheDocument();
     expect(screen.getByText("{line}")).toBeInTheDocument();
     expect(
-      screen.getByText("/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code"),
+      screen.getByText(
+        "Resolved: /Applications/Visual Studio Code.app/Contents/Resources/app/bin/code",
+      ),
     ).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("Editor command template"), {
       target: { value: "code-insiders --goto {file}:{line}" },
     });
     expect(
-      screen.queryByText("/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code"),
+      screen.queryByText(
+        "Resolved: /Applications/Visual Studio Code.app/Contents/Resources/app/bin/code",
+      ),
     ).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Save editors" })).not.toBeDisabled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+
+    await waitFor(() =>
+      expect(invokeMock).toHaveBeenCalledWith("external_editors_set", {
+        editors: expect.arrayContaining([
+          expect.objectContaining({
+            id: "vscode",
+            command: "code-insiders --goto {file}:{line}",
+          }),
+        ]),
+      }),
+    );
   });
 
-  it("adds a custom editor with builtin=false, saves it, and allows removing it", async () => {
+  it("discards an unsaved blank custom editor without persisting, and persists a valid one on Done", async () => {
     stubBackend();
     render(<ExternalEditorsSettings />);
     await screen.findByRole("button", { name: "Edit VS Code" });
 
+    // 1. Add and immediately remove a blank row — no confirm dialog, no IPC write.
     fireEvent.click(screen.getByRole("button", { name: "Add custom editor" }));
-    expect(screen.getByRole("button", { name: "Save editors" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Done" })).toBeDisabled();
     expect(screen.getByText("Name and command are required")).toBeInTheDocument();
 
+    fireEvent.click(screen.getByRole("button", { name: "Remove editor" }));
+    expect(useUi.getState().confirm).toBeNull();
+    expect(invokeMock).not.toHaveBeenCalledWith("external_editors_set", expect.anything());
+
+    // 2. Add, fill in, and click Done — persists with builtin=false.
+    fireEvent.click(screen.getByRole("button", { name: "Add custom editor" }));
     fireEvent.change(screen.getByLabelText("Editor name"), { target: { value: "Neovim" } });
     fireEvent.change(screen.getByLabelText("Editor command template"), {
       target: { value: "nvim +{line} {file}" },
     });
 
-    const save = screen.getByRole("button", { name: "Save editors" });
-    expect(save).not.toBeDisabled();
-    fireEvent.click(save);
+    const done = screen.getByRole("button", { name: "Done" });
+    expect(done).not.toBeDisabled();
+    fireEvent.click(done);
 
     await waitFor(() =>
       expect(invokeMock).toHaveBeenCalledWith("external_editors_set", {
@@ -160,15 +193,21 @@ describe("ExternalEditorsSettings", () => {
       }),
     );
 
+    // 3. Removing a saved editor prompts confirmation and persists immediately.
     fireEvent.click(screen.getByRole("button", { name: "Remove Neovim" }));
     const confirm = useUi.getState().confirm;
     expect(resolveText(confirm!.title)).toBe("Remove external editor?");
     act(() => confirm!.onConfirm());
 
-    expect(screen.queryByDisplayValue("Neovim")).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByRole("button", { name: "Edit Neovim" })).not.toBeInTheDocument();
+    });
+    await waitFor(() =>
+      expect(invokeMock).toHaveBeenLastCalledWith("external_editors_get"),
+    );
   });
 
-  it("runs live Check via probe, displays resolvedPath or missing warning, and ignores stale responses", async () => {
+  it("runs live Check CLI via probe, displays resolvedPath or missing warning, and ignores stale responses", async () => {
     const slowProbe = deferred<EditorProbeResult>();
     invokeMock.mockImplementation((command: string, args?: Record<string, unknown>) => {
       if (command === "external_editors_get") return Promise.resolve(PRESETS);
@@ -188,21 +227,21 @@ describe("ExternalEditorsSettings", () => {
     render(<ExternalEditorsSettings />);
     await openEditorRow("Zed");
 
-    // 1. Live Check succeeds and renders resolvedPath.
+    // 1. Live Check CLI succeeds and renders resolvedPath.
     fireEvent.change(screen.getByLabelText("Editor command template"), {
       target: { value: "zed-local {file}" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Check" }));
+    fireEvent.click(screen.getByRole("button", { name: "Check CLI" }));
 
     await waitFor(() => {
-      expect(screen.getByText("/opt/homebrew/bin/zed")).toBeInTheDocument();
+      expect(screen.getByText("Resolved: /opt/homebrew/bin/zed")).toBeInTheDocument();
     });
 
-    // 2. Live Check missing shows Not found + warning.
+    // 2. Live Check CLI missing shows Not found + warning.
     fireEvent.change(screen.getByLabelText("Editor command template"), {
       target: { value: "missing-ide {file}" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Check" }));
+    fireEvent.click(screen.getByRole("button", { name: "Check CLI" }));
 
     await waitFor(() => {
       expect(
@@ -216,7 +255,7 @@ describe("ExternalEditorsSettings", () => {
     fireEvent.change(screen.getByLabelText("Editor command template"), {
       target: { value: "zed-preview {file}" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Check" }));
+    fireEvent.click(screen.getByRole("button", { name: "Check CLI" }));
     fireEvent.change(screen.getByLabelText("Editor command template"), {
       target: { value: "another-ide {file}" },
     });
@@ -226,10 +265,10 @@ describe("ExternalEditorsSettings", () => {
       await slowProbe.promise;
     });
 
-    expect(screen.queryByText("/stale/path/zed")).not.toBeInTheDocument();
+    expect(screen.queryByText(/\/stale\/path\/zed/)).not.toBeInTheDocument();
   });
 
-  it("surfaces a save failure as an error toast", async () => {
+  it("surfaces a save failure as an error toast and keeps the row open", async () => {
     invokeMock.mockImplementation((command: string) => {
       if (command === "external_editors_get") return Promise.resolve(PRESETS);
       if (command === "external_editors_set") return Promise.reject(new Error("permission denied"));
@@ -239,16 +278,17 @@ describe("ExternalEditorsSettings", () => {
     render(<ExternalEditorsSettings />);
     await openEditorRow("VS Code");
     fireEvent.change(screen.getByLabelText("Editor name"), { target: { value: "VS Code Insiders" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save editors" }));
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
 
     await waitFor(() => {
       const lastToast = useNotifications.getState().toasts.slice(-1)[0];
       expect(lastToast?.kind).toBe("error");
       expect(lastToast?.title).toContain("permission denied");
     });
+    expect(screen.getByDisplayValue("VS Code Insiders")).toBeInTheDocument();
   });
 
-  it("asks for confirmation on reset and replaces dirty edits with defaults", async () => {
+  it("asks for confirmation on reset and replaces edits with defaults", async () => {
     const defaults = [editor({ id: "vscode", name: "VS Code" })];
     invokeMock.mockImplementation((command: string) => {
       if (command === "external_editors_get") return Promise.resolve(PRESETS);
@@ -276,7 +316,7 @@ describe("ExternalEditorsSettings", () => {
     });
   });
 
-  it("reorders rows via pointer drag and enables Save", async () => {
+  it("reorders rows via pointer drag and persists immediately", async () => {
     stubBackend();
     render(<ExternalEditorsSettings />);
     await screen.findByRole("button", { name: "Drag Zed to reorder" });
@@ -286,8 +326,8 @@ describe("ExternalEditorsSettings", () => {
     const rectAt = (top: number) =>
       ({
         top,
-        bottom: top + 46,
-        height: 46,
+        bottom: top + 56,
+        height: 56,
         left: 0,
         right: 0,
         width: 0,
@@ -296,20 +336,27 @@ describe("ExternalEditorsSettings", () => {
         toJSON() {},
       }) as DOMRect;
     cards[0].getBoundingClientRect = () => rectAt(0);
-    cards[1].getBoundingClientRect = () => rectAt(46);
+    cards[1].getBoundingClientRect = () => rectAt(56);
 
     fireEvent.pointerDown(gripA, { pointerId: 1, button: 0, isPrimary: true });
-    fireEvent.pointerMove(window, { pointerId: 1, clientY: 80 });
+    fireEvent.pointerMove(window, { pointerId: 1, clientY: 90 });
     fireEvent.pointerUp(window, { pointerId: 1 });
 
     const orderNow = screen
       .getAllByRole("button", { name: /^Edit / })
       .map((b) => b.getAttribute("aria-label"));
     expect(orderNow).toEqual(["Edit Zed", "Edit VS Code"]);
-    expect(screen.getByRole("button", { name: "Save editors" })).not.toBeDisabled();
+    await waitFor(() =>
+      expect(invokeMock).toHaveBeenCalledWith("external_editors_set", {
+        editors: [
+          expect.objectContaining({ id: "zed" }),
+          expect.objectContaining({ id: "vscode" }),
+        ],
+      }),
+    );
   });
 
-  it("disables both Save and Reset while a reset write is in flight", async () => {
+  it("disables Reset while a reset write is in flight", async () => {
     const slowReset = deferred<ExternalEditor[]>();
     invokeMock.mockImplementation((command: string) => {
       if (command === "external_editors_get") return Promise.resolve(PRESETS);
@@ -318,9 +365,7 @@ describe("ExternalEditorsSettings", () => {
     });
 
     render(<ExternalEditorsSettings />);
-    const toggle = await screen.findByRole("switch", { name: "Disable VS Code" });
-    fireEvent.click(toggle);
-    expect(screen.getByRole("button", { name: "Save editors" })).not.toBeDisabled();
+    await screen.findByRole("button", { name: "Reset to defaults" });
 
     fireEvent.click(screen.getByRole("button", { name: "Reset to defaults" }));
     const confirm = useUi.getState().confirm!;
@@ -329,7 +374,6 @@ describe("ExternalEditorsSettings", () => {
       await Promise.resolve();
     });
 
-    expect(screen.getByRole("button", { name: "Saving…" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Reset to defaults" })).toBeDisabled();
 
     await act(async () => {
