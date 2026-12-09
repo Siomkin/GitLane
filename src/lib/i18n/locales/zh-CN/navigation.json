@@ -122,6 +122,7 @@
       },
       "heldInWorktree": "已在工作树 {{worktree}} 中检出",
       "heldInWorktreeFull": "{{branch}} 已在工作树 {{worktree}} 中检出",
+      "hardResetRequiresCheckout": "硬重置需先检出 {{branch}}",
       "factStepCheckout": "1. 切换分支",
       "factStepResetTo": "2. 重置到",
       "mergeOperation": "将 {{from}} 合并到 {{to}}",

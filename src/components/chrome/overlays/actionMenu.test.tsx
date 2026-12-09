@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useRepo } from "@/store/repo";
 import { useUi, MenuKind } from "@/store/ui";
 import { resolveText } from "@/lib/i18n";
@@ -440,6 +440,103 @@ describe("ActionMenu", () => {
     c.onConfirm();
     await waitFor(() =>
       expect(resetBranchTo).toHaveBeenCalledWith("feature", "main", mode, expect.anything()),
+    );
+  });
+
+  it("disables hard reset upfront when the reset branch is not HEAD", () => {
+    useRepo.setState({
+      // main is HEAD, feature is not checked out
+      summary: localSummary,
+      branches: [localBranch("feature"), localBranch("main")],
+    });
+    openActionMenu("feature", "main");
+    render(<ActionMenu />);
+
+    expandReset();
+    const hardRow = screen.getByRole("menuitem", { name: "Hard — discard changes" });
+    expect(hardRow).toBeDisabled();
+    expect(hardRow).toHaveAccessibleDescription("Check out feature first for hard reset");
+
+    fireEvent.click(hardRow);
+    // Menu stays open and no preview IPC fires.
+    expect(useUi.getState().menu).not.toBeNull();
+    expect(useUi.getState().confirm).toBeNull();
+    expect(invokeMock).not.toHaveBeenCalledWith("preview_reset", expect.anything());
+  });
+
+  it("keeps the reset submenu expanded across background branches refreshes", () => {
+    useRepo.setState({
+      summary: { ...localSummary, headBranch: "feature" },
+      branches: [localBranch("feature"), localBranch("main")],
+    });
+    openActionMenu("feature", "main");
+    render(<ActionMenu />);
+
+    expandReset();
+    act(() => {
+      useRepo.setState({
+        branches: [localBranch("feature"), localBranch("main"), localBranch("other")],
+      });
+    });
+
+    expect(screen.getByRole("menuitem", { name: "Soft — keep changes staged" })).toBeInTheDocument();
+  });
+
+  it("hides the reset submenu if the branch becomes held in another worktree while expanded", () => {
+    useRepo.setState({
+      summary: localSummary,
+      branches: [localBranch("feature"), localBranch("main")],
+      worktrees: [{ name: "repo", path: "/repo", branch: "main", head: "a1", isMain: true, bare: false, locked: false, prunable: false }],
+    });
+    openActionMenu("feature", "main");
+    render(<ActionMenu />);
+
+    expandReset();
+    act(() => {
+      useRepo.setState({
+        worktrees: [
+          { name: "repo", path: "/repo", branch: "main", head: "a1", isMain: true, bare: false, locked: false, prunable: false },
+          { name: "repo-wt", path: "/repo-wt", branch: "feature", head: "b1", isMain: false, bare: false, locked: false, prunable: false },
+        ],
+      });
+    });
+
+    expect(screen.getByRole("menuitem", { name: /Reset feature to main/ })).toBeDisabled();
+    expect(screen.queryByRole("menuitem", { name: "Soft — keep changes staged" })).not.toBeInTheDocument();
+  });
+
+  it("reset-target expands and anchors preview_reset on the local target when dropping a remote onto a local branch", async () => {
+    const resetBranchTo = vi.fn().mockResolvedValue("Reset main to origin/feature");
+    useRepo.setState({
+      summary: localSummary,
+      branches: [remoteBranch("origin/feature"), localBranch("main")],
+      resetBranchTo,
+    });
+    useUi.setState({
+      menu: {
+        kind: MenuKind.Action,
+        state: {
+          x: 10,
+          y: 10,
+          from: { name: "origin/feature", kind: "remote" },
+          to: { kind: "local", name: "main" },
+        },
+      },
+    });
+    render(<ActionMenu />);
+
+    fireEvent.click(screen.getByRole("menuitem", { name: /Reset main to origin\/feature/ }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Soft — keep changes staged" }));
+
+    await waitFor(() => expect(useUi.getState().confirm).not.toBeNull());
+    expect(invokeMock).toHaveBeenCalledWith(
+      "preview_reset",
+      expect.objectContaining({ target: "origin/feature", mode: "soft", source: "main" }),
+    );
+    expect(resolveText(useUi.getState().confirm!.title)).toBe("Reset main to origin/feature?");
+    useUi.getState().confirm!.onConfirm();
+    await waitFor(() =>
+      expect(resetBranchTo).toHaveBeenCalledWith("main", "origin/feature", "soft", expect.anything()),
     );
   });
 

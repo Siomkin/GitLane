@@ -20,12 +20,11 @@ import { useDismiss } from "@/hooks/useDismiss";
 import { useRepo } from "@/store/repo";
 import { useUi, actionMenuOf } from "@/store/ui";
 import { Backdrop, useBranchOp, useFittedMenuPosition } from "@/components/chrome/overlays/shared";
-import { focusRing } from "@/lib/ui";
 import { confirmCheckoutPrereq } from "./checkoutPrereq";
 import { confirmRebase } from "./rebaseConfirm";
 import { menuAction } from "./menuAction";
 import { resetModeActions } from "./resetSubmenu";
-import { DropActionRow, DropMenuHeader } from "./action-menu";
+import { DropActionRow, DropMenuHeader, DropResetModes } from "./action-menu";
 
 export function ActionMenu() {
   const { t } = useTranslation("navigation");
@@ -63,8 +62,12 @@ export function ActionMenu() {
   const [resetOpen, setResetOpen] = useState(false);
   useEffect(() => {
     // A fresh drop opens collapsed — a leftover expansion must not leak into
-    // a menu about a different ref pair.
+    // a menu about a different ref pair. Kept separate from the fast-forward
+    // probe effect so a background `branches` refresh does not collapse the
+    // submenu while the user is choosing a mode.
     setResetOpen(false);
+  }, [menu]);
+  useEffect(() => {
     setFf({ targetToSource: false, sourceToTarget: false });
     if (!menu || !repoPath) return;
     let alive = true;
@@ -132,6 +135,7 @@ export function ActionMenu() {
   // unlike the right-click menus, the operand branch usually isn't HEAD, so
   // the preview's source lease is the drift guard instead. Picking nothing
   // (Esc / clicking away) runs nothing.
+  const resetNeedsCheckout = headBranch !== resetOperand.branch;
   const resetModes = resetOpen
     ? resetModeActions({
         title: localized("navigation:menus.branch.resetBranchToTitle", {
@@ -143,13 +147,15 @@ export function ActionMenu() {
         repoPath,
         requestConfirm,
         run,
-        facts:
-          headBranch !== resetOperand.branch
-            ? [
-                { label: localized("navigation:menus.actionMenu.factStepCheckout"), value: resetOperand.branch, kind: "ref" },
-                { label: localized("navigation:menus.actionMenu.factStepResetTo"), value: resetOperand.targetLabel, kind: "ref" },
-              ]
-            : undefined,
+        facts: resetNeedsCheckout
+          ? [
+              { label: localized("navigation:menus.actionMenu.factStepCheckout"), value: resetOperand.branch, kind: "ref" },
+              { label: localized("navigation:menus.actionMenu.factStepResetTo"), value: resetOperand.targetLabel, kind: "ref" },
+            ]
+          : undefined,
+        hardDisabledReason: resetNeedsCheckout
+          ? t("menus.actionMenu.hardResetRequiresCheckout", { branch: resetOperand.branch })
+          : null,
         resetBranchTo,
       })
     : null;
@@ -295,7 +301,7 @@ export function ActionMenu() {
         ? t("menus.actionMenu.heldInWorktreeFull", { branch: guarded ?? "", worktree: heldBy ?? "" })
         : null,
       expandable,
-      expanded: expandable && resetOpen,
+      expanded: expandable && resetOpen && !heldElsewhere,
     };
   });
 
@@ -317,31 +323,13 @@ export function ActionMenu() {
           }
         />
         {items.map((item) => (
-          <DropActionRow key={item.kind} {...item} />
-        ))}
-        {resetModes && (
-          <div className="border-y border-black/5 bg-black/[0.025] dark:border-white/5 dark:bg-white/[0.03]">
-            {/* Same rows as the right-click menus' Reset submenu — labels, order
-                and the rose hard row all come from the shared mode block. */}
-            {resetModes.map((mode) => (
-              <button
-                key={mode.mode}
-                type="button"
-                role="menuitem"
-                aria-label={mode.label}
-                onClick={mode.confirm}
-                className={`flex h-8 w-full items-center pl-9 pr-3 text-left text-[13px] ${focusRing} ${
-                  mode.danger
-                    ? "text-rose-600 hover:bg-rose-500/10 dark:text-rose-400"
-                    : "text-neutral-700 hover:bg-black/5 dark:text-neutral-200 dark:hover:bg-white/5"
-                }`}
-              >
-                {mode.label}
-              </button>
-            ))}
-            <div className="h-1" />
+          <div key={item.kind}>
+            <DropActionRow {...item} />
+            {item.expanded && !item.disabled && resetModes && (
+              <DropResetModes modes={resetModes} />
+            )}
           </div>
-        )}
+        ))}
       </div>
     </>
   );

@@ -122,6 +122,7 @@
       },
       "heldInWorktree": "Checked out in worktree {{worktree}}",
       "heldInWorktreeFull": "{{branch}} is checked out in worktree {{worktree}}",
+      "hardResetRequiresCheckout": "Check out {{branch}} first for hard reset",
       "factStepCheckout": "1. Check out",
       "factStepResetTo": "2. Reset it to",
       "mergeOperation": "merge {{from}} into {{to}}",

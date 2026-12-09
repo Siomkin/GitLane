@@ -60,6 +60,10 @@ export interface ResetSubmenuOptions {
   /** Extra labelled subjects for the confirm (drag-drop: the implicit checkout
    * step, GL-217). The right-click menus need none. */
   facts?: ConfirmRequest["facts"];
+  /** When set, disables the `hard` mode row upfront with this reason — backend
+   * hard reset never switches branches (GL-302 lease design), so drag-drop
+   * disables `hard` for non-HEAD operands instead of failing after click. */
+  hardDisabledReason?: string | null;
   resetBranchTo: (
     branch: string | null,
     oid: string,
@@ -76,6 +80,8 @@ export interface ResetModeAction {
   label: string;
   /** Only `hard` destroys work, so only `hard` is always rose. */
   danger: boolean;
+  disabled?: boolean;
+  disabledReason?: string | null;
   confirm: () => void;
 }
 
@@ -83,38 +89,56 @@ export interface ResetModeAction {
  * soft/mixed/hard resolves its rows and its confirm copy from this map, so the
  * two menus stay one edit apart from never drifting. */
 export function resetModeActions(opts: ResetSubmenuOptions): ResetModeAction[] {
-  const { title, branch, oid, repoPath, requestConfirm, run, headPrecondition, facts, resetBranchTo } = opts;
-  return MODES.map(({ mode, labelKey, messageKey, confirmKey }) => ({
-    mode,
-    label: i18n.t(labelKey),
-    danger: mode === "hard",
-    confirm: () =>
-      void previewConfirm<ResetPreview>({
-        requestConfirm,
-        title,
-        message: localized(messageKey),
-        confirmLabel: localized(confirmKey),
-        danger: mode === "hard",
-        facts,
-        preview: () =>
-          repoPath
-            ? // `branch` (not HEAD) is the ref being reset — the drop menu may
-              // reset a branch that is not checked out, so the preview range
-              // must anchor on it. Right-click resets HEAD's own branch, where
-              // naming it changes nothing but the preview's mover line. GL-42.
-              api.previewReset(repoPath, oid, mode, branch ?? undefined)
-            : Promise.reject(new Error(i18n.t("navigation:menus.common.noRepository"))),
-        onConfirm: (preview) => void run(() => resetBranchTo(branch, oid, mode, preview)),
-        headPrecondition,
-      }),
-  }));
+  const {
+    title,
+    branch,
+    oid,
+    repoPath,
+    requestConfirm,
+    run,
+    headPrecondition,
+    facts,
+    hardDisabledReason,
+    resetBranchTo,
+  } = opts;
+  return MODES.map(({ mode, labelKey, messageKey, confirmKey }) => {
+    const disabledReason = mode === "hard" ? (hardDisabledReason ?? null) : null;
+    return {
+      mode,
+      label: i18n.t(labelKey),
+      danger: mode === "hard",
+      disabled: !!disabledReason,
+      disabledReason,
+      confirm: () =>
+        void previewConfirm<ResetPreview>({
+          requestConfirm,
+          title,
+          message: localized(messageKey),
+          confirmLabel: localized(confirmKey),
+          danger: mode === "hard",
+          facts,
+          preview: () =>
+            repoPath
+              ? // `branch` (not HEAD) is the ref being reset — the drop menu may
+                // reset a branch that is not checked out, so the preview range
+                // must anchor on it. Right-click resets HEAD's own branch, where
+                // naming it changes nothing but the preview's mover line. GL-42.
+                api.previewReset(repoPath, oid, mode, branch ?? undefined)
+              : Promise.reject(new Error(i18n.t("navigation:menus.common.noRepository"))),
+          onConfirm: (preview) => void run(() => resetBranchTo(branch, oid, mode, preview)),
+          headPrecondition,
+        }),
+    };
+  });
 }
 
 /** The three mode rows, ready to hang under a menu's Reset expander. */
 export function resetSubmenu(opts: ResetSubmenuOptions): MenuItem[] {
-  return resetModeActions(opts).map(({ label, danger, confirm }) => ({
+  return resetModeActions(opts).map(({ label, danger, disabled, disabledReason, confirm }) => ({
     label,
     danger,
+    disabled,
+    disabledReason: disabledReason ?? undefined,
     onClick: confirm,
   }));
 }
