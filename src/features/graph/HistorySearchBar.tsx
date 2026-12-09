@@ -3,11 +3,12 @@ import { useTranslation } from "react-i18next";
 import type { CommitNode } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { revealCommitGuarded as revealCommit } from "@/store/guardedExits";
-import { overlayOpen, useUi, type HistFilter } from "@/store/ui";
+import { overlayOpen, useUi, MenuKind, type HistFilter } from "@/store/ui";
 import { isMac } from "@/lib/platform";
 import { SHORTCUTS, ShortcutId, matchesEvent } from "@/lib/shortcuts";
 import { CloseIcon, FilterIcon, HashIcon, SearchIcon } from "@/components/ui/icons";
 import { AdvancedHistorySearch } from "./advanced-history-search";
+import { GraphColumnsPopover } from "./columns/GraphColumnsPopover";
 import { SearchResultsList } from "./SearchResultsList";
 
 /** The registry's own mod+F binding, so this handler and the Shortcuts panel can
@@ -36,6 +37,7 @@ export function HistorySearchBar({
 }) {
   const { t } = useTranslation("graph");
   const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [columnsOpen, setColumnsOpen] = useState(false);
   const [revealing, setRevealing] = useState<string | null>(null);
   const histSearchOpen = useUi((s) => s.histSearchOpen);
   const histQuery = useUi((s) => s.histQuery);
@@ -46,6 +48,7 @@ export function HistorySearchBar({
   const clearHistQuery = useUi((s) => s.clearHistQuery);
   const toggleHistFilter = useUi((s) => s.toggleHistFilter);
   const setHistFilter = useUi((s) => s.setHistFilter);
+  const openMenu = useUi((s) => s.openMenu);
   const filterActive = histFilterOpen || histFilter !== "all";
   // The quick results panel accompanies an active text query; kind-filter-only
   // narrowing keeps the highlight-in-place behaviour without a list.
@@ -74,7 +77,7 @@ export function HistorySearchBar({
     // `useFileFilter` captures). Capture also runs ahead of every overlay's own
     // Escape, so this stands down while one is open — that layer owns the key.
     const onEscape = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || overlayOpen(useUi.getState())) return;
+      if (e.key !== "Escape" || overlayOpen(useUi.getState()) || columnsOpen) return;
       if (advancedOpen) {
         e.preventDefault();
         setAdvancedOpen(false);
@@ -126,6 +129,11 @@ export function HistorySearchBar({
           pixel. When the results panel / filter chips open, the divider moves
           to the lowest open row. */}
       <div
+        onContextMenu={(e) => {
+          if (e.target instanceof HTMLInputElement) return;
+          e.preventDefault();
+          openMenu({ kind: MenuKind.GraphColumns, state: { x: e.clientX, y: e.clientY } });
+        }}
         className={cn(
           "flex h-12 items-center gap-2 px-4",
           !quickResultsOpen && !histFilterOpen && !advancedOpen && "border-b border-black/5 dark:border-white/5",
@@ -215,6 +223,7 @@ export function HistorySearchBar({
           >
             <FilterIcon className="h-4 w-4" />
           </button>
+          <GraphColumnsPopover open={columnsOpen} onOpenChange={setColumnsOpen} />
         </div>
       </div>
       {quickResultsOpen && matches && (

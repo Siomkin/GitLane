@@ -5,6 +5,11 @@ import type { CommitNode } from "@/lib/api";
 import { useRepo } from "@/store/repo";
 import { useUi, actionMenuOf, commitMenuOf, contextMenuOf, tagMenuOf, worktreeMenuOf } from "@/store/ui";
 import { CommitRow } from "./commit-row";
+import {
+  DEFAULT_GRAPH_COLUMNS,
+  DEFAULT_GRAPH_COLUMN_WIDTHS,
+  computeColumnLayout,
+} from "./columns";
 
 const commit = (over: Partial<CommitNode> = {}): CommitNode => ({
   id: "c1",
@@ -562,5 +567,54 @@ describe("CommitRow row behavior", () => {
       from: { name: "feature", kind: "local" },
       to: { sha: "c1" },
     });
+  });
+
+  it("relocates refs into the Branch / Tag column and shows Author and SHA when enabled", () => {
+    const layout = computeColumnLayout(
+      { ...DEFAULT_GRAPH_COLUMNS, branchTag: true, author: true, sha: true },
+      DEFAULT_GRAPH_COLUMN_WIDTHS,
+      90,
+    );
+    render(
+      <CommitRow
+        {...baseProps}
+        columnLayout={layout}
+        commit={commit({
+          shortId: "a4f92c1",
+          authorName: "Alice Chen",
+          refs: [{ name: "main", kind: "branch" }],
+        })}
+      />,
+    );
+
+    const branchCell = screen.getByTestId("commit-branch-cell");
+    expect(branchCell).toHaveTextContent("main");
+    // Only one ref pill — not duplicated inline in the commit message cell.
+    expect(screen.getAllByText("main")).toHaveLength(1);
+    expect(screen.getByTestId("commit-author-cell")).toHaveTextContent("Alice Chen");
+    expect(screen.getByTestId("commit-sha-cell")).toHaveTextContent("a4f92c1");
+  });
+
+  it("omits NodeHoverCard and date cell when Graph and Date are hidden", () => {
+    const layout = computeColumnLayout(
+      { ...DEFAULT_GRAPH_COLUMNS, graph: false, date: false },
+      DEFAULT_GRAPH_COLUMN_WIDTHS,
+      90,
+    );
+    render(<CommitRow {...baseProps} columnLayout={layout} commit={commit()} />);
+
+    expect(screen.queryByTestId("node-hover-target")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("commit-date-cell")).not.toBeInTheDocument();
+  });
+
+  it("applies the saved Author width even when Commit message is hidden", () => {
+    const layout = computeColumnLayout(
+      { ...DEFAULT_GRAPH_COLUMNS, message: false, author: true },
+      { ...DEFAULT_GRAPH_COLUMN_WIDTHS, author: 184 },
+      90,
+    );
+    render(<CommitRow {...baseProps} columnLayout={layout} commit={commit({ authorName: "Alice" })} />);
+
+    expect(screen.getByTestId("commit-author-cell")).toHaveStyle({ width: "184px" });
   });
 });

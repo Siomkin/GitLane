@@ -333,12 +333,37 @@
     "searchCommitsButton": "Search commits",
     "searchRepoButton": "Search entire repository",
     "highlightByKindButton": "Highlight commits by kind",
+    "columnsButton": "Customize columns",
     "highlightLabel": "Highlight",
     "filters": {
       "all": "All",
       "commits": "Commits",
       "merges": "Merges",
       "tags": "Tagged"
+    }
+  },
+  "columns": {
+    "heading": "Visible columns",
+    "reset": "Reset",
+    "resetToDefault": "Reset to default",
+    "rightClickHint": "Tip: right-click the header bar to toggle columns.",
+    "resizeAriaLabel": "Resize {{column}} column",
+    "resizeTitle": "Drag to resize {{column}} column",
+    "labels": {
+      "branchTag": "Branch / Tag",
+      "graph": "Graph",
+      "message": "Commit message",
+      "author": "Author",
+      "date": "Date / Time",
+      "sha": "SHA"
+    },
+    "headers": {
+      "branchTag": "Branch / Tag",
+      "graph": "Graph",
+      "message": "Commit message",
+      "author": "Author",
+      "date": "Date",
+      "sha": "SHA"
     }
   },
   "searchResults": {

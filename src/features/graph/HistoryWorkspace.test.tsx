@@ -678,3 +678,84 @@ describe("ColumnHandle", () => {
     expect(onResize).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("HistoryWorkspace customizable columns", () => {
+  it("stays headerless by default, auto-reveals the sticky header when customized, and hides it on reset", () => {
+    useUi.getState().resetGraphColumns();
+    render(<HistoryWorkspace />);
+
+    expect(screen.queryByTestId("graph-column-header")).not.toBeInTheDocument();
+    expect(screen.getByTitle("Drag to resize the graph column")).toBeInTheDocument();
+
+    // Open toolbar Columns popover and enable Author + SHA
+    fireEvent.click(screen.getByRole("button", { name: "Customize columns" }));
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Author" }));
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "SHA" }));
+
+    expect(screen.getByTestId("graph-column-header")).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Author" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "SHA" })).toBeInTheDocument();
+
+    // Hide Graph → graph resize handle disappears
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Graph" }));
+    expect(screen.queryByTitle("Drag to resize the graph column")).not.toBeInTheDocument();
+
+    // Reset → back to headerless default with Graph handle restored
+    fireEvent.click(screen.getByRole("button", { name: "Reset" }));
+    expect(screen.queryByTestId("graph-column-header")).not.toBeInTheDocument();
+    expect(screen.getByTitle("Drag to resize the graph column")).toBeInTheDocument();
+  });
+
+  it("aligns WipRow placeholders across Author/SHA and renders a Branch/Tag resize handle", () => {
+    useUi.getState().resetGraphColumns();
+    useUi.getState().toggleGraphColumn("branchTag");
+    useUi.getState().toggleGraphColumn("author");
+    useUi.getState().toggleGraphColumn("sha");
+    useUi.getState().toggleGraphColumn("graph");
+    useRepo.setState({
+      changes: { staged: [file], unstaged: [], conflicted: [], advanced: emptyAdvancedState },
+    });
+
+    render(<HistoryWorkspace />);
+
+    const wipBtn = screen.getByText("WIP").closest("button")!;
+    // Author and SHA placeholders ("—") render in the WIP row
+    expect(wipBtn.textContent).toContain("—");
+    // Full-height Branch / Tag resize handle is present while Graph handle is hidden
+    expect(screen.getAllByTitle("Drag to resize Branch / Tag column").length).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByTitle("Drag to resize the graph column")).not.toBeInTheDocument();
+  });
+
+  it("keeps WipRow labeled and subtracts sticky-header scrollMargin from row positions", () => {
+    useUi.getState().resetGraphColumns();
+    useUi.getState().toggleGraphColumn("branchTag");
+    useUi.getState().toggleGraphColumn("graph");
+    useUi.getState().toggleGraphColumn("message");
+    useUi.getState().toggleGraphColumn("date");
+    useRepo.setState({
+      changes: { staged: [file], unstaged: [], conflicted: [], advanced: emptyAdvancedState },
+    });
+
+    render(<HistoryWorkspace />);
+
+    const wipBtn = screen.getByRole("button", { name: "WIP" });
+    expect(wipBtn).toHaveTextContent("WIP");
+    // First row inside the surface starts at top: 0px (scrollMargin subtracted from item.start)
+    expect(wipBtn).toHaveStyle({ top: "0px" });
+  });
+
+  it("shows the WIP badge in an Author-only view instead of only a placeholder dash", () => {
+    useUi.getState().resetGraphColumns();
+    useUi.getState().toggleGraphColumn("author");
+    useUi.getState().toggleGraphColumn("graph");
+    useUi.getState().toggleGraphColumn("message");
+    useUi.getState().toggleGraphColumn("date");
+    useRepo.setState({
+      changes: { staged: [file], unstaged: [], conflicted: [], advanced: emptyAdvancedState },
+    });
+
+    render(<HistoryWorkspace />);
+
+    expect(screen.getByRole("button", { name: "WIP" })).toHaveTextContent("WIP");
+  });
+});

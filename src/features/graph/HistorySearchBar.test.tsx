@@ -188,3 +188,46 @@ describe("HistorySearchBar Escape survives a propagation stopper", () => {
     expect(useUi.getState().histSearchOpen).toBe(false);
   });
 });
+
+describe("HistorySearchBar columns trigger and context menu", () => {
+  it("opens the columns popover from the toolbar button and opens GraphColumns menu on right-click", () => {
+    useUi.getState().resetGraphColumns();
+    useUi.setState({ menu: null });
+    const { container } = render(
+      <HistorySearchBar countLabel="10 commits" selectedCount={0} matches={null} />,
+    );
+
+    const columnsBtn = screen.getByRole("button", { name: "Customize columns" });
+    fireEvent.click(columnsBtn);
+    expect(screen.getByRole("menu")).toBeInTheDocument();
+
+    const bar = container.querySelector(".h-12")!;
+    fireEvent.contextMenu(bar, { clientX: 140, clientY: 44 });
+    expect(useUi.getState().menu).toEqual({
+      kind: "graphColumns",
+      state: { x: 140, y: 44 },
+    });
+  });
+
+  it("leaves native right-click menu intact on the search input", () => {
+    useUi.setState({ histSearchOpen: true, menu: null });
+    render(<HistorySearchBar countLabel="10 commits" selectedCount={0} matches={null} />);
+
+    const input = screen.getByRole("textbox", { name: "Search commits" });
+    fireEvent.contextMenu(input, { clientX: 80, clientY: 20 });
+    expect(useUi.getState().menu).toBeNull();
+  });
+
+  it("closes only the columns popover on Escape without dismissing an open quick search", () => {
+    useUi.setState({ histSearchOpen: true, histQuery: "alpha" });
+    render(<HistorySearchBar countLabel="1 match" selectedCount={0} matches={null} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Customize columns" }));
+    expect(screen.getByRole("menu")).toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    expect(useUi.getState().histSearchOpen).toBe(true);
+    expect(useUi.getState().histQuery).toBe("alpha");
+  });
+});

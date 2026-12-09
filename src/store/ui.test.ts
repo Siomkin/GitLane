@@ -540,6 +540,8 @@ describe("persisted UI preferences", () => {
       "commitDraftAgent",
       "density",
       "fileListView",
+      "graphColumnWidths",
+      "graphColumns",
       "graphWidthsByRepo",
       "identityColors",
       "language",
