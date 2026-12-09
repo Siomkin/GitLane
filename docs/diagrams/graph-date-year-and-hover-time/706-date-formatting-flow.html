@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>How commit timestamps format across rows, tooltips, and hover cards</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-accent:  #bf4520;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2.5rem 2rem;
+    }
+    .frame { max-width: 1120px; width: 100%; padding: 24px; background: var(--color-paper); }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.45rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.25rem;
+    }
+    svg { width: 100%; min-width: 1040px; display: block; }
+  </style>
+</head>
+<body>
+  <figure class="frame" data-export>
+    <p class="eyebrow">#706 · Decision Flow</p>
+    <h1>How commit timestamps format across rows, tooltips, and hover cards</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1040 540" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="flow-title flow-desc">
+        <title id="flow-title">Year-aware commit timestamp formatting and rendering flow</title>
+        <desc id="flow-desc">Decision flow from Unix-second commit timestamps through toValidDateMs in historyRowShared.ts, branching into compact shortMonthDay for the current local year, year-bearing mediumDate for other years, and full dateTime for native date-cell title tooltips and NodeHoverCard.</desc>
+        <defs>
+          <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+            <circle cx="1" cy="1" r="0.9" fill="rgba(45,49,66,0.10)"/>
+          </pattern>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/>
+          </marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#bf4520"/>
+          </marker>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+        <rect width="100%" height="100%" fill="url(#dots)" opacity="0.55"/>
+
+        <!-- Input node -->
+        <g font-family="Geist, system-ui, sans-serif">
+          <rect x="24" y="182" width="176" height="66" rx="8" fill="#ffffff" stroke="#d0d5dd" stroke-width="1.3"/>
+          <text x="112" y="207" text-anchor="middle" font-size="13" font-weight="600" fill="#2d3142">Commit timestamp</text>
+          <text x="112" y="224" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" fill="#4f5d75">Unix seconds (number)</text>
+          <text x="112" y="239" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#6b7280">CommitNode · StashContext</text>
+
+          <!-- Guard node (Accent 1) -->
+          <rect x="252" y="182" width="184" height="66" rx="8" fill="#fff7f5" stroke="#bf4520" stroke-width="1.8"/>
+          <text x="344" y="207" text-anchor="middle" font-size="13" font-weight="600" fill="#2d3142">toValidDateMs</text>
+          <text x="344" y="224" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" fill="#bf4520">historyRowShared.ts</text>
+          <text x="344" y="239" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">finite &amp; |ms| &lt;= 8.64e15</text>
+
+          <!-- Invalid branch -->
+          <rect x="252" y="346" width="184" height="72" rx="8" fill="#ffffff" stroke="#d0d5dd" stroke-width="1.2" stroke-dasharray="4 3"/>
+          <text x="344" y="370" text-anchor="middle" font-size="12.5" font-weight="600" fill="#2d3142">Safe fallback</text>
+          <text x="344" y="388" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">formatDate → "Invalid Date"</text>
+          <text x="344" y="405" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">formatFullDate → undefined</text>
+
+          <!-- Branch A: formatDate year decision -->
+          <rect x="510" y="64" width="214" height="74" rx="8" fill="#fff7f5" stroke="#bf4520" stroke-width="1.8"/>
+          <text x="617" y="88" text-anchor="middle" font-size="13" font-weight="600" fill="#2d3142">formatDate(ts, now)</text>
+          <text x="617" y="105" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" fill="#bf4520">local getFullYear() check</text>
+          <text x="617" y="122" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">same year: shortMonthDay</text>
+          <text x="617" y="134" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">other year: mediumDate</text>
+
+          <!-- Branch B: formatFullDate -->
+          <rect x="510" y="294" width="214" height="66" rx="8" fill="#ffffff" stroke="#bf4520" stroke-width="1.3" stroke-dasharray="4 3"/>
+          <rect x="680" y="286" width="36" height="16" rx="4" fill="#bf4520"/>
+          <text x="698" y="297" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" font-weight="600" fill="#ffffff">NEW</text>
+          <text x="617" y="319" text-anchor="middle" font-size="13" font-weight="600" fill="#2d3142">formatFullDate(ts)</text>
+          <text x="617" y="336" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">dateTime preset (active locale)</text>
+          <text x="617" y="351" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#6b7280">e.g. Jun 22, 2024, 14:35</text>
+
+          <!-- Output 1: Row date cells -->
+          <rect x="796" y="42" width="220" height="118" rx="8" fill="#ffffff" stroke="#d0d5dd" stroke-width="1.3"/>
+          <text x="906" y="66" text-anchor="middle" font-size="13" font-weight="600" fill="#2d3142">Date / Time cell</text>
+          <text x="906" y="83" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">CommitRow · StashContextRow</text>
+          <line x1="812" y1="94" x2="1000" y2="94" stroke="#e5e7eb" stroke-width="1"/>
+          <text x="814" y="112" font-family="Geist Mono, monospace" font-size="10" fill="#2d3142">Current yr: Jun 22 / 6月22日</text>
+          <text x="814" y="128" font-family="Geist Mono, monospace" font-size="10" fill="#bf4520">Other yr:   Jun 22, 2024</text>
+          <text x="814" y="145" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">overflow-hidden + truncate</text>
+
+          <!-- Output 2: Native title tooltip -->
+          <rect x="796" y="216" width="220" height="72" rx="8" fill="#ffffff" stroke="#d0d5dd" stroke-width="1.3"/>
+          <text x="906" y="241" text-anchor="middle" font-size="13" font-weight="600" fill="#2d3142">Native cell tooltip</text>
+          <text x="906" y="258" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">title={formatFullDate(ts)}</text>
+          <text x="906" y="275" text-anchor="middle" font-size="10.5" fill="#6b7280">Omitted when undefined</text>
+
+          <!-- Output 3: NodeHoverCard -->
+          <rect x="796" y="330" width="220" height="92" rx="8" fill="#ffffff" stroke="#d0d5dd" stroke-width="1.3"/>
+          <text x="906" y="354" text-anchor="middle" font-size="13" font-weight="600" fill="#2d3142">HoverCard</text>
+          <text x="906" y="371" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">NodeHoverCard.tsx</text>
+          <line x1="812" y1="381" x2="1000" y2="381" stroke="#e5e7eb" stroke-width="1"/>
+          <text x="814" y="398" font-size="10.5" fill="#2d3142">ClockIcon + full dateTime below email</text>
+          <text x="814" y="413" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">useTranslation("graph") · clamp</text>
+        </g>
+
+        <!-- Orthogonal Connectors -->
+        <!-- Input -> Guard -->
+        <path d="M 200 215 L 250 215" fill="none" stroke="#bf4520" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
+
+        <!-- Guard -> Invalid -->
+        <path d="M 344 248 L 344 344" fill="none" stroke="#4f5d75" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+        <rect x="308" y="286" width="72" height="18" rx="3" fill="#f5f5f5"/>
+        <text x="344" y="299" text-anchor="middle" font-family="Geist, system-ui, sans-serif" font-size="10.5" fill="#4f5d75">out of range</text>
+
+        <!-- Guard -> formatDate -->
+        <path d="M 436 200 L 474 200 L 474 101 L 508 101" fill="none" stroke="#bf4520" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
+        <rect x="444" y="138" width="58" height="18" rx="3" fill="#f5f5f5"/>
+        <text x="473" y="151" text-anchor="middle" font-family="Geist, system-ui, sans-serif" font-size="10.5" fill="#bf4520">valid ms</text>
+
+        <!-- Guard -> formatFullDate -->
+        <path d="M 436 230 L 474 230 L 474 327 L 508 327" fill="none" stroke="#bf4520" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
+
+        <!-- formatDate -> Date cell -->
+        <path d="M 724 101 L 794 101" fill="none" stroke="#bf4520" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
+
+        <!-- formatFullDate -> Tooltip -->
+        <path d="M 724 312 L 760 312 L 760 252 L 794 252" fill="none" stroke="#4f5d75" stroke-width="1.4" marker-end="url(#arrow)"/>
+
+        <!-- formatFullDate -> NodeHoverCard -->
+        <path d="M 724 342 L 760 342 L 760 376 L 794 376" fill="none" stroke="#bf4520" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
+
+        <!-- Footnote & Legend -->
+        <line x1="24" y1="454" x2="1016" y2="454" stroke="#d0d5dd" stroke-width="1"/>
+        <text x="24" y="476" font-family="Geist, system-ui, sans-serif" font-size="11" fill="#4f5d75">
+          All Intl.DateTimeFormat presets (shortMonthDay, mediumDate, dateTime) come from src/lib/i18n/format.ts and follow the user's local timezone and active locale (en, zh-CN).
+        </text>
+        <text x="24" y="494" font-family="Geist, system-ui, sans-serif" font-size="11" fill="#4f5d75">
+          NodeHoverCard is skipped for stashes, unknown automation bots (fallback identity), and when commit node icons are off; the native date-cell title covers those rows.
+        </text>
+
+        <!-- Legend strip -->
+        <g font-family="Geist, system-ui, sans-serif" font-size="10.5" fill="#4f5d75">
+          <rect x="24" y="512" width="14" height="10" rx="2" fill="#fff7f5" stroke="#bf4520" stroke-width="1.5"/>
+          <text x="44" y="521">Changed focal logic</text>
+          <rect x="176" y="512" width="14" height="10" rx="2" fill="#ffffff" stroke="#bf4520" stroke-width="1.2" stroke-dasharray="3 2"/>
+          <text x="196" y="521">New helper</text>
+          <rect x="284" y="512" width="14" height="10" rx="2" fill="#ffffff" stroke="#d0d5dd" stroke-width="1.2"/>
+          <text x="304" y="521">Existing / UI surface</text>
+        </g>
+      </svg>
+    </div>
+  </figure>
+</body>
+</html>
