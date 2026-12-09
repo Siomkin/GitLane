@@ -2,7 +2,7 @@
 // `MenuPanel`, deliberately (GL-359): its rows aren't `MenuItem`s but drag-drop
 // outcomes carrying a from/to pair, a fast-forward probe result and a verb-only
 // row under a header that names both refs once (`action-menu/`). It shares what
-// it can: `menuAction`, `previewConfirm`, and the confirm modules.
+// it can: `menuAction`, the confirm modules, and the shared reset mode block.
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { localized } from "@/lib/i18n";
@@ -20,11 +20,11 @@ import { useDismiss } from "@/hooks/useDismiss";
 import { useRepo } from "@/store/repo";
 import { useUi, actionMenuOf } from "@/store/ui";
 import { Backdrop, useBranchOp, useFittedMenuPosition } from "@/components/chrome/overlays/shared";
-import { previewConfirm } from "./previewConfirm";
 import { confirmCheckoutPrereq } from "./checkoutPrereq";
 import { confirmRebase } from "./rebaseConfirm";
 import { menuAction } from "./menuAction";
-import { DropActionRow, DropMenuHeader } from "./action-menu";
+import { resetModeActions } from "./resetSubmenu";
+import { DropActionRow, DropMenuHeader, DropResetModes } from "./action-menu";
 
 export function ActionMenu() {
   const { t } = useTranslation("navigation");
@@ -45,6 +45,7 @@ export function ActionMenu() {
     const head = headStateOf(s.summary);
     return head.kind === "detached" || head.kind === "none" ? null : head.branch;
   });
+  const headOid = useRepo((s) => s.summary?.headOid ?? null);
   const workdir = useRepo((s) => s.summary?.workdir ?? s.summary?.path ?? "");
   const worktrees = useRepo((s) => s.worktrees);
   const branches = useRepo((s) => s.branches);
@@ -56,6 +57,17 @@ export function ActionMenu() {
     targetToSource: false,
     sourceToTarget: false,
   });
+  // The reset verb expands in place into the soft/mixed/hard rows instead of
+  // acting outright — the same three modes the right-click menus offer under
+  // their Reset expander, so one verb never means "mixed only" (GL-695).
+  const [resetOpen, setResetOpen] = useState(false);
+  useEffect(() => {
+    // A fresh drop opens collapsed — a leftover expansion must not leak into
+    // a menu about a different ref pair. Kept separate from the fast-forward
+    // probe effect so a background `branches` refresh does not collapse the
+    // submenu while the user is choosing a mode.
+    setResetOpen(false);
+  }, [menu]);
   useEffect(() => {
     setFf({ targetToSource: false, sourceToTarget: false });
     if (!menu || !repoPath) return;
@@ -87,7 +99,8 @@ export function ActionMenu() {
   }, [branches, menu, repoPath]);
 
   // Anchor at the drop point, then clamp on-screen once the panel is measured.
-  const pos = useFittedMenuPosition(menu?.x ?? 0, menu?.y ?? 0, panelRef, [menu, ff]);
+  // Expansion changes the height, so it joins the re-fit deps.
+  const pos = useFittedMenuPosition(menu?.x ?? 0, menu?.y ?? 0, panelRef, [menu, ff, resetOpen]);
 
   if (!menu) return null;
 
@@ -99,43 +112,59 @@ export function ActionMenu() {
 
   const act = menuAction(close, run);
 
-  // Reset checks out `branch` first; when that's a real branch switch, the one
-  // preview confirm covers both steps (GL-217 — no stacked prerequisite popup).
-  const requestMixedReset = (branch: string, target: string, targetLabel: string) => {
-    const needsCheckout = headBranch !== branch;
-    void previewConfirm({
-      requestConfirm,
-      title: localized("navigation:menus.actionMenu.resetTitle"),
-      message: localized("navigation:menus.actionMenu.resetMixedMessage"),
-      icon: "branch",
-      // Refs go in facts, as in `confirmRebase`: a long branch name in the
-      // title or button has no spaces to wrap at.
-      facts: needsCheckout
-        ? [
-            { label: localized("navigation:menus.actionMenu.factStepCheckout"), value: branch, kind: "ref" },
-            { label: localized("navigation:menus.actionMenu.factStepResetTo"), value: targetLabel, kind: "ref" },
-          ]
-        : [
-            { label: localized("navigation:menus.actionMenu.factReset"), value: branch, kind: "ref" },
-            { label: localized("navigation:menus.actionMenu.factTo"), value: targetLabel, kind: "ref" },
-          ],
-      confirmLabel: localized(
-        needsCheckout
-          ? "navigation:menus.actionMenu.checkoutAndResetMixed"
-          : "navigation:menus.actionMenu.resetMixed",
-      ),
-      preview: () =>
-        repoPath
-          ? // `branch` (not HEAD) is the ref being reset — it's checked out in
-            // onConfirm first — so the preview must be anchored on it. GL-42 review.
-            api.previewReset(repoPath, target, "mixed", branch)
-          : Promise.reject(new Error(t("menus.common.noRepository"))),
-      onConfirm: (preview) =>
-        void run(async () => {
-          return resetBranchTo(branch, target, "mixed", preview);
+  // Reset moves one branch onto the other; which one is the reset's operand
+  // follows the drag direction exactly as `buildGraphActionSpecs` derived the
+  // verb rows. A commit/remote target is a fixed point, so the dragged branch
+  // always moves; a local target is fed by the dragged local branch, or — when
+  // a remote is dropped — the target moves onto the remote ref. Remote-tracking
+  // targets are qualified to `refs/remotes/...` so a same-named tag cannot
+  // shadow the dragged remote ref during `rev-parse`, while `targetLabel` keeps
+  // the short display name.
+  const resetOperand: { branch: string; target: string; targetLabel: string } =
+    to.kind !== GraphTargetKind.Local
+      ? {
+          branch: from.name,
+          target: to.kind === GraphTargetKind.Commit ? to.sha : `refs/remotes/${to.name}`,
+          targetLabel: to.kind === GraphTargetKind.Commit ? to.shortSha : to.name,
+        }
+      : from.kind === BranchKind.Local
+        ? { branch: from.name, target: to.name, targetLabel: to.name }
+        : { branch: to.name, target: `refs/remotes/${from.name}`, targetLabel: from.name };
+
+  // Expanded reset: the shared soft/mixed/hard rows (ADR 0004 — one reset
+  // block; copy, order and confirm flow read exactly as the right-click
+  // menus'). Reset checks out `branch` first when it isn't HEAD — soft/mixed
+  // do so in the backend — so the one preview confirm covers both steps
+  // (GL-217 — no stacked prerequisite popup). When `branch` IS HEAD, the dialog
+  // omits the checkout step, so we capture `headPrecondition` (matching the
+  // right-click menus) to abort with a stale-HEAD notice if HEAD switches
+  // before confirm instead of silently checking out `branch`. Picking nothing
+  // (Esc / clicking away) runs nothing.
+  const resetNeedsCheckout = headBranch !== resetOperand.branch;
+  const resetModes = resetOpen
+    ? resetModeActions({
+        title: localized("navigation:menus.branch.resetBranchToTitle", {
+          current: resetOperand.branch,
+          target: resetOperand.targetLabel,
         }),
-    });
-  };
+        branch: resetOperand.branch,
+        oid: resetOperand.target,
+        repoPath,
+        requestConfirm,
+        run,
+        headPrecondition: resetNeedsCheckout ? undefined : { branch: headBranch, oid: headOid },
+        facts: resetNeedsCheckout
+          ? [
+              { label: localized("navigation:menus.actionMenu.factStepCheckout"), value: resetOperand.branch, kind: "ref" },
+              { label: localized("navigation:menus.actionMenu.factStepResetTo"), value: resetOperand.targetLabel, kind: "ref" },
+            ]
+          : undefined,
+        hardDisabledReason: resetNeedsCheckout
+          ? t("menus.actionMenu.hardResetRequiresCheckout", { branch: resetOperand.branch })
+          : null,
+        resetBranchTo,
+      })
+    : null;
 
   const handler = (kind: GraphActionKind): (() => void) => {
     // Read-only targets (a commit or a remote-tracking ref) can only receive the
@@ -158,7 +187,9 @@ export function ActionMenu() {
                 act(() => rebaseOnto(from.name, rev)),
             });
         case "reset-source":
-          return () => requestMixedReset(from.name, rev, revLabel);
+          // The verb row expands into the shared soft/mixed/hard rows instead
+          // of acting outright; a mode pick runs the shared confirm.
+          return () => setResetOpen((open) => !open);
         default:
           return () => {};
       }
@@ -223,9 +254,8 @@ export function ActionMenu() {
           });
       }
       case "reset-target":
-        return () => requestMixedReset(to.name, from.name, from.name);
       case "reset-source":
-        return () => requestMixedReset(from.name, to.name, to.name);
+        return () => setResetOpen((open) => !open);
       default:
         return () => {};
     }
@@ -267,6 +297,7 @@ export function ActionMenu() {
     const heldBy = heldByInfo
       ? worktreeName(heldByInfo, worktrees)
       : heldElsewhere?.path ?? null;
+    const expandable = spec.kind === "reset-source" || spec.kind === "reset-target";
     return {
       ...spec,
       onClick: handler(spec.kind),
@@ -275,6 +306,8 @@ export function ActionMenu() {
       disabledReason: heldElsewhere
         ? t("menus.actionMenu.heldInWorktreeFull", { branch: guarded ?? "", worktree: heldBy ?? "" })
         : null,
+      expandable,
+      expanded: expandable && resetOpen && !heldElsewhere,
     };
   });
 
@@ -295,9 +328,22 @@ export function ActionMenu() {
               : { name: to.name, kind: to.kind === GraphTargetKind.Remote ? "remote" : "branch" }
           }
         />
-        {items.map((item) => (
-          <DropActionRow key={item.kind} {...item} />
-        ))}
+        {items.map((item) => {
+          const showResetModes = item.expanded && !item.disabled && !!resetModes;
+          return (
+            <div
+              key={item.kind}
+              className={
+                showResetModes
+                  ? "overflow-hidden rounded-lg border border-black/5 bg-black/[0.025] dark:border-white/5 dark:bg-white/[0.03]"
+                  : undefined
+              }
+            >
+              <DropActionRow {...item} />
+              {showResetModes && <DropResetModes modes={resetModes} />}
+            </div>
+          );
+        })}
       </div>
     </>
   );

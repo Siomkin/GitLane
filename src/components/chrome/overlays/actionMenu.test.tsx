@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useRepo } from "@/store/repo";
 import { useUi, MenuKind } from "@/store/ui";
 import { resolveText } from "@/lib/i18n";
@@ -311,6 +311,19 @@ describe("ActionMenu", () => {
     );
   });
 
+  // The reset verb row expands into the shared soft/mixed/hard rows (GL-695);
+  // every mode test clicks through the expansion, exactly as the user would.
+  const expandReset = () => {
+    fireEvent.click(screen.getByRole("menuitem", { name: /Reset feature to main/ }));
+    // The expansion is the right-click menu's Reset submenu, verbatim.
+    expect(screen.getByRole("menuitem", { name: "Soft — keep changes staged" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Mixed — keep changes unstaged" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Hard — discard changes" })).toBeInTheDocument();
+    // Nothing runs until a mode is picked.
+    expect(useUi.getState().confirm).toBeNull();
+    expect(invokeMock).not.toHaveBeenCalledWith("preview_reset", expect.anything());
+  };
+
   it("reset-source previews then resets the dragged branch to the drop target on confirm", async () => {
     const checkoutBranch = vi.fn().mockResolvedValue(undefined);
     const resetBranchTo = vi.fn().mockResolvedValue("Reset feature to main");
@@ -323,7 +336,8 @@ describe("ActionMenu", () => {
     openActionMenu("feature", "main");
     render(<ActionMenu />);
 
-    fireEvent.click(screen.getByRole("menuitem", { name: /Reset feature to main/ }));
+    expandReset();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Mixed — keep changes unstaged" }));
 
     // Preview is anchored on the branch being reset (feature), not HEAD.
     await waitFor(() => expect(useUi.getState().confirm).not.toBeNull());
@@ -339,7 +353,9 @@ describe("ActionMenu", () => {
       value: "feature",
       kind: "ref",
     });
-    expect(resolveText(useUi.getState().confirm!.confirmLabel!)).toBe("Check out and reset (mixed)");
+    // The confirm copy is the right-click submenu's, verbatim (ADR 0004).
+    expect(resolveText(useUi.getState().confirm!.title)).toBe("Reset feature to main?");
+    expect(resolveText(useUi.getState().confirm!.confirmLabel!)).toBe("Reset (mixed)");
 
     useUi.getState().confirm!.onConfirm();
     await waitFor(() =>
@@ -351,6 +367,239 @@ describe("ActionMenu", () => {
       ),
     );
     expect(checkoutBranch).not.toHaveBeenCalled();
+  });
+
+  it("expands the reset verb into the right-click submenu's three modes and collapses on re-click", () => {
+    useRepo.setState({
+      summary: localSummary,
+      branches: [localBranch("feature"), localBranch("main")],
+    });
+    openActionMenu("feature", "main");
+    render(<ActionMenu />);
+
+    // Collapsed at first — dropping never runs a reset on its own.
+    expect(screen.queryByRole("menuitem", { name: "Soft — keep changes staged" })).not.toBeInTheDocument();
+    expandReset();
+
+    // Same expander again collapses the rows without acting.
+    fireEvent.click(screen.getByRole("menuitem", { name: /Reset feature to main/ }));
+    expect(screen.queryByRole("menuitem", { name: "Soft — keep changes staged" })).not.toBeInTheDocument();
+    expect(useUi.getState().confirm).toBeNull();
+    expect(invokeMock).not.toHaveBeenCalledWith("preview_reset", expect.anything());
+  });
+
+  it("dismisses the reset expansion without acting — a pure no-op", () => {
+    const resetBranchTo = vi.fn().mockResolvedValue("Reset");
+    useRepo.setState({
+      summary: localSummary,
+      branches: [localBranch("feature"), localBranch("main")],
+      resetBranchTo,
+    });
+    openActionMenu("feature", "main");
+    render(<ActionMenu />);
+
+    expandReset();
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    // Menu gone, no preview, no confirm, no write.
+    expect(useUi.getState().menu).toBeNull();
+    expect(useUi.getState().confirm).toBeNull();
+    expect(invokeMock).not.toHaveBeenCalledWith("preview_reset", expect.anything());
+    expect(resetBranchTo).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { mode: "soft", row: "Soft — keep changes staged", message: "Soft reset — changes are kept staged.", confirm: "Reset (soft)" },
+    { mode: "hard", row: "Hard — discard changes", message: "Hard reset — all uncommitted working-tree changes will be permanently discarded.", confirm: "Reset (hard)" },
+  ] as const)("$mode reset walks the same confirm flow as the right-click menu", async ({ mode, row, message, confirm }) => {
+    const resetBranchTo = vi.fn().mockResolvedValue("Reset feature to main");
+    useRepo.setState({
+      // feature is HEAD — no checkout prerequisite, so the dialog is exactly
+      // the right-click submenu's.
+      summary: { ...localSummary, headBranch: "feature" },
+      branches: [localBranch("feature"), localBranch("main")],
+      resetBranchTo,
+    });
+    openActionMenu("feature", "main");
+    render(<ActionMenu />);
+
+    expandReset();
+    fireEvent.click(screen.getByRole("menuitem", { name: row }));
+
+    await waitFor(() => expect(useUi.getState().confirm).not.toBeNull());
+    expect(invokeMock).toHaveBeenCalledWith(
+      "preview_reset",
+      expect.objectContaining({ target: "main", mode, source: "feature" }),
+    );
+    const c = useUi.getState().confirm!;
+    expect(resolveText(c.title)).toBe("Reset feature to main?");
+    expect(resolveText(c.message!)).toBe(message);
+    expect(resolveText(c.confirmLabel!)).toBe(confirm);
+    expect(c.danger).toBe(mode === "hard");
+    expect(c.facts).toBeUndefined();
+    c.onConfirm();
+    await waitFor(() =>
+      expect(resetBranchTo).toHaveBeenCalledWith("feature", "main", mode, expect.anything()),
+    );
+  });
+
+  it("disables hard reset upfront when the reset branch is not HEAD", () => {
+    useRepo.setState({
+      // main is HEAD, feature is not checked out
+      summary: localSummary,
+      branches: [localBranch("feature"), localBranch("main")],
+    });
+    openActionMenu("feature", "main");
+    render(<ActionMenu />);
+
+    expandReset();
+    const hardRow = screen.getByRole("menuitem", { name: "Hard — discard changes" });
+    expect(hardRow).toBeDisabled();
+    expect(hardRow).toHaveAccessibleDescription("Check out feature first for hard reset");
+
+    fireEvent.click(hardRow);
+    // Menu stays open and no preview IPC fires.
+    expect(useUi.getState().menu).not.toBeNull();
+    expect(useUi.getState().confirm).toBeNull();
+    expect(invokeMock).not.toHaveBeenCalledWith("preview_reset", expect.anything());
+  });
+
+  it("keeps the reset submenu expanded across background branches refreshes", () => {
+    useRepo.setState({
+      summary: { ...localSummary, headBranch: "feature" },
+      branches: [localBranch("feature"), localBranch("main")],
+    });
+    openActionMenu("feature", "main");
+    render(<ActionMenu />);
+
+    expandReset();
+    act(() => {
+      useRepo.setState({
+        branches: [localBranch("feature"), localBranch("main"), localBranch("other")],
+      });
+    });
+
+    expect(screen.getByRole("menuitem", { name: "Soft — keep changes staged" })).toBeInTheDocument();
+  });
+
+  it("hides the reset submenu if the branch becomes held in another worktree while expanded", () => {
+    useRepo.setState({
+      summary: localSummary,
+      branches: [localBranch("feature"), localBranch("main")],
+      worktrees: [{ name: "repo", path: "/repo", branch: "main", head: "a1", isMain: true, bare: false, locked: false, prunable: false }],
+    });
+    openActionMenu("feature", "main");
+    render(<ActionMenu />);
+
+    expandReset();
+    act(() => {
+      useRepo.setState({
+        worktrees: [
+          { name: "repo", path: "/repo", branch: "main", head: "a1", isMain: true, bare: false, locked: false, prunable: false },
+          { name: "repo-wt", path: "/repo-wt", branch: "feature", head: "b1", isMain: false, bare: false, locked: false, prunable: false },
+        ],
+      });
+    });
+
+    expect(screen.getByRole("menuitem", { name: /Reset feature to main/ })).toBeDisabled();
+    expect(screen.queryByRole("menuitem", { name: "Soft — keep changes staged" })).not.toBeInTheDocument();
+  });
+
+  it("reset-target expands and anchors preview_reset on the local target when dropping a remote onto a local branch", async () => {
+    const resetBranchTo = vi.fn().mockResolvedValue("Reset main to origin/feature");
+    useRepo.setState({
+      summary: localSummary,
+      branches: [remoteBranch("origin/feature"), localBranch("main")],
+      resetBranchTo,
+    });
+    useUi.setState({
+      menu: {
+        kind: MenuKind.Action,
+        state: {
+          x: 10,
+          y: 10,
+          from: { name: "origin/feature", kind: "remote" },
+          to: { kind: "local", name: "main" },
+        },
+      },
+    });
+    render(<ActionMenu />);
+
+    fireEvent.click(screen.getByRole("menuitem", { name: /Reset main to origin\/feature/ }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Soft — keep changes staged" }));
+
+    await waitFor(() => expect(useUi.getState().confirm).not.toBeNull());
+    expect(invokeMock).toHaveBeenCalledWith(
+      "preview_reset",
+      expect.objectContaining({ target: "refs/remotes/origin/feature", mode: "soft", source: "main" }),
+    );
+    expect(resolveText(useUi.getState().confirm!.title)).toBe("Reset main to origin/feature?");
+    useUi.getState().confirm!.onConfirm();
+    await waitFor(() =>
+      expect(resetBranchTo).toHaveBeenCalledWith("main", "refs/remotes/origin/feature", "soft", expect.anything()),
+    );
+  });
+
+  it("qualifies a remote drop target to refs/remotes so a same-named tag cannot shadow it", async () => {
+    const resetBranchTo = vi.fn().mockResolvedValue("Reset feature to origin/feature");
+    useRepo.setState({
+      summary: { ...localSummary, headBranch: "feature" },
+      branches: [localBranch("feature"), remoteBranch("origin/feature")],
+      resetBranchTo,
+    });
+    useUi.setState({
+      menu: {
+        kind: MenuKind.Action,
+        state: {
+          x: 10,
+          y: 10,
+          from: { name: "feature", kind: "local" },
+          to: { kind: "remote", name: "origin/feature" },
+        },
+      },
+    });
+    render(<ActionMenu />);
+
+    fireEvent.click(screen.getByRole("menuitem", { name: /Reset feature to origin\/feature/ }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Hard — discard changes" }));
+
+    await waitFor(() => expect(useUi.getState().confirm).not.toBeNull());
+    expect(invokeMock).toHaveBeenCalledWith(
+      "preview_reset",
+      expect.objectContaining({ target: "refs/remotes/origin/feature", mode: "hard", source: "feature" }),
+    );
+    expect(resolveText(useUi.getState().confirm!.title)).toBe("Reset feature to origin/feature?");
+  });
+
+  it("aborts a checked-out soft reset if HEAD switches before confirm", async () => {
+    const resetBranchTo = vi.fn().mockResolvedValue("Reset feature to main");
+    useRepo.setState({
+      summary: { ...localSummary, headBranch: "feature", headOid: "feat-oid" },
+      branches: [localBranch("feature"), localBranch("main")],
+      resetBranchTo,
+    });
+    openActionMenu("feature", "main");
+    render(<ActionMenu />);
+
+    expandReset();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Soft — keep changes staged" }));
+
+    await waitFor(() => expect(useUi.getState().confirm).not.toBeNull());
+    // No checkout step was disclosed because feature was HEAD at click time.
+    expect(useUi.getState().confirm!.facts).toBeUndefined();
+
+    // User switches branches externally while the confirm dialog is open.
+    act(() => {
+      useRepo.setState({
+        summary: { ...localSummary, headBranch: "main", headOid: "main-oid" },
+      });
+    });
+
+    useUi.getState().confirm!.onConfirm();
+    expect(resetBranchTo).not.toHaveBeenCalled();
+    expect(useNotifications.getState().toasts).toEqual([
+      expect.objectContaining({ kind: "error", title: expect.stringMatching(/HEAD changed/) }),
+    ]);
   });
 
   it("rebases a remote feature's local counterpart onto the drop target, not the target onto the remote", async () => {
@@ -625,6 +874,7 @@ describe("ActionMenu", () => {
     dropOnCommit();
     render(<ActionMenu />);
     fireEvent.click(screen.getByRole("menuitem", { name: /Reset feature to deadbee/ }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Mixed — keep changes unstaged" }));
     await waitFor(() => expect(useUi.getState().confirm).not.toBeNull());
     const fact1 = useUi.getState().confirm!.facts?.[1];
     expect(fact1 && { ...fact1, label: resolveText(fact1.label) }).toEqual({
