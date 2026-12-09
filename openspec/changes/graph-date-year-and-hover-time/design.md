@@ -24,7 +24,6 @@ See `proposal.md` for motivation and scope.
 
 **Non-Goals:**
 - Changing the `shortMonthDay` or `mediumDate` preset definitions in `src/lib/i18n/format.ts`.
-- Migrating previously persisted user-customized `graphColumnWidths.date` values in `localStorage` (overflow clipping handles narrow saved widths cleanly without overriding a user's explicit width).
 - Changing `GraphLayer.tsx` canvas painting or Rust graph layout.
 
 ## Decisions
@@ -51,6 +50,6 @@ See `proposal.md` for motivation and scope.
 
 ## Risks / Trade-offs
 
-- **[Persisted custom `date: 76` width for existing users]** → Users who previously saved custom column widths will keep their saved `76px` until they resize or click Reset to default. Adding `overflow-hidden` + `truncate` ensures it degrades cleanly instead of overlapping neighboring columns, and Reset to default restores `128px`.
+- **[Persisted legacy `date: 76` width for existing users]** → Bump `useUi` persist `version` from `1` to `2` and drop `graphColumnWidths.date === 76` in `migrateUiState` so untouched saved settings upgrade cleanly to `128px` while distinct custom widths survive (note: a `v1` user who intentionally resized to exactly `76px` cannot be distinguished from the legacy default, and can resize back in `v2` where `76` is preserved).
 - **[Year rollover while app stays open past midnight on Dec 31]** → `CommitRow` is `React.memo`-wrapped, so already-mounted rows won't re-format until they re-render or scroll. Acceptable trade-off vs. running a global midnight timer.
 - **[Existing tests asserting `DEFAULT_GRAPH_COLUMN_WIDTHS.date === 76` or exact formatted dates]** → Check and update any snapshot/literal assertions in `src/store/ui/graphColumns.test.ts`, `src/features/graph/historyRowShared.test.ts`, `src/features/graph/CommitRow.test.tsx`, `src/features/graph/StashRows.test.tsx`, and `src/features/graph/commit-row/NodeHoverCard.test.tsx`.
