@@ -585,3 +585,25 @@ On macOS, when GitLane checks whether a GitLane-owned provider token is still in
 - **GIVEN** a provider token is saved and this build has not been allowed to read it
 - **WHEN** the user fetches from a remote that authenticates with that token
 - **THEN** macOS asks for access to that token, and the fetch proceeds once the user allows it
+
+### Requirement: Pull requests on a bare GitHub HTTPS remote follow the selected keychain token
+
+When a repository's default remote is a GitHub HTTPS URL with no username and a saved keychain token is selected for that host, pull-request operations MUST authenticate with that keychain token rather than falling back to a stale stored GitHub CLI account binding.
+
+#### Scenario: Stale CLI binding exists when a keychain token is active
+
+- **GIVEN** a repository whose default remote is `https://github.com/org/repo.git` (no URL username) has a legacy stored GitHub CLI binding for `octocat`
+- **WHEN** a GitHub keychain token is saved for `github.com` so the remote picker and git transport resolve to that keychain token, and the user opens the pull requests view
+- **THEN** pull requests authenticate with the selected keychain token rather than the legacy GitHub CLI binding
+
+#### Scenario: Explicit URL username still binds the GitHub CLI account
+
+- **GIVEN** a repository whose default remote is `https://octocat@github.com/org/repo.git` and a GitHub keychain token is also saved for `github.com`
+- **WHEN** the user opens the pull requests view
+- **THEN** pull requests authenticate with the `octocat` GitHub CLI account pinned in the remote URL
+
+#### Scenario: SSH remote keeps its stored GitHub CLI PR binding
+
+- **GIVEN** a repository whose default remote uses SSH (`git@github.com:org/repo.git`) with a stored GitHub CLI PR binding and a saved keychain token for `github.com`
+- **WHEN** the user opens the pull requests view
+- **THEN** pull requests continue using the stored GitHub CLI binding

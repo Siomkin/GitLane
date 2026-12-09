@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { ForgeKind } from "@/lib/api";
 import { applyLocale } from "@/lib/i18n";
 import type { PrDetail, PrAuthor } from "@/lib/prs";
+import { useAccounts } from "@/store/accounts";
 import { usePulls } from "@/store/pulls";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
@@ -57,9 +59,10 @@ beforeEach(() => {
   });
 });
 
-afterEach(() => {
+afterEach(async () => {
   vi.restoreAllMocks();
   vi.useRealTimers();
+  await applyLocale("en");
 });
 
 describe("LeftPanel pull request list", () => {
@@ -134,5 +137,62 @@ describe("LeftPanel pull request list", () => {
     expect(screen.getByRole("button", { name: "新建 PR" })).toBeInTheDocument();
     expect(screen.getByText("草稿")).toBeInTheDocument();
     expect(screen.getByText("Draft check status UI")).toBeInTheDocument();
+  });
+
+  it("offers Update token and Switch account actions when a GitHub keychain token fails", () => {
+    const openSettings = vi.fn();
+    const openRepoSettings = vi.fn();
+    useUi.setState({ openSettings, openRepoSettings });
+    useRepo.setState({
+      forge: {
+        hasRemote: true,
+        kind: ForgeKind.GitHub,
+        forge: "GitHub",
+        host: "github.com",
+        webUrl: "https://github.com/org/repo",
+      },
+      remotes: [
+        {
+          name: "origin",
+          fetchUrl: "https://github.com/org/repo.git",
+          pushUrl: "https://github.com/org/repo.git",
+          isDefault: true,
+        },
+      ],
+    });
+    useAccounts.setState({
+      repoAccountRef: null,
+      providerTokens: {
+        "github.com\u0000alice": {
+          provider: "github",
+          credentialHost: "github.com",
+          accountId: "alice",
+          login: "alice",
+          savedAt: 1,
+        },
+      },
+    });
+    usePulls.setState({
+      prError: "GitLane's saved keychain token for @alice on github.com does not allow pull requests.",
+    });
+
+    render(<LeftPanel />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Update token" }));
+    expect(openSettings).toHaveBeenCalledWith("accounts");
+
+    fireEvent.click(screen.getByRole("button", { name: "Switch account" }));
+    expect(openRepoSettings).toHaveBeenCalledWith("remotes");
+  });
+
+  it("hides keychain-token actions when PR error is not from a GitHub keychain token", () => {
+    useAccounts.setState({ repoAccountRef: null, providerTokens: {} });
+    usePulls.setState({ prError: "Network error" });
+
+    render(<LeftPanel />);
+
+    expect(screen.getByText("Network error")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Update token" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Switch account" })).not.toBeInTheDocument();
   });
 });

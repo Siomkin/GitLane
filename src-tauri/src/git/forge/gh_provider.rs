@@ -8,7 +8,7 @@ use crate::git::types::{
     PullRequestMergeOutcome, PullRequestSummary, ReviewThreadList,
 };
 
-use super::domain::{GH_PROVIDER, GithubContext, GithubError, GithubRepository};
+use super::domain::{GH_PROVIDER, GithubContext, GithubError, GithubRepository, NATIVE_PROVIDER};
 use super::service::{ALL_STATE_ACTIONS, ForgeIdentity, GithubProvider};
 use super::{cli, diff, prs, threads};
 use crate::git::types::ForgeCapabilities;
@@ -16,10 +16,6 @@ use crate::secrets::{KeyringStore, SecretKey, SecretStore};
 
 pub struct GhProvider;
 
-/// The account-ref provider tag for a GitLane-owned keychain token (the same
-/// tag GitLab and Bitbucket use). `gh` still runs the PR operation; only the
-/// token it gets through `GH_TOKEN` comes from the keychain instead of `gh auth`.
-const NATIVE_PROVIDER: &str = "native";
 /// Keychain provider family the GitHub access-token save writes under.
 const GITHUB_TOKEN_PROVIDER: &str = "github";
 

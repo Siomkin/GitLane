@@ -44,11 +44,7 @@ import { api, type GithubAccountRef, type RepoIdentity } from "@/lib/api";
 import { t } from "@/lib/i18n";
 import { detectRemoteUrl } from "@/lib/remotes";
 import { migratePathKey, repoIdentityKey } from "@/lib/worktrees";
-import {
-  accountMatchesRemoteHost,
-  legacyDefaultSelection,
-  selectDefaultAccount,
-} from "./accountBindings";
+import { accountMatchesRemoteHost, resolveRepoDefaultAccount } from "./accountBindings";
 import { migrateStoredRemoteUsernames } from "./accountsMigrations";
 import {
   moveRemoteTokenChoices,
@@ -205,13 +201,16 @@ export const useAccounts = create<AccountsState>((set, get) => ({
     const derivedDefault = defaultRemoteName
       ? accounts.find((a) => a.id === remoteAccountIds[defaultRemoteName]) ?? null
       : null;
-    const storedDefault = legacyDefaultSelection(bindings[key], defaultRemoteName, accounts);
-    const selected = selectDefaultAccount({
-      defaultRemote: defaultInfo ? { ssh: defaultInfo.ssh } : null,
-      derived: derivedDefault,
-      stored: storedDefault,
+    const { selected, usesKeychainToken } = resolveRepoDefaultAccount({
+      path,
+      bindingKey: key,
+      entry: bindings[key],
+      defaultRemoteName,
+      defaultInfo,
+      derivedDefault,
       activeAccountId: get().activeAccountId,
       accounts,
+      providerTokens: get().providerTokens,
     });
 
     const identities = readIdentities();
@@ -225,7 +224,9 @@ export const useAccounts = create<AccountsState>((set, get) => ({
       // then reconcile against git config — the build-independent truth.
       repoIdentity: identities[key] ?? null,
     });
-    void migrateStoredRemoteUsernames(path, key, bindings[key], remotes, accounts, defaultRemoteName);
+    if (!usesKeychainToken) {
+      void migrateStoredRemoteUsernames(path, key, bindings[key], remotes, accounts, defaultRemoteName);
+    }
     void get().hydrateRepoIdentity(path);
   },
 
