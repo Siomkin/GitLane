@@ -1,0 +1,180 @@
+{
+  "actions": {
+    "cancel": "Abbrechen",
+    "close": "Schließen",
+    "save": "Speichern",
+    "delete": "Löschen",
+    "retry": "Erneut versuchen",
+    "reload": "Neu laden",
+    "copy": "Kopieren",
+    "confirm": "Bestätigen",
+    "apply": "Anwenden",
+    "reset": "Zurücksetzen",
+    "done": "Fertig",
+    "back": "Zurück",
+    "continue": "Weiter"
+  },
+  "status": {
+    "loading": "Wird geladen…"
+  },
+  "accents": {
+    "green": "Grün",
+    "teal": "Blaugrün",
+    "cyan": "Cyan",
+    "blue": "Blau",
+    "indigo": "Indigo",
+    "purple": "Violett",
+    "pink": "Pink",
+    "red": "Rot",
+    "orange": "Orange"
+  },
+  "relativeTime": {
+    "justNow": "gerade eben",
+    "short": {
+      "year": "vor {{count}} J.",
+      "month": "vor {{count}} Mon.",
+      "day": "vor {{count}} T.",
+      "hour": "vor {{count}} Std.",
+      "minute": "vor {{count}} Min."
+    },
+    "long": {
+      "year_one": "vor {{count}} Jahr",
+      "year_other": "vor {{count}} Jahren",
+      "month_one": "vor {{count}} Monat",
+      "month_other": "vor {{count}} Monaten",
+      "day_one": "vor {{count}} Tag",
+      "day_other": "vor {{count}} Tagen",
+      "hour_one": "vor {{count}} Stunde",
+      "hour_other": "vor {{count}} Stunden",
+      "minute_one": "vor {{count}} Minute",
+      "minute_other": "vor {{count}} Minuten"
+    },
+    "compact": {
+      "second": "{{count}}s",
+      "minute": "{{count}}m",
+      "hour": "{{count}}h",
+      "day": "{{count}}T",
+      "month": "{{count}}M",
+      "year": "{{count}}J"
+    }
+  },
+  "remoteUnavailable": "Für Remote-Repositories nicht verfügbar",
+  "repository": "Repository",
+  "thisRepository": "dieses Repository",
+  "signing": {
+    "ssh": "SSH-signiert",
+    "gpg": "GPG-signiert"
+  },
+  "remotes": {
+    "mergeRequests": "Merge Requests",
+    "pullRequests": "Pull Requests",
+    "thisHost": "Dieser Host",
+    "enterUrl": "Gib eine HTTPS- oder SSH-Git-URL ein.",
+    "invalidUrl": "Keine gültige Git-Remote-URL.",
+    "prsEnabled": "{{provider}} · {{host}} — {{noun}} aktiviert",
+    "prsUnavailable": "{{host}} — {{provider}} · Pull Requests nicht verfügbar"
+  },
+  "graphActions": {
+    "fastForward": "Fast-Forward von {{from}} auf {{to}}",
+    "fastForwardSourceSub": "Gezogenen Branch vorrücken, ohne Merge",
+    "fastForwardTargetSub": "Ziel vorrücken, ohne Merge-Commit",
+    "merge": "{{from}} in {{to}} mergen",
+    "mergeSub": "Merge-Commit auf dem Ziel",
+    "rebase": "{{from}} auf {{to}} rebasen",
+    "rebaseSourceSub": "Gezogene Commits auf dem Ziel erneut anwenden",
+    "rebaseCounterpartSub": "Lokalen Branch {{branch}} auf dem Ziel erneut anwenden",
+    "rebaseTargetSub": "Commits des Ziels obenauf erneut anwenden",
+    "reset": "{{from}} auf {{to}} zurücksetzen",
+    "resetSourceSub": "Gezogenen Branch auf Ziel zeigen lassen",
+    "resetTargetSub": "Ziel auf gezogene Ref zeigen lassen"
+  },
+  "branchName": {
+    "empty": "Gib einen Branch-Namen ein.",
+    "leadingDash": "Ein Branch-Name darf nicht mit „-“ beginnen.",
+    "outerSlash": "Ein Branch-Name darf nicht mit „/“ beginnen oder enden.",
+    "trailingDot": "Ein Branch-Name darf nicht mit „.“ enden.",
+    "doubleSlash": "Ein Branch-Name darf kein „//“ enthalten.",
+    "doubleDot": "Ein Branch-Name darf kein „..“ enthalten.",
+    "atBrace": "Ein Branch-Name darf kein „@{“ enthalten.",
+    "loneAt": "Ein Branch-Name darf nicht nur „@“ sein.",
+    "reserved": "„{{name}}“ ist ein reservierter Git-Name.",
+    "controlChars": "Ein Branch-Name darf keine Steuerzeichen enthalten.",
+    "spaces": "Ein Branch-Name darf keine Leerzeichen enthalten.",
+    "invalidChar": "Ein Branch-Name darf kein „{{char}}“ enthalten.",
+    "componentLeadingDot": "Kein Teil eines Branch-Namens darf mit „.“ beginnen.",
+    "componentDotLock": "Kein Teil eines Branch-Namens darf mit „.lock“ enden."
+  },
+  "binaryFile": {
+    "image": "{{ext}}-Bild",
+    "file": "{{ext}}-Datei",
+    "binaryFile": "Binärdatei",
+    "types": {
+      "pdf": "PDF-Dokument",
+      "word": "Word-Dokument",
+      "spreadsheet": "Tabellenkalkulation",
+      "presentation": "Präsentation",
+      "archive": "Archiv",
+      "audio": "Audio",
+      "video": "Video",
+      "font": "Schriftart"
+    },
+    "verb": {
+      "added": "Hinzugefügt",
+      "deleted": "Gelöscht",
+      "renamed": "Umbenannt",
+      "copied": "Kopiert",
+      "typeChanged": "Typ geändert",
+      "conflicted": "Konflikt",
+      "modified": "Geändert"
+    }
+  },
+  "advancedRepo": {
+    "submodulesDirty_one": "{{count}} Submodul enthält Änderungen. Verwende git-submodule-Befehle oder das Terminal, um Submodul-Interna zu aktualisieren.",
+    "submodulesDirty_other": "{{count}} Submodule enthalten Änderungen. Verwende git-submodule-Befehle oder das Terminal, um Submodul-Interna zu aktualisieren.",
+    "submodulesConfigured_one": "{{count}} Submodul ist konfiguriert. GitLane zeigt den Submodul-Status an, aktualisiert Submodule jedoch noch nicht.",
+    "submodulesConfigured_other": "{{count}} Submodule sind konfiguriert. GitLane zeigt den Submodul-Status an, aktualisiert Submodule jedoch noch nicht.",
+    "sparseEnabled": "Sparse-Checkout ist aktiviert. Das Arbeitsverzeichnis ist auf ausgewählte Pfade beschränkt; committete Dateien außerhalb des Sparse-Sets können weiterhin im Verlauf erscheinen.",
+    "sparseTruncated": "Dieses Sparse-Checkout enthält mehr Muster, als GitLane prüft, sodass einige Warnungen für Pfade außerhalb fehlen können. Git wendet die Sparse-Regeln beim Stagen und Committen dennoch an.",
+    "submoduleGuard": "{{message}}. Verwende das Terminal für Submodul-Aktualisierungen.",
+    "sparseGuard": "{{message}}. Erweitere das Sparse-Checkout oder verwende git add --sparse.",
+    "outsideSparse": "Außerhalb des Sparse-Checkouts. Erweitere das Sparse-Checkout oder verwende git add --sparse.",
+    "submoduleStatusGuard": "Submodul: {{status}}. Verwende das Terminal für Submodul-Aktualisierungen.",
+    "discardAllUnborn": "„Alle verwerfen“ ist vor dem ersten Commit nicht verfügbar. Entstage oder entferne Dateien einzeln oder verwende das Terminal.",
+    "discardAllSparse": "Sparse-Checkout ist aktiviert. Deaktiviere Sparse-Checkout, bevor du „Alle verwerfen“ nutzt, oder verwende das Terminal."
+  },
+  "pr": {
+    "unknown": "unbekannt",
+    "unknownAuthor": "Unbekannter Autor"
+  },
+  "ui": {
+    "changeCounts": {
+      "binary": "binär",
+      "cappedAdditions": "Mindestens {{count}} hinzugefügte Zeilen; die Zählung für große Dateien wurde begrenzt"
+    },
+    "errorFallback": {
+      "tryAgain": "Erneut versuchen"
+    },
+    "markdown": {
+      "noDescription": "Keine Beschreibung.",
+      "imageFallback": "Bild"
+    },
+    "resizer": {
+      "ariaLabel": "Bereiche skalieren",
+      "title": "Ziehen, um Größe anzupassen"
+    },
+    "searchableSelect": {
+      "placeholder": "Suchen…",
+      "noMatches": "Keine Treffer"
+    },
+    "fileStatus": {
+      "m": "Geändert",
+      "a": "Hinzugefügt",
+      "d": "Gelöscht",
+      "u": "Unverfolgt",
+      "r": "Umbenannt",
+      "c": "Kopiert",
+      "t": "Typ geändert",
+      "x": "Konflikt"
+    }
+  }
+}

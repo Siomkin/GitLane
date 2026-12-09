@@ -1,0 +1,236 @@
+{
+  "rootError": {
+    "title": "GitLane a rencontré une erreur.",
+    "message": "GitLane a rencontré une erreur.\n{{message}}",
+    "reload": "Recharger"
+  },
+  "shell": {
+    "prListError": "La liste des pull requests a rencontré une erreur.",
+    "restoringWorkspace": "Restauration de l’espace de travail…",
+    "terminalError": "Le panneau du terminal a rencontré une erreur.",
+    "viewError": "Une erreur s’est produite dans cette vue.\n{{message}}",
+    "backToGraph": "Retour au graphe",
+    "dismiss": "Fermer",
+    "overlayErrorLabel": "Une erreur s’est produite",
+    "overlayErrorMessage": "Une erreur s’est produite dans cette fenêtre.\n{{message}}",
+    "closeGuard": {
+      "title": "Ce fichier est encore en cours d’enregistrement",
+      "message": "Fermer maintenant risque d’interrompre l’écriture.",
+      "confirm": "Fermer quand même"
+    }
+  },
+  "titleBar": {
+    "scrollTabsLeft": "Faire défiler les onglets vers la gauche",
+    "scrollTabsRight": "Faire défiler les onglets vers la droite",
+    "openOrCreateRepo": "Ouvrir ou créer un dépôt",
+    "searchHistory": "Rechercher dans l’historique",
+    "search": "Rechercher",
+    "settings": "Paramètres"
+  },
+  "appearance": {
+    "menuLabel": "Apparence",
+    "title": "Apparence : {{mode}}",
+    "options": {
+      "system": "Auto",
+      "light": "Clair",
+      "dark": "Sombre"
+    }
+  },
+  "windowControls": {
+    "minimize": "Réduire",
+    "restore": "Restaurer",
+    "maximize": "Agrandir"
+  },
+  "updateIndicator": {
+    "ready": "Mise à jour prête — redémarrer pour installer",
+    "downloading": "Téléchargement de la mise à jour…",
+    "available": "Mise à jour disponible",
+    "availableVersion": "Mise à jour disponible ({{version}})"
+  },
+  "identityChip": {
+    "signedIn": "Connecté",
+    "noAccount": "Aucun compte",
+    "remotePullRequests": "{{host}} · distant + pull requests",
+    "remoteMergeRequests": "{{host}} · distant + merge requests",
+    "remotePrs": "{{host}} · distant + PR",
+    "remoteHostMismatch": "{{host}} · hôte non concordant",
+    "remoteNeedsReauth": "{{host}} · réauthentification requise",
+    "systemCredsPullRequestsOff": "Identifiants Git système ; pull requests désactivées",
+    "systemCredsMergeRequestsOff": "Identifiants Git système ; merge requests désactivées",
+    "systemCredsPrsOff": "Identifiants Git système ; PR désactivées",
+    "defaultGitIdentity": "Identité Git par défaut",
+    "customIdentity": "Identité personnalisée",
+    "noIdentityInConfig": "Aucune identité définie dans la configuration Git",
+    "buttonTitle": "Identité de commit pour ce dépôt",
+    "heading": "IDENTITÉ",
+    "commitAs": "COMMITER EN TANT QUE",
+    "commitAsTitle": "Modifier dans les paramètres d’auteur de commit",
+    "remotePrAs": "DISTANT ET PR EN TANT QUE",
+    "remotePrAsTitle": "Modifier dans les paramètres d’accès distant",
+    "remoteAccessSettings": "Paramètres d’accès distant…"
+  },
+  "repoTabs": {
+    "collapseGroupTitle": "{{name}} — cliquer pour replier, clic droit pour les actions du groupe",
+    "expandGroupTitle": "{{name}} — cliquer pour déplier, clic droit pour les actions du groupe",
+    "expandGroupLabel_one": "Déplier le groupe {{name}}, {{count}} onglet",
+    "expandGroupLabel_other": "Déplier le groupe {{name}}, {{count}} onglets",
+    "dragToReorder": "Glisser pour réorganiser le dépôt",
+    "dragLabelToReorder": "Glisser {{label}} pour réorganiser",
+    "closeRepository": "Fermer le dépôt",
+    "closeLabel": "Fermer {{label}}"
+  },
+  "actionBar": {
+    "commits": "Commits",
+    "prs": "PR",
+    "branchTriggerTitle": "Branches, worktrees et stashes. {{syncTitle}}",
+    "openPrTitle": "PR #{{num}} — {{title}}",
+    "fetch": "Récupérer",
+    "pull": "Tirer",
+    "pullUnavailable": "Pull indisponible. {{syncTitle}}",
+    "push": "Pousser",
+    "pushUnavailable": "Push indisponible. {{syncTitle}}",
+    "forcePush": "Forcer le push",
+    "forcePushTitle": "Forcer le push de {{branch}} avec lease. {{syncTitle}}",
+    "branch": "Branche",
+    "recover": "Restaurer",
+    "stash": "Stash",
+    "terminal": "Terminal",
+    "detachedAt": "détaché @ {{oid}}",
+    "noCommitsYet": "Aucun commit pour l’instant",
+    "noBranch": "Aucune branche",
+    "publish": {
+      "title": "Publier {{branch}}",
+      "message": "Branche distante vers laquelle pousser et depuis laquelle tirer {{branch}}.",
+      "placeholder": "origin/branch",
+      "confirm": "Publier"
+    }
+  },
+  "remoteHost": {
+    "notSignedIn": "{{host}} n’est pas connecté à {{forge}}. Exécutez `{{command}}` dans le terminal sur {{host}}.",
+    "cliMissingOrOld": "{{provider}} sur {{host}} est absent ou trop ancien. Installez-le ou mettez-le à jour sur le serveur.",
+    "cliMissingOrOldVersion": "{{provider}} sur {{host}} est absent ou trop ancien (GitLane nécessite {{version}} ou plus récent). Installez-le ou mettez-le à jour sur le serveur.",
+    "statusTitle": "Sur {{host}} via SSH ({{state}}). Git s’exécute sur le serveur avec ses propres identifiants et sa configuration. L’édition de fichiers, l’ouverture sur cet ordinateur et les agents sont désactivés pour les dépôts distants.",
+    "openOnForge": "Ouvrir sur {{forge}}",
+    "openOnForgeSignedIn": "Ouvrir sur {{forge}} · {{host}} est connecté en tant que {{login}}",
+    "asLogin": "en tant que {{login}}",
+    "signIn": "Se connecter"
+  },
+  "worktree": {
+    "noDestinations": "Aucun autre worktree vers lequel transférer.",
+    "backToMainTitle": "Retour au worktree principal · {{path}}",
+    "backToMainLabel": "Retour au worktree principal",
+    "handoff": "Transférer {{branch}} vers un autre espace de travail",
+    "currentTitle": "Worktree actuel : {{name}} · {{path}}",
+    "currentLabel": "Worktree actuel {{name}}. Afficher les worktrees"
+  },
+  "provider": {
+    "remoteFallback": "dépôt distant",
+    "thisRemoteFallback": "ce dépôt distant",
+    "repoSettings": "Paramètres du dépôt",
+    "repoSettingsTitle": "Paramètres du dépôt — identité et dépôts distants de ce dépôt",
+    "ariaLabel": "Fournisseur distant : {{title}}",
+    "inGitLane": "Dans GitLane",
+    "repositorySettings": "Paramètres du dépôt…",
+    "manageRemotes": "Gérer les dépôts distants…",
+    "tooltip": {
+      "missing": "Aucun dépôt distant configuré",
+      "error": "GitHub CLI indisponible — pull requests indisponibles",
+      "pullRequestsUnavailable": "{{slug}} · pull requests indisponibles",
+      "pullRequestsEnabled": "{{slug}} · pull requests activées",
+      "mergeRequestsEnabled": "{{slug}} · merge requests activées",
+      "transportPullRequestsUnavailable": "{{slug}} · auth Git configurée, pull requests indisponibles",
+      "transportMergeRequestsUnavailable": "{{slug}} · auth Git configurée, merge requests indisponibles",
+      "bitbucketSetupAuth": "{{slug}} · configurer l’authentification pour les pull requests",
+      "signInPullRequests": "{{slug}} · se connecter pour voir les pull requests",
+      "signInMergeRequests": "{{slug}} · se connecter pour voir les merge requests"
+    },
+    "popover": {
+      "onHost": "Sur {{host}}",
+      "settingsOnHost": "Paramètres sur {{host}}",
+      "pullRequestsCount": "Pull requests ({{count}})",
+      "mergeRequestsCount": "Merge requests ({{count}})",
+      "issues": "Tickets",
+      "general": "Général",
+      "branches": "Branches",
+      "collaboratorsTeams": "Collaborateurs et équipes",
+      "webhooks": "Webhooks",
+      "prsOn": "PR activées",
+      "mrsOn": "MR activées",
+      "gitAuth": "Auth Git",
+      "noPrs": "Aucune PR",
+      "error": "Erreur",
+      "viewPullRequests": "Voir les pull requests",
+      "viewPullRequestsCount_one": "Voir {{count}} pull request",
+      "viewPullRequestsCount_other": "Voir {{count}} pull requests",
+      "viewMergeRequests": "Voir les merge requests",
+      "viewMergeRequestsCount_one": "Voir {{count}} merge request",
+      "viewMergeRequestsCount_other": "Voir {{count}} merge requests",
+      "signInForPullRequests": "Se connecter pour les pull requests",
+      "signInForMergeRequests": "Se connecter pour les merge requests",
+      "openOn": "Ouvrir sur {{label}}",
+      "unsupportedNote": "Les pull requests ne sont pas disponibles pour les dépôts distants {{label}}. La navigation, le push, le fetch et le pull fonctionnent normalement.",
+      "missingTitle": "Aucun dépôt distant",
+      "missingHost": "Dépôt uniquement local",
+      "missingNote": "Ce dépôt n’a aucun dépôt distant. Ajoutez-en un pour activer le push, le fetch et les pull requests.",
+      "addRemote": "Ajouter un dépôt distant…",
+      "errorTitle": "GitHub CLI indisponible",
+      "errorHostFallback": "Fournisseur indisponible",
+      "errorNote": "Les pull requests nécessitent GitHub CLI (gh). Installez-le ou mettez-le à jour pour les consulter — le push, le fetch et le pull ne sont pas affectés.",
+      "setupGh": "Configurer gh",
+      "github": {
+        "transportNote": "Les commandes Git fetch et push utilisent l’URL HTTPS de ce dépôt distant avec GCM/helper, ou SSH. Connectez-vous avec gh pour activer les pull requests GitHub dans GitLane.",
+        "needsAuthChip": "Se connecter",
+        "needsAuthNote": "C’est un dépôt distant GitHub, mais aucun compte gh n’y est lié. Connectez-vous avec gh pour les pull requests ; GCM/helper ou SSH peuvent toujours gérer le transport Git.",
+        "needsAuthPrimary": "Se connecter à GitHub"
+      },
+      "gitlab": {
+        "transportNote": "Les commandes Git fetch et push utilisent l’URL HTTPS de ce dépôt distant avec GCM/helper, ou SSH. Connectez-vous avec glab pour activer les merge requests dans GitLane.",
+        "needsAuthChip": "Se connecter",
+        "needsAuthNote": "C’est un dépôt distant GitLab, mais aucune authentification Git n’est encore configurée. Ajoutez un nom d’utilisateur HTTPS pour GCM/helper, utilisez SSH ou connectez-vous avec glab.",
+        "needsAuthPrimary": "Se connecter à GitLab"
+      },
+      "bitbucket": {
+        "transportNote": "Les commandes Git fetch et push utilisent l’URL HTTPS de ce dépôt distant avec GCM/helper, ou SSH. Les pull requests Bitbucket ne sont pas activées par les seuls identifiants GCM.",
+        "needsAuthChip": "Configurer l’auth",
+        "needsAuthNote": "C’est un dépôt distant Bitbucket, mais aucune authentification Git n’est encore configurée. Ajoutez un nom d’utilisateur HTTPS pour GCM/helper ou utilisez SSH.",
+        "needsAuthPrimary": "Configurer l’auth Bitbucket"
+      },
+      "cursorOrigin": {
+        "transportNote": "Les commandes Git fetch et push utilisent l’URL HTTPS de ce dépôt distant avec GCM/helper, ou SSH. Connectez-vous avec origin pour activer les pull requests Cursor Origin dans GitLane.",
+        "needsAuthChip": "Se connecter",
+        "needsAuthNote": "C’est un dépôt distant Cursor Origin, mais origin n’est pas connecté. Connectez-vous avec origin pour les pull requests ; GCM/helper ou SSH peuvent toujours gérer le transport Git.",
+        "needsAuthPrimary": "Se connecter à Cursor Origin"
+      }
+    }
+  },
+  "softwareUpdate": {
+    "whatsNew": "Nouveautés",
+    "beta": "Bêta",
+    "noUpdateWaiting": "Aucune mise à jour en attente.",
+    "later": "Plus tard",
+    "skipVersion": "Ignorer cette version",
+    "installUpdate": "Installer la mise à jour",
+    "hide": "Masquer",
+    "installedRestart": "Installée — redémarrez pour terminer",
+    "relaunch": "Relancer",
+    "downloadFailed": "Échec du téléchargement",
+    "downloadFailedDetail": "Échec du téléchargement : {{error}}",
+    "retryDownload": "Réessayer le téléchargement",
+    "progress": "{{pct}} % — {{downloaded}} sur {{total}}",
+    "startingDownload": "Démarrage du téléchargement…",
+    "loadingReleaseNotes": "Chargement des notes de version",
+    "couldntLoadReleaseNotes": "Impossible de charger les notes de version.",
+    "viewOnGitHub": "Voir sur GitHub",
+    "noReleaseNotesForVersion": "Aucune note de version pour {{version}}.",
+    "latest": "Dernière",
+    "installed": "Installée",
+    "skipped": "Ignorée",
+    "noReleaseNotes": "Aucune note de version",
+    "earlierVersionsOnGitHub": "Les versions précédentes sont sur GitHub.",
+    "viewAllReleases": "Voir toutes les versions"
+  },
+  "shortcuts": {
+    "reviewingCommits_one": "Revue de {{count}} commit",
+    "reviewingCommits_other": "Revue de {{count}} commits"
+  }
+}

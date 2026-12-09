@@ -1,0 +1,224 @@
+{
+  "title": "Conflits",
+  "operations": {
+    "merge": {
+      "label": "Fusion",
+      "lower": "fusion"
+    },
+    "rebase": {
+      "label": "Rebase",
+      "lower": "rebase"
+    },
+    "cherry-pick": {
+      "label": "Cherry-pick",
+      "lower": "cherry-pick"
+    },
+    "revert": {
+      "label": "Revert",
+      "lower": "revert"
+    },
+    "carry": {
+      "label": "Transfert",
+      "lower": "transfert"
+    }
+  },
+  "abort": {
+    "title": "Abandonner l’opération ({{operation}}) ?",
+    "carryBody": "Cela restaure la branche à son sommet. Votre travail transféré reste dans un stash, et les modifications suivies, y compris les conflits non résolus, sont enregistrées dans un stash de sauvegarde avant d’être abandonnées. Si HEAD a bougé depuis le transfert, aucun fichier n’est modifié.",
+    "defaultBody": "Cela exécute git {{kind}} --abort et restaure votre branche à son état avant le début de l’opération ({{operation}}). Vos résolutions indexées seront abandonnées.",
+    "keepResolving": "Continuer la résolution",
+    "confirm": "Abandonner ({{operation}})"
+  },
+  "banner": {
+    "inProgress": "{{operation}} en cours",
+    "abort": "Abandonner ({{operation}})",
+    "skipCommit": "Ignorer le commit",
+    "stageToContinue": "Indexez vos fichiers résolus pour continuer",
+    "allResolved": "Tous les conflits sont résolus et indexés — prêt pour : {{action}}",
+    "unresolvedSingleFile": "{{unresolved}} fichier sur {{total}} a des conflits non résolus",
+    "unresolvedOneOfMany": "{{unresolved}} fichier sur {{total}} a des conflits non résolus",
+    "unresolvedMany": "{{unresolved}} fichiers sur {{total}} ont des conflits non résolus",
+    "continue": {
+      "merge": "Valider la fusion",
+      "carry": "Terminer le transfert",
+      "rebase": "Continuer le rebase",
+      "cherry-pick": "Continuer le cherry-pick",
+      "revert": "Continuer le revert"
+    },
+    "continueLower": {
+      "merge": "valider la fusion",
+      "carry": "terminer le transfert",
+      "rebase": "continuer le rebase",
+      "cherry-pick": "continuer le cherry-pick",
+      "revert": "continuer le revert"
+    }
+  },
+  "advisory": {
+    "applyMailbox": {
+      "label": "Application de patches (git am)",
+      "detail": "Un git am est en cours. Continuez-le, ignorez un patch ou abandonnez-le depuis le terminal."
+    },
+    "bisect": {
+      "label": "Bisect en cours",
+      "detail": "Une session git bisect est active. Marquez les commits ou terminez-la depuis le terminal."
+    },
+    "withConflicts": "Les fichiers en conflit sont listés sous Modifications ; résolvez-les et poursuivez cette opération depuis le terminal.",
+    "readOnly": "Lecture seule"
+  },
+  "unavailable": {
+    "title": "Impossible de lire l’état de l’opération",
+    "badge": "Indisponible"
+  },
+  "fileList": {
+    "title": "Fichiers en conflit",
+    "stageAllResolved": "Indexer tous les fichiers résolus"
+  },
+  "fileRow": {
+    "aiState": {
+      "resolving": "résout ce fichier",
+      "queued": "se prépare à résoudre ce fichier",
+      "proposed": "a une résolution prête"
+    },
+    "openAria": "Ouvrir le conflit dans {{path}}",
+    "openAriaWithAi": "Ouvrir le conflit dans {{path}} — l’agent {{state}}",
+    "deletedByBoth": " · supprimé des deux côtés",
+    "deletedOn": " · supprimé côté {{side}}",
+    "binary": " · binaire",
+    "chipReady": "prêt",
+    "chipQueued": "en file",
+    "chipDel": "supp",
+    "chipBin": "bin",
+    "resolved": "résolu",
+    "acceptTitle": "Accepter {{side}}",
+    "acceptAria": "Accepter {{side}} pour {{path}}",
+    "ours": "Nôtre",
+    "theirs": "Leur"
+  },
+  "sideLabels": {
+    "rebasedOnto": "rebasé sur (nôtre)",
+    "branchOurs": "{{branch}} (nôtre)",
+    "currentOurs": "actuel (nôtre)",
+    "yourCommit": "votre commit (leur)",
+    "carriedChanges": "modifications transférées (leur)",
+    "incomingTheirs": "entrant (leur)"
+  },
+  "editor": {
+    "status": {
+      "resolved": "Résolu",
+      "readyToStage": "Prêt à indexer",
+      "conflicted": "En conflit"
+    },
+    "footer": {
+      "malformed": "Les marqueurs de conflit semblent mal formés — corrigez ce fichier dans votre éditeur, puis indexez-le",
+      "staged": "Résolu et indexé",
+      "ready": "Tous les conflits sont résolus — indexez pour terminer ce fichier",
+      "progress_one": "Conflit résolu : {{decided}} sur {{count}}",
+      "progress_other": "Conflits résolus : {{decided}} sur {{count}}"
+    },
+    "mode": {
+      "split": "Côte à côte",
+      "inline": "En ligne"
+    },
+    "stagedLoading": "Chargement du résultat indexé…",
+    "stagedEmpty": "Ce fichier est résolu et indexé. Désindexez-le ci-dessous pour effectuer d’autres modifications.",
+    "loading": "Chargement du conflit…",
+    "unstage": "Désindexer",
+    "stageCurrentVersion": "Indexer la version actuelle",
+    "staged": "Indexé",
+    "markResolvedAndStage": "Marquer résolu et indexer",
+    "wholeFile": {
+      "deletedBothTitle": "Supprimé côté {{ours}} et côté {{theirs}}",
+      "deletedBothDetail": "Les deux côtés ont supprimé {{path}} — il n’y a aucune version à conserver. Confirmez la suppression pour résoudre.",
+      "acceptDeletion": "Accepter la suppression",
+      "deletedOursTitle": "Supprimé côté {{ours}}, modifié côté {{theirs}}",
+      "deletedTheirsTitle": "Modifié côté {{ours}}, supprimé côté {{theirs}}",
+      "deletedDetail": "{{path}} ne peut pas être fusionné automatiquement. Conservez une version ou acceptez la suppression.",
+      "keepSide": "Conserver {{side}}",
+      "takeSide": "Prendre {{side}}",
+      "tooLargeTitle": "Trop volumineux pour une fusion ligne par ligne",
+      "binaryTitle": "Fichier binaire — pas de fusion ligne par ligne",
+      "bothChangedDetail": "Les deux côtés ont modifié {{name}}. Choisissez la version à conserver.",
+      "resolvedExternally": "Vous avez résolu ce fichier dans un autre outil ?"
+    }
+  },
+  "inline": {
+    "resolved": {
+      "ours": "Résolu — version actuelle conservée",
+      "theirs": "Résolu — version entrante conservée",
+      "both": "Résolu — les deux conservées",
+      "custom": "Résolu — réécrit",
+      "lines": "Résolu — édité ligne par ligne"
+    },
+    "useThis": "Utiliser ceci",
+    "currentOurs": "Actuel (nôtre)",
+    "incomingTheirs": "Entrant (leur)",
+    "keepBoth": "Garder les deux",
+    "undo": "Annuler"
+  },
+  "split": {
+    "allAccepted": "Tout accepté",
+    "acceptAll": "Tout accepter",
+    "selectWholeBlock": "Sélectionner tout le bloc de conflit",
+    "toggleLine": "Basculer la sélection de la ligne",
+    "output": "Résultat",
+    "outputHint": "résultat fusionné — cochez des lignes de A ou B, ou modifiez ci-dessous",
+    "conflictCounter": "conflit {{current}} sur {{total}}",
+    "previousConflict": "Conflit précédent",
+    "nextConflict": "Conflit suivant"
+  },
+  "outputHunk": {
+    "mergedFile": "Fichier fusionné — modifiez si le résultat ne convient pas",
+    "conflictOpen": "Conflit {{number}} — sélectionnez des lignes ci-dessus ou saisissez une résolution",
+    "conflictResolved": "Conflit {{number}} — modifiez si le résultat ne convient pas",
+    "allA": "Tout A",
+    "allB": "Tout B",
+    "both": "Les deux",
+    "undo": "Annuler",
+    "placeholder": "Saisissez un résultat fusionné…",
+    "mergedFileAria": "Résolution du fichier fusionné",
+    "conflictAria": "Résolution du conflit {{number}}"
+  },
+  "workspace": {
+    "emptyState": "Plus aucun conflit à résoudre — poursuivez l’opération ({{operation}}).",
+    "toasts": {
+      "loadFailed": "Impossible de charger les conflits dans {{path}}",
+      "rereadFailed": "Impossible de relire {{target}} avant l’indexation",
+      "changedOnDisk": "{{target}} a été modifié sur disque — vérifiez les conflits mis à jour",
+      "reclassified": "{{target}} n’est plus un conflit texte — résolvez-le comme fichier entier"
+    }
+  },
+  "ai": {
+    "sectionAria": "Résolution de conflits par IA",
+    "notePlaceholder": "Quelque chose que l’agent devrait savoir sur {{name}} ? (facultatif)",
+    "noteAria": "Note pour l’agent",
+    "stop": "Arrêter",
+    "discard": "Ignorer",
+    "resolveAll": "Tout résoudre ({{count}})",
+    "resolveAllTitle": "Résoudre tous les conflits texte non résolus en une seule session d’agent",
+    "resolveAllAria": "Résoudre les {{count}} fichiers en conflit avec un agent",
+    "resolveAllMenu": "Tout résoudre avec",
+    "waitTitle": "Attendez la fin de la résolution par l’agent",
+    "resolving": "Résolution…",
+    "tryAgain": "Réessayer",
+    "resolveAgain": "Résoudre à nouveau",
+    "resolveWithAi": "Résoudre avec l’IA",
+    "resolveButtonAria": "{{label}} — résoudre ce conflit avec un agent",
+    "resolveMenu": "Résoudre avec",
+    "preparing": "Préparation des fichiers pour {{agent}}…",
+    "resolvedNotice": "{{agent}} a résolu {{name}} — vérifiez dans Résultat, puis appliquez.",
+    "errors": {
+      "missingFile": "L’agent n’a pas renvoyé ce fichier.",
+      "incompleteResolution": "L’agent n’a pas résolu tous les conflits dans ce fichier.",
+      "noContent": "L’agent n’a renvoyé aucun contenu de fichier.",
+      "markersRemaining": "L’agent a laissé des marqueurs de conflit dans le fichier — résolvez-le manuellement.",
+      "markersIncomplete": "Les marqueurs de conflit de ce fichier sont incomplets — résolvez-le manuellement.",
+      "markersAmbiguous": "Les marqueurs de conflit de ce fichier sont ambigus — résolvez-le manuellement.",
+      "sentinelInFile": "Ce fichier ne peut pas être envoyé en toute sécurité à l’agent — résolvez-le manuellement.",
+      "tooLargeSweep": "Trop volumineux pour un seul passage — résolvez les fichiers individuellement.",
+      "tooLargeSingle": "Trop volumineux pour l’agent — résolvez-le manuellement.",
+      "binary": "Ce fichier est binaire — résolvez-le comme fichier entier.",
+      "unreadable": "Impossible de lire le fichier.",
+      "changedOnDisk": "Le fichier a été modifié sur disque — relancez la résolution."
+    }
+  }
+}

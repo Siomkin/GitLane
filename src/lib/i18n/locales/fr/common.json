@@ -1,0 +1,180 @@
+{
+  "actions": {
+    "cancel": "Annuler",
+    "close": "Fermer",
+    "save": "Enregistrer",
+    "delete": "Supprimer",
+    "retry": "Réessayer",
+    "reload": "Recharger",
+    "copy": "Copier",
+    "confirm": "Confirmer",
+    "apply": "Appliquer",
+    "reset": "Réinitialiser",
+    "done": "Terminé",
+    "back": "Retour",
+    "continue": "Continuer"
+  },
+  "status": {
+    "loading": "Chargement…"
+  },
+  "accents": {
+    "green": "Vert",
+    "teal": "Sarcelle",
+    "cyan": "Cyan",
+    "blue": "Bleu",
+    "indigo": "Indigo",
+    "purple": "Violet",
+    "pink": "Rose",
+    "red": "Rouge",
+    "orange": "Orange"
+  },
+  "relativeTime": {
+    "justNow": "à l’instant",
+    "short": {
+      "year": "il y a {{count}} an",
+      "month": "il y a {{count}} mois",
+      "day": "il y a {{count}} j",
+      "hour": "il y a {{count}} h",
+      "minute": "il y a {{count}} min"
+    },
+    "long": {
+      "year_one": "il y a {{count}} an",
+      "year_other": "il y a {{count}} ans",
+      "month_one": "il y a {{count}} mois",
+      "month_other": "il y a {{count}} mois",
+      "day_one": "il y a {{count}} jour",
+      "day_other": "il y a {{count}} jours",
+      "hour_one": "il y a {{count}} heure",
+      "hour_other": "il y a {{count}} heures",
+      "minute_one": "il y a {{count}} minute",
+      "minute_other": "il y a {{count}} minutes"
+    },
+    "compact": {
+      "second": "{{count}} s",
+      "minute": "{{count}} min",
+      "hour": "{{count}} h",
+      "day": "{{count}} j",
+      "month": "{{count}} mois",
+      "year": "{{count}} an"
+    }
+  },
+  "remoteUnavailable": "Indisponible pour les dépôts distants",
+  "repository": "Dépôt",
+  "thisRepository": "ce dépôt",
+  "signing": {
+    "ssh": "Signé SSH",
+    "gpg": "Signé GPG"
+  },
+  "remotes": {
+    "mergeRequests": "merge requests",
+    "pullRequests": "pull requests",
+    "thisHost": "Cet hôte",
+    "enterUrl": "Saisissez une URL Git HTTPS ou SSH.",
+    "invalidUrl": "URL de dépôt distant Git invalide.",
+    "prsEnabled": "{{provider}} · {{host}} — {{noun}} activées",
+    "prsUnavailable": "{{host}} — {{provider}} · pull requests indisponibles"
+  },
+  "graphActions": {
+    "fastForward": "Avance rapide de {{from}} vers {{to}}",
+    "fastForwardSourceSub": "Avancer la branche glissée, sans fusion",
+    "fastForwardTargetSub": "Avancer la cible, sans commit de fusion",
+    "merge": "Fusionner {{from}} dans {{to}}",
+    "mergeSub": "Commit de fusion sur la cible",
+    "rebase": "Rebaser {{from}} sur {{to}}",
+    "rebaseSourceSub": "Rejouer les commits glissés sur la cible",
+    "rebaseCounterpartSub": "Rejouer la branche locale {{branch}} sur la cible",
+    "rebaseTargetSub": "Rejouer les commits de la cible au-dessus",
+    "reset": "Réinitialiser {{from}} sur {{to}}",
+    "resetSourceSub": "Pointer la branche glissée vers la cible",
+    "resetTargetSub": "Pointer la cible vers la référence glissée"
+  },
+  "branchName": {
+    "empty": "Saisissez un nom de branche.",
+    "leadingDash": "Un nom de branche ne peut pas commencer par « - ».",
+    "outerSlash": "Un nom de branche ne peut pas commencer ou se terminer par « / ».",
+    "trailingDot": "Un nom de branche ne peut pas se terminer par « . ».",
+    "doubleSlash": "Un nom de branche ne peut pas contenir « // ».",
+    "doubleDot": "Un nom de branche ne peut pas contenir « .. ».",
+    "atBrace": "Un nom de branche ne peut pas contenir « @{ ».",
+    "loneAt": "Un nom de branche ne peut pas être simplement « @ ».",
+    "reserved": "« {{name}} » est un nom Git réservé.",
+    "controlChars": "Un nom de branche ne peut pas contenir de caractères de contrôle.",
+    "spaces": "Un nom de branche ne peut pas contenir d’espaces.",
+    "invalidChar": "Un nom de branche ne peut pas contenir « {{char}} ».",
+    "componentLeadingDot": "Aucun segment d’un nom de branche ne peut commencer par « . ».",
+    "componentDotLock": "Aucun segment d’un nom de branche ne peut se terminer par « .lock »."
+  },
+  "binaryFile": {
+    "image": "Image {{ext}}",
+    "file": "Fichier {{ext}}",
+    "binaryFile": "Fichier binaire",
+    "types": {
+      "pdf": "Document PDF",
+      "word": "Document Word",
+      "spreadsheet": "Feuille de calcul",
+      "presentation": "Présentation",
+      "archive": "Archive",
+      "audio": "Audio",
+      "video": "Vidéo",
+      "font": "Police"
+    },
+    "verb": {
+      "added": "Ajouté",
+      "deleted": "Supprimé",
+      "renamed": "Renommé",
+      "copied": "Copié",
+      "typeChanged": "Type modifié",
+      "conflicted": "En conflit",
+      "modified": "Modifié"
+    }
+  },
+  "advancedRepo": {
+    "submodulesDirty_one": "{{count}} sous-module comporte des modifications. Utilisez les commandes git submodule ou le terminal pour mettre à jour les sous-modules.",
+    "submodulesDirty_other": "{{count}} sous-modules comportent des modifications. Utilisez les commandes git submodule ou le terminal pour mettre à jour les sous-modules.",
+    "submodulesConfigured_one": "{{count}} sous-module est configuré. GitLane affiche l’état des sous-modules mais ne les met pas encore à jour.",
+    "submodulesConfigured_other": "{{count}} sous-modules sont configurés. GitLane affiche l’état des sous-modules mais ne les met pas encore à jour.",
+    "sparseEnabled": "Le sparse checkout est activé. L’arbre de travail est limité aux chemins sélectionnés ; les fichiers commités en dehors de cet ensemble peuvent tout de même apparaître dans l’historique.",
+    "sparseTruncated": "Ce sparse checkout contient plus de motifs que GitLane n’en inspecte ; certains avertissements hors périmètre peuvent donc manquer. Git applique toujours les règles sparse lors de l’indexation ou du commit.",
+    "submoduleGuard": "{{message}}. Utilisez le terminal pour mettre à jour les sous-modules.",
+    "sparseGuard": "{{message}}. Étendez le sparse checkout ou utilisez git add --sparse.",
+    "outsideSparse": "En dehors du sparse checkout. Étendez le sparse checkout ou utilisez git add --sparse.",
+    "submoduleStatusGuard": "Sous-module : {{status}}. Utilisez le terminal pour mettre à jour les sous-modules.",
+    "discardAllUnborn": "L’abandon total est indisponible avant le premier commit. Désindexez ou supprimez les fichiers individuellement, ou utilisez le terminal.",
+    "discardAllSparse": "Le sparse checkout est activé. Désactivez-le avant d’utiliser Tout abandonner, ou utilisez le terminal."
+  },
+  "pr": {
+    "unknown": "inconnu",
+    "unknownAuthor": "Auteur inconnu"
+  },
+  "ui": {
+    "changeCounts": {
+      "binary": "binaire",
+      "cappedAdditions": "Au moins {{count}} lignes ajoutées ; le compteur a été plafonné pour ce fichier volumineux"
+    },
+    "errorFallback": {
+      "tryAgain": "Réessayer"
+    },
+    "markdown": {
+      "noDescription": "Aucune description.",
+      "imageFallback": "image"
+    },
+    "resizer": {
+      "ariaLabel": "Redimensionner les panneaux",
+      "title": "Glisser pour redimensionner"
+    },
+    "searchableSelect": {
+      "placeholder": "Rechercher…",
+      "noMatches": "Aucun résultat"
+    },
+    "fileStatus": {
+      "m": "Modifié",
+      "a": "Ajouté",
+      "d": "Supprimé",
+      "u": "Non suivi",
+      "r": "Renommé",
+      "c": "Copié",
+      "t": "Type modifié",
+      "x": "En conflit"
+    }
+  }
+}
