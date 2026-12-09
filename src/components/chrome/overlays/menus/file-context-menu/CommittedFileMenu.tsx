@@ -7,6 +7,7 @@ import { useRepo } from "@/store/repo";
 import { useUi, FileMenuKind, type FileMenu } from "@/store/ui";
 import { MenuPanel, type MenuItem } from "@/components/chrome/overlays/shared";
 import { useCopyCluster } from "./copyCluster";
+import { useExternalEditorItems } from "./externalEditorItems";
 import { getRevealLabel } from "./revealLabel";
 
 // Committed file menu (ADR 0003): Restore… then open / reveal / history / copy.
@@ -26,6 +27,7 @@ export function CommittedFileMenu({
   const restorePathFromCommit = useRepo((s) => s.restorePathFromCommit);
   const { path, restore } = menu;
   const copyCluster = useCopyCluster(path);
+  const editorItems = useExternalEditorItems(path);
 
   const restoreGroup: MenuItem[] = [];
   if (restore) {
@@ -73,6 +75,7 @@ export function CommittedFileMenu({
         requestOpenRepoFile(path);
       },
     },
+    ...editorItems,
     {
       label: getRevealLabel(),
       icon: <FolderIcon className="h-4 w-4" />,

@@ -1,8 +1,9 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, type MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useKeyedState } from "@/hooks/useKeyedState";
 import { SearchIcon } from "@/components/ui/icons";
 import { useRepo } from "@/store/repo";
+import { useUi, FileMenuKind, MenuKind } from "@/store/ui";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { buildFileTree, filterFiles, flattenFileTree } from "./tree";
 import { DirRow, FileRow } from "./rows";
@@ -37,7 +38,16 @@ export function FilesPanel() {
   const repoFiles = useRepo((s) => s.repoFiles);
   const loadRepoFiles = useRepo((s) => s.loadRepoFiles);
   const requestOpenRepoFile = useRepo((s) => s.requestOpenRepoFile);
+  const openMenu = useUi((s) => s.openMenu);
   const openPath = useRepo((s) => s.fileView?.path ?? null);
+
+  const openFileMenu = (e: MouseEvent, path: string) => {
+    e.preventDefault();
+    openMenu({
+      kind: MenuKind.File,
+      state: { kind: FileMenuKind.RepoFile, x: e.clientX, y: e.clientY, path },
+    });
+  };
 
   // The panel survives a repo switch in place — keyed on the repo, so the
   // previous repo's expansion state and filter (meaningless against the new
@@ -114,6 +124,7 @@ export function FilesPanel() {
                   fullPath
                   active={path === openPath}
                   onOpen={() => requestOpenRepoFile(path)}
+                  onContextMenu={(e) => openFileMenu(e, path)}
                 />
               ))}
               {matches.length > MAX_FILTER_MATCHES && (
@@ -142,6 +153,7 @@ export function FilesPanel() {
                 depth={row.depth}
                 active={row.path === openPath}
                 onOpen={() => requestOpenRepoFile(row.path)}
+                onContextMenu={(e) => openFileMenu(e, row.path)}
               />
             ),
           )

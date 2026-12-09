@@ -31,6 +31,7 @@ const VOID_COMMANDS = [
   "cancel_provider_oauth_sign_in",
   "commit_agent_messages_set",
   "delete_provider_token",
+  "external_editors_set",
   "github_sign_out",
   "pty_kill",
   "pty_resize",

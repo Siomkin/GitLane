@@ -78,6 +78,14 @@ export const filesApi = {
   openPathDefault: async (path: string, file: string) =>
     parse(z.string(), await invoke("open_path_default", { path, file }), "open_path_default"),
 
+  /** Open a repo-relative worktree leaf in a configured external editor. */
+  openPathInEditor: async (path: string, file: string, editorId: string, line?: number) =>
+    parse(
+      z.string(),
+      await invoke("open_path_in_editor", { path, file, editorId, line: line ?? null }),
+      "open_path_in_editor",
+    ),
+
   /** Open a tracked path in the configured `git difftool` against HEAD. */
   openPathDifftool: async (path: string, file: string) =>
     parse(z.string(), await invoke("open_path_difftool", { path, file }), "open_path_difftool"),

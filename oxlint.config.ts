@@ -36,6 +36,7 @@ const API_OBJECTS = {
   group: ["**/lib/api", "**/lib/api/**"],
   importNames: [
     "api",
+    "externalEditorsApi",
     "gitApi",
     "githubApi",
     "providersApi",

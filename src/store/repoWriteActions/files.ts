@@ -2,9 +2,11 @@
 // untracking, restoring from a commit, and the OS hand-offs (reveal, open,
 // difftool).
 
-import { api } from "@/lib/api";
+import { api, toCommandError } from "@/lib/api";
 import { discardAllGuardMessage } from "@/lib/advancedRepoState";
 import { t } from "@/lib/i18n";
+import { useExternalEditors } from "@/store/externalEditors";
+import { useNotifications } from "@/store/notifications";
 import { useUi } from "@/store/ui";
 import type { RepoGet, RepoState } from "@/store/repoTypes";
 import {
@@ -29,6 +31,7 @@ export function createFileActions(
   | "appendIgnorePattern"
   | "revealInFileManager"
   | "openPathDefault"
+  | "openPathInEditor"
   | "openPathDifftool"
   | "stopTracking"
   | "worktreeDiffersFromCommit"
@@ -147,6 +150,27 @@ export function createFileActions(
         await api.openPathDefault(summary.path, path);
       } catch (e) {
         useUi.getState().showToast(e, "error");
+      }
+    },
+
+    openPathInEditor: async (file, editorId, line) => {
+      const { summary } = get();
+      if (!summary) return;
+      try {
+        await api.openPathInEditor(summary.path, file, editorId, line);
+        useExternalEditors.getState().recordLastUsed(editorId);
+      } catch (e) {
+        useNotifications.getState().notify({
+          kind: "error",
+          title: t("errors:files.openInEditorFailed"),
+          body: toCommandError(e).message,
+          actions: [
+            {
+              label: t("errors:toasts.openSettings"),
+              onClick: () => useUi.getState().openSettings("editors"),
+            },
+          ],
+        });
       }
     },
 

@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { resolveText } from "@/lib/i18n";
+import type { ExternalEditor } from "@/lib/api";
+import { useExternalEditors } from "@/store/externalEditors";
 import { useRepo } from "@/store/repo";
 import { useUi, fileMenuOf, FileMenuKind, MenuKind } from "@/store/ui";
 import { emptyChanges } from "@/store/repoTypes";
@@ -20,11 +22,22 @@ beforeEach(() => {
     discardFile: realDiscardFile,
     appendIgnorePattern: vi.fn().mockResolvedValue(undefined),
     revealInFileManager: vi.fn().mockResolvedValue(undefined),
+    openPathInEditor: vi.fn().mockResolvedValue(undefined),
     summary: { path: "/r", workdir: "/r", headBranch: "main", headOid: "c1", detached: false, unborn: false, isWorktree: false },
     changes: emptyChanges,
     fileView: null,
   });
+  useExternalEditors.setState({ editors: [], loading: false, loaded: false, error: null, lastUsedEditorId: null });
   useUi.setState({ menu: null, confirm: null, prompt: null });
+});
+
+const editorPreset = (id: string, name: string, available = true, enabled = true): ExternalEditor => ({
+  id,
+  name,
+  command: `${id} {file}`,
+  enabled,
+  builtin: true,
+  available,
 });
 
 const openMenu = (path = "src/App.tsx", staged = false) =>
@@ -230,14 +243,14 @@ describe("FileContextMenu", () => {
         ],
       },
     });
+    openMenu();
+    render(<FileContextMenu />);
     invokeMock.mockResolvedValueOnce({
       summary: "Discard unstaged changes in src/App.tsx",
       details: ["Staged content will be preserved."],
       warnings: ["Unstaged edits are not recoverable."],
       expectedState: "discard-state-v1",
     });
-    openMenu();
-    render(<FileContextMenu />);
 
     fireEvent.click(screen.getByRole("menuitem", { name: "Discard changes" }));
 
@@ -327,14 +340,14 @@ describe("FileContextMenu", () => {
         unstaged: [{ path: "new.txt", status: "U", add: 1, del: 0, binary: false }],
       },
     });
+    useUi.setState({ menu: { kind: MenuKind.File, state: { kind: FileMenuKind.Working, x: 10, y: 10, path: "new.txt", discard: { staged: false } } } });
+    render(<FileContextMenu />);
     invokeMock.mockResolvedValueOnce({
       summary: "Remove untracked file new.txt",
       details: ["The untracked worktree file will be removed."],
       warnings: ["These file changes cannot be recovered by GitLane."],
       expectedState: "delete-state-v1",
     });
-    useUi.setState({ menu: { kind: MenuKind.File, state: { kind: FileMenuKind.Working, x: 10, y: 10, path: "new.txt", discard: { staged: false } } } });
-    render(<FileContextMenu />);
 
     fireEvent.click(screen.getByRole("menuitem", { name: "Delete file" }));
     await waitFor(() => expect(useUi.getState().confirm).not.toBeNull());
@@ -505,5 +518,208 @@ describe("FileContextMenu", () => {
     render(<FileContextMenu />);
     expect(screen.queryByRole("menuitem", { name: /Restore from this commit/ })).not.toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "Open file" })).toBeInTheDocument();
+  });
+
+  describe("external editors across file menus", () => {
+    it("omits external editor rows when zero editors are available (or only disabled/missing)", () => {
+      useExternalEditors.setState({
+        editors: [
+          editorPreset("vscode", "VS Code", false, true),
+          editorPreset("zed", "Zed", true, false),
+        ],
+      });
+      useRepo.setState({
+        changes: {
+          ...emptyChanges,
+          unstaged: [{ path: "src/App.tsx", status: "M", add: 1, del: 0, binary: false }],
+        },
+      });
+      openMenu();
+      const { unmount } = render(<FileContextMenu />);
+      expect(screen.queryByRole("menuitem", { name: /^Open in / })).not.toBeInTheDocument();
+      expect(screen.queryByRole("menuitem", { name: "Open in Editor" })).not.toBeInTheDocument();
+      unmount();
+
+      useUi.setState({ menu: { kind: MenuKind.File, state: { kind: FileMenuKind.Committed, x: 10, y: 10, path: "src/App.tsx" } } });
+      const { unmount: unmountCommitted } = render(<FileContextMenu />);
+      expect(screen.queryByRole("menuitem", { name: /^Open in / })).not.toBeInTheDocument();
+      expect(screen.queryByRole("menuitem", { name: "Open in Editor" })).not.toBeInTheDocument();
+      unmountCommitted();
+
+      useUi.setState({ menu: { kind: MenuKind.File, state: { kind: FileMenuKind.RepoFile, x: 10, y: 10, path: "src/App.tsx" } } });
+      render(<FileContextMenu />);
+      expect(screen.queryByRole("menuitem", { name: /^Open in / })).not.toBeInTheDocument();
+      expect(screen.queryByRole("menuitem", { name: "Open in Editor" })).not.toBeInTheDocument();
+    });
+
+    it("renders a single direct Open in <Name> row without a submenu in Working, Committed, and RepoFile menus", () => {
+      const openPathInEditor = vi.fn().mockResolvedValue(undefined);
+      useExternalEditors.setState({
+        editors: [
+          editorPreset("vscode", "VS Code", false, true),
+          editorPreset("zed", "Zed", true, true),
+        ],
+      });
+      useRepo.setState({
+        openPathInEditor,
+        changes: {
+          ...emptyChanges,
+          unstaged: [{ path: "src/App.tsx", status: "M", add: 1, del: 0, binary: false }],
+        },
+      });
+
+      openMenu();
+      const { unmount } = render(<FileContextMenu />);
+      expect(screen.queryByRole("menuitem", { name: "Open in Editor" })).not.toBeInTheDocument();
+      expect(screen.queryByText("Last used")).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole("menuitem", { name: "Open in Zed" }));
+      expect(openPathInEditor).toHaveBeenCalledWith("src/App.tsx", "zed");
+      expect(fileMenuOf(useUi.getState())).toBeNull();
+      unmount();
+
+      openPathInEditor.mockClear();
+      useUi.setState({ menu: { kind: MenuKind.File, state: { kind: FileMenuKind.Committed, x: 10, y: 10, path: "src/App.tsx" } } });
+      const { unmount: unmountCommitted } = render(<FileContextMenu />);
+      expect(screen.queryByRole("menuitem", { name: "Open in Editor" })).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole("menuitem", { name: "Open in Zed" }));
+      expect(openPathInEditor).toHaveBeenCalledWith("src/App.tsx", "zed");
+      expect(fileMenuOf(useUi.getState())).toBeNull();
+      unmountCommitted();
+
+      openPathInEditor.mockClear();
+      useUi.setState({ menu: { kind: MenuKind.File, state: { kind: FileMenuKind.RepoFile, x: 10, y: 10, path: "src/App.tsx" } } });
+      render(<FileContextMenu />);
+      expect(screen.queryByRole("menuitem", { name: "Open in Editor" })).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole("menuitem", { name: "Open in Zed" }));
+      expect(openPathInEditor).toHaveBeenCalledWith("src/App.tsx", "zed");
+      expect(fileMenuOf(useUi.getState())).toBeNull();
+    });
+
+    it("orders multiple editors with last-used first and keeps Open in Editor a one-level submenu", () => {
+      const openPathInEditor = vi.fn().mockResolvedValue(undefined);
+      useExternalEditors.setState({
+        editors: [
+          editorPreset("vscode", "VS Code", true, true),
+          editorPreset("cursor", "Cursor", true, true),
+          editorPreset("zed", "Zed", true, true),
+        ],
+        lastUsedEditorId: "zed",
+      });
+      useRepo.setState({
+        openPathInEditor,
+        changes: {
+          ...emptyChanges,
+          unstaged: [{ path: "src/App.tsx", status: "M", add: 1, del: 0, binary: false }],
+        },
+      });
+
+      // WorkingFileMenu: direct quick action for last-used + one-level Open in Editor accordion + Open accordion
+      openMenu();
+      const { unmount } = render(<FileContextMenu />);
+      const directRow = screen.getByRole("menuitem", { name: "Open in Zed" });
+      expect(directRow).toBeInTheDocument();
+      expect(directRow).toHaveTextContent("Last used");
+      fireEvent.click(screen.getByRole("menuitem", { name: "Open in Editor" }));
+      const items = screen.getAllByRole("menuitem").map((el) => el.textContent);
+      const zedIdx = items.indexOf("Zed");
+      const vscodeIdx = items.indexOf("VS Code");
+      const cursorIdx = items.indexOf("Cursor");
+      expect(zedIdx).toBeGreaterThan(-1);
+      expect(zedIdx).toBeLessThan(vscodeIdx);
+      expect(vscodeIdx).toBeLessThan(cursorIdx);
+      fireEvent.click(screen.getByRole("menuitem", { name: "Cursor" }));
+      expect(openPathInEditor).toHaveBeenCalledWith("src/App.tsx", "cursor");
+      unmount();
+
+      // CommittedFileMenu: direct quick action + Open in Editor submenu
+      openPathInEditor.mockClear();
+      useUi.setState({ menu: { kind: MenuKind.File, state: { kind: FileMenuKind.Committed, x: 10, y: 10, path: "src/App.tsx" } } });
+      const { unmount: unmountCommitted } = render(<FileContextMenu />);
+      expect(screen.getByRole("menuitem", { name: "Open in Zed" })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("menuitem", { name: "Open in Editor" }));
+      fireEvent.click(screen.getByRole("menuitem", { name: "VS Code" }));
+      expect(openPathInEditor).toHaveBeenCalledWith("src/App.tsx", "vscode");
+      unmountCommitted();
+
+      // RepoFileMenu: direct quick action + Open in Editor submenu
+      openPathInEditor.mockClear();
+      useUi.setState({ menu: { kind: MenuKind.File, state: { kind: FileMenuKind.RepoFile, x: 10, y: 10, path: "src/App.tsx" } } });
+      render(<FileContextMenu />);
+      fireEvent.click(screen.getByRole("menuitem", { name: "Open in Zed" }));
+      expect(openPathInEditor).toHaveBeenCalledWith("src/App.tsx", "zed");
+    });
+
+    it("renders RepoFileMenu with in-app open, external editors, reveal, and path copy actions", () => {
+      const requestOpenRepoFile = vi.fn();
+      const revealInFileManager = vi.fn().mockResolvedValue(undefined);
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      Object.assign(navigator, { clipboard: { writeText } });
+      useExternalEditors.setState({
+        editors: [editorPreset("vscode", "VS Code", true, true)],
+      });
+      useRepo.setState({ requestOpenRepoFile, revealInFileManager });
+      useUi.setState({ menu: { kind: MenuKind.File, state: { kind: FileMenuKind.RepoFile, x: 10, y: 10, path: "src/App.tsx" } } });
+
+      render(<FileContextMenu />);
+
+      expect(screen.getByRole("menuitem", { name: "Open file" })).toBeInTheDocument();
+      expect(screen.getByRole("menuitem", { name: "Open in VS Code" })).toBeInTheDocument();
+      expect(screen.getByRole("menuitem", { name: /Show in/ })).toBeInTheDocument();
+      expect(screen.getByRole("menuitem", { name: "File name" })).toBeInTheDocument();
+      expect(screen.getByRole("menuitem", { name: "Relative path" })).toBeInTheDocument();
+      expect(screen.getByRole("menuitem", { name: "Full path" })).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("menuitem", { name: "Open file" }));
+      expect(requestOpenRepoFile).toHaveBeenCalledWith("src/App.tsx");
+      expect(fileMenuOf(useUi.getState())).toBeNull();
+    });
+
+    it("disables external editor actions on remote SSH repositories with explanation", () => {
+      const openPathInEditor = vi.fn().mockResolvedValue(undefined);
+      useExternalEditors.setState({
+        editors: [
+          editorPreset("vscode", "VS Code", true, true),
+          editorPreset("zed", "Zed", true, true),
+        ],
+        lastUsedEditorId: "vscode",
+      });
+      useRepo.setState({
+        summary: { path: "ssh://devbox/srv/app", workdir: "ssh://devbox/srv/app/", headBranch: "main", headOid: "c1", detached: false, unborn: false, isWorktree: false },
+        openPathInEditor,
+      });
+      useUi.setState({ menu: { kind: MenuKind.File, state: { kind: FileMenuKind.RepoFile, x: 10, y: 10, path: "src/App.tsx" } } });
+
+      render(<FileContextMenu />);
+
+      const direct = screen.getByRole("menuitem", { name: "Open in VS Code" });
+      expect(direct).toBeDisabled();
+      fireEvent.click(direct);
+      expect(openPathInEditor).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole("menuitem", { name: "Open in Editor" }));
+      const zedItem = screen.getByRole("menuitem", { name: "Zed" });
+      expect(zedItem).toBeDisabled();
+      fireEvent.click(zedItem);
+      expect(openPathInEditor).not.toHaveBeenCalled();
+      expect(screen.getAllByText("Unavailable for remote repositories").length).toBeGreaterThan(0);
+    });
+
+    it("refreshes external editor availability when a file menu opens", async () => {
+      invokeMock.mockImplementation((cmd: string) => {
+        if (cmd === "external_editors_get") {
+          return Promise.resolve([editorPreset("zed", "Zed", true, true)]);
+        }
+        return Promise.resolve([]);
+      });
+      useUi.setState({
+        menu: { kind: MenuKind.File, state: { kind: FileMenuKind.RepoFile, x: 10, y: 10, path: "src/App.tsx" } },
+      });
+      render(<FileContextMenu />);
+
+      await waitFor(() =>
+        expect(screen.getByRole("menuitem", { name: "Open in Zed" })).toBeInTheDocument(),
+      );
+      expect(invokeMock).toHaveBeenCalledWith("external_editors_get");
+    });
   });
 });

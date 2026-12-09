@@ -227,6 +227,8 @@ export interface RepoWriteActions {
   revealInFileManager: (path: string) => Promise<void>;
   /** Open a worktree leaf with the OS default application. */
   openPathDefault: (path: string) => Promise<void>;
+  /** Open a worktree leaf in a configured external editor. */
+  openPathInEditor: (file: string, editorId: string, line?: number) => Promise<void>;
   /** Open a tracked path in the configured `git difftool`. */
   openPathDifftool: (path: string) => Promise<void>;
   /** Stop tracking a path (`git rm --cached`) while keeping it on disk. */

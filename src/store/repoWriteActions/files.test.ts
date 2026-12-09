@@ -9,6 +9,8 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 const invokeMock = vi.hoisted(() => vi.fn());
 vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
 
+import { useExternalEditors, LAST_EXTERNAL_EDITOR_KEY } from "@/store/externalEditors";
+import { useNotifications } from "@/store/notifications";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
 import { EMPTY_CHANGES, summary } from "@/test/repoFixtures";
@@ -20,9 +22,12 @@ const originalShowToast = useUi.getState().showToast;
 beforeEach(() => {
   invokeMock.mockReset();
   invokeMock.mockImplementation(emptyIpcInvoke);
+  localStorage.clear();
+  useNotifications.setState({ toasts: [] });
+  useExternalEditors.setState({ lastUsedEditorId: null });
+  useUi.setState({ showToast, settingsOpen: false, settingsTab: "general" });
   refresh.mockClear();
   showToast.mockClear();
-  useUi.setState({ showToast });
   useRepo.setState({ summary, changes: EMPTY_CHANGES, refresh });
   return () => useUi.setState({ showToast: originalShowToast });
 });
@@ -139,5 +144,56 @@ describe("repo store — file actions", () => {
     await expect(useRepo.getState().commitPathIsRestorable("abc123", "a.ts")).resolves.toBe(false);
     await useRepo.getState().stopTracking("a.ts");
     expect(invokeMock).not.toHaveBeenCalledWith("stop_tracking", expect.anything());
+  });
+
+  it("opens a file in an external editor and records lastUsedEditorId", async () => {
+    await useRepo.getState().openPathInEditor("src/a.ts", "vscode");
+
+    expect(invokeMock).toHaveBeenCalledWith("open_path_in_editor", {
+      path: summary.path,
+      file: "src/a.ts",
+      editorId: "vscode",
+      line: null,
+    });
+    expect(useExternalEditors.getState().lastUsedEditorId).toBe("vscode");
+    expect(localStorage.getItem(LAST_EXTERNAL_EDITOR_KEY)).toBe("vscode");
+
+    await useRepo.getState().openPathInEditor("src/b.ts", "zed", 42);
+    expect(invokeMock).toHaveBeenCalledWith("open_path_in_editor", {
+      path: summary.path,
+      file: "src/b.ts",
+      editorId: "zed",
+      line: 42,
+    });
+    expect(useExternalEditors.getState().lastUsedEditorId).toBe("zed");
+  });
+
+  it("is a no-op when opening in an external editor without an active repo", async () => {
+    useRepo.setState({ summary: null });
+
+    await useRepo.getState().openPathInEditor("src/a.ts", "vscode");
+
+    expect(invokeMock).not.toHaveBeenCalledWith("open_path_in_editor", expect.anything());
+    expect(useExternalEditors.getState().lastUsedEditorId).toBeNull();
+  });
+
+  it("notifies with an Open Settings action when opening in an external editor fails", async () => {
+    failWith("open_path_in_editor", "Editor executable not found");
+
+    await useRepo.getState().openPathInEditor("src/a.ts", "missing-ide");
+
+    expect(useExternalEditors.getState().lastUsedEditorId).toBeNull();
+    const toast = useNotifications.getState().toasts.slice(-1)[0];
+    expect(toast).toMatchObject({
+      kind: "error",
+      title: "Couldn't open file in external editor",
+      body: "Editor executable not found",
+    });
+    expect(toast?.actions).toHaveLength(1);
+    expect(toast?.actions?.[0]?.label).toBe("Open Settings");
+
+    toast?.actions?.[0]?.onClick();
+    expect(useUi.getState().settingsOpen).toBe(true);
+    expect(useUi.getState().settingsTab).toBe("editors");
   });
 });

@@ -1,3 +1,4 @@
+import type { MouseEvent } from "react";
 import { FileIcon } from "@/components/ui/FileIcon";
 import { ChevronRightIcon, FolderIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
@@ -52,18 +53,21 @@ export function FileRow({
   active,
   fullPath = false,
   onOpen,
+  onContextMenu,
 }: {
   path: string;
   depth: number;
   active: boolean;
   fullPath?: boolean;
   onOpen: () => void;
+  onContextMenu?: (e: MouseEvent<HTMLButtonElement>) => void;
 }) {
   return (
     <button
       type="button"
       aria-current={active || undefined}
       onClick={onOpen}
+      onContextMenu={onContextMenu}
       title={path}
       className={cn(rowBase, active && "bg-[var(--accent-soft)] font-medium")}
       // Files sit one chevron-width in from their parent directory's label.

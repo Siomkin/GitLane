@@ -172,7 +172,7 @@ pub fn resolve_program(name: &str, dirs: &str) -> Option<PathBuf> {
 /// parameterized on the directory list so tests can probe a controlled dir
 /// instead of the process PATH. First hit in PATH order wins, matching the
 /// shell.
-fn resolve_in_dirs(name: &str, dirs: &str) -> Option<PathBuf> {
+pub(crate) fn resolve_in_dirs(name: &str, dirs: &str) -> Option<PathBuf> {
     if name.is_empty() {
         return None;
     }

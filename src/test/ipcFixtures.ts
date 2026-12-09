@@ -57,6 +57,8 @@ const LIST_READS = new Set([
   "ancestor_refs",
   "commit_files",
   "diff_range",
+  "external_editors_get",
+  "external_editors_reset",
   "forge_auth_statuses",
   "github_accounts",
   "list_branches",
@@ -103,6 +105,7 @@ const VOID_COMMANDS = new Set([
   "cancel_provider_oauth_sign_in",
   "commit_agent_messages_set",
   "delete_provider_token",
+  "external_editors_set",
   "github_sign_out",
   "pty_kill",
   "pty_resize",
@@ -157,6 +160,8 @@ export function emptyIpcPayload(cmd: string): unknown {
     case "delete_branch":
     case "delete_branch_with_worktree":
       return { message: "", warning: null };
+    case "external_editor_probe":
+      return { available: false };
     default:
       // Every write resolves with a human status string.
       return "";

@@ -53,6 +53,10 @@ Setup: `git init` a scratch repo with a few commits, a second branch, a symlink,
   code fences) and run "Resolve all": one adapter process runs (`ps`), every file lands a
   proposal with its fences intact, and stopping one file mid-run leaves the others landing.
   *(archive/2026-11-05-ai-resolve-all-one-session 4.2)*
+- [ ] In External Editors: launch a second editor from the `Open in Editor` submenu and verify
+  it is promoted to the direct `Open in <Name>` item next time; break a configured command and
+  confirm the launch error toast offers "Open Settings" routing to External Editors.
+  *(archive/2026-12-09-open-in-external-editor 6.3, local remainder)*
 
 ## Sitting B: GitHub, two `gh` accounts (about 30 min)
 
@@ -137,6 +141,9 @@ musl agent until a release ships the agent assets; the variable works in debug b
   message shows and the save falls back to the credential helper; with a stale helper
   shadowing it, the forget-and-retry offer appears. Record whether GCM honours
   reject-by-username. *(archive/2026-11-06-credential-save-diagnostics 8.3)*
+- [ ] On a remote SSH repository, right-click a file in Working changes, Committed files, and
+  the Files panel and verify external editor actions are disabled with the remote-unavailable
+  explanation. *(archive/2026-12-09-open-in-external-editor 6.3, remote SSH part)*
 
 ## Outside `tauri dev`
 

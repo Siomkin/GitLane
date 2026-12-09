@@ -123,14 +123,15 @@ export const FileMenuKind = {
   Directory: "directory",
   Working: "working",
   Committed: "committed",
+  RepoFile: "repoFile",
 } as const;
 export type FileMenuKind = (typeof FileMenuKind)[keyof typeof FileMenuKind];
 
 /** Right-click menu on a file row — working-changes rows, a committed
- * commit's changed-file list, and Tree-view directory headers. The `kind`
- * discriminant picks the variant (`FileContextMenu` switches on it); each
- * variant carries exactly the fields its menu reads, so a malformed menu is a
- * compile error rather than a silently wrong variant. */
+ * commit's changed-file list, Tree-view directory headers, and repository Files
+ * browser rows. The `kind` discriminant picks the variant (`FileContextMenu`
+ * switches on it); each variant carries exactly the fields its menu reads, so a
+ * malformed menu is a compile error rather than a silently wrong variant. */
 export type FileMenu = { x: number; y: number; path: string } &
   (
       | {
@@ -150,6 +151,9 @@ export type FileMenu = { x: number; y: number; path: string } &
         /** Restore target (ADR 0003). Present when the row has a blob at that
          * commit; drives Restore from this commit…. */
         restore?: { commitOid: string };
+      }
+    | {
+        kind: typeof FileMenuKind.RepoFile;
       }
   );
 

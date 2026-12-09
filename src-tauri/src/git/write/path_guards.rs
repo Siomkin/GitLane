@@ -108,15 +108,27 @@ pub(super) fn resolve_existing_leaf(
     file: &str,
     verb: PathVerb,
 ) -> Result<PathBuf, String> {
+    resolve_existing_leaf_and_workdir(repo, file, verb).map(|(leaf, _)| leaf)
+}
+
+/// Resolve `file` to `(absolute_leaf, workdir)` using the same no-follow and
+/// regular-file checks as [`resolve_existing_leaf`], normalizing trailing
+/// separators off `workdir` so callers can pass `{repo}` cleanly.
+pub(super) fn resolve_existing_leaf_and_workdir(
+    repo: &str,
+    file: &str,
+    verb: PathVerb,
+) -> Result<(PathBuf, PathBuf), String> {
     let relative = normalize_relative(file, verb)?;
     let repository = open(repo).map_err(|e| e.to_string())?;
     let workdir = repository
         .workdir()
         .ok_or_else(|| "repository has no working directory".to_string())?;
+    let normalized_workdir: PathBuf = workdir.components().collect();
     match worktree_leaf_exists_nofollow(workdir, &relative) {
         Ok(true) => {
             ensure_regular_leaf(workdir, &relative, verb)?;
-            Ok(workdir.join(&relative))
+            Ok((normalized_workdir.join(&relative), normalized_workdir))
         }
         Ok(false) => Err(format!("{relative} is not on disk")),
         Err(error) => Err(format!("Couldn't {} {relative}: {error}", verb.lower())),

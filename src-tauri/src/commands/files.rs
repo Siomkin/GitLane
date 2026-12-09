@@ -75,3 +75,22 @@ pub async fn open_path_default(path: String, file: String) -> Result<String, Com
 pub async fn open_path_difftool(path: String, file: String) -> Result<String, CommandError> {
     blocking(move || git::write::open_path::open_path_difftool(&path, &file)).await
 }
+
+/// Open a repo-relative worktree leaf in the configured external editor
+/// `editor_id`, optionally targeting 1-based `line`.
+#[cfg(feature = "desktop")]
+#[tauri::command]
+pub async fn open_path_in_editor(
+    app: tauri::AppHandle,
+    path: String,
+    file: String,
+    editor_id: String,
+    line: Option<u32>,
+) -> Result<String, CommandError> {
+    blocking(move || {
+        let editor = crate::external_editors::find_editor(&app, &editor_id)?;
+        let fallbacks = crate::external_editors::fallback_paths_for_command(&editor.command);
+        git::write::open_path::open_path_in_editor(&path, &file, &editor.command, fallbacks, line)
+    })
+    .await
+}

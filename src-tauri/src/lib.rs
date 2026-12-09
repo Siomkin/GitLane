@@ -32,6 +32,8 @@ mod commands;
 mod diagnostics;
 // Event names and payloads are shared with the agent; only `emit` needs Tauri.
 mod events;
+#[cfg(feature = "desktop")]
+mod external_editors;
 mod git;
 mod log;
 mod num;
@@ -129,64 +131,8 @@ pub fn run() {
             app.handle()
                 .plugin(tauri_plugin_updater::Builder::new().build())?;
 
-            // macOS app menu: replace the default with an enriched "About GitLane"
-            // panel (version/author/website/license) while keeping the standard
-            // Services/Hide/Quit, Edit (clipboard), and Window items. Windows/Linux
-            // use our frameless custom chrome, so no native menu there.
             #[cfg(target_os = "macos")]
-            {
-                use tauri::menu::{AboutMetadataBuilder, MenuBuilder, SubmenuBuilder};
-
-                let about = AboutMetadataBuilder::new()
-                    .name(Some("GitLane"))
-                    // macOS renders "Version <version> (<short_version>)". Tauri sets
-                    // CFBundleVersion == CFBundleShortVersionString, so passing both
-                    // would read "0.1.0 (0.1.0)". Blank short_version to drop the
-                    // redundant parenthetical build and show "Version 0.1.0" once.
-                    .version(Some(env!("CARGO_PKG_VERSION")))
-                    .short_version(Some(""))
-                    .authors(Some(vec!["Alexander Siomkin".to_string()]))
-                    .comments(Some("Visual git client"))
-                    .copyright(Some("© 2026 Alexander Siomkin"))
-                    .website(Some("https://gitlane.space"))
-                    .website_label(Some("gitlane.space"))
-                    .license(Some("GPL-3.0-or-later"))
-                    .build();
-
-                let quit = quit_menu::build_item(app)?;
-                let app_menu = SubmenuBuilder::new(app, "GitLane")
-                    .about(Some(about))
-                    .separator()
-                    .services()
-                    .separator()
-                    .hide()
-                    .hide_others()
-                    .show_all()
-                    .separator()
-                    .item(&quit)
-                    .build()?;
-
-                let edit_menu = SubmenuBuilder::new(app, "Edit")
-                    .undo()
-                    .redo()
-                    .separator()
-                    .cut()
-                    .copy()
-                    .paste()
-                    .select_all()
-                    .build()?;
-
-                let window_menu = SubmenuBuilder::new(app, "Window")
-                    .minimize()
-                    .separator()
-                    .close_window()
-                    .build()?;
-
-                let menu = MenuBuilder::new(app)
-                    .items(&[&app_menu, &edit_menu, &window_menu])
-                    .build()?;
-                app.set_menu(menu)?;
-            }
+            quit_menu::install_app_menu(app)?;
 
             Ok(())
         })
@@ -280,6 +226,11 @@ pub fn run() {
             commands::files::reveal_in_file_manager,
             commands::files::open_path_default,
             commands::files::open_path_difftool,
+            commands::files::open_path_in_editor,
+            commands::external_editors::external_editors_get,
+            commands::external_editors::external_editors_set,
+            commands::external_editors::external_editors_reset,
+            commands::external_editors::external_editor_probe,
             commands::staging::stop_tracking,
             commands::staging::worktree_differs_from_commit,
             commands::staging::commit_path_is_restorable,
