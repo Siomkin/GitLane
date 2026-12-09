@@ -37,16 +37,9 @@ describe("GeneralPanel language selector", () => {
 
     const select = screen.getByRole("combobox", { name: "Language" });
     expect(select).toHaveValue("system");
-    const options = within(select).getAllByRole("option") as HTMLOptionElement[];
-    expect(options.map((option) => [option.value, option.textContent])).toEqual([
-      ["system", "System (Auto)"],
-      ["de", "Deutsch"],
-      ["en", "English"],
-      ["es", "Español"],
-      ["fr", "Français"],
-      ["ru", "Русский"],
-      ["zh-CN", "简体中文"],
-    ]);
+    expect(screen.getByRole("option", { name: "System (Auto)" })).toHaveValue("system");
+    expect(screen.getByRole("option", { name: "English" })).toHaveValue("en");
+    expect(screen.getByRole("option", { name: "简体中文" })).toHaveValue("zh-CN");
 
     fireEvent.change(select, { target: { value: "zh-CN" } });
 

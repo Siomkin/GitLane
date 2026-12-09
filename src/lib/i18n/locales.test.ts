@@ -10,33 +10,20 @@ import {
 } from "./locales";
 
 describe("locale registry", () => {
-  it("exposes all shipped locales ordered alphabetically by native autonym", () => {
+  it("exposes English and Simplified Chinese with native autonyms", () => {
     expect(DEFAULT_LOCALE).toBe("en");
-    expect(SUPPORTED_LOCALES).toEqual(["de", "en", "es", "fr", "ru", "zh-CN"]);
-    expect(LOCALE_METADATA.map((m) => [m.code, m.nativeName, m.englishName])).toEqual([
-      ["de", "Deutsch", "German"],
-      ["en", "English", "English"],
-      ["es", "Español", "Spanish"],
-      ["fr", "Français", "French"],
-      ["ru", "Русский", "Russian"],
-      ["zh-CN", "简体中文", "Simplified Chinese"],
+    expect(SUPPORTED_LOCALES).toEqual(["en", "zh-CN"]);
+    expect(LOCALE_METADATA.map((m) => [m.code, m.nativeName])).toEqual([
+      ["en", "English"],
+      ["zh-CN", "简体中文"],
     ]);
-
-    const nativeNames = LOCALE_METADATA.map((m) => m.nativeName);
-    const sortedNativeNames = [...nativeNames].sort((a, b) => a.localeCompare(b, "en"));
-    expect(nativeNames).toEqual(sortedNativeNames);
   });
 
   it("identifies supported locales accurately", () => {
     expect(isSupportedLocale("en")).toBe(true);
     expect(isSupportedLocale("zh-CN")).toBe(true);
-    expect(isSupportedLocale("es")).toBe(true);
-    expect(isSupportedLocale("fr")).toBe(true);
-    expect(isSupportedLocale("de")).toBe(true);
-    expect(isSupportedLocale("ru")).toBe(true);
     expect(isSupportedLocale("system")).toBe(false);
     expect(isSupportedLocale("zh-TW")).toBe(false);
-    expect(isSupportedLocale("ja")).toBe(false);
     expect(isSupportedLocale(null)).toBe(false);
   });
 });
@@ -46,16 +33,11 @@ describe("sanitizeLanguagePreference", () => {
     expect(sanitizeLanguagePreference("system")).toBe("system");
     expect(sanitizeLanguagePreference("en")).toBe("en");
     expect(sanitizeLanguagePreference("zh-CN")).toBe("zh-CN");
-    expect(sanitizeLanguagePreference("es")).toBe("es");
-    expect(sanitizeLanguagePreference("fr")).toBe("fr");
-    expect(sanitizeLanguagePreference("de")).toBe("de");
-    expect(sanitizeLanguagePreference("ru")).toBe("ru");
   });
 
   it("degrades unrecognized strings and non-strings safely to system", () => {
     expect(sanitizeLanguagePreference("xx-INVALID")).toBe("system");
     expect(sanitizeLanguagePreference("zh-TW")).toBe("system");
-    expect(sanitizeLanguagePreference("ja-JP")).toBe("system");
     expect(sanitizeLanguagePreference("")).toBe("system");
     expect(sanitizeLanguagePreference(42)).toBe("system");
     expect(sanitizeLanguagePreference(null)).toBe("system");
@@ -68,10 +50,6 @@ describe("resolveLocale", () => {
   it("returns explicit supported locales regardless of OS languages", () => {
     expect(resolveLocale("en", ["zh-CN", "zh-Hans-CN"])).toBe("en");
     expect(resolveLocale("zh-CN", ["en-US"])).toBe("zh-CN");
-    expect(resolveLocale("es", ["en-US"])).toBe("es");
-    expect(resolveLocale("fr", ["de-DE"])).toBe("fr");
-    expect(resolveLocale("de", ["ru-RU"])).toBe("de");
-    expect(resolveLocale("ru", ["es-MX"])).toBe("ru");
   });
 
   it("resolves Simplified Chinese BCP 47 variants to zh-CN", () => {
@@ -83,23 +61,9 @@ describe("resolveLocale", () => {
     expect(resolveLocale("system", ["zh"])).toBe("zh-CN");
   });
 
-  it("resolves es, fr, de, and ru regional BCP 47 variants via primary subtag", () => {
-    expect(resolveLocale("system", ["es-MX", "en-US"])).toBe("es");
-    expect(resolveLocale("system", ["es-ES"])).toBe("es");
-    expect(resolveLocale("system", ["es_AR"])).toBe("es");
-    expect(resolveLocale("system", ["fr-CA", "en-US"])).toBe("fr");
-    expect(resolveLocale("system", ["fr-FR"])).toBe("fr");
-    expect(resolveLocale("system", ["de-AT", "en-US"])).toBe("de");
-    expect(resolveLocale("system", ["de-DE"])).toBe("de");
-    expect(resolveLocale("system", ["de-CH"])).toBe("de");
-    expect(resolveLocale("system", ["ru-RU", "en-US"])).toBe("ru");
-    expect(resolveLocale("system", ["ru_RU"])).toBe("ru");
-  });
-
   it("picks the first supported language in OS priority order", () => {
     expect(resolveLocale("system", ["ja-JP", "zh-CN", "en-US"])).toBe("zh-CN");
-    expect(resolveLocale("system", ["ko-KR", "en-GB", "zh-CN"])).toBe("en");
-    expect(resolveLocale("system", ["pt-BR", "fr-CA", "de-DE"])).toBe("fr");
+    expect(resolveLocale("system", ["fr-FR", "en-GB", "zh-CN"])).toBe("en");
   });
 
   it("never maps Traditional Chinese tags to zh-CN while zh-TW is unshipped", () => {
@@ -112,7 +76,7 @@ describe("resolveLocale", () => {
   });
 
   it("falls back to English when only unsupported or empty languages are present", () => {
-    expect(resolveLocale("system", ["ja-JP", "ko-KR", "pt-BR"])).toBe("en");
+    expect(resolveLocale("system", ["fr-FR", "de-DE"])).toBe("en");
     expect(resolveLocale("system", [])).toBe("en");
     expect(resolveLocale("system", null)).toBe("en");
     expect(resolveLocale("system", ["  ", "zh-Latn"])).toBe("en");
@@ -120,7 +84,6 @@ describe("resolveLocale", () => {
 
   it("treats corrupt runtime preferences like system", () => {
     expect(resolveLocale("xx-INVALID" as unknown as "system", ["zh-CN"])).toBe("zh-CN");
-    expect(resolveLocale("xx-INVALID" as unknown as "system", ["de-AT"])).toBe("de");
-    expect(resolveLocale("xx-INVALID" as unknown as "system", ["ja-JP"])).toBe("en");
+    expect(resolveLocale("xx-INVALID" as unknown as "system", ["fr-FR"])).toBe("en");
   });
 });

@@ -5,7 +5,6 @@ import { LOCALE_LOADERS, loadLocaleCatalog } from "./loaders";
 import { LOCALE_METADATA, SUPPORTED_LOCALES } from "./locales";
 
 const PLACEHOLDER_RE = /\{\{\s*([^},\s]+)(?:,[^}]*)?\s*\}\}/g;
-const CLDR_PLURAL_VARIANT_RE = /^(.+)_(zero|one|two|few|many)$/;
 
 function flattenLeafStrings(
   obj: Record<string, unknown>,
@@ -53,7 +52,7 @@ describe("i18n catalog parity", () => {
   });
 
   for (const locale of SUPPORTED_LOCALES.filter((code) => code !== "en")) {
-    it(`${locale} matches en namespaces, keys (allowing CLDR plural variants), non-empty values, and {{var}} placeholders`, async () => {
+    it(`${locale} matches en namespaces, keys, non-empty values, and {{var}} placeholders`, async () => {
       const catalog = await loadLocaleCatalog(locale);
       const catalogNamespaces = Object.keys(catalog).sort();
       expect(catalogNamespaces).toEqual([...I18N_NAMESPACES].sort());
@@ -62,37 +61,10 @@ describe("i18n catalog parity", () => {
         const enLeaves = flattenLeafStrings(en[ns] as Record<string, unknown>);
         const localeLeaves = flattenLeafStrings(catalog[ns]);
 
-        const missingKeys = [...enLeaves.keys()].filter((key) => !localeLeaves.has(key)).sort();
-        expect(missingKeys, `${locale}/${ns}.json is missing keys from en/${ns}.json`).toEqual([]);
+        const enKeys = [...enLeaves.keys()].sort();
+        const localeKeys = [...localeLeaves.keys()].sort();
 
-        const unexpectedExtraKeys: string[] = [];
-        for (const [key, localeValue] of localeLeaves) {
-          if (enLeaves.has(key)) continue;
-
-          const pluralMatch = CLDR_PLURAL_VARIANT_RE.exec(key);
-          const otherKey = pluralMatch ? `${pluralMatch[1]}_other` : null;
-          const enOtherValue = otherKey ? enLeaves.get(otherKey) : undefined;
-
-          if (!enOtherValue) {
-            unexpectedExtraKeys.push(key);
-            continue;
-          }
-
-          expect(
-            localeValue.trim().length,
-            `${locale}/${ns}.json:${key} must be a non-empty string`,
-          ).toBeGreaterThan(0);
-
-          expect(
-            extractPlaceholders(localeValue),
-            `${locale}/${ns}.json:${key} placeholders must match en ${otherKey}`,
-          ).toEqual(extractPlaceholders(enOtherValue));
-        }
-
-        expect(
-          unexpectedExtraKeys.sort(),
-          `${locale}/${ns}.json has unexpected extra keys not in en/${ns}.json`,
-        ).toEqual([]);
+        expect(localeKeys, `${locale}/${ns}.json keys must match en/${ns}.json`).toEqual(enKeys);
 
         for (const [key, enValue] of enLeaves) {
           const localeValue = localeLeaves.get(key) ?? "";
