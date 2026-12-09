@@ -10,6 +10,7 @@ import { openExternalUrl } from "@/lib/openExternal";
 import { tokenHelp } from "@/lib/forgeHelp";
 import { openGithubRemote } from "@/store/accounts/credentialChecks";
 import { ExternalLinkIcon } from "@/components/ui/icons";
+import type { AccountsConnectPrefill } from "@/store/ui";
 import { KeychainTokenForm } from "@/components/chrome/settings/accounts-panel/provider-connect/KeychainTokenForm";
 import { CredentialEntryForm } from "@/components/chrome/settings/accounts-panel/provider-connect/credential-entry";
 import { linkCls } from "@/components/chrome/settings/accounts-panel/provider-connect/ui";
@@ -70,13 +71,15 @@ function Needs({ highlightContents }: { highlightContents: boolean }) {
 export function TokenMethod({
   highlightContents = false,
   autoFocus = false,
+  prefill = null,
 }: {
   /** Opened from a refused permission: Contents: Read and write is the fix. */
   highlightContents?: boolean;
   autoFocus?: boolean;
+  prefill?: AccountsConnectPrefill | null;
 }) {
   const { t } = useTranslation("settings");
-  const [host, setHost] = useState(() => openGithubRemote()?.credentialHost ?? "github.com");
+  const [host, setHost] = useState(() => prefill?.host ?? openGithubRemote()?.credentialHost ?? "github.com");
   const { fineGrainedUrl, classicUrl } = tokenHelp("github", host);
 
   return (
@@ -99,7 +102,14 @@ export function TokenMethod({
         </div>
       }
       needs={<Needs highlightContents={highlightContents} />}
-      keychainForm={<KeychainTokenForm autoFocus={autoFocus} onHostChange={setHost} />}
+      keychainForm={
+        <KeychainTokenForm
+          autoFocus={autoFocus}
+          initialHost={prefill?.host}
+          initialUsername={prefill?.username}
+          onHostChange={setHost}
+        />
+      }
       helperForm={<CredentialEntryForm provider="github" />}
       helperExtra={
         <button type="button" onClick={() => openExternalUrl(CREDENTIAL_DOCS_URL)} className={linkCls}>

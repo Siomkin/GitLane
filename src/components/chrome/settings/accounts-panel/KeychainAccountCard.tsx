@@ -27,7 +27,13 @@ function forgeName(provider: TokenProvider): string {
   return PROVIDERS.find((p) => p.key === provider)?.name ?? provider;
 }
 
-export function KeychainAccountCard({ account }: { account: KeychainAccount }) {
+export function KeychainAccountCard({
+  account,
+  onUpdateToken,
+}: {
+  account: KeychainAccount;
+  onUpdateToken?: () => void;
+}) {
   const { t } = useTranslation("settings");
   const signOutProviderToken = useAccounts((s) => s.signOutProviderToken);
   const requestConfirm = useUi((s) => s.requestConfirm);
@@ -73,15 +79,30 @@ export function KeychainAccountCard({ account }: { account: KeychainAccount }) {
           {t("accounts.card.keychainSubtitle")}
         </div>
       </div>
-      <button type="button"
-        onClick={signOut}
-        className={cn(
-          "shrink-0 rounded-lg px-3 py-1.5 text-[12.5px] font-medium text-neutral-500 transition hover:bg-rose-500/10 hover:text-rose-600 dark:text-neutral-400 dark:hover:text-rose-400",
-          focusRing,
+      <div className="flex shrink-0 items-center gap-1">
+        {onUpdateToken && (
+          <button
+            type="button"
+            onClick={onUpdateToken}
+            className={cn(
+              "rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-neutral-600 transition hover:bg-black/[0.05] hover:text-neutral-900 dark:text-neutral-300 dark:hover:bg-white/[0.08] dark:hover:text-white",
+              focusRing,
+            )}
+          >
+            {t("accounts.card.updateToken")}
+          </button>
         )}
-      >
-        {t("accounts.card.signOut")}
-      </button>
+        <button
+          type="button"
+          onClick={signOut}
+          className={cn(
+            "rounded-lg px-3 py-1.5 text-[12.5px] font-medium text-neutral-500 transition hover:bg-rose-500/10 hover:text-rose-600 dark:text-neutral-400 dark:hover:text-rose-400",
+            focusRing,
+          )}
+        >
+          {t("accounts.card.signOut")}
+        </button>
+      </div>
     </div>
   );
 }

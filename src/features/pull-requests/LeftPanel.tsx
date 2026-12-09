@@ -45,10 +45,12 @@ function PullRequestsPanel() {
   const refreshPullRequests = usePulls((state) => state.refreshPullRequests);
   const loadPullRequests = usePulls((state) => state.loadPullRequests);
   const openCreatePr = useUi((state) => state.openCreatePr);
-  const openSettings = useUi((state) => state.openSettings);
+  const openAccountsSettings = useUi((state) => state.openAccountsSettings);
   const openRepoSettings = useUi((state) => state.openRepoSettings);
   const forge = useRepo((state) => state.forge);
   const prAccountProvider = useAccounts((state) => state.prAccountRef()?.provider ?? null);
+  const prAccountHost = useAccounts((state) => state.prAccountRef()?.host ?? null);
+  const prAccountLogin = useAccounts((state) => state.prAccountRef()?.login ?? null);
   // Only a real (committed-to) branch can open a PR: detached or missing heads
   // resolve no branch name, and an unborn branch resolves a name but has no
   // commits, so there's nothing to open a PR from — keep "New PR" disabled even
@@ -142,7 +144,16 @@ function PullRequestsPanel() {
                 {prErrorCode === "notAuthenticated" && (
                   <button
                     type="button"
-                    onClick={() => openSettings("accounts")}
+                    onClick={() =>
+                      openAccountsSettings(
+                        "github",
+                        "authFailure",
+                        undefined,
+                        prAccountHost && prAccountLogin
+                          ? { host: prAccountHost, username: prAccountLogin }
+                          : undefined,
+                      )
+                    }
                     className={cn(
                       "rounded-md border border-black/10 px-2 py-1 text-[11.5px] font-medium text-neutral-600 hover:bg-black/5 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/5",
                       focusRing,

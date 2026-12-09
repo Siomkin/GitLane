@@ -142,9 +142,9 @@ describe("LeftPanel pull request list", () => {
   });
 
   it("offers Update token and Switch account actions when a GitHub keychain token fails", () => {
-    const openSettings = vi.fn();
+    const openAccountsSettings = vi.fn();
     const openRepoSettings = vi.fn();
-    useUi.setState({ openSettings, openRepoSettings });
+    useUi.setState({ openAccountsSettings, openRepoSettings });
     useRepo.setState({
       forge: {
         hasRemote: true,
@@ -183,7 +183,10 @@ describe("LeftPanel pull request list", () => {
     render(<LeftPanel />);
 
     fireEvent.click(screen.getByRole("button", { name: "Update token" }));
-    expect(openSettings).toHaveBeenCalledWith("accounts");
+    expect(openAccountsSettings).toHaveBeenCalledWith("github", "authFailure", undefined, {
+      host: "github.com",
+      username: "alice",
+    });
 
     fireEvent.click(screen.getByRole("button", { name: "Switch account" }));
     expect(openRepoSettings).toHaveBeenCalledWith("remotes");

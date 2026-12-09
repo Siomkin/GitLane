@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { openExternalUrl } from "@/lib/openExternal";
 import type { ForgeAuthStatus } from "@/lib/api";
 import { useAccounts } from "@/store/accounts";
+import type { AccountsConnectPrefill, AccountsConnectReason } from "@/store/ui";
 import { linkCls } from "@/components/chrome/settings/accounts-panel/provider-connect/ui";
 import { MethodSwitch } from "@/components/chrome/settings/accounts-panel/provider-connect/methods";
 import { CliMethod } from "./CliMethod";
@@ -19,13 +20,17 @@ export function ForgeConnect({
   status,
   accountLoading,
   refresh,
+  reason = null,
+  prefill = null,
 }: {
   status: ForgeAuthStatus;
   accountLoading: boolean;
   refresh: React.ReactNode;
+  reason?: AccountsConnectReason | null;
+  prefill?: AccountsConnectPrefill | null;
 }) {
   const { t } = useTranslation("settings");
-  const initial = initialForgeMethod(status);
+  const initial = reason !== null || prefill !== null ? "token" : initialForgeMethod(status);
   const [method, setMethod] = useState(initial);
   // Most-recent wins; the banner names the token's own host.
   const keychainToken =
@@ -40,7 +45,14 @@ export function ForgeConnect({
       <ConnectedBanner status={status} keychainToken={keychainToken} resolving={accountLoading && !status.account} />
       <MethodSwitch value={method} options={forgeMethods(status)} onChange={setMethod} />
       {method === "cli" && <CliMethod status={status} recommended={recommended("cli")} />}
-      {method === "token" && <TokenMethod status={status} recommended={recommended("token")} />}
+      {method === "token" && (
+        <TokenMethod
+          status={status}
+          recommended={recommended("token")}
+          autoFocus={reason !== null || prefill !== null}
+          prefill={prefill}
+        />
+      )}
       {method === "ssh" && <SshMethod status={status} />}
       <div className="flex items-center gap-3">
         {refresh}

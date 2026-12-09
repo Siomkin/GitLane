@@ -404,6 +404,7 @@
       "gcmHelperBadge": "GCM/helper",
       "transportOnlyLine": "{{remote}} · {{host}} · git transport only",
       "update": "Update",
+      "updateToken": "Update token",
       "forget": "Forget",
       "remove": "Remove",
       "forgetTitle": "Forget {{forge}} credential?",
