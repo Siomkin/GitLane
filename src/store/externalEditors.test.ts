@@ -228,14 +228,21 @@ describe("useExternalEditors", () => {
   });
 
   it("tolerates localStorage failures when recording lastUsedEditorId", () => {
-    const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
-      throw new Error("quota exceeded");
+    vi.stubGlobal("localStorage", {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error("quota exceeded");
+      },
+      removeItem: () => {},
+      clear: () => {},
     });
 
-    useExternalEditors.getState().recordLastUsed("cursor");
-    expect(useExternalEditors.getState().lastUsedEditorId).toBe("cursor");
-
-    spy.mockRestore();
+    try {
+      useExternalEditors.getState().recordLastUsed("cursor");
+      expect(useExternalEditors.getState().lastUsedEditorId).toBe("cursor");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 

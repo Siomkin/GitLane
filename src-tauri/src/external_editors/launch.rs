@@ -21,11 +21,8 @@ pub(super) enum LaunchResolutionPolicy {
     )]
     RequireResolved,
     #[cfg_attr(
-        all(windows, not(test)),
-        expect(
-            dead_code,
-            reason = "Unix allows raw program fallback when unresolved; unit tests cover it everywhere"
-        )
+        windows,
+        expect(dead_code, reason = "Unix allows raw program fallback when unresolved")
     )]
     AllowUnresolvedProgram,
 }
