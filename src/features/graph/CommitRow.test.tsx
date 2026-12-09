@@ -10,6 +10,7 @@ import {
   DEFAULT_GRAPH_COLUMN_WIDTHS,
   computeColumnLayout,
 } from "./columns";
+import { formatDate, formatFullDate } from "./historyRowShared";
 
 const commit = (over: Partial<CommitNode> = {}): CommitNode => ({
   id: "c1",
@@ -616,5 +617,18 @@ describe("CommitRow row behavior", () => {
     render(<CommitRow {...baseProps} columnLayout={layout} commit={commit({ authorName: "Alice" })} />);
 
     expect(screen.getByTestId("commit-author-cell")).toHaveStyle({ width: "184px" });
+  });
+
+  it("shows year-aware date text with a full timestamp title tooltip and omits title for invalid timestamps", () => {
+    const oldTs = Math.floor(new Date(2024, 5, 22, 14, 35, 0).getTime() / 1000);
+    const { rerender } = render(<CommitRow {...baseProps} commit={commit({ timestamp: oldTs })} />);
+
+    const dateCell = screen.getByTestId("commit-date-cell");
+    expect(dateCell).toHaveTextContent(formatDate(oldTs));
+    expect(dateCell).toHaveTextContent("2024");
+    expect(dateCell).toHaveAttribute("title", formatFullDate(oldTs));
+
+    rerender(<CommitRow {...baseProps} commit={commit({ timestamp: Number.NaN })} />);
+    expect(screen.getByTestId("commit-date-cell")).not.toHaveAttribute("title");
   });
 });

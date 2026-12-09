@@ -6,6 +6,7 @@ import {
   DEFAULT_GRAPH_COLUMN_WIDTHS,
   computeColumnLayout,
 } from "./columns";
+import { formatDate, formatFullDate } from "./historyRowShared";
 
 describe("StashRows", () => {
   it("renders StashRow, StashFallbackRow, and StashContextRow", () => {
@@ -214,5 +215,52 @@ describe("StashRows", () => {
 
     const btn = screen.getByRole("button", { name: /4 stash/i });
     expect(btn).toHaveTextContent(/^4$/);
+  });
+
+  it("renders year-aware date text and full timestamp tooltip on StashContextRow", () => {
+    const oldTs = Math.floor(new Date(2024, 5, 22, 14, 35, 0).getTime() / 1000);
+    const { rerender } = render(
+      <StashContextRow
+        commit={{
+          id: "ctx1234",
+          shortId: "ctx1234",
+          summary: "Base commit",
+          authorName: "Alice",
+          authorEmail: "alice@example.com",
+          timestamp: oldTs,
+          parents: [],
+        }}
+        top={0}
+        rowHeight={34}
+        graphColW={80}
+        nodeX={20}
+        dimmed={false}
+      />,
+    );
+
+    const dateCell = screen.getByTestId("stash-context-date-cell");
+    expect(dateCell).toHaveTextContent(formatDate(oldTs));
+    expect(dateCell).toHaveTextContent("2024");
+    expect(dateCell).toHaveAttribute("title", formatFullDate(oldTs));
+
+    rerender(
+      <StashContextRow
+        commit={{
+          id: "ctx1234",
+          shortId: "ctx1234",
+          summary: "Base commit",
+          authorName: "Alice",
+          authorEmail: "alice@example.com",
+          timestamp: Number.NaN,
+          parents: [],
+        }}
+        top={0}
+        rowHeight={34}
+        graphColW={80}
+        nodeX={20}
+        dimmed={false}
+      />,
+    );
+    expect(screen.getByTestId("stash-context-date-cell")).not.toHaveAttribute("title");
   });
 });

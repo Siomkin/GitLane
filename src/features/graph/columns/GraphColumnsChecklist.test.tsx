@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
-import { DEFAULT_GRAPH_COLUMNS, useUi } from "@/store/ui";
+import { DEFAULT_GRAPH_COLUMNS, DEFAULT_GRAPH_COLUMN_WIDTHS, useUi } from "@/store/ui";
 import { GraphColumnsChecklist } from "./GraphColumnsChecklist";
 import { GraphColumnsPopover } from "./GraphColumnsPopover";
 
@@ -74,7 +74,7 @@ describe("GraphColumnsChecklist", () => {
     const resetBtn = screen.getByRole("menuitem", { name: "Reset to default" });
     expect(resetBtn).not.toBeDisabled();
     fireEvent.click(resetBtn);
-    expect(useUi.getState().graphColumnWidths.date).toBe(76);
+    expect(useUi.getState().graphColumnWidths.date).toBe(DEFAULT_GRAPH_COLUMN_WIDTHS.date);
   });
 });
 
