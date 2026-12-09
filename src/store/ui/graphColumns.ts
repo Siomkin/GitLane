@@ -44,7 +44,7 @@ export const DEFAULT_GRAPH_COLUMNS: GraphColumnVisibility = {
 export const DEFAULT_GRAPH_COLUMN_WIDTHS: GraphColumnWidths = {
   branchTag: 140,
   author: 116,
-  date: 112,
+  date: 128,
   sha: 72,
 };
 

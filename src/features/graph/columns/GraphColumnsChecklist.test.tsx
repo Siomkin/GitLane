@@ -68,7 +68,7 @@ describe("GraphColumnsChecklist", () => {
   });
 
   it("keeps Reset enabled when visibility is default but a column width was customized", () => {
-    useUi.getState().setGraphColumnWidth("date", 120);
+    useUi.getState().setGraphColumnWidth("date", DEFAULT_GRAPH_COLUMN_WIDTHS.date + 16);
     render(<GraphColumnsChecklist variant="menu" />);
 
     const resetBtn = screen.getByRole("menuitem", { name: "Reset to default" });

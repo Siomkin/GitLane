@@ -39,8 +39,8 @@ See `proposal.md` for motivation and scope.
 - *Alternative considered:* Calling `formatUnixDate(commit.timestamp, "dateTime")` directly in components. Rejected because `formatUnixDate` treats `0` (Unix epoch `1970-01-01`) as falsy (`if (!unixSeconds) return ""`) and doesn't share the `MAX_DATE_MS` guard with `formatDate`. Keeping both helpers in `historyRowShared.ts` guarantees consistent boundary handling.
 
 ### 2. Default Date column width and overflow clipping in custom mode
-- Increase `DEFAULT_GRAPH_COLUMN_WIDTHS.date` in `src/store/ui/graphColumns.ts` from `76` to `112` (keeping `GRAPH_COLUMN_WIDTH_LIMITS.date` at `{ min: 64, max: 160 }`).
-  - Rationale: `"Jun 22, 2024"` and `"2024年6月22日"` at `font-mono text-xs` plus `pl-2 pr-4` (24px horizontal padding) measure ~108–112px; `112px` fits both shipped locales cleanly while staying compact.
+- Increase `DEFAULT_GRAPH_COLUMN_WIDTHS.date` in `src/store/ui/graphColumns.ts` from `76` to `128` (keeping `GRAPH_COLUMN_WIDTH_LIMITS.date` at `{ min: 64, max: 160 }`).
+  - Rationale: `"Dec 31, 2024"` and `"2024年12月31日"` at `font-mono text-xs` plus `pl-2 pr-4` (24px horizontal padding) measure up to ~118–124px across OS monospace/CJK fonts; `128px` fits both shipped locales cleanly without clipping while staying compact.
 - Add `overflow-hidden` to the Date cell in `CommitRow.tsx` and `StashContextRow` (`StashRows.tsx`), wrapping the formatted text in `<span className="truncate">...</span>` so that if a user narrows the column below the formatted width (or has a previously persisted `76px` custom width), the text truncates cleanly instead of overflowing leftward into the Author/Message column.
 - Default 3-column mode (`layout.isCustom === false`) continues to omit an explicit `width`, so rows auto-size naturally and right-align cleanly.
 
@@ -51,6 +51,6 @@ See `proposal.md` for motivation and scope.
 
 ## Risks / Trade-offs
 
-- **[Persisted custom `date: 76` width for existing users]** → Users who previously saved custom column widths will keep their saved `76px` until they resize or click Reset to default. Adding `overflow-hidden` + `truncate` ensures it degrades cleanly instead of overlapping neighboring columns, and Reset to default restores `112px`.
+- **[Persisted custom `date: 76` width for existing users]** → Users who previously saved custom column widths will keep their saved `76px` until they resize or click Reset to default. Adding `overflow-hidden` + `truncate` ensures it degrades cleanly instead of overlapping neighboring columns, and Reset to default restores `128px`.
 - **[Year rollover while app stays open past midnight on Dec 31]** → `CommitRow` is `React.memo`-wrapped, so already-mounted rows won't re-format until they re-render or scroll. Acceptable trade-off vs. running a global midnight timer.
 - **[Existing tests asserting `DEFAULT_GRAPH_COLUMN_WIDTHS.date === 76` or exact formatted dates]** → Check and update any snapshot/literal assertions in `src/store/ui/graphColumns.test.ts`, `src/features/graph/historyRowShared.test.ts`, `src/features/graph/CommitRow.test.tsx`, `src/features/graph/StashRows.test.tsx`, and `src/features/graph/commit-row/NodeHoverCard.test.tsx`.

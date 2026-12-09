@@ -620,13 +620,30 @@ describe("CommitRow row behavior", () => {
   });
 
   it("shows year-aware date text with a full timestamp title tooltip and omits title for invalid timestamps", () => {
-    const oldTs = Math.floor(new Date(2024, 5, 22, 14, 35, 0).getTime() / 1000);
-    const { rerender } = render(<CommitRow {...baseProps} commit={commit({ timestamp: oldTs })} />);
+    const currentYear = new Date().getFullYear();
+    const priorYear = currentYear - 2;
+    const currentYearTs = Math.floor(new Date(currentYear, 5, 22, 14, 35, 0).getTime() / 1000);
+    const oldTs = Math.floor(new Date(priorYear, 5, 22, 14, 35, 0).getTime() / 1000);
+    const customLayout = computeColumnLayout(
+      { ...DEFAULT_GRAPH_COLUMNS, author: true },
+      DEFAULT_GRAPH_COLUMN_WIDTHS,
+      90,
+    );
 
+    const { rerender } = render(<CommitRow {...baseProps} commit={commit({ timestamp: currentYearTs })} />);
+    const currentDateCell = screen.getByTestId("commit-date-cell");
+    expect(currentDateCell).toHaveTextContent(formatDate(currentYearTs));
+    expect(currentDateCell).not.toHaveTextContent(String(currentYear));
+    expect(currentDateCell).toHaveAttribute("title", formatFullDate(currentYearTs));
+
+    rerender(<CommitRow {...baseProps} columnLayout={customLayout} commit={commit({ timestamp: oldTs })} />);
     const dateCell = screen.getByTestId("commit-date-cell");
     expect(dateCell).toHaveTextContent(formatDate(oldTs));
-    expect(dateCell).toHaveTextContent("2024");
+    expect(dateCell).toHaveTextContent(String(priorYear));
     expect(dateCell).toHaveAttribute("title", formatFullDate(oldTs));
+    expect(dateCell).toHaveStyle({ width: `${DEFAULT_GRAPH_COLUMN_WIDTHS.date}px` });
+    expect(dateCell).toHaveClass("overflow-hidden");
+    expect(dateCell.querySelector("span")).toHaveClass("truncate");
 
     rerender(<CommitRow {...baseProps} commit={commit({ timestamp: Number.NaN })} />);
     expect(screen.getByTestId("commit-date-cell")).not.toHaveAttribute("title");
