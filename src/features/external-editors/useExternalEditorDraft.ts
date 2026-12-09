@@ -57,6 +57,8 @@ export function useExternalEditorDraft(): ExternalEditorDraft {
 
   const { draft, apply, adopt } = useDraftState(saved, editorSignature);
   const [saving, setSaving] = useState(false);
+  const [resetting, setResetting] = useState(false);
+  const busy = saving || resetting;
 
   useEffect(() => {
     void load();
@@ -163,6 +165,7 @@ export function useExternalEditorDraft(): ExternalEditorDraft {
   };
 
   const save = async () => {
+    if (busy) return;
     setSaving(true);
     try {
       await saveEditors(draft);
@@ -175,12 +178,15 @@ export function useExternalEditorDraft(): ExternalEditorDraft {
   };
 
   const reset = () => {
+    if (busy) return;
     requestConfirm({
       title: localized("settings:externalEditors.confirmResetTitle"),
       message: localized("settings:externalEditors.confirmResetMessage"),
       confirmLabel: localized("settings:externalEditors.confirmResetButton"),
       danger: true,
       onConfirm: async () => {
+        if (busy) return;
+        setResetting(true);
         try {
           await resetEditors();
           adopt(useExternalEditors.getState().editors);
@@ -188,6 +194,8 @@ export function useExternalEditorDraft(): ExternalEditorDraft {
           setEditingIds(new Set());
         } catch (e) {
           showToast(e, "error");
+        } finally {
+          setResetting(false);
         }
       },
     });
@@ -198,7 +206,7 @@ export function useExternalEditorDraft(): ExternalEditorDraft {
     loading,
     error,
     draft,
-    saving,
+    saving: busy,
     dirty,
     valid,
     availabilityOf,

@@ -1,6 +1,6 @@
 //! Direct detached process spawning for configured external editors.
 
-use super::probe::resolve_executable;
+use super::probe::{is_batch_command_on_path, is_shell_script_target, resolve_executable};
 use super::template;
 use crate::shell;
 use std::path::Path;
@@ -18,7 +18,15 @@ pub(super) fn build_command_in(
     home: Option<&Path>,
 ) -> Result<(Command, String), String> {
     let expanded = template::expand(command_template, file, workdir, line)?;
+    if is_shell_script_target(Path::new(&expanded.program)) {
+        return Err(batch_target_error(&expanded.program));
+    }
     let resolved = resolve_executable(&expanded.program, path_dirs, fallback_paths, home);
+    if resolved.as_deref().is_some_and(is_shell_script_target)
+        || (resolved.is_none() && is_batch_command_on_path(&expanded.program, path_dirs))
+    {
+        return Err(batch_target_error(&expanded.program));
+    }
     let mut cmd = Command::new(
         resolved
             .as_deref()
@@ -55,9 +63,24 @@ pub fn launch_editor(
         &path_dirs,
         home.as_deref(),
     )?;
-    cmd.spawn()
+    let mut child = cmd
+        .spawn()
         .map_err(|err| format_spawn_error(&program, &err))?;
+    // Reap the child in a background thread so short-lived CLI launchers
+    // (e.g. `code --goto`) do not leave unreaped zombies on Unix while keeping
+    // the IPC call non-blocking.
+    let _ = std::thread::Builder::new()
+        .name("external-editor-reap".into())
+        .spawn(move || {
+            let _ = child.wait();
+        });
     Ok(())
+}
+
+fn batch_target_error(program: &str) -> String {
+    format!(
+        "Refusing to launch '{program}': Windows batch scripts (.cmd/.bat) route arguments through cmd.exe. Configure the native executable instead."
+    )
 }
 
 fn format_spawn_error(program: &str, err: &std::io::Error) -> String {

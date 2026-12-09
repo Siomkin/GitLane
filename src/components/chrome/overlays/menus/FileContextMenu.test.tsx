@@ -243,14 +243,14 @@ describe("FileContextMenu", () => {
         ],
       },
     });
+    openMenu();
+    render(<FileContextMenu />);
     invokeMock.mockResolvedValueOnce({
       summary: "Discard unstaged changes in src/App.tsx",
       details: ["Staged content will be preserved."],
       warnings: ["Unstaged edits are not recoverable."],
       expectedState: "discard-state-v1",
     });
-    openMenu();
-    render(<FileContextMenu />);
 
     fireEvent.click(screen.getByRole("menuitem", { name: "Discard changes" }));
 
@@ -340,14 +340,14 @@ describe("FileContextMenu", () => {
         unstaged: [{ path: "new.txt", status: "U", add: 1, del: 0, binary: false }],
       },
     });
+    useUi.setState({ menu: { kind: MenuKind.File, state: { kind: FileMenuKind.Working, x: 10, y: 10, path: "new.txt", discard: { staged: false } } } });
+    render(<FileContextMenu />);
     invokeMock.mockResolvedValueOnce({
       summary: "Remove untracked file new.txt",
       details: ["The untracked worktree file will be removed."],
       warnings: ["These file changes cannot be recovered by GitLane."],
       expectedState: "delete-state-v1",
     });
-    useUi.setState({ menu: { kind: MenuKind.File, state: { kind: FileMenuKind.Working, x: 10, y: 10, path: "new.txt", discard: { staged: false } } } });
-    render(<FileContextMenu />);
 
     fireEvent.click(screen.getByRole("menuitem", { name: "Delete file" }));
     await waitFor(() => expect(useUi.getState().confirm).not.toBeNull());
@@ -699,6 +699,24 @@ describe("FileContextMenu", () => {
       fireEvent.click(zedItem);
       expect(openPathInEditor).not.toHaveBeenCalled();
       expect(screen.getAllByText("Unavailable for remote repositories").length).toBeGreaterThan(0);
+    });
+
+    it("refreshes external editor availability when a file menu opens", async () => {
+      invokeMock.mockImplementation((cmd: string) => {
+        if (cmd === "external_editors_get") {
+          return Promise.resolve([editorPreset("zed", "Zed", true, true)]);
+        }
+        return Promise.resolve([]);
+      });
+      useUi.setState({
+        menu: { kind: MenuKind.File, state: { kind: FileMenuKind.RepoFile, x: 10, y: 10, path: "src/App.tsx" } },
+      });
+      render(<FileContextMenu />);
+
+      await waitFor(() =>
+        expect(screen.getByRole("menuitem", { name: "Open in Zed" })).toBeInTheDocument(),
+      );
+      expect(invokeMock).toHaveBeenCalledWith("external_editors_get");
     });
   });
 });

@@ -113,3 +113,44 @@ fn launch_editor_spawns_directly_without_shell_expansion() {
     let expected = format!("--goto\n{}:7\n", Path::new(&file).display());
     assert_eq!(captured, expected);
 }
+
+#[test]
+fn launch_refuses_windows_batch_scripts() {
+    let dir = TempDir::new("batch-launch");
+    let workdir = dir.0.join("repo");
+    std::fs::create_dir_all(&workdir).unwrap();
+    let file = workdir.join("a&b.txt");
+    std::fs::write(&file, "x").unwrap();
+
+    let cmd_file = dir.0.join("code.cmd");
+    std::fs::write(&cmd_file, "@echo off\r\n").unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&cmd_file, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+
+    let err = build_command_in(
+        &workdir,
+        &file,
+        &format!("\"{}\" {{file}}", cmd_file.display()),
+        &[],
+        None,
+        &dir.0.to_string_lossy(),
+        None,
+    )
+    .unwrap_err();
+    assert!(err.contains("cmd.exe"), "{err}");
+
+    let bare_err = build_command_in(
+        &workdir,
+        &file,
+        "code.cmd {file}",
+        &[],
+        None,
+        &dir.0.to_string_lossy(),
+        None,
+    )
+    .unwrap_err();
+    assert!(bare_err.contains("cmd.exe"), "{bare_err}");
+}

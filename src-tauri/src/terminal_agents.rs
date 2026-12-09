@@ -36,16 +36,21 @@ pub(crate) fn data_dir(app: &AppHandle) -> Result<PathBuf, String> {
         .map_err(|e| format!("failed to resolve app data dir: {e}"))
 }
 
-/// Write `json` to `path` via tmp + rename — atomic on one filesystem, so a
-/// crash mid-write can never leave a half-written config behind. Creates the
-/// data dir on first write.
+/// Write `json` to `path` via a unique temp file + rename — atomic on one
+/// filesystem, so a crash mid-write or concurrent save/reset can never leave a
+/// half-written config behind or collide on a shared `.tmp` path.
 pub(crate) fn write_atomically(path: &Path, json: &str, what: &str) -> Result<(), String> {
+    static NEXT_TMP_ID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(|e| format!("failed to create app data dir: {e}"))?;
     }
-    let tmp = path.with_extension("json.tmp");
+    let seq = NEXT_TMP_ID.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let tmp = path.with_extension(format!("json.{}.{seq}.tmp", std::process::id()));
     fs::write(&tmp, json).map_err(|e| format!("failed to write {what}: {e}"))?;
-    fs::rename(&tmp, path).map_err(|e| format!("failed to save {what}: {e}"))?;
+    if let Err(err) = fs::rename(&tmp, path) {
+        let _ = fs::remove_file(&tmp);
+        return Err(format!("failed to save {what}: {err}"));
+    }
     Ok(())
 }
 

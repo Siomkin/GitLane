@@ -141,3 +141,31 @@ fn probe_never_executes_shell_metacharacters() {
     assert!(!marker.exists());
     let _ = std::fs::remove_file(&marker);
 }
+
+#[test]
+fn probe_rejects_windows_batch_script_targets() {
+    let dir = TempDir::new("batch-probe");
+    let cmd_file = dir.0.join("code.cmd");
+    let bat_file = dir.0.join("editor.bat");
+    std::fs::write(&cmd_file, "@echo off\r\n").unwrap();
+    std::fs::write(&bat_file, "@echo off\r\n").unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&cmd_file, std::fs::Permissions::from_mode(0o755)).unwrap();
+        std::fs::set_permissions(&bat_file, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+
+    let path_str = dir.0.to_string_lossy();
+    assert!(!probe_command_in("code.cmd {file}", &path_str, &[], None).available);
+    assert!(!probe_command_in("editor.BAT {file}", &path_str, &[], None).available);
+    assert!(
+        !probe_command_in(
+            &format!("\"{}\" {{file}}", cmd_file.display()),
+            &path_str,
+            &[],
+            None
+        )
+        .available
+    );
+}

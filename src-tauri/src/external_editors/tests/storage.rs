@@ -23,11 +23,20 @@ fn defaults_include_five_builtin_presets() {
     let ids: Vec<&str> = list.iter().map(|e| e.id.as_str()).collect();
     assert_eq!(ids, ["vscode", "cursor", "zed", "sublime", "intellij"]);
     assert!(list.iter().all(|e| e.enabled && e.builtin));
-    assert_eq!(list[0].command, "code --goto {file}:{line}");
-    assert_eq!(list[1].command, "cursor --goto {file}:{line}");
+    #[cfg(target_os = "windows")]
+    {
+        assert_eq!(list[0].command, "Code.exe --goto {file}:{line}");
+        assert_eq!(list[1].command, "Cursor.exe --goto {file}:{line}");
+        assert_eq!(list[4].command, "idea64.exe --line {line} {file}");
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        assert_eq!(list[0].command, "code --goto {file}:{line}");
+        assert_eq!(list[1].command, "cursor --goto {file}:{line}");
+        assert_eq!(list[4].command, "idea --line {line} {file}");
+    }
     assert_eq!(list[2].command, "zed {file}:{line}");
     assert_eq!(list[3].command, "subl {file}:{line}");
-    assert_eq!(list[4].command, "idea --line {line} {file}");
 }
 
 #[test]
@@ -126,7 +135,7 @@ fn external_editor_serializes_camel_case_and_omits_none_resolved_path() {
 fn find_entry_by_id_rejects_missing_and_disabled_editors() {
     let mut entries = defaults();
     let found = find_entry_by_id(&entries, "vscode").unwrap();
-    assert_eq!(found.command, "code --goto {file}:{line}");
+    assert_eq!(found.command, entries[0].command);
 
     entries[0].enabled = false;
     let disabled_err = find_entry_by_id(&entries, "vscode").unwrap_err();

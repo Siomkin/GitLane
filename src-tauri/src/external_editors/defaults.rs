@@ -3,67 +3,115 @@
 use super::EditorEntry;
 
 /// Built-in preset metadata: stable id, display name, default command template,
-/// expected bare CLI binary name, and macOS `.app` bundle CLI fallback paths.
+/// and platform standard install fallback paths.
 pub(super) struct BuiltinPreset {
     pub(super) id: &'static str,
     pub(super) name: &'static str,
     pub(super) command: &'static str,
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
     pub(super) program: &'static str,
+    #[cfg(target_os = "macos")]
     pub(super) macos_fallbacks: &'static [&'static str],
+    #[cfg(target_os = "windows")]
+    pub(super) windows_fallbacks: &'static [&'static str],
 }
 
 pub(super) const BUILTIN_PRESETS: &[BuiltinPreset] = &[
     BuiltinPreset {
         id: "vscode",
         name: "VS Code",
+        #[cfg(target_os = "windows")]
+        command: "Code.exe --goto {file}:{line}",
+        #[cfg(not(target_os = "windows"))]
         command: "code --goto {file}:{line}",
+        #[cfg(target_os = "macos")]
         program: "code",
+        #[cfg(target_os = "windows")]
+        program: "Code.exe",
+        #[cfg(target_os = "macos")]
         macos_fallbacks: &[
             "/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code",
             "~/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code",
+        ],
+        #[cfg(target_os = "windows")]
+        windows_fallbacks: &[
+            r"%LOCALAPPDATA%\Programs\Microsoft VS Code\Code.exe",
+            r"%ProgramFiles%\Microsoft VS Code\Code.exe",
         ],
     },
     BuiltinPreset {
         id: "cursor",
         name: "Cursor",
+        #[cfg(target_os = "windows")]
+        command: "Cursor.exe --goto {file}:{line}",
+        #[cfg(not(target_os = "windows"))]
         command: "cursor --goto {file}:{line}",
+        #[cfg(target_os = "macos")]
         program: "cursor",
+        #[cfg(target_os = "windows")]
+        program: "Cursor.exe",
+        #[cfg(target_os = "macos")]
         macos_fallbacks: &[
             "/Applications/Cursor.app/Contents/Resources/app/bin/cursor",
             "~/Applications/Cursor.app/Contents/Resources/app/bin/cursor",
+        ],
+        #[cfg(target_os = "windows")]
+        windows_fallbacks: &[
+            r"%LOCALAPPDATA%\Programs\cursor\Cursor.exe",
+            r"%ProgramFiles%\cursor\Cursor.exe",
         ],
     },
     BuiltinPreset {
         id: "zed",
         name: "Zed",
         command: "zed {file}:{line}",
+        #[cfg(any(target_os = "macos", target_os = "windows"))]
         program: "zed",
+        #[cfg(target_os = "macos")]
         macos_fallbacks: &[
             "/Applications/Zed.app/Contents/MacOS/cli",
             "~/Applications/Zed.app/Contents/MacOS/cli",
         ],
+        #[cfg(target_os = "windows")]
+        windows_fallbacks: &[r"%LOCALAPPDATA%\Programs\Zed\Zed.exe"],
     },
     BuiltinPreset {
         id: "sublime",
         name: "Sublime Text",
         command: "subl {file}:{line}",
+        #[cfg(any(target_os = "macos", target_os = "windows"))]
         program: "subl",
+        #[cfg(target_os = "macos")]
         macos_fallbacks: &[
             "/Applications/Sublime Text.app/Contents/SharedSupport/bin/subl",
             "~/Applications/Sublime Text.app/Contents/SharedSupport/bin/subl",
+        ],
+        #[cfg(target_os = "windows")]
+        windows_fallbacks: &[
+            r"%ProgramFiles%\Sublime Text\subl.exe",
+            r"%ProgramFiles%\Sublime Text 3\subl.exe",
         ],
     },
     BuiltinPreset {
         id: "intellij",
         name: "IntelliJ IDEA",
+        #[cfg(target_os = "windows")]
+        command: "idea64.exe --line {line} {file}",
+        #[cfg(not(target_os = "windows"))]
         command: "idea --line {line} {file}",
+        #[cfg(target_os = "macos")]
         program: "idea",
+        #[cfg(target_os = "windows")]
+        program: "idea64.exe",
+        #[cfg(target_os = "macos")]
         macos_fallbacks: &[
             "/Applications/IntelliJ IDEA.app/Contents/MacOS/idea",
             "~/Applications/IntelliJ IDEA.app/Contents/MacOS/idea",
             "/Applications/IntelliJ IDEA CE.app/Contents/MacOS/idea",
             "~/Applications/IntelliJ IDEA CE.app/Contents/MacOS/idea",
         ],
+        #[cfg(target_os = "windows")]
+        windows_fallbacks: &[],
     },
 ];
 
@@ -80,8 +128,8 @@ pub(super) fn defaults() -> Vec<EditorEntry> {
         .collect()
 }
 
-/// Known macOS `.app` bundle CLI fallback paths for a bare program name
-/// (`code`, `cursor`, `zed`, `subl`, `idea`). Empty on non-macOS hosts.
+/// Known platform install fallback paths for a preset program name.
+/// Empty on Linux/other hosts.
 pub fn fallback_paths_for_program(program: &str) -> &'static [&'static str] {
     #[cfg(target_os = "macos")]
     {
@@ -90,7 +138,14 @@ pub fn fallback_paths_for_program(program: &str) -> &'static [&'static str] {
             .find(|preset| preset.program == program)
             .map_or(&[], |preset| preset.macos_fallbacks)
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "windows")]
+    {
+        BUILTIN_PRESETS
+            .iter()
+            .find(|preset| preset.program.eq_ignore_ascii_case(program))
+            .map_or(&[], |preset| preset.windows_fallbacks)
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     {
         let _ = program;
         &[]

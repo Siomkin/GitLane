@@ -24,7 +24,12 @@ use crate::terminal_agents::{data_dir, write_atomically};
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use tauri::AppHandle;
+
+/// Serializes `external-editors.json` writes so overlapping Save and Reset
+/// requests never race or publish out-of-order config contents.
+static WRITE_LOCK: Mutex<()> = Mutex::new(());
 
 /// An external editor as it crosses the IPC boundary: the editable fields
 /// plus the freshly probed `available` and optional `resolvedPath` fields
@@ -185,6 +190,11 @@ pub fn save(app: &AppHandle, editors: &[ExternalEditor]) -> Result<(), String> {
 }
 
 pub(super) fn save_in(dir: &Path, editors: &[ExternalEditor]) -> Result<(), String> {
+    let _guard = WRITE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    save_in_locked(dir, editors)
+}
+
+fn save_in_locked(dir: &Path, editors: &[ExternalEditor]) -> Result<(), String> {
     let entries: Vec<EditorEntry> = editors.iter().map(EditorEntry::from).collect();
     let json = serde_json::to_string_pretty(&entries)
         .map_err(|e| format!("failed to serialize external editors: {e}"))?;
@@ -198,11 +208,12 @@ pub fn reset_to_defaults(app: &AppHandle) -> Result<Vec<ExternalEditor>, String>
 }
 
 pub(super) fn reset_to_defaults_in(dir: &Path) -> Result<Vec<ExternalEditor>, String> {
+    let _guard = WRITE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let editors: Vec<ExternalEditor> = defaults::defaults()
         .iter()
         .map(ExternalEditor::from)
         .collect();
-    save_in(dir, &editors)?;
+    save_in_locked(dir, &editors)?;
     Ok(editors)
 }
 

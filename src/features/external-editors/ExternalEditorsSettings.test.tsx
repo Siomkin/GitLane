@@ -308,4 +308,37 @@ describe("ExternalEditorsSettings", () => {
     expect(orderNow).toEqual(["Edit Zed", "Edit VS Code"]);
     expect(screen.getByRole("button", { name: "Save editors" })).not.toBeDisabled();
   });
+
+  it("disables both Save and Reset while a reset write is in flight", async () => {
+    const slowReset = deferred<ExternalEditor[]>();
+    invokeMock.mockImplementation((command: string) => {
+      if (command === "external_editors_get") return Promise.resolve(PRESETS);
+      if (command === "external_editors_reset") return slowReset.promise;
+      return Promise.resolve();
+    });
+
+    render(<ExternalEditorsSettings />);
+    const toggle = await screen.findByRole("switch", { name: "Disable VS Code" });
+    fireEvent.click(toggle);
+    expect(screen.getByRole("button", { name: "Save editors" })).not.toBeDisabled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Reset to defaults" }));
+    const confirm = useUi.getState().confirm!;
+    await act(async () => {
+      confirm.onConfirm();
+      await Promise.resolve();
+    });
+
+    expect(screen.getByRole("button", { name: "Saving…" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Reset to defaults" })).toBeDisabled();
+
+    await act(async () => {
+      slowReset.resolve(PRESETS);
+      await Promise.resolve();
+    });
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Reset to defaults" })).not.toBeDisabled();
+    });
+  });
 });

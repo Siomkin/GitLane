@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { CodeIcon } from "@/components/ui/icons";
 import { remoteUnavailableLabel, useIsRemoteRepo } from "@/hooks/useIsRemoteRepo";
@@ -14,9 +15,15 @@ export function useExternalEditorItems(path: string): MenuItem[] {
   const { t } = useTranslation("navigation");
   const editors = useExternalEditors((s) => s.editors);
   const lastUsedEditorId = useExternalEditors((s) => s.lastUsedEditorId);
+  const load = useExternalEditors((s) => s.load);
   const openPathInEditor = useRepo((s) => s.openPathInEditor);
   const close = useUi((s) => s.closeOverlays);
   const localOnly = useIsRemoteRepo() ? remoteUnavailableLabel() : undefined;
+
+  // Refresh availability when a file menu opens (store dedupes in-flight loads).
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   const available = getAvailableEditors(editors, lastUsedEditorId);
   if (available.length === 0) return [];
