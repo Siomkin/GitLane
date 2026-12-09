@@ -51,7 +51,7 @@ export function ActionMenu() {
   const branches = useRepo((s) => s.branches);
   const run = useBranchOp();
   const panelRef = useRef<HTMLDivElement>(null);
-  useDismiss(true, close, panelRef);
+  useDismiss(menu !== null, close, panelRef);
 
   const [ff, setFf] = useState<FastForwardMoves>({
     targetToSource: false,

@@ -931,4 +931,38 @@ describe("ActionMenu", () => {
     expect(rebase).toBeDisabled();
     expect(rebase).toHaveTextContent("feature is checked out in worktree repo-feature");
   });
+
+  it("does not swallow Escape for bubble-phase listeners while closed, and closes on Escape while open", () => {
+    const onWindowKeyDown = vi.fn();
+    window.addEventListener("keydown", onWindowKeyDown);
+    try {
+      // ActionMenu stays mounted in AppOverlays when menu is null; its dismiss
+      // listener must stay inactive so Escape reaches workspace/modal handlers.
+      useUi.setState({ menu: null });
+      render(<ActionMenu />);
+
+      fireEvent.keyDown(document.body, { key: "Escape" });
+      expect(onWindowKeyDown).toHaveBeenCalledTimes(1);
+
+      // Once open, Escape closes the menu and stops propagation to window.
+      act(() => {
+        useUi.setState({
+          menu: {
+            kind: MenuKind.Action,
+            state: {
+              x: 10,
+              y: 10,
+              from: { name: "feature", kind: "local" },
+              to: { kind: "local", name: "main" },
+            },
+          },
+        });
+      });
+      fireEvent.keyDown(document.body, { key: "Escape" });
+      expect(useUi.getState().menu).toBeNull();
+      expect(onWindowKeyDown).toHaveBeenCalledTimes(1);
+    } finally {
+      window.removeEventListener("keydown", onWindowKeyDown);
+    }
+  });
 });
