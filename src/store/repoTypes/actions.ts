@@ -177,7 +177,10 @@ export interface RepoActions {
   /** Load (or reload) the Files-tab repository listing. */
   loadRepoFiles: () => Promise<void>;
   /** Open a repository file read-only in the center pane (Files tab click). */
-  openRepoFile: (path: string) => Promise<void>;
+  /** `edit` lands the file in the editor instead of the read-only source —
+   * the diff view's Edit button (issue #687 item 3). Not editable files
+   * (binary, truncated, remote, mixed line endings) just open read-only. */
+  openRepoFile: (path: string, edit?: boolean) => Promise<void>;
   /** Run a user-initiated exit from the file editor, confirming discard first
    * when the draft is dirty. Clean: runs now and returns `run`'s result.
    * Dirty, or mid-save: returns undefined, and `run` waits for the confirm. */

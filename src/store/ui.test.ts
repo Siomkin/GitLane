@@ -539,6 +539,7 @@ describe("persisted UI preferences", () => {
       "commitComposerMode",
       "commitDraftAgent",
       "density",
+      "diffMode",
       "fileListView",
       "graphColumnWidths",
       "graphColumns",
@@ -576,6 +577,35 @@ describe("changes view preference", () => {
   it("drops the v2.4.0 saved Include default but keeps a later choice", () => {
     expect(migrateUiState({ changesView: "include", theme: "dark" }, 0)).toEqual({ theme: "dark" });
     expect(migrateUiState({ changesView: "include" }, 1)).toEqual({ changesView: "include" });
+  });
+});
+
+describe("diff mode preference", () => {
+  it("defaults to unified, persists, and survives a repo switch", () => {
+    try {
+      expect(useUi.getState().diffMode).toBe("unified");
+
+      useUi.getState().setDiffMode("split");
+      expect(useUi.getState().diffMode).toBe("split");
+
+      const { partialize } = useUi.persist.getOptions();
+      expect(partialize?.(useUi.getState())).toMatchObject({ diffMode: "split" });
+
+      useUi.getState().onRepoSwitched();
+      expect(useUi.getState().diffMode).toBe("split");
+    } finally {
+      useUi.getState().setDiffMode("unified");
+    }
+  });
+
+  it("sanitizes corrupt persisted values to the default layout on rehydrate", () => {
+    const { merge } = useUi.persist.getOptions();
+    const current = useUi.getState();
+    expect(merge?.({ diffMode: "split" }, current).diffMode).toBe("split");
+    expect(merge?.({ diffMode: "unified" }, current).diffMode).toBe("unified");
+    expect(merge?.({ diffMode: "invalid" }, current).diffMode).toBe("unified");
+    expect(merge?.({ diffMode: 42 }, current).diffMode).toBe("unified");
+    expect(merge?.({ diffMode: null }, current).diffMode).toBe("unified");
   });
 });
 

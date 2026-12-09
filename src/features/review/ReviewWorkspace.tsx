@@ -3,7 +3,10 @@ import { useTranslation } from "react-i18next";
 import type { DiffLine } from "@/lib/api";
 import { fileWriteGuard } from "@/lib/advancedRepoState";
 import { isMarkdownPath } from "@/lib/paths";
+import { t as i18nT } from "@/lib/i18n";
 import { ChangesView } from "@/lib/ui";
+import { useIsRemoteRepo } from "@/hooks/useIsRemoteRepo";
+import { useWorkspaceEscape } from "@/hooks/useWorkspaceEscape";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
 import { IncludeReview } from "./include-diff/IncludeReview";
@@ -14,9 +17,10 @@ import { reviewSurface } from "./reviewSurface";
 import { type HunkActionApi } from "./hunkActions";
 import { emptyDiffNotice } from "./diffRows";
 import { EmptyDiff } from "./EmptyDiff";
-import { ReviewHeader, type DiffMode, type MdView } from "./ReviewHeader";
+import { ReviewHeader, type MdView } from "./ReviewHeader";
 import { SplitDiff } from "./SplitDiff";
 import { UnifiedDiff } from "./UnifiedDiff";
+import { useWorkingTreeFilePresence } from "./useWorkingTreeFilePresence";
 
 export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
   const { t } = useTranslation("review");
@@ -26,12 +30,17 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
   const applyHunk = useRepo((state) => state.applyHunk);
   const applyLine = useRepo((state) => state.applyLine);
   const clearSelectedFile = useRepo((state) => state.clearSelectedFile);
+  const openRepoFile = useRepo((state) => state.openRepoFile);
+  const repoPath = useRepo((state) => state.summary?.path ?? null);
   const selectedCommit = useRepo((state) => state.selectedCommit);
   const selectionDiff = useRepo((state) => state.selectionDiff);
   const changes = useRepo((state) => state.changes);
-  const [mode, setMode] = useState<DiffMode>("unified");
+  // The layout is a persisted preference, not view state: it must survive
+  // remounts and restarts, so it lives in the ui store (GL: issue #687).
+  const mode = useUi((state) => state.diffMode);
+  const setMode = useUi((state) => state.setDiffMode);
   const changesView = useUi((state) => state.changesView);
-  // Sticky across file switches like `mode`; only the Include diff reads it.
+  // Sticky across file switches like `diffMode`; only the Include diff reads it.
   const [wholeFile, setWholeFile] = useState(false);
   // Sticky across file switches (like `mode`): browsing several .md files keeps
   // the chosen view; non-markdown files simply ignore it.
@@ -73,9 +82,44 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
         }
       : null;
 
+  // Esc backs out the same way the header's back button does — the shared
+  // convention for closing a diff (issue #687).
+  const back = onBack ?? clearSelectedFile;
+  useWorkspaceEscape(back);
+  const remote = useIsRemoteRepo();
+
+  // Committed diffs carry historical status, and a staged deletion can still
+  // have a gitignored file recreated at the same path on disk. Probe the exact
+  // working-tree path directly (8,000-byte binary-sniff cap) instead of
+  // trusting historical diff status or the untracked/non-ignored file listing.
+  const isIncludeView =
+    !!onBack && !!selectedFile && selectedFile.source !== "commit" && changesView === ChangesView.Include;
+  const unstagedEntry = selectedFile
+    ? changes.unstaged.find((f) => f.path === selectedFile.path)
+    : undefined;
+  const stagedEntry = selectedFile
+    ? changes.staged.find((f) => f.path === selectedFile.path)
+    : undefined;
+  const stagedDeletionWithoutUnstaged =
+    selectedFile?.source === "staged" &&
+    !unstagedEntry &&
+    (stagedEntry?.status === "D" || (!stagedEntry && fileDiff?.status === "D"));
+  const needsDiskProbe =
+    !isIncludeView &&
+    !!selectedFile &&
+    !remote &&
+    !fileDiff?.binary &&
+    (selectedFile.source === "commit" || stagedDeletionWithoutUnstaged);
+  const { status: diskPresence, verifyNow } = useWorkingTreeFilePresence(
+    repoPath,
+    selectedFile?.path ?? null,
+    changes,
+    needsDiskProbe,
+  );
+
   // Changes tab, Include view: a working-tree file shows its HEAD-to-working-tree
   // diff with per-difference include controls instead of one bucket's diff.
-  if (onBack && selectedFile && selectedFile.source !== "commit" && changesView === ChangesView.Include) {
+  if (isIncludeView) {
     return (
       <IncludeReview
         path={selectedFile.path}
@@ -88,6 +132,46 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
     );
   }
 
+  // Edit hands the file to the Files-tab editor, which always reads the current
+  // working tree. When a disk probe is required, wait for its result before
+  // enabling Edit so missing paths never open a read-error screen.
+  const workingTreeDeleted =
+    !needsDiskProbe &&
+    (unstagedEntry ? unstagedEntry.status === "D" : fileDiff?.status === "D");
+
+  const editDisabledReason = remote
+    ? i18nT("errors:files.remoteReadOnly")
+    : needsDiskProbe
+      ? diskPresence === "checking"
+        ? t("include.editDisabledLoading")
+        : diskPresence === "binary"
+          ? t("include.editDisabledBinary")
+          : diskPresence === "missing"
+            ? t("include.editDisabledDeleted")
+            : diskPresence === "error"
+              ? i18nT("changes:repoFiles.readError")
+              : null
+      : workingTreeDeleted
+        ? t("include.editDisabledDeleted")
+        : null;
+  const openInEditor =
+    selectedFile && !fileDiff?.binary
+      ? () => {
+          const targetPath = selectedFile.path;
+          if (!needsDiskProbe) {
+            void openRepoFile(targetPath, true);
+            return;
+          }
+          const targetRepo = repoPath;
+          void verifyNow().then((status) => {
+            if (status !== "present") return;
+            const current = useRepo.getState();
+            if (current.summary?.path !== targetRepo || current.selectedFile?.path !== targetPath) return;
+            void openRepoFile(targetPath, true);
+          });
+        }
+      : undefined;
+
   return (
     <main className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-black/5 dark:border-white/5 bg-white dark:bg-neutral-800 shadow-sm">
       <ReviewHeader
@@ -97,7 +181,10 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
         markdown={markdown}
         mdView={mdView}
         onMdViewChange={setMdView}
-        onBack={onBack ?? clearSelectedFile}
+        onBack={back}
+        onEdit={openInEditor}
+        editDisabled={!!editDisabledReason}
+        editDisabledReason={editDisabledReason}
       />
 
       {diffLoading ? (

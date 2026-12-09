@@ -261,4 +261,27 @@ describe("every dialog is modal", () => {
     fireEvent.keyDown(window, { key: "Escape" });
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
+
+  it("stands down for an IME composition's Escape, then dismisses on the next one", () => {
+    // The Esc that cancels an in-progress composition (Chinese/Japanese/Korean
+    // input) is the draft's own undo, not a dismissal — no matter where focus
+    // sits, since the frame listens at window level. Engines that don't set
+    // `isComposing` on that keydown report the legacy keyCode 229 instead.
+    const onDismiss = vi.fn();
+    render(
+      <ModalFrame z={DIALOG_LAYER.Top} label="Composing" onDismiss={onDismiss}>
+        <input aria-label="Draft" />
+      </ModalFrame>,
+    );
+    const input = screen.getByLabelText("Draft");
+    input.focus();
+
+    fireEvent.keyDown(input, { key: "Escape", isComposing: true });
+    fireEvent.keyDown(input, { key: "Escape", keyCode: 229 });
+    expect(onDismiss).not.toHaveBeenCalled();
+
+    // The composition is over; Escape dismisses the surface again.
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
 });

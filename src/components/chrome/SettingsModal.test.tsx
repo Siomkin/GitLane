@@ -202,4 +202,24 @@ describe("SettingsModal", () => {
     };
     expect(persisted.state?.language).toBe("zh-CN");
   });
+
+  it("closes on Escape without the close button", () => {
+    render(<SettingsModal />);
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    expect(useUi.getState().settingsOpen).toBe(false);
+  });
+
+  it("lets an IME composition's Escape pass, then closes on the next Escape", () => {
+    // The Esc that cancels an in-progress composition is the text's own undo;
+    // it must not tear down Settings and drop the draft with it.
+    render(<SettingsModal />);
+    const dialog = screen.getByRole("dialog");
+
+    fireEvent.keyDown(dialog, { key: "Escape", isComposing: true });
+    fireEvent.keyDown(dialog, { key: "Escape", keyCode: 229 });
+    expect(useUi.getState().settingsOpen).toBe(true);
+
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    expect(useUi.getState().settingsOpen).toBe(false);
+  });
 });

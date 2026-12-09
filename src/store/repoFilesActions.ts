@@ -155,7 +155,7 @@ export function createRepoFilesActions(
       }
     },
 
-    openRepoFile: async (path) => {
+    openRepoFile: async (path, edit) => {
       const { summary } = get();
       if (!summary) return;
       const repoPath = summary.path;
@@ -184,6 +184,10 @@ export function createRepoFilesActions(
         if (!fresh()) return;
         set({ fileView: { path, content, loading: false, error: null } });
         fetchBaseline(repoPath, path);
+        // The diff view's Edit button lands straight in the editor; a file the
+        // guards refuse (binary, truncated, remote, mixed endings) stays
+        // read-only, where the workspace shows the blocked reason.
+        if (edit) get().beginFileEdit();
       } catch (e) {
         if (!fresh()) return;
         set({ fileView: { path, content: null, loading: false, error: String(e) } });

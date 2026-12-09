@@ -165,6 +165,7 @@ export function FileViewHeader({
           // dropped while the in-flight write actually commits them to disk.
           disabled={saving}
           aria-label={t("repoFiles.closeFile")}
+          title={editing ? t("repoFiles.closeFile") : t("repoFiles.closeFileTitle")}
           className="grid h-7 w-7 place-items-center rounded-md text-neutral-400 hover:bg-black/5 hover:text-neutral-600 disabled:opacity-40 dark:hover:bg-white/5 dark:hover:text-neutral-200"
         >
           <CloseIcon className="h-3.5 w-3.5" />

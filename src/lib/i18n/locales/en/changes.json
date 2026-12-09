@@ -33,6 +33,7 @@
     "done": "Done",
     "edit": "Edit",
     "closeFile": "Close file",
+    "closeFileTitle": "Close file (Esc)",
     "overviewRulerTitle": "Uncommitted changes — click to jump"
   },
   "agentControl": {
@@ -150,6 +151,7 @@
     "reviewing_other": "Reviewing {{count}} changed files",
     "tickToStage": "Tick a file to stage it",
     "graph": "Graph",
+    "graphTitle": "Back to commit graph (Esc)",
     "noLocalChanges": "No local changes.",
     "collapsePath": "Collapse {{path}}",
     "expandPath": "Expand {{path}}",

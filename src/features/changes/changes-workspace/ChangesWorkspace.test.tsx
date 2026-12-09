@@ -293,4 +293,21 @@ describe("ChangesWorkspace — file context menu (GL-337)", () => {
       discard: { staged: true },
     });
   });
+
+  it("returns to the commit graph on Escape and shows the Esc hint on Graph", () => {
+    const onBack = vi.fn();
+    const { getByRole } = render(<ChangesWorkspace onBack={onBack} />);
+
+    const graphBtn = getByRole("button", { name: /graph/i });
+    expect(graphBtn).toHaveAttribute("title", "Back to commit graph (Esc)");
+    expect(graphBtn.querySelector("kbd")?.textContent).toBe("Esc");
+
+    useUi.setState({ settingsOpen: true });
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(onBack).not.toHaveBeenCalled();
+
+    useUi.setState({ settingsOpen: false });
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
 });

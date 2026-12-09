@@ -694,6 +694,32 @@ describe("StackedReview — back to graph", () => {  it("clears the open file so
       "history",
     );
   });
+
+  it("returns to the commit graph on Escape and shows the Esc hint on Graph", async () => {
+    invokeMock.mockImplementation((command: string, args: Record<string, unknown>) => {
+      if (command === "commit_files") return Promise.resolve([file("src/small.ts", 10, 2)]);
+      if (command === "commit_file_diff") return Promise.resolve(diffFor(args.file as string));
+      return Promise.resolve([]);
+    });
+
+    render(<StackedReview />);
+    await screen.findByText("small.ts");
+
+    const graphBtn = screen.getByRole("button", { name: /graph/i });
+    expect(graphBtn).toHaveAttribute("title", "Back to commit graph (Esc)");
+    expect(graphBtn.querySelector("kbd")?.textContent).toBe("Esc");
+
+    // Stands down while an overlay owns Escape.
+    useUi.setState({ settingsOpen: true });
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(useUi.getState().stackedReview).not.toBeNull();
+
+    useUi.setState({ settingsOpen: false });
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(deriveCenterView(centerViewInputOf(useRepo.getState(), useUi.getState()))).toBe(
+      "history",
+    );
+  });
 });
 
 describe("StackedReview — file list failure", () => {

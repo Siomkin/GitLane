@@ -12,16 +12,15 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
 import { storeLinks } from "./links";
-import type { AccentColor } from "@/lib/accent";
 import { sanitizeLanguagePreference } from "@/lib/i18n/locales";
 import {
   createAppearanceSlice,
   persistedAppearance,
   type AppearanceSlice,
+  type Density,
 } from "./ui/appearance";
 import { createComposerSlice, persistedComposer, resetCommitComposer, type ComposerSlice } from "./ui/composer";
 import { createDialogsSlice, overlayOpenDialogs, resetDialogs, type DialogsSlice } from "./ui/dialogs";
-export { friendlyRepoError } from "./ui/toasts";
 import {
   createGraphColumnsSlice,
   persistedGraphColumns,
@@ -62,6 +61,12 @@ import {
   sanitizeRepoLabels,
   type RepoLabelsSlice,
 } from "./ui/repoLabels";
+import {
+  createReviewSlice,
+  persistedReview,
+  sanitizeDiffMode,
+  type ReviewSlice,
+} from "./ui/review";
 import { createReviewNotesSlice, overlayOpenReviewNotes, resetReviewNotes, type ReviewNotesSlice } from "./ui/reviewNotes";
 import { createSettingsSlice, overlayOpenSettings, type SettingsSlice } from "./ui/settings";
 import {
@@ -80,90 +85,7 @@ import {
 import { createViewRoutingSlice, resetViewRouting, type ViewRoutingSlice } from "./ui/viewRouting";
 import { createWindowsSlice, overlayOpenWindows, resetRepoScopedWindows, type WindowsSlice } from "./ui/windows";
 
-export type { AccentColor };
-// Every concern lives under `ui/`; their public types are re-exported here so
-// importers keep one import site.
-export type { Density, LanguagePreference, SupportedLocale, Theme } from "./ui/appearance";
-import type { Density } from "./ui/appearance";
-export type { HistFilter } from "./ui/historySearch";
-export { overlayOpenDialogs } from "./ui/dialogs";
-export { NavViewMode, sanitizeNavViewMode } from "./ui/navigator";
-export {
-  AUTO_FETCH_MINUTES,
-  DEFAULT_AUTO_FETCH_MINUTES,
-  sanitizeAutoFetchMinutes,
-  type AutoFetchMinutes,
-} from "./ui/updatePrefs";
-export {
-  DEFAULT_GRAPH_COLUMNS,
-  DEFAULT_GRAPH_COLUMN_WIDTHS,
-  GRAPH_COLUMN_ORDER,
-  GRAPH_COLUMN_WIDTH_LIMITS,
-  GraphColumnId,
-  canToggleGraphColumn,
-  isDefaultGraphColumnPrefs,
-  isDefaultGraphColumnWidths,
-  isDefaultGraphColumns,
-  sanitizeGraphColumnWidths,
-  sanitizeGraphColumns,
-  visibleGraphColumnCount,
-  type GraphColumnVisibility,
-  type GraphColumnWidths,
-  type ResizableGraphColumnId,
-} from "./ui/graphColumns";
-export {
-  FileMenuKind,
-  MenuKind,
-  actionMenuOf,
-  commitMenuOf,
-  contextMenuOf,
-  fileMenuOf,
-  graphColumnsMenuOf,
-  repoGroupMenuOf,
-  repoTabMenuOf,
-  stashMenuOf,
-  tagMenuOf,
-  wipMenuOf,
-  worktreeMenuOf,
-  type ActionMenu,
-  type CommitMenu,
-  type ContextMenu,
-  type FileMenu,
-  type GraphColumnsMenu,
-  type OpenMenu,
-  type RepoGroupMenu,
-  type RepoTabMenu,
-  type StashMenu,
-  type TagMenu,
-  type WipMenu,
-  type WorktreeMenu,
-} from "./ui/menus";
-export type {
-  AiActionsRequest,
-  ConfirmRequest,
-  DeleteBranchRequest,
-  DeleteWorktreeRequest,
-  EditCommitMessageRequest,
-  GithubSigninRequest,
-  HandoffRequest,
-  PromptOption,
-  PromptRequest,
-  ProviderOauthSigninRequest,
-  RemoveDetachedRequest,
-} from "./ui/dialogs";
-export type { AgentCommitDraftRequest } from "./ui/composer";
-export type { StackedReviewRoute } from "./ui/viewRouting";
-export type { ReviewNote } from "./ui/reviewNotes";
-export type {
-  AccountsConnectIntent,
-  AccountsConnectPrefill,
-  AccountsConnectReason,
-  IdentitiesIntent,
-  ProfilePrefill,
-  SettingsReturn,
-  SettingsTab,
-} from "./ui/settings";
-export type { RepoSettingsSection } from "./ui/windows";
+export * from "./ui/exports";
 export {
   REPO_GROUP_COLORS,
   RepoGroupColor,
@@ -176,12 +98,6 @@ export {
   type RepoCollapseState,
   type RepoLabelsState,
 } from "./ui/repoLabels";
-export type { TerminalView } from "./ui/terminalChrome";
-/** Re-exported so the draft action's signature has one import site. */
-export type { AcpAgent } from "@/lib/api";
-// Re-exported so existing `store/ui` importers keep one import site; the union
-// itself is defined in lib/prs.ts (single source of truth).
-export type { PrFilter } from "@/lib/prs";
 
 /** What no slice owns: the repo-switch transition every concern contributes to. */
 interface UiTransitions {
@@ -208,6 +124,7 @@ type UiState = UiTransitions &
   PanelWidthsSlice &
   PrViewSlice &
   RepoLabelsSlice &
+  ReviewSlice &
   ReviewNotesSlice &
   SettingsSlice &
   TerminalChromeSlice &
@@ -309,6 +226,7 @@ export const persistedUiState = (s: UiState) => ({
   ...persistedNavigator(s),
   ...persistedComposer(s),
   ...persistedRepoLabels(s),
+  ...persistedReview(s),
 });
 
 /** v0 → v1: v2.4.0 saved `changesView: "include"` for everyone (it was the
@@ -341,6 +259,7 @@ export const useUi = create<UiState>()(
       ...createPrViewSlice(set, get),
       ...createComposerSlice(set, get),
       ...createRepoLabelsSlice(set),
+      ...createReviewSlice(set),
       ...createReviewNotesSlice(set),
       ...createDialogsSlice(set),
       ...createToastSlice(get),
@@ -386,6 +305,7 @@ export const useUi = create<UiState>()(
           repoGroups: sanitizeRepoGroups(saved.repoGroups),
           repoLabelsByIdentity: sanitizeRepoLabels(saved.repoLabelsByIdentity),
           collapsedRepoGroups: sanitizeCollapsedRepoGroups(saved.collapsedRepoGroups),
+          diffMode: sanitizeDiffMode(saved.diffMode),
           skippedUpdateVersion: typeof saved.skippedUpdateVersion === "string" ? saved.skippedUpdateVersion : null,
         };
       },

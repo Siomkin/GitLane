@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, renderHook } from "@testing-library/react";
 import { useUi } from "@/store/ui";
 import { useFileFilter } from "./useFileFilter";
@@ -13,11 +13,25 @@ const typed = () => {
 };
 
 describe("useFileFilter Escape", () => {
-  it("closes and clears the filter when nothing else owns the key", () => {
+  it("closes and clears the filter and stops Escape from reaching window listeners", () => {
+    const onWindowKeyDown = vi.fn();
+    window.addEventListener("keydown", onWindowKeyDown);
+    try {
+      const { result } = typed();
+      act(() => void fireEvent.keyDown(document.body, { key: "Escape" }));
+      expect(result.current.open).toBe(false);
+      expect(result.current.query).toBe("");
+      expect(onWindowKeyDown).not.toHaveBeenCalled();
+    } finally {
+      window.removeEventListener("keydown", onWindowKeyDown);
+    }
+  });
+
+  it("stands down during IME composition", () => {
     const { result } = typed();
-    act(() => void fireEvent.keyDown(document, { key: "Escape" }));
-    expect(result.current.open).toBe(false);
-    expect(result.current.query).toBe("");
+    act(() => void fireEvent.keyDown(document.body, { key: "Escape", isComposing: true }));
+    expect(result.current.open).toBe(true);
+    expect(result.current.query).toBe("app");
   });
 
   it("stands down while an overlay is open — that Esc belongs to the menu", () => {

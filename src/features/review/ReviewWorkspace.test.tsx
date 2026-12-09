@@ -1,7 +1,9 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { AppearanceMenu } from "@/components/chrome/AppearanceMenu";
 import type { DiffLine, FileDiff } from "@/lib/api";
 import { useRepo } from "@/store/repo";
+import { useUi } from "@/store/ui";
 import { ReviewWorkspace } from "./ReviewWorkspace";
 
 const invokeMock = vi.hoisted(() => vi.fn());
@@ -320,5 +322,375 @@ describe("ReviewWorkspace — virtualized diff", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Unstage line" })[0]);
 
     expect(applyLine).toHaveBeenCalledWith("src/huge.ts", true, 0, 0, fileDiff.hunks[0].lines[0]);
+  });
+});
+
+// The layout preference and the Esc exit (issue #687). The layout lives in the
+// ui store so it survives remounts and restarts; Esc reuses whatever callback
+// the header's back button would run.
+describe("ReviewWorkspace — persisted layout & Esc", () => {
+  it("keeps the chosen layout across a remount", () => {
+    try {
+      useUi.setState({ diffMode: "unified" });
+      const { unmount } = render(<ReviewWorkspace />);
+      expect(screen.getByTestId("review-unified-scroll")).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "Split" }));
+      expect(useUi.getState().diffMode).toBe("split");
+      expect(screen.getByTestId("review-split-scroll")).toBeInTheDocument();
+      unmount();
+
+      // Reopening the review (a fresh mount) picks up the persisted choice.
+      render(<ReviewWorkspace />);
+      expect(screen.getByTestId("review-split-scroll")).toBeInTheDocument();
+    } finally {
+      useUi.setState({ diffMode: "unified" });
+    }
+  });
+
+  it("returns the way the back button does when Escape is pressed", () => {
+    const onBack = vi.fn();
+    render(<ReviewWorkspace onBack={onBack} />);
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("falls back to clearing the selection when no back route is wired", () => {
+    const clearSelectedFile = vi.fn();
+    useRepo.setState({ clearSelectedFile });
+    render(<ReviewWorkspace />);
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(clearSelectedFile).toHaveBeenCalledTimes(1);
+  });
+
+  it("stands down while an overlay owns the keyboard", () => {
+    const onBack = vi.fn();
+    useUi.setState({ settingsOpen: true });
+    try {
+      render(<ReviewWorkspace onBack={onBack} />);
+      fireEvent.keyDown(document.body, { key: "Escape" });
+      expect(onBack).not.toHaveBeenCalled();
+    } finally {
+      useUi.setState({ settingsOpen: false });
+    }
+  });
+
+  it("lets an open local menu (Appearance) claim Escape before backing out", () => {
+    const onBack = vi.fn();
+    render(
+      <>
+        <AppearanceMenu />
+        <ReviewWorkspace onBack={onBack} />
+      </>,
+    );
+
+    fireEvent.click(screen.getByLabelText("Appearance: Auto"));
+    expect(screen.getByRole("menu")).toBeInTheDocument();
+
+    // First Escape closes only the Appearance menu; the diff stays open.
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    expect(onBack).not.toHaveBeenCalled();
+
+    // Second Escape backs out of the diff workspace.
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves Escape to text entry and the terminal", () => {
+    const onBack = vi.fn();
+    render(<ReviewWorkspace onBack={onBack} />);
+
+    const input = document.createElement("input");
+    document.body.appendChild(input);
+    const terminal = document.createElement("div");
+    terminal.setAttribute("data-terminal-host", "");
+    const termTextarea = document.createElement("textarea");
+    terminal.appendChild(termTextarea);
+    document.body.appendChild(terminal);
+    try {
+      fireEvent.keyDown(input, { key: "Escape" });
+      fireEvent.keyDown(termTextarea, { key: "Escape" });
+      expect(onBack).not.toHaveBeenCalled();
+
+      fireEvent.keyDown(document.body, { key: "Escape" });
+      expect(onBack).toHaveBeenCalledTimes(1);
+    } finally {
+      input.remove();
+      terminal.remove();
+    }
+  });
+});
+
+// The Edit button hands the file to the Files-tab editor (issue #687 item 3):
+// hidden for binary diffs, disabled with the read-only reason on a remote
+// repository, otherwise a one-click route into that file's edit session.
+describe("ReviewWorkspace — edit button", () => {
+  const localSummary = {
+    path: "/r",
+    workdir: "/r",
+    headBranch: "main",
+    headOid: "c1",
+    detached: false,
+    unborn: false,
+    isWorktree: false,
+  };
+  const remoteSummary = { ...localSummary, path: "ssh://devbox/srv/app", workdir: "ssh://devbox/srv/app" };
+
+  it("opens the file in the editor when Edit is clicked", () => {
+    const openRepoFile = vi.fn().mockResolvedValue(undefined);
+    useRepo.setState({
+      summary: localSummary,
+      selectedFile: { path: "src/huge.ts", source: "unstaged" },
+      openRepoFile,
+    });
+
+    render(<ReviewWorkspace />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+
+    expect(openRepoFile).toHaveBeenCalledWith("src/huge.ts", true);
+  });
+
+  it("hides Edit for a binary diff", () => {
+    useRepo.setState({
+      summary: localSummary,
+      selectedFile: { path: "logo.png", source: "unstaged" },
+      fileDiff: { ...bigDiff(3), binary: true },
+    });
+
+    render(<ReviewWorkspace />);
+    expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
+  });
+
+  it("disables Edit on a remote repository with the read-only reason", () => {
+    useRepo.setState({
+      summary: remoteSummary,
+      selectedFile: { path: "src/huge.ts", source: "unstaged" },
+    });
+
+    render(<ReviewWorkspace />);
+    const edit = screen.getByRole("button", { name: "Edit" });
+    expect(edit).toBeDisabled();
+    expect(edit).toHaveAccessibleDescription("Files in a remote repository open read-only");
+  });
+
+  it("disables Edit for a deleted working-tree file with the deleted reason", () => {
+    useRepo.setState({
+      summary: localSummary,
+      selectedFile: { path: "src/gone.ts", source: "unstaged" },
+      fileDiff: { ...bigDiff(3), path: "src/gone.ts", status: "D" },
+      changes: {
+        ...useRepo.getState().changes,
+        staged: [],
+        unstaged: [{ path: "src/gone.ts", status: "D", add: 0, del: 3, binary: false }],
+        conflicted: [],
+      },
+    });
+
+    render(<ReviewWorkspace />);
+    const edit = screen.getByRole("button", { name: "Edit" });
+    expect(edit).toBeDisabled();
+    expect(edit).toHaveAccessibleDescription("Deleted files can't be edited");
+  });
+
+  it("waits for the path probe, then enables Edit for a historical deletion present on disk (even if omitted from repoFiles)", async () => {
+    const openRepoFile = vi.fn().mockResolvedValue(undefined);
+    let resolveInitial!: (v: unknown) => void;
+    let callCount = 0;
+    invokeMock.mockReset();
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "repo_file_text") {
+        callCount += 1;
+        if (callCount === 1) return new Promise((r) => (resolveInitial = r));
+        return Promise.resolve({ text: "x", size: 10, truncated: false, binary: false });
+      }
+      return Promise.reject(new Error(`unexpected invoke: ${cmd}`));
+    });
+    useRepo.setState({
+      summary: localSummary,
+      selectedFile: { path: "src/restored-ignored.log", source: "commit" },
+      fileDiff: { ...bigDiff(3), path: "src/restored-ignored.log", status: "D" },
+      // Even an untruncated listing omits gitignored files — Edit must rely on the direct path probe.
+      repoFiles: { files: ["src/other.ts"], truncated: false, loading: false, error: null },
+      openRepoFile,
+    });
+
+    render(<ReviewWorkspace />);
+    const edit = screen.getByRole("button", { name: "Edit" });
+    // Disabled while the path probe is still in flight.
+    expect(edit).toBeDisabled();
+    expect(invokeMock).toHaveBeenCalledWith("repo_file_text", {
+      path: "/r",
+      file: "src/restored-ignored.log",
+      maxBytes: 8000,
+    });
+
+    resolveInitial({ text: "x", size: 10, truncated: false, binary: false });
+    await waitFor(() => expect(edit).not.toBeDisabled());
+    fireEvent.click(edit);
+    await waitFor(() => expect(openRepoFile).toHaveBeenCalledWith("src/restored-ignored.log", true));
+  });
+
+  it("invalidates a prior present result when changes refresh and handles unwatched deletion on click without leaving the diff", async () => {
+    const openRepoFile = vi.fn().mockResolvedValue(undefined);
+    const resolvers: Array<(v: unknown) => void> = [];
+    let failNextMissing = false;
+    invokeMock.mockReset();
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "repo_file_text") {
+        if (failNextMissing) {
+          return Promise.reject({ kind: "git", code: "fileMissing", message: "missing" });
+        }
+        return new Promise((r) => resolvers.push(r));
+      }
+      return Promise.reject(new Error(`unexpected invoke: ${cmd}`));
+    });
+    useRepo.setState({
+      summary: localSummary,
+      selectedFile: { path: "src/ignored.log", source: "commit" },
+      fileDiff: { ...bigDiff(3), path: "src/ignored.log", status: "D" },
+      openRepoFile,
+    });
+
+    render(<ReviewWorkspace />);
+    const edit = screen.getByRole("button", { name: "Edit" });
+    resolvers.shift()?.({ text: "ok", size: 2, truncated: false, binary: false });
+    await waitFor(() => expect(edit).not.toBeDisabled());
+
+    // A worktree refresh immediately invalidates the stale present result while re-probing.
+    useRepo.setState((s) => ({ changes: { ...s.changes } }));
+    await waitFor(() => expect(edit).toBeDisabled());
+    resolvers.shift()?.({ text: "ok", size: 2, truncated: false, binary: false });
+    await waitFor(() => expect(edit).not.toBeDisabled());
+
+    // File disappears without triggering a watcher refresh; clicking Edit re-checks and stays on the diff.
+    failNextMissing = true;
+    fireEvent.click(edit);
+    await waitFor(() => expect(edit).toHaveAccessibleDescription("Deleted files can't be edited"));
+    expect(edit).toBeDisabled();
+    expect(openRepoFile).not.toHaveBeenCalled();
+  });
+
+  it("cancels a pending Edit if the review unmounts before verification resolves", async () => {
+    const openRepoFile = vi.fn().mockResolvedValue(undefined);
+    const resolvers: Array<(v: unknown) => void> = [];
+    invokeMock.mockReset();
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "repo_file_text") return new Promise((r) => resolvers.push(r));
+      return Promise.reject(new Error(`unexpected invoke: ${cmd}`));
+    });
+    useRepo.setState({
+      summary: localSummary,
+      selectedFile: { path: "src/delayed.ts", source: "commit" },
+      fileDiff: { ...bigDiff(3), path: "src/delayed.ts", status: "M" },
+      openRepoFile,
+    });
+
+    const { unmount } = render(<ReviewWorkspace />);
+    const edit = screen.getByRole("button", { name: "Edit" });
+    resolvers.shift()?.({ text: "ok", size: 2, truncated: false, binary: false });
+    await waitFor(() => expect(edit).not.toBeDisabled());
+
+    fireEvent.click(edit);
+    unmount();
+    resolvers.shift()?.({ text: "ok", size: 2, truncated: false, binary: false });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(openRepoFile).not.toHaveBeenCalled();
+  });
+
+  it("keeps Edit disabled with a read error (not deleted) on non-fileMissing probe failures", async () => {
+    invokeMock.mockReset();
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "repo_file_text") {
+        return Promise.reject({ kind: "git", message: "permission denied" });
+      }
+      return Promise.reject(new Error(`unexpected invoke: ${cmd}`));
+    });
+    useRepo.setState({
+      summary: localSummary,
+      selectedFile: { path: "src/unreadable.ts", source: "commit" },
+      fileDiff: { ...bigDiff(3), path: "src/unreadable.ts", status: "M" },
+    });
+
+    render(<ReviewWorkspace />);
+    const edit = screen.getByRole("button", { name: "Edit" });
+    await waitFor(() => expect(edit).toHaveAccessibleDescription("Couldn't read this file."));
+    expect(edit).toBeDisabled();
+  });
+
+  it("keeps Edit disabled for a historical modification when the path probe reports missing", async () => {
+    invokeMock.mockReset();
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "repo_file_text") {
+        return Promise.reject({ kind: "git", code: "fileMissing", message: "missing" });
+      }
+      return Promise.reject(new Error(`unexpected invoke: ${cmd}`));
+    });
+    useRepo.setState({
+      summary: localSummary,
+      selectedFile: { path: "src/removed-later.ts", source: "commit" },
+      fileDiff: { ...bigDiff(3), path: "src/removed-later.ts", status: "M" },
+      repoFiles: null,
+    });
+
+    render(<ReviewWorkspace />);
+    const edit = screen.getByRole("button", { name: "Edit" });
+    expect(edit).toBeDisabled();
+    await waitFor(() => expect(edit).toHaveAccessibleDescription("Deleted files can't be edited"));
+    expect(edit).toBeDisabled();
+  });
+
+  it("stands down on Escape when a modal dialog outside useUi is mounted (e.g. SshPromptDialog)", () => {
+    const onBack = vi.fn();
+    useRepo.setState({
+      summary: localSummary,
+      selectedFile: { path: "src/app.ts", source: "unstaged" },
+      fileDiff: { ...bigDiff(3), path: "src/app.ts", status: "M" },
+    });
+
+    const { rerender } = render(
+      <>
+        <ReviewWorkspace onBack={onBack} />
+        <div role="dialog" aria-modal="true">
+          <button type="button">Trust and connect</button>
+        </div>
+      </>,
+    );
+    fireEvent.keyDown(screen.getByRole("button", { name: "Trust and connect" }), { key: "Escape" });
+    expect(onBack).not.toHaveBeenCalled();
+
+    rerender(<ReviewWorkspace onBack={onBack} />);
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("skips the ReviewWorkspace disk probe when delegating to IncludeReview", async () => {
+    invokeMock.mockReset();
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "working_file_differences") {
+        return Promise.resolve({
+          diff: { ...bigDiff(2), path: "src/deleted.ts", status: "D" },
+          differences: [],
+          wholeFile: false,
+        });
+      }
+      return Promise.reject(new Error(`unexpected invoke: ${cmd}`));
+    });
+    useUi.setState({ changesView: "include" });
+    useRepo.setState({
+      summary: localSummary,
+      changes: {
+        ...useRepo.getState().changes,
+        staged: [{ path: "src/deleted.ts", status: "D", add: 0, del: 2, binary: false }],
+        unstaged: [],
+      },
+      selectedFile: { path: "src/deleted.ts", source: "staged" },
+      fileDiff: { ...bigDiff(2), path: "src/deleted.ts", status: "D" },
+    });
+
+    render(<ReviewWorkspace onBack={() => {}} />);
+    await waitFor(() => expect(invokeMock).toHaveBeenCalledWith("working_file_differences", expect.anything()));
+    expect(invokeMock).not.toHaveBeenCalledWith("repo_file_text", expect.anything());
   });
 });
