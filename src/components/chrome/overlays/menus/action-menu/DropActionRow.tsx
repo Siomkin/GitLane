@@ -59,7 +59,8 @@ export function DropActionRow({ kind, label, sub, disabled, heldBy, disabledReas
       aria-expanded={expandable ? !!expanded : undefined}
       onClick={disabled ? undefined : onClick}
       className={cn(
-        "flex w-full items-center gap-2.5 rounded-lg px-2 py-[7px] text-left",
+        "flex w-full items-center gap-2.5 px-2 py-[7px] text-left",
+        expanded ? "rounded-none" : "rounded-lg",
         focusRing,
         disabled ? "cursor-not-allowed opacity-60" : "hover:bg-black/5 dark:hover:bg-white/5",
       )}

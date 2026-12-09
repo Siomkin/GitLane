@@ -531,13 +531,75 @@ describe("ActionMenu", () => {
     await waitFor(() => expect(useUi.getState().confirm).not.toBeNull());
     expect(invokeMock).toHaveBeenCalledWith(
       "preview_reset",
-      expect.objectContaining({ target: "origin/feature", mode: "soft", source: "main" }),
+      expect.objectContaining({ target: "refs/remotes/origin/feature", mode: "soft", source: "main" }),
     );
     expect(resolveText(useUi.getState().confirm!.title)).toBe("Reset main to origin/feature?");
     useUi.getState().confirm!.onConfirm();
     await waitFor(() =>
-      expect(resetBranchTo).toHaveBeenCalledWith("main", "origin/feature", "soft", expect.anything()),
+      expect(resetBranchTo).toHaveBeenCalledWith("main", "refs/remotes/origin/feature", "soft", expect.anything()),
     );
+  });
+
+  it("qualifies a remote drop target to refs/remotes so a same-named tag cannot shadow it", async () => {
+    const resetBranchTo = vi.fn().mockResolvedValue("Reset feature to origin/feature");
+    useRepo.setState({
+      summary: { ...localSummary, headBranch: "feature" },
+      branches: [localBranch("feature"), remoteBranch("origin/feature")],
+      resetBranchTo,
+    });
+    useUi.setState({
+      menu: {
+        kind: MenuKind.Action,
+        state: {
+          x: 10,
+          y: 10,
+          from: { name: "feature", kind: "local" },
+          to: { kind: "remote", name: "origin/feature" },
+        },
+      },
+    });
+    render(<ActionMenu />);
+
+    fireEvent.click(screen.getByRole("menuitem", { name: /Reset feature to origin\/feature/ }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Hard — discard changes" }));
+
+    await waitFor(() => expect(useUi.getState().confirm).not.toBeNull());
+    expect(invokeMock).toHaveBeenCalledWith(
+      "preview_reset",
+      expect.objectContaining({ target: "refs/remotes/origin/feature", mode: "hard", source: "feature" }),
+    );
+    expect(resolveText(useUi.getState().confirm!.title)).toBe("Reset feature to origin/feature?");
+  });
+
+  it("aborts a checked-out soft reset if HEAD switches before confirm", async () => {
+    const resetBranchTo = vi.fn().mockResolvedValue("Reset feature to main");
+    useRepo.setState({
+      summary: { ...localSummary, headBranch: "feature", headOid: "feat-oid" },
+      branches: [localBranch("feature"), localBranch("main")],
+      resetBranchTo,
+    });
+    openActionMenu("feature", "main");
+    render(<ActionMenu />);
+
+    expandReset();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Soft — keep changes staged" }));
+
+    await waitFor(() => expect(useUi.getState().confirm).not.toBeNull());
+    // No checkout step was disclosed because feature was HEAD at click time.
+    expect(useUi.getState().confirm!.facts).toBeUndefined();
+
+    // User switches branches externally while the confirm dialog is open.
+    act(() => {
+      useRepo.setState({
+        summary: { ...localSummary, headBranch: "main", headOid: "main-oid" },
+      });
+    });
+
+    useUi.getState().confirm!.onConfirm();
+    expect(resetBranchTo).not.toHaveBeenCalled();
+    expect(useNotifications.getState().toasts).toEqual([
+      expect.objectContaining({ kind: "error", title: expect.stringMatching(/HEAD changed/) }),
+    ]);
   });
 
   it("rebases a remote feature's local counterpart onto the drop target, not the target onto the remote", async () => {

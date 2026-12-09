@@ -45,6 +45,7 @@ export function ActionMenu() {
     const head = headStateOf(s.summary);
     return head.kind === "detached" || head.kind === "none" ? null : head.branch;
   });
+  const headOid = useRepo((s) => s.summary?.headOid ?? null);
   const workdir = useRepo((s) => s.summary?.workdir ?? s.summary?.path ?? "");
   const worktrees = useRepo((s) => s.worktrees);
   const branches = useRepo((s) => s.branches);
@@ -115,25 +116,29 @@ export function ActionMenu() {
   // follows the drag direction exactly as `buildGraphActionSpecs` derived the
   // verb rows. A commit/remote target is a fixed point, so the dragged branch
   // always moves; a local target is fed by the dragged local branch, or — when
-  // a remote is dropped — the target moves onto the remote ref.
+  // a remote is dropped — the target moves onto the remote ref. Remote-tracking
+  // targets are qualified to `refs/remotes/...` so a same-named tag cannot
+  // shadow the dragged remote ref during `rev-parse`, while `targetLabel` keeps
+  // the short display name.
   const resetOperand: { branch: string; target: string; targetLabel: string } =
     to.kind !== GraphTargetKind.Local
       ? {
           branch: from.name,
-          target: to.kind === GraphTargetKind.Commit ? to.sha : to.name,
+          target: to.kind === GraphTargetKind.Commit ? to.sha : `refs/remotes/${to.name}`,
           targetLabel: to.kind === GraphTargetKind.Commit ? to.shortSha : to.name,
         }
       : from.kind === BranchKind.Local
         ? { branch: from.name, target: to.name, targetLabel: to.name }
-        : { branch: to.name, target: from.name, targetLabel: from.name };
+        : { branch: to.name, target: `refs/remotes/${from.name}`, targetLabel: from.name };
 
   // Expanded reset: the shared soft/mixed/hard rows (ADR 0004 — one reset
   // block; copy, order and confirm flow read exactly as the right-click
   // menus'). Reset checks out `branch` first when it isn't HEAD — soft/mixed
   // do so in the backend — so the one preview confirm covers both steps
-  // (GL-217 — no stacked prerequisite popup). No `headPrecondition` here:
-  // unlike the right-click menus, the operand branch usually isn't HEAD, so
-  // the preview's source lease is the drift guard instead. Picking nothing
+  // (GL-217 — no stacked prerequisite popup). When `branch` IS HEAD, the dialog
+  // omits the checkout step, so we capture `headPrecondition` (matching the
+  // right-click menus) to abort with a stale-HEAD notice if HEAD switches
+  // before confirm instead of silently checking out `branch`. Picking nothing
   // (Esc / clicking away) runs nothing.
   const resetNeedsCheckout = headBranch !== resetOperand.branch;
   const resetModes = resetOpen
@@ -147,6 +152,7 @@ export function ActionMenu() {
         repoPath,
         requestConfirm,
         run,
+        headPrecondition: resetNeedsCheckout ? undefined : { branch: headBranch, oid: headOid },
         facts: resetNeedsCheckout
           ? [
               { label: localized("navigation:menus.actionMenu.factStepCheckout"), value: resetOperand.branch, kind: "ref" },
@@ -322,14 +328,22 @@ export function ActionMenu() {
               : { name: to.name, kind: to.kind === GraphTargetKind.Remote ? "remote" : "branch" }
           }
         />
-        {items.map((item) => (
-          <div key={item.kind}>
-            <DropActionRow {...item} />
-            {item.expanded && !item.disabled && resetModes && (
-              <DropResetModes modes={resetModes} />
-            )}
-          </div>
-        ))}
+        {items.map((item) => {
+          const showResetModes = item.expanded && !item.disabled && !!resetModes;
+          return (
+            <div
+              key={item.kind}
+              className={
+                showResetModes
+                  ? "overflow-hidden rounded-lg border border-black/5 bg-black/[0.025] dark:border-white/5 dark:bg-white/[0.03]"
+                  : undefined
+              }
+            >
+              <DropActionRow {...item} />
+              {showResetModes && <DropResetModes modes={resetModes} />}
+            </div>
+          );
+        })}
       </div>
     </>
   );

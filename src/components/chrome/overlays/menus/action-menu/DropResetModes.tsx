@@ -2,13 +2,12 @@ import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import type { ResetModeAction } from "@/components/chrome/overlays/menus/resetSubmenu";
 
-/** Expanded soft/mixed/hard reset mode tray rendered directly beneath the
- * Reset `DropActionRow`. Labels align flush with the verb text above (`px-2` +
- * `28px` tile + `10px` gap = `46px`) and use rounded geometry matching the
- * padded `ActionMenu` container. */
+/** Expanded soft/mixed/hard reset mode rows rendered inside the same unified
+ * block as the Reset `DropActionRow`. Labels align flush with the verb text
+ * above (`px-2` + `28px` tile + `10px` gap = `46px`). */
 export function DropResetModes({ modes }: { modes: ResetModeAction[] }) {
   return (
-    <div className="mt-1 rounded-lg border border-black/5 bg-black/[0.025] py-1 dark:border-white/5 dark:bg-white/[0.03]">
+    <div className="border-t border-black/5 py-1 dark:border-white/5">
       {modes.map((mode) => {
         const reasonId = mode.disabledReason ? `reset-mode-reason-${mode.mode}` : undefined;
         return (
