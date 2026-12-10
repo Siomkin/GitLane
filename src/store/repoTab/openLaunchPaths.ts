@@ -129,7 +129,9 @@ export async function openLaunchPaths(
   set({ openPaths, tabInfoByPath, recents });
 
   const activePath = get().summary?.path ?? null;
-  for (const summary of valid.slice(1)) {
+  // On a guarded warm open the user may decline switching away from a dirty
+  // draft, leaving `valid[0]` in the strip as a background tab — watch it too.
+  for (const summary of opts.guarded ? valid : valid.slice(1)) {
     if (summary.path !== activePath && !isRemoteLocator(summary.path)) {
       void watchRepo(summary.path);
     }

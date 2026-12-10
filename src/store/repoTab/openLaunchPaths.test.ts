@@ -445,6 +445,37 @@ describe("warm-instance openExternalPaths", () => {
     expect(useRepo.getState().openPaths).toEqual(["/home/user/alpha", "/home/user/beta"]);
   });
 
+  it("watches every added tab when a warm multi-path open is declined for a dirty draft", async () => {
+    const dirty = dirtyFileView();
+    useRepo.setState({ fileView: dirty });
+
+    invokeMock.mockImplementation((cmd: string, args?: { path?: string }) => {
+      if (cmd === "open_repo" && args?.path === "/tmp/repo-one") {
+        return Promise.resolve(makeSummary("/tmp/repo-one"));
+      }
+      if (cmd === "open_repo" && args?.path === "/tmp/repo-two") {
+        return Promise.resolve(makeSummary("/tmp/repo-two"));
+      }
+      if (cmd === "commit_graph") return Promise.resolve(emptyGraph);
+      return defaultInvoke(cmd);
+    });
+
+    await useRepo.getState().openExternalPaths(["/tmp/repo-one", "/tmp/repo-two"]);
+
+    expect(useUi.getState().confirm).not.toBeNull();
+    useUi.setState({ confirm: null });
+
+    expect(useRepo.getState().summary?.path).toBe("/home/user/alpha");
+    expect(useRepo.getState().fileView).toBe(dirty);
+    expect(useRepo.getState().openPaths).toEqual([
+      "/home/user/alpha",
+      "/tmp/repo-one",
+      "/tmp/repo-two",
+    ]);
+    expect(invokeMock).toHaveBeenCalledWith("watch_repo", { path: "/tmp/repo-one" });
+    expect(invokeMock).toHaveBeenCalledWith("watch_repo", { path: "/tmp/repo-two" });
+  });
+
   it("ignores empty path lists", async () => {
     await useRepo.getState().openExternalPaths(["", ""]);
     expect(invokeMock).not.toHaveBeenCalled();
