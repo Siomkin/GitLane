@@ -8,6 +8,10 @@
   "repoFiles": {
     "partialBadge": "部分",
     "partialTitle": "此仓库的文件数量超出了列表上限，此处仅显示目录树的前一部分 — 上方筛选器仅搜索这些路径。历史搜索中的路径字段仍覆盖整个仓库。",
+    "workspaceBadge": "工作区",
+    "workspaceBadgeTitle": "当前磁盘上的文件（含未跟踪文件）。",
+    "commitBadgeTitle": "显示提交 {{oid}} 时的仓库内容。",
+    "commitViewTitle": "该文件在提交 {{oid}} 时的内容 — 只读。",
     "filterPlaceholder": "筛选文件…",
     "filterAria": "筛选仓库文件",
     "listError": "无法列出文件。",

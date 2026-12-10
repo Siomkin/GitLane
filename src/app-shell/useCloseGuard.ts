@@ -5,7 +5,7 @@ import { acknowledgeCloseRequest } from "@/lib/api/events";
 import { localized } from "@/lib/i18n";
 import { isTauri } from "@/lib/platform";
 import { useRepo } from "@/store/repo";
-import { fileViewHoldsDraft } from "@/store/repoFilesActions";
+import { fileViewHoldsDraft } from "@/store/fileViewState";
 import { useUi } from "@/store/ui";
 
 /** Ask before a window close (or the macOS Quit item, which routes here) drops a

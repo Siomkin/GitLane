@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 
-import { fileViewEditBlockedReason, isFileViewEditable } from "./repoFilesActions";
+import { fileViewEditBlockedReason, isFileViewEditable } from "./fileViewState";
 import type { FileViewState } from "./repoTypes";
 
 const view = {

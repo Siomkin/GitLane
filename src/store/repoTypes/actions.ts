@@ -176,18 +176,25 @@ export interface RepoActions {
   closeCompare: () => void;
   /** Load (or reload) the Files-tab repository listing. */
   loadRepoFiles: () => Promise<void>;
+  /** Load (or reload) the Files-tab tree for commit `oid` (issue #714). The
+   * slice is keyed by oid, so a stale response can never render for another
+   * commit. */
+  loadCommitTreeFiles: (oid: string) => Promise<void>;
   /** Open a repository file read-only in the center pane (Files tab click). */
   /** `edit` lands the file in the editor instead of the read-only source —
    * the diff view's Edit button (issue #687 item 3). Not editable files
-   * (binary, truncated, remote, mixed line endings) just open read-only. */
-  openRepoFile: (path: string, edit?: boolean) => Promise<void>;
+   * (binary, truncated, remote, mixed line endings) just open read-only.
+   * `oid` reads the file from that commit's tree instead of the worktree
+   * (issue #714) — an immutable source: always read-only, no edit session. */
+  openRepoFile: (path: string, edit?: boolean, oid?: string) => Promise<void>;
   /** Run a user-initiated exit from the file editor, confirming discard first
    * when the draft is dirty. Clean: runs now and returns `run`'s result.
    * Dirty, or mid-save: returns undefined, and `run` waits for the confirm. */
   guardDirtyFileView: <T>(run: () => T) => T | undefined;
   /** Open a repository file, first confirming discard if the current viewer has
-   * unsaved edits. The entry point every file-open affordance should use. */
-  requestOpenRepoFile: (path: string) => void;
+   * unsaved edits. The entry point every file-open affordance should use.
+   * `oid` opens the file as of that commit's tree (Files tab commit view). */
+  requestOpenRepoFile: (path: string, oid?: string) => void;
   /** Silently re-read the open file's content (watcher/checkout refresh) — keeps
    * the current text visible until the new content lands; closes the viewer if
    * the file is gone (e.g. it doesn't exist on the newly checked-out branch). */

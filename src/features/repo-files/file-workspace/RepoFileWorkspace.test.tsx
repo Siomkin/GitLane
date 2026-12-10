@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { resolveText } from "@/lib/i18n";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
-import { isFileViewDirty } from "@/store/repoFilesActions";
+import { isFileViewDirty } from "@/store/fileViewState";
 import { RepoFileWorkspace } from "./RepoFileWorkspace";
 
 const invokeMock = vi.hoisted(() => vi.fn());
@@ -73,6 +73,28 @@ describe("RepoFileWorkspace — read-only", () => {
     expect(screen.getByText("looks")).toBeInTheDocument();
     expect(screen.getByText("readable")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+  });
+
+  it("a commit view (issue #714) shows the commit mark, is read-only, and never edits", () => {
+    // Even a full state lease (as if from a worktree read) must not make an
+    // immutable commit view editable.
+    useRepo.setState({
+      fileView: {
+        path: "src/App.tsx",
+        oid: "abc1234def5678",
+        content: { text: "one\ntwo", size: 7, truncated: false, binary: false, expectedState: FILE_STATE_1 },
+        loading: false,
+        error: null,
+      },
+    });
+    render(<RepoFileWorkspace />);
+    expect(screen.getByText("src/App.tsx")).toBeInTheDocument();
+    expect(screen.getByText("abc1234")).toBeInTheDocument();
+    expect(screen.getByTitle("This file's content at commit abc1234 — read-only.")).toBeInTheDocument();
+    expect(screen.getByText("one")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+    // Uncommitted-change gutter is meaningless here — no baseline was fetched.
+    expect(useRepo.getState().fileView?.baseline).toBeUndefined();
   });
 
   it("offers a retry on a read failure", async () => {

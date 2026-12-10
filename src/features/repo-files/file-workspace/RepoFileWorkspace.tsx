@@ -5,11 +5,7 @@ import { WarningIcon } from "@/components/ui/icons";
 import { useWorkspaceEscape } from "@/hooks/useWorkspaceEscape";
 import { languageForPath } from "@/lib/highlight";
 import { useRepo } from "@/store/repo";
-import {
-  fileViewEditBlockedReason,
-  isFileViewDirty,
-  isFileViewEditable,
-} from "@/store/repoFilesActions";
+import { fileViewEditBlockedReason, isFileViewDirty, isFileViewEditable } from "@/store/fileViewState";
 import { formatBytes } from "@/lib/binaryFile";
 import { splitLinesCapped, utf8Bytes } from "@/features/repo-files/format";
 import { computeLineChangesText, FILE_VIEW_MAX_LINES } from "./lineChanges";
@@ -85,6 +81,7 @@ export function RepoFileWorkspace() {
         path={fileView.path}
         totalLines={content && !content.binary ? totalLines : null}
         size={content && !content.binary ? content.size : null}
+        commitContext={fileView.oid ? fileView.oid.slice(0, 7) : null}
         showPreview={showPreview}
         mode={mode}
         onMode={setMode}
@@ -126,7 +123,7 @@ export function RepoFileWorkspace() {
             <p className="max-w-full truncate text-[12px]">{fileView.error}</p>
             <button
               type="button"
-              onClick={() => void openRepoFile(fileView.path)}
+              onClick={() => void openRepoFile(fileView.path, undefined, fileView.oid ?? undefined)}
               className="mt-1 h-8 rounded-lg bg-[color:var(--accent)] px-3.5 text-[12px] font-semibold text-white hover:brightness-110"
             >
               {t("repoFiles.retry")}

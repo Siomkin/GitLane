@@ -1,59 +1,14 @@
 import { api, toCommandError } from "@/lib/api";
-import { localized, t } from "@/lib/i18n";
-import { isRemoteLocator } from "@/lib/paths";
+import { t } from "@/lib/i18n";
 import { lineEndingOf, toLf, withLineEnding } from "@/lib/lineEndings";
 import { useUi } from "./ui";
-import type { FileViewState, RepoGet, RepoSet, RepoState } from "./repoTypes";
+import type { RepoGet, RepoSet, RepoState } from "./repoTypes";
 import { requestLease } from "@/store/requestLease";
-
-/** Shared copy for the "you have unsaved edits" confirmation, used both when
- * closing/leaving the editor and when opening another file over a dirty one. */
-export const discardUnsavedConfirm = () =>
-  ({
-    title: localized("errors:files.discardUnsavedTitle"),
-    message: localized("errors:files.discardUnsavedMessage"),
-    confirmLabel: localized("errors:files.discardUnsavedConfirm"),
-    danger: true,
-  }) as const;
-
-/** Whether the file's editable buffer diverges from its last-saved text. Derived
- * (not stored) so a save that republishes `content.text` clears it for free. The
- * draft is held with LF line breaks (see {@link toLf}), so compare in LF. */
-export const isFileViewDirty = (fileView: FileViewState | null): boolean =>
-  !!fileView?.edit && fileView.edit.draft !== toLf(fileView.content?.text ?? "");
-
-/** Whether leaving the editor can't just happen: `guardDirtyFileView` will either
- * ask first (dirty) or refuse (a save is still committing). */
-export const fileViewHoldsDraft = (fileView: FileViewState | null): boolean =>
-  !!fileView?.edit?.saving || isFileViewDirty(fileView);
-
-/** Why a readable text file still can't be edited, or null. Mixed line endings
- * (CRLF and LF, or a lone CR) have no single style to write back, and the
- * editor's textarea would silently normalize them. */
-export const fileViewEditBlockedReason = (
-  fileView: FileViewState | null,
-  repoPath?: string | null,
-): string | null =>
-  repoPath && isRemoteLocator(repoPath)
-    ? t("errors:files.remoteReadOnly")
-    : fileView?.content?.text != null && lineEndingOf(fileView.content.text) === "mixed"
-      ? t("errors:files.mixedLineEndingsReadOnly")
-      : null;
-
-/** Whether a file's current content can be edited in place. Truncated (>2 MiB)
- * and binary reads are refused: the buffer holds only a prefix (or no text), so
- * saving it would destroy the unseen remainder. */
-export const isFileViewEditable = (
-  fileView: FileViewState | null,
-  repoPath?: string | null,
-): boolean =>
-  !!fileView?.content &&
-  !fileView.content.binary &&
-  !fileView.content.truncated &&
-  fileView.content.text != null &&
-  typeof fileView.content.expectedState === "string" &&
-  fileView.content.expectedState.length > 0 &&
-  fileViewEditBlockedReason(fileView, repoPath) === null;
+import {
+  discardUnsavedConfirm,
+  fileViewHoldsDraft,
+  isFileViewEditable,
+} from "./fileViewState";
 
 /** Whether a `repo_file_text` failure means the file is gone (absent on the
  * newly checked-out branch, deleted, or replaced by a non-regular entry) versus
@@ -74,6 +29,7 @@ export function createRepoFilesActions(
 ): Pick<
   RepoState,
   | "loadRepoFiles"
+  | "loadCommitTreeFiles"
   | "openRepoFile"
   | "guardDirtyFileView"
   | "requestOpenRepoFile"
@@ -88,6 +44,7 @@ export function createRepoFilesActions(
   // Per-store request leases. Only the newest request may publish; a
   // superseded in-flight response (older claim) is dropped on arrival.
   const listGen = requestLease();
+  const commitListGen = requestLease();
   const viewGen = requestLease();
   const reloadGen = requestLease();
   const saveGen = requestLease();
@@ -155,7 +112,41 @@ export function createRepoFilesActions(
       }
     },
 
-    openRepoFile: async (path, edit) => {
+    // The commit listing is selection-driven and immutable (a commit's tree
+    // never changes): no watcher refresh drives it, only an oid change or a
+    // retry. Same lease shape as `loadRepoFiles` — a slow response for a
+    // commit the user has since deselected/replaced must not republish. The
+    // slice carries its oid and the panel renders only a match, so switching
+    // commits drops the old rows the same frame the selection moves.
+    loadCommitTreeFiles: async (oid) => {
+      const { summary } = get();
+      if (!summary) return;
+      const repoPath = summary.path;
+      const gen = commitListGen.claim();
+      set((s) => ({
+        commitTreeFiles: {
+          oid,
+          files: s.commitTreeFiles?.oid === oid ? s.commitTreeFiles.files : [],
+          truncated: s.commitTreeFiles?.oid === oid ? s.commitTreeFiles.truncated : false,
+          loading: true,
+          error: null,
+        },
+      }));
+      const fresh = () =>
+        commitListGen.isCurrent(gen) &&
+        get().summary?.path === repoPath &&
+        get().commitTreeFiles?.oid === oid;
+      try {
+        const { paths, truncated } = await api.listCommitFiles(repoPath, oid);
+        if (!fresh()) return;
+        set({ commitTreeFiles: { oid, files: paths, truncated, loading: false, error: null } });
+      } catch (e) {
+        if (!fresh()) return;
+        set({ commitTreeFiles: { oid, files: [], truncated: false, loading: false, error: String(e) } });
+      }
+    },
+
+    openRepoFile: async (path, edit, oid) => {
       const { summary } = get();
       if (!summary) return;
       const repoPath = summary.path;
@@ -170,7 +161,7 @@ export function createRepoFilesActions(
         diffLoading: false,
         compare: null,
         fileHistory: null,
-        fileView: { path, content: null, loading: true, error: null },
+        fileView: { path, oid: oid ?? null, content: null, loading: true, error: null },
       }));
       useUi.getState().closeStackedReview();
       // Require the open file to still be *this* path: `closeRepoFile`,
@@ -180,23 +171,32 @@ export function createRepoFilesActions(
       const fresh = () =>
         viewGen.isCurrent(gen) && get().summary?.path === repoPath && get().fileView?.path === path;
       try {
-        const content = await api.repoFileText(repoPath, path);
+        // A commit view reads the blob that commit recorded; a worktree read
+        // would show today's disk, not history.
+        const content = oid
+          ? await api.commitFileText(repoPath, oid, path)
+          : await api.repoFileText(repoPath, path);
         if (!fresh()) return;
-        set({ fileView: { path, content, loading: false, error: null } });
-        fetchBaseline(repoPath, path);
+        set({ fileView: { path, oid: oid ?? null, content, loading: false, error: null } });
+        // The HEAD baseline drives the uncommitted-change gutter — meaningless
+        // for a historical tree, where the content never moves under the user.
+        if (!oid) fetchBaseline(repoPath, path);
         // The diff view's Edit button lands straight in the editor; a file the
         // guards refuse (binary, truncated, remote, mixed endings) stays
         // read-only, where the workspace shows the blocked reason.
         if (edit) get().beginFileEdit();
       } catch (e) {
         if (!fresh()) return;
-        set({ fileView: { path, content: null, loading: false, error: String(e) } });
+        set({ fileView: { path, oid: oid ?? null, content: null, loading: false, error: String(e) } });
       }
     },
 
     reloadFileView: async () => {
       const { summary, fileView } = get();
       if (!summary || !fileView) return;
+      // A commit view is immutable — the blob never changes, so a watcher tick
+      // has nothing to refresh (and no worktree file to re-read).
+      if (fileView.oid) return;
       const repoPath = summary.path;
       const path = fileView.path;
       // Never re-read the content under an open edit session — a watcher tick
@@ -262,8 +262,8 @@ export function createRepoFilesActions(
       return undefined;
     },
 
-    requestOpenRepoFile: (path) => {
-      get().guardDirtyFileView(() => void get().openRepoFile(path));
+    requestOpenRepoFile: (path, oid) => {
+      get().guardDirtyFileView(() => void get().openRepoFile(path, undefined, oid));
     },
 
     closeRepoFile: () =>

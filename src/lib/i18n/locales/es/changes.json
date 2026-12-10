@@ -8,6 +8,10 @@
   "repoFiles": {
     "partialBadge": "Parcial",
     "partialTitle": "Este repositorio tiene más archivos que el límite de listado, así que aquí solo se muestra la primera parte del árbol — el filtro superior solo busca en esas rutas. El campo de ruta en la búsqueda del historial sigue cubriendo todo el repositorio.",
+    "workspaceBadge": "Espacio de trabajo",
+    "workspaceBadgeTitle": "Archivos en el disco ahora mismo — rastreados y no rastreados.",
+    "commitBadgeTitle": "Muestra el repositorio tal como estaba en el commit {{oid}}.",
+    "commitViewTitle": "Contenido de este archivo en el commit {{oid}} — solo lectura.",
     "filterPlaceholder": "Filtrar archivos…",
     "filterAria": "Filtrar archivos del repositorio",
     "listError": "No se pudieron listar los archivos.",

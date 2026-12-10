@@ -29,7 +29,9 @@ pub use compare::{compare_file_diff, compare_refs};
 pub use diff::{DiffLimit, IndexSide};
 pub use diff_patch::diff_patch;
 pub use differences::{DiffLayout, working_file_differences};
-pub use files::{list_repo_files, repo_file_head_text, repo_file_text};
+pub use files::{
+    commit_file_text, list_commit_files, list_repo_files, repo_file_head_text, repo_file_text,
+};
 pub use history::{file_blame, file_history};
 pub use range::{diff_range, diff_range_file};
 pub use selection::{selection_diff, selection_diff_file};

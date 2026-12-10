@@ -8,6 +8,10 @@
   "repoFiles": {
     "partialBadge": "Partiel",
     "partialTitle": "Ce dépôt contient plus de fichiers que la limite d’affichage ; seule la première partie de l’arborescence est affichée ici — le filtre ci-dessus ne recherche que parmi ces chemins. Le champ de chemin dans la recherche d’historique couvre toujours tout le dépôt.",
+    "workspaceBadge": "Espace de travail",
+    "workspaceBadgeTitle": "Fichiers sur le disque actuellement — suivis et non suivis.",
+    "commitBadgeTitle": "Affiche le dépôt tel qu'il était au commit {{oid}}.",
+    "commitViewTitle": "Contenu de ce fichier au commit {{oid}} — lecture seule.",
     "filterPlaceholder": "Filtrer les fichiers…",
     "filterAria": "Filtrer les fichiers du dépôt",
     "listError": "Impossible de lister les fichiers.",

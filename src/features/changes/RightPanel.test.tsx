@@ -48,6 +48,7 @@ beforeEach(() => {
     changes: emptyChanges,
     wipSelected: false,
     repoFiles: null,
+    commitTreeFiles: null,
     fileView: null,
   });
   useUi.setState({ rightTab: "details", leftTab: "history" });
@@ -84,5 +85,42 @@ describe("RightPanel header commit bar", () => {
     useUi.setState({ leftTab: "changes" });
     render(<RightPanel />);
     expect(screen.queryByRole("button", { name: "Copy SHA" })).not.toBeInTheDocument();
+  });
+});
+
+// Issue #714: the Files tab follows the selection — a single selected commit
+// keys the panel to that commit's tree; every other route keeps the worktree.
+describe("RightPanel Files tab selection linkage", () => {
+  const summary = { path: "/r", workdir: "/r", headBranch: "main", headOid: "c1", detached: false, unborn: false, isWorktree: false };
+
+  it("keys the Files listing to the selected commit", async () => {
+    invokeMock.mockImplementation(async (command: string) =>
+      command === "list_commit_files"
+        ? { paths: ["committed-at-c1.txt"], truncated: false }
+        : command === "list_repo_files"
+          ? { paths: ["worktree-file.txt"], truncated: false }
+          : [],
+    );
+    useRepo.setState({ summary });
+    useUi.setState({ rightTab: "files" });
+    render(<RightPanel />);
+    expect(await screen.findByText("committed-at-c1.txt")).toBeInTheDocument();
+    expect(screen.queryByText("worktree-file.txt")).not.toBeInTheDocument();
+    expect(invokeMock).toHaveBeenCalledWith("list_commit_files", { path: "/r", oid: "c1" });
+  });
+
+  it("keeps the worktree listing when the WIP row is selected", async () => {
+    invokeMock.mockImplementation(async (command: string) =>
+      command === "list_commit_files"
+        ? { paths: ["committed-at-c1.txt"], truncated: false }
+        : command === "list_repo_files"
+          ? { paths: ["worktree-file.txt"], truncated: false }
+          : [],
+    );
+    useRepo.setState({ summary, selectedCommit: "c1", selectedCommits: ["c1"], wipSelected: true });
+    useUi.setState({ rightTab: "files" });
+    render(<RightPanel />);
+    expect(await screen.findByText("worktree-file.txt")).toBeInTheDocument();
+    expect(screen.queryByText("committed-at-c1.txt")).not.toBeInTheDocument();
   });
 });
