@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
+import { DiffWhitespaceSelect } from "@/features/review/DiffWhitespaceSelect";
 
 type Mode = "history" | "blame" | "compare";
 
@@ -68,6 +69,7 @@ export function InspectHeader({
         </>
       )}
       <div className="ml-auto flex shrink-0 items-center gap-2">
+        {mode !== "blame" && <DiffWhitespaceSelect size="sm" />}
         {showSub && (
           <div className="flex rounded-lg bg-black/[0.06] p-0.5 text-[12px] dark:bg-white/[0.06]">
             <button type="button" className={subButton(mode === "history")} onClick={onHistory}>

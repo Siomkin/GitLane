@@ -13,6 +13,7 @@ import { api } from "@/lib/api";
 import { requestLease } from "./requestLease";
 import type { ChangeSource, RepoGet, RepoSet } from "./repoTypes";
 import { COMMIT_DIFF_ROUTE, commitDiffRoute, sameCommitDiffRoute } from "./selection";
+import { useUi } from "./ui";
 
 // Overlapping reconciles (watcher ticks outpacing a slow `file_diff`) resolve
 // newest-wins: an older response that lands after a newer reconcile started must
@@ -64,6 +65,7 @@ export async function reconcileFileDiff(set: RepoSet, get: RepoGet, repoPath: st
   // a non-truncated one was fully expanded (either small, or the user hit "show
   // full"), so refetch full to preserve that; a truncated one stays capped.
   const full = get().fileDiff?.truncated === false;
+  const whitespace = useUi.getState().diffWhitespace;
   const token = reconciles.claim();
   try {
     // `source` is honored as-is: a file that moved buckets (unstaged→staged)
@@ -72,9 +74,10 @@ export async function reconcileFileDiff(set: RepoSet, get: RepoGet, repoPath: st
     // than being silently retargeted to the other bucket.
     const fileDiff =
       route.kind === COMMIT_DIFF_ROUTE.WorkingUnion
-        ? await api.compareFileDiff(repoPath, route.base, null, path, full)
-        : await api.fileDiff(repoPath, path, source === "staged", full);
+        ? await api.compareFileDiff(repoPath, route.base, null, path, full, whitespace)
+        : await api.fileDiff(repoPath, path, source === "staged", full, whitespace);
     if (!reconciles.isCurrent(token)) return;
+    if (useUi.getState().diffWhitespace !== whitespace) return;
     if (!stillSelected(get, repoPath, path, source)) return;
     // The union can flip between committed-only and working-tree while this
     // fetch is out (a commit lands, WIP leaves the pick) — a compare-sourced

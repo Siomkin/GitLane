@@ -185,7 +185,12 @@ describe("IncludeReview", () => {
     expect(await screen.findByText("@@ -1,5 +1,5 @@")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Whole file" }));
     await waitFor(() =>
-      expect(invokeMock).toHaveBeenCalledWith("working_file_differences", { path: "/repo", file: "a.ts", wholeFile: true }),
+      expect(invokeMock).toHaveBeenCalledWith("working_file_differences", {
+        path: "/repo",
+        file: "a.ts",
+        wholeFile: true,
+        whitespace: "none",
+      }),
     );
     await waitFor(() => expect(screen.queryByText("@@ -1,5 +1,5 @@")).not.toBeInTheDocument());
     fireEvent.click(screen.getByRole("checkbox", { name: "Include this difference" }));

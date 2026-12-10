@@ -3,7 +3,7 @@
 use git2::{DiffOptions, Repository};
 
 use crate::git::read::open;
-use crate::git::types::{ChangeStatus, FileChange, FileDiff};
+use crate::git::types::{ChangeStatus, DiffWhitespace, FileChange, FileDiff};
 
 use super::diff::{DiffLimit, diffs_to_changes, diffs_to_files, literal_file_options};
 
@@ -37,13 +37,14 @@ pub fn diff_range_file(
     head: &str,
     file: &str,
     limit: DiffLimit,
+    whitespace: DiffWhitespace,
 ) -> Result<FileDiff, git2::Error> {
     let repo = open(path)?;
     let base_tree = tree_for(&repo, base)?;
     let head_tree = tree_for(&repo, head)?;
     let limit = limit.line_limit();
 
-    let mut opts = literal_file_options(file);
+    let mut opts = literal_file_options(file, whitespace);
     let diff = repo.diff_tree_to_tree(Some(&base_tree), Some(&head_tree), Some(&mut opts))?;
 
     let mut files = diffs_to_files(&diff, limit)?;

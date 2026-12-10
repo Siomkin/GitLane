@@ -7,6 +7,7 @@ import { repoSessionIsCurrent } from "@/store/repoGuards";
 import { publishedRepoSession } from "@/store/repoRequests";
 import type { FileHistoryGenerations } from "@/store/repoSelection/generations";
 import type { RepoGet, RepoSet, RepoState } from "@/store/repoTypes";
+import { useUi } from "@/store/ui";
 
 export function createFileHistoryActions(
   set: RepoSet,
@@ -191,6 +192,7 @@ export function createFileHistoryActions(
       const filePath = pathOverride ?? fileHistory.path;
       const requestPath = fileHistory.path;
       const repoPath = summary.path;
+      const whitespace = useUi.getState().diffWhitespace;
       const session = publishedRepoSession.current();
       const generation = fileHistoryGen.claimDiff();
       const fresh = () => {
@@ -199,7 +201,8 @@ export function createFileHistoryActions(
           generation === fileHistoryGen.diffGeneration() &&
           repoSessionIsCurrent(get, repoPath, session) &&
           current?.path === requestPath &&
-          current.selectedOid === oid
+          current.selectedOid === oid &&
+          useUi.getState().diffWhitespace === whitespace
         );
       };
       set((state) => ({
@@ -217,7 +220,7 @@ export function createFileHistoryActions(
           : null,
       }));
       try {
-        const selectedDiff = await api.commitFileDiff(repoPath, oid, filePath, full);
+        const selectedDiff = await api.commitFileDiff(repoPath, oid, filePath, full, whitespace);
         if (!fresh()) return;
         set((state) => ({
           fileHistory: state.fileHistory

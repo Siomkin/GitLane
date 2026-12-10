@@ -16,6 +16,7 @@ import { useUi, fileMenuOf, FileMenuKind, MenuKind } from "@/store/ui";
 import { ShortcutHint } from "@/components/ui/ShortcutHint";
 import { AdvancedRepoBanner } from "@/features/advanced-repo/AdvancedRepoBanner";
 import { HandToAgentBar } from "@/features/review/comments/HandToAgentBar";
+import { DiffWhitespaceSelect } from "@/features/review/DiffWhitespaceSelect";
 import { ChangeTypeCounts } from "@/features/changes/ChangeTypeCounts";
 import { WORK_SURFACES } from "./changesReviewModel";
 import { ReviewFileSection } from "./ReviewFileSection";
@@ -32,6 +33,7 @@ export function ChangesWorkspace({ onBack }: { onBack: () => void }) {
   const unstageAll = useRepo((state) => state.unstageAll);
   const openUiMenu = useUi((s) => s.openMenu);
   const fileMenu = useUi(fileMenuOf);
+  const diffWhitespace = useUi((s) => s.diffWhitespace);
   const notices = advancedNotices(changes);
   const stageAllBlocked = fileWriteGuard(findGuardedFile(changes.unstaged, changes), changes);
   const unstageAllBlocked = fileWriteGuard(findGuardedFile(changes.staged, changes), changes);
@@ -62,6 +64,7 @@ export function ChangesWorkspace({ onBack }: { onBack: () => void }) {
         <ChangeTypeCounts summary={summarizeChanges(changes)} className="flex-none" />
         <div className="ml-auto flex items-center gap-2">
           <span className="text-xs text-neutral-400">{t("changesWorkspace.tickToStage")}</span>
+          <DiffWhitespaceSelect size="md" />
           <button
             type="button"
             className={`${control} h-8 min-h-0 px-3 text-xs`}
@@ -118,6 +121,7 @@ export function ChangesWorkspace({ onBack }: { onBack: () => void }) {
                 loading={expanded && diffs[key] === undefined}
                 diff={expanded ? diffs[key] ?? null : null}
                 changes={changes}
+                diffWhitespace={diffWhitespace}
                 menuActive={menuPathFor(staged) === path}
                 onHeader={() => {
                   const willOpen = !expanded;

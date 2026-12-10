@@ -9,6 +9,7 @@ import type {
   FileHistoryGenerations,
 } from "@/store/repoSelection/generations";
 import type { RepoGet, RepoSet, RepoState } from "@/store/repoTypes";
+import { useUi } from "@/store/ui";
 
 export function createCompareActions(
   set: RepoSet,
@@ -102,6 +103,7 @@ export function createCompareActions(
       if (!summary || !compare) return;
       const { base, head } = compare;
       const repoPath = summary.path;
+      const whitespace = useUi.getState().diffWhitespace;
       const generation = compareGen.claimDiff();
       const fresh = () => {
         const cur = get().compare;
@@ -110,7 +112,8 @@ export function createCompareActions(
           get().summary?.path === repoPath &&
           cur?.base === base &&
           cur.head === head &&
-          cur.selectedPath === path
+          cur.selectedPath === path &&
+          useUi.getState().diffWhitespace === whitespace
         );
       };
       set((state) => ({
@@ -128,7 +131,14 @@ export function createCompareActions(
           : null,
       }));
       try {
-        const selectedDiff = await api.compareFileDiff(repoPath, base, head, path, full);
+        const selectedDiff = await api.compareFileDiff(
+          repoPath,
+          base,
+          head,
+          path,
+          full,
+          whitespace,
+        );
         if (!fresh()) return;
         set((state) => ({
           compare: state.compare ? { ...state.compare, selectedDiff, diffLoading: false } : null,

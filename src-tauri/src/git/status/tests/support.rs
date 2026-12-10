@@ -4,14 +4,15 @@
 pub(super) use super::super::DiffLayout;
 pub(super) use super::super::advanced::{MAX_GITATTRIBUTES_BYTES, lfs_patterns};
 pub(super) use super::super::diff::{DIFF_LINE_LIMIT, DiffLimit};
-#[cfg(not(windows))]
 pub(super) use super::super::diff_range_file;
 pub(super) use super::super::stash::is_stash_oid;
 pub(super) use super::super::{
-    commit_file_diff, commit_files, compare_file_diff, compare_refs, file_blame, file_diff,
-    file_history, read_binary_blob, selection_diff, selection_diff_file, working_changes,
+    commit_file_diff, commit_files, compare_file_diff, compare_refs, diff_range, file_blame,
+    file_diff, file_history, read_binary_blob, selection_diff, selection_diff_file,
+    working_changes, working_file_differences,
 };
 pub(super) use crate::git::status::IndexSide;
+pub(super) use crate::git::types::DiffWhitespace;
 pub(super) use git2::{Repository, Signature};
 pub(super) use std::fs;
 pub(super) use std::path::{Path, PathBuf};

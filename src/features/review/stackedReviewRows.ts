@@ -4,6 +4,7 @@
 
 import type { FileChange, FileDiff } from "@/lib/api";
 import { i18n } from "@/lib/i18n";
+import { DiffWhitespace } from "@/lib/ui";
 import { buildLineMeta, type LineMeta } from "./comments";
 import { emptyDiffNotice, flattenUnified, type UnifiedRow } from "./diffRows";
 
@@ -45,6 +46,7 @@ export function buildStackedReviewModel(
   diffs: Readonly<Record<string, FileDiff | null>>,
   fullFiles: ReadonlySet<string>,
   placeholderSizes: Readonly<Record<string, number>> = {},
+  whitespace: DiffWhitespace = DiffWhitespace.None,
 ): StackedReviewModel {
   const rows: StackedReviewRow[] = [];
   const headerIndexByPath = new Map<string, number>();
@@ -82,7 +84,7 @@ export function buildStackedReviewModel(
           kind: "message",
           key: `${prefix}:empty`,
           file,
-          message: emptyDiffNotice(diff.status),
+          message: emptyDiffNotice(diff.status, whitespace),
         });
       } else {
         linesByFile.set(file.path, buildLineMeta(diff.hunks));

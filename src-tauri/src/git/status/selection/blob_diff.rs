@@ -6,9 +6,9 @@ use std::path::Path;
 
 use git2::{DiffOptions, Patch, Repository};
 
-use crate::git::types::{ChangeStatus, FileChange, FileDiff};
+use crate::git::types::{ChangeStatus, DiffWhitespace, FileChange, FileDiff};
 
-use super::super::diff::render_patch;
+use super::super::diff::{apply_whitespace, render_patch};
 use super::touches::BlobPair;
 
 /// One-letter status from the file's presence on each side of the net diff.
@@ -82,6 +82,7 @@ pub(super) fn file_diff(
     path: &str,
     (old, new): BlobPair,
     limit: usize,
+    whitespace: DiffWhitespace,
 ) -> Result<FileDiff, git2::Error> {
     let old_blob = old.map(|o| repo.find_blob(o)).transpose()?;
     let new_blob = new.map(|o| repo.find_blob(o)).transpose()?;
@@ -104,6 +105,7 @@ pub(super) fn file_diff(
 
     let mut opts = DiffOptions::new();
     opts.context_lines(3);
+    apply_whitespace(&mut opts, whitespace);
     let patch = diff_bytes(
         old_blob.as_ref().map(|b| b.content()),
         new_blob.as_ref().map(|b| b.content()),

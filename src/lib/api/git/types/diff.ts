@@ -2,6 +2,8 @@
 
 import type { FileStatus } from "./status";
 
+export { DiffWhitespace } from "@/lib/ui";
+
 export interface DiffLine {
   kind: "ctx" | "add" | "del";
   oldNo: number | null;

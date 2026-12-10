@@ -4,7 +4,7 @@ import type { DiffLine } from "@/lib/api";
 import { fileWriteGuard } from "@/lib/advancedRepoState";
 import { isMarkdownPath } from "@/lib/paths";
 import { t as i18nT } from "@/lib/i18n";
-import { ChangesView } from "@/lib/ui";
+import { ChangesView, DiffWhitespace } from "@/lib/ui";
 import { useIsRemoteRepo } from "@/hooks/useIsRemoteRepo";
 import { useWorkspaceEscape } from "@/hooks/useWorkspaceEscape";
 import { useRepo } from "@/store/repo";
@@ -44,6 +44,7 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
   // remounts and restarts, so it lives in the ui store (GL: issue #687).
   const mode = useUi((state) => state.diffMode);
   const setMode = useUi((state) => state.setDiffMode);
+  const diffWhitespace = useUi((state) => state.diffWhitespace);
   const selectionView = useUi((state) => state.selectionView);
   const changesView = useUi((state) => state.changesView);
   // Sticky across file switches like `diffMode`; only the Include diff reads it.
@@ -203,6 +204,17 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
         editDisabledReason={editDisabledReason}
       />
 
+      {hunkAction &&
+        diffWhitespace !== DiffWhitespace.None &&
+        fileDiff &&
+        !fileDiff.binary &&
+        fileDiff.hunks.length > 0 &&
+        !(markdown && mdView === "preview") && (
+          <div className="flex h-8 flex-none items-center border-b border-black/5 px-4 text-[12px] text-neutral-500 dark:border-white/5 dark:text-neutral-400">
+            {t("hunkUnavailable.whitespaceIgnored")}
+          </div>
+        )}
+
       {diffLoading ? (
         <EmptyDiff title={t("workspace.loadingDiff")} />
       ) : !fileDiff ? (
@@ -212,7 +224,7 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
       ) : markdown && mdView === "preview" ? (
         <MarkdownPreview diff={fileDiff} source={selectedFile?.source ?? "commit"} />
       ) : fileDiff.hunks.length === 0 ? (
-        <EmptyDiff title={emptyDiffNotice(fileDiff.status)} />
+        <EmptyDiff title={emptyDiffNotice(fileDiff.status, diffWhitespace)} />
       ) : mode === "split" ? (
         <SplitDiff file={fileDiff} hunkAction={hunkAction} surface={surface} />
       ) : (

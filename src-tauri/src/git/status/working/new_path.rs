@@ -11,10 +11,10 @@ use std::io::Read;
 use git2::{Delta, DiffOptions, Repository};
 
 use crate::git::status::IndexSide;
-use crate::git::types::{ChangeStatus, DiffHunk, DiffLine, FileDiff};
+use crate::git::types::{ChangeStatus, DiffHunk, DiffLine, DiffWhitespace, FileDiff};
 use crate::git::worktree_fs::{MAX_WORKTREE_TEXT_BYTES, open_regular_worktree_file};
 
-use crate::git::status::diff::delta_to_file;
+use crate::git::status::diff::{apply_whitespace, delta_to_file};
 
 /// The diff of `file` as the new side of a rename within `compare`, or `None`
 /// when it isn't one. `compare` builds the comparison being rendered (HEAD→index,
@@ -33,6 +33,7 @@ use crate::git::status::diff::delta_to_file;
 pub(in crate::git::status) fn renamed_diff<'r>(
     file: &str,
     limit: usize,
+    whitespace: DiffWhitespace,
     compare: impl Fn(&mut DiffOptions) -> Result<git2::Diff<'r>, git2::Error>,
     find: Option<&mut git2::DiffFindOptions>,
 ) -> Result<Option<FileDiff>, git2::Error> {
@@ -45,6 +46,7 @@ pub(in crate::git::status) fn renamed_diff<'r>(
     // Literal (non-fnmatch) pathspecs, as everywhere else a filename crosses
     // this boundary: a repository file named `*.rs` must not select its peers.
     opts.disable_pathspec_match(true).context_lines(3);
+    apply_whitespace(&mut opts, whitespace);
     opts.pathspec(file);
     for path in &deleted {
         opts.pathspec(path);

@@ -8,6 +8,7 @@ import type { FileChange, FileDiff, WorkingChanges } from "@/lib/api";
 import { fileWriteGuard } from "@/lib/advancedRepoState";
 import { cn } from "@/lib/cn";
 import { basename, dirname } from "@/lib/paths";
+import { DiffWhitespace } from "@/lib/ui";
 import type { ChangeSource } from "@/store/repo";
 import { FileIcon } from "@/components/ui/FileIcon";
 import { StatusPill } from "@/components/ui/StatusBadge";
@@ -25,6 +26,7 @@ export function ReviewFileSection({
   loading,
   diff,
   changes,
+  diffWhitespace = DiffWhitespace.None,
   menuActive = false,
   onHeader,
   onToggle,
@@ -36,6 +38,7 @@ export function ReviewFileSection({
   loading: boolean;
   diff: FileDiff | null;
   changes: WorkingChanges;
+  diffWhitespace?: DiffWhitespace;
   /** Highlight the sticky header while its shared file context menu is open. */
   menuActive?: boolean;
   onHeader: () => void;
@@ -120,7 +123,7 @@ export function ReviewFileSection({
               {diff === null
                 ? t("changesWorkspace.loadDiffError")
                 : diff
-                  ? emptyDiffNotice(diff.status)
+                  ? emptyDiffNotice(diff.status, diffWhitespace)
                   : t("changesWorkspace.noVisibleDiff")}
             </div>
           )}

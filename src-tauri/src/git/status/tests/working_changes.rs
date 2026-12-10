@@ -341,7 +341,14 @@ fn untracked_image_is_flagged_binary_and_previewable() {
 
     // The single-file diff goes through the untracked fallback → a binary card
     // with the new size, no synthesized text hunks.
-    let diff = file_diff(path, "pic.png", IndexSide::Unstaged, DiffLimit::Capped).unwrap();
+    let diff = file_diff(
+        path,
+        "pic.png",
+        IndexSide::Unstaged,
+        DiffLimit::Capped,
+        DiffWhitespace::None,
+    )
+    .unwrap();
     assert!(diff.binary);
     assert_eq!(diff.new_size, Some(u64_from_usize(png.len())));
     assert!(diff.hunks.is_empty());

@@ -9,11 +9,13 @@ import { useKeyedState } from "@/hooks/useKeyedState";
 // eslint-disable-next-line no-restricted-imports -- local per-file diff fetch via useLazyDiffs, disposable probe (architecture-rules-react.md §1)
 import { api, type FileDiff, type WorkingChanges } from "@/lib/api";
 import { useLazyDiffs } from "@/hooks/useLazyDiffs";
+import { useUi } from "@/store/ui";
 import { deriveReviewRows, rowPathsKey, KEY_SEP } from "./changesReviewModel";
 
 const NO_OPEN_FILES: Record<string, boolean> = {};
 
 export function useWorkingTreeDiffs(changes: WorkingChanges, repoPath: string | null) {
+  const diffWhitespace = useUi((s) => s.diffWhitespace);
   const rows = useMemo(() => deriveReviewRows(changes), [changes]);
   const total = rows.length;
   const pathsKey = rowPathsKey(rows);
@@ -49,7 +51,7 @@ export function useWorkingTreeDiffs(changes: WorkingChanges, repoPath: string | 
     } else {
       revalidate();
     }
-  }, [changes, repoPath, reset, revalidate]);
+  }, [changes, repoPath, diffWhitespace, reset, revalidate]);
 
   // Open the first file by default so the view isn't empty on entry; only when
   // nothing is open yet (don't fight the user's manual collapses).
@@ -70,11 +72,11 @@ export function useWorkingTreeDiffs(changes: WorkingChanges, repoPath: string | 
       if (!open[row.path]) continue;
       pending.push({
         key: row.key,
-        fetch: () => api.fileDiff(repoPath, row.path, row.source === "staged"),
+        fetch: () => api.fileDiff(repoPath, row.path, row.source === "staged", undefined, diffWhitespace),
       });
     }
     ensure(pending);
-  }, [rows, open, repoPath, ensure]);
+  }, [rows, open, repoPath, diffWhitespace, ensure]);
 
   return { rows, total, open, setOpen, diffs };
 }

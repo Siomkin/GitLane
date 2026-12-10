@@ -8,7 +8,7 @@
 use git2::{DiffOptions, Oid, Repository};
 
 use crate::git::read::open;
-use crate::git::types::{ChangeStatus, CompareResult, FileChange, FileDiff};
+use crate::git::types::{ChangeStatus, CompareResult, DiffWhitespace, FileChange, FileDiff};
 
 use super::diff::{DiffLimit, diffs_to_changes, diffs_to_files, literal_file_options};
 use super::working::renamed_diff;
@@ -80,10 +80,11 @@ pub fn compare_file_diff(
     head: Option<&str>,
     file: &str,
     limit: DiffLimit,
+    whitespace: DiffWhitespace,
 ) -> Result<FileDiff, git2::Error> {
     let repo = open(path)?;
     let limit = limit.line_limit();
-    let mut opts = literal_file_options(file);
+    let mut opts = literal_file_options(file, whitespace);
     let mut diff = build_diff(&repo, base, head, &mut opts)?;
     diff.find_similar(None)?;
 
@@ -99,7 +100,7 @@ pub fn compare_file_diff(
         .is_none_or(|f| matches!(f.status, ChangeStatus::Added | ChangeStatus::Untracked));
     if looks_added {
         let compare = |opts: &mut DiffOptions| build_diff(&repo, base, head, opts);
-        if let Ok(Some(renamed)) = renamed_diff(file, limit, compare, None) {
+        if let Ok(Some(renamed)) = renamed_diff(file, limit, whitespace, compare, None) {
             return Ok(renamed);
         }
     }

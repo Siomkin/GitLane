@@ -6,6 +6,7 @@ import { useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { DiffLine, FileDiff } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { useUi } from "@/store/ui";
 import { HunkCardHeader, LineStageButton, MONO, numCell, Tokens, wordMarkColor } from "./DiffBody";
 import { markKey, wordMarks, type WordMarks } from "./wordMarks";
 import type { CharRange } from "@/lib/wordDiff";
@@ -67,14 +68,15 @@ export function SplitDiff({
           (r.row.left?.lineIndex === focus.lineIndex || r.row.right?.lineIndex === focus.lineIndex),
       )
     : null;
+  const diffWhitespace = useUi((s) => s.diffWhitespace);
   const tones = useMemo(() => splitTones(file.hunks), [file.hunks]);
-  const marks = useMemo(() => wordMarks(file.hunks), [file.hunks]);
+  const marks = useMemo(() => wordMarks(file.hunks, diffWhitespace), [file.hunks, diffWhitespace]);
   // One controller over the file's lines (same seq space as unified, so a
   // mixed-side range like L12–R12 still resolves). Each half resolves its own
   // line's seq; `confineDragToSide` keeps a drag within the column it started on.
   const lines = useMemo(() => buildLineMeta(file.hunks), [file.hunks]);
   const comments = useLineComments(surface, file.path, lines, { confineDragToSide: true });
-  const { unavailableReason, lineUnavailable, mode } = hunkStaging(file, hunkAction);
+  const { unavailableReason, lineUnavailable, mode } = hunkStaging(file, hunkAction, diffWhitespace);
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {sideLabels && (

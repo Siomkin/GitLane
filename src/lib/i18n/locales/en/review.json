@@ -108,7 +108,8 @@
     "unstageLine": "Unstage line",
     "stageLine": "Stage line",
     "renamedUnchanged": "Renamed — the content is unchanged",
-    "noContentChanges": "No content changes"
+    "noContentChanges": "No content changes",
+    "whitespaceOnlyHidden": "Only whitespace changes — hidden by current filter"
   },
   "header": {
     "showRawDiff": "Show the raw diff",
@@ -120,7 +121,15 @@
     "graph": "Graph",
     "graphTitle": "Back to commit graph (Esc)",
     "edit": "Edit",
-    "editTitle": "Edit this file in the built-in editor"
+    "editTitle": "Edit this file in the built-in editor",
+    "whitespaceAria": "Whitespace diff filter",
+    "whitespaceTitle": "Choose how whitespace changes are shown in diffs",
+    "whitespace": {
+      "none": "Show whitespace",
+      "eol": "Ignore EOL whitespace",
+      "change": "Ignore whitespace changes",
+      "all": "Ignore all whitespace"
+    }
   },
   "workspace": {
     "loadingDiff": "Loading diff",
@@ -134,7 +143,8 @@
     "renamed": "Renamed files can only be staged as a file",
     "copied": "Copied files can only be staged as a file",
     "typeChange": "Type changes can only be staged as a file",
-    "addedOrDeleted": "Added/deleted files can only be staged as a file"
+    "addedOrDeleted": "Added/deleted files can only be staged as a file",
+    "whitespaceIgnored": "Turn off ignore whitespace to stage hunks or lines"
   },
   "stacked": {
     "collapseFileAria": "Collapse {{path}}",
@@ -202,6 +212,7 @@
       "renamed": "Renamed files can only be included as a whole",
       "copied": "Copied files can only be included as a whole",
       "typeChange": "Type changes can only be included as a whole",
+      "whitespaceIgnored": "Turn off ignore whitespace to stage or revert individual differences",
       "default": "This file can only be included as a whole"
     }
   },

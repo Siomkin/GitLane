@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Difference, FileDiff } from "@/lib/api";
+import { DiffWhitespace } from "@/lib/ui";
 import {
   countsLabel,
   differenceCounts,
@@ -77,6 +78,9 @@ describe("counts and reasons", () => {
     expect(wholeFileReason(file({ status: "M" }), [])).toBeTruthy();
     expect(wholeFileReason(file(), [diff("excluded")])).toBeNull();
     expect(wholeFileReason(file({ hunks: [] }), [])).toBeNull();
+    expect(wholeFileReason(file(), [], DiffWhitespace.All)).toMatch(/ignore whitespace/i);
+    expect(wholeFileReason(file(), [diff("excluded")], DiffWhitespace.Eol)).toMatch(/ignore whitespace/i);
+    expect(wholeFileReason(file({ hunks: [] }), [], DiffWhitespace.All)).toBeNull();
   });
   it("finds the difference that starts on a row", () => {
     const ds = [diff("excluded", 0, 3), diff("excluded", 1, 4)];

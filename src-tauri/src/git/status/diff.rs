@@ -3,8 +3,8 @@
 use git2::{Delta, Diff, DiffOptions, FileMode, Patch};
 
 use crate::git::types::{
-    ADVANCED_KIND_SUBMODULE, ChangeStatus, DiffHunk, DiffLine, FileAdvancedState, FileChange,
-    FileDiff,
+    ADVANCED_KIND_SUBMODULE, ChangeStatus, DiffHunk, DiffLine, DiffWhitespace, FileAdvancedState,
+    FileChange, FileDiff,
 };
 
 /// Map a `git2` delta status to the one-letter code the frontend expects.
@@ -106,14 +106,31 @@ impl IndexSide {
     }
 }
 
+/// Apply a [`DiffWhitespace`] filter to libgit2 [`DiffOptions`].
+pub(super) fn apply_whitespace(opts: &mut DiffOptions, whitespace: DiffWhitespace) {
+    match whitespace {
+        DiffWhitespace::None => {}
+        DiffWhitespace::Eol => {
+            opts.ignore_whitespace_eol(true);
+        }
+        DiffWhitespace::Change => {
+            opts.ignore_whitespace_change(true);
+        }
+        DiffWhitespace::All => {
+            opts.ignore_whitespace(true);
+        }
+    }
+}
+
 /// Options for a one-file diff requested across IPC. libgit2 treats pathspecs
 /// as fnmatch patterns by default; exact mode prevents a repository filename
 /// such as `:(glob)*` or `*.rs` from selecting unrelated deltas.
-pub(super) fn literal_file_options(file: &str) -> DiffOptions {
+pub(super) fn literal_file_options(file: &str, whitespace: DiffWhitespace) -> DiffOptions {
     let mut opts = DiffOptions::new();
     opts.pathspec(file)
         .disable_pathspec_match(true)
         .context_lines(3);
+    apply_whitespace(&mut opts, whitespace);
     opts
 }
 

@@ -6,7 +6,7 @@ import { cn } from "@/lib/cn";
 import { localized, t as i18nT } from "@/lib/i18n";
 import { isMac } from "@/lib/platform";
 import { matchesEvent, SHORTCUTS, ShortcutId } from "@/lib/shortcuts";
-import { focusRing } from "@/lib/ui";
+import { DiffWhitespace, focusRing } from "@/lib/ui";
 import { useIsRemoteRepo } from "@/hooks/useIsRemoteRepo";
 import { selectFileGuarded as selectFile } from "@/store/guardedExits";
 import { useRepo } from "@/store/repo";
@@ -14,6 +14,7 @@ import { useUi } from "@/store/ui";
 import { TriStateCheckbox } from "@/components/ui/TriStateCheckbox";
 import { includeRows } from "@/features/changes/includeList";
 import { BinaryDiff } from "@/features/review/BinaryDiff";
+import { emptyDiffNotice } from "@/features/review/diffRows";
 import { EmptyDiff } from "@/features/review/EmptyDiff";
 import { ReviewHeader, type DiffMode } from "@/features/review/ReviewHeader";
 import { SplitDiff, type DiffGutter } from "@/features/review/SplitDiff";
@@ -71,9 +72,10 @@ export function IncludeReview({
   const applyLineRange = useRepo((s) => s.applyLineRange);
   const revertLineRange = useRepo((s) => s.revertLineRange);
   const requestConfirm = useUi((s) => s.requestConfirm);
+  const diffWhitespace = useUi((s) => s.diffWhitespace);
   const openRepoFile = useRepo((s) => s.openRepoFile);
   const remote = useIsRemoteRepo();
-  const { data, error, loading } = useFileDifferences(repoPath, path, changes, wholeFile);
+  const { data, error, loading } = useFileDifferences(repoPath, path, changes, wholeFile, diffWhitespace);
   const rows = useMemo(() => includeRows(changes), [changes]);
   const order = useMemo(() => rows.map((r) => r.path), [rows]);
   const [busy, setBusy] = useState(false);
@@ -202,7 +204,9 @@ export function IncludeReview({
   // closing it returns here. A file the editor can't round-trip (mixed line
   // endings) opens read-only, with the reason on its Edit button.
   const openInEditor = diff && !diff.binary ? () => void openRepoFile(path, true) : undefined;
-  const reason = fileWriteGuard(changeFile, changes) ?? (diff ? wholeFileReason(diff, differences) : null);
+  const reason =
+    fileWriteGuard(changeFile, changes) ??
+    (diff ? wholeFileReason(diff, differences, diffWhitespace) : null);
   // Asked for the whole file but the backend fell back to hunks (too long).
   const tooLong = wholeFile && !!data && !data.wholeFile && diff?.status !== "U";
   const showingWhole = !!data?.wholeFile;
@@ -267,7 +271,13 @@ export function IncludeReview({
       ) : diff.binary ? (
         <BinaryDiff diff={diff} className="min-h-0 flex-1 overflow-auto" />
       ) : diff.hunks.length === 0 ? (
-        <EmptyDiff title={t("include.noDiffFromHead")} />
+        <EmptyDiff
+          title={
+            diffWhitespace !== DiffWhitespace.None
+              ? emptyDiffNotice(diff.status, diffWhitespace)
+              : t("include.noDiffFromHead")
+          }
+        />
       ) : mode === "split" ? (
         <SplitDiff
           file={diff}

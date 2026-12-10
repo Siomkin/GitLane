@@ -4,13 +4,22 @@
 
 import type { DiffHunk, DiffLine, FileStatus } from "@/lib/api";
 import { i18n } from "@/lib/i18n";
+import { DiffWhitespace } from "@/lib/ui";
 
 /** Why a file's text diff carries no hunks at all. A pure rename is the common
  * case — the file moved with its content untouched, so there is genuinely nothing
  * to render, and the "+0 −0" the file list shows for it is the honest count.
- * Anything else changed only metadata git tracks outside the content (file mode). */
-export const emptyDiffNotice = (status: FileStatus): string =>
-  status === "R" ? i18n.t("review:diff.renamedUnchanged") : i18n.t("review:diff.noContentChanges");
+ * Under an active whitespace filter, a hunkless diff explains that only
+ * whitespace changes were hidden. Anything else changed only metadata git
+ * tracks outside the content (file mode). */
+export const emptyDiffNotice = (
+  status: FileStatus,
+  whitespace: DiffWhitespace = DiffWhitespace.None,
+): string => {
+  if (status === "R") return i18n.t("review:diff.renamedUnchanged");
+  if (whitespace !== DiffWhitespace.None) return i18n.t("review:diff.whitespaceOnlyHidden");
+  return i18n.t("review:diff.noContentChanges");
+};
 
 /** One side of a split-view row, preserving the original hunk line index so
  * line-level write actions can address the backend diff state precisely. */

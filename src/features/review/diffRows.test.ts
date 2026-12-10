@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DiffHunk, DiffLine } from "@/lib/api";
+import { DiffWhitespace } from "@/lib/ui";
 import { emptyDiffNotice, flattenSplit, flattenUnified, toSplitRows } from "./diffRows";
 
 const line = (
@@ -82,5 +83,14 @@ describe("emptyDiffNotice", () => {
     for (const status of ["M", "A", "D", "U", "C", "T", "X"] as const) {
       expect(emptyDiffNotice(status)).toBe("No content changes");
     }
+  });
+
+  it("explains hidden whitespace changes when an ignore-whitespace filter is active", () => {
+    for (const mode of [DiffWhitespace.Eol, DiffWhitespace.Change, DiffWhitespace.All]) {
+      expect(emptyDiffNotice("M", mode)).toBe(
+        "Only whitespace changes — hidden by current filter",
+      );
+    }
+    expect(emptyDiffNotice("R", DiffWhitespace.All)).toMatch(/^Renamed/);
   });
 });

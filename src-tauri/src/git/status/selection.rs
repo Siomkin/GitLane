@@ -41,7 +41,7 @@ mod ordering;
 mod touches;
 
 use crate::git::read::open;
-use crate::git::types::{FileChange, FileDiff};
+use crate::git::types::{DiffWhitespace, FileChange, FileDiff};
 
 use super::diff::DiffLimit;
 use blob_diff::{file_change, file_diff};
@@ -87,6 +87,7 @@ pub fn selection_diff_file(
     oids: &[String],
     file: &str,
     limit: DiffLimit,
+    whitespace: DiffWhitespace,
 ) -> Result<FileDiff, git2::Error> {
     let repo = open(path)?;
     let ordered = ordered_commits(&repo, oids)?;
@@ -94,7 +95,7 @@ pub fn selection_diff_file(
     let touch = touch_for_file(&repo, &ordered, file)?;
     if touch.gapped {
         if let Some((base, acc)) = compose_text(&repo, &ordered, file)? {
-            return text_diff(file, &base, &acc, limit);
+            return text_diff(file, &base, &acc, limit, whitespace);
         }
         // Fail closed: the selected-only diff can't be composed (an add/delete or
         // binary blob, or a conflicting compose). Rather than return the
@@ -104,7 +105,7 @@ pub fn selection_diff_file(
             "This file also changed in commits between the ones you selected, so its exact merged diff can't be shown for this selection.",
         ));
     }
-    let mut diff = file_diff(&repo, file, (touch.base, touch.head), limit)?;
+    let mut diff = file_diff(&repo, file, (touch.base, touch.head), limit, whitespace)?;
     if touch.untracked {
         diff.status = crate::git::types::ChangeStatus::Untracked;
     }

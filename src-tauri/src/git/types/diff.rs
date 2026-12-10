@@ -4,6 +4,21 @@ use serde::{Deserialize, Serialize};
 
 use super::status::ChangeStatus;
 
+/// Whitespace-filtering mode applied to `libgit2` single-file diffs.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum DiffWhitespace {
+    /// Show all whitespace changes (default).
+    #[default]
+    None,
+    /// Ignore whitespace at end of line (`--ignore-space-at-eol`).
+    Eol,
+    /// Ignore changes in whitespace amount (`-b`).
+    Change,
+    /// Ignore all whitespace (`-w`).
+    All,
+}
+
 /// One line inside a diff hunk. `kind` is "ctx" | "add" | "del". Line numbers
 /// are present only on the side(s) where the line exists.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

@@ -108,7 +108,8 @@
     "unstageLine": "Zeile entstagen",
     "stageLine": "Zeile stagen",
     "renamedUnchanged": "Umbenannt — Inhalt unverändert",
-    "noContentChanges": "Keine Inhaltsänderungen"
+    "noContentChanges": "Keine Inhaltsänderungen",
+    "whitespaceOnlyHidden": "Nur Leerzeichenänderungen — durch aktiven Filter ausgeblendet"
   },
   "header": {
     "showRawDiff": "Rohen Diff anzeigen",
@@ -120,7 +121,15 @@
     "graph": "Graph",
     "graphTitle": "Zurück zum Commit-Graphen (Esc)",
     "edit": "Bearbeiten",
-    "editTitle": "Diese Datei im integrierten Editor bearbeiten"
+    "editTitle": "Diese Datei im integrierten Editor bearbeiten",
+    "whitespaceAria": "Leerzeichen-Filter für Diff",
+    "whitespaceTitle": "Auswählen, wie Leerzeichenänderungen in Diffs angezeigt werden",
+    "whitespace": {
+      "none": "Leerzeichen anzeigen",
+      "eol": "Leerzeichen am Zeilenende ignorieren",
+      "change": "Leerzeichenänderungen ignorieren",
+      "all": "Alle Leerzeichen ignorieren"
+    }
   },
   "workspace": {
     "loadingDiff": "Diff wird geladen",
@@ -134,7 +143,8 @@
     "renamed": "Umbenannte Dateien können nur als ganze Datei gestagt werden",
     "copied": "Kopierte Dateien können nur als ganze Datei gestagt werden",
     "typeChange": "Typänderungen können nur als ganze Datei gestagt werden",
-    "addedOrDeleted": "Hinzugefügte/gelöschte Dateien können nur als ganze Datei gestagt werden"
+    "addedOrDeleted": "Hinzugefügte/gelöschte Dateien können nur als ganze Datei gestagt werden",
+    "whitespaceIgnored": "Deaktiviere das Ignorieren von Leerzeichen, um Hunks oder Zeilen zu stagen"
   },
   "stacked": {
     "collapseFileAria": "{{path}} einklappen",
@@ -202,6 +212,7 @@
       "renamed": "Umbenannte Dateien können nur als Ganzes einbezogen werden",
       "copied": "Kopierte Dateien können nur als Ganzes einbezogen werden",
       "typeChange": "Typänderungen können nur als Ganzes einbezogen werden",
+      "whitespaceIgnored": "Deaktiviere das Ignorieren von Leerzeichen, um einzelne Unterschiede zu stagen oder zurückzusetzen",
       "default": "Diese Datei kann nur als Ganzes einbezogen werden"
     }
   },

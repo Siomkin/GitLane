@@ -34,6 +34,7 @@ const DOM_TEST_TS = [
   // `createJSONStorage(() => window.localStorage)`, so without a `window` the
   // middleware silently runs storage-less and never attaches the persist API.
   "src/store/ui.test.ts",
+  "src/store/ui/review.test.ts",
 ];
 
 // Dedicated test config. When this file exists Vitest ignores `vite.config.ts`

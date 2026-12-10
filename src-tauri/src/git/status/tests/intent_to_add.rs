@@ -172,6 +172,7 @@ fn intent_to_add_file_diff_shows_full_content() {
         "planned.txt",
         IndexSide::Unstaged,
         DiffLimit::Capped,
+        DiffWhitespace::None,
     )
     .unwrap();
     let adds: Vec<&str> = diff

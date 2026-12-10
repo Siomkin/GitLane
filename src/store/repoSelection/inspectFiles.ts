@@ -1,4 +1,4 @@
-import { api, type FileChange, type FileDiff, type RepoGraph } from "@/lib/api";
+import { api, type DiffWhitespace, type FileChange, type FileDiff, type RepoGraph } from "@/lib/api";
 import { inspectParentRangeFromGraph } from "@/lib/inspectParent";
 import { repoSessionIsCurrent } from "@/store/repoGuards";
 import { publishedRepoSession } from "@/store/repoRequests";
@@ -27,11 +27,12 @@ export function fetchInspectFileDiff(
   graph: RepoGraph | null,
   path: string,
   full?: boolean,
+  whitespace?: DiffWhitespace,
 ): Promise<FileDiff> {
   const range = inspectParentRangeFromGraph(graph, mergeOid, parentIndex);
   return range
-    ? api.diffRangeFile(repoPath, range.base, range.head, path, full)
-    : api.commitFileDiff(repoPath, mergeOid, path, full);
+    ? api.diffRangeFile(repoPath, range.base, range.head, path, full, whitespace)
+    : api.commitFileDiff(repoPath, mergeOid, path, full, whitespace);
 }
 
 export function createInspectParentActions(
