@@ -88,7 +88,7 @@ pub fn compare_file_diff(
     let mut diff = build_diff(&repo, base, head, &mut opts)?;
     diff.find_similar(None)?;
 
-    let mut files = diffs_to_files(&diff, limit)?;
+    let mut files = diffs_to_files(&diff, limit, whitespace)?;
     let result = files.pop();
 
     // The pathspec dropped any rename source, so a rename's new path comes back

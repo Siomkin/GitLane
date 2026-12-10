@@ -125,12 +125,21 @@ describe("DiffPane", () => {
     useUi.setState({ diffWhitespace: DiffWhitespace.None });
   });
 
-  it("renders the whitespace-only hidden notice when a filtered diff has no hunks", () => {
+  it("renders the whitespace-only notice only when whitespaceOnly is true, keeping metadata-only diffs generic", () => {
     useUi.setState({ diffWhitespace: DiffWhitespace.All });
-    render(
+    const { rerender } = render(
       <DiffPane
         loading={false}
-        diff={{ path: "a.ts", status: "M", add: 0, del: 0, binary: false, truncated: false, hunks: [] }}
+        diff={{
+          path: "a.ts",
+          status: "M",
+          add: 0,
+          del: 0,
+          binary: false,
+          truncated: false,
+          hunks: [],
+          whitespaceOnly: true,
+        }}
         error={null}
         emptyLabel="Select a file."
       />,
@@ -139,5 +148,26 @@ describe("DiffPane", () => {
     expect(
       screen.getByText("Only whitespace changes — hidden by current filter"),
     ).toBeInTheDocument();
+
+    // Metadata-only change (e.g. chmod +x): identical contents -> whitespaceOnly is false.
+    rerender(
+      <DiffPane
+        loading={false}
+        diff={{
+          path: "run.sh",
+          status: "M",
+          add: 0,
+          del: 0,
+          binary: false,
+          truncated: false,
+          hunks: [],
+          whitespaceOnly: false,
+        }}
+        error={null}
+        emptyLabel="Select a file."
+      />,
+    );
+
+    expect(screen.getByText("No content changes")).toBeInTheDocument();
   });
 });

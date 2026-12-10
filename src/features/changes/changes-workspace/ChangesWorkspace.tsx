@@ -33,7 +33,6 @@ export function ChangesWorkspace({ onBack }: { onBack: () => void }) {
   const unstageAll = useRepo((state) => state.unstageAll);
   const openUiMenu = useUi((s) => s.openMenu);
   const fileMenu = useUi(fileMenuOf);
-  const diffWhitespace = useUi((s) => s.diffWhitespace);
   const notices = advancedNotices(changes);
   const stageAllBlocked = fileWriteGuard(findGuardedFile(changes.unstaged, changes), changes);
   const unstageAllBlocked = fileWriteGuard(findGuardedFile(changes.staged, changes), changes);
@@ -121,7 +120,6 @@ export function ChangesWorkspace({ onBack }: { onBack: () => void }) {
                 loading={expanded && diffs[key] === undefined}
                 diff={expanded ? diffs[key] ?? null : null}
                 changes={changes}
-                diffWhitespace={diffWhitespace}
                 menuActive={menuPathFor(staged) === path}
                 onHeader={() => {
                   const willOpen = !expanded;

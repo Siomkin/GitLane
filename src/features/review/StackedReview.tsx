@@ -264,18 +264,10 @@ export function StackedReview() {
     [fileListView, files],
   );
   const model = useMemo(
-    () =>
-      buildStackedReviewModel(
-        orderedFiles,
-        collapsed,
-        diffs,
-        fullFiles,
-        placeholderSizes,
-        diffWhitespace,
-      ),
+    () => buildStackedReviewModel(orderedFiles, collapsed, diffs, fullFiles, placeholderSizes),
     // Re-derive localized row messages when the active UI language changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [collapsed, diffWhitespace, diffs, orderedFiles, fullFiles, placeholderSizes, i18n.language],
+    [collapsed, diffs, orderedFiles, fullFiles, placeholderSizes, i18n.language],
   );
   const toggleFile = useCallback(
     (filePath: string) =>

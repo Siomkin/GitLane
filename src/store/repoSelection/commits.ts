@@ -112,7 +112,7 @@ async function fetchSelectedFileDiff(
   // An explicit load supersedes any background reconcile in flight — its
   // result must not publish over this fresher fetch (GL-123).
   invalidateFileDiffReconciles();
-  set({ ...begin, fileSelectionRequestId: requestId, diffLoading: true });
+  set({ ...begin, fileSelectionRequestId: requestId, fileDiffFull: Boolean(full), diffLoading: true });
   try {
     const fileDiff =
       route.kind === COMMIT_DIFF_ROUTE.Commit
@@ -179,7 +179,7 @@ export function createCommitSelectionActions(
         fileHistory: null,
         fileView: null,
         ...(s.selectedFile?.source === "commit"
-          ? { selectedFile: null, fileDiff: null, diffLoading: false }
+          ? { selectedFile: null, fileDiff: null, fileDiffFull: false, diffLoading: false }
           : {}),
       }));
       useUi.getState().closeStackedReview();
@@ -267,6 +267,7 @@ export function createCommitSelectionActions(
         fileView: null,
         selectedFile: null,
         fileDiff: null,
+        fileDiffFull: false,
         commitFiles: [],
         inspectParentIndex: 0,
         selectionDiff: multi
@@ -330,6 +331,7 @@ export function createCommitSelectionActions(
         rangeSwapped: false,
         selectedFile: null,
         fileDiff: null,
+        fileDiffFull: false,
         commitFiles: [],
         inspectParentIndex: 0,
       })),
@@ -380,6 +382,7 @@ export function createCommitSelectionActions(
         fileSelectionRequestId: state.fileSelectionRequestId + 1,
         selectedFile: null,
         fileDiff: null,
+        fileDiffFull: false,
         diffLoading: false,
       })),
 

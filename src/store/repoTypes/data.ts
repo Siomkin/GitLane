@@ -143,6 +143,10 @@ export interface RepoDataState {
    * follow-ups cannot revive a route the user has since left. */
   fileSelectionRequestId: number;
   fileDiff: FileDiff | null;
+  /** True only when the user explicitly clicked "Show full diff" on the current
+   * `selectedFile`; reset on file/selection change so switching whitespace modes
+   * never bypasses the backend line cap on a previously filtered diff. */
+  fileDiffFull: boolean;
   selectedCommit: string | null;
   /** All currently selected commit ids (range or additive multi-select). The
    * focus/primary commit [`selectedCommit`] is always a member; single-select
@@ -257,6 +261,7 @@ export function createInitialRepoData(
     selectedFile: null,
     fileSelectionRequestId: 0,
     fileDiff: null,
+    fileDiffFull: false,
     selectedCommit: null,
     selectedCommits: [],
     selectionAnchor: null,

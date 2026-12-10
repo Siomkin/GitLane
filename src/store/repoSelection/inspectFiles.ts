@@ -59,6 +59,7 @@ export function createInspectParentActions(
         commitFiles: [],
         selectedFile: null,
         fileDiff: null,
+        fileDiffFull: false,
         error: null,
       });
       const fresh = () =>

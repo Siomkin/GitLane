@@ -45,6 +45,10 @@ export interface FileDiff {
    * header. */
   commitOid?: string;
   commitSubject?: string;
+  /** True when an active ignore-whitespace filter suppressed all hunks of a
+   * non-binary text change whose underlying contents actually differ (distinct
+   * from metadata-only changes such as `chmod +x` or a pure rename). */
+  whitespaceOnly?: boolean;
 }
 
 /** Raw bytes of one blob / working-tree file for an inline preview (see Rust

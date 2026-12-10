@@ -184,7 +184,7 @@ describe("repo store — large history", () => {
           path: "/repo",
           file: "src/a.ts",
           staged: false,
-          full: true,
+          full: false,
           whitespace: "none",
         }),
       );
@@ -219,7 +219,7 @@ describe("repo store — large history", () => {
       expect(useRepo.getState().diffLoading).toBe(false);
     });
 
-    it("refetches full when the shown diff is not truncated, capped when it is", async () => {
+    it("refetches full only when fileDiffFull is true, and stays capped otherwise", async () => {
       const base = {
         changes: { staged: [], unstaged: [], conflicted: [], advanced: emptyAdvancedState } as WorkingChanges,
         selectedFile: { path: "src/a.ts", source: "unstaged" as const },
@@ -236,7 +236,7 @@ describe("repo store — large history", () => {
         return defaultInvoke(cmd);
       };
 
-      useRepo.setState({ ...base, fileDiff: diff({ truncated: false }) });
+      useRepo.setState({ ...base, fileDiff: diff({ truncated: false }), fileDiffFull: true });
       invokeMock.mockImplementation(worktreeInvoke);
       await useRepo.getState().refresh({ quiet: true, prs: false, scope: "worktree" });
       await vi.waitFor(() =>
@@ -244,7 +244,7 @@ describe("repo store — large history", () => {
       );
 
       invokeMock.mockReset();
-      useRepo.setState({ ...base, fileDiff: diff({ truncated: true }) });
+      useRepo.setState({ ...base, fileDiff: diff({ truncated: false }), fileDiffFull: false });
       invokeMock.mockImplementation(worktreeInvoke);
       await useRepo.getState().refresh({ quiet: true, prs: false, scope: "worktree" });
       await vi.waitFor(() =>
@@ -367,9 +367,10 @@ describe("repo store — large history", () => {
       const expanded = diff({ truncated: false, add: 4 });
       useRepo.setState({
         changes: { staged: [], unstaged: [], conflicted: [], advanced: emptyAdvancedState },
-        // The shown diff is truncated, so the reconcile fetches capped.
+        // The shown diff is capped, so the reconcile fetches capped.
         selectedFile: { path: "src/a.ts", source: "unstaged" },
         fileDiff: diff({ truncated: true }),
+        fileDiffFull: false,
       });
       invokeMock.mockImplementation((cmd: string) => {
         if (cmd === "working_changes")
@@ -385,7 +386,7 @@ describe("repo store — large history", () => {
 
       await useRepo.getState().refresh({ quiet: true, prs: false, scope: "worktree" });
       // "Show full" lands while the capped reconcile is still in flight.
-      useRepo.setState({ fileDiff: expanded });
+      useRepo.setState({ fileDiff: expanded, fileDiffFull: true });
       slow.resolve(diff({ truncated: true, add: 2 }));
       await slow.promise;
       await Promise.resolve();

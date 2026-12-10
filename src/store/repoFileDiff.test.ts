@@ -41,6 +41,7 @@ beforeEach(() => {
     },
     selectedFile: { path: "src/app.ts", source: "unstaged" },
     fileDiff: diff("stale"),
+    fileDiffFull: false,
     wipSelected: false,
     selectedCommit: null,
     selectionDiff: null,
@@ -52,13 +53,29 @@ beforeEach(() => {
 // as an external edit; the open file's diff must re-read through it, or the
 // pane the user returns to would show the pre-edit state (GL-123).
 describe("reconcileFileDiff — the open diff follows worktree changes", () => {
-  it("re-reads a selected working-tree file's diff", async () => {
+  it("re-reads a selected working-tree file's diff capped unless fileDiffFull is set", async () => {
     const fresh = diff("fresh");
     invokeMock.mockResolvedValue(fresh);
 
+    // Even when the displayed diff is untruncated, background reconcile stays
+    // capped until the user explicitly requests "Show full diff".
     await reconcileFileDiff(useRepo.setState, useRepo.getState, "/repo");
 
-    // The shown diff was untruncated, so the refetch preserves the full read.
+    expect(invokeMock).toHaveBeenCalledWith("file_diff", {
+      path: "/repo",
+      file: "src/app.ts",
+      staged: false,
+      full: false,
+      whitespace: "none",
+    });
+    // The published diff is the freshly fetched one (parsed through the IPC
+    // schema, so assert on content rather than object identity).
+    expect(useRepo.getState().fileDiff?.hunks[0]?.lines[0]?.content).toBe("fresh");
+
+    // Once fileDiffFull is true, background reconcile preserves full: true.
+    invokeMock.mockClear();
+    useRepo.setState({ fileDiffFull: true });
+    await reconcileFileDiff(useRepo.setState, useRepo.getState, "/repo");
     expect(invokeMock).toHaveBeenCalledWith("file_diff", {
       path: "/repo",
       file: "src/app.ts",
@@ -66,9 +83,6 @@ describe("reconcileFileDiff — the open diff follows worktree changes", () => {
       full: true,
       whitespace: "none",
     });
-    // The published diff is the freshly fetched one (parsed through the IPC
-    // schema, so assert on content rather than object identity).
-    expect(useRepo.getState().fileDiff?.hunks[0]?.lines[0]?.content).toBe("fresh");
   });
 
   it("forwards the active diffWhitespace mode and drops late responses after a mode switch", async () => {
@@ -85,7 +99,7 @@ describe("reconcileFileDiff — the open diff follows worktree changes", () => {
       path: "/repo",
       file: "src/app.ts",
       staged: false,
-      full: true,
+      full: false,
       whitespace: "change",
     });
 

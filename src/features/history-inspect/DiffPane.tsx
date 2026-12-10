@@ -1,6 +1,5 @@
 import { useTranslation } from "react-i18next";
 import type { FileDiff } from "@/lib/api";
-import { useUi } from "@/store/ui";
 import { VirtualUnifiedDiffBody } from "@/features/review/VirtualUnifiedDiffBody";
 import { BinaryDiff } from "@/features/review/BinaryDiff";
 import { DiffTruncatedNotice } from "@/features/review/DiffBody";
@@ -28,7 +27,6 @@ export function DiffPane({
   onShowFull?: () => void;
 }) {
   const { t } = useTranslation("review");
-  const diffWhitespace = useUi((s) => s.diffWhitespace);
   if (loading) {
     return (
       <div className="space-y-1.5 p-3.5">
@@ -50,7 +48,7 @@ export function DiffPane({
     return <BinaryDiff diff={diff} className="h-full overflow-auto" />;
   }
   if (diff.hunks.length === 0 && !diff.truncated) {
-    return <EmptyDiff title={emptyDiffNotice(diff.status, diffWhitespace)} />;
+    return <EmptyDiff title={emptyDiffNotice(diff.status, diff.whitespaceOnly)} />;
   }
   // The diff scrolls inside its own windowed list, so the notice stays pinned
   // below it as a sibling rather than scrolling away at the end of the rows.
@@ -58,7 +56,7 @@ export function DiffPane({
     <div className="flex h-full min-h-0 flex-col">
       <div className="relative min-h-0 flex-1">
         {diff.hunks.length === 0 ? (
-          <EmptyDiff title={emptyDiffNotice(diff.status, diffWhitespace)} />
+          <EmptyDiff title={emptyDiffNotice(diff.status, diff.whitespaceOnly)} />
         ) : (
           <VirtualUnifiedDiffBody hunks={diff.hunks} testId="inspect-diff-scroll" />
         )}

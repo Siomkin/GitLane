@@ -172,6 +172,10 @@ fn single_file_diffs_respect_whitespace_modes_while_file_lists_stay_unfiltered()
         .unwrap(),
     ] {
         assert!(diff.hunks.is_empty(), "expected no hunks for {diff:?}");
+        assert!(
+            diff.whitespace_only,
+            "expected whitespace_only for {diff:?}"
+        );
         assert_eq!((diff.add, diff.del), (0, 0));
     }
 
@@ -310,6 +314,69 @@ fn working_file_differences_filters_hunks_and_clears_stageable_differences() {
         vec![("del", "l12"), ("add", "changed")]
     );
     assert!(whole.differences.is_empty());
+
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[cfg(unix)]
+#[test]
+fn metadata_only_mode_change_is_not_flagged_as_whitespace_only() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let dir = git_init("ws-mode-only");
+    fs::write(dir.join("run.sh"), "#!/bin/sh\necho hi\n").unwrap();
+    git_ok(&dir, &["add", "run.sh"]);
+    git_ok(&dir, &["commit", "-q", "-m", "initial"]);
+
+    // Commit a mode-only (+x) change with identical content.
+    let mut perms = fs::metadata(dir.join("run.sh")).unwrap().permissions();
+    perms.set_mode(0o755);
+    fs::set_permissions(dir.join("run.sh"), perms).unwrap();
+    git_ok(&dir, &["add", "run.sh"]);
+    git_ok(&dir, &["commit", "-q", "-m", "chmod +x"]);
+    let chmod_oid = git_stdout(&dir, &["rev-parse", "HEAD"]);
+
+    // Flip mode back in the working tree without editing content.
+    let mut perms = fs::metadata(dir.join("run.sh")).unwrap().permissions();
+    perms.set_mode(0o644);
+    fs::set_permissions(dir.join("run.sh"), perms).unwrap();
+
+    let path = dir.to_str().unwrap();
+    let committed = commit_file_diff(
+        path,
+        &chmod_oid,
+        "run.sh",
+        DiffLimit::Capped,
+        DiffWhitespace::All,
+    )
+    .unwrap();
+    assert!(committed.hunks.is_empty());
+    assert!(
+        !committed.whitespace_only,
+        "committed chmod-only change must not claim whitespace_only"
+    );
+
+    let unstaged = file_diff(
+        path,
+        "run.sh",
+        IndexSide::Unstaged,
+        DiffLimit::Capped,
+        DiffWhitespace::All,
+    )
+    .unwrap();
+    assert!(unstaged.hunks.is_empty());
+    assert!(
+        !unstaged.whitespace_only,
+        "working-tree chmod-only change must not claim whitespace_only"
+    );
+
+    let inc =
+        working_file_differences(path, "run.sh", DiffLayout::Hunks, DiffWhitespace::All).unwrap();
+    assert!(inc.diff.hunks.is_empty());
+    assert!(
+        !inc.diff.whitespace_only,
+        "Include-view chmod-only change must not claim whitespace_only"
+    );
 
     let _ = fs::remove_dir_all(&dir);
 }

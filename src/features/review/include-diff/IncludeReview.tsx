@@ -6,7 +6,7 @@ import { cn } from "@/lib/cn";
 import { localized, t as i18nT } from "@/lib/i18n";
 import { isMac } from "@/lib/platform";
 import { matchesEvent, SHORTCUTS, ShortcutId } from "@/lib/shortcuts";
-import { DiffWhitespace, focusRing } from "@/lib/ui";
+import { focusRing } from "@/lib/ui";
 import { useIsRemoteRepo } from "@/hooks/useIsRemoteRepo";
 import { selectFileGuarded as selectFile } from "@/store/guardedExits";
 import { useRepo } from "@/store/repo";
@@ -273,8 +273,8 @@ export function IncludeReview({
       ) : diff.hunks.length === 0 ? (
         <EmptyDiff
           title={
-            diffWhitespace !== DiffWhitespace.None
-              ? emptyDiffNotice(diff.status, diffWhitespace)
+            diff.whitespaceOnly
+              ? emptyDiffNotice(diff.status, true)
               : t("include.noDiffFromHead")
           }
         />

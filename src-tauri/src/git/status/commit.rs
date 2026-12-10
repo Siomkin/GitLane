@@ -56,7 +56,7 @@ pub fn commit_file_diff(
     let mut opts = literal_file_options(file, whitespace);
     let diff = repo.diff_tree_to_tree(parent.as_ref(), Some(&tree), Some(&mut opts))?;
 
-    let mut files = diffs_to_files(&diff, limit)?;
+    let mut files = diffs_to_files(&diff, limit, whitespace)?;
     Ok(files.pop().unwrap_or_else(|| FileDiff {
         path: file.to_string(),
         status: ChangeStatus::Modified,

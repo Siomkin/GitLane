@@ -32,6 +32,7 @@ export const fileDiffSchema = z.object({
   newOid: z.string().optional(),
   commitOid: z.string().optional(),
   commitSubject: z.string().optional(),
+  whitespaceOnly: z.boolean().optional(),
 });
 
 export const binaryBlobSchema = z.object({

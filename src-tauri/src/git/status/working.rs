@@ -317,7 +317,7 @@ pub fn file_diff(
         repo.diff_index_to_workdir(None, Some(&mut opts))?
     };
 
-    let mut files = diffs_to_files(&diff, limit)?;
+    let mut files = diffs_to_files(&diff, limit, whitespace)?;
     // Keep the exact-path selection defensive even though literal pathspec mode
     // should yield at most one delta.
     let result = files

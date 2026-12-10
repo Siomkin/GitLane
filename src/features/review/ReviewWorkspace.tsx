@@ -224,7 +224,7 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
       ) : markdown && mdView === "preview" ? (
         <MarkdownPreview diff={fileDiff} source={selectedFile?.source ?? "commit"} />
       ) : fileDiff.hunks.length === 0 ? (
-        <EmptyDiff title={emptyDiffNotice(fileDiff.status, diffWhitespace)} />
+        <EmptyDiff title={emptyDiffNotice(fileDiff.status, fileDiff.whitespaceOnly)} />
       ) : mode === "split" ? (
         <SplitDiff file={fileDiff} hunkAction={hunkAction} surface={surface} />
       ) : (

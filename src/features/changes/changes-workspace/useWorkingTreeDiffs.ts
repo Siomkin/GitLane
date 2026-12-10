@@ -41,12 +41,15 @@ export function useWorkingTreeDiffs(changes: WorkingChanges, repoPath: string | 
   // cache is reused within one generation.
   // A same-repo snapshot revalidates: open diffs stay on screen until their
   // refetch lands, so staging a file doesn't blink every other open diff. A
-  // repo switch hard-resets — keys are bare paths, so the previous repo's diff
-  // must never show under a same-named file.
+  // repo switch or whitespace-mode change hard-resets so expanded rows never
+  // keep displaying a different repo's or previous whitespace mode's diff while
+  // the new read is in flight.
   const lastRepo = useRef(repoPath);
+  const lastWhitespace = useRef(diffWhitespace);
   useEffect(() => {
-    if (lastRepo.current !== repoPath) {
+    if (lastRepo.current !== repoPath || lastWhitespace.current !== diffWhitespace) {
       lastRepo.current = repoPath;
+      lastWhitespace.current = diffWhitespace;
       reset();
     } else {
       revalidate();

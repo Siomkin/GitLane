@@ -57,6 +57,7 @@ export function createFileHistoryActions(
           selectedOid: null,
           selectedPath: null,
           selectedDiff: null,
+          diffFull: false,
           diffLoading: false,
           diffError: null,
           blame: null,
@@ -214,6 +215,7 @@ export function createFileHistoryActions(
               selectedOid: oid,
               selectedPath: filePath,
               selectedDiff: null,
+              diffFull: full,
               diffLoading: true,
               diffError: null,
             }

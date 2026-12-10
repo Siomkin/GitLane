@@ -60,7 +60,7 @@ pub(in crate::git::status) fn renamed_diff<'r>(
             .is_some_and(|d| d.status() == Delta::Renamed && d.new_file().path() == Some(target))
     });
     match idx {
-        Some(idx) => delta_to_file(&diff, idx, limit),
+        Some(idx) => delta_to_file(&diff, idx, limit, whitespace),
         None => Ok(None),
     }
 }

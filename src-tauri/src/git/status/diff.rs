@@ -185,11 +185,15 @@ pub(super) fn render_patch(
 /// Uses [`Patch::from_diff`] for per-delta hunk/line access — this sidesteps
 /// the borrow-checker friction of `Diff::foreach`'s multiple `FnMut` callbacks
 /// and gives precise per-line numbers via [`Patch::line_in_hunk`].
-pub(super) fn diffs_to_files(diff: &Diff<'_>, limit: usize) -> Result<Vec<FileDiff>, git2::Error> {
+pub(super) fn diffs_to_files(
+    diff: &Diff<'_>,
+    limit: usize,
+    whitespace: DiffWhitespace,
+) -> Result<Vec<FileDiff>, git2::Error> {
     let mut out = Vec::new();
 
     for idx in 0..diff.deltas().len() {
-        if let Some(file) = delta_to_file(diff, idx, limit)? {
+        if let Some(file) = delta_to_file(diff, idx, limit, whitespace)? {
             out.push(file);
         }
     }
@@ -204,6 +208,7 @@ pub(super) fn delta_to_file(
     diff: &Diff<'_>,
     idx: usize,
     limit: usize,
+    whitespace: DiffWhitespace,
 ) -> Result<Option<FileDiff>, git2::Error> {
     let delta = match diff.get_delta(idx) {
         Some(d) => d,
@@ -256,6 +261,12 @@ pub(super) fn delta_to_file(
         Some(patch) => render_patch(&patch, limit)?,
         None => (0, 0, Vec::new(), false),
     };
+    let has_content = (old_present && old.size() > 0) || (new_present && new.size() > 0);
+    let whitespace_only = whitespace != DiffWhitespace::None
+        && !binary
+        && hunks.is_empty()
+        && has_content
+        && old.id() != new.id();
 
     Ok(Some(FileDiff {
         path,
@@ -269,6 +280,7 @@ pub(super) fn delta_to_file(
         new_size,
         old_oid,
         new_oid,
+        whitespace_only,
         // Commit attribution is a per-commit-patch (gh) concept; libgit2
         // status diffs have no owning commit.
         ..Default::default()

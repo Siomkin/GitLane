@@ -110,6 +110,7 @@ pub(super) fn text_diff(
     apply_whitespace(&mut opts, whitespace);
     let patch = diff_bytes(Some(base), Some(new), path, &mut opts)?;
     let (add, del, hunks, truncated) = render_patch(&patch, limit)?;
+    let whitespace_only = whitespace != DiffWhitespace::None && hunks.is_empty() && base != new;
     Ok(FileDiff {
         path: path.to_string(),
         status: ChangeStatus::Modified,
@@ -117,6 +118,7 @@ pub(super) fn text_diff(
         del,
         hunks,
         truncated,
+        whitespace_only,
         ..Default::default()
     })
 }

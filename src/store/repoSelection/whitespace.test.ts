@@ -60,46 +60,70 @@ afterEach(() => {
 });
 
 describe("setDiffWhitespace — store refetch and stale-response guards", () => {
-  it("refetches an open selectedFile while preserving expanded full state", async () => {
+  it("keeps capped diffs capped across whitespace toggles unless Show full diff was requested", async () => {
     invokeMock.mockResolvedValue(diffFor("filtered", false));
+    // A large whitespace-only diff appears untruncated under Ignore All, but the
+    // user never clicked Show full diff (`fileDiffFull` is false).
+    useUi.setState({ diffWhitespace: DiffWhitespace.All });
     useRepo.setState({
       selectedFile: { path: "src/app.ts", source: "unstaged" },
       fileDiff: diffFor("raw", false),
+      fileDiffFull: false,
     });
 
-    useRepo.getState().setDiffWhitespace(DiffWhitespace.All);
+    useRepo.getState().setDiffWhitespace(DiffWhitespace.None);
     await flushMicrotasks();
 
-    expect(useUi.getState().diffWhitespace).toBe(DiffWhitespace.All);
     expect(invokeMock).toHaveBeenCalledWith("file_diff", {
       path: "/repo",
       file: "src/app.ts",
       staged: false,
-      full: true,
-      whitespace: "all",
+      full: null,
+      whitespace: "none",
     });
-    expect(useRepo.getState().fileDiff?.hunks[0]?.lines[0]?.content).toBe("filtered");
 
     // Re-selecting the same mode is a no-op.
     invokeMock.mockClear();
-    useRepo.getState().setDiffWhitespace(DiffWhitespace.All);
+    useRepo.getState().setDiffWhitespace(DiffWhitespace.None);
     await flushMicrotasks();
     expect(invokeMock).not.toHaveBeenCalled();
 
-    // A truncated diff stays capped on mode switch.
-    useRepo.setState({ fileDiff: diffFor("capped", true) });
+    // After an explicit loadFullFileDiff(), switching modes preserves full: true.
+    await useRepo.getState().loadFullFileDiff();
+    expect(useRepo.getState().fileDiffFull).toBe(true);
+    invokeMock.mockClear();
+
     useRepo.getState().setDiffWhitespace(DiffWhitespace.Eol);
     await flushMicrotasks();
     expect(invokeMock).toHaveBeenCalledWith("file_diff", {
       path: "/repo",
       file: "src/app.ts",
       staged: false,
-      full: null,
+      full: true,
       whitespace: "eol",
     });
   });
 
-  it("refetches active compare and fileHistory diffs in place", async () => {
+  it("clears the previous filtered patch immediately so a failed reload cannot re-enable staging on it", async () => {
+    useUi.setState({ diffWhitespace: DiffWhitespace.All });
+    useRepo.setState({
+      selectedFile: { path: "src/app.ts", source: "unstaged" },
+      fileDiff: diffFor("filtered-hunk", false),
+      fileDiffFull: false,
+    });
+    invokeMock.mockRejectedValueOnce(new Error("read failed"));
+
+    useRepo.getState().setDiffWhitespace(DiffWhitespace.None);
+    // Cleared synchronously before the IPC resolves or rejects.
+    expect(useRepo.getState().fileDiff).toBeNull();
+
+    await flushMicrotasks();
+    expect(useRepo.getState().fileDiff).toBeNull();
+    expect(useRepo.getState().diffLoading).toBe(false);
+    expect(useRepo.getState().error).toContain("read failed");
+  });
+
+  it("refetches active compare and fileHistory diffs honoring explicit diffFull only", async () => {
     invokeMock.mockResolvedValue(diffFor("reloaded", false));
     useRepo.setState({
       compare: {
@@ -119,6 +143,7 @@ describe("setDiffWhitespace — store refetch and stale-response guards", () => 
         pathFilter: "",
         selectedPath: "src/app.ts",
         selectedDiff: diffFor("old-compare", false),
+        diffFull: true,
         diffLoading: false,
         diffError: null,
       },
@@ -134,7 +159,8 @@ describe("setDiffWhitespace — store refetch and stale-response guards", () => 
         truncated: false,
         selectedOid: "c1",
         selectedPath: "src/old.ts",
-        selectedDiff: diffFor("old-history", true),
+        selectedDiff: diffFor("old-history", false),
+        diffFull: false,
         diffLoading: false,
         diffError: null,
         blame: null,

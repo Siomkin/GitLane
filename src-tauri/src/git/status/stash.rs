@@ -140,7 +140,7 @@ pub(super) fn stash_file_diff(
         Some(&source.tree),
         Some(&mut opts),
     )?;
-    let mut files = diffs_to_files(&diff, limit)?;
+    let mut files = diffs_to_files(&diff, limit, whitespace)?;
     let mut out = files.pop().unwrap_or_else(|| FileDiff {
         path: file.to_string(),
         status: ChangeStatus::Modified,

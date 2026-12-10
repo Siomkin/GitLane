@@ -159,22 +159,33 @@ describe("ChangesWorkspace — diff cache identity (GL-173)", () => {
     expect(fileDiffCalls("b.ts")).toHaveLength(1);
   });
 
-  it("revalidates expanded files and forwards whitespace when diffWhitespace changes", async () => {
+  it("clears previous-mode diffs while the new whitespace mode is loading, then renders the new mode", async () => {
+    let resolveNext: ((d: FileDiff) => void) | null = null;
     invokeMock.mockImplementation((cmd: string, args: unknown) => {
       if (cmd !== "file_diff") return Promise.resolve(null);
       const { file: f, whitespace } = args as { file: string; whitespace: string | null };
-      return Promise.resolve(diffOf(f, `ws:${whitespace}`));
+      if (whitespace === "all") {
+        return new Promise<FileDiff>((resolve) => {
+          resolveNext = resolve;
+        });
+      }
+      return Promise.resolve(diffOf(f, `ws_${whitespace}`));
     });
 
     const { container } = render(<ChangesWorkspace onBack={() => {}} />);
-    await waitFor(() => expect(container.textContent).toContain("ws:none"));
+    await waitFor(() => expect(container.textContent).toContain("ws_none"));
 
     act(() => {
       useUi.getState().setDiffWhitespace(DiffWhitespace.All);
     });
 
-    await waitFor(() => expect(container.textContent).toContain("ws:all"));
-    expect(fileDiffCalls("a.ts")).toHaveLength(2);
+    await waitFor(() => expect(fileDiffCalls("a.ts")).toHaveLength(2));
+    // While the new mode's diff is in flight, the previous mode's diff must not linger.
+    expect(container.textContent).not.toContain("ws_none");
+    expect(container.textContent).toContain("Loading diff");
+
+    act(() => resolveNext!(diffOf("a.ts", "ws_all")));
+    await waitFor(() => expect(container.textContent).toContain("ws_all"));
   });
 });
 

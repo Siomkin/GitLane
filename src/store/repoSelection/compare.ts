@@ -66,6 +66,7 @@ export function createCompareActions(
           pathFilter: "",
           selectedPath: null,
           selectedDiff: null,
+          diffFull: false,
           diffLoading: false,
           diffError: null,
         },
@@ -125,6 +126,7 @@ export function createCompareActions(
               selectedPath: path,
               selectedDiff:
                 state.compare.selectedPath === path ? state.compare.selectedDiff : null,
+              diffFull: full,
               diffLoading: true,
               diffError: null,
             }
@@ -217,7 +219,7 @@ export function createCompareActions(
           } else {
             set((state) => ({
               compare: state.compare
-                ? { ...state.compare, selectedPath: null, selectedDiff: null, diffLoading: false }
+                ? { ...state.compare, selectedPath: null, selectedDiff: null, diffFull: false, diffLoading: false }
                 : null,
             }));
           }

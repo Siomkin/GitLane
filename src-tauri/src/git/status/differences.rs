@@ -98,7 +98,7 @@ fn head_to_worktree(
     let mut opts = literal_file_options(file, whitespace);
     opts.context_lines(context);
     let diff = repo.diff_tree_to_workdir_with_index(head.as_ref(), Some(&mut opts))?;
-    let mut files = diffs_to_files(&diff, DIFF_LINE_LIMIT)?;
+    let mut files = diffs_to_files(&diff, DIFF_LINE_LIMIT, whitespace)?;
     Ok(files
         .iter()
         .position(|f| f.path == file)

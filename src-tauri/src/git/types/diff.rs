@@ -79,6 +79,11 @@ pub struct FileDiff {
     pub commit_oid: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub commit_subject: Option<String>,
+    /// True when an active [`DiffWhitespace`] filter suppressed all hunks of a
+    /// non-binary text change whose underlying contents actually differ (as
+    /// opposed to a metadata-only change such as `chmod +x` or a pure rename).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub whitespace_only: bool,
 }
 
 /// Raw bytes of one blob / working-tree file, base64-encoded for an inline
