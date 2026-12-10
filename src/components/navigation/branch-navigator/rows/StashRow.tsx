@@ -24,7 +24,9 @@ export function StashRow({
   const { t } = useTranslation("navigation");
   const navigate = useRevealStashNavigate();
   const openMenu = useUi((s) => s.openMenu);
-  const isRenaming = useUi((s) => s.renamingStashOid === stash.oid);
+  const isRenaming = useUi(
+    (s) => s.renamingStash?.oid === stash.oid && s.renamingStash.surface === "navigator",
+  );
   const startStashRename = useUi((s) => s.startStashRename);
   const endStashRename = useUi((s) => s.endStashRename);
   const showToast = useUi((s) => s.showToast);
@@ -60,7 +62,10 @@ export function StashRow({
       }}
       onContextMenu={(e) => {
         e.preventDefault();
-        openMenu({ kind: MenuKind.Stash, state: { x: e.clientX, y: e.clientY, oid: stash.oid, message: stash.message } });
+        openMenu({
+          kind: MenuKind.Stash,
+          state: { x: e.clientX, y: e.clientY, oid: stash.oid, message: stash.message, surface: "navigator" },
+        });
       }}
     >
       <StashIcon className="h-3.5 w-3.5 shrink-0 text-amber-500" />
@@ -80,7 +85,7 @@ export function StashRow({
             aria-label={t("navigator.stashRow.renameAriaLabel")}
             onClick={(e) => {
               e.stopPropagation();
-              startStashRename(stash.oid);
+              startStashRename(stash.oid, "navigator");
             }}
             onKeyDown={(e) => e.stopPropagation()}
             className={cn(

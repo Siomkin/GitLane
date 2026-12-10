@@ -35,7 +35,7 @@ export function StashContextMenu() {
       {
         label: t("menus.stash.rename"),
         icon: <EditIcon className="h-4 w-4" />,
-        onClick: () => { close(); startStashRename(oid); },
+        onClick: () => { close(); startStashRename(oid, menu.surface ?? "graph"); },
       },
     ],
     [{

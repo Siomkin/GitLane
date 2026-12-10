@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
+import { StashRow as NavStashRow } from "@/components/navigation/branch-navigator/rows";
 import { StashContextRow, StashFallbackRow, StashRow } from "./StashRows";
 import {
   DEFAULT_GRAPH_COLUMNS,
@@ -148,7 +149,7 @@ describe("StashRows", () => {
       </div>,
     );
 
-    expect(screen.getByRole("button", { name: "stash@{2} WIP on feat" })).toHaveTextContent("stash@{2}");
+    expect(screen.getByRole("button", { name: "stash@{2} WIP on feat" })).toHaveTextContent("{2}");
     expect(screen.getByRole("button", { name: /3 stash/i })).toHaveTextContent("3 stashes");
   });
 
@@ -193,7 +194,7 @@ describe("StashRows", () => {
       </div>,
     );
 
-    expect(screen.getByRole("button", { name: "stash@{1} WIP on auth" })).toHaveTextContent("stash@{1}");
+    expect(screen.getByRole("button", { name: "stash@{1} WIP on auth" })).toHaveTextContent("{1}");
     expect(screen.getByRole("button", { name: /2 stash/i })).toHaveTextContent("2 stashes");
   });
 
@@ -280,7 +281,7 @@ describe("StashRows", () => {
     const realRenameStash = useRepo.getState().renameStash;
     const renameStash = vi.fn().mockResolvedValue("Renamed stash");
     const onSelect = vi.fn();
-    useUi.setState({ renamingStashOid: null });
+    useUi.setState({ renamingStash: null });
     useRepo.setState({ renameStash });
 
     try {
@@ -313,7 +314,7 @@ describe("StashRows", () => {
 
       fireEvent.click(pencil);
       expect(onSelect).not.toHaveBeenCalled();
-      expect(useUi.getState().renamingStashOid).toBe("abc1234");
+      expect(useUi.getState().renamingStash).toEqual({ oid: "abc1234", surface: "graph" });
 
       const input = screen.getByRole("textbox", { name: "Rename stash" }) as HTMLInputElement;
       expect(input.value).toBe("1a2b3c4 Fix header");
@@ -325,11 +326,105 @@ describe("StashRows", () => {
       });
 
       expect(renameStash).toHaveBeenCalledWith("abc1234", "login refactor");
-      expect(useUi.getState().renamingStashOid).toBeNull();
+      expect(useUi.getState().renamingStash).toBeNull();
       expect(onSelect).not.toHaveBeenCalled();
     } finally {
       useRepo.setState({ renameStash: realRenameStash });
-      useUi.setState({ renamingStashOid: null });
+      useUi.setState({ renamingStash: null });
+    }
+  });
+
+  it("mounts only one rename editor when graph and navigator rows show the same stash", () => {
+    const stash = {
+      index: 0,
+      oid: "shared123",
+      message: "WIP on main: shared stash",
+      timestamp: 1700000000,
+      baseOid: "def5678",
+      baseTimestamp: 1699999000,
+      context: [],
+    };
+    useUi.setState({ renamingStash: null });
+
+    try {
+      render(
+        <div>
+          <StashRow
+            stash={stash}
+            top={0}
+            rowHeight={34}
+            graphColW={80}
+            nodeX={20}
+            selected={false}
+            focused={false}
+            flash={false}
+            dimmed={false}
+            onSelect={vi.fn()}
+          />
+          <NavStashRow stash={stash} />
+        </div>,
+      );
+
+      const [graphPencil] = screen.getAllByRole("button", { name: "Rename stash" });
+      fireEvent.click(graphPencil!);
+
+      expect(useUi.getState().renamingStash).toEqual({ oid: "shared123", surface: "graph" });
+      const inputs = screen.getAllByRole("textbox", { name: "Rename stash" });
+      expect(inputs).toHaveLength(1);
+      expect(document.activeElement).toBe(inputs[0]);
+    } finally {
+      useUi.setState({ renamingStash: null });
+    }
+  });
+
+  it("still mounts the inline rename editor in the graph row when the Message column is hidden", async () => {
+    const realRenameStash = useRepo.getState().renameStash;
+    const renameStash = vi.fn().mockResolvedValue("Renamed stash");
+    const layout = computeColumnLayout(
+      { branchTag: true, graph: true, message: false, author: false, date: false, sha: true },
+      DEFAULT_GRAPH_COLUMN_WIDTHS,
+      80,
+    );
+    useRepo.setState({ renameStash });
+    useUi.setState({ renamingStash: { oid: "hidden123", surface: "graph" } });
+
+    try {
+      render(
+        <StashRow
+          stash={{
+            index: 0,
+            oid: "hidden123",
+            message: "WIP on main: hidden col",
+            timestamp: 1700000000,
+            baseOid: "def5678",
+            baseTimestamp: 1699999000,
+            context: [],
+          }}
+          top={0}
+          rowHeight={34}
+          graphColW={80}
+          columnLayout={layout}
+          nodeX={20}
+          selected={false}
+          focused={false}
+          flash={false}
+          dimmed={false}
+          onSelect={vi.fn()}
+        />,
+      );
+
+      const input = screen.getByRole("textbox", { name: "Rename stash" }) as HTMLInputElement;
+      expect(document.activeElement).toBe(input);
+      fireEvent.change(input, { target: { value: "renamed in compact layout" } });
+      await act(async () => {
+        fireEvent.keyDown(input, { key: "Enter" });
+      });
+
+      expect(renameStash).toHaveBeenCalledWith("hidden123", "renamed in compact layout");
+      expect(useUi.getState().renamingStash).toBeNull();
+    } finally {
+      useRepo.setState({ renameStash: realRenameStash });
+      useUi.setState({ renamingStash: null });
     }
   });
 });

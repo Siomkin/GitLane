@@ -1,10 +1,13 @@
 //! Renaming a stash by rewriting its commit subject, storing the new entry,
-//! and dropping the old entry by oid.
+//! and atomically dropping the old entry by oid from the stash reflog.
 
-use super::cli::{run_git, run_git_env_stdout, run_git_stdout_raw};
+use std::fs::{self, File, OpenOptions};
+use std::io::Write;
+use std::path::{Path, PathBuf};
+
+use super::cli::{run_git, run_git_env_stdout, run_git_stdout, run_git_stdout_raw};
 use super::operands::short_oid;
 use super::stashes::{lock_stash_writes, stash_ref_for_oid};
-use super::worktrees::drop_stash_by_oid;
 
 struct StashCommitMeta {
     tree: String,
@@ -18,13 +21,45 @@ struct StashCommitMeta {
     subject: String,
 }
 
+/// RAII guard for a Git lockfile (`<path>.lock`). Removes the lockfile on drop
+/// unless [`LockFileGuard::disarm`] is called after an atomic rename.
+struct LockFileGuard {
+    path: PathBuf,
+    armed: bool,
+}
+
+impl LockFileGuard {
+    fn acquire(path: PathBuf) -> Result<(Self, File), String> {
+        let file = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&path)
+            .map_err(|err| format!("Unable to create '{}': {err}", path.display()))?;
+        Ok((Self { path, armed: true }, file))
+    }
+
+    fn disarm(&mut self) {
+        self.armed = false;
+    }
+}
+
+impl Drop for LockFileGuard {
+    fn drop(&mut self) {
+        if self.armed {
+            let _ = fs::remove_file(&self.path);
+        }
+    }
+}
+
 /// Rename the stash identified by `oid` to `message`.
 ///
 /// Rewrites the stash commit with the same tree, parents (including any
 /// untracked-files third parent), author/committer identities, and timestamps
 /// so its content, base commit, and graph time slot stay identical. The new
-/// entry is stored via `git stash store -m` before the old entry is dropped so
-/// a failure at any step never loses the stash.
+/// entry is stored via `git stash store -m` (guaranteed distinct from the
+/// current `refs/stash` tip so Git always appends a new reflog entry) before
+/// the old entry is atomically removed from `logs/refs/stash` under Git's own
+/// `refs/stash.lock` + `logs/refs/stash.lock`.
 pub fn stash_rename(repo: &str, oid: &str, message: &str) -> Result<String, String> {
     let name = normalise_name(message);
     if name.is_empty() {
@@ -40,9 +75,30 @@ pub fn stash_rename(repo: &str, oid: &str, message: &str) -> Result<String, Stri
         return Ok(new_subject);
     }
 
-    let new_oid = rewrite_stash_commit(repo, &meta, &new_subject)?;
+    let current_tip = run_git_stdout(repo, &["rev-parse", "--verify", "refs/stash"])?
+        .trim()
+        .to_string();
+    let count_before = stash_reflog_count(repo)?;
+
+    let new_oid = create_distinct_stash_commit(repo, &meta, &new_subject, oid, &current_tip)?;
     run_git(repo, &["stash", "store", "-m", &new_subject, &new_oid])?;
-    drop_stash_by_oid(repo, oid).map_err(|err| {
+
+    let count_after = stash_reflog_count(repo)?;
+    if count_after <= count_before {
+        return Err(
+            "Git did not record a new stash entry for the rename; the original stash was kept."
+                .to_string(),
+        );
+    }
+
+    let common_dir = PathBuf::from(
+        run_git_stdout(
+            repo,
+            &["rev-parse", "--path-format=absolute", "--git-common-dir"],
+        )?
+        .trim(),
+    );
+    drop_stash_entry_atomically(&common_dir, oid).map_err(|err| {
         format!(
             "Saved the renamed stash, but could not drop the previous entry (you may see a duplicate): {err}"
         )
@@ -75,6 +131,11 @@ fn build_stash_subject(old_subject: &str, name: &str) -> String {
         Some(branch) => format!("On {branch}: {name}"),
         None => name.to_string(),
     }
+}
+
+fn stash_reflog_count(repo: &str) -> Result<usize, String> {
+    let raw = run_git_stdout(repo, &["stash", "list", "--format=%H"])?;
+    Ok(raw.lines().filter(|line| !line.trim().is_empty()).count())
 }
 
 fn read_stash_meta(repo: &str, oid: &str) -> Result<StashCommitMeta, String> {
@@ -128,17 +189,50 @@ fn read_stash_meta(repo: &str, oid: &str) -> Result<StashCommitMeta, String> {
     })
 }
 
-fn rewrite_stash_commit(
+/// Build the rewritten stash commit. When two stashes share identical tree,
+/// parents, identities, and timestamps and are given the same label, the plain
+/// commit can match `current_tip`; `git stash store` would then skip appending
+/// a reflog entry. Adding a trailer line in the body keeps `%s`, `%T`, `%P`,
+/// and `%ct` identical while guaranteeing a distinct commit OID.
+fn create_distinct_stash_commit(
     repo: &str,
     meta: &StashCommitMeta,
     subject: &str,
+    source_oid: &str,
+    current_tip: &str,
+) -> Result<String, String> {
+    let first = rewrite_stash_commit(repo, meta, subject)?;
+    if first != current_tip {
+        return Ok(first);
+    }
+    let with_trailer = format!("{subject}\n\nRenamed-from: {source_oid}");
+    let second = rewrite_stash_commit(repo, meta, &with_trailer)?;
+    if second != current_tip {
+        return Ok(second);
+    }
+    // Extremely rare fallback if the tip already carries the same trailer.
+    let mut attempt = 2u32;
+    loop {
+        let disambiguated = format!("{subject}\n\nRenamed-from: {source_oid} ({attempt})");
+        let candidate = rewrite_stash_commit(repo, meta, &disambiguated)?;
+        if candidate != current_tip {
+            return Ok(candidate);
+        }
+        attempt += 1;
+    }
+}
+
+fn rewrite_stash_commit(
+    repo: &str,
+    meta: &StashCommitMeta,
+    message: &str,
 ) -> Result<String, String> {
     let mut args: Vec<&str> = vec!["commit-tree", "--no-gpg-sign", &meta.tree];
     for parent in &meta.parents {
         args.push("-p");
         args.push(parent);
     }
-    args.extend(["-m", subject]);
+    args.extend(["-m", message]);
     let envs = [
         ("GIT_AUTHOR_NAME", meta.author_name.as_str()),
         ("GIT_AUTHOR_EMAIL", meta.author_email.as_str()),
@@ -152,4 +246,99 @@ fn rewrite_stash_commit(
         return Err("git commit-tree returned no commit.".to_string());
     }
     Ok(oid)
+}
+
+/// Atomically remove the reflog entry whose new-oid equals `target_oid` from
+/// `<common_dir>/logs/refs/stash` while holding both `refs/stash.lock` and
+/// `logs/refs/stash.lock`. Because every Git reflog writer locks
+/// `refs/stash.lock`, no concurrent `git stash push`/`drop` can shift indices
+/// between locating `target_oid` and rewriting the reflog.
+pub(super) fn drop_stash_entry_atomically(
+    common_dir: &Path,
+    target_oid: &str,
+) -> Result<(), String> {
+    let log_path = common_dir.join("logs").join("refs").join("stash");
+    if !log_path.is_file() {
+        return Err(
+            "stash reflog file is unavailable for atomic deletion on this ref backend".to_string(),
+        );
+    }
+
+    let ref_lock_path = common_dir.join("refs").join("stash.lock");
+    let (_ref_lock, _ref_file) = LockFileGuard::acquire(ref_lock_path)?;
+
+    let log_lock_path = common_dir.join("logs").join("refs").join("stash.lock");
+    let (mut log_lock, mut log_file) = LockFileGuard::acquire(log_lock_path.clone())?;
+
+    let raw = fs::read(&log_path).map_err(|err| {
+        format!(
+            "Could not read stash reflog '{}': {err}",
+            log_path.display()
+        )
+    })?;
+    let mut lines: Vec<Vec<u8>> = raw
+        .split_inclusive(|&b| b == b'\n')
+        .map(|slice| slice.to_vec())
+        .collect();
+
+    let target_bytes = target_oid.as_bytes();
+    let Some(idx) = lines
+        .iter()
+        .rposition(|line| reflog_new_oid(line) == Some(target_bytes))
+    else {
+        // Already dropped externally before we acquired the lock.
+        return Ok(());
+    };
+
+    // Because the newly stored commit is at the tip, `target_oid` must not be
+    // the newest entry; refusing here avoids desynchronising `refs/stash`.
+    if idx + 1 >= lines.len() {
+        return Err("original stash is unexpectedly at the tip of refs/stash".to_string());
+    }
+
+    let removed_old_oid = reflog_old_oid(&lines[idx])
+        .ok_or_else(|| "Malformed stash reflog entry.".to_string())?
+        .to_vec();
+    let next_rest = reflog_after_old_oid(&lines[idx + 1])
+        .ok_or_else(|| "Malformed stash reflog entry.".to_string())?
+        .to_vec();
+
+    let mut rewritten_next = Vec::with_capacity(removed_old_oid.len() + next_rest.len());
+    rewritten_next.extend_from_slice(&removed_old_oid);
+    rewritten_next.extend_from_slice(&next_rest);
+    lines[idx + 1] = rewritten_next;
+    lines.remove(idx);
+
+    for line in &lines {
+        log_file
+            .write_all(line)
+            .map_err(|err| format!("Could not write stash reflog lock: {err}"))?;
+    }
+    log_file
+        .sync_all()
+        .map_err(|err| format!("Could not sync stash reflog lock: {err}"))?;
+    drop(log_file);
+
+    fs::rename(&log_lock_path, &log_path)
+        .map_err(|err| format!("Could not commit stash reflog update: {err}"))?;
+    log_lock.disarm();
+
+    Ok(())
+}
+
+fn reflog_old_oid(line: &[u8]) -> Option<&[u8]> {
+    let first_space = line.iter().position(|&b| b == b' ')?;
+    Some(&line[..first_space])
+}
+
+fn reflog_after_old_oid(line: &[u8]) -> Option<&[u8]> {
+    let first_space = line.iter().position(|&b| b == b' ')?;
+    Some(&line[first_space..])
+}
+
+fn reflog_new_oid(line: &[u8]) -> Option<&[u8]> {
+    let first_space = line.iter().position(|&b| b == b' ')?;
+    let after_first = &line[first_space + 1..];
+    let second_space = after_first.iter().position(|&b| b == b' ')?;
+    Some(&after_first[..second_space])
 }

@@ -1,6 +1,6 @@
 //! Renaming stashes via `stash_rename`.
 
-use crate::git::write::stash_rename::stash_rename;
+use crate::git::write::stash_rename::{drop_stash_entry_atomically, stash_rename};
 
 use super::super::support::*;
 
@@ -161,4 +161,121 @@ fn rename_rejects_unknown_oid_and_empty_name_without_touching_stashes() {
     assert_eq!(after.len(), 1);
     assert_eq!(after[0].oid, existing[0].oid);
     assert_eq!(after[0].message, "On main: keep me");
+}
+
+#[test]
+fn rename_identical_stashes_to_same_label_keeps_both_entries() {
+    // Regression for P2: two stashes with identical tree, parents, identity,
+    // and timestamp renamed to the same label must still produce two distinct
+    // reflog entries instead of collapsing into one.
+    let repo = stash_seed_repo("stash-rename-identical");
+    let fixed_date = "2026-04-10T12:00:00+00:00";
+    let env_args = [
+        ("GIT_AUTHOR_DATE", fixed_date),
+        ("GIT_COMMITTER_DATE", fixed_date),
+    ];
+
+    // Push first stash with fixed timestamp and label "same".
+    std::fs::write(repo.0.join("f.txt"), b"identical\n").unwrap();
+    let status1 = std::process::Command::new("git")
+        .args(["-C", repo.path(), "stash", "push", "-qm", "same"])
+        .envs(env_args)
+        .status()
+        .expect("git stash 1");
+    assert!(status1.success());
+
+    // Push second stash with identical content/timestamp and default WIP label.
+    std::fs::write(repo.0.join("f.txt"), b"identical\n").unwrap();
+    let status2 = std::process::Command::new("git")
+        .args(["-C", repo.path(), "stash", "push", "-q"])
+        .envs(env_args)
+        .status()
+        .expect("git stash 2");
+    assert!(status2.success());
+
+    // Ensure the already-named "same" stash is at refs/stash (stash@{0}) by
+    // pushing a third? No: rename the older "same" first or push WIP first then
+    // "same" at stash@{0}. Let's verify the exact collision order: stash@{0} is
+    // already `On main: same`, stash@{1} is `WIP on main: ...`.
+    let entries_before = stash_list(repo.path()).expect("list").entries;
+    assert_eq!(entries_before.len(), 2);
+    // Drop both and recreate in exact collision order: WIP first (stash@{1}),
+    // named "same" second (stash@{0}).
+    repo.git_ok(&["stash", "clear"]);
+
+    std::fs::write(repo.0.join("f.txt"), b"identical\n").unwrap();
+    assert!(
+        std::process::Command::new("git")
+            .args(["-C", repo.path(), "stash", "push", "-q"])
+            .envs(env_args)
+            .status()
+            .unwrap()
+            .success()
+    );
+    std::fs::write(repo.0.join("f.txt"), b"identical\n").unwrap();
+    assert!(
+        std::process::Command::new("git")
+            .args(["-C", repo.path(), "stash", "push", "-qm", "same"])
+            .envs(env_args)
+            .status()
+            .unwrap()
+            .success()
+    );
+
+    let before = stash_list(repo.path()).expect("list before").entries;
+    assert_eq!(before.len(), 2);
+    assert_eq!(before[0].message, "On main: same");
+    assert!(before[1].message.starts_with("WIP on main: "));
+    let (tree_before, parents_before, ct_before, _) = commit_meta(&repo, &before[1].oid);
+
+    stash_rename(repo.path(), &before[1].oid, "same").expect("rename identical stash");
+
+    let after = stash_list(repo.path()).expect("list after").entries;
+    assert_eq!(after.len(), 2, "must not shrink stash list from 2 to 1");
+    assert_eq!(after[0].message, "On main: same");
+    assert_eq!(after[1].message, "On main: same");
+    assert_ne!(after[0].oid, after[1].oid);
+    let (tree_after, parents_after, ct_after, _) = commit_meta(&repo, &after[0].oid);
+    assert_eq!(tree_after, tree_before);
+    assert_eq!(parents_after, parents_before);
+    assert_eq!(ct_after, ct_before);
+}
+
+#[test]
+fn atomic_drop_survives_concurrent_push_and_refuses_under_lock_contention() {
+    // Regression for P1: an out-of-band stash push shifting indices must never
+    // cause cleanup to drop an unrelated stash, and a held refs/stash.lock must
+    // abort cleanly instead of racing.
+    let repo = stash_seed_repo("stash-rename-atomic-drop");
+
+    std::fs::write(repo.0.join("f.txt"), b"first\n").unwrap();
+    repo.git_ok(&["stash", "push", "-qm", "first"]);
+    let first_oid = stash_list(repo.path()).expect("list").entries[0]
+        .oid
+        .clone();
+
+    std::fs::write(repo.0.join("f.txt"), b"second\n").unwrap();
+    repo.git_ok(&["stash", "push", "-qm", "second"]);
+
+    // Simulate a concurrent terminal push arriving before cleanup runs.
+    std::fs::write(repo.0.join("f.txt"), b"concurrent\n").unwrap();
+    repo.git_ok(&["stash", "push", "-qm", "concurrent"]);
+
+    let common_dir = repo.0.join(".git");
+
+    // Held refs/stash.lock must refuse cleanly and leave all 3 stashes intact.
+    let lock_path = common_dir.join("refs").join("stash.lock");
+    std::fs::write(&lock_path, b"").unwrap();
+    let err = drop_stash_entry_atomically(&common_dir, &first_oid)
+        .expect_err("held refs/stash.lock must block atomic drop");
+    assert!(err.contains("stash.lock"), "got: {err}");
+    std::fs::remove_file(&lock_path).unwrap();
+    assert_eq!(stash_list(repo.path()).expect("list").entries.len(), 3);
+
+    // Once unlocked, atomic drop removes ONLY `first_oid` regardless of shifted indices.
+    drop_stash_entry_atomically(&common_dir, &first_oid).expect("atomic drop succeeds");
+    let remaining = stash_list(repo.path()).expect("list after drop").entries;
+    assert_eq!(remaining.len(), 2);
+    assert_eq!(remaining[0].message, "On main: concurrent");
+    assert_eq!(remaining[1].message, "On main: second");
 }

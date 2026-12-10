@@ -118,13 +118,18 @@ describe("StashContextMenu", () => {
     expect(stashMenuOf(useUi.getState())).toBeNull();
   });
 
-  it("rename closes the menu and starts inline rename for the stash OID", () => {
-    useUi.setState({ renamingStashOid: null });
-    openMenu();
+  it("rename closes the menu and starts inline rename for the stash OID on the originating surface", () => {
+    useUi.setState({
+      renamingStash: null,
+      menu: {
+        kind: MenuKind.Stash,
+        state: { x: 10, y: 10, oid: OID, message: "WIP on main: abc fix", surface: "navigator" },
+      },
+    });
     render(<StashContextMenu />);
     fireEvent.click(screen.getByRole("menuitem", { name: "Rename…" }));
     expect(stashMenuOf(useUi.getState())).toBeNull();
-    expect(useUi.getState().renamingStashOid).toBe(OID);
-    useUi.setState({ renamingStashOid: null });
+    expect(useUi.getState().renamingStash).toEqual({ oid: OID, surface: "navigator" });
+    useUi.setState({ renamingStash: null });
   });
 });

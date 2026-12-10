@@ -553,15 +553,15 @@ describe("StashRow", () => {
   it("opens inline rename from the pencil button without triggering reveal", () => {
     const revealStash = vi.fn();
     useRepo.setState({ revealStash });
-    useUi.setState({ renamingStashOid: null });
+    useUi.setState({ renamingStash: null });
 
     render(<StashRow stash={stash} />);
     fireEvent.click(screen.getByRole("button", { name: "Rename stash" }));
 
     expect(revealStash).not.toHaveBeenCalled();
     expect(useUi.getState().navOpen).toBe(true);
-    expect(useUi.getState().renamingStashOid).toBe("stash123");
+    expect(useUi.getState().renamingStash).toEqual({ oid: "stash123", surface: "navigator" });
     expect(screen.getByRole("textbox", { name: "Rename stash" })).toBeInTheDocument();
-    useUi.setState({ renamingStashOid: null });
+    useUi.setState({ renamingStash: null });
   });
 });

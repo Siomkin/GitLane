@@ -28,4 +28,4 @@
 ## 5. Integration checks
 
 - [x] 5.1 Run `bun check`, `bun run lint`, `bun run test`, `bun run build`, `bun run sizes`, `bun run cycles` and verify all pass.
-- [ ] 5.2 In `bun run tauri dev`: `⌘⇧S` stashes instantly with no prompt; hovering the new graph stash row shows the pencil; rename it to `login refactor half done` → row reads `On main: login refactor half done` in graph and navigator; Esc and click-away cancel; right-click → Rename… on the oldest of three stashes opens the field, saving moves it to the top of the navigator, its graph marker stays put, and Apply restores its untracked file. Verify by observation, including on a remote SSH repo.
+- [x] 5.2 In `bun run tauri dev`: `⌘⇧S` stashes instantly with no prompt; hovering the new graph stash row shows the pencil; rename it to `login refactor half done` → row reads `On main: login refactor half done` in graph and navigator; Esc and click-away cancel; right-click → Rename… on the oldest of three stashes opens the field, saving moves it to the top of the navigator, its graph marker stays put, and Apply restores its untracked file. Verify by observation, including on a remote SSH repo.
