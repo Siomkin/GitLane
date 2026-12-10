@@ -1,6 +1,7 @@
 //! Renaming a stash by rewriting its commit subject, storing the new entry,
 //! and atomically dropping the old entry by oid from the stash reflog.
 
+use std::collections::HashSet;
 use std::fs::{self, File, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -75,15 +76,13 @@ pub fn stash_rename(repo: &str, oid: &str, message: &str) -> Result<String, Stri
         return Ok(new_subject);
     }
 
-    let current_tip = run_git_stdout(repo, &["rev-parse", "--verify", "refs/stash"])?
-        .trim()
-        .to_string();
-    let count_before = stash_reflog_count(repo)?;
+    let existing_oids = stash_reflog_oids(repo)?;
+    let count_before = existing_oids.len();
 
-    let new_oid = create_distinct_stash_commit(repo, &meta, &new_subject, oid, &current_tip)?;
+    let new_oid = create_distinct_stash_commit(repo, &meta, &new_subject, oid, &existing_oids)?;
     run_git(repo, &["stash", "store", "-m", &new_subject, &new_oid])?;
 
-    let count_after = stash_reflog_count(repo)?;
+    let count_after = stash_reflog_oids(repo)?.len();
     if count_after <= count_before {
         return Err(
             "Git did not record a new stash entry for the rename; the original stash was kept."
@@ -98,7 +97,7 @@ pub fn stash_rename(repo: &str, oid: &str, message: &str) -> Result<String, Stri
         )?
         .trim(),
     );
-    drop_stash_entry_atomically(&common_dir, oid).map_err(|err| {
+    drop_stash_entry_atomically(&common_dir, oid, &new_oid).map_err(|err| {
         format!(
             "Saved the renamed stash, but could not drop the previous entry (you may see a duplicate): {err}"
         )
@@ -133,9 +132,14 @@ fn build_stash_subject(old_subject: &str, name: &str) -> String {
     }
 }
 
-fn stash_reflog_count(repo: &str) -> Result<usize, String> {
+fn stash_reflog_oids(repo: &str) -> Result<Vec<String>, String> {
     let raw = run_git_stdout(repo, &["stash", "list", "--format=%H"])?;
-    Ok(raw.lines().filter(|line| !line.trim().is_empty()).count())
+    Ok(raw
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .map(str::to_string)
+        .collect())
 }
 
 fn read_stash_meta(repo: &str, oid: &str) -> Result<StashCommitMeta, String> {
@@ -191,31 +195,33 @@ fn read_stash_meta(repo: &str, oid: &str) -> Result<StashCommitMeta, String> {
 
 /// Build the rewritten stash commit. When two stashes share identical tree,
 /// parents, identities, and timestamps and are given the same label, the plain
-/// commit can match `current_tip`; `git stash store` would then skip appending
-/// a reflog entry. Adding a trailer line in the body keeps `%s`, `%T`, `%P`,
-/// and `%ct` identical while guaranteeing a distinct commit OID.
+/// commit can collide with an existing stash OID anywhere in the reflog —
+/// causing `git stash store` to skip appending on a tip match or producing two
+/// rows with the same OID. Adding a trailer line in the body keeps `%s`, `%T`,
+/// `%P`, and `%ct` identical while guaranteeing a reflog-unique commit OID.
 fn create_distinct_stash_commit(
     repo: &str,
     meta: &StashCommitMeta,
     subject: &str,
     source_oid: &str,
-    current_tip: &str,
+    existing_oids: &[String],
 ) -> Result<String, String> {
+    let occupied: HashSet<&str> = existing_oids.iter().map(String::as_str).collect();
     let first = rewrite_stash_commit(repo, meta, subject)?;
-    if first != current_tip {
+    if !occupied.contains(first.as_str()) {
         return Ok(first);
     }
     let with_trailer = format!("{subject}\n\nRenamed-from: {source_oid}");
     let second = rewrite_stash_commit(repo, meta, &with_trailer)?;
-    if second != current_tip {
+    if !occupied.contains(second.as_str()) {
         return Ok(second);
     }
-    // Extremely rare fallback if the tip already carries the same trailer.
+    // Extremely rare fallback if another entry already carries the same trailer.
     let mut attempt = 2u32;
     loop {
         let disambiguated = format!("{subject}\n\nRenamed-from: {source_oid} ({attempt})");
         let candidate = rewrite_stash_commit(repo, meta, &disambiguated)?;
-        if candidate != current_tip {
+        if !occupied.contains(candidate.as_str()) {
             return Ok(candidate);
         }
         attempt += 1;
@@ -250,12 +256,13 @@ fn rewrite_stash_commit(
 
 /// Atomically remove the reflog entry whose new-oid equals `target_oid` from
 /// `<common_dir>/logs/refs/stash` while holding both `refs/stash.lock` and
-/// `logs/refs/stash.lock`. Because every Git reflog writer locks
-/// `refs/stash.lock`, no concurrent `git stash push`/`drop` can shift indices
-/// between locating `target_oid` and rewriting the reflog.
+/// `logs/refs/stash.lock`. Verifies under the same lock that `replacement_oid`
+/// is still present in the reflog so a concurrent external drop of the
+/// replacement can never leave us deleting the only remaining copy.
 pub(super) fn drop_stash_entry_atomically(
     common_dir: &Path,
     target_oid: &str,
+    replacement_oid: &str,
 ) -> Result<(), String> {
     let log_path = common_dir.join("logs").join("refs").join("stash");
     if !log_path.is_file() {
@@ -280,6 +287,17 @@ pub(super) fn drop_stash_entry_atomically(
         .split_inclusive(|&b| b == b'\n')
         .map(|slice| slice.to_vec())
         .collect();
+
+    let replacement_bytes = replacement_oid.as_bytes();
+    if !lines
+        .iter()
+        .any(|line| reflog_new_oid(line) == Some(replacement_bytes))
+    {
+        return Err(
+            "the renamed stash entry is no longer in the reflog; kept the original stash"
+                .to_string(),
+        );
+    }
 
     let target_bytes = target_oid.as_bytes();
     let Some(idx) = lines

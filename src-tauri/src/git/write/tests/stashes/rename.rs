@@ -262,20 +262,94 @@ fn atomic_drop_survives_concurrent_push_and_refuses_under_lock_contention() {
     repo.git_ok(&["stash", "push", "-qm", "concurrent"]);
 
     let common_dir = repo.0.join(".git");
+    let second_oid = stash_list(repo.path()).expect("list").entries[1]
+        .oid
+        .clone();
+
+    // If the replacement entry was dropped externally before cleanup acquires
+    // the lock, atomic drop must refuse and keep the original stash intact.
+    let err_missing_replacement = drop_stash_entry_atomically(
+        &common_dir,
+        &first_oid,
+        "0000000000000000000000000000000000000000",
+    )
+    .expect_err("missing replacement must abort cleanup");
+    assert!(
+        err_missing_replacement.contains("no longer in the reflog"),
+        "got: {err_missing_replacement}"
+    );
+    assert_eq!(stash_list(repo.path()).expect("list").entries.len(), 3);
 
     // Held refs/stash.lock must refuse cleanly and leave all 3 stashes intact.
     let lock_path = common_dir.join("refs").join("stash.lock");
     std::fs::write(&lock_path, b"").unwrap();
-    let err = drop_stash_entry_atomically(&common_dir, &first_oid)
+    let err = drop_stash_entry_atomically(&common_dir, &first_oid, &second_oid)
         .expect_err("held refs/stash.lock must block atomic drop");
     assert!(err.contains("stash.lock"), "got: {err}");
     std::fs::remove_file(&lock_path).unwrap();
     assert_eq!(stash_list(repo.path()).expect("list").entries.len(), 3);
 
-    // Once unlocked, atomic drop removes ONLY `first_oid` regardless of shifted indices.
-    drop_stash_entry_atomically(&common_dir, &first_oid).expect("atomic drop succeeds");
+    // Once unlocked with the replacement verified in the reflog, atomic drop
+    // removes ONLY `first_oid` regardless of shifted indices.
+    drop_stash_entry_atomically(&common_dir, &first_oid, &second_oid)
+        .expect("atomic drop succeeds");
     let remaining = stash_list(repo.path()).expect("list after drop").entries;
     assert_eq!(remaining.len(), 2);
     assert_eq!(remaining[0].message, "On main: concurrent");
     assert_eq!(remaining[1].message, "On main: second");
+}
+
+#[test]
+fn rename_identical_stashes_separated_by_unrelated_stash_keeps_unique_oids() {
+    // Regression for P2: checking candidate OIDs against the entire reflog (not
+    // just the tip) guarantees two identical stashes renamed to the same label
+    // with an unrelated stash between them never share an OID.
+    let repo = stash_seed_repo("stash-rename-non-tip-collision");
+    let fixed_date = "2026-04-10T12:00:00+00:00";
+    let env_args = [
+        ("GIT_AUTHOR_DATE", fixed_date),
+        ("GIT_COMMITTER_DATE", fixed_date),
+    ];
+
+    // Stash 1 (oldest): already named "same".
+    std::fs::write(repo.0.join("f.txt"), b"identical\n").unwrap();
+    assert!(
+        std::process::Command::new("git")
+            .args(["-C", repo.path(), "stash", "push", "-qm", "same"])
+            .envs(env_args)
+            .status()
+            .unwrap()
+            .success()
+    );
+
+    // Stash 2 (middle): identical content/timestamp, default WIP label.
+    std::fs::write(repo.0.join("f.txt"), b"identical\n").unwrap();
+    assert!(
+        std::process::Command::new("git")
+            .args(["-C", repo.path(), "stash", "push", "-q"])
+            .envs(env_args)
+            .status()
+            .unwrap()
+            .success()
+    );
+
+    // Stash 3 (tip): unrelated stash so stash 1 is NOT at refs/stash tip.
+    std::fs::write(repo.0.join("f.txt"), b"unrelated\n").unwrap();
+    repo.git_ok(&["stash", "push", "-qm", "unrelated"]);
+
+    let before = stash_list(repo.path()).expect("list before").entries;
+    assert_eq!(before.len(), 3);
+    let middle_oid = before[1].oid.clone();
+
+    stash_rename(repo.path(), &middle_oid, "same").expect("rename middle stash to same");
+
+    let after = stash_list(repo.path()).expect("list after").entries;
+    assert_eq!(after.len(), 3);
+    let unique_oids: std::collections::HashSet<&str> =
+        after.iter().map(|entry| entry.oid.as_str()).collect();
+    assert_eq!(
+        unique_oids.len(),
+        3,
+        "every stash row must have a distinct OID: {after:?}"
+    );
 }
