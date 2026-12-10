@@ -1,5 +1,6 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useNotifications } from "@/store/notifications";
 import { useRepo } from "@/store/repo";
 import { useUi, contextMenuOf, stashMenuOf, tagMenuOf, worktreeMenuOf } from "@/store/ui";
 import { BranchRow, StashRow, TreeGroupRow, WorktreeRow } from "./rows";
@@ -550,18 +551,53 @@ describe("StashRow", () => {
     expect(screen.getByText("{0}")).toBeInTheDocument();
   });
 
-  it("opens inline rename from the pencil button without triggering reveal", () => {
+  it("opens inline rename from the pencil button without triggering reveal, and saves or toasts errors", async () => {
+    const realRenameStash = useRepo.getState().renameStash;
     const revealStash = vi.fn();
-    useRepo.setState({ revealStash });
+    const renameStash = vi.fn().mockResolvedValue("Renamed stash");
+    useRepo.setState({ revealStash, renameStash });
     useUi.setState({ renamingStash: null });
+    useNotifications.setState({ toasts: [] });
 
-    render(<StashRow stash={stash} />);
-    fireEvent.click(screen.getByRole("button", { name: "Rename stash" }));
+    try {
+      render(<StashRow stash={stash} />);
+      const pencil = screen.getByRole("button", { name: "Rename stash" });
+      fireEvent.keyDown(pencil, { key: "Enter" });
+      expect(revealStash).not.toHaveBeenCalled();
 
-    expect(revealStash).not.toHaveBeenCalled();
-    expect(useUi.getState().navOpen).toBe(true);
-    expect(useUi.getState().renamingStash).toEqual({ oid: "stash123", surface: "navigator" });
-    expect(screen.getByRole("textbox", { name: "Rename stash" })).toBeInTheDocument();
-    useUi.setState({ renamingStash: null });
+      fireEvent.click(pencil);
+      expect(revealStash).not.toHaveBeenCalled();
+      expect(useUi.getState().navOpen).toBe(true);
+      expect(useUi.getState().renamingStash).toEqual({ oid: "stash123", surface: "navigator" });
+
+      // While renaming, row-level Enter must not reveal the stash.
+      const row = screen.getByRole("button", { name: "Reveal stash WIP on feature" });
+      fireEvent.keyDown(row, { key: "Enter" });
+      expect(revealStash).not.toHaveBeenCalled();
+
+      // Confirming a new name calls renameStash and closes the editor.
+      const input = screen.getByRole("textbox", { name: "Rename stash" });
+      fireEvent.change(input, { target: { value: "renamed from nav" } });
+      await act(async () => {
+        fireEvent.keyDown(input, { key: "Enter" });
+      });
+      expect(renameStash).toHaveBeenCalledWith("stash123", "renamed from nav");
+      expect(useUi.getState().renamingStash).toBeNull();
+
+      // A failing rename toasts the error and closes the editor.
+      renameStash.mockRejectedValueOnce(new Error("stash gone"));
+      fireEvent.click(screen.getByRole("button", { name: "Rename stash" }));
+      const input2 = screen.getByRole("textbox", { name: "Rename stash" });
+      fireEvent.change(input2, { target: { value: "will fail" } });
+      await act(async () => {
+        fireEvent.keyDown(input2, { key: "Enter" });
+      });
+      expect(useUi.getState().renamingStash).toBeNull();
+      expect(useNotifications.getState().toasts.at(-1)?.kind).toBe("error");
+    } finally {
+      useRepo.setState({ renameStash: realRenameStash });
+      useUi.setState({ renamingStash: null });
+      useNotifications.setState({ toasts: [] });
+    }
   });
 });
