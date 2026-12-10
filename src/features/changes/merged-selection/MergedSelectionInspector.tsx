@@ -1,4 +1,4 @@
-import { type MouseEvent } from "react";
+import { type MouseEvent, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { summarizeFiles } from "@/lib/changeSummary";
 import { openCompareGuarded, selectFileGuarded } from "@/store/guardedExits";
@@ -37,10 +37,14 @@ export function MergedSelectionInspector() {
   // A range can't skip rows: commits sitting between the oldest and newest pick
   // are in the diff too, so report the real span instead of just the pick count.
   const spanned = workingBase ? workingUnionSpan({ graph, selectionDiff, selectedCommits }) : count;
-  const rows = mergedCommitRows(graph, selectionDiff?.commits ?? selectedCommits);
+  const selectionIds = selectionDiff?.commits ?? selectedCommits;
+  const rows = mergedCommitRows(graph, selectionIds);
   // Only show the Range toggle when the selection can actually resolve to a
   // range (commits+WIP is a range already, and trimmed/missing picks can't).
-  const canRange = !workingBase && rangeEndpoints(graph, selectionDiff?.commits ?? selectedCommits) !== null;
+  const canRange = useMemo(
+    () => !workingBase && rangeEndpoints(graph, selectionIds) !== null,
+    [workingBase, graph, selectionIds],
+  );
   const files = selectionDiff?.files ?? [];
   const loading = selectionDiff?.loading ?? false;
   const error = selectionDiff?.error ?? null;

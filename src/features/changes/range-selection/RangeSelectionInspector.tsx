@@ -12,7 +12,7 @@ import { ChangeTypeCounts } from "@/features/changes/ChangeTypeCounts";
 import { canRestoreCommittedFile } from "@/features/changes/committedFileMenu";
 import { ChangedFileList, FileViewToggle } from "@/features/changes/file-list";
 import { SelectionViewToggle } from "./SelectionViewToggle";
-import { rangeDisclosure, rangeDisplay } from "./rangeSelection";
+import { rangeDisclosure, rangeDisplay, selectedCommitsInRange } from "./rangeSelection";
 
 /** Inspector for the range view of a multi-commit selection (issue #692): the
  * **accumulated** diff between the picked endpoints — `base..head`, every
@@ -70,9 +70,10 @@ export function RangeSelectionInspector({ base, head }: { base: string; head: st
           return;
         }
         setFiles(result.files);
-        // When swapped, `head` is an ancestor of `base`, so `graph_ahead_behind`
-        // reports the spanned commit count in `behind` rather than `ahead`.
-        setSpanned(swapped ? result.behind : result.ahead);
+        // Symmetric difference cardinality (`ahead + behind`): equals `ahead`
+        // for natural ancestry ranges, `behind` when swapped, and covers both
+        // sides for divergent branches.
+        setSpanned(result.ahead + result.behind);
         setLoading(false);
       })
       .catch((e) => {
@@ -85,9 +86,12 @@ export function RangeSelectionInspector({ base, head }: { base: string; head: st
     return () => {
       cancelled = true;
     };
-  }, [fetchRangeFiles, repoPath, base, head, swapped]);
+  }, [fetchRangeFiles, repoPath, base, head]);
 
-  const disclosure = spanned !== null ? rangeDisclosure(spanned, selectedCommits.length) : null;
+  const disclosure =
+    spanned !== null
+      ? rangeDisclosure(spanned, selectedCommitsInRange(graph, selectedCommits, base, head))
+      : null;
   const activePath = selectedFile?.source === "commit" ? selectedFile.path : null;
 
   const reviewAll = () => {

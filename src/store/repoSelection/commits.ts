@@ -18,6 +18,7 @@ import {
   COMMIT_DIFF_ROUTE,
   commitDiffRoute,
   computeSelection,
+  sameCommitDiffRoute,
   workingRange,
   WIP_SELECTION_ID,
   type CommitDiffRoute,
@@ -77,22 +78,38 @@ async function fetchSelectedFileDiff(
   const selKey = selectionKey(selectionDiff);
   const parentIndex = inspectParentIndex;
   const requestId = get().fileSelectionRequestId + 1;
-  const fresh = () =>
-    get().summary?.path === repoPath &&
-    get().selectedFile?.path === path &&
-    get().selectedFile?.source === source &&
-    get().fileSelectionRequestId === requestId &&
-    get().inspectParentIndex === parentIndex &&
-    selectionKey(get().selectionDiff) === selKey;
+  // In a multi-commit selection a committed file's diff is the merged
+  // ("union") diff across the whole selection, not the focus commit (GL-69);
+  // in the range view it is the accumulated endpoints diff instead (#692).
+  const route = commitDiffRoute({ source, wipSelected, selectedCommit, selectionDiff, graph, selectionView, rangeSwapped });
+  const fresh = () => {
+    const live = get();
+    if (
+      live.summary?.path !== repoPath ||
+      live.selectedFile?.path !== path ||
+      live.selectedFile?.source !== source ||
+      live.fileSelectionRequestId !== requestId ||
+      live.inspectParentIndex !== parentIndex ||
+      selectionKey(live.selectionDiff) !== selKey
+    ) {
+      return false;
+    }
+    const liveRoute = commitDiffRoute({
+      source,
+      wipSelected: live.wipSelected,
+      selectedCommit: live.selectedCommit,
+      selectionDiff: live.selectionDiff,
+      graph: live.graph,
+      selectionView: useUi.getState().selectionView,
+      rangeSwapped: live.rangeSwapped,
+    });
+    return sameCommitDiffRoute(route, liveRoute);
+  };
   // An explicit load supersedes any background reconcile in flight — its
   // result must not publish over this fresher fetch (GL-123).
   invalidateFileDiffReconciles();
   set({ ...begin, fileSelectionRequestId: requestId, diffLoading: true });
   try {
-    // In a multi-commit selection a committed file's diff is the merged
-    // ("union") diff across the whole selection, not the focus commit (GL-69);
-    // in the range view it is the accumulated endpoints diff instead (#692).
-    const route = commitDiffRoute({ source, wipSelected, selectedCommit, selectionDiff, graph, selectionView, rangeSwapped });
     const fileDiff =
       route.kind === COMMIT_DIFF_ROUTE.Commit
         ? await fetchInspectFileDiff(repoPath, route.oid, parentIndex, graph, path, full)

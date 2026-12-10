@@ -632,4 +632,71 @@ describe("repo store — selection view mode (#692)", () => {
     expect(useUi.getState().selectionView).toBe("range");
     expect(useRepo.getState().rangeSwapped).toBe(false);
   });
+
+  it("clears the previous fileDiff when a swapped range reload rejects", async () => {
+    const forwardDiff = {
+      path: "src/app.ts",
+      status: "M" as const,
+      add: 2,
+      del: 0,
+      binary: false,
+      truncated: false,
+      hunks: [],
+    };
+    useUi.setState({ selectionView: "range" });
+    useRepo.setState({
+      summary,
+      graph: chain,
+      selectedCommit: "c3",
+      selectedCommits: ["c3", "c1"],
+      selectionDiff: { commits: ["c3", "c1"], files: [], loading: false, error: null },
+      selectedFile: { path: "src/app.ts", source: "commit" },
+      fileDiff: forwardDiff,
+      rangeSwapped: false,
+    });
+    invokeMock.mockImplementation((cmd: string) =>
+      cmd === "compare_file_diff" ? Promise.reject(new Error("reload failed")) : defaultInvoke(cmd),
+    );
+
+    useRepo.getState().swapRangeDirection();
+    // Stale patch is dropped immediately on route flip and stays cleared after rejection.
+    expect(useRepo.getState().fileDiff).toBeNull();
+    await vi.waitFor(() => expect(useRepo.getState().diffLoading).toBe(false));
+    expect(useRepo.getState().rangeSwapped).toBe(true);
+    expect(useRepo.getState().fileDiff).toBeNull();
+    expect(useRepo.getState().error).toContain("reload failed");
+  });
+
+  it("clears the previous fileDiff when switching Range/Merged and reload rejects", async () => {
+    const rangeDiff = {
+      path: "src/app.ts",
+      status: "M" as const,
+      add: 2,
+      del: 0,
+      binary: false,
+      truncated: false,
+      hunks: [],
+    };
+    useUi.setState({ selectionView: "range" });
+    useRepo.setState({
+      summary,
+      graph: chain,
+      selectedCommit: "c3",
+      selectedCommits: ["c3", "c1"],
+      selectionDiff: { commits: ["c3", "c1"], files: [], loading: false, error: null },
+      selectedFile: { path: "src/app.ts", source: "commit" },
+      fileDiff: rangeDiff,
+      rangeSwapped: false,
+    });
+    invokeMock.mockImplementation((cmd: string) =>
+      cmd === "selection_diff_file" ? Promise.reject(new Error("union failed")) : defaultInvoke(cmd),
+    );
+
+    useRepo.getState().setSelectionView("merged");
+    expect(useRepo.getState().fileDiff).toBeNull();
+    await vi.waitFor(() => expect(useRepo.getState().diffLoading).toBe(false));
+    expect(useUi.getState().selectionView).toBe("merged");
+    expect(useRepo.getState().fileDiff).toBeNull();
+    expect(useRepo.getState().error).toContain("union failed");
+  });
 });

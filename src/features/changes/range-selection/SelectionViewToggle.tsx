@@ -33,19 +33,19 @@ export function SelectionViewToggle({ className }: { className?: string }) {
     >
       <button
         type="button"
-        aria-pressed={selectionView === SelectionViewMode.Range}
-        className={btn(selectionView === SelectionViewMode.Range)}
-        onClick={() => setSelectionView(SelectionViewMode.Range)}
-      >
-        {t("rangeSelection.viewRange")}
-      </button>
-      <button
-        type="button"
         aria-pressed={selectionView === SelectionViewMode.Merged}
         className={btn(selectionView === SelectionViewMode.Merged)}
         onClick={() => setSelectionView(SelectionViewMode.Merged)}
       >
         {t("rangeSelection.viewMerged")}
+      </button>
+      <button
+        type="button"
+        aria-pressed={selectionView === SelectionViewMode.Range}
+        className={btn(selectionView === SelectionViewMode.Range)}
+        onClick={() => setSelectionView(SelectionViewMode.Range)}
+      >
+        {t("rangeSelection.viewRange")}
       </button>
     </div>
   );

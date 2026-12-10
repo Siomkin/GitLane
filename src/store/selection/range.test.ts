@@ -139,4 +139,44 @@ describe("rangeEndpoints", () => {
     };
     expect(rangeEndpoints(withStash, ["d", "stash-1"])).toBeNull();
   });
+
+  it("resolves a 2,000-commit linear Shift-selection in linear time", () => {
+    const count = 2_000;
+    const commits: CommitNode[] = [];
+    for (let i = count - 1; i >= 0; i--) {
+      commits.push(
+        node({
+          id: `c${i}`,
+          shortId: `c${i}`,
+          summary: `commit ${i}`,
+          timestamp: i,
+          parents: i > 0 ? [`c${i - 1}`] : [],
+          row: count - 1 - i,
+        }),
+      );
+    }
+    const largeGraph: RepoGraph = {
+      commits,
+      edges: [],
+      laneCount: 1,
+      wipLane: null,
+      head: `c${count - 1}`,
+      truncated: false,
+    };
+    // Select c1..c1999 (1,999 commits, leaving c0 as the oldest pick's parent).
+    const pickedIds = commits.slice(0, count - 1).map((c) => c.id);
+
+    const start = performance.now();
+    const result = rangeEndpoints(largeGraph, pickedIds);
+    const elapsedMs = performance.now() - start;
+
+    expect(result).toMatchObject({
+      oldest: { id: "c1" },
+      newest: { id: `c${count - 1}` },
+      base: "c0",
+      head: `c${count - 1}`,
+    });
+    // O(N + E) finishes in single-digit milliseconds vs >60s for O(K^2 * N).
+    expect(elapsedMs).toBeLessThan(500);
+  });
 });

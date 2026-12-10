@@ -9,12 +9,14 @@ import type { SelectionViewMode } from "@/store/selection";
 import type { RepoGet, RepoSet, RepoState } from "@/store/repoTypes";
 import { useUi } from "@/store/ui";
 
-/** Reload the open committed file's diff under the current route. The view
- * knobs change the route without changing the selection, so an already-open
- * diff would otherwise keep the previous view's semantics. */
-function refetchOpenCommitDiff(get: RepoGet): void {
+/** Reload the open committed file's diff under the current route. Clear the
+ * previous route's patch immediately so a failed reload (or a null summary) can
+ * never leave the old diff displayed under the new route's note surface. */
+function refetchOpenCommitDiff(set: RepoSet, get: RepoGet): void {
   const { selectedFile } = get();
-  if (selectedFile?.source === "commit") void get().reselectFile(selectedFile.path, "commit");
+  if (selectedFile?.source !== "commit") return;
+  set({ fileDiff: null });
+  void get().reselectFile(selectedFile.path, "commit");
 }
 
 export function createSelectionViewActions(
@@ -29,7 +31,7 @@ export function createSelectionViewActions(
       const ui = useUi.getState();
       if (ui.selectionView === mode) return;
       ui.setSelectionView(mode);
-      refetchOpenCommitDiff(get);
+      refetchOpenCommitDiff(set, get);
     },
 
     // Flip the range view's display direction: the newest pick becomes the diff
@@ -37,7 +39,7 @@ export function createSelectionViewActions(
     // re-routes the open file's diff and the inspector's file list.
     swapRangeDirection: () => {
       set((s) => ({ rangeSwapped: !s.rangeSwapped }));
-      refetchOpenCommitDiff(get);
+      refetchOpenCommitDiff(set, get);
     },
 
     // One compare_refs read for the range view's current endpoints. The range
