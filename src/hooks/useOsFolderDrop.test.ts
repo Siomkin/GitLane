@@ -7,6 +7,7 @@ import { renderHook } from "@testing-library/react";
 const onDragDropEvent = vi.hoisted(() => vi.fn());
 const probeDroppedPaths = vi.hoisted(() => vi.fn());
 const initRepoInPlace = vi.hoisted(() => vi.fn());
+const openRepo = vi.hoisted(() => vi.fn());
 const loadRepo = vi.hoisted(() => vi.fn());
 const showToast = vi.hoisted(() => vi.fn());
 
@@ -22,7 +23,7 @@ vi.mock("@/lib/api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api")>();
   return {
     ...actual,
-    api: { ...actual.api, probeDroppedPaths, initRepoInPlace },
+    api: { ...actual.api, probeDroppedPaths, initRepoInPlace, openRepo },
   };
 });
 
@@ -30,11 +31,13 @@ import { handleDroppedPaths, useOsFolderDrop } from "./useOsFolderDrop";
 import { useNotifications } from "@/store/notifications";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
-import type { DroppedPathProbe } from "@/lib/api";
+import type { DroppedPathProbe, RepoSummary } from "@/lib/api";
 
 const realRepoSlice = {
   loadRepo: useRepo.getState().loadRepo,
   openPaths: useRepo.getState().openPaths,
+  summary: useRepo.getState().summary,
+  pendingOpen: useRepo.getState().pendingOpen,
 };
 const realUiSlice = {
   showToast: useUi.getState().showToast,
@@ -52,10 +55,11 @@ beforeEach(() => {
   onDragDropEvent.mockReset().mockResolvedValue(() => {});
   probeDroppedPaths.mockReset();
   initRepoInPlace.mockReset().mockResolvedValue("/inited");
+  openRepo.mockReset();
   loadRepo.mockReset().mockResolvedValue(undefined);
   showToast.mockReset();
   useNotifications.getState().dismissAll();
-  useRepo.setState({ loadRepo, openPaths: ["/open-one"] });
+  useRepo.setState({ loadRepo, openPaths: ["/open-one"], summary: null, pendingOpen: null });
   useUi.setState({ showToast, confirm: null, settingsOpen: false });
 });
 
@@ -119,7 +123,7 @@ describe("handleDroppedPaths", () => {
     probeDroppedPaths.mockResolvedValue([probe("/open-one/sub", "repository", "/open-one")]);
     await handleDroppedPaths(["/open-one/sub"]);
     expect(loadRepo).toHaveBeenCalledTimes(1);
-    expect(loadRepo).toHaveBeenCalledWith("/open-one");
+    expect(loadRepo.mock.calls[0][0]).toBe("/open-one");
   });
 
   it("reports skipped files with one light info notification", async () => {
@@ -166,7 +170,7 @@ describe("handleDroppedPaths", () => {
     await done;
 
     expect(initRepoInPlace).toHaveBeenCalledWith("/w/plain", { preserveExistingGit: true });
-    expect(loadRepo).toHaveBeenCalledWith("/inited");
+    expect(loadRepo.mock.calls[0][0]).toBe("/inited");
   });
 
   it("a declined confirm abandons the init queue untouched", async () => {
@@ -291,8 +295,46 @@ describe("handleDroppedPaths", () => {
     useUi.getState().confirm!.onConfirm();
     await done;
 
-    expect(loadRepo).toHaveBeenCalledWith("/w/raced");
+    expect(loadRepo.mock.calls[0][0]).toBe("/w/raced");
     expect(showToast).not.toHaveBeenCalled();
+  });
+
+  it("aborts a real repo switch before onRepoSwitched closes a dialog opened during open_repo", async () => {
+    // Use the real `loadRepo` implementation to verify phase-2 publication is
+    // cancelled before `onRepoSwitched()` can wipe a confirm opened while
+    // `api.openRepo` was in flight, and that the remaining drop batch stops.
+    useRepo.setState({ loadRepo: realRepoSlice.loadRepo });
+    let resolveOpen!: (summary: RepoSummary) => void;
+    openRepo.mockImplementationOnce(
+      () => new Promise<RepoSummary>((resolve) => { resolveOpen = resolve; }),
+    );
+    probeDroppedPaths.mockResolvedValue([
+      probe("/w/repo-a", "repository", "/w/repo-a"),
+      probe("/w/plain", "folder"),
+    ]);
+
+    const done = handleDroppedPaths(["/w/repo-a", "/w/plain"]);
+    await vi.waitFor(() => expect(openRepo).toHaveBeenCalledWith("/w/repo-a"));
+
+    const concurrentConfirm = { title: "Delete branch?", onConfirm: vi.fn() };
+    useUi.getState().requestConfirm(concurrentConfirm);
+
+    resolveOpen({
+      path: "/w/repo-a",
+      workdir: "/w/repo-a",
+      headBranch: "main",
+      headOid: "abc123",
+      detached: false,
+      unborn: false,
+      isWorktree: false,
+      mainPath: null,
+    });
+    await done;
+
+    expect(useUi.getState().confirm).toBe(concurrentConfirm);
+    expect(useRepo.getState().summary).toBeNull();
+    expect(useRepo.getState().pendingOpen).toBeNull();
+    expect(initRepoInPlace).not.toHaveBeenCalled();
   });
 
   it("toasts an init failure and stops the queue", async () => {

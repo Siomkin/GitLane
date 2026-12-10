@@ -151,21 +151,28 @@ pub fn init_in_place(path: &str, existing_git: ExistingDotGit) -> Result<String,
         )));
     }
     let dot_git = target_path.join(".git");
-    if existing_git == ExistingDotGit::Refuse && std::fs::symlink_metadata(&dot_git).is_ok() {
-        return Err(format!(
-            "{path} already contains a .git entry — open or repair it instead of initializing a new repository."
-        )
-        .into());
-    }
-    // A `.git` *file* (a linked worktree's gitdir pointer) that failed the
-    // open probe above is dangling — unlike a `.git` *directory*, which `init`
-    // repairs in place (tested above), git refuses to `init` over a `.git`
-    // file at all, even a broken one, so remove it first under `Repair`
-    // (GL-153 review). Never touch a `.git` directory here; only a plain file,
-    // which we've just proven libgit2 cannot open, is safe to replace.
-    if dot_git.is_file() {
-        std::fs::remove_file(&dot_git)
-            .map_err(|e| format!("Couldn't remove the stale .git file at {path}: {e}"))?;
+    match existing_git {
+        ExistingDotGit::Refuse => {
+            if std::fs::symlink_metadata(&dot_git).is_ok() {
+                return Err(format!(
+                    "{path} already contains a .git entry — open or repair it instead of initializing a new repository."
+                )
+                .into());
+            }
+        }
+        ExistingDotGit::Repair => {
+            // A `.git` *file* (a linked worktree's gitdir pointer) that failed
+            // the open probe above is dangling — unlike a `.git` *directory*,
+            // which `init` repairs in place (tested above), git refuses to
+            // `init` over a `.git` file at all, even a broken one, so remove it
+            // first under explicit `Repair` (GL-153 review). Never unlink
+            // `.git` under `Refuse` so the folder-drop path cannot remove a
+            // worktree pointer even if one appears concurrently.
+            if dot_git.is_file() {
+                std::fs::remove_file(&dot_git)
+                    .map_err(|e| format!("Couldn't remove the stale .git file at {path}: {e}"))?;
+            }
+        }
     }
     super::super::cli::run_git_bare(&["init", "--", path])?;
     crate::git::read::summary_classified(path)

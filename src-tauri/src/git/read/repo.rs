@@ -220,6 +220,17 @@ pub fn probe_dropped_paths(paths: &[String]) -> Vec<DroppedPathProbe> {
     paths.iter().map(|path| probe_dropped_path(path)).collect()
 }
 
+/// Nearest directory at or above `dir` containing a `.git` entry (file,
+/// directory, or symlink), matching libgit2's upward discovery walk. Uses
+/// `symlink_metadata` so dangling `.git` symlinks and linked-worktree pointer
+/// files whose target moved are still detected without following the target.
+fn nearest_dot_git_ancestor(dir: &Path) -> Option<String> {
+    dir.ancestors()
+        .find(|ancestor| std::fs::symlink_metadata(ancestor.join(".git")).is_ok())
+        .and_then(|ancestor| ancestor.to_str())
+        .map(|s| s.trim_end_matches('/').to_string())
+}
+
 /// The single-path probe behind [`probe_dropped_paths`]. The [`Repository`]
 /// handle lives only inside this function: the command returns the classified
 /// kind and the canonical root, never the handle.
@@ -237,14 +248,18 @@ fn probe_dropped_path(path: &str) -> DroppedPathProbe {
                 Some(canonical_repo_path(&repo, path)),
             ),
             Err(err) => {
-                // `symlink_metadata` detects regular `.git` files, `.git`
-                // directories, and dangling `.git` symlinks alike without
-                // following a broken target.
-                let has_dot_git = std::fs::symlink_metadata(fs_path.join(".git")).is_ok();
-                (
-                    classify_dropped_open_failure(err.code(), fs_path.is_dir(), has_dot_git),
-                    None,
-                )
+                let is_dir = fs_path.is_dir();
+                // Walk ancestors like libgit2 discovery so a dropped child
+                // folder inside a broken/dangling linked worktree finds the
+                // worktree root carrying `.git` and routes there for recovery
+                // instead of offering a nested `git init`.
+                let broken_root = if is_dir {
+                    nearest_dot_git_ancestor(fs_path)
+                } else {
+                    None
+                };
+                let kind = classify_dropped_open_failure(err.code(), is_dir, broken_root.is_some());
+                (kind, broken_root)
             }
         }
     };
@@ -410,24 +425,37 @@ mod tests {
     }
 
     #[test]
-    fn dangling_worktree_git_file_is_not_classified_as_plain_folder() {
+    fn dangling_worktree_git_file_and_its_subfolders_route_to_worktree_recovery() {
         // libgit2 returns ErrorCode::NotFound when a linked worktree's `.git`
         // file points to a missing gitdir (e.g. after the main checkout moved).
-        // Dropping that folder must NOT classify as `Folder` (init candidate).
+        // Dropping either the worktree itself or a nested subfolder inside it
+        // must NOT classify as `Folder` (which would create a nested repo);
+        // both route to the broken worktree root for recovery.
         let base =
             std::env::temp_dir().join(format!("gitlane-drop-dangling-wt-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         let worktree = base.join("moved-worktree");
-        std::fs::create_dir_all(&worktree).expect("create worktree dir");
+        let child = worktree.join("src/nested");
+        std::fs::create_dir_all(&child).expect("create nested child dir");
         std::fs::write(
             worktree.join(".git"),
             b"gitdir: /nonexistent/moved-main/.git/worktrees/moved-worktree\n",
         )
         .expect("write dangling .git pointer");
 
-        let probes = super::probe_dropped_paths(&[worktree.to_string_lossy().into_owned()]);
+        let worktree_str = worktree.to_string_lossy().trim_end_matches('/').to_string();
+        let probes = super::probe_dropped_paths(&[
+            worktree_str.clone(),
+            child.to_string_lossy().into_owned(),
+        ]);
         assert_eq!(probes[0].kind, super::DroppedPathKind::Repository);
-        assert_eq!(probes[0].repo_root, None);
+        assert_eq!(probes[0].repo_root.as_deref(), Some(worktree_str.as_str()));
+        assert_eq!(probes[1].kind, super::DroppedPathKind::Repository);
+        assert_eq!(
+            probes[1].repo_root.as_deref(),
+            Some(worktree_str.as_str()),
+            "subfolder of a broken linked worktree must route to the worktree root"
+        );
 
         let _ = std::fs::remove_dir_all(&base);
     }

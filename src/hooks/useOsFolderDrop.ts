@@ -48,6 +48,12 @@ const hasBlockingModal = () => {
  * is open cannot interleave or overwrite the active dialog. */
 let dropInFlight = false;
 
+/** Open a dropped repository, standing down before phase-2 publication (and
+ * its `onRepoSwitched()` dialog reset) if a blocking modal took ownership
+ * while `open_repo` was in flight. */
+const openDroppedRepo = (path: string) =>
+  loadRepoGuarded(path, { canPublish: () => !hasBlockingModal() });
+
 /** Probe + decide + execute one window drop. Exported for tests: the Tauri
  * listener itself can't fire in happy-dom. */
 export const handleDroppedPaths = async (paths: string[]): Promise<void> => {
@@ -77,7 +83,7 @@ export const handleDroppedPaths = async (paths: string[]): Promise<void> => {
           interruptedByModal = true;
           break;
         }
-        await loadRepoGuarded(decision.path);
+        await openDroppedRepo(decision.path);
         if (hasBlockingModal()) {
           interruptedByModal = true;
           break;
@@ -117,7 +123,7 @@ const runInitConfirms = async (queue: FolderDropDecision[]): Promise<void> => {
       // can never be deleted behind the user's back.
       const root = await api.initRepoInPlace(decision.path, { preserveExistingGit: true });
       if (hasBlockingModal()) return;
-      await loadRepoGuarded(root);
+      await openDroppedRepo(root);
       if (hasBlockingModal()) return;
     } catch (e) {
       // The folder may have become a repository while the confirm dialog was
@@ -125,7 +131,7 @@ const runInitConfirms = async (queue: FolderDropDecision[]): Promise<void> => {
       // an error, matching `initMissingRepo`'s recovery path.
       if (toCommandError(e).code === "alreadyARepository") {
         if (hasBlockingModal()) return;
-        await loadRepoGuarded(decision.path);
+        await openDroppedRepo(decision.path);
         if (hasBlockingModal()) return;
         continue;
       }
