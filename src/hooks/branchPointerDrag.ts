@@ -22,6 +22,7 @@
 //   pointer gesture unlike HTML5 drag would otherwise also click.
 
 import type { PointerEvent as ReactPointerEvent } from "react";
+import { useRepo } from "@/store/repo";
 import { MenuKind, useUi } from "@/store/ui";
 import type { BranchDragRef } from "@/lib/graphActions";
 import {
@@ -63,12 +64,27 @@ export function beginBranchPointerDrag({ source, event, stopPropagation }: Begin
   const startX = event.clientX;
   const startY = event.clientY;
   const pointerId = event.pointerId;
+  // Bind the gesture to the repository active at pointerdown so switching tabs
+  // mid-drag (e.g. via keyboard shortcut) can never apply repo A's branch onto
+  // a target in repo B.
+  const startRepoPath = useRepo.getState().summary?.path ?? null;
   let started = false;
+  let ended = false;
+
+  const repoSwitched = () => (useRepo.getState().summary?.path ?? null) !== startRepoPath;
 
   const isForeignPointer = (e: PointerEvent) =>
     pointerId !== undefined && e.pointerId !== undefined && e.pointerId !== pointerId;
 
+  let unsubRepo: (() => void) | null = null;
+  let unsubUi: (() => void) | null = null;
+
   const cleanup = () => {
+    ended = true;
+    unsubRepo?.();
+    unsubRepo = null;
+    unsubUi?.();
+    unsubUi = null;
     window.removeEventListener("pointermove", onMove);
     window.removeEventListener("pointerup", onUp);
     window.removeEventListener("pointercancel", onCancel);
@@ -78,8 +94,9 @@ export function beginBranchPointerDrag({ source, event, stopPropagation }: Begin
     if (activeAbort === abort) activeAbort = null;
   };
 
-  /** End the gesture without a drop (Escape / blur / pointercancel). */
+  /** End the gesture without a drop (Escape / blur / pointercancel / repo switch). */
   const abort = () => {
+    if (ended) return;
     const wasStarted = started;
     cleanup();
     if (wasStarted) useUi.getState().clearDrag();
@@ -113,6 +130,10 @@ export function beginBranchPointerDrag({ source, event, stopPropagation }: Begin
 
   const onMove = (e: PointerEvent) => {
     if (isForeignPointer(e)) return;
+    if (repoSwitched()) {
+      abort();
+      return;
+    }
     if (!started) {
       if (Math.hypot(e.clientX - startX, e.clientY - startY) < BRANCH_DRAG_THRESHOLD_PX) return;
       started = true;
@@ -125,6 +146,10 @@ export function beginBranchPointerDrag({ source, event, stopPropagation }: Begin
 
   const onUp = (e: PointerEvent) => {
     if (isForeignPointer(e)) return;
+    if (repoSwitched()) {
+      abort();
+      return;
+    }
     const wasStarted = started;
     const hit = e.target instanceof Element ? findBranchDropTarget(e.target) : null;
     cleanup();
@@ -166,6 +191,12 @@ export function beginBranchPointerDrag({ source, event, stopPropagation }: Begin
   };
 
   activeAbort = abort;
+  unsubRepo = useRepo.subscribe(() => {
+    if (repoSwitched()) abort();
+  });
+  unsubUi = useUi.subscribe((state, prev) => {
+    if (started && prev.draggingFrom !== null && state.draggingFrom === null) abort();
+  });
   window.addEventListener("pointermove", onMove);
   window.addEventListener("pointerup", onUp);
   window.addEventListener("pointercancel", onCancel);

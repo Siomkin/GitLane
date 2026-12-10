@@ -122,10 +122,19 @@ export const repoApi = {
 
   /** Initialize an already-existing, possibly non-empty directory as a repo
    * in place (the missing-repo screen's "Initialize as git repo" recovery
-   * action, GL-153) — no README/.gitignore scaffolding. Resolves with the
-   * canonical repo path from the post-init open probe. */
-  initRepoInPlace: async (path: string) =>
-    parse(z.string(), await invoke("init_repo_in_place", { path }), "init_repo_in_place"),
+   * action, GL-153, and the folder-drop init flow, #717) — no README/.gitignore
+   * scaffolding. When `preserveExistingGit` is true, any pre-existing `.git`
+   * entry (including a dangling worktree pointer) is refused untouched.
+   * Resolves with the canonical repo path from the post-init open probe. */
+  initRepoInPlace: async (path: string, opts?: { preserveExistingGit?: boolean }) =>
+    parse(
+      z.string(),
+      await invoke(
+        "init_repo_in_place",
+        opts?.preserveExistingGit ? { path, preserveExistingGit: true } : { path },
+      ),
+      "init_repo_in_place",
+    ),
 
   /** Classify the paths dropped onto the window (issue #717): file / missing /
    * folder / repository (with its canonical root), one entry per dropped path

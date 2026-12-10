@@ -1,5 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import type { PointerEvent as ReactPointerEvent } from "react";
+import type { RepoSummary } from "@/lib/api";
+import { useRepo } from "@/store/repo";
 import { MenuKind, useUi } from "@/store/ui";
 import { beginBranchPointerDrag } from "./branchPointerDrag";
 
@@ -12,6 +14,18 @@ const realUiSlice = {
   menu: useUi.getState().menu,
   draggingFrom: useUi.getState().draggingFrom,
 };
+const realRepoSummary = useRepo.getState().summary;
+
+const stubSummary = (path: string): RepoSummary => ({
+  path,
+  workdir: path,
+  headBranch: "main",
+  headOid: "abc123",
+  detached: false,
+  unborn: false,
+  isWorktree: false,
+  mainPath: null,
+});
 
 const stubPointerDown = (over: Partial<ReactPointerEvent<HTMLElement>> = {}) =>
   ({
@@ -62,6 +76,7 @@ beforeEach(() => {
 
 afterEach(() => {
   useUi.setState(realUiSlice);
+  useRepo.setState({ summary: realRepoSummary });
   document.body.innerHTML = "";
 });
 
@@ -182,6 +197,40 @@ describe("branchPointerDrag", () => {
     target.dispatchEvent(new PointerEvent("pointerup", { pointerId: 1, clientX: 60, clientY: 70, bubbles: true }));
     expect(actionMenuOf()).toMatchObject({ to: { kind: "local", name: "main" } });
     expect(useUi.getState().draggingFrom).toBeNull();
+  });
+
+  it("cancels a live drag when the active repository switches mid-gesture", () => {
+    const target = refTarget("main", "local");
+    useRepo.setState({ summary: stubSummary("/repos/a") });
+    armDrag({ name: "feature-from-a", kind: "local" });
+    expect(useUi.getState().draggingFrom).toEqual({ name: "feature-from-a", kind: "local" });
+    expect(document.body.classList.contains("branch-pointer-drag-active")).toBe(true);
+
+    // Switching tabs (e.g. via keyboard shortcut) changes the active repo and
+    // clears overlays; releasing over repo B's target must never open an action
+    // menu using repo A's branch.
+    useRepo.setState({ summary: stubSummary("/repos/b") });
+    expect(useUi.getState().draggingFrom).toBeNull();
+    expect(document.body.classList.contains("branch-pointer-drag-active")).toBe(false);
+
+    releaseOn(target);
+    expect(actionMenuOf()).toBeNull();
+  });
+
+  it("cancels an armed pre-threshold drag if the active repository switches before crossing threshold", () => {
+    const target = refTarget("main", "local");
+    useRepo.setState({ summary: stubSummary("/repos/a") });
+    beginBranchPointerDrag({
+      source: { name: "feature-from-a", kind: "local" },
+      event: stubPointerDown(),
+    });
+
+    useRepo.setState({ summary: stubSummary("/repos/b") });
+    window.dispatchEvent(new PointerEvent("pointermove", { clientX: 40, clientY: 40, bubbles: true }));
+    releaseOn(target);
+
+    expect(useUi.getState().draggingFrom).toBeNull();
+    expect(actionMenuOf()).toBeNull();
   });
 
   it("window blur cancels a live drag", () => {

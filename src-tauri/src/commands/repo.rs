@@ -161,10 +161,21 @@ pub async fn init_repo(
 
 /// Initialize an already-existing, possibly non-empty directory as a git
 /// repository in place — the missing-repo screen's "Initialize as git repo"
-/// recovery action for a folder that lost its `.git` (GL-153).
+/// recovery action for a folder that lost its `.git` (GL-153), and the
+/// folder-drop init flow (issue #717). When `preserve_existing_git` is `true`,
+/// any pre-existing `.git` entry (such as a dangling linked-worktree pointer)
+/// is refused untouched instead of replaced.
 #[cfg_attr(feature = "desktop", tauri::command)]
-pub async fn init_repo_in_place(path: String) -> Result<String, CommandError> {
-    blocking(move || git::write::lifecycle::init_in_place(&path)).await
+pub async fn init_repo_in_place(
+    path: String,
+    preserve_existing_git: Option<bool>,
+) -> Result<String, CommandError> {
+    let policy = if preserve_existing_git.unwrap_or(false) {
+        git::write::lifecycle::ExistingDotGit::Refuse
+    } else {
+        git::write::lifecycle::ExistingDotGit::Repair
+    };
+    blocking(move || git::write::lifecycle::init_in_place(&path, policy)).await
 }
 
 /// Presence + current branch for each recent repo path, so the onboarding list

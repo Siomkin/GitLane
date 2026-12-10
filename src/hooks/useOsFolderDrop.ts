@@ -61,23 +61,30 @@ export const handleDroppedPaths = async (paths: string[]): Promise<void> => {
       useUi.getState().showToast(e, "error");
       return;
     }
+    // Re-check after the async filesystem probe: another action may have opened
+    // a confirm or settings modal while `probeDroppedPaths` was in flight.
+    if (hasBlockingModal()) return;
     const decisions = decideFolderDrops(probes, useRepo.getState().openPaths);
     // Repositories first, strictly sequentially: `loadRepo` guards a superseded
     // open by standing down, so parallel loads could drop tabs. An already-open
     // root just focuses its tab (publishRepoSwitch keeps the strip as-is).
-    // If `guardDirtyFileView` raised a "Discard unsaved changes?" confirm, stop
+    // If `guardDirtyFileView` or another action raised a blocking modal, stop
     // immediately so neither subsequent repos nor init prompts overwrite it.
-    let interruptedByConfirm = false;
+    let interruptedByModal = false;
     for (const decision of decisions) {
       if (decision.action === "open" || decision.action === "focus") {
+        if (hasBlockingModal()) {
+          interruptedByModal = true;
+          break;
+        }
         await loadRepoGuarded(decision.path);
-        if (useUi.getState().confirm !== null) {
-          interruptedByConfirm = true;
+        if (hasBlockingModal()) {
+          interruptedByModal = true;
           break;
         }
       }
     }
-    if (!interruptedByConfirm) {
+    if (!interruptedByModal) {
       await runInitConfirms(decisions.filter((d) => d.action === "init-confirm"));
     }
     const files = ignoredFileCount(decisions);
@@ -98,23 +105,28 @@ export const handleDroppedPaths = async (paths: string[]): Promise<void> => {
 const runInitConfirms = async (queue: FolderDropDecision[]): Promise<void> => {
   for (const decision of queue) {
     if (decision.action !== "init-confirm") continue;
+    // Guard before every prompt so a modal opened while a prior init or repo
+    // load was pending is never clobbered.
+    if (hasBlockingModal()) return;
     if (!(await requestInitConfirm(decision.path))) return;
     try {
       // initRepoInPlace resolves with the canonical repo path from its
       // post-init open probe — open exactly that (a folder pick would land
-      // on the same canonical path).
-      const root = await api.initRepoInPlace(decision.path);
-      const beforeLoad = useUi.getState().confirm;
+      // on the same canonical path). `preserveExistingGit: true` enforces the
+      // same `.git` guard at write time so a dangling linked-worktree pointer
+      // can never be deleted behind the user's back.
+      const root = await api.initRepoInPlace(decision.path, { preserveExistingGit: true });
+      if (hasBlockingModal()) return;
       await loadRepoGuarded(root);
-      if (useUi.getState().confirm !== null && useUi.getState().confirm !== beforeLoad) return;
+      if (hasBlockingModal()) return;
     } catch (e) {
       // The folder may have become a repository while the confirm dialog was
       // open (another tool ran `git init`). Open it cleanly instead of toasting
       // an error, matching `initMissingRepo`'s recovery path.
       if (toCommandError(e).code === "alreadyARepository") {
-        const beforeLoad = useUi.getState().confirm;
+        if (hasBlockingModal()) return;
         await loadRepoGuarded(decision.path);
-        if (useUi.getState().confirm !== null && useUi.getState().confirm !== beforeLoad) return;
+        if (hasBlockingModal()) return;
         continue;
       }
       useUi.getState().showToast(e, "error");
@@ -151,7 +163,10 @@ const requestInitConfirm = (path: string): Promise<boolean> =>
         },
       ],
       confirmLabel: localized("onboarding:folderDrop.initConfirmAction"),
-      onConfirm: () => settle(true),
+      onConfirm: () => {
+        if (useUi.getState().confirm === req) useUi.getState().closeConfirm();
+        settle(true);
+      },
     };
     const unsubscribe = useUi.subscribe((state) => {
       // Identity check rather than `state.confirm === null`: if another

@@ -10,7 +10,8 @@ fn init_in_place_initializes_a_non_empty_existing_directory() {
     let dir = TempRepo::new("init-in-place");
     std::fs::write(dir.0.join("existing.txt"), b"already here\n").unwrap();
 
-    let result = init_in_place(dir.path()).expect("init_in_place should succeed");
+    let result =
+        init_in_place(dir.path(), ExistingDotGit::Repair).expect("init_in_place should succeed");
 
     assert!(same_path(&result, dir.path()));
     assert!(dir.0.join(".git").is_dir());
@@ -30,7 +31,8 @@ fn init_in_place_repairs_a_broken_or_partial_git_directory() {
     std::fs::create_dir_all(dir.0.join(".git")).unwrap();
     std::fs::write(dir.0.join("existing.txt"), b"already here\n").unwrap();
 
-    let result = init_in_place(dir.path()).expect("a broken .git must be repairable");
+    let result = init_in_place(dir.path(), ExistingDotGit::Repair)
+        .expect("a broken .git must be repairable");
 
     assert!(same_path(&result, dir.path()));
     assert!(
@@ -50,7 +52,8 @@ fn init_in_place_repairs_a_dangling_git_worktree_pointer_file() {
     std::fs::write(dir.0.join(".git"), b"gitdir: /nonexistent/path/to/gitdir\n").unwrap();
     std::fs::write(dir.0.join("existing.txt"), b"already here\n").unwrap();
 
-    let result = init_in_place(dir.path()).expect("a dangling .git file must be repairable");
+    let result = init_in_place(dir.path(), ExistingDotGit::Repair)
+        .expect("a dangling .git file must be repairable");
 
     assert!(same_path(&result, dir.path()));
     assert!(
@@ -65,14 +68,15 @@ fn init_in_place_rejects_a_nonexistent_path() {
     let dir = TempRepo::new("init-in-place-missing");
     let gone = dir.0.join("does-not-exist");
 
-    let err =
-        init_in_place(gone.to_str().unwrap()).expect_err("a nonexistent path must be rejected");
+    let err = init_in_place(gone.to_str().unwrap(), ExistingDotGit::Repair)
+        .expect_err("a nonexistent path must be rejected");
     assert!(err.to_string().contains("not a folder"), "{err}");
 }
 
 #[test]
 fn init_in_place_rejects_dash_prefixed_paths() {
-    let err = init_in_place("-D").expect_err("a dash-prefixed path must be rejected");
+    let err = init_in_place("-D", ExistingDotGit::Repair)
+        .expect_err("a dash-prefixed path must be rejected");
     assert!(
         err.to_string().contains("Refusing unsafe git argument"),
         "{err}"
@@ -92,7 +96,8 @@ fn init_in_place_initializes_the_exact_directory_without_trimming_whitespace() {
     std::fs::write(trimmed_sibling.join("wrong.txt"), b"wrong\n").unwrap();
 
     let path = dir_with_space.to_string_lossy().to_string();
-    let result = init_in_place(&path).expect("init must target the exact path");
+    let result =
+        init_in_place(&path, ExistingDotGit::Repair).expect("init must target the exact path");
 
     assert!(same_path(&result, &path));
     assert!(

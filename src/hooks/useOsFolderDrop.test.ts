@@ -165,7 +165,7 @@ describe("handleDroppedPaths", () => {
     confirm.onConfirm();
     await done;
 
-    expect(initRepoInPlace).toHaveBeenCalledWith("/w/plain");
+    expect(initRepoInPlace).toHaveBeenCalledWith("/w/plain", { preserveExistingGit: true });
     expect(loadRepo).toHaveBeenCalledWith("/inited");
   });
 
@@ -216,17 +216,62 @@ describe("handleDroppedPaths", () => {
     expect(initRepoInPlace).not.toHaveBeenCalled();
   });
 
+  it("preserves a confirmation opened while probeDroppedPaths is pending", async () => {
+    let resolveProbe!: (value: DroppedPathProbe[]) => void;
+    probeDroppedPaths.mockImplementationOnce(
+      () => new Promise<DroppedPathProbe[]>((resolve) => { resolveProbe = resolve; }),
+    );
+    const done = handleDroppedPaths(["/w/plain"]);
+
+    // Another action opens a confirm modal before the filesystem probe finishes.
+    const existingConfirm = { title: "Delete branch?", onConfirm: vi.fn() };
+    useUi.getState().requestConfirm(existingConfirm);
+    resolveProbe([probe("/w/plain", "folder")]);
+    await done;
+
+    expect(useUi.getState().confirm).toBe(existingConfirm);
+    expect(initRepoInPlace).not.toHaveBeenCalled();
+    expect(loadRepo).not.toHaveBeenCalled();
+  });
+
+  it("preserves a modal opened between queued folder init confirmations", async () => {
+    let resolveInit!: (value: string) => void;
+    initRepoInPlace.mockImplementationOnce(
+      () => new Promise<string>((resolve) => { resolveInit = resolve; }),
+    );
+    probeDroppedPaths.mockResolvedValue([probe("/w/a", "folder"), probe("/w/b", "folder")]);
+    const done = handleDroppedPaths(["/w/a", "/w/b"]);
+
+    await vi.waitFor(() => expect(useUi.getState().confirm).not.toBeNull());
+    const first = useUi.getState().confirm!;
+    useUi.getState().closeConfirm();
+    first.onConfirm();
+
+    // While `/w/a` is initializing, another action opens a confirmation modal.
+    await vi.waitFor(() => expect(initRepoInPlace).toHaveBeenCalledTimes(1));
+    const concurrentConfirm = { title: "Drop stash?", onConfirm: vi.fn() };
+    useUi.getState().requestConfirm(concurrentConfirm);
+    resolveInit("/inited");
+    await done;
+
+    expect(useUi.getState().confirm).toBe(concurrentConfirm);
+    expect(initRepoInPlace).toHaveBeenCalledTimes(1);
+  });
+
   it("inits sequentially, one confirm at a time", async () => {
     probeDroppedPaths.mockResolvedValue([probe("/w/a", "folder"), probe("/w/b", "folder")]);
     const done = handleDroppedPaths(["/w/a", "/w/b"]);
 
     await vi.waitFor(() => expect(useUi.getState().confirm).not.toBeNull());
     const first = useUi.getState().confirm!;
+    useUi.getState().closeConfirm();
     first.onConfirm();
-    await vi.waitFor(() => expect(initRepoInPlace).toHaveBeenCalledWith("/w/a"));
+    await vi.waitFor(() => expect(initRepoInPlace).toHaveBeenCalledWith("/w/a", { preserveExistingGit: true }));
     await vi.waitFor(() => expect(useUi.getState().confirm).not.toBeNull());
     expect(useUi.getState().confirm).not.toBe(first);
-    useUi.getState().confirm!.onConfirm();
+    const second = useUi.getState().confirm!;
+    useUi.getState().closeConfirm();
+    second.onConfirm();
     await done;
 
     expect(initRepoInPlace.mock.calls.map((c) => c[0])).toEqual(["/w/a", "/w/b"]);

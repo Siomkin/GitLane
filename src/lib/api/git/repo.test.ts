@@ -51,3 +51,17 @@ describe("probeDroppedPaths", () => {
     await expect(repoApi.probeDroppedPaths(["/w/x"])).rejects.toThrow();
   });
 });
+
+describe("initRepoInPlace", () => {
+  it("passes only path by default and preserveExistingGit when requested", async () => {
+    invokeMock.mockResolvedValue("/w/plain");
+    await expect(repoApi.initRepoInPlace("/w/plain")).resolves.toBe("/w/plain");
+    expect(invokeMock).toHaveBeenLastCalledWith("init_repo_in_place", { path: "/w/plain" });
+
+    await expect(repoApi.initRepoInPlace("/w/plain", { preserveExistingGit: true })).resolves.toBe("/w/plain");
+    expect(invokeMock).toHaveBeenLastCalledWith("init_repo_in_place", {
+      path: "/w/plain",
+      preserveExistingGit: true,
+    });
+  });
+});

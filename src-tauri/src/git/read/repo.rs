@@ -185,16 +185,23 @@ pub fn commit_graph(path: &str, limit: usize) -> Result<RepoGraph, git2::Error> 
 }
 
 /// Classify a failed [`open`] probe on a non-file path. Only a real directory
-/// where libgit2 found no repository (`ErrorCode::NotFound`) is a safe
-/// confirm-to-init candidate; any other failure on a directory (e.g.
+/// where libgit2 found no repository (`ErrorCode::NotFound`) *and* no `.git`
+/// entry stands at the path is a safe confirm-to-init candidate. A directory
+/// with an existing `.git` entry (for example, a linked worktree whose `.git`
+/// pointer file dangles after the main checkout moved — libgit2 reports
+/// `NotFound` for that too) or any other non-`NotFound` open error (e.g.
 /// `ErrorCode::Owner` dubious ownership / `safe.directory`, permission denied,
 /// corrupt `.git`) routes through [`DroppedPathKind::Repository`] so `open_repo`
-/// surfaces the real Git diagnostic instead of offering `git init` over an
-/// existing repository or linked worktree.
-fn classify_dropped_open_failure(err_code: git2::ErrorCode, is_dir: bool) -> DroppedPathKind {
+/// surfaces the real recovery/error state instead of offering `git init` and
+/// risking deletion of the existing `.git` pointer.
+fn classify_dropped_open_failure(
+    err_code: git2::ErrorCode,
+    is_dir: bool,
+    has_dot_git: bool,
+) -> DroppedPathKind {
     if !is_dir {
         DroppedPathKind::Missing
-    } else if err_code == git2::ErrorCode::NotFound {
+    } else if err_code == git2::ErrorCode::NotFound && !has_dot_git {
         DroppedPathKind::Folder
     } else {
         DroppedPathKind::Repository
@@ -203,12 +210,12 @@ fn classify_dropped_open_failure(err_code: git2::ErrorCode, is_dir: bool) -> Dro
 
 /// Classify the paths dropped onto the window (issue #717), one probe per
 /// path, drop order preserved: a regular file is [`DroppedPathKind::File`], a
-/// directory git can open (or fails to open for a non-`NotFound` reason such as
-/// dubious ownership) is [`DroppedPathKind::Repository`] with its canonical
-/// root when openable, a plain directory with no repo is the
-/// [`DroppedPathKind::Folder`] confirm-to-init candidate, and an absent path is
-/// [`DroppedPathKind::Missing`]. Pure local-disk reads — runs on the blocking
-/// pool like every other probe.
+/// directory git can open (or one with an existing `.git` entry / non-`NotFound`
+/// error such as dubious ownership or a dangling worktree pointer) is
+/// [`DroppedPathKind::Repository`] with its canonical root when openable, a
+/// plain directory with no `.git` entry is the [`DroppedPathKind::Folder`]
+/// confirm-to-init candidate, and an absent path is [`DroppedPathKind::Missing`].
+/// Pure local-disk reads — runs on the blocking pool like every other probe.
 pub fn probe_dropped_paths(paths: &[String]) -> Vec<DroppedPathProbe> {
     paths.iter().map(|path| probe_dropped_path(path)).collect()
 }
@@ -229,10 +236,16 @@ fn probe_dropped_path(path: &str) -> DroppedPathProbe {
                 DroppedPathKind::Repository,
                 Some(canonical_repo_path(&repo, path)),
             ),
-            Err(err) => (
-                classify_dropped_open_failure(err.code(), fs_path.is_dir()),
-                None,
-            ),
+            Err(err) => {
+                // `symlink_metadata` detects regular `.git` files, `.git`
+                // directories, and dangling `.git` symlinks alike without
+                // following a broken target.
+                let has_dot_git = std::fs::symlink_metadata(fs_path.join(".git")).is_ok();
+                (
+                    classify_dropped_open_failure(err.code(), fs_path.is_dir(), has_dot_git),
+                    None,
+                )
+            }
         }
     };
     DroppedPathProbe {
@@ -370,24 +383,52 @@ mod tests {
 
     #[test]
     fn non_not_found_open_errors_never_offer_init_in_place() {
-        // Dubious ownership (`ErrorCode::Owner`) or any other non-NotFound
-        // error on a directory must NOT classify as `Folder` (which would offer
-        // `git init` and risk deleting a linked worktree's `.git` file).
+        // Dubious ownership (`ErrorCode::Owner`), an existing `.git` entry (such
+        // as a dangling linked-worktree pointer where libgit2 returns NotFound),
+        // or any other non-NotFound error on a directory must NOT classify as
+        // `Folder` (which would offer `git init` over an existing repo/worktree).
         assert_eq!(
-            super::classify_dropped_open_failure(git2::ErrorCode::Owner, true),
+            super::classify_dropped_open_failure(git2::ErrorCode::Owner, true, false),
             super::DroppedPathKind::Repository
         );
         assert_eq!(
-            super::classify_dropped_open_failure(git2::ErrorCode::GenericError, true),
+            super::classify_dropped_open_failure(git2::ErrorCode::GenericError, true, false),
             super::DroppedPathKind::Repository
         );
         assert_eq!(
-            super::classify_dropped_open_failure(git2::ErrorCode::NotFound, true),
+            super::classify_dropped_open_failure(git2::ErrorCode::NotFound, true, true),
+            super::DroppedPathKind::Repository
+        );
+        assert_eq!(
+            super::classify_dropped_open_failure(git2::ErrorCode::NotFound, true, false),
             super::DroppedPathKind::Folder
         );
         assert_eq!(
-            super::classify_dropped_open_failure(git2::ErrorCode::NotFound, false),
+            super::classify_dropped_open_failure(git2::ErrorCode::NotFound, false, false),
             super::DroppedPathKind::Missing
         );
+    }
+
+    #[test]
+    fn dangling_worktree_git_file_is_not_classified_as_plain_folder() {
+        // libgit2 returns ErrorCode::NotFound when a linked worktree's `.git`
+        // file points to a missing gitdir (e.g. after the main checkout moved).
+        // Dropping that folder must NOT classify as `Folder` (init candidate).
+        let base =
+            std::env::temp_dir().join(format!("gitlane-drop-dangling-wt-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let worktree = base.join("moved-worktree");
+        std::fs::create_dir_all(&worktree).expect("create worktree dir");
+        std::fs::write(
+            worktree.join(".git"),
+            b"gitdir: /nonexistent/moved-main/.git/worktrees/moved-worktree\n",
+        )
+        .expect("write dangling .git pointer");
+
+        let probes = super::probe_dropped_paths(&[worktree.to_string_lossy().into_owned()]);
+        assert_eq!(probes[0].kind, super::DroppedPathKind::Repository);
+        assert_eq!(probes[0].repo_root, None);
+
+        let _ = std::fs::remove_dir_all(&base);
     }
 }
