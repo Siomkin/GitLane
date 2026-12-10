@@ -57,15 +57,23 @@ export function createRepoFilesActions(
   // file. Kept separate (not Promise.all with the content read) so the content
   // read's request sequencing is unchanged.
   const fetchBaseline = (repoPath: string, path: string) => {
-    // A generation guard so an older baseline read (a prior open/reload/edit on
-    // the same path, e.g. across an external HEAD move) can't overwrite a newer
-    // one — path identity alone can't tell two requests apart.
+    // Generation guards on both `baselineGen` and `viewGen` so a delayed
+    // worktree baseline cannot attach to a newer open of the same path (e.g.
+    // switching from the worktree file to its historical commit view, where
+    // `fetchBaseline` is skipped).
     const gen = baselineGen.claim();
+    const viewToken = viewGen.current();
     void Promise.resolve(api.repoFileHeadText(repoPath, path))
       .then((baseline) => {
         if (typeof baseline !== "string" && baseline !== null) return; // only a real string / null
         const cur = get().fileView;
-        if (baselineGen.isCurrent(gen) && get().summary?.path === repoPath && cur?.path === path) {
+        if (
+          baselineGen.isCurrent(gen) &&
+          viewGen.isCurrent(viewToken) &&
+          get().summary?.path === repoPath &&
+          cur?.path === path &&
+          !cur.oid
+        ) {
           set({ fileView: { ...cur, baseline } });
         }
       })

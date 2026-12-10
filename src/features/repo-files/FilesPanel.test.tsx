@@ -764,4 +764,29 @@ describe("FilesPanel — selection linkage", () => {
     expect(useRepo.getState().fileView?.edit).toBeFalsy();
     expect(useRepo.getState().fileView?.content?.expectedState).toBe(FILE_STATE);
   });
+
+  it("a delayed worktree HEAD baseline does not attach to a historical commit view of the same path", async () => {
+    let resolveBaseline!: (v: string | null) => void;
+    invokeMock.mockImplementation((command: string) => {
+      if (command === "repo_file_text") {
+        return Promise.resolve({ text: "worktree", size: 8, truncated: false, binary: false });
+      }
+      if (command === "repo_file_head_text") {
+        return new Promise<string | null>((r) => (resolveBaseline = r));
+      }
+      if (command === "commit_file_text") {
+        return Promise.resolve({ text: "history", size: 7, truncated: false, binary: false });
+      }
+      return Promise.resolve(null);
+    });
+
+    await useRepo.getState().openRepoFile("a.ts");
+    await useRepo.getState().openRepoFile("a.ts", undefined, OID_A);
+    resolveBaseline("head baseline");
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(useRepo.getState().fileView?.oid).toBe(OID_A);
+    expect(useRepo.getState().fileView?.baseline).toBeUndefined();
+  });
 });

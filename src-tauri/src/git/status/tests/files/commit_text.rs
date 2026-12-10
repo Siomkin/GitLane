@@ -127,5 +127,29 @@ fn commit_file_text_truncates_and_flags_binary() {
     assert_eq!(skipped.size, 128);
     assert!(skipped.expected_state.is_none());
 
+    // Exact `/` segment lookup: a Unix-created literal backslash entry
+    // (`dir\file.txt`) and a nested `dir/file.txt` both resolve to their own
+    // blobs without backslash-to-slash conversion.
+    let backslash_blob = repo.blob(b"literal backslash\n").unwrap();
+    let nested_blob = repo.blob(b"nested slash\n").unwrap();
+    let mut nested_dir = repo.treebuilder(None).unwrap();
+    nested_dir
+        .insert("file.txt", nested_blob, 0o100644_i32)
+        .unwrap();
+    let mut root = repo.treebuilder(None).unwrap();
+    root.insert(r"dir\file.txt", backslash_blob, 0o100644_i32)
+        .unwrap();
+    root.insert("dir", nested_dir.write().unwrap(), 0o040000_i32)
+        .unwrap();
+    let tree = repo.find_tree(root.write().unwrap()).unwrap();
+    let sig = Signature::now("Bench", "bench@example.test").unwrap();
+    let both_oid = repo
+        .commit(None, &sig, &sig, "backslash vs slash", &tree, &[])
+        .unwrap();
+    let from_backslash = commit_file_text(path, &both_oid.to_string(), r"dir\file.txt").unwrap();
+    let from_slash = commit_file_text(path, &both_oid.to_string(), "dir/file.txt").unwrap();
+    assert_eq!(from_backslash.text.as_deref(), Some("literal backslash\n"));
+    assert_eq!(from_slash.text.as_deref(), Some("nested slash\n"));
+
     let _ = fs::remove_dir_all(&dir);
 }

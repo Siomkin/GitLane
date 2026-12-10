@@ -10,7 +10,6 @@
 use crate::num::{u64_from_usize, usize_from_u64};
 use git2::{ObjectType, Oid, Status, TreeWalkMode, TreeWalkResult};
 use std::collections::BTreeSet;
-use std::path::Path;
 
 use crate::git::file_state;
 use crate::git::read::open;
@@ -71,9 +70,13 @@ pub fn list_commit_files(path: &str, oid: &str) -> Result<RepoFiles, git2::Error
     // tree's top), so `{root}{name}` is the repo-relative path (the same
     // join `suggest_tree_paths` uses).
     tree.walk(TreeWalkMode::PreOrder, |root, entry| {
-        if entry.kind() == Some(ObjectType::Blob)
-            && let Ok(name) = entry.name()
-        {
+        let Ok(name) = entry.name() else {
+            // Skip non-UTF-8 entries so libgit2 never descends into a non-UTF-8
+            // directory (descending would fail `git_tree_walk` when decoding
+            // `root` as UTF-8 and drop valid siblings).
+            return TreeWalkResult::Skip;
+        };
+        if entry.kind() == Some(ObjectType::Blob) {
             files.insert(format!("{root}{name}"));
         }
         // Trees recurse (PreOrder); gitlinks and anything else have no
@@ -224,6 +227,64 @@ pub fn commit_file_text(
     commit_file_text_with_alloc_cap(path, oid, file, MAX_COMMIT_BLOB_ALLOC_BYTES)
 }
 
+/// Resolve a `/`-separated commit tree path by looking up each segment by its
+/// exact bytes (`Tree::get_name`), rather than `Tree::get_path` (which treats
+/// `\` as a separator on Windows and could resolve a Unix-created `dir\file.txt`
+/// to `dir/file.txt`). Also rejects empty, traversal, and `.git` segments.
+fn lookup_commit_blob(
+    repo: &git2::Repository,
+    root: git2::Tree<'_>,
+    file: &str,
+    oid: &str,
+) -> Result<Oid, RepoFileTextError> {
+    if file.is_empty() || file.starts_with('/') {
+        return Err(RepoFileTextError::Missing(format!(
+            "refusing path in commit tree: {file:?}"
+        )));
+    }
+    let segments: Vec<&str> = file.split('/').collect();
+    if segments
+        .iter()
+        .any(|s| s.is_empty() || *s == "." || *s == ".." || s.eq_ignore_ascii_case(".git"))
+    {
+        return Err(RepoFileTextError::Missing(format!(
+            "refusing path in commit tree: {file:?}"
+        )));
+    }
+
+    let mut tree = root;
+    for (idx, seg) in segments.iter().enumerate() {
+        let (kind, entry_id) = {
+            let entry = tree.get_name(seg).ok_or_else(|| {
+                RepoFileTextError::Missing(format!(
+                    "{file:?} is not present in commit {}",
+                    short_oid(oid)
+                ))
+            })?;
+            (entry.kind(), entry.id())
+        };
+        let is_last = idx + 1 == segments.len();
+        if is_last {
+            // gitlink (submodule commit) / tree entry — not a file blob to display.
+            if kind != Some(ObjectType::Blob) {
+                return Err(RepoFileTextError::Missing(format!(
+                    "{file:?} is not a file in commit {}",
+                    short_oid(oid)
+                )));
+            }
+            return Ok(entry_id);
+        }
+        if kind != Some(ObjectType::Tree) {
+            return Err(RepoFileTextError::Missing(format!(
+                "{file:?} is not present in commit {}",
+                short_oid(oid)
+            )));
+        }
+        tree = repo.find_tree(entry_id)?;
+    }
+    unreachable!("non-empty segments always return on the last element")
+}
+
 pub(super) fn commit_file_text_with_alloc_cap(
     path: &str,
     oid: &str,
@@ -231,41 +292,12 @@ pub(super) fn commit_file_text_with_alloc_cap(
     alloc_cap: u64,
 ) -> Result<RepoFileContent, RepoFileTextError> {
     let repo = open(path)?;
-    // Same lexical guard class as the worktree viewer: refuse traversal and
-    // git-metadata components before the lookup. Purely defense in depth —
-    // `get_path` walks in-memory tree entries, and a git tree cannot contain
-    // `..` or `.git` entries — but it keeps every IPC path read behind the one
-    // boundary.
-    let relative = Path::new(file);
-    if file.is_empty()
-        || relative.is_absolute()
-        || relative
-            .components()
-            .any(|c| matches!(c, std::path::Component::ParentDir))
-        || crate::git::worktree_fs::has_git_component(relative)
-    {
-        return Err(RepoFileTextError::Missing(format!(
-            "refusing path in commit tree: {file:?}"
-        )));
-    }
     let tree = find_commit(&repo, oid)?.tree()?;
-    let entry = tree.get_path(relative).map_err(|_| {
-        RepoFileTextError::Missing(format!(
-            "{file:?} is not present in commit {}",
-            short_oid(oid)
-        ))
-    })?;
-    // gitlink (submodule commit) / tree entry — not a file blob to display.
-    if entry.kind() != Some(ObjectType::Blob) {
-        return Err(RepoFileTextError::Missing(format!(
-            "{file:?} is not a file in commit {}",
-            short_oid(oid)
-        )));
-    }
+    let blob_oid = lookup_commit_blob(&repo, tree, file, oid)?;
 
     // Size from the ODB header before loading, mirroring `repo_file_head_text`
     // and `read_binary_blob`: never inflate huge blobs past the allocation cap.
-    let (size, _) = repo.odb().and_then(|odb| odb.read_header(entry.id()))?;
+    let (size, _) = repo.odb().and_then(|odb| odb.read_header(blob_oid))?;
     let size = u64_from_usize(size);
     if size > alloc_cap {
         return Ok(RepoFileContent {
@@ -277,7 +309,7 @@ pub(super) fn commit_file_text_with_alloc_cap(
         });
     }
 
-    let blob = repo.find_blob(entry.id())?;
+    let blob = repo.find_blob(blob_oid)?;
     let bytes = blob.content();
     let cap = usize_from_u64(MAX_TEXT_BYTES);
     let truncated = size > MAX_TEXT_BYTES;

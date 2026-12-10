@@ -254,3 +254,34 @@ fn list_commit_files_empty_tree_and_bad_oids() {
 
     let _ = fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn list_commit_files_skips_non_utf8_directories_without_failing_valid_siblings() {
+    let dir = std::env::temp_dir().join("gitlane-list-commit-files-non-utf8-test");
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).unwrap();
+    let repo = Repository::init(&dir).unwrap();
+
+    let blob = repo.blob(b"ok\n").unwrap();
+    let mut sub = repo.treebuilder(None).unwrap();
+    sub.insert("inside.txt", blob, 0o100644_i32).unwrap();
+    let sub_oid = sub.write().unwrap();
+
+    let mut root = repo.treebuilder(None).unwrap();
+    root.insert("regular.txt", blob, 0o100644_i32).unwrap();
+    // Non-UTF-8 directory name: descending into it would make git2's
+    // `git_tree_walk` fail when decoding `root`, dropping `regular.txt`.
+    root.insert(b"bad-\xff-dir".as_slice(), sub_oid, 0o040000_i32)
+        .unwrap();
+    let tree = repo.find_tree(root.write().unwrap()).unwrap();
+    let sig = Signature::now("Bench", "bench@example.test").unwrap();
+    let oid = repo
+        .commit(Some("HEAD"), &sig, &sig, "non-utf8 dir", &tree, &[])
+        .unwrap();
+
+    let listing = list_commit_files(dir.to_str().unwrap(), &oid.to_string()).unwrap();
+    assert_eq!(listing.paths, vec!["regular.txt".to_string()]);
+    assert!(!listing.truncated);
+
+    let _ = fs::remove_dir_all(&dir);
+}
