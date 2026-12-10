@@ -33,7 +33,7 @@ Each entry in `ShortcutOverrides` maps a customizable `ShortcutId` to either:
 - `null` — explicitly unassigned (produced when a conflict replacement displaces this shortcut).
 - Absent key — uses the registry default (`keysFor(shortcut, isMac)`).
 
-*Rationale:* Storing only deltas keeps storage minimal, automatically picks up future default changes for untouched shortcuts, makes "is modified" a simple `Object.prototype.hasOwnProperty.call(overrides, id)` check, and distinguishes "unassigned" (`null`) from "default" (`undefined`).  
+*Rationale:* Storing only deltas keeps storage minimal, automatically picks up future default changes for untouched shortcuts, makes "is modified" a simple `Object.prototype.hasOwnProperty.call(overrides, id)` check, and distinguishes "unassigned" (`null`) from "default" (`undefined`).
 *Alternatives considered:* Storing a full copy of all 23 shortcuts (drifts when new shortcuts ship or defaults change); swapping instead of unbinding on conflict (rejected in favor of standard IDE unbind semantics).
 
 ### 2. Pure helper API & folder split for `src/lib/shortcuts/`
@@ -46,7 +46,7 @@ Split `src/lib/shortcuts.ts` (323 lines) into a folder module preserving the exa
 *Rationale:* Avoids exceeding the 400-line ceiling on `shortcuts.ts`, keeps `src/lib/` free of store imports, and preserves backward compatibility for callers that don't pass `overrides` (defaulting to `{}`).
 
 ### 3. Customizability predicate & conflict detection
-- `isCustomizableShortcut(shortcut)`: `shortcut.kind === ShortcutKind.Global && typeof shortcut.keys.code === "string"`. This cleanly selects the 14 single-chord global commands and excludes `RepoTabByIndex` (`string[]`) and all 9 `ShortcutKind.Contextual` bindings (including `GraphSelectAdditive` for `⌘/Ctrl+Space` additive commit selection) without maintaining a second manual list.
+- `isCustomizableShortcut(shortcut)`: `shortcut.kind === ShortcutKind.Global && typeof shortcut.keys.code === "string"`. This cleanly selects the 14 single-chord global commands and excludes `RepoTabByIndex` (`string[]`) and all 10 `ShortcutKind.Contextual` bindings (including `GraphSelect` for bare `Enter`/`Space` and `GraphSelectAdditive` for `⌘/Ctrl+Space` commit-row selection) without maintaining a second manual list.
 - `chordFromKeyboardEvent(event, isMac)`:
   - Ignores pure modifier keys (`MetaLeft/Right`, `ControlLeft/Right`, `ShiftLeft/Right`, `AltLeft/Right`, `CapsLock`, `OSLeft/Right`, `Fn`).
   - Rejects reserved focus-traversal chords (`Tab` and `Shift+Tab`, via `isReservedShortcutKeys`) in recording, store writes, and persistence sanitization.
@@ -70,10 +70,10 @@ Add a new `ShortcutsSlice` to `useUi` following `src/store/ui/graphColumns.ts`:
 
 ### 5. Dispatcher & terminal-safety guard (`src/components/chrome/useShortcuts.ts` + `src/features/terminal/panes/useTerminalPanes.ts`)
 - Read `const overrides = useUi.getState().shortcutOverrides` inside `onKey` and pass it to `matchesEvent(shortcut, event, isMac, overrides)`.
-- Share `isTerminalSafeBinding(shortcut, effectiveKeys, isMac)` and `matchesTerminalSafeShortcut(event, isMac, overrides)` from `src/lib/shortcuts/overrides.ts` between `useShortcutDispatch` and xterm's `term.attachCustomKeyEventHandler`:
+- Share `isTerminalSafeBinding(shortcut, effectiveKeys, isMac, eventKey)` and `matchTerminalSafeShortcut(event, isMac, overrides)` from `src/lib/shortcuts/overrides.ts` between `useShortcutDispatch` and xterm's `term.attachCustomKeyEventHandler`:
   - On macOS, `TERMINAL_SAFE_SHORTCUT_IDS` bindings using `mod` (`⌘`) stay active in the terminal; bare keys and `Alt`-only chords stay with the terminal.
-  - On Windows/Linux, `TERMINAL_SAFE_SHORTCUT_IDS` keep their built-in defaults (`Ctrl+1..9`, `Ctrl+PageUp/Down`, `Ctrl+T`) plus C0-free custom `Ctrl+Shift` chords active in the terminal, while plain `Ctrl+<letter>` (such as `Ctrl+C`), `Alt+<key>`, `Ctrl+Alt+<key>`, and bare keys stay with xterm/PTY.
-  - `term.attachCustomKeyEventHandler` returns `false` when `matchesTerminalSafeShortcut` matches (and no overlay is open) so xterm yields those chords to the document dispatcher without sending bytes to the PTY or stopping propagation.
+  - On Windows/Linux, `TERMINAL_SAFE_SHORTCUT_IDS` keep their built-in defaults (`Ctrl+1..9`, `Ctrl+PageUp/Down`, `Ctrl+T`) plus C0-free custom `Ctrl+Shift` chords active in the terminal, while plain `Ctrl+<letter>` (such as `Ctrl+C`), `Alt+<key>`, `Ctrl+Alt+<key>`, non-US layout chords producing `_` (C0 US) or `@` (C0 NUL), and bare keys stay with xterm/PTY.
+  - `term.attachCustomKeyEventHandler` returns `false` only when `matchTerminalSafeShortcut` matches, no overlay is open, AND GitLane can actually execute the matched command (e.g. a target repository tab exists and differs from the active tab for `RepoTabByIndex`/`Prev`/`Next`, or a repo is open for `ToggleTerminal`). Otherwise xterm retains the keystroke.
 - *Rationale:* Prevents custom terminal-safe bindings like `Ctrl+C` or bare letters from fighting xterm/shell input while ensuring safe terminal-active shortcuts actually reach GitLane instead of being swallowed by xterm.
 
 ### 6. UI module decomposition (`src/components/chrome/settings/shortcuts-panel/`)

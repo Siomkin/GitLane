@@ -81,6 +81,7 @@ export function keysFor(
  *  and testable without a DOM. */
 export interface KeyChord {
   code: string;
+  key?: string;
   metaKey: boolean;
   ctrlKey: boolean;
   shiftKey: boolean;
@@ -146,14 +147,18 @@ export function chordFromKeyboardEvent(event: KeyChord, isMac: boolean): CustomS
 }
 
 /** Whether `shortcut` with its effective binding `keys` may fire while the
- *  integrated terminal has focus without stealing shell/PTY input. */
+ *  integrated terminal has focus without stealing shell/PTY input. Pass the
+ *  event's produced `eventKey` so non-US layouts where a Ctrl+Shift chord
+ *  produces `_` (C0 US) or `@` (C0 NUL) stay with xterm/PTY. */
 export function isTerminalSafeBinding(
   shortcut: Shortcut,
   keys: ShortcutKeys | null,
   isMac: boolean,
+  eventKey?: string,
 ): boolean {
   if (!keys || !TERMINAL_SAFE_SHORTCUT_IDS.includes(shortcut.id)) return false;
   if (isMac) return Boolean(keys.mod);
+  if (eventKey === "_" || eventKey === "@") return false;
   if (isSameShortcutKeys(keys, defaultKeysFor(shortcut, false))) return true;
   if (typeof keys.code !== "string") return false;
   return (
@@ -164,20 +169,30 @@ export function isTerminalSafeBinding(
   );
 }
 
+/** Return the `ShortcutId` of the terminal-safe shortcut matching `event`, or
+ *  `null` if none matches. Shared by xterm's custom key event handler (so
+ *  xterm yields only executable terminal-safe chords) and tests. */
+export function matchTerminalSafeShortcut(
+  event: KeyChord,
+  isMac: boolean,
+  overrides?: ShortcutOverrides,
+): ShortcutId | null {
+  for (const shortcut of SHORTCUTS) {
+    const effective = keysFor(shortcut, isMac, overrides);
+    if (!isTerminalSafeBinding(shortcut, effective, isMac, event.key)) continue;
+    if (matchesEvent(shortcut, event, isMac, overrides)) return shortcut.id;
+  }
+  return null;
+}
+
 /** Whether `event` matches any shortcut allowed to run while the integrated
- *  terminal has focus. Shared by xterm's custom key event handler (so xterm
- *  yields those chords to GitLane) and the global dispatcher. */
+ *  terminal has focus. */
 export function matchesTerminalSafeShortcut(
   event: KeyChord,
   isMac: boolean,
   overrides?: ShortcutOverrides,
 ): boolean {
-  for (const shortcut of SHORTCUTS) {
-    const effective = keysFor(shortcut, isMac, overrides);
-    if (!isTerminalSafeBinding(shortcut, effective, isMac)) continue;
-    if (matchesEvent(shortcut, event, isMac, overrides)) return true;
-  }
-  return false;
+  return matchTerminalSafeShortcut(event, isMac, overrides) !== null;
 }
 
 export function isSameShortcutKeys(a: ShortcutKeys | null, b: ShortcutKeys | null): boolean {

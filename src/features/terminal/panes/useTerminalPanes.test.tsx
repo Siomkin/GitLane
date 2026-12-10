@@ -919,8 +919,8 @@ describe("terminal font vs CSP", () => {
     expect(pane.style.getPropertyValue("--gl-term-3")).toBe("#b8860b");
   });
 
-  it("yields terminal-safe GitLane shortcuts to the document dispatcher while keeping shell chords in the PTY", async () => {
-    useRepo.setState({ summary: summaryFor("/repoA") });
+  it("yields terminal-safe GitLane shortcuts only when executable and preserves shell/layout control chords", async () => {
+    useRepo.setState({ summary: summaryFor("/repoA"), openPaths: ["/repoA", "/repoB"] });
     useUi.setState({ terminalView: "open", shortcutOverrides: {} });
     renderPanes();
     await waitFor(() => expect(xterm.instances.length).toBe(1));
@@ -935,9 +935,29 @@ describe("terminal font vs CSP", () => {
     // Plain Ctrl+C stays with xterm/PTY (returns true).
     expect(handler(keyDown({ code: "KeyC", key: "c", ctrlKey: true }))).toBe(true);
 
+    // With only 2 tabs open, Ctrl+3 has no third tab (and Ctrl+1 is already active),
+    // so xterm keeps them (e.g. Ctrl+3 sends Escape to the shell) while Ctrl+2 yields.
+    expect(handler(keyDown({ code: "Digit3", key: "3", ctrlKey: true }))).toBe(true);
+    expect(handler(keyDown({ code: "Digit1", key: "1", ctrlKey: true }))).toBe(true);
+    expect(handler(keyDown({ code: "Digit2", key: "2", ctrlKey: true }))).toBe(false);
+    expect(handler(keyDown({ code: "PageDown", key: "PageDown", ctrlKey: true }))).toBe(false);
+
+    // With 3 tabs open, Ctrl+3 can switch tabs so xterm yields; with 1 tab open, Ctrl+PageDown stays in xterm.
+    useRepo.setState({ openPaths: ["/repoA", "/repoB", "/repoC"] });
+    expect(handler(keyDown({ code: "Digit3", key: "3", ctrlKey: true }))).toBe(false);
+    useRepo.setState({ openPaths: ["/repoA"] });
+    expect(handler(keyDown({ code: "PageDown", key: "PageDown", ctrlKey: true }))).toBe(true);
+
     // Even if ToggleTerminal is rebound to Ctrl+C, xterm keeps Ctrl+C for the shell.
     useUi.setState({ shortcutOverrides: { [ShortcutId.ToggleTerminal]: { mod: true, code: "KeyC" } } });
     expect(handler(keyDown({ code: "KeyC", key: "c", ctrlKey: true }))).toBe(true);
+
+    // Non-US layout: Ctrl+Shift+Slash producing `_` (C0 US) stays in xterm even when rebound.
+    useUi.setState({
+      shortcutOverrides: { [ShortcutId.ToggleTerminal]: { mod: true, shift: true, code: "Slash" } },
+    });
+    expect(handler(keyDown({ code: "Slash", key: "_", ctrlKey: true, shiftKey: true }))).toBe(true);
+    expect(handler(keyDown({ code: "Slash", key: "?", ctrlKey: true, shiftKey: true }))).toBe(false);
 
     // Rebinding ToggleTerminal to Ctrl+Shift+T yields cleanly to GitLane.
     useUi.setState({

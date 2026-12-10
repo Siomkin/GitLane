@@ -20,7 +20,7 @@ Settings → Keyboard Shortcuts SHALL allow rebinding every single-chord global 
 - **THEN** the row is shown as read-only and offers no recording or reset control
 
 ### Requirement: Recording captures physical key chords, cancels on Escape, and resets on Delete or Backspace
-While a row is recording, pressing a non-modifier key with any combination of platform primary modifier, Shift, and Alt (including bare single keys with no modifier) SHALL capture that physical key chord, except for reserved focus-navigation chords (`Tab` and `Shift+Tab`), which MUST NOT be accepted as global bindings. Pressing modifier keys alone SHALL stay in recording mode. Pressing Escape SHALL cancel recording without closing Settings. Pressing unmodified Backspace or Delete SHALL restore that shortcut's default binding and exit recording mode.
+While recording, a non-modifier keypress (with optional platform modifier, Shift, or Alt, excluding reserved `Tab` and `Shift+Tab`) SHALL be captured as the shortcut chord. Modifier-only keys keep recording active, `Escape` cancels without closing Settings, and unmodified `Backspace` or `Delete` restores the default.
 
 #### Scenario: Capturing a modified chord
 - **GIVEN** the Push shortcut row is in recording mode on macOS
@@ -73,7 +73,7 @@ When a recorded chord matches the effective binding of another shortcut, GitLane
 
 #### Scenario: Colliding with a fixed shortcut cannot replace it
 - **GIVEN** Push is in recording mode
-- **WHEN** the user presses a chord owned by a fixed shortcut (such as ⌘S for Save, ⌘1 for tab 1–9, or ⌘/Ctrl+Space for graph additive selection)
+- **WHEN** the user presses a chord owned by a fixed shortcut (such as ⌘S for Save, ⌘1 for tab 1–9, bare Enter/Space for graph selection, or ⌘/Ctrl+Space for graph additive selection)
 - **THEN** the UI warns that the chord conflicts with that fixed shortcut, offers no Replace action, and leaves both bindings unchanged
 
 ### Requirement: Modified shortcuts are clearly marked and can be reset individually or all at once
@@ -104,10 +104,10 @@ The global shortcut dispatcher SHALL match keystrokes against the merged registr
 - **AND** pressing the old default chord no longer triggers Push
 
 #### Scenario: Bare-key and shell-control bindings stand down in text inputs and terminal
-- **GIVEN** a global shortcut (including a terminal-safe shortcut such as Toggle Terminal) is rebound to a bare letter key, or on Windows/Linux to a shell control chord such as Ctrl+C
+- **GIVEN** a global shortcut (including a terminal-safe shortcut such as Toggle Terminal) is rebound to a bare letter key, or on Windows/Linux to a shell control chord such as Ctrl+C or a non-US Ctrl+Shift chord producing `_` or `@`
 - **WHEN** the user types that letter in a text input or presses that chord inside the focused integrated terminal
 - **THEN** the input reaches the text field or terminal PTY normally and the global shortcut does not fire
-- **AND** terminal-safe chords that do not conflict with shell input (built-in terminal-safe defaults, ⌘ chords on macOS, or Ctrl+Shift non-control chords on Windows/Linux) yield out of xterm and still trigger GitLane
+- **AND** xterm yields a terminal-safe chord to GitLane only when the chord does not conflict with shell input and GitLane can execute the matched command (for example, a target tab exists for Ctrl+3)
 
 #### Scenario: Unassigned shortcut does not fire and hides menu hint
 - **GIVEN** AI Actions has been left unassigned by a conflict replacement

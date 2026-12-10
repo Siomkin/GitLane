@@ -20,6 +20,7 @@ export {
   isSameShortcutKeys,
   isTerminalSafeBinding,
   keysFor,
+  matchTerminalSafeShortcut,
   matchesEvent,
   matchesTerminalSafeShortcut,
   sanitizeShortcutOverrides,

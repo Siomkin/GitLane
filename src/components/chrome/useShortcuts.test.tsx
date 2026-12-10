@@ -653,9 +653,21 @@ describe("custom shortcut overrides dispatch", () => {
         },
       }),
     );
-    expect(press(pty, { code: "KeyT", shiftKey: true })).toBe(false);
+    expect(press(pty, { code: "KeyT", key: "T", shiftKey: true })).toBe(false);
     expect(useUi.getState().terminalView).toBe("collapsed");
     expect(ptyWrites).toEqual(["\x03"]);
+
+    // Non-US layout: Ctrl+Shift+Slash producing `_` (C0 US) stays out of GitLane in terminal focus.
+    act(() =>
+      useUi.setState({
+        terminalView: "open",
+        shortcutOverrides: {
+          [ShortcutId.ToggleTerminal]: { mod: true, shift: true, code: "Slash" },
+        },
+      }),
+    );
+    expect(press(host, { code: "Slash", key: "_", shiftKey: true })).toBe(true);
+    expect(useUi.getState().terminalView).toBe("open");
   });
 });
 

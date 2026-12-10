@@ -1,7 +1,7 @@
 # Proposal
 
-> **Tracking:** GitHub issue #709 (no Jira `GL-xx` key).  
-> **Process scope:** Frontend only (`src/lib/shortcuts.ts`, `src/store/ui/`, `src/components/chrome/`, `src/features/`, `src/lib/i18n/locales/`). No Rust, Tauri IPC, or plugin changes.  
+> **Tracking:** GitHub issue #709 (no Jira `GL-xx` key).
+> **Process scope:** Frontend only (`src/lib/shortcuts.ts`, `src/store/ui/`, `src/components/chrome/`, `src/features/`, `src/lib/i18n/locales/`). No Rust, Tauri IPC, or plugin changes.
 > **Spec delta:** New capability `openspec/specs/chrome/keyboard-shortcuts/spec.md`.
 
 ## Why

@@ -175,6 +175,7 @@
       "stash": "Mettre les modifications en stash",
       "backToGraph": "Retour au graphe des commits",
       "graphNav": "Déplacer la sélection de commit (Maj étend la plage)",
+      "graphSelect": "Sélectionner le commit actif",
       "graphSelectAdditive": "Ajouter ou retirer le commit actif de la sélection",
       "fileListNav": "Parcourir la liste des fichiers modifiés",
       "differenceNav": "Différence précédente / suivante dans la vue Inclure (passe au fichier voisin)",

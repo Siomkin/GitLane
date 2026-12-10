@@ -57,6 +57,7 @@ describe("ShortcutsPanel", () => {
 
     for (const fixedId of [
       ShortcutId.RepoTabByIndex,
+      ShortcutId.GraphSelect,
       ShortcutId.GraphSelectAdditive,
       ShortcutId.EditorSave,
       ShortcutId.SubmitForm,
@@ -190,6 +191,14 @@ describe("ShortcutsPanel", () => {
     const graphAlert = screen.getByRole("alert");
     expect(graphAlert).toHaveTextContent(shortcutDescription(ShortcutId.GraphSelectAdditive));
     expect(within(graphAlert).queryByRole("button", { name: "Replace" })).not.toBeInTheDocument();
+    expect(useUi.getState().shortcutOverrides).toEqual({});
+
+    // Collide with fixed graph bare Enter selection binding.
+    fireEvent.click(within(graphAlert).getByRole("button", { name: "Choose another" }));
+    fireEvent.keyDown(window, { code: "Enter", key: "Enter" });
+    const enterAlert = screen.getByRole("alert");
+    expect(enterAlert).toHaveTextContent(shortcutDescription(ShortcutId.GraphSelect));
+    expect(within(enterAlert).queryByRole("button", { name: "Replace" })).not.toBeInTheDocument();
     expect(useUi.getState().shortcutOverrides).toEqual({});
   });
 

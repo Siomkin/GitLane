@@ -25,6 +25,7 @@ import { Unicode11Addon } from "@xterm/addon-unicode11";
 import "@xterm/xterm/css/xterm.css";
 import { api, type TerminalAgent } from "@/lib/api";
 import { useRepo } from "@/store/repo";
+import { visualTabOrder } from "@/store/repoTab/tabOrder";
 import { overlayOpen, useUi } from "@/store/ui";
 import { useTerminals } from "@/store/terminals";
 import { useTerminalAgents } from "@/store/terminalAgents";
@@ -32,7 +33,7 @@ import { useResolvedTheme } from "@/hooks/useResolvedTheme";
 import { applyXtermThemeVars, xtermTheme } from "@/features/terminal/xtermTheme";
 import "@/features/terminal/xtermAnsi.css";
 import { selectEnabledAgents } from "@/features/terminal/agents";
-import { matchesTerminalSafeShortcut } from "@/lib/shortcuts";
+import { ShortcutId, matchTerminalSafeShortcut } from "@/lib/shortcuts";
 import { MONO_FONT, TERMINAL_FONT_SIZE } from "@/lib/ui";
 import { isMac, isWindows } from "@/lib/platform";
 import { PaneController, type PaneView } from "./paneController";
@@ -55,6 +56,23 @@ export interface TerminalPanes {
   runAgent: (command: string) => void;
   /** Clear the active tab's scrollback. */
   clearTerminal: () => void;
+}
+
+function canExecuteTerminalSafeShortcut(id: ShortcutId, event: KeyboardEvent): boolean {
+  const { summary, missingRepo, openPaths, tabInfoByPath } = useRepo.getState();
+  if (id === ShortcutId.ToggleTerminal) return Boolean(summary);
+  const active = summary?.path ?? missingRepo?.path ?? null;
+  if (!active) return false;
+  const order = visualTabOrder(openPaths, tabInfoByPath, active);
+  if (id === ShortcutId.RepoTabPrev || id === ShortcutId.RepoTabNext) {
+    return order.length >= 2 && order.includes(active);
+  }
+  if (id === ShortcutId.RepoTabByIndex) {
+    const digit = Number(event.code.slice(-1));
+    const target = order[digit === 9 ? order.length - 1 : digit - 1];
+    return Boolean(target && target !== active);
+  }
+  return false;
 }
 
 export function useTerminalPanes(): TerminalPanes {
@@ -97,14 +115,16 @@ export function useTerminalPanes(): TerminalPanes {
       const fit = new FitAddon();
       term.loadAddon(fit);
       // Let terminal-safe GitLane shortcuts bubble out of xterm to the document
-      // dispatcher instead of sending control bytes to the PTY and stopping
-      // propagation; everything else (e.g. Ctrl+C, Alt+B, bare keys) stays in
-      // the shell.
+      // dispatcher only when GitLane can actually execute the matched command;
+      // otherwise (e.g. Ctrl+3 with only two tabs open, Ctrl+C, or non-US
+      // Ctrl+Shift producing `_`/`@`) keep the keystroke in xterm/PTY.
       term.attachCustomKeyEventHandler((event) => {
         if (event.type !== "keydown") return true;
         const ui = useUi.getState();
         if (overlayOpen(ui)) return true;
-        return !matchesTerminalSafeShortcut(event, isMac, ui.shortcutOverrides);
+        const matched = matchTerminalSafeShortcut(event, isMac, ui.shortcutOverrides);
+        if (!matched) return true;
+        return !canExecuteTerminalSafeShortcut(matched, event);
       });
       term.open(el);
       try {

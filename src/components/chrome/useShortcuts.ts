@@ -199,7 +199,7 @@ function useShortcutDispatch(build: () => Commands): void {
         if (shortcut.kind !== ShortcutKind.Global) continue;
         const effectiveKeys = keysFor(shortcut, isMac, overrides);
         if (!effectiveKeys) continue;
-        if (terminal && !isTerminalSafeBinding(shortcut, effectiveKeys, isMac)) continue;
+        if (terminal && !isTerminalSafeBinding(shortcut, effectiveKeys, isMac, event.key)) continue;
         if (!matchesEvent(shortcut, event, isMac, overrides)) continue;
         const command = handlers[shortcut.id];
         if (!command) continue;

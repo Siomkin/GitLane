@@ -16,6 +16,7 @@ import {
   isSameShortcutKeys,
   isTerminalSafeBinding,
   keysFor,
+  matchTerminalSafeShortcut,
   matchesEvent,
   matchesTerminalSafeShortcut,
   sanitizeShortcutOverrides,
@@ -193,6 +194,7 @@ describe("registry", () => {
       ShortcutId.BackToGraph,
     ]);
     expect(isCustomizableShortcut(byId(ShortcutId.RepoTabByIndex))).toBe(false);
+    expect(isCustomizableShortcut(byId(ShortcutId.GraphSelect))).toBe(false);
     expect(isCustomizableShortcut(byId(ShortcutId.GraphSelectAdditive))).toBe(false);
     expect(isCustomizableShortcut(byId(ShortcutId.EditorSave))).toBe(false);
     expect(isCustomizableShortcut(byId(ShortcutId.SubmitForm))).toBe(false);
@@ -351,6 +353,14 @@ describe("findShortcutConflict", () => {
       shortcut: byId(ShortcutId.GraphNav),
       replaceable: false,
     });
+    expect(findShortcutConflict(ShortcutId.Push, { code: "Enter" }, true, {})).toEqual({
+      shortcut: byId(ShortcutId.GraphSelect),
+      replaceable: false,
+    });
+    expect(findShortcutConflict(ShortcutId.Push, { code: "Space" }, false, {})).toEqual({
+      shortcut: byId(ShortcutId.GraphSelect),
+      replaceable: false,
+    });
     expect(findShortcutConflict(ShortcutId.Push, { mod: true, code: "Space" }, true, {})).toEqual({
       shortcut: byId(ShortcutId.GraphSelectAdditive),
       replaceable: false,
@@ -406,6 +416,7 @@ describe("sanitizeShortcutOverrides", () => {
         [ShortcutId.Push]: { mod: true, code: "KeyS" }, // collides with EditorSave
         [ShortcutId.Pull]: { mod: true, code: "Digit3" }, // collides with RepoTabByIndex
         [ShortcutId.NewBranch]: { mod: true, code: "Space" }, // collides with GraphSelectAdditive
+        [ShortcutId.Review]: { code: "Enter" }, // collides with GraphSelect
         [ShortcutId.OpenSettings]: { code: "Tab" }, // reserved focus traversal
         [ShortcutId.OpenNavigator]: { code: "Tab", shift: true }, // reserved focus traversal
         [ShortcutId.Stash]: { mod: true, shift: true, code: "KeyP" }, // collides with untouched Push default
@@ -503,6 +514,32 @@ describe("terminal-safe bindings", () => {
 
     // Custom Ctrl+Shift+T is terminal-safe on Windows/Linux.
     expect(isTerminalSafeBinding(toggle, { mod: true, shift: true, code: "KeyT" }, false)).toBe(true);
+
+    // Non-US layouts: Ctrl+Shift+Slash producing `_` (C0 US) or `@` (C0 NUL) must stay with xterm.
+    const ctrlShiftSlash: ShortcutOverrides = {
+      [ShortcutId.ToggleTerminal]: { mod: true, shift: true, code: "Slash" },
+    };
+    expect(
+      matchTerminalSafeShortcut(
+        chord({ code: "Slash", key: "_", ctrlKey: true, shiftKey: true }),
+        false,
+        ctrlShiftSlash,
+      ),
+    ).toBeNull();
+    expect(
+      matchTerminalSafeShortcut(
+        chord({ code: "Slash", key: "@", ctrlKey: true, shiftKey: true }),
+        false,
+        ctrlShiftSlash,
+      ),
+    ).toBeNull();
+    expect(
+      matchTerminalSafeShortcut(
+        chord({ code: "Slash", key: "?", ctrlKey: true, shiftKey: true }),
+        false,
+        ctrlShiftSlash,
+      ),
+    ).toBe(ShortcutId.ToggleTerminal);
 
     // On macOS, Command (mod) chords are terminal-safe while bare/Alt-only chords stand down.
     expect(isTerminalSafeBinding(toggle, { mod: true, code: "KeyC" }, true)).toBe(true);
