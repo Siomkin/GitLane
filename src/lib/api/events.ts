@@ -55,6 +55,8 @@ export const PROVIDER_OAUTH_PROGRESS = "provider-oauth-progress";
 export const REMOTE_SESSION_CHANGED = "remote-session-changed";
 /** `ssh` asked a question (password, passphrase, new host key) while connecting. */
 export const SSH_PROMPT = "ssh-prompt";
+/** The OS asked an already-running desktop instance to open local repository paths. */
+export const OPEN_PATHS_REQUESTED = "open-paths-requested";
 
 // ---- payload types ----
 
@@ -138,6 +140,12 @@ export interface SshPromptEvent {
   kind: "hostKey" | "secret";
 }
 
+/** {@link OPEN_PATHS_REQUESTED} payload (Rust `OpenPathsRequestedEvent`):
+ * normalized local filesystem paths sent to a warm desktop instance. */
+export interface OpenPathsRequestedEvent {
+  paths: string[];
+}
+
 // ---- schemas ----
 //
 // Unknown fields are stripped, not rejected — the same forward-compat stance
@@ -213,6 +221,10 @@ export const sshPromptEventSchema = z.object({
   kind: z.enum(["hostKey", "secret"]),
 });
 
+export const openPathsRequestedEventSchema = z.object({
+  paths: z.array(z.string()),
+});
+
 // ---- compile-time guards: schema output ≡ documented interface ----
 // The same guard every `schemas/<domain>.ts` module ends with, kept here so the
 // event contract is readable in one file. Only typechecks when the two types are
@@ -229,6 +241,7 @@ assertEqual<z.infer<typeof signInProgressSchema>, SignInProgress>(true);
 assertEqual<z.infer<typeof providerOauthProgressSchema>, ProviderOauthProgress>(true);
 assertEqual<z.infer<typeof remoteSessionEventSchema>, RemoteSessionEvent>(true);
 assertEqual<z.infer<typeof sshPromptEventSchema>, SshPromptEvent>(true);
+assertEqual<z.infer<typeof openPathsRequestedEventSchema>, OpenPathsRequestedEvent>(true);
 
 /**
  * Subscribe to a backend event, validating every payload before the handler

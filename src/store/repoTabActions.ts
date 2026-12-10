@@ -8,6 +8,7 @@
 // that composes them into one action slice.
 
 import { createCloseRepoAction } from "./repoTab/closeRepo";
+import { createOpenExternalPathsAction } from "./repoTab/openLaunchPaths";
 import { createRecentsActions } from "./repoTab/recents";
 import { createRestoreSessionAction } from "./repoTab/restoreSession";
 import { createTabStripActions } from "./repoTab/tabStrip";
@@ -21,6 +22,7 @@ export function createRepoTabActions(
   | "closeRepo"
   | "setTabOrder"
   | "restoreSession"
+  | "openExternalPaths"
   | "refreshTabInfo"
   | "refreshRecents"
   | "clearRecents"
@@ -30,6 +32,7 @@ export function createRepoTabActions(
     ...createCloseRepoAction(set, get),
     ...createTabStripActions(set, get),
     ...createRestoreSessionAction(set, get),
+    ...createOpenExternalPathsAction(set, get),
     ...createRecentsActions(set, get),
   };
 }

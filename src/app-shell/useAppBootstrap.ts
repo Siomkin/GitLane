@@ -1,6 +1,11 @@
 import { useEffect } from "react";
 
 import { useRepoWatcher } from "@/hooks/useRepoWatcher";
+import {
+  listenTyped,
+  OPEN_PATHS_REQUESTED,
+  openPathsRequestedEventSchema,
+} from "@/lib/api";
 import { isTauri } from "@/lib/platform";
 import { useAccounts } from "@/store/accounts";
 import { useExternalEditors } from "@/store/externalEditors";
@@ -22,7 +27,36 @@ export const useAppBootstrap = () => {
   useEffect(() => {
     void loadAccounts();
     void loadForgeAuth();
-    void restoreSession();
+    if (!isTauri) {
+      void restoreSession();
+      return;
+    }
+
+    // Subscribe to warm OS open-path requests *before* `restoreSession` drains
+    // `take_launch_paths` (which latches `frontend_ready = true`), so no event
+    // can slip through the cold-to-warm handoff window.
+    let cancelled = false;
+    let unlisten: (() => void) | undefined;
+
+    void listenTyped(OPEN_PATHS_REQUESTED, openPathsRequestedEventSchema, (event) => {
+      void useRepo.getState().openExternalPaths(event.paths);
+    })
+      .then((off) => {
+        if (cancelled) {
+          off();
+          return;
+        }
+        unlisten = off;
+        void restoreSession();
+      })
+      .catch(() => {
+        if (!cancelled) void restoreSession();
+      });
+
+    return () => {
+      cancelled = true;
+      unlisten?.();
+    };
   }, [loadAccounts, loadForgeAuth, restoreSession]);
 
   // Quiet update check on launch — populates the version and lights the

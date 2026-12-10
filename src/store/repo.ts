@@ -16,6 +16,7 @@ import {
   type RepoState,
 } from "./repoTypes";
 import { readLastPath, readOpenPaths, readRecents, readTabInfo } from "./repoSession";
+import { isTauri } from "@/lib/platform";
 import { pruneTabInfo } from "@/lib/tabs";
 import { createRepoWriteActions } from "./repoWriteActions";
 
@@ -46,7 +47,7 @@ export const useRepo = create<RepoState>((set, get) => {
       openPaths,
       readRecents(),
       pruneTabInfo(readTabInfo(), openPaths),
-      initialSessionRestorePhase(openPaths, lastPath),
+      initialSessionRestorePhase(openPaths, lastPath, isTauri),
     ),
     ...createRepoLifecycleActions(set, get),
     ...createRepoTabActions(set, get),

@@ -18,6 +18,7 @@ import {
   type RepoSet,
   type RepoState,
 } from "@/store/repoTypes";
+import { openLaunchPaths } from "./openLaunchPaths";
 
 export function createRestoreSessionAction(
   set: RepoSet,
@@ -52,6 +53,9 @@ export function createRestoreSessionAction(
       const restoreIntent = openIntent.current();
 
       try {
+        // Drain CLI / cold-start OS-opened paths alongside the tab probe so
+        // launch targets take focus without delaying persisted-tab healing.
+        const launchPathsPromise = api.takeLaunchPaths().catch(() => [] as string[]);
         let byPath: Map<
           string,
           Awaited<ReturnType<typeof api.recentsStatus>>[number]
@@ -65,6 +69,8 @@ export function createRestoreSessionAction(
             // still surfaces through loadRepo's classified open below.
           }
         }
+        const launchPaths = await launchPathsPromise;
+        const hasLaunchPaths = launchPaths.length > 0;
 
         // Reconcile into the strip that exists *now*, never the startup snapshot:
         // closes, reorders, and newly-opened tabs that happened during the disk
@@ -142,7 +148,7 @@ export function createRestoreSessionAction(
         const restoreStillOwnsNavigation =
           intentUnchanged && liveLast === persistedLast && persistedLast !== null;
         let autoOpenTarget: string | null = null;
-        if (restoreStillOwnsNavigation) {
+        if (!hasLaunchPaths && restoreStillOwnsNavigation) {
           const lastOwner = restoredOwners.get(persistedLast);
           if (
             lastOwner &&
@@ -174,7 +180,8 @@ export function createRestoreSessionAction(
         // A completed newer navigation may already have persisted a different
         // active path. Read it at publication time and keep it verbatim; only
         // this still-owned restore may heal its retired startup last path.
-        const sessionLast = restoreStillOwnsNavigation ? autoOpenTarget : liveLast;
+        const sessionLast =
+          !hasLaunchPaths && restoreStillOwnsNavigation ? autoOpenTarget : liveLast;
         persistSession(openPaths, sessionLast);
         persistTabInfo(tabInfoByPath);
         set({ openPaths, tabInfoByPath });
@@ -201,7 +208,9 @@ export function createRestoreSessionAction(
         // Re-check immediately before activation. No startup result may override
         // a navigation claimed after the probe, or load a closed/reopened tab
         // merely because the same path string appears in the strip again.
-        if (autoOpenTarget) {
+        if (hasLaunchPaths && openIntent.current() === restoreIntent) {
+          await openLaunchPaths(set, get, launchPaths, { guarded: false });
+        } else if (autoOpenTarget) {
           const owner = restoredOwners.get(autoOpenTarget);
           const ownsLastOnlyRestore =
             restored.length === 0 && autoOpenTarget === persistedLast;

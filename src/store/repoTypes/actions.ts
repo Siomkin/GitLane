@@ -34,6 +34,10 @@ export interface RepoActions {
    * to a single from/to move. */
   setTabOrder: (paths: string[]) => void;
   restoreSession: () => Promise<void>;
+  /** Open repository paths delivered to an already-running instance (e.g. macOS
+   * `open -a GitLane <path>`). Active-tab switches are guarded against dirty
+   * in-app file drafts. */
+  openExternalPaths: (paths: string[]) => Promise<void>;
   /** Re-probe one open tab's identity info (branch, worktree parent) so its
    * label stays live while the tab is in the background (GL-116). The full
    * data reload still happens on activation via `loadRepo`. */
