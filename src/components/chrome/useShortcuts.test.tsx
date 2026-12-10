@@ -710,7 +710,10 @@ describe("custom shortcut overrides dispatch", () => {
             parents: [],
             lane: 0,
             row: 0,
-            refs: [],
+            refs: [
+              { name: "main", kind: "branch" },
+              { name: "origin/main", kind: "remote" },
+            ],
           }}
           currentBranch="main"
           selected={false}
@@ -743,6 +746,20 @@ describe("custom shortcut overrides dispatch", () => {
     expect(fireEvent.keyDown(commitRow, { code: "Enter", key: "Enter", altKey: true })).toBe(false);
     expect(useUi.getState().createBranchOpen).toBe(true);
     expect(onSelectCommit).not.toHaveBeenCalled();
+
+    // Focused nested CombinedRefPill inside CommitRow: Alt+Enter bubbles to global dispatch
+    // without splitting/toggling the pill, while bare Enter still toggles the pill.
+    act(() => useUi.setState({ createBranchOpen: false }));
+    const pill = screen.getByRole("button", { name: /main — local \+ 1 remote in sync/i });
+    pill.focus();
+    expect(fireEvent.keyDown(pill, { code: "Enter", key: "Enter", altKey: true })).toBe(false);
+    expect(useUi.getState().createBranchOpen).toBe(true);
+    expect(screen.getByRole("button", { name: /main — local \+ 1 remote in sync/i })).toBeInTheDocument();
+
+    act(() => useUi.setState({ createBranchOpen: false }));
+    expect(fireEvent.keyDown(pill, { code: "Enter", key: "Enter" })).toBe(false);
+    expect(useUi.getState().createBranchOpen).toBe(false);
+    expect(screen.queryByRole("button", { name: /main — local \+ 1 remote in sync/i })).not.toBeInTheDocument();
   });
 });
 

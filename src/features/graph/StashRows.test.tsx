@@ -427,4 +427,38 @@ describe("StashRows", () => {
       useUi.setState({ renamingStash: null });
     }
   });
+
+  it("selects a focused stash row with Enter and NumpadEnter while leaving Alt+Enter to bubble", () => {
+    const onSelect = vi.fn();
+    render(
+      <StashRow
+        stash={{
+          index: 0,
+          oid: "stash99",
+          message: "WIP on main",
+          timestamp: 1700000000,
+          baseOid: "def5678",
+          baseTimestamp: 1699999000,
+          context: [],
+        }}
+        top={0}
+        rowHeight={34}
+        graphColW={80}
+        nodeX={20}
+        selected={false}
+        focused={true}
+        flash={false}
+        dimmed={false}
+        onSelect={onSelect}
+      />,
+    );
+
+    const row = screen.getByRole("button", { name: "stash@{0} WIP on main" });
+    fireEvent.keyDown(row, { code: "NumpadEnter", key: "Enter" });
+    expect(onSelect).toHaveBeenLastCalledWith("stash99", { shift: false, additive: false });
+
+    onSelect.mockClear();
+    expect(fireEvent.keyDown(row, { code: "Enter", key: "Enter", altKey: true })).toBe(true);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
 });

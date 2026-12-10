@@ -471,6 +471,10 @@ describe("CommitRow row behavior", () => {
     fireEvent.keyDown(row, { key: "Enter" });
     expect(onSelect).toHaveBeenLastCalledWith("c1", { shift: false, additive: false });
 
+    onSelect.mockClear();
+    fireEvent.keyDown(row, { code: "NumpadEnter", key: "Enter" });
+    expect(onSelect).toHaveBeenLastCalledWith("c1", { shift: false, additive: false });
+
     fireEvent.keyDown(row, { key: " ", shiftKey: true });
     expect(onSelect).toHaveBeenLastCalledWith("c1", { shift: true, additive: false });
 

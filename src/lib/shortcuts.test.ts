@@ -314,8 +314,25 @@ describe("chordFromKeyboardEvent", () => {
       expect(isValidKeyCode(code)).toBe(false);
       expect(chordFromKeyboardEvent(chord({ code }), true)).toBeNull();
     }
-    for (const code of ["KeyP", "Digit9", "F1", "F12", "F24", "Numpad5", "ArrowDown", "IntlBackslash"]) {
+    for (const code of [
+      "KeyP",
+      "Digit9",
+      "F1",
+      "F12",
+      "F24",
+      "Numpad5",
+      "ArrowDown",
+      "IntlBackslash",
+      "IntlRo",
+      "IntlYen",
+      "Convert",
+      "NonConvert",
+      "KanaMode",
+      "Lang1",
+      "Lang2",
+    ]) {
       expect(isValidKeyCode(code)).toBe(true);
+      expect(chordFromKeyboardEvent(chord({ code }), true)).toEqual({ code });
     }
     expect(chordFromKeyboardEvent(chord({ code: "Tab" }), true)).toBeNull();
     expect(chordFromKeyboardEvent(chord({ code: "Tab", shiftKey: true }), true)).toBeNull();
@@ -380,6 +397,14 @@ describe("findShortcutConflict", () => {
       shortcut: byId(ShortcutId.GraphSelect),
       replaceable: false,
     });
+    expect(findShortcutConflict(ShortcutId.Push, { code: "NumpadEnter" }, true, {})).toEqual({
+      shortcut: byId(ShortcutId.GraphSelect),
+      replaceable: false,
+    });
+    expect(findShortcutConflict(ShortcutId.Push, { shift: true, code: "NumpadEnter" }, false, {})).toEqual({
+      shortcut: byId(ShortcutId.GraphSelect),
+      replaceable: false,
+    });
     expect(findShortcutConflict(ShortcutId.Push, { shift: true, code: "Enter" }, true, {})).toEqual({
       shortcut: byId(ShortcutId.GraphSelect),
       replaceable: false,
@@ -433,12 +458,18 @@ describe("sanitizeShortcutOverrides", () => {
         [ShortcutId.Stash]: { code: "KeyX", mod: "yes" },
         [ShortcutId.NewBranch]: { mod: true, code: "KeyB" }, // matches default
         [ShortcutId.ToggleTerminal]: { mod: true, alt: true, code: "KeyT", shift: false },
+        [ShortcutId.OpenNavigator]: { code: "Convert" },
+        [ShortcutId.ViewCommits]: { code: "KanaMode" },
+        [ShortcutId.ViewPulls]: { code: "NonConvert" },
         [ShortcutId.AiActions]: null,
       },
       true,
     );
     expect(result).toEqual({
       [ShortcutId.ToggleTerminal]: { mod: true, alt: true, code: "KeyT" },
+      [ShortcutId.OpenNavigator]: { code: "Convert" },
+      [ShortcutId.ViewCommits]: { code: "KanaMode" },
+      [ShortcutId.ViewPulls]: { code: "NonConvert" },
       [ShortcutId.AiActions]: null,
     });
   });
@@ -451,6 +482,7 @@ describe("sanitizeShortcutOverrides", () => {
         [ShortcutId.NewBranch]: { mod: true, shift: true, code: "Space" }, // collides with GraphSelectAdditive (Shift)
         [ShortcutId.Review]: { shift: true, code: "Space" }, // collides with GraphSelect (Shift)
         [ShortcutId.AiActions]: { shift: true, code: "Enter" }, // collides with GraphSelect (Shift)
+        [ShortcutId.ViewCommits]: { code: "NumpadEnter" }, // collides with GraphSelect (NumpadEnter)
         [ShortcutId.BackToGraph]: { shift: true, code: "ArrowUp" }, // collides with GraphNav (Shift)
         [ShortcutId.OpenSettings]: { code: "Tab" }, // reserved focus traversal
         [ShortcutId.OpenNavigator]: { code: "Tab", shift: true }, // reserved focus traversal

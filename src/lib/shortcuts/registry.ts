@@ -196,7 +196,7 @@ export const SHORTCUTS: Shortcut[] = [
   },
   {
     id: ShortcutId.GraphSelect,
-    keys: { code: ["Enter", "Space"], optionalShift: true, label: "↵ / Space" },
+    keys: { code: ["Enter", "NumpadEnter", "Space"], optionalShift: true, label: "↵ / Space" },
     scope: ShortcutScope.History,
     kind: ShortcutKind.Contextual,
   },
