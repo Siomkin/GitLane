@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 import { BranchKind, type CommitNode } from "@/lib/api";
 import { GraphTargetKind } from "@/lib/graphActions";
 import { cn } from "@/lib/cn";
+import { isMac } from "@/lib/platform";
+import { ShortcutId, matchesContextualEvent, shortcutById } from "@/lib/shortcuts";
 import { focusRing } from "@/lib/ui";
 import { useRepo } from "@/store/repo";
 import { selectionForContextMenu } from "@/store/selection";
@@ -17,6 +19,9 @@ import {
 import { formatDate, formatFullDate } from "@/features/graph/historyRowShared";
 import { NodeHoverCard } from "./NodeHoverCard";
 import { RefCluster } from "./RefCluster";
+
+const GRAPH_SELECT = shortcutById(ShortcutId.GraphSelect);
+const GRAPH_SELECT_ADDITIVE = shortcutById(ShortcutId.GraphSelectAdditive);
 
 export const CommitRow = memo(function CommitRow({
   commit,
@@ -82,14 +87,15 @@ export const CommitRow = memo(function CommitRow({
       style={{ top, height: rowHeight }}
       onClick={select}
       onKeyDown={(e) => {
-        if (e.key !== "Enter" && e.key !== " ") return;
-        // ⌘/Ctrl+Enter belongs to the global Review shortcut (GL-346); claiming
-        // it here would preventDefault the chord out from under the dispatcher.
-        // Only Enter is surrendered — ⌘/Ctrl+Space stays the keyboard twin of
-        // ⌘-click additive select, and Shift still extends the range.
-        if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) return;
+        // Match the fixed contextual graph-selection shortcuts in `lib/shortcuts`
+        // so chords Settings allows for global commands (e.g. ⌘/Ctrl+Enter,
+        // Alt+Enter) bubble untouched to the global dispatcher.
+        const isAdditive =
+          matchesContextualEvent(GRAPH_SELECT_ADDITIVE, e, isMac) ||
+          (!e.altKey && (e.code === "Space" || e.key === " ") && (e.metaKey || e.ctrlKey));
+        if (!isAdditive && !matchesContextualEvent(GRAPH_SELECT, e, isMac)) return;
         e.preventDefault();
-        onSelect(commit.id, { shift: e.shiftKey, additive: e.metaKey || e.ctrlKey });
+        onSelect(commit.id, { shift: e.shiftKey, additive: isAdditive });
       }}
       onContextMenu={(e) => {
         e.preventDefault();

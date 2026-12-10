@@ -222,5 +222,16 @@ describe("ChangedFileList", () => {
 
       expect(document.activeElement).toBe(container);
     });
+
+    it("leaves modifier-bearing arrow chords alone so global shortcuts can run", () => {
+      const onSelect = vi.fn();
+      const container = list(FileListView.Path, "README.md", onSelect);
+
+      expect(fireEvent.keyDown(container, { code: "ArrowDown", key: "ArrowDown", ctrlKey: true })).toBe(true);
+      expect(fireEvent.keyDown(container, { code: "ArrowDown", key: "ArrowDown", metaKey: true })).toBe(true);
+      expect(fireEvent.keyDown(container, { code: "ArrowDown", key: "ArrowDown", altKey: true })).toBe(true);
+      expect(fireEvent.keyDown(container, { code: "ArrowDown", key: "ArrowDown", shiftKey: true })).toBe(true);
+      expect(onSelect).not.toHaveBeenCalled();
+    });
   });
 });

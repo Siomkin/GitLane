@@ -11,16 +11,18 @@ export {
   type ShortcutKeys,
 } from "./registry";
 
+export { isReservedShortcutKeys, isValidKeyCode } from "./keyCodes";
+
 export {
   TERMINAL_SAFE_SHORTCUT_IDS,
   chordFromKeyboardEvent,
   defaultKeysFor,
   findShortcutConflict,
-  isReservedShortcutKeys,
   isSameShortcutKeys,
   isTerminalSafeBinding,
   keysFor,
   matchTerminalSafeShortcut,
+  matchesContextualEvent,
   matchesEvent,
   matchesTerminalSafeShortcut,
   sanitizeShortcutOverrides,

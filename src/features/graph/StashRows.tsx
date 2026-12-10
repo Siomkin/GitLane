@@ -2,6 +2,8 @@ import type { MouseEvent as ReactMouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { StashEntry } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { isMac } from "@/lib/platform";
+import { ShortcutId, matchesContextualEvent, shortcutById } from "@/lib/shortcuts";
 import { focusRing } from "@/lib/ui";
 import { useRepo } from "@/store/repo";
 import { useUi, MenuKind } from "@/store/ui";
@@ -16,6 +18,9 @@ import {
 import { StashGraphMarker } from "./StashContextRows";
 
 export { StashFallbackRow, StashContextRow } from "./StashContextRows";
+
+const GRAPH_SELECT = shortcutById(ShortcutId.GraphSelect);
+const GRAPH_SELECT_ADDITIVE = shortcutById(ShortcutId.GraphSelectAdditive);
 
 /** A stash anchored next to its base commit. Click selects it (the inspector
  * shows its file list); right-click opens apply/pop/drop. */
@@ -94,12 +99,12 @@ export function StashRow({
       onClick={select}
       onKeyDown={(e) => {
         if (isRenaming) return;
-        if (e.key !== "Enter" && e.key !== " ") return;
-        // Same as the commit rows: only ⌘/Ctrl+Enter goes to the Review
-        // shortcut; ⌘/Ctrl+Space still additive-selects.
-        if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) return;
+        const isAdditive =
+          matchesContextualEvent(GRAPH_SELECT_ADDITIVE, e, isMac) ||
+          (!e.altKey && (e.code === "Space" || e.key === " ") && (e.metaKey || e.ctrlKey));
+        if (!isAdditive && !matchesContextualEvent(GRAPH_SELECT, e, isMac)) return;
         e.preventDefault();
-        onSelect(stash.oid, { shift: e.shiftKey, additive: e.metaKey || e.ctrlKey });
+        onSelect(stash.oid, { shift: e.shiftKey, additive: isAdditive });
       }}
       onContextMenu={(e) => {
         e.preventDefault();

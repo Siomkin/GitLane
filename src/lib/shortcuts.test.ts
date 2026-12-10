@@ -15,8 +15,10 @@ import {
   isReservedShortcutKeys,
   isSameShortcutKeys,
   isTerminalSafeBinding,
+  isValidKeyCode,
   keysFor,
   matchTerminalSafeShortcut,
+  matchesContextualEvent,
   matchesEvent,
   matchesTerminalSafeShortcut,
   sanitizeShortcutOverrides,
@@ -294,9 +296,26 @@ describe("chordFromKeyboardEvent", () => {
     expect(chordFromKeyboardEvent(chord({ code: "KeyL" }), true)).toEqual({ code: "KeyL" });
   });
 
-  it("rejects modifier-only keys, empty codes, reserved Tab/Shift+Tab, and the non-primary modifier", () => {
-    for (const code of ["", "MetaLeft", "ControlRight", "ShiftLeft", "AltRight", "CapsLock", "OSLeft", "Fn"]) {
+  it("rejects modifier-only keys, empty or invalid codes, reserved Tab/Shift+Tab, and the non-primary modifier", () => {
+    for (const code of [
+      "",
+      "NotAKeyboardCode",
+      "Unidentified",
+      "F0",
+      "F25",
+      "MetaLeft",
+      "ControlRight",
+      "ShiftLeft",
+      "AltRight",
+      "CapsLock",
+      "OSLeft",
+      "Fn",
+    ]) {
+      expect(isValidKeyCode(code)).toBe(false);
       expect(chordFromKeyboardEvent(chord({ code }), true)).toBeNull();
+    }
+    for (const code of ["KeyP", "Digit9", "F1", "F12", "F24", "Numpad5", "ArrowDown", "IntlBackslash"]) {
+      expect(isValidKeyCode(code)).toBe(true);
     }
     expect(chordFromKeyboardEvent(chord({ code: "Tab" }), true)).toBeNull();
     expect(chordFromKeyboardEvent(chord({ code: "Tab", shiftKey: true }), true)).toBeNull();
@@ -408,6 +427,8 @@ describe("sanitizeShortcutOverrides", () => {
         [ShortcutId.EditorSave]: { mod: true, code: "KeyX" },
         [ShortcutId.RepoTabByIndex]: null,
         [ShortcutId.Push]: { code: "" },
+        [ShortcutId.BackToGraph]: { mod: true, code: "NotAKeyboardCode" },
+        [ShortcutId.Review]: { code: "Unidentified" },
         [ShortcutId.Pull]: { code: "ShiftLeft" },
         [ShortcutId.Stash]: { code: "KeyX", mod: "yes" },
         [ShortcutId.NewBranch]: { mod: true, code: "KeyB" }, // matches default
@@ -568,5 +589,20 @@ describe("terminal-safe bindings", () => {
     expect(
       matchesTerminalSafeShortcut(chord({ code: "KeyT", ctrlKey: true, shiftKey: true }), false, ctrlShiftTOverride),
     ).toBe(true);
+  });
+});
+
+describe("matchesContextualEvent", () => {
+  it("aligns contextual file-list and graph handlers with fixed registry rules", () => {
+    const fileNav = byId(ShortcutId.FileListNav);
+    expect(matchesContextualEvent(fileNav, chord({ code: "", key: "ArrowDown" }), false)).toBe(true);
+    expect(matchesContextualEvent(fileNav, chord({ code: "ArrowDown", ctrlKey: true }), false)).toBe(false);
+    expect(matchesContextualEvent(fileNav, chord({ code: "ArrowDown", shiftKey: true }), false)).toBe(false);
+
+    const graphSelect = byId(ShortcutId.GraphSelect);
+    expect(matchesContextualEvent(graphSelect, chord({ code: "", key: "Enter" }), false)).toBe(true);
+    expect(matchesContextualEvent(graphSelect, chord({ code: "", key: " ", shiftKey: true }), false)).toBe(true);
+    expect(matchesContextualEvent(graphSelect, chord({ code: "Enter", altKey: true }), false)).toBe(false);
+    expect(matchesContextualEvent(graphSelect, chord({ code: "Space", altKey: true }), false)).toBe(false);
   });
 });

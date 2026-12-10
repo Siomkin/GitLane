@@ -55,9 +55,10 @@ describe("ShortcutsSlice", () => {
       [ShortcutId.Push]: { mod: true, alt: true, code: "KeyP" },
     });
 
-    // Reserved focus traversal chords (Tab / Shift+Tab) are ignored.
+    // Reserved focus traversal chords (Tab / Shift+Tab) and invalid codes are ignored.
     store.get().setShortcutOverride(ShortcutId.OpenSettings, { code: "Tab" }, true);
     store.get().setShortcutOverride(ShortcutId.OpenNavigator, { code: "Tab", shift: true }, false);
+    store.get().setShortcutOverride(ShortcutId.Pull, { mod: true, code: "NotAKeyboardCode" }, false);
     expect(store.get().shortcutOverrides).toEqual({
       [ShortcutId.Push]: { mod: true, alt: true, code: "KeyP" },
     });

@@ -1,5 +1,10 @@
 import { isMac as defaultIsMac } from "@/lib/platform";
 import {
+  CONTEXTUAL_KEY_TO_CODE,
+  isReservedShortcutKeys,
+  isValidKeyCode,
+} from "./keyCodes";
+import {
   SHORTCUTS,
   ShortcutId,
   isCustomizableShortcut,
@@ -27,27 +32,6 @@ export interface ShortcutConflict {
   shortcut: Shortcut;
   replaceable: boolean;
 }
-
-/** Physical codes for modifier-only keys that cannot complete a chord on their own. */
-const MODIFIER_CODES = new Set([
-  "MetaLeft",
-  "MetaRight",
-  "ControlLeft",
-  "ControlRight",
-  "ShiftLeft",
-  "ShiftRight",
-  "AltLeft",
-  "AltRight",
-  "CapsLock",
-  "OSLeft",
-  "OSRight",
-  "Fn",
-  "FnLock",
-  "SuperLeft",
-  "SuperRight",
-  "HyperLeft",
-  "HyperRight",
-]);
 
 /** The built-in platform default binding (ignoring user overrides), or `null`
  *  when the shortcut is not offered on that platform. */
@@ -110,6 +94,20 @@ export function matchesEvent(
   );
 }
 
+/** Match a contextual shortcut against a DOM keyboard event, falling back to
+ *  `event.key` for standard navigation/action keys when a synthetic test event
+ *  omits `event.code`. Shares the exact modifier rules used by conflict
+ *  detection so focused views never intercept chords Settings accepts. */
+export function matchesContextualEvent(
+  shortcut: Shortcut,
+  event: KeyChord,
+  isMac: boolean,
+): boolean {
+  const code = event.code || (event.key ? (CONTEXTUAL_KEY_TO_CODE[event.key] ?? "") : "");
+  if (!code) return false;
+  return matchesEvent(shortcut, { ...event, code }, isMac);
+}
+
 /** Shortcuts permitted to run while the integrated terminal has focus. */
 export const TERMINAL_SAFE_SHORTCUT_IDS: readonly ShortcutId[] = [
   ShortcutId.RepoTabByIndex,
@@ -123,18 +121,12 @@ export const TERMINAL_SAFE_SHORTCUT_IDS: readonly ShortcutId[] = [
 const TERMINAL_SAFE_CTRL_SHIFT_CODE_RE =
   /^(Key[A-Z]|Digit[013-9]|BracketLeft|BracketRight|Comma|Period|Slash|Semicolon|Quote|Backquote|Equal|Backslash|IntlBackslash)$/;
 
-/** Chords reserved for keyboard focus traversal (`Tab` and `Shift+Tab`) that
- *  must never be accepted as global command bindings. */
-export function isReservedShortcutKeys(keys: CustomShortcutKeys): boolean {
-  return keys.code === "Tab" && !keys.mod && !keys.alt;
-}
-
 /** Convert a DOM `KeyboardEvent` (or `KeyChord`) into a normalized custom chord.
  *  Returns `null` for modifier-only keys, missing codes, reserved focus keys
  *  (`Tab` / `Shift+Tab`), or chords using the non-primary modifier (`Ctrl` on
  *  macOS, `Meta` on Windows/Linux). */
 export function chordFromKeyboardEvent(event: KeyChord, isMac: boolean): CustomShortcutKeys | null {
-  if (!event.code || MODIFIER_CODES.has(event.code)) return null;
+  if (!event.code || !isValidKeyCode(event.code)) return null;
   const mod = isMac ? event.metaKey : event.ctrlKey;
   const otherMod = isMac ? event.ctrlKey : event.metaKey;
   if (otherMod) return null;
@@ -276,10 +268,9 @@ function keySignatures(keys: ShortcutKeys): string[] {
 function normalizeRawKeys(raw: unknown): CustomShortcutKeys | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const obj = raw as Record<string, unknown>;
-  if (typeof obj.code !== "string" || obj.code.length === 0 || obj.code.trim() !== obj.code) {
+  if (typeof obj.code !== "string" || !isValidKeyCode(obj.code)) {
     return null;
   }
-  if (MODIFIER_CODES.has(obj.code)) return null;
   if (obj.mod !== undefined && typeof obj.mod !== "boolean") return null;
   if (obj.shift !== undefined && typeof obj.shift !== "boolean") return null;
   if (obj.alt !== undefined && typeof obj.alt !== "boolean") return null;

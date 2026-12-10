@@ -19,6 +19,9 @@ import { useAccounts } from "@/store/accounts";
 import { useUi } from "@/store/ui";
 import { centerViewInputOf, deriveCenterView } from "@/store/centerView";
 import { AiActionScopeKind } from "@/features/agents/ai-actions";
+import { ChangedFileList } from "@/features/changes/file-list/ChangedFileList";
+import { FileListView } from "@/features/changes/file-list/types";
+import { CommitRow } from "@/features/graph/commit-row/CommitRow";
 import { ActionBar } from "./action-bar/ActionBar";
 import { TitleBar } from "./TitleBar";
 
@@ -672,6 +675,74 @@ describe("custom shortcut overrides dispatch", () => {
     );
     expect(press(host, { code: "Slash", key: "_", shiftKey: true })).toBe(true);
     expect(useUi.getState().terminalView).toBe("open");
+  });
+
+  it("dispatches custom global chords while ChangedFileList or CommitRow has focus", () => {
+    const onSelectFile = vi.fn();
+    const onSelectCommit = vi.fn();
+    useUi.setState({
+      shortcutOverrides: {
+        [ShortcutId.Push]: { mod: true, code: "ArrowDown" },
+        [ShortcutId.NewBranch]: { alt: true, code: "Enter" },
+      },
+    });
+    render(
+      <>
+        <Chrome />
+        <ChangedFileList
+          files={[
+            { path: "a.ts", status: "M", add: 1, del: 0, binary: false },
+            { path: "b.ts", status: "M", add: 1, del: 0, binary: false },
+          ]}
+          view={FileListView.Path}
+          activePath="a.ts"
+          onSelect={onSelectFile}
+        />
+        <CommitRow
+          commit={{
+            id: "c1",
+            shortId: "c1",
+            summary: "initial commit",
+            body: "",
+            authorName: "Ada",
+            authorEmail: "ada@example.test",
+            timestamp: 1,
+            parents: [],
+            lane: 0,
+            row: 0,
+            refs: [],
+          }}
+          currentBranch="main"
+          selected={false}
+          focused={true}
+          flash={false}
+          dimmed={false}
+          query=""
+          top={0}
+          rowHeight={34}
+          graphColW={40}
+          onSelect={onSelectCommit}
+        />
+      </>,
+    );
+
+    // Focused ChangedFileList: Ctrl/Cmd+ArrowDown dispatches Push instead of navigating files.
+    const fileList = screen.getByRole("list");
+    fileList.focus();
+    expect(press(fileList, { code: "ArrowDown", key: "ArrowDown" })).toBe(false);
+    expect(push).toHaveBeenCalledOnce();
+    expect(onSelectFile).not.toHaveBeenCalled();
+
+    // Unmodified ArrowDown still navigates ChangedFileList.
+    expect(fireEvent.keyDown(fileList, { code: "ArrowDown", key: "ArrowDown" })).toBe(false);
+    expect(onSelectFile).toHaveBeenCalledWith("b.ts");
+
+    // Focused CommitRow: Alt+Enter dispatches NewBranch instead of selecting the commit.
+    const commitRow = screen.getByRole("button", { name: /initial commit/i });
+    commitRow.focus();
+    expect(fireEvent.keyDown(commitRow, { code: "Enter", key: "Enter", altKey: true })).toBe(false);
+    expect(useUi.getState().createBranchOpen).toBe(true);
+    expect(onSelectCommit).not.toHaveBeenCalled();
   });
 });
 
