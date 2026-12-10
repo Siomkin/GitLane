@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { CheckIcon, CopyIcon, FileTextIcon, TrashIcon } from "@/components/ui/icons";
+import { CheckIcon, CopyIcon, EditIcon, FileTextIcon, TrashIcon } from "@/components/ui/icons";
 import { localized } from "@/lib/i18n";
 import { useRepo } from "@/store/repo";
 import { useUi, stashMenuOf } from "@/store/ui";
@@ -12,6 +12,7 @@ export function StashContextMenu() {
   const requestConfirm = useUi((s) => s.requestConfirm);
   const requestPrompt = useUi((s) => s.requestPrompt);
   const openStackedReview = useUi((s) => s.openStackedReview);
+  const startStashRename = useUi((s) => s.startStashRename);
   const applyStash = useRepo((s) => s.applyStash);
   const branchFromStash = useRepo((s) => s.branchFromStash);
   const dropStash = useRepo((s) => s.dropStash);
@@ -25,11 +26,18 @@ export function StashContextMenu() {
 
   // Groups: inspect · apply · copy · destroy. The panel draws the dividers.
   const groups: MenuItem[][] = [
-    [{
-      label: t("menus.stash.viewChanges"),
-      icon: <FileTextIcon className="h-4 w-4" />,
-      onClick: () => { close(); openStackedReview(oid, t("menus.stash.reviewTitle", { message })); },
-    }],
+    [
+      {
+        label: t("menus.stash.viewChanges"),
+        icon: <FileTextIcon className="h-4 w-4" />,
+        onClick: () => { close(); openStackedReview(oid, t("menus.stash.reviewTitle", { message })); },
+      },
+      {
+        label: t("menus.stash.rename"),
+        icon: <EditIcon className="h-4 w-4" />,
+        onClick: () => { close(); startStashRename(oid); },
+      },
+    ],
     [{
       label: t("menus.stash.apply"),
       icon: <CheckIcon className="h-4 w-4" />,

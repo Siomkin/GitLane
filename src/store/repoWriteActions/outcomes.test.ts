@@ -201,6 +201,22 @@ describe("stash — routine success silent, recovery warnings toast", () => {
 
     expect(useNotifications.getState().toasts.slice(-1)[0]?.title).toBe(warning);
   });
+
+  it("renames a stash via stash_rename with path, oid, and message", async () => {
+    invokeMock.mockImplementation((cmd: string) =>
+      cmd === "stash_rename" ? Promise.resolve("On main: login refactor") : refreshInvoke(cmd),
+    );
+
+    await expect(useRepo.getState().renameStash("abc1234", "login refactor")).resolves.toBe(
+      "Renamed stash",
+    );
+
+    expect(invokeMock).toHaveBeenCalledWith("stash_rename", {
+      path: "/repo",
+      oid: "abc1234",
+      message: "login refactor",
+    });
+  });
 });
 
 describe("outcomes no view renders still toast", () => {

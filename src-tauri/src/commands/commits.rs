@@ -147,3 +147,12 @@ pub async fn stash_pop(
 pub async fn stash_drop(path: String, oid: String) -> Result<String, CommandError> {
     blocking(move || git::write::stashes::stash_drop(&path, &oid)).await
 }
+
+#[cfg_attr(feature = "desktop", tauri::command)]
+pub async fn stash_rename(
+    path: String,
+    oid: String,
+    message: String,
+) -> Result<String, CommandError> {
+    blocking(move || git::write::stash_rename::stash_rename(&path, &oid, &message)).await
+}

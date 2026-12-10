@@ -182,7 +182,7 @@ fn stash_context_commits(repo: &str, base_oid: &str) -> Vec<StashContextCommit> 
 /// stash is created or dropped elsewhere (sibling worktree, terminal). `drop`
 /// and `branch` only accept reflog references, so re-resolve the oid immediately
 /// before each mutation instead of trusting a stored index.
-fn stash_ref_for_oid(repo: &str, oid: &str) -> Result<String, String> {
+pub(super) fn stash_ref_for_oid(repo: &str, oid: &str) -> Result<String, String> {
     ensure_operand(oid)?;
     stash_ref_of(repo, oid)?.ok_or_else(|| {
         let short = short_oid(oid);

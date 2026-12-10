@@ -268,13 +268,13 @@ describe("HistoryWorkspace — search highlight/dim", () => {
     // Inert: WIP + stash render at full strength.
     const { unmount } = render(<HistoryWorkspace />);
     expect(screen.getByText("WIP").closest("button")!.className).not.toMatch(/opacity-25/);
-    expect(screen.getByText("my stash").closest("button")!.className).not.toMatch(/opacity-25/);
+    expect(screen.getByText("my stash").closest('[role="button"]')!.className).not.toMatch(/opacity-25/);
     unmount();
     // Searching: neither is a commit match, so both fade with the rest.
     useUi.setState({ histSearchOpen: true, histQuery: "beta" });
     render(<HistoryWorkspace />);
     expect(screen.getByText("WIP").closest("button")!.className).toMatch(/opacity-25/);
-    expect(screen.getByText("my stash").closest("button")!.className).toMatch(/opacity-25/);
+    expect(screen.getByText("my stash").closest('[role="button"]')!.className).toMatch(/opacity-25/);
   });
 
   it("selects an anchored stash on left click and loads its file list", async () => {
@@ -284,7 +284,7 @@ describe("HistoryWorkspace — search highlight/dim", () => {
     );
     render(<HistoryWorkspace />);
 
-    fireEvent.click(screen.getByText("branch stash").closest("button")!);
+    fireEvent.click(screen.getByText("branch stash").closest('[role="button"]')!);
 
     await waitFor(() => expect(invokeMock).toHaveBeenCalledWith("commit_files", { path: "/r", oid: "s3" }));
     expect(useRepo.getState().selectedCommit).toBe("s3");
@@ -298,7 +298,7 @@ describe("HistoryWorkspace — search highlight/dim", () => {
     useRepo.setState({ stashes: [{ ...stash, index: 3, message: "branch stash", oid: "s3" }] });
     render(<HistoryWorkspace />);
 
-    fireEvent.contextMenu(screen.getByText("branch stash").closest("button")!, {
+    fireEvent.contextMenu(screen.getByText("branch stash").closest('[role="button"]')!, {
       clientX: 20,
       clientY: 30,
     });

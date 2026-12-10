@@ -276,7 +276,8 @@
     "popped": "Stash appliqué et supprimé",
     "applied": "Stash appliqué",
     "branched": "Stash appliqué sur la nouvelle branche {{branch}}",
-    "dropped": "Stash supprimé"
+    "dropped": "Stash supprimé",
+    "renamed": "Stash renommé"
   },
   "tags": {
     "created": "Tag {{name}} créé",

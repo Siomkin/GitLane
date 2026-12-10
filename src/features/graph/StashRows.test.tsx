@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { useRepo } from "@/store/repo";
+import { useUi } from "@/store/ui";
 import { StashContextRow, StashFallbackRow, StashRow } from "./StashRows";
 import {
   DEFAULT_GRAPH_COLUMNS,
@@ -272,5 +274,62 @@ describe("StashRows", () => {
       />,
     );
     expect(screen.getByTestId("stash-context-date-cell")).not.toHaveAttribute("title");
+  });
+
+  it("opens inline rename from the hover/focus pencil and saves via renameStash without selecting the row", async () => {
+    const realRenameStash = useRepo.getState().renameStash;
+    const renameStash = vi.fn().mockResolvedValue("Renamed stash");
+    const onSelect = vi.fn();
+    useUi.setState({ renamingStashOid: null });
+    useRepo.setState({ renameStash });
+
+    try {
+      render(
+        <StashRow
+          stash={{
+            index: 0,
+            oid: "abc1234",
+            message: "WIP on main: 1a2b3c4 Fix header",
+            timestamp: 1700000000,
+            baseOid: "def5678",
+            baseTimestamp: 1699999000,
+            context: [],
+          }}
+          top={0}
+          rowHeight={34}
+          graphColW={80}
+          nodeX={20}
+          selected={false}
+          focused={false}
+          flash={false}
+          dimmed={false}
+          onSelect={onSelect}
+        />,
+      );
+
+      const pencil = screen.getByRole("button", { name: "Rename stash" });
+      expect(pencil.className).toContain("group-hover:opacity-100");
+      expect(pencil.className).toContain("group-focus-within:opacity-100");
+
+      fireEvent.click(pencil);
+      expect(onSelect).not.toHaveBeenCalled();
+      expect(useUi.getState().renamingStashOid).toBe("abc1234");
+
+      const input = screen.getByRole("textbox", { name: "Rename stash" }) as HTMLInputElement;
+      expect(input.value).toBe("1a2b3c4 Fix header");
+      expect(screen.getByText("On main:")).toBeInTheDocument();
+
+      fireEvent.change(input, { target: { value: "login refactor" } });
+      await act(async () => {
+        fireEvent.keyDown(input, { key: "Enter" });
+      });
+
+      expect(renameStash).toHaveBeenCalledWith("abc1234", "login refactor");
+      expect(useUi.getState().renamingStashOid).toBeNull();
+      expect(onSelect).not.toHaveBeenCalled();
+    } finally {
+      useRepo.setState({ renameStash: realRenameStash });
+      useUi.setState({ renamingStashOid: null });
+    }
   });
 });

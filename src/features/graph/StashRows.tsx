@@ -3,9 +3,11 @@ import { useTranslation } from "react-i18next";
 import type { StashContextCommit, StashEntry } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
+import { useRepo } from "@/store/repo";
 import { useUi, MenuKind } from "@/store/ui";
 import { HighlightMatch } from "@/components/ui/HighlightMatch";
-import { StashIcon } from "@/components/ui/icons";
+import { EditIcon, StashIcon } from "@/components/ui/icons";
+import { StashRenameField } from "@/components/navigation/StashRenameField";
 import {
   DEFAULT_GRAPH_COLUMNS,
   DEFAULT_GRAPH_COLUMN_WIDTHS,
@@ -43,14 +45,28 @@ export function StashRow({
   dimmed: boolean;
   onSelect: (id: string, mods: { shift?: boolean; additive?: boolean }) => void;
 }) {
-  const { t } = useTranslation("graph");
+  const { t } = useTranslation(["graph", "navigation"]);
   const openMenu = useUi((s) => s.openMenu);
+  const isRenaming = useUi((s) => s.renamingStashOid === stash.oid);
+  const startStashRename = useUi((s) => s.startStashRename);
+  const endStashRename = useUi((s) => s.endStashRename);
+  const showToast = useUi((s) => s.showToast);
+  const renameStash = useRepo((s) => s.renameStash);
   const layout =
     columnLayout ??
     computeColumnLayout(DEFAULT_GRAPH_COLUMNS, DEFAULT_GRAPH_COLUMN_WIDTHS, graphColW);
   const { visibility, widths } = layout;
-  const select = (e: ReactMouseEvent<HTMLButtonElement>) =>
+  const select = (e: ReactMouseEvent<HTMLDivElement>) =>
     onSelect(stash.oid, { shift: e.shiftKey, additive: e.metaKey || e.ctrlKey });
+  const saveRename = async (name: string) => {
+    try {
+      await renameStash(stash.oid, name);
+    } catch (e) {
+      showToast(e, "error");
+    } finally {
+      endStashRename();
+    }
+  };
 
   const stashBadge = (
     <span className="flex h-[22px] items-center whitespace-nowrap rounded-md bg-amber-100 px-1.5 font-mono text-[11px] font-semibold text-amber-700 dark:bg-amber-400/15 dark:text-amber-300">
@@ -59,8 +75,9 @@ export function StashRow({
   );
 
   return (
-    <button
-      type="button"
+    <div
+      role="button"
+      tabIndex={0}
       aria-label={`stash@{${stash.index}} ${stash.message}`}
       className={cn(
         "group absolute left-0 flex w-full cursor-pointer select-none items-stretch text-left transition-opacity hover:bg-black/[0.025] dark:hover:bg-white/[0.025]",
@@ -73,6 +90,7 @@ export function StashRow({
       style={{ top, height: rowHeight }}
       onClick={select}
       onKeyDown={(e) => {
+        if (isRenaming) return;
         if (e.key !== "Enter" && e.key !== " ") return;
         // Same as the commit rows: only ⌘/Ctrl+Enter goes to the Review
         // shortcut; ⌘/Ctrl+Space still additive-selects.
@@ -107,7 +125,34 @@ export function StashRow({
       {visibility.message && (
         <div className="z-10 flex min-w-0 flex-1 items-center gap-2.5 px-3.5">
           {stashBadge}
-          <span className="min-w-0 truncate text-[13px] text-neutral-500 dark:text-neutral-400">{stash.message}</span>
+          {isRenaming ? (
+            <StashRenameField
+              message={stash.message}
+              onSave={saveRename}
+              onCancel={endStashRename}
+            />
+          ) : (
+            <>
+              <span className="min-w-0 truncate text-[13px] text-neutral-500 dark:text-neutral-400">
+                {stash.message}
+              </span>
+              <button
+                type="button"
+                aria-label={t("navigation:navigator.stashRow.renameAriaLabel")}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  startStashRename(stash.oid);
+                }}
+                onKeyDown={(e) => e.stopPropagation()}
+                className={cn(
+                  "flex h-5 w-5 shrink-0 items-center justify-center rounded text-neutral-400 opacity-0 transition-opacity hover:bg-black/5 hover:text-neutral-700 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 dark:text-neutral-500 dark:hover:bg-white/10 dark:hover:text-neutral-200",
+                  focusRing,
+                )}
+              >
+                <EditIcon className="h-3.5 w-3.5" />
+              </button>
+            </>
+          )}
         </div>
       )}
       {visibility.author && (
@@ -134,7 +179,7 @@ export function StashRow({
           {stash.oid.slice(0, 7)}
         </div>
       )}
-    </button>
+    </div>
   );
 }
 

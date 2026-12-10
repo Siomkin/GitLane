@@ -99,6 +99,7 @@ remote_commands! {
     commits::stash_branch(path, branch, oid),
     commits::stash_pop(path, expected_branch, expected_oid, oid),
     commits::stash_drop(path, oid),
+    commits::stash_rename(path, oid, message),
     conflicts::operation_status(path),
     conflicts::conflict_file(path, file, resolved),
     conflicts::accept_conflict_side(path, file, side),

@@ -953,6 +953,28 @@ describe("the single menu slot (GL-363)", () => {
     expect(fileMenuOf(s)).toBeNull();
     expect(contextMenuOf(s)).toBeNull();
   });
+
+  it("inline stash rename replaces an active rename, survives closeOverlays, and clears on repo switch", () => {
+    expect(useUi.getState().renamingStashOid).toBeNull();
+
+    useUi.getState().startStashRename("oid-1");
+    expect(useUi.getState().renamingStashOid).toBe("oid-1");
+
+    useUi.getState().startStashRename("oid-2");
+    expect(useUi.getState().renamingStashOid).toBe("oid-2");
+
+    useUi.getState().openMenu({ kind: MenuKind.Stash, state: { x: 0, y: 0, oid: "oid-2", message: "On main: x" } });
+    useUi.getState().closeOverlays();
+    expect(useUi.getState().menu).toBeNull();
+    expect(useUi.getState().renamingStashOid).toBe("oid-2");
+
+    useUi.getState().onRepoSwitched();
+    expect(useUi.getState().renamingStashOid).toBeNull();
+
+    useUi.getState().startStashRename("oid-3");
+    useUi.getState().endStashRename();
+    expect(useUi.getState().renamingStashOid).toBeNull();
+  });
 });
 
 describe("settings return target (settings-cross-navigation)", () => {

@@ -117,4 +117,14 @@ describe("StashContextMenu", () => {
     expect(useUi.getState().stackedReview).toMatchObject({ oid: OID, title: "Stash: WIP on main: abc fix" });
     expect(stashMenuOf(useUi.getState())).toBeNull();
   });
+
+  it("rename closes the menu and starts inline rename for the stash OID", () => {
+    useUi.setState({ renamingStashOid: null });
+    openMenu();
+    render(<StashContextMenu />);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Rename…" }));
+    expect(stashMenuOf(useUi.getState())).toBeNull();
+    expect(useUi.getState().renamingStashOid).toBe(OID);
+    useUi.setState({ renamingStashOid: null });
+  });
 });
