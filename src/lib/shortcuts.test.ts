@@ -6,15 +6,23 @@ import {
   ShortcutKind,
   ShortcutScope,
   bindingParts,
+  chordFromKeyboardEvent,
+  findShortcutConflict,
   formatBinding,
+  formatKeys,
   formatShortcut,
+  isCustomizableShortcut,
+  isSameShortcutKeys,
   keysFor,
   matchesEvent,
+  sanitizeShortcutOverrides,
   shortcutDescription,
   shortcutParts,
   shortcutScopeLabel,
+  type CustomShortcutKeys,
   type KeyChord,
   type Shortcut,
+  type ShortcutOverrides,
 } from "./shortcuts";
 
 afterEach(() => {
@@ -161,5 +169,292 @@ describe("registry", () => {
       expect(zhText.length).toBeGreaterThan(0);
       expect(zhText).not.toBe(`shortcuts.items.${s.id}`);
     }
+  });
+
+  it("marks exactly the 14 single-chord global commands as customizable", () => {
+    const customizable = SHORTCUTS.filter(isCustomizableShortcut).map((s) => s.id);
+    expect(customizable).toEqual([
+      ShortcutId.RepoTabPrev,
+      ShortcutId.RepoTabNext,
+      ShortcutId.ViewCommits,
+      ShortcutId.ViewPulls,
+      ShortcutId.OpenNavigator,
+      ShortcutId.OpenSettings,
+      ShortcutId.ToggleTerminal,
+      ShortcutId.Review,
+      ShortcutId.AiActions,
+      ShortcutId.Push,
+      ShortcutId.Pull,
+      ShortcutId.NewBranch,
+      ShortcutId.Stash,
+      ShortcutId.BackToGraph,
+    ]);
+    expect(isCustomizableShortcut(byId(ShortcutId.RepoTabByIndex))).toBe(false);
+    expect(isCustomizableShortcut(byId(ShortcutId.EditorSave))).toBe(false);
+    expect(isCustomizableShortcut(byId(ShortcutId.SubmitForm))).toBe(false);
+    expect(isCustomizableShortcut(byId(ShortcutId.Dismiss))).toBe(false);
+  });
+});
+
+describe("overrides and formatting", () => {
+  it("applies custom overrides and stops matching old defaults", () => {
+    const overrides: ShortcutOverrides = {
+      [ShortcutId.Push]: { mod: true, alt: true, code: "KeyP" },
+    };
+    const push = byId(ShortcutId.Push);
+    expect(keysFor(push, true, overrides)).toEqual({ mod: true, alt: true, code: "KeyP" });
+    expect(matchesEvent(push, chord({ code: "KeyP", metaKey: true, altKey: true }), true, overrides)).toBe(true);
+    expect(matchesEvent(push, chord({ code: "KeyP", metaKey: true, shiftKey: true }), true, overrides)).toBe(false);
+    expect(bindingParts(push, true, overrides)).toEqual(["⌘", "⌥", "P"]);
+    expect(formatBinding(push, false, overrides)).toBe("Ctrl+Alt+P");
+    expect(shortcutParts(ShortcutId.Push, true, overrides)).toEqual(["⌘", "⌥", "P"]);
+    expect(formatShortcut(ShortcutId.Push, false, overrides)).toBe("Ctrl+Alt+P");
+  });
+
+  it("treats null overrides as unassigned across lookup, matching, and formatting", () => {
+    const overrides: ShortcutOverrides = { [ShortcutId.AiActions]: null };
+    const ai = byId(ShortcutId.AiActions);
+    expect(keysFor(ai, true, overrides)).toBeNull();
+    expect(matchesEvent(ai, chord({ code: "KeyA", metaKey: true, shiftKey: true }), true, overrides)).toBe(false);
+    expect(bindingParts(ai, true, overrides)).toEqual([]);
+    expect(formatBinding(ai, true, overrides)).toBe("");
+    expect(shortcutParts(ShortcutId.AiActions, true, overrides)).toEqual([]);
+    expect(formatShortcut(ShortcutId.AiActions, false, overrides)).toBe("");
+  });
+
+  it("supports bare single-key overrides without modifiers", () => {
+    const overrides: ShortcutOverrides = { [ShortcutId.Pull]: { code: "KeyL" } };
+    const pull = byId(ShortcutId.Pull);
+    expect(matchesEvent(pull, chord({ code: "KeyL" }), true, overrides)).toBe(true);
+    expect(matchesEvent(pull, chord({ code: "KeyL", shiftKey: true }), true, overrides)).toBe(false);
+    expect(formatBinding(pull, true, overrides)).toBe("L");
+    expect(formatBinding(pull, false, overrides)).toBe("L");
+  });
+
+  it("ignores overrides targeting non-customizable shortcuts", () => {
+    const overrides: ShortcutOverrides = {
+      [ShortcutId.EditorSave]: { mod: true, code: "KeyX" },
+      [ShortcutId.RepoTabByIndex]: null,
+    };
+    expect(keysFor(byId(ShortcutId.EditorSave), true, overrides)).toEqual({ mod: true, code: "KeyS" });
+    expect(keysFor(byId(ShortcutId.RepoTabByIndex), true, overrides)?.label).toBe("1…9");
+  });
+
+  it("formats expanded punctuation, navigation, function, space, tab, and numpad keys", () => {
+    const samples: Array<[CustomShortcutKeys, string]> = [
+      [{ code: "Space" }, "Space"],
+      [{ code: "Tab" }, "Tab"],
+      [{ code: "Period" }, "."],
+      [{ code: "Slash" }, "/"],
+      [{ code: "Backslash" }, "\\"],
+      [{ code: "Semicolon" }, ";"],
+      [{ code: "Quote" }, "'"],
+      [{ code: "Backquote" }, "`"],
+      [{ code: "Minus" }, "-"],
+      [{ code: "Equal" }, "="],
+      [{ code: "ArrowUp" }, "↑"],
+      [{ code: "ArrowDown" }, "↓"],
+      [{ code: "ArrowLeft" }, "←"],
+      [{ code: "ArrowRight" }, "→"],
+      [{ code: "Home" }, "Home"],
+      [{ code: "End" }, "End"],
+      [{ code: "Insert" }, "Ins"],
+      [{ code: "Delete" }, "Del"],
+      [{ code: "Backspace" }, "Backspace"],
+      [{ code: "F1" }, "F1"],
+      [{ code: "F12" }, "F12"],
+      [{ code: "Numpad5" }, "Num5"],
+      [{ code: "NumpadEnter" }, "Num↵"],
+    ];
+    for (const [keys, expected] of samples) {
+      expect(formatKeys(keys, true)).toBe(expected);
+    }
+    expect(formatKeys(null, true)).toBe("");
+  });
+});
+
+describe("chordFromKeyboardEvent", () => {
+  it("normalizes platform mod, shift, alt, and bare keys", () => {
+    expect(chordFromKeyboardEvent(chord({ code: "KeyP", metaKey: true, altKey: true }), true)).toEqual({
+      code: "KeyP",
+      mod: true,
+      alt: true,
+    });
+    expect(chordFromKeyboardEvent(chord({ code: "KeyP", ctrlKey: true, shiftKey: true }), false)).toEqual({
+      code: "KeyP",
+      mod: true,
+      shift: true,
+    });
+    expect(chordFromKeyboardEvent(chord({ code: "KeyL" }), true)).toEqual({ code: "KeyL" });
+  });
+
+  it("rejects modifier-only keys, empty codes, and the non-primary modifier", () => {
+    for (const code of ["", "MetaLeft", "ControlRight", "ShiftLeft", "AltRight", "CapsLock", "OSLeft", "Fn"]) {
+      expect(chordFromKeyboardEvent(chord({ code }), true)).toBeNull();
+    }
+    expect(chordFromKeyboardEvent(chord({ code: "KeyP", ctrlKey: true }), true)).toBeNull();
+    expect(chordFromKeyboardEvent(chord({ code: "KeyP", metaKey: true }), false)).toBeNull();
+  });
+});
+
+describe("isSameShortcutKeys", () => {
+  it("compares modifiers, single codes, ranges, and nulls accurately", () => {
+    expect(isSameShortcutKeys(null, null)).toBe(true);
+    expect(isSameShortcutKeys(null, { code: "KeyA" })).toBe(false);
+    expect(isSameShortcutKeys({ code: "KeyA" }, { code: "KeyA", mod: false })).toBe(true);
+    expect(isSameShortcutKeys({ code: "KeyA", mod: true }, { code: "KeyA" })).toBe(false);
+    expect(isSameShortcutKeys({ code: ["ArrowUp", "ArrowDown"] }, { code: ["ArrowUp", "ArrowDown"] })).toBe(true);
+    expect(isSameShortcutKeys({ code: ["ArrowUp"] }, { code: "ArrowUp" })).toBe(false);
+  });
+});
+
+describe("findShortcutConflict", () => {
+  it("identifies replaceable conflicts against customizable shortcuts and respects overrides", () => {
+    const pullDefault: CustomShortcutKeys = { mod: true, shift: true, code: "KeyL" };
+    expect(findShortcutConflict(ShortcutId.Push, pullDefault, true, {})).toEqual({
+      shortcut: byId(ShortcutId.Pull),
+      replaceable: true,
+    });
+
+    // When Pull is unassigned, its former default is free.
+    expect(findShortcutConflict(ShortcutId.Push, pullDefault, true, { [ShortcutId.Pull]: null })).toBeNull();
+
+    // Colliding with another shortcut's custom override is detected.
+    const custom: CustomShortcutKeys = { mod: true, alt: true, code: "KeyK" };
+    expect(findShortcutConflict(ShortcutId.Push, custom, true, { [ShortcutId.Pull]: custom })).toEqual({
+      shortcut: byId(ShortcutId.Pull),
+      replaceable: true,
+    });
+  });
+
+  it("identifies non-replaceable conflicts against fixed and range shortcuts", () => {
+    expect(findShortcutConflict(ShortcutId.Push, { mod: true, code: "KeyS" }, true, {})).toEqual({
+      shortcut: byId(ShortcutId.EditorSave),
+      replaceable: false,
+    });
+    expect(findShortcutConflict(ShortcutId.Push, { mod: true, code: "Digit1" }, true, {})).toEqual({
+      shortcut: byId(ShortcutId.RepoTabByIndex),
+      replaceable: false,
+    });
+    expect(findShortcutConflict(ShortcutId.Push, { code: "ArrowUp" }, true, {})).toEqual({
+      shortcut: byId(ShortcutId.GraphNav),
+      replaceable: false,
+    });
+    // Fixed SubmitForm takes precedence over customizable Review for Push.
+    expect(findShortcutConflict(ShortcutId.Push, { mod: true, code: "Enter" }, true, {})).toEqual({
+      shortcut: byId(ShortcutId.SubmitForm),
+      replaceable: false,
+    });
+  });
+
+  it("allows Review to restore its own default ⌘Enter without being blocked by SubmitForm", () => {
+    const overrides: ShortcutOverrides = { [ShortcutId.Review]: { mod: true, alt: true, code: "KeyR" } };
+    expect(findShortcutConflict(ShortcutId.Review, { mod: true, code: "Enter" }, true, overrides)).toBeNull();
+  });
+});
+
+describe("sanitizeShortcutOverrides", () => {
+  it("returns empty object for non-object inputs", () => {
+    for (const bad of [null, undefined, "str", 42, true, []]) {
+      expect(sanitizeShortcutOverrides(bad, true)).toEqual({});
+    }
+  });
+
+  it("drops unknown IDs, non-customizable IDs, malformed chords, and redundant defaults", () => {
+    const result = sanitizeShortcutOverrides(
+      {
+        unknownAction: { mod: true, code: "KeyZ" },
+        [ShortcutId.EditorSave]: { mod: true, code: "KeyX" },
+        [ShortcutId.RepoTabByIndex]: null,
+        [ShortcutId.Push]: { code: "" },
+        [ShortcutId.Pull]: { code: "ShiftLeft" },
+        [ShortcutId.Stash]: { code: "KeyX", mod: "yes" },
+        [ShortcutId.NewBranch]: { mod: true, code: "KeyB" }, // matches default
+        [ShortcutId.ToggleTerminal]: { mod: true, alt: true, code: "KeyT", shift: false },
+        [ShortcutId.AiActions]: null,
+      },
+      true,
+    );
+    expect(result).toEqual({
+      [ShortcutId.ToggleTerminal]: { mod: true, alt: true, code: "KeyT" },
+      [ShortcutId.AiActions]: null,
+    });
+  });
+
+  it("drops custom bindings that collide with fixed shortcuts or untouched defaults", () => {
+    const result = sanitizeShortcutOverrides(
+      {
+        [ShortcutId.Push]: { mod: true, code: "KeyS" }, // collides with EditorSave
+        [ShortcutId.Pull]: { mod: true, code: "Digit3" }, // collides with RepoTabByIndex
+        [ShortcutId.Stash]: { mod: true, shift: true, code: "KeyP" }, // collides with untouched Push default
+      },
+      true,
+    );
+    expect(result).toEqual({});
+  });
+
+  it("preserves valid replacement and swap pairs and resolves duplicate custom chords first-wins", () => {
+    // Replacement: Push takes Pull's default, Pull is unassigned.
+    expect(
+      sanitizeShortcutOverrides(
+        {
+          [ShortcutId.Push]: { mod: true, shift: true, code: "KeyL" },
+          [ShortcutId.Pull]: null,
+        },
+        true,
+      ),
+    ).toEqual({
+      [ShortcutId.Push]: { mod: true, shift: true, code: "KeyL" },
+      [ShortcutId.Pull]: null,
+    });
+
+    // Clean swap between Push and Pull.
+    expect(
+      sanitizeShortcutOverrides(
+        {
+          [ShortcutId.Push]: { mod: true, shift: true, code: "KeyL" },
+          [ShortcutId.Pull]: { mod: true, shift: true, code: "KeyP" },
+        },
+        true,
+      ),
+    ).toEqual({
+      [ShortcutId.Push]: { mod: true, shift: true, code: "KeyL" },
+      [ShortcutId.Pull]: { mod: true, shift: true, code: "KeyP" },
+    });
+
+    // Duplicate custom chord: first entry wins, second falls back to default.
+    expect(
+      sanitizeShortcutOverrides(
+        {
+          [ShortcutId.Push]: { mod: true, alt: true, code: "KeyK" },
+          [ShortcutId.Pull]: { mod: true, alt: true, code: "KeyK" },
+        },
+        true,
+      ),
+    ).toEqual({
+      [ShortcutId.Push]: { mod: true, alt: true, code: "KeyK" },
+    });
+
+    // Cascade: Pull's bad override falls back to Pull's default, which then invalidates Push claiming Pull's default.
+    expect(
+      sanitizeShortcutOverrides(
+        {
+          [ShortcutId.Push]: { mod: true, shift: true, code: "KeyL" },
+          [ShortcutId.Pull]: { mod: true, code: "KeyS" },
+        },
+        true,
+      ),
+    ).toEqual({});
+  });
+
+  it("validates against platform-specific defaults", () => {
+    // Ctrl+PageDown is RepoTabNext's default on non-macOS (redundant there),
+    // but a valid custom override on macOS.
+    expect(
+      sanitizeShortcutOverrides({ [ShortcutId.RepoTabNext]: { mod: true, code: "PageDown" } }, false),
+    ).toEqual({});
+    expect(
+      sanitizeShortcutOverrides({ [ShortcutId.RepoTabNext]: { mod: true, code: "PageDown" } }, true),
+    ).toEqual({ [ShortcutId.RepoTabNext]: { mod: true, code: "PageDown" } });
   });
 });

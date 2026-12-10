@@ -100,6 +100,7 @@
     "commitMessageHint": "Rédiger, Améliorer et Commiter avec un agent partagent ce prompt. Toujours actif — ne peut pas être masqué.",
     "aiActionsTitle": "Actions IA",
     "aiActionsHint": "Commandes affichées dans le menu des commits / WIP, Tout passer en revue et {{shortcut}}. Désactivez une commande intégrée pour la masquer ; ajoutez les vôtres pour les tâches répétitives. Le prompt personnalisé reste saisi à l’exécution. Enregistrer conserve le prompt ; Annuler l’ignore.",
+    "aiActionsHintUnbound": "Commandes affichées dans le menu des commits / WIP et Tout passer en revue. Désactivez une commande intégrée pour la masquer ; ajoutez les vôtres pour les tâches répétitives. Le prompt personnalisé reste saisi à l’exécution. Enregistrer conserve le prompt ; Annuler l’ignore.",
     "addCommand": "Ajouter une commande",
     "untitledCommand": "Commande sans titre",
     "thisCommand": "cette commande",

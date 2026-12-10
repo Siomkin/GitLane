@@ -5,6 +5,7 @@ import { useNotifications } from "./notifications";
 import { useTerminals } from "./terminals";
 import { api } from "@/lib/api";
 import { applyLocale } from "@/lib/i18n";
+import { ShortcutId } from "@/lib/shortcuts";
 import { acpAgent } from "@/test/agents";
 import { DRAFT_PATCH_MAX_BYTES, withStagedDiff } from "./ui/composer";
 import { AiActionScopeKind } from "@/features/agents/ai-actions";
@@ -558,6 +559,7 @@ describe("persisted UI preferences", () => {
       "repoLabelsByIdentity",
       "rightWidth",
       "selectionView",
+      "shortcutOverrides",
       "showCommitNodeIcons",
       "skippedUpdateVersion",
       "terminalBottomInset",
@@ -1169,5 +1171,24 @@ describe("navigator view mode and collapsed prefix groups", () => {
       },
     });
     expect(sanitizeCollapsedNavGroups(undefined)).toEqual({});
+  });
+});
+
+describe("keyboard shortcut overrides persistence", () => {
+  it("persists, survives repo switches, and sanitizes corrupt overrides on rehydrate", () => {
+    try {
+      const expected = { [ShortcutId.Push]: { mod: true, alt: true, code: "KeyP" }, [ShortcutId.Pull]: null };
+      useUi.getState().setShortcutOverride(ShortcutId.Push, { mod: true, alt: true, code: "KeyP" }, true, ShortcutId.Pull);
+      const { partialize, merge } = useUi.persist.getOptions();
+      expect(partialize?.(useUi.getState())).toMatchObject({ shortcutOverrides: expected });
+      useUi.getState().onRepoSwitched();
+      expect(useUi.getState().shortcutOverrides).toEqual(expected);
+      const current = useUi.getState();
+      expect(merge?.({ shortcutOverrides: null as never }, current).shortcutOverrides).toEqual({});
+      const corrupt = { unknownKey: { mod: true, code: "KeyZ" }, [ShortcutId.EditorSave]: { mod: true, code: "KeyX" }, [ShortcutId.Stash]: { code: "" }, ...expected };
+      expect(merge?.({ shortcutOverrides: corrupt as never }, current).shortcutOverrides).toEqual(expected);
+    } finally {
+      useUi.getState().resetAllShortcutOverrides();
+    }
   });
 });

@@ -100,6 +100,7 @@
     "commitMessageHint": "Draft, Improve, and Commit with agent share this prompt. Always on — it cannot be hidden.",
     "aiActionsTitle": "AI actions",
     "aiActionsHint": "Commands in the popup from the commit / WIP menu, Review all, and {{shortcut}}. Disable a built-in to hide it; add your own for repeats. Custom prompt is still typed at run time. Save keeps the prompt; Cancel discards it.",
+    "aiActionsHintUnbound": "Commands in the popup from the commit / WIP menu and Review all. Disable a built-in to hide it; add your own for repeats. Custom prompt is still typed at run time. Save keeps the prompt; Cancel discards it.",
     "addCommand": "Add command",
     "untitledCommand": "Untitled command",
     "thisCommand": "this command",

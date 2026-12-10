@@ -12,6 +12,7 @@ vi.mock("@tauri-apps/api/core", () => ({
 import { ForgeKind, type RepoForge, type RepoSummary, type WorkingChanges } from "@/lib/api";
 import { emptyAdvancedState } from "@/lib/advancedRepoState";
 import { isMac } from "@/lib/platform";
+import { ShortcutId } from "@/lib/shortcuts";
 import { useRepo } from "@/store/repo";
 import { usePulls } from "@/store/pulls";
 import { useAccounts } from "@/store/accounts";
@@ -105,10 +106,13 @@ beforeEach(() => {
     createBranchOpen: false,
     onboardingOpen: false,
     recoveryOpen: false,
+    createPrOpen: false,
+    agentMessageOpen: false,
     aiActions: null,
     repoGroups: [],
     repoLabelsByIdentity: {},
     collapsedRepoGroups: [],
+    shortcutOverrides: {},
   });
   usePulls.setState({ pullRequests: [] });
   useAccounts.setState({
@@ -527,6 +531,68 @@ describe("shortcut precedence", () => {
     // swallow the key on its way to whatever else might want it.
     expect(press(document, { code: "Enter" })).toBe(true);
     expect(useUi.getState().leftTab).toBe("history");
+  });
+});
+
+describe("custom shortcut overrides dispatch", () => {
+  it("triggers a rebound shortcut on its new chord and ignores its old default", () => {
+    useUi.setState({
+      shortcutOverrides: {
+        [ShortcutId.Push]: { mod: true, alt: true, code: "KeyP" },
+      },
+    });
+    render(<Chrome />);
+
+    // Old default (mod+Shift+P) no longer triggers Push.
+    expect(press(document, { code: "KeyP", shiftKey: true })).toBe(true);
+    expect(push).not.toHaveBeenCalled();
+
+    // New custom chord (mod+Alt+P) triggers Push.
+    expect(press(document, { code: "KeyP", altKey: true })).toBe(false);
+    expect(push).toHaveBeenCalledOnce();
+  });
+
+  it("triggers bare single-key bindings outside inputs and suppresses them inside inputs and terminal", () => {
+    useUi.setState({
+      shortcutOverrides: {
+        [ShortcutId.ToggleTerminal]: { code: "KeyT" },
+        [ShortcutId.NewBranch]: { code: "KeyN" },
+      },
+    });
+    render(
+      <>
+        <Chrome />
+        <input data-testid="field" />
+        <div data-terminal-host>
+          <textarea data-testid="pty" />
+        </div>
+      </>,
+    );
+
+    // Inside a text input: bare key stands down.
+    expect(fireEvent.keyDown(screen.getByTestId("field"), { code: "KeyN" })).toBe(true);
+    expect(useUi.getState().createBranchOpen).toBe(false);
+
+    // Inside the focused terminal: even a TERMINAL_SAFE shortcut rebound to a
+    // bare key stands down so typing 't' reaches the PTY.
+    expect(fireEvent.keyDown(screen.getByTestId("pty"), { code: "KeyT" })).toBe(true);
+
+    // Outside inputs and terminal: bare key triggers the command.
+    expect(fireEvent.keyDown(document, { code: "KeyN" })).toBe(false);
+    expect(useUi.getState().createBranchOpen).toBe(true);
+  });
+
+  it("ignores unassigned (null) shortcuts", () => {
+    useRepo.setState({ selectedCommit: "c0ffee1", selectedCommits: ["c0ffee1"] });
+    useUi.setState({
+      shortcutOverrides: {
+        [ShortcutId.AiActions]: null,
+      },
+    });
+    render(<Chrome />);
+
+    expect(press(document, { code: "KeyA", shiftKey: true })).toBe(true);
+    expect(useUi.getState().aiActions).toBeNull();
   });
 });
 

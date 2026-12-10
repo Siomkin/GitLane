@@ -15,7 +15,7 @@ import { workingChangeCount } from "@/lib/changeSummary";
 import { remotePullRequestsUnavailable } from "@/lib/forgeHelp";
 import { i18n } from "@/lib/i18n";
 import { isMac } from "@/lib/platform";
-import { SHORTCUTS, ShortcutId, ShortcutKind, matchesEvent } from "@/lib/shortcuts";
+import { SHORTCUTS, ShortcutId, ShortcutKind, keysFor, matchesEvent } from "@/lib/shortcuts";
 import { centerViewInputOf, deriveCenterView } from "@/store/centerView";
 import { loadRepoGuarded, openCompareGuarded, returnToGraphGuarded } from "@/store/guardedExits";
 import { useRepo } from "@/store/repo";
@@ -194,12 +194,21 @@ function useShortcutDispatch(build: () => Commands): void {
       // bindings below would never run.
       const terminal = inTerminal(event.target);
       if (!terminal && isTextEntry(event.target)) return;
-      if (overlayOpen(useUi.getState())) return;
+      const uiState = useUi.getState();
+      if (overlayOpen(uiState)) return;
+      const overrides = uiState.shortcutOverrides;
       const handlers = build();
       for (const shortcut of SHORTCUTS) {
         if (shortcut.kind !== ShortcutKind.Global) continue;
-        if (terminal && !TERMINAL_SAFE.includes(shortcut.id)) continue;
-        if (!matchesEvent(shortcut, event, isMac)) continue;
+        const effectiveKeys = keysFor(shortcut, isMac, overrides);
+        if (!effectiveKeys) continue;
+        if (terminal) {
+          if (!TERMINAL_SAFE.includes(shortcut.id)) continue;
+          // Never let a bare key (or Shift+letter) rebound onto a terminal-safe
+          // shortcut steal typing while the PTY has focus.
+          if (!effectiveKeys.mod && !effectiveKeys.alt) continue;
+        }
+        if (!matchesEvent(shortcut, event, isMac, overrides)) continue;
         const command = handlers[shortcut.id];
         if (!command) continue;
         if (command.enabled?.() === false) return;

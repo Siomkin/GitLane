@@ -100,6 +100,7 @@
     "commitMessageHint": "Entwurf, Verbessern und Mit Agent committen teilen sich diesen Prompt. Immer aktiv — kann nicht ausgeblendet werden.",
     "aiActionsTitle": "KI-Aktionen",
     "aiActionsHint": "Befehle im Popup aus dem Commit-/WIP-Menü, Alle prüfen und {{shortcut}}. Deaktiviere einen integrierten Befehl, um ihn auszublenden; füge eigene für wiederkehrende Aufgaben hinzu. Eigener Prompt wird weiterhin zur Laufzeit eingegeben. Speichern übernimmt den Prompt; Abbrechen verwirft ihn.",
+    "aiActionsHintUnbound": "Befehle im Popup aus dem Commit-/WIP-Menü und Alle prüfen. Deaktiviere einen integrierten Befehl, um ihn auszublenden; füge eigene für wiederkehrende Aufgaben hinzu. Eigener Prompt wird weiterhin zur Laufzeit eingegeben. Speichern übernimmt den Prompt; Abbrechen verwirft ihn.",
     "addCommand": "Befehl hinzufügen",
     "untitledCommand": "Unbenannter Befehl",
     "thisCommand": "dieser Befehl",
