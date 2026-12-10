@@ -123,6 +123,21 @@ export interface RecentStatus {
   mainPath?: string | null;
 }
 
+/** The verdict on one path dropped onto the window (see Rust
+ * `DroppedPathKind`, issue #717). A local disk probe — dropped SSH locators
+ * never reach it. */
+export type DroppedPathKind = "file" | "missing" | "folder" | "repository";
+
+/** One dropped path's classification (see Rust `DroppedPathProbe`):
+ * "repository" carries the canonical repo root in `repoRoot` (a dropped
+ * subdirectory re-roots to it), "folder" is the confirm-to-init candidate,
+ * "file" and "missing" are ignored. */
+export interface DroppedPathProbe {
+  path: string;
+  kind: DroppedPathKind;
+  repoRoot: string | null;
+}
+
 /** Payload of the `clone-progress` event streamed during a clone (see Rust
  * `CloneProgress`). `pct` is the blended overall completion 0–100. */
 export interface CloneProgress {

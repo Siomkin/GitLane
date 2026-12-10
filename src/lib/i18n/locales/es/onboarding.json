@@ -152,5 +152,13 @@
     "initializing": "Inicializando…",
     "initButton": "Inicializar como repositorio Git",
     "locate": "Localizar…"
+  },
+  "folderDrop": {
+    "overlayHint": "Suelta para abrir la carpeta como repositorio",
+    "filesSkippedToast_one": "{{count}} archivo omitido — solo las carpetas pueden abrirse como repositorios",
+    "filesSkippedToast_other": "{{count}} archivos omitidos — solo las carpetas pueden abrirse como repositorios",
+    "initConfirmTitle": "¿Inicializar como repositorio git?",
+    "initConfirmMessage": "«{{name}}» aún no es un repositorio git. Git inicializará un repositorio nuevo dentro de esta carpeta: tus archivos quedan como están y la rama inicial sigue la configuración predeterminada de Git (init.defaultBranch).",
+    "initConfirmAction": "Inicializar"
   }
 }

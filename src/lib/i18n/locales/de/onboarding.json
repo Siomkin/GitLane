@@ -152,5 +152,13 @@
     "initializing": "Wird initialisiert…",
     "initButton": "Als Git-Repo initialisieren",
     "locate": "Suchen…"
+  },
+  "folderDrop": {
+    "overlayHint": "Loslassen, um den Ordner als Repository zu öffnen",
+    "filesSkippedToast_one": "{{count}} Datei übersprungen — nur Ordner können als Repository geöffnet werden",
+    "filesSkippedToast_other": "{{count}} Dateien übersprungen — nur Ordner können als Repository geöffnet werden",
+    "initConfirmTitle": "Als Git-Repository initialisieren?",
+    "initConfirmMessage": "„{{name}}“ ist noch kein Git-Repository. Git wird direkt in diesem Ordner ein neues Repository initialisieren — deine Dateien bleiben unverändert, der Initial-Branch folgt Gits Standardeinstellung (init.defaultBranch).",
+    "initConfirmAction": "Initialisieren"
   }
 }

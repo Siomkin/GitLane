@@ -30,3 +30,24 @@ describe("openRepo on a remote repository", () => {
     await expect(repoApi.openRepo("ssh://devbox/srv/app")).rejects.toThrow(/not absolute/);
   });
 });
+
+describe("probeDroppedPaths", () => {
+  it("validates the batch and passes it through untouched", async () => {
+    const probes = [
+      { path: "/w/repo", kind: "repository", repoRoot: "/w/repo" },
+      { path: "/w/plain", kind: "folder", repoRoot: null },
+      { path: "/w/notes.txt", kind: "file", repoRoot: null },
+      { path: "/w/gone", kind: "missing", repoRoot: null },
+    ];
+    invokeMock.mockResolvedValue(probes);
+    await expect(repoApi.probeDroppedPaths(["/w/repo", "/w/plain"])).resolves.toEqual(probes);
+    expect(invokeMock).toHaveBeenCalledWith("probe_dropped_paths", {
+      paths: ["/w/repo", "/w/plain"],
+    });
+  });
+
+  it("rejects a verdict outside the classified kinds", async () => {
+    invokeMock.mockResolvedValue([{ path: "/w/x", kind: "symlink", repoRoot: null }]);
+    await expect(repoApi.probeDroppedPaths(["/w/x"])).rejects.toThrow();
+  });
+});

@@ -60,6 +60,7 @@ const LOCAL_ONLY: &[&str] = &[
     "clone_repo",
     "init_repo",
     "init_repo_in_place",
+    "probe_dropped_paths",
     "recents_status",
     "take_launch_paths",
     // Terminal and agent sessions.

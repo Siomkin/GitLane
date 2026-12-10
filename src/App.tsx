@@ -1,4 +1,5 @@
 import { useRemoteSessionEvents } from "@/hooks/useRemoteSessionEvents";
+import { useOsFolderDrop } from "@/hooks/useOsFolderDrop";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { AppOverlays, CenterWorkspace, ErrorBanner, useAppBootstrap, useCenterView } from "./app-shell";
@@ -15,6 +16,7 @@ import { TitleBar } from "./components/chrome/TitleBar";
 import { WindowResizeHandles } from "./components/chrome/WindowResizeHandles";
 import { MissingRepoScreen } from "./features/missing-repo";
 import { ONBOARDING_MODE, RepoOnboarding } from "./features/onboarding";
+import { FolderDropOverlay } from "./components/chrome/overlays/FolderDropOverlay";
 import { LeftPanel } from "./features/pull-requests/LeftPanel";
 import { OperationAdvisoryBanner, OperationUnavailableBanner } from "./features/conflicts";
 import { RightPanel } from "./features/changes/RightPanel";
@@ -52,6 +54,9 @@ const App = () => {
   useAppBootstrap();
   useAutoFetch();
   useRemoteSessionEvents();
+  // Native OS file/folder drags over the window (issue #717): drives the
+  // full-window drop highlight and the open / focus / init-in-place executor.
+  const folderDragActive = useOsFolderDrop();
 
   // The derived view machine (see store/centerView.ts). An active
   // merge/rebase/cherry-pick/revert takes over the center pane: the repo is in
@@ -173,6 +178,10 @@ const App = () => {
       )}
 
       <AppOverlays />
+
+      {/* While OS files/folders hover the window (issue #717) — above menus,
+          below dialogs, pointer-events-none so the native drop lands. */}
+      {folderDragActive && <FolderDropOverlay />}
 
       {/* Frameless-window edge resize grips (Windows/Linux only, inside Tauri). */}
       {!isMac && isTauri && <WindowResizeHandles />}

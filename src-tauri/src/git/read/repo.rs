@@ -5,7 +5,9 @@ use std::path::Path;
 use git2::Repository;
 
 use crate::git::graph;
-use crate::git::types::{RepoGraph, RepoOpenError, RepoOpenErrorKind, RepoSummary};
+use crate::git::types::{
+    DroppedPathKind, DroppedPathProbe, RepoGraph, RepoOpenError, RepoOpenErrorKind, RepoSummary,
+};
 
 /// Open the repository containing `path` (searches upward for `.git`), reading
 /// the config files Git would (`GIT_CONFIG_GLOBAL` & co., see `config_env`).
@@ -178,6 +180,54 @@ pub fn commit_graph(path: &str, limit: usize) -> Result<RepoGraph, git2::Error> 
     graph::build(&repo, limit)
 }
 
+/// Classify the paths dropped onto the window (issue #717), one probe per
+/// path, drop order preserved: a regular file is [`DroppedPathKind::File`], a
+/// directory git can open is [`DroppedPathKind::Repository`] with its
+/// canonical root, any other directory is the [`DroppedPathKind::Folder`]
+/// confirm-to-init candidate, and an absent path is [`DroppedPathKind::Missing`].
+/// Pure local-disk reads — runs on the blocking pool like every other probe.
+pub fn probe_dropped_paths(paths: &[String]) -> Vec<DroppedPathProbe> {
+    paths.iter().map(|path| probe_dropped_path(path)).collect()
+}
+
+/// The single-path probe behind [`probe_dropped_paths`]. The [`Repository`]
+/// handle lives only inside this function: the command returns the classified
+/// kind and the canonical root, never the handle.
+fn probe_dropped_path(path: &str) -> DroppedPathProbe {
+    let fs_path = std::path::Path::new(path);
+    let (kind, repo_root) = if fs_path.is_file() {
+        (DroppedPathKind::File, None)
+    } else {
+        // The open probe is the same one `open_repo` and `init_in_place` use,
+        // so a dropped folder, a folder pick, and the init guard can never
+        // disagree about whether something is a repository.
+        match open(path) {
+            Ok(repo) => {
+                // Prefer the worktree root as the canonical path (correct for
+                // linked worktrees and immune to repeated "/.git/" patterns);
+                // fall back to the gitdir for a bare repo — identical to
+                // [`summary`]'s normalization, so `repoRoot` keys the same tab.
+                let root = repo
+                    .workdir()
+                    .and_then(|p| p.to_str())
+                    .map(|s| s.trim_end_matches('/').to_string())
+                    .unwrap_or_else(|| path.to_string());
+                (DroppedPathKind::Repository, Some(root))
+            }
+            // A directory that fails the open probe is the init-in-place
+            // candidate; anything else (a dangling symlink, a vanished path)
+            // counts as missing rather than prompting an init over it.
+            Err(_) if fs_path.is_dir() => (DroppedPathKind::Folder, None),
+            Err(_) => (DroppedPathKind::Missing, None),
+        }
+    };
+    DroppedPathProbe {
+        path: path.to_string(),
+        kind,
+        repo_root,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::summary_classified;
@@ -219,6 +269,61 @@ mod tests {
             !recents_status(&[path])[0].exists,
             "the recents row agrees the file is missing"
         );
+
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn dropped_paths_are_classified() {
+        let base = std::env::temp_dir().join(format!("gitlane-drop-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let repo_dir = base.join("a-repo");
+        std::fs::create_dir_all(&repo_dir).expect("create temp dir");
+        git2::Repository::init(&repo_dir).expect("init a scratch repository");
+        let subdir = repo_dir.join("sub");
+        std::fs::create_dir_all(&subdir).expect("create subdir");
+        let plain = base.join("plain");
+        std::fs::create_dir_all(&plain).expect("create plain dir");
+        let file = base.join("a-file.txt");
+        std::fs::write(&file, b"hi").expect("write temp file");
+        let missing = base.join("gone");
+
+        let probes = super::probe_dropped_paths(&[
+            repo_dir.to_string_lossy().into_owned(),
+            subdir.to_string_lossy().into_owned(),
+            plain.to_string_lossy().into_owned(),
+            file.to_string_lossy().into_owned(),
+            missing.to_string_lossy().into_owned(),
+        ]);
+        assert_eq!(probes.len(), 5, "one probe per dropped path, order kept");
+
+        // The repository itself: `repository` with its canonical root. libgit2
+        // reports the workdir through the resolved path (macOS /var →
+        // /private/var), so the expectation is canonicalized the same way.
+        let expected_root = std::fs::canonicalize(&repo_dir)
+            .unwrap()
+            .to_string_lossy()
+            .trim_end_matches('/')
+            .to_string();
+        assert_eq!(probes[0].kind, super::DroppedPathKind::Repository);
+        assert_eq!(probes[0].repo_root.as_deref(), Some(expected_root.as_str()));
+
+        // A subdirectory of a repository resolves to the repo's canonical root
+        // — the drop opens the repository, not the subfolder.
+        assert_eq!(probes[1].kind, super::DroppedPathKind::Repository);
+        assert_eq!(probes[1].repo_root, probes[0].repo_root, "subdir re-roots");
+
+        // A plain directory is the confirm-to-init candidate: no root offered.
+        assert_eq!(probes[2].kind, super::DroppedPathKind::Folder);
+        assert_eq!(probes[2].repo_root, None);
+
+        // A regular file is ignored (a light toast, never an init prompt).
+        assert_eq!(probes[3].kind, super::DroppedPathKind::File);
+        assert_eq!(probes[3].repo_root, None);
+
+        // A path that vanished between the drop and the probe is missing.
+        assert_eq!(probes[4].kind, super::DroppedPathKind::Missing);
+        assert_eq!(probes[4].repo_root, None);
 
         let _ = std::fs::remove_dir_all(&base);
     }

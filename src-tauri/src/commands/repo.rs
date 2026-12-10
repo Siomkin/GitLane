@@ -4,8 +4,8 @@
 use super::boundary;
 use super::{CommandError, blocking, sync};
 use crate::git::types::{
-    BranchInfo, GitTransportAuthRef, HistorySearchPage, HistorySearchQuery, RangeCommits,
-    RecentStatus, RepoGraph, RepoSummary,
+    BranchInfo, DroppedPathProbe, GitTransportAuthRef, HistorySearchPage, HistorySearchQuery,
+    RangeCommits, RecentStatus, RepoGraph, RepoSummary,
 };
 #[cfg(feature = "desktop")]
 use crate::launch_paths::LaunchPathsState;
@@ -173,6 +173,18 @@ pub async fn init_repo_in_place(path: String) -> Result<String, CommandError> {
 #[cfg_attr(feature = "desktop", tauri::command)]
 pub async fn recents_status(paths: Vec<String>) -> Result<Vec<RecentStatus>, CommandError> {
     blocking(move || Ok::<_, CommandError>(git::read::recents_status(&paths))).await
+}
+
+/// Classify the paths dropped onto the window (issue #717): file / missing /
+/// plain folder / repository (with its canonical root), one entry per dropped
+/// path in drop order. Opens the folder only to probe git-ness — the same
+/// libgit2 open as `open_repo`, so the verdicts agree. Touches the filesystem
+/// per path, so it runs off the main thread like `recents_status`.
+#[cfg_attr(feature = "desktop", tauri::command)]
+pub async fn probe_dropped_paths(
+    paths: Vec<String>,
+) -> Result<Vec<DroppedPathProbe>, CommandError> {
+    blocking(move || Ok::<_, CommandError>(git::read::probe_dropped_paths(&paths))).await
 }
 
 /// Reveal `path` in the OS file manager (Finder/Explorer). Spawning the

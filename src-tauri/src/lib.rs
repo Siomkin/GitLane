@@ -328,6 +328,7 @@ pub fn run() {
             commands::updater::list_release_notes,
             commands::diagnostics::report_frontend_error,
             commands::repo::recents_status,
+            commands::repo::probe_dropped_paths,
             commands::repo::reveal_path,
             commands::terminal::terminal_agents_get,
             commands::terminal::terminal_agents_set,
