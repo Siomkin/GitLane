@@ -4,3 +4,4 @@ mod by_oid;
 mod paths;
 mod preserve;
 mod push;
+mod rename;

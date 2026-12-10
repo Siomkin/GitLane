@@ -121,4 +121,7 @@ export const commitsApi = {
 
   stashDrop: async (path: string, oid: string) =>
     parse(z.string(), await invoke("stash_drop", { path, oid }), "stash_drop"),
+
+  stashRename: async (path: string, oid: string, message: string) =>
+    parse(z.string(), await invoke("stash_rename", { path, oid, message }), "stash_rename"),
 };

@@ -953,6 +953,29 @@ describe("the single menu slot (GL-363)", () => {
     expect(fileMenuOf(s)).toBeNull();
     expect(contextMenuOf(s)).toBeNull();
   });
+
+  it("inline stash rename replaces an active rename, survives closeOverlays, and clears on repo switch", () => {
+    expect(useUi.getState().renamingStash).toBeNull();
+
+    useUi.getState().startStashRename("oid-1", "graph");
+    expect(useUi.getState().renamingStash).toEqual({ oid: "oid-1", surface: "graph" });
+
+    useUi.getState().startStashRename("oid-2", "navigator");
+    expect(useUi.getState().renamingStash).toEqual({ oid: "oid-2", surface: "navigator" });
+
+    useUi.getState().openMenu({ kind: MenuKind.Stash, state: { x: 0, y: 0, oid: "oid-2", message: "On main: x" } });
+    useUi.getState().closeOverlays();
+    expect(useUi.getState().menu).toBeNull();
+    expect(useUi.getState().renamingStash).toEqual({ oid: "oid-2", surface: "navigator" });
+
+    useUi.getState().onRepoSwitched();
+    expect(useUi.getState().renamingStash).toBeNull();
+
+    useUi.getState().startStashRename("oid-3");
+    expect(useUi.getState().renamingStash).toEqual({ oid: "oid-3", surface: "graph" });
+    useUi.getState().endStashRename();
+    expect(useUi.getState().renamingStash).toBeNull();
+  });
 });
 
 describe("settings return target (settings-cross-navigation)", () => {

@@ -48,6 +48,7 @@ pub mod reveal;
 pub mod squash_range;
 pub mod staging;
 mod stash_push;
+pub mod stash_rename;
 pub mod stashes;
 pub(in crate::git) mod state_lease;
 pub mod tags;

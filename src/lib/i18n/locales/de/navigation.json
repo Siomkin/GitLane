@@ -79,7 +79,9 @@
       "actionsAriaLabel": "Worktree-Aktionen für {{label}}"
     },
     "stashRow": {
-      "revealAriaLabel": "Stash {{message}} anzeigen"
+      "revealAriaLabel": "Stash {{message}} anzeigen",
+      "renameAriaLabel": "Stash umbenennen",
+      "renamePlaceholder": "Stash-Name"
     },
     "viewMode": {
       "ariaLabel": "Listenansichtsmodus",
@@ -325,6 +327,7 @@
     },
     "stash": {
       "viewChanges": "Änderungen anzeigen",
+      "rename": "Umbenennen…",
       "reviewTitle": "Stash: {{message}}",
       "apply": "Anwenden",
       "applyWithIndex": "Mit Index anwenden",

@@ -276,7 +276,8 @@
     "popped": "已弹出储藏",
     "applied": "已应用储藏",
     "branched": "已将储藏应用到新分支 {{branch}}",
-    "dropped": "已丢弃储藏"
+    "dropped": "已丢弃储藏",
+    "renamed": "已重命名储藏"
   },
   "tags": {
     "created": "已创建标签 {{name}}",

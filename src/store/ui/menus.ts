@@ -51,6 +51,13 @@ export interface CommitMenu {
   selection?: string[];
 }
 
+export type StashRenameSurface = "graph" | "navigator";
+
+export interface StashRenameTarget {
+  oid: string;
+  surface: StashRenameSurface;
+}
+
 export interface StashMenu {
   x: number;
   y: number;
@@ -58,6 +65,8 @@ export interface StashMenu {
    * indices, which shift whenever any stash is created or dropped (GL-117). */
   oid: string;
   message: string;
+  /** Which view opened the menu so inline Rename mounts only on that row. */
+  surface?: StashRenameSurface;
 }
 
 /** Right-click menu on the synthetic "uncommitted changes" (WIP) row. Carries
@@ -178,11 +187,16 @@ export interface MenuSlice {
    * per-kind selectors (`commitMenuOf`, …) rather than narrowing inline. */
   menu: OpenMenu | null;
   draggingFrom: BranchDragRef | null;
+  /** The stash row currently being renamed inline, scoped to the surface that
+   * initiated it so graph and navigator rows never mount competing inputs. */
+  renamingStash: StashRenameTarget | null;
 
   /** Open a menu — replaces any menu already open (the slot is exclusive). */
   openMenu: (menu: OpenMenu) => void;
   startDrag: (branch: BranchDragRef) => void;
   clearDrag: () => void;
+  startStashRename: (oid: string, surface?: StashRenameSurface) => void;
+  endStashRename: () => void;
   closeOverlays: () => void;
 }
 
@@ -212,7 +226,10 @@ export const graphColumnsMenuOf = (s: MenuSlice) =>
  * can land after a menu opened while `open_repo` was still pending, and keeping
  * that payload would render repo A's subject against repo B's store actions. */
 export const resetMenus = () =>
-  ({ menu: null, draggingFrom: null }) satisfies Pick<MenuSlice, "menu" | "draggingFrom">;
+  ({ menu: null, draggingFrom: null, renamingStash: null }) satisfies Pick<
+    MenuSlice,
+    "menu" | "draggingFrom" | "renamingStash"
+  >;
 
 /** The open-menu slot owns the keyboard while it holds a menu. */
 export const overlayOpenMenus = (s: MenuSlice) => s.menu !== null;
@@ -227,6 +244,8 @@ export function createMenuSlice(set: SliceSet<MenuSlice>): MenuSlice {
     openMenu: (menu) => set(menu.kind === MenuKind.Action ? { menu, draggingFrom: null } : { menu }),
     startDrag: (branch) => set({ draggingFrom: branch }),
     clearDrag: () => set({ draggingFrom: null }),
+    startStashRename: (oid, surface = "graph") => set({ renamingStash: { oid, surface } }),
+    endStashRename: () => set({ renamingStash: null }),
     closeOverlays: () => set({ menu: null, draggingFrom: null }),
   };
 }

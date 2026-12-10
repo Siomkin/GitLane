@@ -97,6 +97,7 @@ export interface RepoWriteActions {
   /** Check out `branch` at the stash's parent and apply the stash there. */
   branchFromStash: (oid: string, branch: string) => Promise<string>;
   dropStash: (oid: string) => Promise<string>;
+  renameStash: (oid: string, message: string) => Promise<string>;
   cherryPickCommit: (sha: string) => Promise<string>;
   revertCommit: (sha: string) => Promise<string>;
   /** Cherry-pick several commits atomically (single git invocation). */

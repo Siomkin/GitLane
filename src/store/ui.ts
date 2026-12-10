@@ -157,6 +157,7 @@ type RepoSwitchReset = Pick<
   UiState,
   | "menu"
   | "draggingFrom"
+  | "renamingStash"
   | "navOpen"
   | "leftTab"
   | "rightTab"

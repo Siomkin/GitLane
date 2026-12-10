@@ -79,7 +79,9 @@
       "actionsAriaLabel": "{{label}} 的工作树操作"
     },
     "stashRow": {
-      "revealAriaLabel": "定位到储藏 {{message}}"
+      "revealAriaLabel": "定位到储藏 {{message}}",
+      "renameAriaLabel": "重命名储藏",
+      "renamePlaceholder": "储藏名称"
     },
     "viewMode": {
       "ariaLabel": "列表视图模式",
@@ -325,6 +327,7 @@
     },
     "stash": {
       "viewChanges": "查看变更",
+      "rename": "重命名…",
       "reviewTitle": "储藏：{{message}}",
       "apply": "应用",
       "applyWithIndex": "应用并恢复暂存状态",

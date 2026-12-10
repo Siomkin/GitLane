@@ -17,7 +17,10 @@ import {
 
 export function createStashActions(
   get: RepoGet,
-): Pick<RepoState, "applyStash" | "branchFromStash" | "dropStash" | "stash" | "stashFile"> {
+): Pick<
+  RepoState,
+  "applyStash" | "branchFromStash" | "dropStash" | "renameStash" | "stash" | "stashFile"
+> {
   return {
     applyStash: (oid, pop, withIndex) =>
       runOp(get, async (summary) => {
@@ -40,6 +43,12 @@ export function createStashActions(
       runOp(get, async (summary) => {
         await api.stashDrop(summary.path, oid);
         return t("errors:stashes.dropped");
+      }),
+
+    renameStash: (oid, message) =>
+      runOp(get, async (summary) => {
+        await api.stashRename(summary.path, oid, message);
+        return t("errors:stashes.renamed");
       }),
 
     stashFile: async (path) => {

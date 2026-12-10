@@ -83,7 +83,9 @@
       "actionsAriaLabel": "Действия с worktree {{label}}"
     },
     "stashRow": {
-      "revealAriaLabel": "Показать стэш {{message}}"
+      "revealAriaLabel": "Показать стэш {{message}}",
+      "renameAriaLabel": "Переименовать стэш",
+      "renamePlaceholder": "Название стэша"
     },
     "viewMode": {
       "ariaLabel": "Режим отображения списка",
@@ -329,6 +331,7 @@
     },
     "stash": {
       "viewChanges": "Показать изменения",
+      "rename": "Переименовать…",
       "reviewTitle": "Стэш: {{message}}",
       "apply": "Применить",
       "applyWithIndex": "Применить с индексом",
