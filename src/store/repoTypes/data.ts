@@ -19,7 +19,6 @@ import type { RecentRepo } from "@/store/repoSession";
 import type { TabInfo } from "@/lib/tabs";
 import type { PendingCheckoutRef } from "@/lib/checkoutPending";
 import type { PendingRefWrite } from "@/lib/pendingRefWrites";
-import type { SelectionViewMode } from "@/store/selection";
 import { emptyAdvancedState } from "@/lib/advancedRepoState";
 import {
   CommitFilesState,
@@ -157,15 +156,11 @@ export interface RepoDataState {
    * view). It can be set alongside a non-empty `selectedCommits` — that pick is
    * one merged diff ending at the working tree (`selectionDiff.workingBase`). */
   wipSelected: boolean;
-  /** Which inspector a multi-commit selection shows (issue #692): the picked
-   * commits' net merged diff (`merged`), or the accumulated range between the
-   * endpoints (`range`). Defaulted per selection by `selectCommitMulti` — a
-   * two-commit pick starts on the range view, anything else on merged — and
-   * kept across refreshes so toggling views never snaps back. */
-  selectionView: SelectionViewMode;
   /** The range view's display direction flipped: the newest pick becomes the
    * diff base, so the per-file diffs and the endpoint labels read new → old.
-   * Pure presentation — the selection itself is untouched. */
+   * Pure presentation — the selection itself is untouched, and this resets
+   * whenever the selection changes. (The range/merged choice itself is a
+   * persisted preference on `useUi.selectionView`.) */
   rangeSwapped: boolean;
   /** A pending request to scroll the graph to this commit, raised when the user
    * picks a branch in the navigator. HistoryWorkspace consumes it (scrolls the
@@ -266,7 +261,6 @@ export function createInitialRepoData(
     selectedCommits: [],
     selectionAnchor: null,
     wipSelected: false,
-    selectionView: "merged",
     rangeSwapped: false,
     revealTarget: null,
     graphLimit: INITIAL_GRAPH_LIMIT,

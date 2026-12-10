@@ -3,10 +3,12 @@
 // IPC). The store calls these and applies the result.
 
 import type { RepoGraph } from "@/lib/api";
+import { SelectionViewMode } from "@/lib/ui";
 import type { ChangeSource } from "./repoTypes/views";
 import { realCommits } from "./selection/graphRows";
 import { rangeEndpoints } from "./selection/range";
 
+export { SelectionViewMode } from "@/lib/ui";
 export { isCommitReachableFromRemote } from "./selection/graphRows";
 export { rangeEndpoints, type RangeEndpoints } from "./selection/range";
 export {
@@ -47,11 +49,6 @@ export type CommitDiffRoute =
   | { kind: typeof COMMIT_DIFF_ROUTE.Range; base: string; head: string }
   | { kind: typeof COMMIT_DIFF_ROUTE.Commit; oid: string }
   | { kind: typeof COMMIT_DIFF_ROUTE.Working; staged: boolean };
-
-/** Which inspector a multi-commit selection shows (issue #692): the picked
- *  commits' net merged diff, or the accumulated range between the endpoints.
- *  A field of the repo store, defaulted per selection by `selectCommitMulti`. */
-export type SelectionViewMode = "merged" | "range";
 
 /** The store's own selection fields, as every graph-selection reader holds them.
  *  The view knobs are optional: readers that predate the range view (or callers
@@ -115,7 +112,7 @@ export function commitDiffRoute({
       // the picked endpoints, middle commits included. Falls back to the merged
       // selection whenever the endpoints can't be resolved against the loaded
       // graph (e.g. the picks were trimmed out of the window).
-      if (selectionView === "range" && commits.length >= 2) {
+      if (selectionView === SelectionViewMode.Range && commits.length >= 2) {
         const range = rangeEndpoints(graph ?? null, commits);
         if (range) {
           return rangeSwapped

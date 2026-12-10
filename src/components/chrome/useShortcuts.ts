@@ -22,6 +22,7 @@ import { useRepo } from "@/store/repo";
 import { visualTabOrder } from "@/store/repoTab/tabOrder";
 import { overlayOpen, useUi } from "@/store/ui";
 import { workingUnionReview } from "@/features/changes/merged-selection/mergedSelection";
+import { rangeDisplay } from "@/features/changes/range-selection/rangeSelection";
 import { COMMIT_DIFF_ROUTE, commitDiffRouteFromRepo } from "@/store/selection";
 import { inspectParentRangeFromGraph } from "@/lib/inspectParent";
 import { AiActionScopeKind, scopeFromSelection } from "@/features/agents/ai-actions";
@@ -94,7 +95,10 @@ function reviewTarget() {
   const { wipSelected, graph, stashes, changes, inspectParentIndex } = state;
   // Commits + WIP is one range ending at the working tree — the same surface the
   // merged inspector's "review all" opens, not the working-changes view.
-  const route = commitDiffRouteFromRepo(state);
+  const route = commitDiffRouteFromRepo({
+    ...state,
+    selectionView: useUi.getState().selectionView,
+  });
   if (route.kind === COMMIT_DIFF_ROUTE.WorkingUnion)
     return { kind: COMMIT_DIFF_ROUTE.WorkingUnion, base: route.base } as const;
   if (route.kind === COMMIT_DIFF_ROUTE.Working) {
@@ -104,15 +108,19 @@ function reviewTarget() {
   }
   if (route.kind === COMMIT_DIFF_ROUTE.Selection)
     return { kind: COMMIT_DIFF_ROUTE.Selection, commits: route.commits } as const;
-  // The range view reviews what the panel shows (#692): the same compare
-  // surface the right-click "Compare with…" opens, for the displayed direction.
-  if (route.kind === COMMIT_DIFF_ROUTE.Range)
+  // The range view reviews what the panel shows (#692): the same range review
+  // surface as "review all →", titled with the picked endpoints (not base's parent).
+  if (route.kind === COMMIT_DIFF_ROUTE.Range) {
+    const { left, right } = rangeDisplay(graph, state.selectedCommits, route.base, route.head);
+    const leftShort = left?.shortId ?? route.base.slice(0, 7);
+    const rightShort = right?.shortId ?? route.head.slice(0, 7);
     return {
       kind: "inspectRange",
       base: route.base,
       head: route.head,
-      title: `${route.base.slice(0, 7)}…${route.head.slice(0, 7)}`,
+      title: `${leftShort}…${rightShort}`,
     } as const;
+  }
   const range = inspectParentRangeFromGraph(graph, route.oid, inspectParentIndex);
   const commit = graph?.commits.find((c) => c.id === route.oid);
   const stash = commit ? undefined : stashes.find((s) => s.oid === route.oid);

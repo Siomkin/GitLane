@@ -2,7 +2,7 @@
 // choice survives remounts and app restarts — the workspace holds no view state
 // of its own.
 
-import type { DiffMode } from "@/lib/ui";
+import { type DiffMode, SelectionViewMode } from "@/lib/ui";
 import type { SliceSet } from "./slice";
 import { persistedKeys } from "./slice";
 
@@ -13,19 +13,35 @@ export function sanitizeDiffMode(value: unknown): DiffMode {
   return value === "split" ? "split" : "unified";
 }
 
+export function sanitizeSelectionView(value: unknown): SelectionViewMode {
+  return value === SelectionViewMode.Range
+    ? SelectionViewMode.Range
+    : SelectionViewMode.Merged;
+}
+
 export interface ReviewSlice {
   /** How a file diff renders: one unified column or old/new side by side.
    * Global, persisted — every file and every session picks up the last choice. */
   diffMode: DiffMode;
   setDiffMode: (mode: DiffMode) => void;
+  /** Which inspector a multi-commit selection shows (issue #692): the picked
+   * commits' net merged diff (`Merged`, default) or the accumulated range
+   * between the endpoints (`Range`). Persisted so the user's choice carries
+   * across selections and app restarts. */
+  selectionView: SelectionViewMode;
+  setSelectionView: (mode: SelectionViewMode) => void;
 }
 
-export const persistedReview = (s: ReviewSlice) => persistedKeys(s, ["diffMode"]);
+export const persistedReview = (s: ReviewSlice) =>
+  persistedKeys(s, ["diffMode", "selectionView"]);
 
 export function createReviewSlice(set: SliceSet<ReviewSlice>): ReviewSlice {
   return {
     diffMode: "unified",
+    selectionView: SelectionViewMode.Merged,
 
     setDiffMode: (mode) => set((s) => (s.diffMode === mode ? s : { diffMode: mode })),
+    setSelectionView: (mode) =>
+      set((s) => (s.selectionView === mode ? s : { selectionView: mode })),
   };
 }

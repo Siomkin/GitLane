@@ -80,7 +80,6 @@ beforeEach(() => {
     selectedCommits: [],
     selectionAnchor: null,
     selectionDiff: null,
-    selectionView: "merged",
     rangeSwapped: false,
     inspectParentIndex: 0,
     stashes: [],
@@ -97,6 +96,7 @@ beforeEach(() => {
     leftTab: "history",
     changesAll: false,
     stackedReview: null,
+    selectionView: "merged",
     navOpen: false,
     confirm: null,
     prompt: null,
@@ -163,14 +163,14 @@ describe("global shortcuts", () => {
   });
 
   it("reviews the displayed range on mod+Enter for a two-commit range selection (#692)", () => {
-    // The panel shows the accumulated diff old→new; ⌘↵ opens the same compare
-    // surface "Compare with…" would, for the displayed direction.
+    // Non-root older pick (`parents: ["baseParent"]`): diff base is `baseParent`,
+    // while the title displays the picked endpoints `olderab…newerab`, not the parent SHA.
+    useUi.setState({ selectionView: "range" });
     useRepo.setState({
       wipSelected: false,
       selectedCommit: "newer",
       selectedCommits: ["newer", "older"],
       selectionDiff: { commits: ["newer", "older"], files: [], loading: false, error: null },
-      selectionView: "range",
       graph: {
         commits: [
           {
@@ -194,9 +194,22 @@ describe("global shortcuts", () => {
             authorName: "Ada",
             authorEmail: "",
             timestamp: 1,
-            parents: [],
+            parents: ["baseParent"],
             lane: 0,
             row: 1,
+            refs: [],
+          },
+          {
+            id: "baseParent",
+            shortId: "base123",
+            summary: "base parent",
+            body: "",
+            authorName: "Ada",
+            authorEmail: "",
+            timestamp: 0,
+            parents: [],
+            lane: 0,
+            row: 2,
             refs: [],
           },
         ],
@@ -211,7 +224,12 @@ describe("global shortcuts", () => {
 
     press(document, { code: "Enter" });
 
-    expect(useUi.getState().stackedReview).toMatchObject({ kind: "range", base: "older", head: "newer" });
+    expect(useUi.getState().stackedReview).toMatchObject({
+      kind: "range",
+      base: "baseParent",
+      head: "newer",
+      title: "olderab…newerab",
+    });
   });
 
   it("reviews a merge against the active non-first parent as a range", () => {

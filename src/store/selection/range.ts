@@ -71,7 +71,8 @@ export function rangeEndpoints(graph: RepoGraph | null, ids: string[]): RangeEnd
     if (others.every((pick) => reaches(pick, candidate.id, byId))) oldest ??= candidate;
     if (others.every((pick) => reaches(candidate, pick.id, byId))) newest ??= candidate;
   }
-  if (!oldest || !newest) {
+  const byAncestry = oldest !== null && newest !== null;
+  if (!byAncestry) {
     // Fall back to timestamp, then graph position (rows are newest-first, so
     // the later row is the older commit).
     const rowOf = new Map(graph.commits.map((commit, index) => [commit.id, index]));
@@ -84,9 +85,13 @@ export function rangeEndpoints(graph: RepoGraph | null, ids: string[]): RangeEnd
   }
 
   return {
-    oldest,
-    newest,
-    base: oldest.parents[0] ?? oldest.id,
-    head: newest.id,
+    oldest: oldest!,
+    newest: newest!,
+    // Step back to oldest's first parent only when newest descends from oldest
+    // (inclusive range `oldest^..newest`). For unrelated commits on parallel
+    // branches, stepping back to oldest's parent would drop oldest from the
+    // diff entirely — compare the two trees directly (`oldest..newest`) instead.
+    base: byAncestry ? (oldest!.parents[0] ?? oldest!.id) : oldest!.id,
+    head: newest!.id,
   };
 }

@@ -19,7 +19,7 @@ const node = (over: Partial<CommitNode>): CommitNode => ({
 
 const graph: RepoGraph = {
   commits: [
-    node({ id: "c2", shortId: "bbb222", summary: "newer commit", row: 0 }),
+    node({ id: "c2", shortId: "bbb222", summary: "newer commit", parents: ["c1"], row: 0 }),
     node({ id: "c1", shortId: "aaa111", summary: "older commit", parents: ["c0"], row: 1 }),
     node({ id: "c0", shortId: "000ccc", summary: "root", row: 2 }),
   ],

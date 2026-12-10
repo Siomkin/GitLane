@@ -97,15 +97,17 @@ describe("rangeEndpoints", () => {
     });
   });
 
-  it("falls back to commit time for picks on parallel lanes", () => {
-    // Two roots — no ancestry either way. Older timestamp is the base side.
+  it("falls back to commit time for picks on parallel lanes and diffs them directly", () => {
+    // Two parallel branches sharing a common parent `m` — no ancestry between
+    // `p` and `q`. Base must be `p` itself (NOT `p`'s parent `m`, which would
+    // drop `p` from the diff completely!).
     const lanes = graph([
-      { id: "p", timestamp: 10 },
-      { id: "q", timestamp: 20 },
+      { id: "m", timestamp: 5 },
+      { id: "p", parents: ["m"], timestamp: 10 },
+      { id: "q", parents: ["m"], timestamp: 20 },
     ]);
     const range = rangeEndpoints(lanes, ["q", "p"]);
     expect(range).toMatchObject({ oldest: { id: "p" }, newest: { id: "q" } });
-    // Root picks: base falls back to the pick itself.
     expect(range).toMatchObject({ base: "p", head: "q" });
   });
 

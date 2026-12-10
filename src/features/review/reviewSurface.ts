@@ -56,8 +56,13 @@ export function reviewSurface(
    * describe a different diff (a range ending at the working tree), so notes
    * must not share a surface with the committed-only union. */
   workingBase?: string | null,
+  /** Set when viewing a multi-commit selection in Range mode (issue #692) —
+   * scopes notes to `range:<base>..<head>` so single-file and stacked reviews
+   * share one surface and never collide with Merged or the swapped direction. */
+  range?: { base: string; head: string } | null,
 ): string {
   if (selectedFile?.source === "commit") {
+    if (range) return rangeSurface(range.base, range.head);
     return selectionCommits && selectionCommits.length > 0
       ? selectionSurface(selectionCommits, workingBase)
       : commitSurface(selectedCommit);

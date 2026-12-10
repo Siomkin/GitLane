@@ -45,7 +45,12 @@ const file = (path: string, status: FileChange["status"]): FileChange => ({
 
 beforeEach(() => {
   useRepo.setState({ graph, selectedFile: null });
-  useUi.setState({ menu: null, stackedReview: null, fileListView: FileListView.Path });
+  useUi.setState({
+    menu: null,
+    stackedReview: null,
+    fileListView: FileListView.Path,
+    selectionView: "merged",
+  });
 });
 
 describe("MergedSelectionInspector", () => {
@@ -200,12 +205,27 @@ describe("MergedSelectionInspector", () => {
         loading: false,
         error: null,
       },
-      selectionView: "merged",
     });
     render(<MergedSelectionInspector />);
 
     await user.click(screen.getByRole("button", { name: "Range" }));
-    expect(useRepo.getState().selectionView).toBe("range");
+    expect(useUi.getState().selectionView).toBe("range");
+  });
+
+  it("hides the range toggle when the graph cannot resolve the endpoints", () => {
+    useRepo.setState({
+      graph: null,
+      selectedCommits: ["c3", "c1"],
+      selectionDiff: {
+        commits: ["c3", "c1"],
+        files: [file("src/app.ts", "M")],
+        loading: false,
+        error: null,
+      },
+    });
+    render(<MergedSelectionInspector />);
+
+    expect(screen.queryByRole("button", { name: "Range" })).not.toBeInTheDocument();
   });
 
   it("hides the range toggle when the pick ends at the working tree", () => {

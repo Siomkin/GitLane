@@ -28,7 +28,7 @@ const node = (over: Partial<CommitNode>): CommitNode => ({
 // Linear chain: c1 (root) ← c2 ← c3. Picking c1 + c3 spans all three commits.
 const graph: RepoGraph = {
   commits: [
-    node({ id: "c3", shortId: "ccc333", summary: "newest commit", row: 0 }),
+    node({ id: "c3", shortId: "ccc333", summary: "newest commit", parents: ["c2"], row: 0 }),
     node({ id: "c2", shortId: "bbb222", summary: "middle commit", parents: ["c1"], row: 1 }),
     node({ id: "c1", shortId: "aaa111", summary: "oldest commit", row: 2 }),
   ],
@@ -39,7 +39,7 @@ const graph: RepoGraph = {
   truncated: false,
 };
 
-const compareResult = (ahead = 3) => ({
+const compareResult = (ahead = 3, behind = 0) => ({
   files: [
     { path: "src/app.ts", status: "M", add: 4, del: 1, binary: false },
     { path: "src/new.ts", status: "A", add: 9, del: 0, binary: false },
@@ -47,7 +47,7 @@ const compareResult = (ahead = 3) => ({
   add: 13,
   del: 1,
   ahead,
-  behind: 0,
+  behind,
 });
 
 const selectionState = () => ({
@@ -59,7 +59,6 @@ const selectionState = () => ({
   selectedFile: null,
   fileDiff: null,
   diffLoading: false,
-  selectionView: "range" as const,
   rangeSwapped: false,
 });
 
@@ -69,7 +68,7 @@ beforeEach(() => {
     command === "compare_refs" ? compareResult() : null,
   );
   useRepo.setState(selectionState());
-  useUi.setState({ menu: null, stackedReview: null });
+  useUi.setState({ menu: null, stackedReview: null, selectionView: "range" });
 });
 
 describe("RangeSelectionInspector", () => {
@@ -78,6 +77,8 @@ describe("RangeSelectionInspector", () => {
 
     expect(screen.getByText("aaa111…ccc333")).toBeInTheDocument();
     expect(screen.getByText("oldest commit → newest commit")).toBeInTheDocument();
+    // Never flash "0 commits" before compare_refs settles.
+    expect(screen.queryByText(/0 commits/)).not.toBeInTheDocument();
     // Two picks, but the range spans three commits — the unpicked middle one
     // is disclosed rather than silently swallowed (#692's core complaint).
     await waitFor(() =>
@@ -115,8 +116,16 @@ describe("RangeSelectionInspector", () => {
     );
   });
 
-  it("swapping flips the fetch direction and the displayed order", async () => {
+  it("swapping flips the fetch direction, displayed order, and reads behind count", async () => {
     const user = userEvent.setup();
+    invokeMock.mockImplementation(async (command: string, args?: { base?: string; head?: string }) =>
+      command === "compare_refs"
+        ? args?.base === "c3"
+          // Real git graph_ahead_behind(c1, c3) returns ahead = 0, behind = 3 when swapped.
+          ? compareResult(0, 3)
+          : compareResult(3, 0)
+        : null,
+    );
     const view = render(<RangeSelectionInspector base="c1" head="c3" />);
     await waitFor(() => expect(screen.getByText("app.ts")).toBeInTheDocument());
 
@@ -134,26 +143,31 @@ describe("RangeSelectionInspector", () => {
         expect.objectContaining({ base: "c3", head: "c1" }),
       ),
     );
+    await waitFor(() =>
+      expect(
+        screen.getByText("Viewing everything between the endpoints — 3 commits (1 not selected)"),
+      ).toBeInTheDocument(),
+    );
   });
 
   it("toggles back and forth between range and merged without losing the view", async () => {
     const user = userEvent.setup();
     render(<RangeSelectionInspector base="c1" head="c3" />);
-    expect(useRepo.getState().selectionView).toBe("range");
+    expect(useUi.getState().selectionView).toBe("range");
 
     await user.click(screen.getByRole("button", { name: "Merged" }));
-    expect(useRepo.getState().selectionView).toBe("merged");
+    expect(useUi.getState().selectionView).toBe("merged");
 
-    // Coming back keeps working — the toggle state is the store's, not local.
+    // Coming back keeps working — the toggle state lives on `useUi`, not local.
     await user.click(screen.getByRole("button", { name: "Range" }));
-    expect(useRepo.getState().selectionView).toBe("range");
+    expect(useUi.getState().selectionView).toBe("range");
   });
 
   it("discloses commits inside the range that were never selected", async () => {
     // Three picks, but the range (ahead = 5) covers two unselected commits.
     useRepo.setState({ selectedCommits: ["c3", "c2", "c1"] });
     invokeMock.mockImplementation(async (command: string) =>
-      command === "compare_refs" ? compareResult(5) : null,
+      command === "compare_refs" ? compareResult(5, 0) : null,
     );
     render(<RangeSelectionInspector base="c1" head="c3" />);
 
@@ -170,7 +184,16 @@ describe("RangeSelectionInspector", () => {
     await waitFor(() => expect(screen.getByText("boom")).toBeInTheDocument());
   });
 
-  it("review all opens the compare surface for the displayed direction", async () => {
+  it("stops loading when no repo is open (fetchRangeFiles resolves null)", async () => {
+    useRepo.setState({ summary: null });
+    render(<RangeSelectionInspector base="c1" head="c3" />);
+
+    await waitFor(() =>
+      expect(screen.getByText("No file changes between the endpoints.")).toBeInTheDocument(),
+    );
+  });
+
+  it("review all opens the range review surface for the displayed direction", async () => {
     const user = userEvent.setup();
     render(<RangeSelectionInspector base="c1" head="c3" />);
     await waitFor(() => expect(screen.getByText("review all →")).toBeInTheDocument());

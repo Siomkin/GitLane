@@ -15,6 +15,7 @@ const invokeMock = vi.hoisted(() => vi.fn());
 vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
 
 import { useRepo } from "@/store/repo";
+import { useUi } from "@/store/ui";
 import { defaultInvoke, deferred, emptyGraph, node, summary } from "@/test/repoFixtures";
 import type {
   RepoGraph,
@@ -576,8 +577,9 @@ describe("repo store — merged selection (GL-69)", () => {
   });
 });
 
-// Issue #692: the view mode is defaulted per selection (a pair starts on the
-// accumulated range view) and the knobs survive refreshes until the next pick.
+// Issue #692: multi-commit selections default to Merged; the user's Range/Merged
+// choice persists in `useUi` across selections, while `rangeSwapped` resets on
+// every new selection.
 describe("repo store — selection view mode (#692)", () => {
   const chain: RepoGraph = {
     ...emptyGraph,
@@ -597,38 +599,37 @@ describe("repo store — selection view mode (#692)", () => {
       selectionAnchor: null,
       selectionDiff: null,
       wipSelected: false,
-      selectionView: "merged",
       rangeSwapped: false,
     });
+    useUi.setState({ selectionView: "merged" });
     invokeMock.mockImplementation((cmd: string) =>
       cmd === "selection_diff" ? Promise.resolve([]) : defaultInvoke(cmd),
     );
   });
 
-  it("defaults a two-commit pick to the range view, three to merged", async () => {
+  it("defaults both two-commit and three-commit picks to merged", async () => {
     await useRepo.getState().selectCommitMulti("c3", { additive: true });
     await useRepo.getState().selectCommitMulti("c1", { additive: true });
     expect(useRepo.getState().selectedCommits).toEqual(["c3", "c1"]);
-    expect(useRepo.getState().selectionView).toBe("range");
+    expect(useUi.getState().selectionView).toBe("merged");
 
     await useRepo.getState().selectCommitMulti("c2", { additive: true });
     expect(useRepo.getState().selectedCommits).toEqual(["c3", "c1", "c2"]);
-    expect(useRepo.getState().selectionView).toBe("merged");
+    expect(useUi.getState().selectionView).toBe("merged");
   });
 
-  it("view knobs persist until the selection changes, then reset to defaults", async () => {
+  it("persists selectionView across new selections while resetting rangeSwapped", async () => {
     await useRepo.getState().selectCommitMulti("c3", { additive: true });
     await useRepo.getState().selectCommitMulti("c1", { additive: true });
-    expect(useRepo.getState().selectionView).toBe("range");
 
-    useRepo.getState().setSelectionView("merged");
-    expect(useRepo.getState().selectionView).toBe("merged");
+    useRepo.getState().setSelectionView("range");
+    expect(useUi.getState().selectionView).toBe("range");
     useRepo.getState().swapRangeDirection();
     expect(useRepo.getState().rangeSwapped).toBe(true);
 
-    // A fresh pick re-derives both knobs from the new selection.
+    // A fresh pick remembers the user's Range preference but clears swap direction.
     await useRepo.getState().selectCommitMulti("c2", {});
-    expect(useRepo.getState().selectionView).toBe("merged");
+    expect(useUi.getState().selectionView).toBe("range");
     expect(useRepo.getState().rangeSwapped).toBe(false);
   });
 });

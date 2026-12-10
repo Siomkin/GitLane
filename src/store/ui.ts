@@ -65,6 +65,7 @@ import {
   createReviewSlice,
   persistedReview,
   sanitizeDiffMode,
+  sanitizeSelectionView,
   type ReviewSlice,
 } from "./ui/review";
 import { createReviewNotesSlice, overlayOpenReviewNotes, resetReviewNotes, type ReviewNotesSlice } from "./ui/reviewNotes";
@@ -319,6 +320,7 @@ export const useUi = create<UiState>()(
           repoLabelsByIdentity: sanitizeRepoLabels(saved.repoLabelsByIdentity),
           collapsedRepoGroups: sanitizeCollapsedRepoGroups(saved.collapsedRepoGroups),
           diffMode: sanitizeDiffMode(saved.diffMode),
+          selectionView: sanitizeSelectionView(saved.selectionView),
           skippedUpdateVersion: typeof saved.skippedUpdateVersion === "string" ? saved.skippedUpdateVersion : null,
         };
       },

@@ -7,6 +7,7 @@
 import { api, type CompareResult } from "@/lib/api";
 import type { SelectionViewMode } from "@/store/selection";
 import type { RepoGet, RepoSet, RepoState } from "@/store/repoTypes";
+import { useUi } from "@/store/ui";
 
 /** Reload the open committed file's diff under the current route. The view
  * knobs change the route without changing the selection, so an already-open
@@ -21,11 +22,13 @@ export function createSelectionViewActions(
   get: RepoGet,
 ): Pick<RepoState, "setSelectionView" | "swapRangeDirection" | "fetchRangeFiles"> {
   return {
-    // Switch a multi-commit selection between the accumulated range view and
-    // the merged union. A no-op when the view is already the requested one.
+    // Switch a multi-commit selection between the merged union (default) and
+    // the accumulated range view. Persisted on `useUi` so the user's choice
+    // carries to future selections and restarts; a no-op when already active.
     setSelectionView: (mode: SelectionViewMode) => {
-      if (get().selectionView === mode) return;
-      set({ selectionView: mode });
+      const ui = useUi.getState();
+      if (ui.selectionView === mode) return;
+      ui.setSelectionView(mode);
       refetchOpenCommitDiff(get);
     },
 

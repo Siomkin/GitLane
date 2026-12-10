@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { reviewSurface, selectionSurface } from "./reviewSurface";
+import { rangeSurface, reviewSurface, selectionSurface } from "./reviewSurface";
 
 describe("reviewSurface", () => {
   it("scopes a single committed file to its commit", () => {
@@ -20,6 +20,21 @@ describe("reviewSurface", () => {
     const b = reviewSurface({ source: "commit" }, "x", ["def456", "abc123"]);
     expect(a).toBe(b);
     expect(a).toBe("selection:abc123,def456");
+  });
+
+  it("scopes a committed file in range view to rangeSurface, distinct from merged and swapped", () => {
+    const forward = reviewSurface({ source: "commit" }, "c3", ["c3", "c1"], null, {
+      base: "c0",
+      head: "c3",
+    });
+    const swapped = reviewSurface({ source: "commit" }, "c3", ["c3", "c1"], null, {
+      base: "c3",
+      head: "c0",
+    });
+    expect(forward).toBe(rangeSurface("c0", "c3"));
+    expect(swapped).toBe(rangeSurface("c3", "c0"));
+    expect(forward).not.toBe(swapped);
+    expect(forward).not.toBe(selectionSurface(["c3", "c1"]));
   });
 
   it("scopes working-tree files to their staged/unstaged source", () => {

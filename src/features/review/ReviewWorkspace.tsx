@@ -8,6 +8,7 @@ import { ChangesView } from "@/lib/ui";
 import { useIsRemoteRepo } from "@/hooks/useIsRemoteRepo";
 import { useWorkspaceEscape } from "@/hooks/useWorkspaceEscape";
 import { useRepo } from "@/store/repo";
+import { COMMIT_DIFF_ROUTE, commitDiffRouteFromRepo } from "@/store/selection";
 import { useUi } from "@/store/ui";
 import { IncludeReview } from "./include-diff/IncludeReview";
 import { BinaryDiff } from "./BinaryDiff";
@@ -33,12 +34,17 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
   const openRepoFile = useRepo((state) => state.openRepoFile);
   const repoPath = useRepo((state) => state.summary?.path ?? null);
   const selectedCommit = useRepo((state) => state.selectedCommit);
+  const selectedCommits = useRepo((state) => state.selectedCommits);
+  const wipSelected = useRepo((state) => state.wipSelected);
   const selectionDiff = useRepo((state) => state.selectionDiff);
+  const graph = useRepo((state) => state.graph);
+  const rangeSwapped = useRepo((state) => state.rangeSwapped);
   const changes = useRepo((state) => state.changes);
   // The layout is a persisted preference, not view state: it must survive
   // remounts and restarts, so it lives in the ui store (GL: issue #687).
   const mode = useUi((state) => state.diffMode);
   const setMode = useUi((state) => state.setDiffMode);
+  const selectionView = useUi((state) => state.selectionView);
   const changesView = useUi((state) => state.changesView);
   // Sticky across file switches like `diffMode`; only the Include diff reads it.
   const [wholeFile, setWholeFile] = useState(false);
@@ -46,16 +52,26 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
   // the chosen view; non-markdown files simply ignore it.
   const [mdView, setMdView] = useState<MdView>("code");
   const markdown = !!fileDiff && !fileDiff.binary && isMarkdownPath(fileDiff.path);
+  const route = commitDiffRouteFromRepo({
+    wipSelected,
+    selectedCommit,
+    selectedCommits,
+    selectionDiff,
+    graph,
+    selectionView,
+    rangeSwapped,
+  });
   // Notes are scoped to the diff surface — and, for the working tree, to the
   // staged vs unstaged source — so a comment never reattaches to the same file
   // viewed in a different diff. A committed file shown as part of a multi-commit
-  // selection scopes to the whole selection (matching StackedReview), not the
-  // focus commit, since the diff is the union — not that one commit's.
+  // selection scopes to the whole selection or active range (matching
+  // StackedReview), not the focus commit.
   const surface = reviewSurface(
     selectedFile,
     selectedCommit,
     selectionDiff?.commits ?? null,
     selectionDiff?.workingBase ?? null,
+    route.kind === COMMIT_DIFF_ROUTE.Range ? { base: route.base, head: route.head } : null,
   );
   // Which statuses stage whole-file only (renames, copies, untracked…) is
   // `hunkPatchUnavailableReason`'s call; here only the write guard withholds

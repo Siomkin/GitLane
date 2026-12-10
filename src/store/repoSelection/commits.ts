@@ -21,7 +21,6 @@ import {
   workingRange,
   WIP_SELECTION_ID,
   type CommitDiffRoute,
-  type SelectionViewMode,
 } from "@/store/selection";
 import type { RepoGet, RepoSet, RepoState } from "@/store/repoTypes";
 import { useUi } from "@/store/ui";
@@ -66,8 +65,9 @@ async function fetchSelectedFileDiff(
   begin: Partial<RepoState>,
   full?: true,
 ): Promise<void> {
-  const { summary, selectedCommit, selectionDiff, wipSelected, inspectParentIndex, graph, selectionView, rangeSwapped } = get();
+  const { summary, selectedCommit, selectionDiff, wipSelected, inspectParentIndex, graph, rangeSwapped } = get();
   if (!summary) return;
+  const selectionView = useUi.getState().selectionView;
   const { path, source } = file;
   const repoPath = summary.path;
   // Selection identity at request time. A selection change nulls
@@ -231,12 +231,6 @@ export function createCommitSelectionActions(
       // for any selection (contiguous or not — the backend composes it). One
       // commit plus the WIP row is merged too — that's the point of including it.
       const multi = selectedCommits.length > 1 || wipSelected;
-      // A two-commit pick defaults to the accumulated range view (issue #692):
-      // "what happened between these two points" is the common question for a
-      // pair, and the toggle is one click away. Everything else — three or more
-      // picks, commits+WIP — starts on the merged union, as before.
-      const selectionView: SelectionViewMode =
-        selectedCommits.length === 2 && !wipSelected ? "range" : "merged";
       const fileSelectionRequestId = get().fileSelectionRequestId + 1;
 
       set({
@@ -246,7 +240,6 @@ export function createCommitSelectionActions(
         selectedCommits,
         selectionAnchor: nextAnchor,
         wipSelected,
-        selectionView,
         rangeSwapped: false,
         fileHistory: null,
         compare: null,
@@ -296,7 +289,6 @@ export function createCommitSelectionActions(
         selectionAnchor: null,
         selectionDiff: null,
         wipSelected: false,
-        selectionView: "merged",
         rangeSwapped: false,
       }),
 
@@ -314,7 +306,6 @@ export function createCommitSelectionActions(
         selectedCommits: [],
         selectionAnchor: null,
         selectionDiff: null,
-        selectionView: "merged",
         rangeSwapped: false,
         selectedFile: null,
         fileDiff: null,

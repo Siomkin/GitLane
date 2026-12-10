@@ -31,8 +31,8 @@ export const RightPanel = () => {
   const selectedCommits = useRepo((state) => state.selectedCommits);
   const selectionDiff = useRepo((state) => state.selectionDiff);
   const graph = useRepo((state) => state.graph);
-  const selectionView = useRepo((state) => state.selectionView);
   const rangeSwapped = useRepo((state) => state.rangeSwapped);
+  const selectionView = useUi((state) => state.selectionView);
   // Commits picked together with the WIP row: one merged diff that ends at the
   // working tree, so the merged inspector owns it rather than the working one.
   // Keyed on the derived route — `wipSelected` alone is not the mode bit, since

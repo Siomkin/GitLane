@@ -158,7 +158,6 @@ describe("RightPanel range view routing", () => {
     selectedCommit: "c2",
     selectedCommits: ["c2", "c1"],
     selectionDiff: { commits: ["c2", "c1"], files: [], loading: false, error: null },
-    selectionView: "range" as const,
   };
 
   it("shows the range inspector for a two-commit selection in range mode", () => {
@@ -168,6 +167,7 @@ describe("RightPanel range view routing", () => {
         : null,
     );
     useRepo.setState({ graph: rangeGraph, ...picked });
+    useUi.setState({ selectionView: "range" });
     render(<RightPanel />);
 
     expect(screen.getByText("aaa111…bbb222")).toBeInTheDocument();
@@ -176,19 +176,23 @@ describe("RightPanel range view routing", () => {
     expect(screen.queryByRole("button", { name: "Copy SHA" })).not.toBeInTheDocument();
   });
 
-  it("keeps the merged inspector without the range knobs (pre-#692 callers)", () => {
-    useRepo.setState({ graph: rangeGraph, ...picked, selectionView: "merged" });
+  it("keeps the merged inspector when selectionView is merged (default)", () => {
+    useRepo.setState({ graph: rangeGraph, ...picked });
+    useUi.setState({ selectionView: "merged" });
     render(<RightPanel />);
 
     expect(screen.getByText("2 commits selected")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Swap direction" })).not.toBeInTheDocument();
   });
 
-  it("falls back to the merged inspector when the range can't resolve", () => {
-    // Graph trimmed away — no endpoints, so the route folds back to Selection.
+  it("falls back to the merged inspector without a stale Range toggle when the range can't resolve", () => {
+    // Graph trimmed away — no endpoints, so the route folds back to Selection
+    // and hides the Range toggle rather than showing Range as pressed.
     useRepo.setState({ graph: null, ...picked });
+    useUi.setState({ selectionView: "range" });
     render(<RightPanel />);
 
     expect(screen.getByText("2 commits selected")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Range" })).not.toBeInTheDocument();
   });
 });
