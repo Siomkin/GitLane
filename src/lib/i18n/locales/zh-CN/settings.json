@@ -175,6 +175,7 @@
       "stash": "储藏工作区变更",
       "backToGraph": "返回提交图",
       "graphNav": "移动提交选择（按住 Shift 扩展选区）",
+      "graphSelectAdditive": "将聚焦的提交加入或移出多选",
       "fileListNav": "在变更文件列表中上下移动",
       "differenceNav": "在“包含”视图中跳转上一处 / 下一处差异（可跨至相邻文件）",
       "diffFileNav": "在“包含”视图中切换上一个 / 下一个变更文件",

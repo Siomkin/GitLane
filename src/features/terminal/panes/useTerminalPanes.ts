@@ -25,15 +25,16 @@ import { Unicode11Addon } from "@xterm/addon-unicode11";
 import "@xterm/xterm/css/xterm.css";
 import { api, type TerminalAgent } from "@/lib/api";
 import { useRepo } from "@/store/repo";
-import { useUi } from "@/store/ui";
+import { overlayOpen, useUi } from "@/store/ui";
 import { useTerminals } from "@/store/terminals";
 import { useTerminalAgents } from "@/store/terminalAgents";
 import { useResolvedTheme } from "@/hooks/useResolvedTheme";
 import { applyXtermThemeVars, xtermTheme } from "@/features/terminal/xtermTheme";
 import "@/features/terminal/xtermAnsi.css";
 import { selectEnabledAgents } from "@/features/terminal/agents";
+import { matchesTerminalSafeShortcut } from "@/lib/shortcuts";
 import { MONO_FONT, TERMINAL_FONT_SIZE } from "@/lib/ui";
-import { isWindows } from "@/lib/platform";
+import { isMac, isWindows } from "@/lib/platform";
 import { PaneController, type PaneView } from "./paneController";
 import { StreamCursorGuard } from "./streamCursorGuard";
 import { usePtyEvents } from "./usePtyEvents";
@@ -95,6 +96,16 @@ export function useTerminalPanes(): TerminalPanes {
       term.unicode.activeVersion = "11";
       const fit = new FitAddon();
       term.loadAddon(fit);
+      // Let terminal-safe GitLane shortcuts bubble out of xterm to the document
+      // dispatcher instead of sending control bytes to the PTY and stopping
+      // propagation; everything else (e.g. Ctrl+C, Alt+B, bare keys) stays in
+      // the shell.
+      term.attachCustomKeyEventHandler((event) => {
+        if (event.type !== "keydown") return true;
+        const ui = useUi.getState();
+        if (overlayOpen(ui)) return true;
+        return !matchesTerminalSafeShortcut(event, isMac, ui.shortcutOverrides);
+      });
       term.open(el);
       try {
         fit.fit();

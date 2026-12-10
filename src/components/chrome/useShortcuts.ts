@@ -15,7 +15,14 @@ import { workingChangeCount } from "@/lib/changeSummary";
 import { remotePullRequestsUnavailable } from "@/lib/forgeHelp";
 import { i18n } from "@/lib/i18n";
 import { isMac } from "@/lib/platform";
-import { SHORTCUTS, ShortcutId, ShortcutKind, keysFor, matchesEvent } from "@/lib/shortcuts";
+import {
+  SHORTCUTS,
+  ShortcutId,
+  ShortcutKind,
+  isTerminalSafeBinding,
+  keysFor,
+  matchesEvent,
+} from "@/lib/shortcuts";
 import { centerViewInputOf, deriveCenterView } from "@/store/centerView";
 import { loadRepoGuarded, openCompareGuarded, returnToGraphGuarded } from "@/store/guardedExits";
 import { useRepo } from "@/store/repo";
@@ -27,16 +34,6 @@ import { COMMIT_DIFF_ROUTE, commitDiffRouteFromRepo } from "@/store/selection";
 import { inspectParentRangeFromGraph } from "@/lib/inspectParent";
 import { AiActionScopeKind, scopeFromSelection } from "@/features/agents/ai-actions";
 import type { ActionBarModel, NetOp } from "./action-bar/useActionBarModel";
-
-/** Bindings that still work while the terminal has focus. Everything else would
- *  steal a chord the shell wants — on Windows/Linux `mod` is Ctrl, so Ctrl+B,
- *  Ctrl+P and friends belong to the program running in the PTY. */
-const TERMINAL_SAFE: readonly string[] = [
-  ShortcutId.RepoTabByIndex,
-  ShortcutId.RepoTabPrev,
-  ShortcutId.RepoTabNext,
-  ShortcutId.ToggleTerminal,
-];
 
 function isTextEntry(target: EventTarget | null): boolean {
   // `closest` also catches a node nested inside a contenteditable, which a
@@ -202,12 +199,7 @@ function useShortcutDispatch(build: () => Commands): void {
         if (shortcut.kind !== ShortcutKind.Global) continue;
         const effectiveKeys = keysFor(shortcut, isMac, overrides);
         if (!effectiveKeys) continue;
-        if (terminal) {
-          if (!TERMINAL_SAFE.includes(shortcut.id)) continue;
-          // Never let a bare key (or Shift+letter) rebound onto a terminal-safe
-          // shortcut steal typing while the PTY has focus.
-          if (!effectiveKeys.mod && !effectiveKeys.alt) continue;
-        }
+        if (terminal && !isTerminalSafeBinding(shortcut, effectiveKeys, isMac)) continue;
         if (!matchesEvent(shortcut, event, isMac, overrides)) continue;
         const command = handlers[shortcut.id];
         if (!command) continue;

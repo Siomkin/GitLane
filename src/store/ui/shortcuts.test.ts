@@ -54,6 +54,13 @@ describe("ShortcutsSlice", () => {
     expect(store.get().shortcutOverrides).toEqual({
       [ShortcutId.Push]: { mod: true, alt: true, code: "KeyP" },
     });
+
+    // Reserved focus traversal chords (Tab / Shift+Tab) are ignored.
+    store.get().setShortcutOverride(ShortcutId.OpenSettings, { code: "Tab" }, true);
+    store.get().setShortcutOverride(ShortcutId.OpenNavigator, { code: "Tab", shift: true }, false);
+    expect(store.get().shortcutOverrides).toEqual({
+      [ShortcutId.Push]: { mod: true, alt: true, code: "KeyP" },
+    });
   });
 
   it("resets a single shortcut without touching unrelated overrides", () => {

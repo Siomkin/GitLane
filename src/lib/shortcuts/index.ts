@@ -12,12 +12,16 @@ export {
 } from "./registry";
 
 export {
+  TERMINAL_SAFE_SHORTCUT_IDS,
   chordFromKeyboardEvent,
   defaultKeysFor,
   findShortcutConflict,
+  isReservedShortcutKeys,
   isSameShortcutKeys,
+  isTerminalSafeBinding,
   keysFor,
   matchesEvent,
+  matchesTerminalSafeShortcut,
   sanitizeShortcutOverrides,
   type CustomShortcutKeys,
   type KeyChord,

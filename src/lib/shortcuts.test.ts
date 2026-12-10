@@ -12,9 +12,12 @@ import {
   formatKeys,
   formatShortcut,
   isCustomizableShortcut,
+  isReservedShortcutKeys,
   isSameShortcutKeys,
+  isTerminalSafeBinding,
   keysFor,
   matchesEvent,
+  matchesTerminalSafeShortcut,
   sanitizeShortcutOverrides,
   shortcutDescription,
   shortcutParts,
@@ -190,6 +193,7 @@ describe("registry", () => {
       ShortcutId.BackToGraph,
     ]);
     expect(isCustomizableShortcut(byId(ShortcutId.RepoTabByIndex))).toBe(false);
+    expect(isCustomizableShortcut(byId(ShortcutId.GraphSelectAdditive))).toBe(false);
     expect(isCustomizableShortcut(byId(ShortcutId.EditorSave))).toBe(false);
     expect(isCustomizableShortcut(byId(ShortcutId.SubmitForm))).toBe(false);
     expect(isCustomizableShortcut(byId(ShortcutId.Dismiss))).toBe(false);
@@ -288,10 +292,17 @@ describe("chordFromKeyboardEvent", () => {
     expect(chordFromKeyboardEvent(chord({ code: "KeyL" }), true)).toEqual({ code: "KeyL" });
   });
 
-  it("rejects modifier-only keys, empty codes, and the non-primary modifier", () => {
+  it("rejects modifier-only keys, empty codes, reserved Tab/Shift+Tab, and the non-primary modifier", () => {
     for (const code of ["", "MetaLeft", "ControlRight", "ShiftLeft", "AltRight", "CapsLock", "OSLeft", "Fn"]) {
       expect(chordFromKeyboardEvent(chord({ code }), true)).toBeNull();
     }
+    expect(chordFromKeyboardEvent(chord({ code: "Tab" }), true)).toBeNull();
+    expect(chordFromKeyboardEvent(chord({ code: "Tab", shiftKey: true }), true)).toBeNull();
+    expect(chordFromKeyboardEvent(chord({ code: "Tab" }), false)).toBeNull();
+    expect(chordFromKeyboardEvent(chord({ code: "Tab", shiftKey: true }), false)).toBeNull();
+    expect(isReservedShortcutKeys({ code: "Tab" })).toBe(true);
+    expect(isReservedShortcutKeys({ code: "Tab", shift: true })).toBe(true);
+    expect(isReservedShortcutKeys({ code: "Tab", mod: true })).toBe(false);
     expect(chordFromKeyboardEvent(chord({ code: "KeyP", ctrlKey: true }), true)).toBeNull();
     expect(chordFromKeyboardEvent(chord({ code: "KeyP", metaKey: true }), false)).toBeNull();
   });
@@ -340,6 +351,14 @@ describe("findShortcutConflict", () => {
       shortcut: byId(ShortcutId.GraphNav),
       replaceable: false,
     });
+    expect(findShortcutConflict(ShortcutId.Push, { mod: true, code: "Space" }, true, {})).toEqual({
+      shortcut: byId(ShortcutId.GraphSelectAdditive),
+      replaceable: false,
+    });
+    expect(findShortcutConflict(ShortcutId.Push, { mod: true, code: "Space" }, false, {})).toEqual({
+      shortcut: byId(ShortcutId.GraphSelectAdditive),
+      replaceable: false,
+    });
     // Fixed SubmitForm takes precedence over customizable Review for Push.
     expect(findShortcutConflict(ShortcutId.Push, { mod: true, code: "Enter" }, true, {})).toEqual({
       shortcut: byId(ShortcutId.SubmitForm),
@@ -386,6 +405,9 @@ describe("sanitizeShortcutOverrides", () => {
       {
         [ShortcutId.Push]: { mod: true, code: "KeyS" }, // collides with EditorSave
         [ShortcutId.Pull]: { mod: true, code: "Digit3" }, // collides with RepoTabByIndex
+        [ShortcutId.NewBranch]: { mod: true, code: "Space" }, // collides with GraphSelectAdditive
+        [ShortcutId.OpenSettings]: { code: "Tab" }, // reserved focus traversal
+        [ShortcutId.OpenNavigator]: { code: "Tab", shift: true }, // reserved focus traversal
         [ShortcutId.Stash]: { mod: true, shift: true, code: "KeyP" }, // collides with untouched Push default
       },
       true,
@@ -456,5 +478,45 @@ describe("sanitizeShortcutOverrides", () => {
     expect(
       sanitizeShortcutOverrides({ [ShortcutId.RepoTabNext]: { mod: true, code: "PageDown" } }, true),
     ).toEqual({ [ShortcutId.RepoTabNext]: { mod: true, code: "PageDown" } });
+  });
+});
+
+describe("terminal-safe bindings", () => {
+  it("preserves shell control chords on Windows/Linux while allowing built-in defaults and Ctrl+Shift custom chords", () => {
+    const toggle = byId(ShortcutId.ToggleTerminal);
+    const push = byId(ShortcutId.Push);
+
+    // Non-terminal-safe shortcut never fires with terminal focus.
+    expect(isTerminalSafeBinding(push, { mod: true, shift: true, code: "KeyP" }, false)).toBe(false);
+
+    // Built-in Windows/Linux defaults remain terminal-safe.
+    expect(isTerminalSafeBinding(toggle, { mod: true, code: "KeyT" }, false)).toBe(true);
+    expect(isTerminalSafeBinding(byId(ShortcutId.RepoTabNext), { mod: true, code: "PageDown" }, false)).toBe(true);
+
+    // Custom plain Ctrl+C, Alt+T, Ctrl+Alt+T, Ctrl+Shift+- (_), Ctrl+Shift+2 (@), or bare key stand down.
+    expect(isTerminalSafeBinding(toggle, { mod: true, code: "KeyC" }, false)).toBe(false);
+    expect(isTerminalSafeBinding(toggle, { alt: true, code: "KeyT" }, false)).toBe(false);
+    expect(isTerminalSafeBinding(toggle, { mod: true, alt: true, code: "KeyT" }, false)).toBe(false);
+    expect(isTerminalSafeBinding(toggle, { mod: true, shift: true, code: "Minus" }, false)).toBe(false);
+    expect(isTerminalSafeBinding(toggle, { mod: true, shift: true, code: "Digit2" }, false)).toBe(false);
+    expect(isTerminalSafeBinding(toggle, { code: "KeyT" }, false)).toBe(false);
+
+    // Custom Ctrl+Shift+T is terminal-safe on Windows/Linux.
+    expect(isTerminalSafeBinding(toggle, { mod: true, shift: true, code: "KeyT" }, false)).toBe(true);
+
+    // On macOS, Command (mod) chords are terminal-safe while bare/Alt-only chords stand down.
+    expect(isTerminalSafeBinding(toggle, { mod: true, code: "KeyC" }, true)).toBe(true);
+    expect(isTerminalSafeBinding(toggle, { alt: true, code: "KeyT" }, true)).toBe(false);
+    expect(isTerminalSafeBinding(toggle, { code: "KeyT" }, true)).toBe(false);
+
+    const ctrlCOverride: ShortcutOverrides = { [ShortcutId.ToggleTerminal]: { mod: true, code: "KeyC" } };
+    expect(matchesTerminalSafeShortcut(chord({ code: "KeyC", ctrlKey: true }), false, ctrlCOverride)).toBe(false);
+
+    const ctrlShiftTOverride: ShortcutOverrides = {
+      [ShortcutId.ToggleTerminal]: { mod: true, shift: true, code: "KeyT" },
+    };
+    expect(
+      matchesTerminalSafeShortcut(chord({ code: "KeyT", ctrlKey: true, shiftKey: true }), false, ctrlShiftTOverride),
+    ).toBe(true);
   });
 });

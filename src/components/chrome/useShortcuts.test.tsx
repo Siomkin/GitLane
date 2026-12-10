@@ -12,7 +12,7 @@ vi.mock("@tauri-apps/api/core", () => ({
 import { ForgeKind, type RepoForge, type RepoSummary, type WorkingChanges } from "@/lib/api";
 import { emptyAdvancedState } from "@/lib/advancedRepoState";
 import { isMac } from "@/lib/platform";
-import { ShortcutId } from "@/lib/shortcuts";
+import { ShortcutId, matchesTerminalSafeShortcut } from "@/lib/shortcuts";
 import { useRepo } from "@/store/repo";
 import { usePulls } from "@/store/pulls";
 import { useAccounts } from "@/store/accounts";
@@ -593,6 +593,69 @@ describe("custom shortcut overrides dispatch", () => {
 
     expect(press(document, { code: "KeyA", shiftKey: true })).toBe(true);
     expect(useUi.getState().aiActions).toBeNull();
+  });
+
+  it("preserves Ctrl+C for xterm shell input when ToggleTerminal is rebound to Ctrl+C, while Ctrl+Shift+T still toggles", () => {
+    // Test runs with Linux UA (`isMac === false`), matching Windows/Linux Ctrl semantics.
+    // Model xterm's textarea keydown handler (which runs before document and stops
+    // propagation whenever attachCustomKeyEventHandler returns true).
+    const ptyWrites: string[] = [];
+    const onXtermKeyDown = (event: KeyboardEvent) => {
+      const letXtermHandle = !matchesTerminalSafeShortcut(
+        event,
+        isMac,
+        useUi.getState().shortcutOverrides,
+      );
+      if (!letXtermHandle) return;
+      if (event.ctrlKey && !event.shiftKey && !event.altKey && event.code === "KeyC") {
+        ptyWrites.push("\x03");
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+
+    useUi.setState({
+      terminalView: "open",
+      shortcutOverrides: {
+        [ShortcutId.ToggleTerminal]: { mod: true, code: "KeyC" },
+      },
+    });
+    render(
+      <>
+        <Chrome />
+        <div data-terminal-host>
+          <textarea data-testid="pty" onKeyDown={(e) => onXtermKeyDown(e.nativeEvent)} />
+        </div>
+      </>,
+    );
+    const pty = screen.getByTestId("pty");
+
+    // Outside the terminal: Ctrl+C toggles the terminal.
+    expect(press(document, { code: "KeyC" })).toBe(false);
+    expect(useUi.getState().terminalView).toBe("collapsed");
+
+    // Reopen and focus inside xterm: Ctrl+C goes to the PTY as ETX, not GitLane.
+    act(() => useUi.setState({ terminalView: "open" }));
+    press(pty, { code: "KeyC" });
+    expect(ptyWrites).toEqual(["\x03"]);
+    expect(useUi.getState().terminalView).toBe("open");
+
+    // Even if an event bubbles past xterm, useShortcutDispatch itself rejects Ctrl+C in terminal focus.
+    const host = pty.parentElement!;
+    expect(press(host, { code: "KeyC" })).toBe(true);
+    expect(useUi.getState().terminalView).toBe("open");
+
+    // Rebinding ToggleTerminal to Ctrl+Shift+T yields out of xterm to GitLane.
+    act(() =>
+      useUi.setState({
+        shortcutOverrides: {
+          [ShortcutId.ToggleTerminal]: { mod: true, shift: true, code: "KeyT" },
+        },
+      }),
+    );
+    expect(press(pty, { code: "KeyT", shiftKey: true })).toBe(false);
+    expect(useUi.getState().terminalView).toBe("collapsed");
+    expect(ptyWrites).toEqual(["\x03"]);
   });
 });
 

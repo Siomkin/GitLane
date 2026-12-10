@@ -57,6 +57,7 @@ describe("ShortcutsPanel", () => {
 
     for (const fixedId of [
       ShortcutId.RepoTabByIndex,
+      ShortcutId.GraphSelectAdditive,
       ShortcutId.EditorSave,
       ShortcutId.SubmitForm,
       ShortcutId.Dismiss,
@@ -84,7 +85,11 @@ describe("ShortcutsPanel", () => {
     // Pressing Shift or Control alone stays in recording mode.
     fireEvent.keyDown(window, { code: "ShiftLeft", key: "Shift", shiftKey: true });
     fireEvent.keyDown(window, { code: "ControlLeft", key: "Control", ctrlKey: true });
+    // Reserved focus traversal chords (Tab and Shift+Tab) are never accepted as bindings.
+    fireEvent.keyDown(window, { code: "Tab", key: "Tab" });
+    fireEvent.keyDown(window, { code: "Tab", key: "Tab", shiftKey: true });
     expect(screen.getByText("Press shortcut…")).toBeInTheDocument();
+    expect(useUi.getState().shortcutOverrides).toEqual({});
 
     // Capturing mod+Alt+P saves the custom binding and marks Modified.
     fireEvent.keyDown(window, { ...mod, altKey: true, code: "KeyP", key: "p" });
@@ -177,6 +182,14 @@ describe("ShortcutsPanel", () => {
     const rangeAlert = screen.getByRole("alert");
     expect(rangeAlert).toHaveTextContent(shortcutDescription(ShortcutId.RepoTabByIndex));
     expect(within(rangeAlert).queryByRole("button", { name: "Replace" })).not.toBeInTheDocument();
+    expect(useUi.getState().shortcutOverrides).toEqual({});
+
+    // Collide with fixed graph additive-selection chord (mod+Space).
+    fireEvent.click(within(rangeAlert).getByRole("button", { name: "Choose another" }));
+    fireEvent.keyDown(window, { ...mod, code: "Space", key: " " });
+    const graphAlert = screen.getByRole("alert");
+    expect(graphAlert).toHaveTextContent(shortcutDescription(ShortcutId.GraphSelectAdditive));
+    expect(within(graphAlert).queryByRole("button", { name: "Replace" })).not.toBeInTheDocument();
     expect(useUi.getState().shortcutOverrides).toEqual({});
   });
 

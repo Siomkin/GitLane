@@ -175,6 +175,7 @@
       "stash": "Stash working changes",
       "backToGraph": "Back to the commit graph",
       "graphNav": "Move the commit selection (Shift extends the range)",
+      "graphSelectAdditive": "Add or remove focused commit from selection",
       "fileListNav": "Move through the changed-file list",
       "differenceNav": "Previous / next difference in the Include view (wraps into the neighbouring file)",
       "diffFileNav": "Previous / next changed file in the Include view",

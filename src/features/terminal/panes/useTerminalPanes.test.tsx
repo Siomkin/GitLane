@@ -59,12 +59,16 @@ const xterm = vi.hoisted(() => {
     pasted: string[] = [];
     disposed = false;
     cleared = 0;
+    customKeyEventHandler: ((event: KeyboardEvent) => boolean) | null = null;
     constructor(options: Record<string, unknown>) {
       this.options = options;
       instances.push(this);
     }
     unicode = { activeVersion: "6" };
     loadAddon() {}
+    attachCustomKeyEventHandler(handler: (event: KeyboardEvent) => boolean) {
+      this.customKeyEventHandler = handler;
+    }
     open() {}
     write() {}
     writeln(text: string) {
@@ -108,6 +112,7 @@ vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
 });
 
 import { useTerminalPanes, type TerminalPanes } from "./useTerminalPanes";
+import { ShortcutId } from "@/lib/shortcuts";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
 import { useTerminals } from "@/store/terminals";
@@ -912,5 +917,40 @@ describe("terminal font vs CSP", () => {
     expect(pane.style.getPropertyValue("--gl-term-fg")).toBeTruthy();
     expect(pane.style.getPropertyValue("--gl-term-2")).toBe("#2f9e7e");
     expect(pane.style.getPropertyValue("--gl-term-3")).toBe("#b8860b");
+  });
+
+  it("yields terminal-safe GitLane shortcuts to the document dispatcher while keeping shell chords in the PTY", async () => {
+    useRepo.setState({ summary: summaryFor("/repoA") });
+    useUi.setState({ terminalView: "open", shortcutOverrides: {} });
+    renderPanes();
+    await waitFor(() => expect(xterm.instances.length).toBe(1));
+
+    const handler = xterm.instances[0].customKeyEventHandler!;
+    expect(handler).toBeTypeOf("function");
+
+    const keyDown = (init: KeyboardEventInit) => new KeyboardEvent("keydown", init);
+
+    // Built-in ToggleTerminal default (Ctrl+T on Linux/Windows) yields to GitLane (returns false).
+    expect(handler(keyDown({ code: "KeyT", key: "t", ctrlKey: true }))).toBe(false);
+    // Plain Ctrl+C stays with xterm/PTY (returns true).
+    expect(handler(keyDown({ code: "KeyC", key: "c", ctrlKey: true }))).toBe(true);
+
+    // Even if ToggleTerminal is rebound to Ctrl+C, xterm keeps Ctrl+C for the shell.
+    useUi.setState({ shortcutOverrides: { [ShortcutId.ToggleTerminal]: { mod: true, code: "KeyC" } } });
+    expect(handler(keyDown({ code: "KeyC", key: "c", ctrlKey: true }))).toBe(true);
+
+    // Rebinding ToggleTerminal to Ctrl+Shift+T yields cleanly to GitLane.
+    useUi.setState({
+      shortcutOverrides: { [ShortcutId.ToggleTerminal]: { mod: true, shift: true, code: "KeyT" } },
+    });
+    expect(handler(keyDown({ code: "KeyT", key: "T", ctrlKey: true, shiftKey: true }))).toBe(false);
+
+    // Bare keys and open overlays stay with xterm/normal handling.
+    useUi.setState({ shortcutOverrides: { [ShortcutId.ToggleTerminal]: { code: "KeyT" } } });
+    expect(handler(keyDown({ code: "KeyT", key: "t" }))).toBe(true);
+
+    useUi.setState({ shortcutOverrides: {}, settingsOpen: true });
+    expect(handler(keyDown({ code: "KeyT", key: "t", ctrlKey: true }))).toBe(true);
+    useUi.setState({ settingsOpen: false, shortcutOverrides: {} });
   });
 });

@@ -45,6 +45,7 @@ export const ShortcutId = {
   Stash: "stash",
   BackToGraph: "backToGraph",
   GraphNav: "graphNav",
+  GraphSelectAdditive: "graphSelectAdditive",
   FileListNav: "fileListNav",
   DifferenceNav: "differenceNav",
   DiffFileNav: "diffFileNav",
@@ -181,6 +182,12 @@ export const SHORTCUTS: Shortcut[] = [
   {
     id: ShortcutId.GraphNav,
     keys: { code: ["ArrowUp", "ArrowDown"], label: "↑ ↓" },
+    scope: ShortcutScope.History,
+    kind: ShortcutKind.Contextual,
+  },
+  {
+    id: ShortcutId.GraphSelectAdditive,
+    keys: { mod: true, code: "Space" },
     scope: ShortcutScope.History,
     kind: ShortcutKind.Contextual,
   },

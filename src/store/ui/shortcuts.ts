@@ -5,6 +5,7 @@ import {
   SHORTCUTS,
   defaultKeysFor,
   isCustomizableShortcut,
+  isReservedShortcutKeys,
   isSameShortcutKeys,
   shortcutById,
   type CustomShortcutKeys,
@@ -49,6 +50,7 @@ export function createShortcutsSlice(set: SliceSet<ShortcutsSlice>): ShortcutsSl
 
         const next: ShortcutOverrides = { ...s.shortcutOverrides };
         const normalized = normalizeKeys(keys);
+        if (isReservedShortcutKeys(normalized)) return s;
         if (isSameShortcutKeys(normalized, defaultKeysFor(shortcut, isMac))) {
           delete next[id];
         } else {

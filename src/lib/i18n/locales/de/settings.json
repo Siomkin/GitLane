@@ -175,6 +175,7 @@
       "stash": "Lokale Änderungen stashen",
       "backToGraph": "Zurück zum Commit-Graphen",
       "graphNav": "Commit-Auswahl bewegen (Umschalt erweitert den Bereich)",
+      "graphSelectAdditive": "Fokussierten Commit zur Auswahl hinzufügen oder entfernen",
       "fileListNav": "Durch die Liste der geänderten Dateien bewegen",
       "differenceNav": "Vorheriger / nächster Unterschied in der Einbeziehen-Ansicht (springt in benachbarte Datei)",
       "diffFileNav": "Vorherige / nächste geänderte Datei in der Einbeziehen-Ansicht",

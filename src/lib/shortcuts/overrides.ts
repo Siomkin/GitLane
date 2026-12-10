@@ -1,10 +1,10 @@
 import { isMac as defaultIsMac } from "@/lib/platform";
 import {
   SHORTCUTS,
+  ShortcutId,
   isCustomizableShortcut,
   shortcutById,
   type Shortcut,
-  type ShortcutId,
   type ShortcutKeys,
 } from "./registry";
 
@@ -109,9 +109,29 @@ export function matchesEvent(
   );
 }
 
+/** Shortcuts permitted to run while the integrated terminal has focus. */
+export const TERMINAL_SAFE_SHORTCUT_IDS: readonly ShortcutId[] = [
+  ShortcutId.RepoTabByIndex,
+  ShortcutId.RepoTabPrev,
+  ShortcutId.RepoTabNext,
+  ShortcutId.ToggleTerminal,
+];
+
+/** Custom Ctrl+Shift codes on Windows/Linux that xterm does not map to C0
+ *  control sequences, CSI escape sequences, or scrollback actions. */
+const TERMINAL_SAFE_CTRL_SHIFT_CODE_RE =
+  /^(Key[A-Z]|Digit[013-9]|BracketLeft|BracketRight|Comma|Period|Slash|Semicolon|Quote|Backquote|Equal|Backslash|IntlBackslash)$/;
+
+/** Chords reserved for keyboard focus traversal (`Tab` and `Shift+Tab`) that
+ *  must never be accepted as global command bindings. */
+export function isReservedShortcutKeys(keys: CustomShortcutKeys): boolean {
+  return keys.code === "Tab" && !keys.mod && !keys.alt;
+}
+
 /** Convert a DOM `KeyboardEvent` (or `KeyChord`) into a normalized custom chord.
- *  Returns `null` for modifier-only keys, missing codes, or chords using the
- *  non-primary modifier (`Ctrl` on macOS, `Meta` on Windows/Linux). */
+ *  Returns `null` for modifier-only keys, missing codes, reserved focus keys
+ *  (`Tab` / `Shift+Tab`), or chords using the non-primary modifier (`Ctrl` on
+ *  macOS, `Meta` on Windows/Linux). */
 export function chordFromKeyboardEvent(event: KeyChord, isMac: boolean): CustomShortcutKeys | null {
   if (!event.code || MODIFIER_CODES.has(event.code)) return null;
   const mod = isMac ? event.metaKey : event.ctrlKey;
@@ -121,7 +141,43 @@ export function chordFromKeyboardEvent(event: KeyChord, isMac: boolean): CustomS
   if (mod) keys.mod = true;
   if (event.shiftKey) keys.shift = true;
   if (event.altKey) keys.alt = true;
+  if (isReservedShortcutKeys(keys)) return null;
   return keys;
+}
+
+/** Whether `shortcut` with its effective binding `keys` may fire while the
+ *  integrated terminal has focus without stealing shell/PTY input. */
+export function isTerminalSafeBinding(
+  shortcut: Shortcut,
+  keys: ShortcutKeys | null,
+  isMac: boolean,
+): boolean {
+  if (!keys || !TERMINAL_SAFE_SHORTCUT_IDS.includes(shortcut.id)) return false;
+  if (isMac) return Boolean(keys.mod);
+  if (isSameShortcutKeys(keys, defaultKeysFor(shortcut, false))) return true;
+  if (typeof keys.code !== "string") return false;
+  return (
+    Boolean(keys.mod) &&
+    Boolean(keys.shift) &&
+    !keys.alt &&
+    TERMINAL_SAFE_CTRL_SHIFT_CODE_RE.test(keys.code)
+  );
+}
+
+/** Whether `event` matches any shortcut allowed to run while the integrated
+ *  terminal has focus. Shared by xterm's custom key event handler (so xterm
+ *  yields those chords to GitLane) and the global dispatcher. */
+export function matchesTerminalSafeShortcut(
+  event: KeyChord,
+  isMac: boolean,
+  overrides?: ShortcutOverrides,
+): boolean {
+  for (const shortcut of SHORTCUTS) {
+    const effective = keysFor(shortcut, isMac, overrides);
+    if (!isTerminalSafeBinding(shortcut, effective, isMac)) continue;
+    if (matchesEvent(shortcut, event, isMac, overrides)) return true;
+  }
+  return false;
 }
 
 export function isSameShortcutKeys(a: ShortcutKeys | null, b: ShortcutKeys | null): boolean {
@@ -202,6 +258,7 @@ function normalizeRawKeys(raw: unknown): CustomShortcutKeys | null {
   if (obj.mod) keys.mod = true;
   if (obj.shift) keys.shift = true;
   if (obj.alt) keys.alt = true;
+  if (isReservedShortcutKeys(keys)) return null;
   return keys;
 }
 
