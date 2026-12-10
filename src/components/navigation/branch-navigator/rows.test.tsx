@@ -593,7 +593,9 @@ describe("StashRow", () => {
         fireEvent.keyDown(input2, { key: "Enter" });
       });
       expect(useUi.getState().renamingStash).toBeNull();
-      expect(useNotifications.getState().toasts.slice(-1)[0]?.kind).toBe("error");
+      expect(useNotifications.getState().toasts).toEqual([
+        expect.objectContaining({ kind: "error" }),
+      ]);
     } finally {
       useRepo.setState({ renameStash: realRenameStash });
       useUi.setState({ renamingStash: null });
