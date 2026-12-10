@@ -783,8 +783,7 @@ describe("FilesPanel — selection linkage", () => {
     await useRepo.getState().openRepoFile("a.ts");
     await useRepo.getState().openRepoFile("a.ts", undefined, OID_A);
     resolveBaseline("head baseline");
-    await Promise.resolve();
-    await Promise.resolve();
+    await new Promise((r) => setTimeout(r, 0));
 
     expect(useRepo.getState().fileView?.oid).toBe(OID_A);
     expect(useRepo.getState().fileView?.baseline).toBeUndefined();

@@ -35,12 +35,13 @@ fn commit_file_text_reads_the_commit_blob_not_the_worktree() {
         Some("fileMissing")
     );
 
-    // Guards mirror the worktree reader: traversal and git-metadata paths are
-    // refused before any lookup.
-    for file in ["../outside.txt", ".git/config", ""] {
-        assert!(
-            commit_file_text(path, &earlier.to_string(), file).is_err(),
-            "{file}"
+    // Guards mirror the worktree reader: traversal, git-metadata, and embedded
+    // NUL paths are refused with a typed error (never panicking in CString).
+    for file in ["../outside.txt", ".git/config", "", "a\0b.txt"] {
+        assert_eq!(
+            code(&earlier.to_string(), file).as_deref(),
+            Some("fileMissing"),
+            "{file:?}"
         );
     }
 

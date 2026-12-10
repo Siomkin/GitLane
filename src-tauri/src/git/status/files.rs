@@ -237,7 +237,7 @@ fn lookup_commit_blob(
     file: &str,
     oid: &str,
 ) -> Result<Oid, RepoFileTextError> {
-    if file.is_empty() || file.starts_with('/') {
+    if file.is_empty() || file.starts_with('/') || file.contains('\0') {
         return Err(RepoFileTextError::Missing(format!(
             "refusing path in commit tree: {file:?}"
         )));
