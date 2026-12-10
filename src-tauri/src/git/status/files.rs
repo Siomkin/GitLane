@@ -1,13 +1,14 @@
-//! Repository file listing + worktree text reads for the Files browser.
+//! Repository file listing + text reads for the Files browser.
 //!
-//! The listing is what's actually on disk right now: tracked files from the
-//! index (fast — no worktree walk), corrected by one status pass that adds
-//! untracked (non-ignored) files and drops paths deleted from the worktree.
-//! The text read serves the read-only file viewer; binary and oversized files
-//! come back as flags, never as raw bytes.
+//! Two listings: the worktree (what's actually on disk right now — tracked
+//! files from the index, corrected by one status pass that adds untracked
+//! (non-ignored) files and drops paths deleted from the worktree) and a
+//! historical commit's full tree (the Files tab's commit view). The text reads
+//! serve the read-only file viewer — worktree or commit blob alike; binary and
+//! oversized files come back as flags, never as raw bytes.
 
 use crate::num::{u64_from_usize, usize_from_u64};
-use git2::Status;
+use git2::{ObjectType, Oid, Status, TreeWalkMode, TreeWalkResult};
 use std::collections::BTreeSet;
 
 use crate::git::file_state;
@@ -19,6 +20,12 @@ use crate::git::worktree_fs::open_worktree_file;
 /// at the cap (`truncated: true`) — a multi-megabyte string would stall the
 /// webview for a file nobody scrolls to the end of.
 const MAX_TEXT_BYTES: u64 = 2 * 1024 * 1024; // 2 MiB
+
+/// Hard ceiling on the uncompressed blob size `commit_file_text` will inflate
+/// into memory from the ODB. libgit2 has no partial ODB read, so blobs above
+/// this threshold are flagged `truncated: true, text: None` from the ODB header
+/// alone without allocating the object (e.g., 200 MB historical binaries).
+pub(super) const MAX_COMMIT_BLOB_ALLOC_BYTES: u64 = 16 * 1024 * 1024; // 16 MiB
 
 /// Hard cap on paths returned by [`list_repo_files`]. Beyond this the listing
 /// is cut at the cap (`truncated: true`): a monorepo with hundreds of thousands
@@ -45,6 +52,54 @@ pub(super) fn bound_paths(files: BTreeSet<String>, cap: usize) -> RepoFiles {
         paths: files.into_iter().take(cap).collect(),
         truncated,
     }
+}
+
+/// The full file tree of the commit `oid`, repo-relative and sorted — bounded
+/// to [`MAX_REPO_FILES`], with `truncated` set when the tree holds more. This
+/// is the Files tab's commit view: everything the commit snapshots, not just
+/// the paths it changed. Blob entries only — gitlinks (submodule commits) are
+/// skipped for the same reason [`list_repo_files`] skips them: the viewer
+/// can't open one, so the row would be dead. The tree is immutable, so the
+/// listing needs no status pass and no freshness guard.
+pub fn list_commit_files(path: &str, oid: &str) -> Result<RepoFiles, git2::Error> {
+    let repo = open(path)?;
+    let tree = find_commit(&repo, oid)?.tree()?;
+
+    let mut files: BTreeSet<String> = BTreeSet::new();
+    // The walk root is a directory prefix that already ends in `/` ("" at the
+    // tree's top), so `{root}{name}` is the repo-relative path (the same
+    // join `suggest_tree_paths` uses).
+    tree.walk(TreeWalkMode::PreOrder, |root, entry| {
+        let Ok(name) = entry.name() else {
+            // Skip non-UTF-8 entries so libgit2 never descends into a non-UTF-8
+            // directory (descending would fail `git_tree_walk` when decoding
+            // `root` as UTF-8 and drop valid siblings).
+            return TreeWalkResult::Skip;
+        };
+        if entry.kind() == Some(ObjectType::Blob) {
+            files.insert(format!("{root}{name}"));
+        }
+        // Trees recurse (PreOrder); gitlinks and anything else have no
+        // children to visit and no text to list.
+        TreeWalkResult::Ok
+    })?;
+    Ok(bound_paths(files, MAX_REPO_FILES))
+}
+
+/// Resolve an object id and require it to name a commit (not a blob, tree, or
+/// tag) — the listing and the blob read both key on one.
+fn find_commit<'repo>(
+    repo: &'repo git2::Repository,
+    oid: &str,
+) -> Result<git2::Commit<'repo>, git2::Error> {
+    let oid = Oid::from_str(oid)?;
+    repo.find_commit(oid)
+}
+
+/// Display form of an object id in error text (the write path's `short_oid`
+/// stays module-private there — reads spell their own).
+fn short_oid(oid: &str) -> &str {
+    oid.get(..7).unwrap_or(oid)
 }
 
 /// Every file in the repository worktree, repo-relative and sorted — bounded to
@@ -153,6 +208,130 @@ pub fn repo_file_text(
         truncated,
         binary: false,
         expected_state,
+    })
+}
+
+/// Read one file's text as of commit `oid` for the viewer — the Files tab's
+/// commit view opens blobs straight from that commit's tree, never from the
+/// worktree, so history reads the bytes the commit actually recorded. The
+/// read is inherently read-only (a commit is immutable): `expected_state` is
+/// always `None`, which is also the frontend's edit gate. Binary and
+/// oversized blobs come back as flags, exactly like [`repo_file_text`]; blobs
+/// above [`MAX_COMMIT_BLOB_ALLOC_BYTES`] short-circuit from the ODB header
+/// without inflating the object into memory.
+pub fn commit_file_text(
+    path: &str,
+    oid: &str,
+    file: &str,
+) -> Result<RepoFileContent, RepoFileTextError> {
+    commit_file_text_with_alloc_cap(path, oid, file, MAX_COMMIT_BLOB_ALLOC_BYTES)
+}
+
+/// Resolve a `/`-separated commit tree path by looking up each segment by its
+/// exact bytes (`Tree::get_name`), rather than `Tree::get_path` (which treats
+/// `\` as a separator on Windows and could resolve a Unix-created `dir\file.txt`
+/// to `dir/file.txt`). Also rejects empty, traversal, and `.git` segments.
+fn lookup_commit_blob(
+    repo: &git2::Repository,
+    root: git2::Tree<'_>,
+    file: &str,
+    oid: &str,
+) -> Result<Oid, RepoFileTextError> {
+    if file.is_empty() || file.starts_with('/') || file.contains('\0') {
+        return Err(RepoFileTextError::Missing(format!(
+            "refusing path in commit tree: {file:?}"
+        )));
+    }
+    let segments: Vec<&str> = file.split('/').collect();
+    if segments
+        .iter()
+        .any(|s| s.is_empty() || *s == "." || *s == ".." || s.eq_ignore_ascii_case(".git"))
+    {
+        return Err(RepoFileTextError::Missing(format!(
+            "refusing path in commit tree: {file:?}"
+        )));
+    }
+
+    let mut tree = root;
+    for (idx, seg) in segments.iter().enumerate() {
+        let (kind, entry_id) = {
+            let entry = tree.get_name(seg).ok_or_else(|| {
+                RepoFileTextError::Missing(format!(
+                    "{file:?} is not present in commit {}",
+                    short_oid(oid)
+                ))
+            })?;
+            (entry.kind(), entry.id())
+        };
+        let is_last = idx + 1 == segments.len();
+        if is_last {
+            // gitlink (submodule commit) / tree entry — not a file blob to display.
+            if kind != Some(ObjectType::Blob) {
+                return Err(RepoFileTextError::Missing(format!(
+                    "{file:?} is not a file in commit {}",
+                    short_oid(oid)
+                )));
+            }
+            return Ok(entry_id);
+        }
+        if kind != Some(ObjectType::Tree) {
+            return Err(RepoFileTextError::Missing(format!(
+                "{file:?} is not present in commit {}",
+                short_oid(oid)
+            )));
+        }
+        tree = repo.find_tree(entry_id)?;
+    }
+    unreachable!("non-empty segments always return on the last element")
+}
+
+pub(super) fn commit_file_text_with_alloc_cap(
+    path: &str,
+    oid: &str,
+    file: &str,
+    alloc_cap: u64,
+) -> Result<RepoFileContent, RepoFileTextError> {
+    let repo = open(path)?;
+    let tree = find_commit(&repo, oid)?.tree()?;
+    let blob_oid = lookup_commit_blob(&repo, tree, file, oid)?;
+
+    // Size from the ODB header before loading, mirroring `repo_file_head_text`
+    // and `read_binary_blob`: never inflate huge blobs past the allocation cap.
+    let (size, _) = repo.odb().and_then(|odb| odb.read_header(blob_oid))?;
+    let size = u64_from_usize(size);
+    if size > alloc_cap {
+        return Ok(RepoFileContent {
+            text: None,
+            size,
+            truncated: true,
+            binary: false,
+            expected_state: None,
+        });
+    }
+
+    let blob = repo.find_blob(blob_oid)?;
+    let bytes = blob.content();
+    let cap = usize_from_u64(MAX_TEXT_BYTES);
+    let truncated = size > MAX_TEXT_BYTES;
+
+    if bytes[..bytes.len().min(BINARY_SNIFF_BYTES)].contains(&0) {
+        return Ok(RepoFileContent {
+            text: None,
+            size,
+            truncated: false,
+            binary: true,
+            expected_state: None,
+        });
+    }
+
+    Ok(RepoFileContent {
+        // Lossy at the cap or for non-UTF-8 bytes, same as the worktree read:
+        // the replacement character beats failing the whole view.
+        text: Some(String::from_utf8_lossy(&bytes[..bytes.len().min(cap)]).into_owned()),
+        size,
+        truncated,
+        binary: false,
+        expected_state: None,
     })
 }
 

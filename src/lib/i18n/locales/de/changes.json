@@ -8,6 +8,10 @@
   "repoFiles": {
     "partialBadge": "Teilweise",
     "partialTitle": "Dieses Repository hat mehr Dateien als das Anzeigelimit, daher wird hier nur der erste Teil des Baums gezeigt — der Filter oben durchsucht nur diese Pfade. Das Pfadfeld in der Verlaufssuche deckt weiterhin das gesamte Repository ab.",
+    "workspaceBadge": "Arbeitsverzeichnis",
+    "workspaceBadgeTitle": "Dateien auf der Festplatte — getrackt und untracked.",
+    "commitBadgeTitle": "Zeigt das Repository so, wie es beim Commit {{oid}} war.",
+    "commitViewTitle": "Inhalt dieser Datei beim Commit {{oid}} — schreibgeschützt.",
     "filterPlaceholder": "Dateien filtern…",
     "filterAria": "Repository-Dateien filtern",
     "listError": "Dateien konnten nicht aufgelistet werden.",
@@ -17,6 +21,7 @@
     "moreMatches": "+{{count}} weitere — Filter verfeinern.",
     "fileAria": "Datei {{path}}",
     "largeFileTruncated": "Große Datei — es werden die ersten {{shown}} von {{total}} angezeigt. Schreibgeschützt.",
+    "largeFileNoPreview": "Datei ist zu groß für die Vorschau.",
     "readError": "Diese Datei konnte nicht gelesen werden.",
     "binaryNoPreview": "Binärdatei — keine Textvorschau.",
     "fileContentsAria": "Dateiinhalt",

@@ -54,6 +54,9 @@ export interface FileViewHeaderProps {
   totalLines: number | null;
   /** Byte size for the stats line, or null to hide it. */
   size: number | null;
+  /** Short commit id shown as a passive context badge when the content comes
+   * from a commit's tree rather than the worktree (issue #714), else null. */
+  commitContext?: string | null;
   showPreview: boolean;
   mode: FileViewMode;
   onMode: (m: FileViewMode) => void;
@@ -76,6 +79,7 @@ export function FileViewHeader({
   path,
   totalLines,
   size,
+  commitContext,
   showPreview,
   mode,
   onMode,
@@ -97,6 +101,14 @@ export function FileViewHeader({
       <span className="min-w-0 truncate font-mono text-[12.5px] text-neutral-700 dark:text-neutral-200">
         {path}
       </span>
+      {commitContext && (
+        <span
+          title={t("repoFiles.commitViewTitle", { oid: commitContext })}
+          className="flex-none rounded bg-black/[0.06] px-[7px] py-0.5 text-[10px] font-bold tracking-[0.03em] text-neutral-500 dark:bg-white/10 dark:text-neutral-400"
+        >
+          {commitContext}
+        </span>
+      )}
       {dirty && (
         <span
           aria-label={t("repoFiles.unsavedChanges")}

@@ -19,6 +19,15 @@ pub async fn list_repo_files(path: String) -> Result<RepoFiles, CommandError> {
     blocking(move || git::status::list_repo_files(&path)).await
 }
 
+/// The full file tree of commit `oid` (blob paths only, gitlinks skipped),
+/// repo-relative and sorted — the Files tab's commit view, bounded and flagged
+/// like `list_repo_files`. The tree walk can be expensive on large commits, so
+/// it runs on the blocking pool like its worktree sibling.
+#[cfg_attr(feature = "desktop", tauri::command)]
+pub async fn list_commit_files(path: String, oid: String) -> Result<RepoFiles, CommandError> {
+    blocking(move || git::status::list_commit_files(&path, &oid)).await
+}
+
 /// Read one worktree file's text for the read-only viewer. Binary/oversized
 /// content comes back as flags, never raw bytes. Reads up to a couple MiB off
 /// disk, so it runs on the blocking pool (like `read_binary_blob`).
@@ -29,6 +38,19 @@ pub async fn repo_file_text(
     max_bytes: Option<u64>,
 ) -> Result<RepoFileContent, CommandError> {
     blocking(move || git::status::repo_file_text(&path, &file, max_bytes)).await
+}
+
+/// Read one file's text as of commit `oid` for the read-only viewer — the
+/// Files tab's commit view shows the bytes that commit recorded, never the
+/// worktree. Reads a blob (possibly inflating a packed object), so it runs on
+/// the blocking pool like the worktree read.
+#[cfg_attr(feature = "desktop", tauri::command)]
+pub async fn commit_file_text(
+    path: String,
+    oid: String,
+    file: String,
+) -> Result<RepoFileContent, CommandError> {
+    blocking(move || git::status::commit_file_text(&path, &oid, &file)).await
 }
 
 /// The committed (HEAD) text of one file — the baseline for the viewer/editor's

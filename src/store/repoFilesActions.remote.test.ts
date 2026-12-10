@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 
-import { fileViewEditBlockedReason, isFileViewEditable } from "./repoFilesActions";
+import { fileViewEditBlockedReason, isFileViewEditable } from "./fileViewState";
 import type { FileViewState } from "./repoTypes";
 
 const view = {
@@ -23,5 +23,16 @@ describe("editing files of a remote repository", () => {
     expect(fileViewEditBlockedReason(view, "ssh://devbox/srv/app")).toBe(
       "Files in a remote repository open read-only",
     );
+  });
+
+  it("a commit view never reports an edit-blocked reason on SSH or mixed line endings", () => {
+    const commitView = {
+      ...view,
+      oid: "abc1234",
+      content: { ...view.content!, text: "one\r\ntwo\n" },
+    } as unknown as FileViewState;
+    expect(isFileViewEditable(commitView, "ssh://devbox/srv/app")).toBe(false);
+    expect(fileViewEditBlockedReason(commitView, "ssh://devbox/srv/app")).toBeNull();
+    expect(fileViewEditBlockedReason(commitView, "/repo")).toBeNull();
   });
 });

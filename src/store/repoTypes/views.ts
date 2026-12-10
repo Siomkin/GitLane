@@ -116,6 +116,21 @@ export interface RepoFilesState {
   error: string | null;
 }
 
+/** The full tree of the commit the Files tab is keyed to (issue #714), same
+ * shape as [`RepoFilesState`] plus the owning `oid`: the panel treats an oid
+ * mismatch as not-yet-loaded, so a newly selected commit never flashes the
+ * previous commit's rows. A commit's tree is immutable — no watcher refresh
+ * drives this slice; it reloads only on selection change or retry. */
+export interface CommitFilesState {
+  /** The commit this listing was loaded for. */
+  oid: string;
+  /** Repo-relative paths, sorted (blob entries only — gitlinks skipped). */
+  files: string[];
+  truncated: boolean;
+  loading: boolean;
+  error: string | null;
+}
+
 /** In-app edit session for the open file (GL-212). Present only while editing.
  * Dirtiness is derived (`draft !== content.text`) rather than stored, so a save
  * that republishes `content.text` clears it with no extra bookkeeping. */
@@ -135,10 +150,15 @@ export interface FileEditState {
 }
 
 /** A repository file opened in the center pane (from the Files tab). Read-only
- * by default (GL-211); `edit` is set once the user starts editing (GL-212). */
+ * by default (GL-211); `edit` is set once the user starts editing (GL-212).
+ * `oid` is set when the content comes from a commit's tree (issue #714) — an
+ * immutable, inherently read-only source: no edit session, no HEAD baseline. */
 export interface FileViewState {
   /** Repo-relative path of the opened file. */
   path: string;
+  /** The commit whose tree this view reads from, or null/absent for a
+   * worktree file. */
+  oid?: string | null;
   content: RepoFileContent | null;
   loading: boolean;
   error: string | null;

@@ -30,12 +30,28 @@ export const filesApi = {
   listRepoFiles: async (path: string): Promise<RepoFiles> =>
     parse(repoFilesSchema, await invoke("list_repo_files", { path }), "list_repo_files"),
 
+  /** The full file tree of commit `oid` (blob paths only, gitlinks skipped),
+   * repo-relative and sorted — the Files tab's commit view, bounded and
+   * flagged like `listRepoFiles`. */
+  listCommitFiles: async (path: string, oid: string): Promise<RepoFiles> =>
+    parse(repoFilesSchema, await invoke("list_commit_files", { path, oid }), "list_commit_files"),
+
   /** Read one worktree file's text for the read-only viewer. */
   repoFileText: async (path: string, file: string, maxBytes?: number): Promise<RepoFileContent> =>
     parse(
       repoFileContentSchema,
       await invoke("repo_file_text", { path, file, maxBytes: maxBytes ?? null }),
       "repo_file_text",
+    ),
+
+  /** Read one file's text as of commit `oid` for the read-only viewer — the
+   * bytes that commit recorded, never the worktree. Immutable source: no
+   * `expectedState`, so the viewer offers no edit entry. */
+  commitFileText: async (path: string, oid: string, file: string): Promise<RepoFileContent> =>
+    parse(
+      repoFileContentSchema,
+      await invoke("commit_file_text", { path, oid, file }),
+      "commit_file_text",
     ),
 
   /** The committed (HEAD) text of a file — the baseline for the viewer/editor's

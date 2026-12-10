@@ -5,11 +5,7 @@ import { WarningIcon } from "@/components/ui/icons";
 import { useWorkspaceEscape } from "@/hooks/useWorkspaceEscape";
 import { languageForPath } from "@/lib/highlight";
 import { useRepo } from "@/store/repo";
-import {
-  fileViewEditBlockedReason,
-  isFileViewDirty,
-  isFileViewEditable,
-} from "@/store/repoFilesActions";
+import { fileViewEditBlockedReason, isFileViewDirty, isFileViewEditable } from "@/store/fileViewState";
 import { formatBytes } from "@/lib/binaryFile";
 import { splitLinesCapped, utf8Bytes } from "@/features/repo-files/format";
 import { computeLineChangesText, FILE_VIEW_MAX_LINES } from "./lineChanges";
@@ -83,9 +79,10 @@ export function RepoFileWorkspace() {
     >
       <FileViewHeader
         path={fileView.path}
-        totalLines={content && !content.binary ? totalLines : null}
-        size={content && !content.binary ? content.size : null}
-        showPreview={showPreview}
+        totalLines={content && !content.binary && content.text != null ? totalLines : null}
+        size={content && !content.binary && content.text != null ? content.size : null}
+        commitContext={fileView.oid ? fileView.oid.slice(0, 7) : null}
+        showPreview={showPreview && content?.text != null}
         mode={mode}
         onMode={setMode}
         editable={editable}
@@ -103,11 +100,11 @@ export function RepoFileWorkspace() {
         onClose={() => guardedDiscard(closeRepoFile)}
       />
 
-      {!editing && effectiveMode === FileViewMode.Source && content?.truncated && (
+      {!editing && effectiveMode === FileViewMode.Source && content?.truncated && content.text != null && (
         <div className="flex h-9 shrink-0 items-center gap-2 border-b border-amber-500/15 bg-amber-500/[0.08] px-3 text-[12px] text-amber-700 dark:text-amber-300">
           <WarningIcon className="h-3.5 w-3.5 shrink-0" />
           {t("repoFiles.largeFileTruncated", {
-            shown: formatBytes(utf8Bytes(content.text ?? "")),
+            shown: formatBytes(utf8Bytes(content.text)),
             total: formatBytes(content.size),
           })}
         </div>
@@ -126,7 +123,7 @@ export function RepoFileWorkspace() {
             <p className="max-w-full truncate text-[12px]">{fileView.error}</p>
             <button
               type="button"
-              onClick={() => void openRepoFile(fileView.path)}
+              onClick={() => void openRepoFile(fileView.path, undefined, fileView.oid ?? undefined)}
               className="mt-1 h-8 rounded-lg bg-[color:var(--accent)] px-3.5 text-[12px] font-semibold text-white hover:brightness-110"
             >
               {t("repoFiles.retry")}
@@ -136,6 +133,12 @@ export function RepoFileWorkspace() {
           <div className="flex h-full flex-col items-center justify-center gap-2.5 px-6 text-center text-neutral-400">
             <FileIcon path={fileView.path} size={36} />
             <p className="text-[13px] font-medium text-neutral-600 dark:text-neutral-300">{t("repoFiles.binaryNoPreview")}</p>
+            <p className="font-mono text-[12px]">{formatBytes(content.size)}</p>
+          </div>
+        ) : content?.truncated && content.text == null ? (
+          <div className="flex h-full flex-col items-center justify-center gap-2.5 px-6 text-center text-neutral-400">
+            <FileIcon path={fileView.path} size={36} />
+            <p className="text-[13px] font-medium text-neutral-600 dark:text-neutral-300">{t("repoFiles.largeFileNoPreview")}</p>
             <p className="font-mono text-[12px]">{formatBytes(content.size)}</p>
           </div>
         ) : editing && fileView.edit ? (

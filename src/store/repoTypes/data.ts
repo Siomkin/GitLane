@@ -21,6 +21,7 @@ import type { PendingCheckoutRef } from "@/lib/checkoutPending";
 import type { PendingRefWrite } from "@/lib/pendingRefWrites";
 import { emptyAdvancedState } from "@/lib/advancedRepoState";
 import {
+  CommitFilesState,
   CompareState,
   FileHistoryState,
   FileViewState,
@@ -128,6 +129,11 @@ export interface RepoDataState {
   compare: CompareState | null;
   /** The Files-tab repository listing, or null before its first load. */
   repoFiles: RepoFilesState | null;
+  /** The Files-tab tree for the selected commit (issue #714), or null before
+   * its first load for the current selection — the slice carries its oid, and
+   * a mismatch reads as not-yet-loaded so the previous commit's rows never
+   * linger. */
+  commitTreeFiles: CommitFilesState | null;
   /** A repository file opened read-only in the center pane, or null. */
   fileView: FileViewState | null;
   selectedFile: SelectedFile | null;
@@ -240,6 +246,7 @@ export function createInitialRepoData(
     fileHistory: null,
     compare: null,
     repoFiles: null,
+    commitTreeFiles: null,
     fileView: null,
     selectedFile: null,
     fileSelectionRequestId: 0,

@@ -35,8 +35,19 @@ beforeEach(() => {
   invokeMock.mockImplementation((cmd: string) =>
     cmd === "repo_file_head_text" ? Promise.resolve(null) : Promise.resolve(undefined),
   );
-  useRepo.setState({ summary, repoFiles: null, fileView: null });
-  useUi.setState({ confirm: null, menu: null });
+  useRepo.setState({
+    summary,
+    repoFiles: null,
+    commitTreeFiles: null,
+    fileView: null,
+    // Selection state: a repo switch wipes these in the real app; tests left
+    // behind a commit selection would silently reuse the cached commit tree.
+    selectedCommit: null,
+    selectedCommits: [],
+    wipSelected: false,
+    selectionDiff: null,
+  });
+  useUi.setState({ confirm: null, menu: null, leftTab: "history" });
 });
 
 describe("FilesPanel", () => {
@@ -566,5 +577,215 @@ describe("FilesPanel", () => {
       y: 85,
       path: "src/App.tsx",
     });
+  });
+});
+
+// Issue #714: the Files tab follows the selection. A single selected commit
+// shows that commit's full tree and opens rows from the commit's blobs; every
+// other route (WIP, multi-select, nothing) keeps the worktree listing.
+describe("FilesPanel — selection linkage", () => {
+  const OID_A = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+  const OID_B = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+
+  const selectCommits = (...oids: string[]) =>
+    useRepo.setState({
+      selectedCommit: oids[0] ?? null,
+      selectedCommits: oids,
+      wipSelected: false,
+      selectionDiff: null,
+    });
+
+  const mockListings = (commitPaths: string[], worktreePaths: string[]) => {
+    invokeMock.mockImplementation((command: string) => {
+      if (command === "list_commit_files") {
+        return Promise.resolve({ paths: commitPaths, truncated: false });
+      }
+      if (command === "list_repo_files") {
+        return Promise.resolve({ paths: worktreePaths, truncated: false });
+      }
+      return Promise.resolve({ text: "hi", size: 2, truncated: false, binary: false });
+    });
+  };
+
+  it("a selected commit lists that commit's full tree, not the worktree", async () => {
+    selectCommits(OID_A);
+    mockListings(["README.md", "src/App.tsx"], ["worktree-only.ts"]);
+    render(<FilesPanel />);
+
+    expect(await screen.findByText("README.md")).toBeInTheDocument();
+    expect(invokeMock).toHaveBeenCalledWith("list_commit_files", { path: "/r", oid: OID_A });
+    expect(invokeMock).not.toHaveBeenCalledWith("list_repo_files", expect.anything());
+    expect(screen.queryByText("worktree-only.ts")).not.toBeInTheDocument();
+    // The context mark names the commit (short hash), not the workspace.
+    expect(screen.getByTitle("Showing the repository as it was at commit aaaaaaa.")).toBeInTheDocument();
+  });
+
+  it("a commit-view row opens the blob from that commit (read-only, no worktree read)", async () => {
+    selectCommits(OID_A);
+    mockListings(["src/App.tsx"], []);
+    render(<FilesPanel />);
+    fireEvent.click(await screen.findByText("src"));
+    fireEvent.click(await screen.findByText("App.tsx"));
+
+    await waitFor(() => expect(useRepo.getState().fileView?.path).toBe("src/App.tsx"));
+    expect(useRepo.getState().fileView?.oid).toBe(OID_A);
+    expect(invokeMock).toHaveBeenCalledWith("commit_file_text", {
+      path: "/r",
+      oid: OID_A,
+      file: "src/App.tsx",
+    });
+    expect(invokeMock).not.toHaveBeenCalledWith("repo_file_text", expect.anything());
+    // No HEAD-diff baseline for an immutable view.
+    expect(invokeMock).not.toHaveBeenCalledWith("repo_file_head_text", expect.anything());
+  });
+
+  it("switching commits drops the previous tree immediately and never lets a stale listing republish", async () => {
+    selectCommits(OID_A);
+    mockListings(["a-file.ts"], []);
+    render(<FilesPanel />);
+    expect(await screen.findByText("a-file.ts")).toBeInTheDocument();
+
+    // Select commit B: A's rows must vanish the same frame, not linger while
+    // B loads.
+    let resolveB!: (v: unknown) => void;
+    invokeMock.mockImplementationOnce(
+      (_cmd: string) => new Promise((r) => (resolveB = r)),
+    );
+    act(() => selectCommits(OID_B));
+    expect(screen.queryByText("a-file.ts")).not.toBeInTheDocument();
+
+    // B resolves after A's selection is history — the slice's oid keeps it.
+    resolveB({ paths: ["b-file.ts"], truncated: false });
+    await waitFor(() => expect(screen.getByText("b-file.ts")).toBeInTheDocument());
+    expect(useRepo.getState().commitTreeFiles?.oid).toBe(OID_B);
+  });
+
+  it("out-of-order commit listings: the older selection's response cannot republish", async () => {
+    let resolveA!: (v: unknown) => void;
+    let commitCalls = 0;
+    invokeMock.mockImplementation((command: string) => {
+      if (command === "list_commit_files") {
+        commitCalls++;
+        // First call (A) is held; the second (B) resolves immediately.
+        return commitCalls === 1
+          ? new Promise((r) => (resolveA = r))
+          : Promise.resolve({ paths: ["new.ts"], truncated: false });
+      }
+      return Promise.resolve({ paths: [], truncated: false });
+    });
+    const p1 = useRepo.getState().loadCommitTreeFiles(OID_A);
+    const p2 = useRepo.getState().loadCommitTreeFiles(OID_B);
+    await p2;
+    resolveA({ paths: ["stale.ts"], truncated: false });
+    await p1;
+    expect(useRepo.getState().commitTreeFiles?.oid).toBe(OID_B);
+    expect(useRepo.getState().commitTreeFiles?.files).toEqual(["new.ts"]);
+  });
+
+  it("WIP / multi-select / no selection keep the worktree listing with the workspace mark", async () => {
+    mockListings(["commit-only.ts"], ["worktree.ts"]);
+
+    // WIP row selected.
+    useRepo.setState({ selectedCommit: OID_A, selectedCommits: [OID_A], wipSelected: true });
+    const { unmount } = render(<FilesPanel />);
+    expect(await screen.findByText("worktree.ts")).toBeInTheDocument();
+    expect(screen.queryByText("commit-only.ts")).not.toBeInTheDocument();
+    expect(screen.getByTitle("Files on disk right now — tracked and untracked.")).toBeInTheDocument();
+    expect(invokeMock).not.toHaveBeenCalledWith("list_commit_files", expect.anything());
+    unmount();
+
+    // Multi-select (merged diff): a union of changes, not one tree.
+    useRepo.setState({
+      commitTreeFiles: null,
+      selectedCommit: OID_A,
+      selectedCommits: [OID_A, OID_B],
+      wipSelected: false,
+    });
+    render(<FilesPanel />);
+    expect(await screen.findByText("worktree.ts")).toBeInTheDocument();
+    expect(screen.queryByText("commit-only.ts")).not.toBeInTheDocument();
+  });
+
+  it("commit rows carry no context menu — its affordances act on the worktree leaf", async () => {
+    selectCommits(OID_A);
+    mockListings(["src/App.tsx"], []);
+    render(<FilesPanel />);
+    fireEvent.click(await screen.findByText("src"));
+    const row = screen.getByText("App.tsx").closest("button")!;
+    const event = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
+    fireEvent(row, event);
+    expect(event.defaultPrevented).toBe(false);
+    expect(useUi.getState().menu).toBeNull();
+  });
+
+  it("a failed commit listing surfaces its own retry against the same oid", async () => {
+    selectCommits(OID_A);
+    let failing = true;
+    invokeMock.mockImplementation((command: string) => {
+      if (command === "list_commit_files") {
+        return failing ? Promise.reject("boom") : Promise.resolve({ paths: ["ok.ts"], truncated: false });
+      }
+      return Promise.resolve({ paths: [], truncated: false });
+    });
+    render(<FilesPanel />);
+    expect(await screen.findByText("Couldn't list files.")).toBeInTheDocument();
+    failing = false;
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("ok.ts")).toBeInTheDocument();
+    // Call 1 is the failed commit load, 2 the retry — no eager worktree listing.
+    expect(invokeMock).toHaveBeenCalledTimes(2);
+    expect(invokeMock).toHaveBeenNthCalledWith(2, "list_commit_files", { path: "/r", oid: OID_A });
+  });
+
+  it("keeps the worktree listing when the left sidebar is on Changes, even with a commit selected", async () => {
+    selectCommits(OID_A);
+    useUi.setState({ leftTab: "changes" });
+    mockListings(["commit-only.ts"], ["worktree.ts"]);
+    render(<FilesPanel />);
+    expect(await screen.findByText("worktree.ts")).toBeInTheDocument();
+    expect(screen.queryByText("commit-only.ts")).not.toBeInTheDocument();
+    expect(screen.getByTitle("Files on disk right now — tracked and untracked.")).toBeInTheDocument();
+    expect(invokeMock).not.toHaveBeenCalledWith("list_commit_files", expect.anything());
+  });
+
+  it("a commit view never reloads from the worktree and never enters an edit session", async () => {
+    useRepo.setState({
+      fileView: {
+        path: "a.ts",
+        oid: OID_A,
+        content: { text: "x", size: 1, truncated: false, binary: false, expectedState: FILE_STATE },
+        loading: false,
+        error: null,
+      },
+    });
+    await useRepo.getState().reloadFileView();
+    expect(invokeMock).not.toHaveBeenCalled();
+    useRepo.getState().beginFileEdit();
+    expect(useRepo.getState().fileView?.edit).toBeFalsy();
+    expect(useRepo.getState().fileView?.content?.expectedState).toBe(FILE_STATE);
+  });
+
+  it("a delayed worktree HEAD baseline does not attach to a historical commit view of the same path", async () => {
+    let resolveBaseline!: (v: string | null) => void;
+    invokeMock.mockImplementation((command: string) => {
+      if (command === "repo_file_text") {
+        return Promise.resolve({ text: "worktree", size: 8, truncated: false, binary: false });
+      }
+      if (command === "repo_file_head_text") {
+        return new Promise<string | null>((r) => (resolveBaseline = r));
+      }
+      if (command === "commit_file_text") {
+        return Promise.resolve({ text: "history", size: 7, truncated: false, binary: false });
+      }
+      return Promise.resolve(null);
+    });
+
+    await useRepo.getState().openRepoFile("a.ts");
+    await useRepo.getState().openRepoFile("a.ts", undefined, OID_A);
+    resolveBaseline("head baseline");
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(useRepo.getState().fileView?.oid).toBe(OID_A);
+    expect(useRepo.getState().fileView?.baseline).toBeUndefined();
   });
 });

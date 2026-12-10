@@ -5,7 +5,7 @@ import { api } from "@/lib/api";
 import { t } from "@/lib/i18n";
 import { withLocator } from "@/lib/paths";
 import { isActiveWorktreePath } from "@/lib/worktrees";
-import { fileViewHoldsDraft } from "@/store/repoFilesActions";
+import { fileViewHoldsDraft } from "@/store/fileViewState";
 import { refreshWorktreeScope } from "@/store/repoRefresh/worktreeScope";
 import { openIntent, publishedRepoSession, worktreeRequests } from "@/store/repoRequests";
 import type { RepoGet, RepoSet, RepoState } from "@/store/repoTypes";

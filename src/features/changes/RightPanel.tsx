@@ -21,7 +21,8 @@ const tabBtn = (active: boolean) =>
  * toolbar) carries the selected commit's identity + Checkout on the left and the
  * Details/Files toggle on the right. Below it the Details tab is the contextual
  * inspector (working changes, a multi-commit merged diff, or the selected
- * commit) and the Files tab browses the repository's files. */
+ * commit) and the Files tab browses the selected commit's full tree or the
+ * repository's worktree. */
 export const RightPanel = () => {
   const { t } = useTranslation("changes");
   const wipSelected = useRepo((state) => state.wipSelected);

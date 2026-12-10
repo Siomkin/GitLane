@@ -8,6 +8,10 @@
   "repoFiles": {
     "partialBadge": "Partial",
     "partialTitle": "This repository has more files than the listing cap, so only the first part of the tree is shown here — the filter above searches those paths only. The path field in the history search still covers the whole repository.",
+    "workspaceBadge": "Workspace",
+    "workspaceBadgeTitle": "Files on disk right now — tracked and untracked.",
+    "commitBadgeTitle": "Showing the repository as it was at commit {{oid}}.",
+    "commitViewTitle": "This file's content at commit {{oid}} — read-only.",
     "filterPlaceholder": "Filter files…",
     "filterAria": "Filter repository files",
     "listError": "Couldn't list files.",
@@ -17,6 +21,7 @@
     "moreMatches": "+{{count}} more — refine the filter.",
     "fileAria": "File {{path}}",
     "largeFileTruncated": "Large file — showing the first {{shown}} of {{total}}. Read-only.",
+    "largeFileNoPreview": "File too large to preview.",
     "readError": "Couldn't read this file.",
     "binaryNoPreview": "Binary file — no text preview.",
     "fileContentsAria": "File contents",
