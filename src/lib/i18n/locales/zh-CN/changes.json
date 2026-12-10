@@ -272,6 +272,20 @@
     "empty": "所选范围内没有文件更改。",
     "moreCommits": "还有 {{count}} 个…"
   },
+  "rangeSelection": {
+    "viewToggleAria": "所选内容的差异视图",
+    "viewRange": "区间",
+    "viewMerged": "合并",
+    "swapDirection": "交换方向",
+    "viewingRange_one": "正在查看两端之间的全部更改 — {{count}} 个提交",
+    "viewingRange_other": "正在查看两端之间的全部更改 — {{count}} 个提交",
+    "viewingRangeExtra_one": "正在查看两端之间的全部更改 — {{count}} 个提交（含 {{extra}} 个未选中）",
+    "viewingRangeExtra_other": "正在查看两端之间的全部更改 — {{count}} 个提交（含 {{extra}} 个未选中）",
+    "loading": "正在加载区间差异…",
+    "empty": "两端之间没有文件更改。",
+    "reviewTitle_one": "正在审查 {{count}} 个文件 · {{base}}…{{head}}",
+    "reviewTitle_other": "正在审查 {{count}} 个文件 · {{base}}…{{head}}"
+  },
   "ignore": {
     "folder": "忽略文件夹“{{name}}/”",
     "folderLocal": "仅在本地忽略文件夹 (exclude)",

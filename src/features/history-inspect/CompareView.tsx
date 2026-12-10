@@ -8,7 +8,7 @@ import { useRepo } from "@/store/repo";
 import { StatusBadge, StatusPill } from "@/components/ui/StatusBadge";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { DiffPane } from "./DiffPane";
-import { CloseIcon } from "@/components/ui/icons";
+import { CloseIcon, SwapArrowsIcon } from "@/components/ui/icons";
 
 /** Cap on rendered file rows so a huge compare result stays bounded in the DOM. */
 const FILE_RENDER_CAP = 400;
@@ -53,9 +53,7 @@ export function CompareView() {
           aria-label={compare.head === null ? t("compare.cannotSwapWorking") : t("compare.swapDirection")}
           className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-neutral-400 hover:bg-black/5 disabled:opacity-40 dark:hover:bg-white/5"
         >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" className="h-4 w-4">
-            <path d="m7 16 4 4 4-4M11 20V8M17 8 13 4 9 8M13 4v12" />
-          </svg>
+          <SwapArrowsIcon className="h-4 w-4" />
         </button>
         <span className="flex h-7 shrink-0 items-center gap-1 rounded-md bg-[color:var(--accent)] pl-1.5 pr-2.5 font-mono text-[12px] font-medium text-white">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-3 w-3">

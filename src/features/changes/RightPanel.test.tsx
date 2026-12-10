@@ -139,3 +139,60 @@ describe("RightPanel Files tab selection linkage", () => {
     expect(screen.queryByText("committed-at-c1.txt")).not.toBeInTheDocument();
   });
 });
+
+// Issue #692: a multi-commit selection routes by view — the accumulated range
+// inspector for a pick shown as a range, the merged union otherwise.
+describe("RightPanel range view routing", () => {
+  const rangeGraph: RepoGraph = {
+    commits: [
+      commit({ id: "c2", shortId: "bbb222", summary: "middle commit", parents: ["c1"], row: 1 }),
+      commit({ id: "c1", shortId: "aaa111", summary: "oldest commit", row: 2 }),
+    ],
+    edges: [],
+    laneCount: 1,
+    wipLane: null,
+    head: "c2",
+    truncated: false,
+  };
+  const picked = {
+    selectedCommit: "c2",
+    selectedCommits: ["c2", "c1"],
+    selectionDiff: { commits: ["c2", "c1"], files: [], loading: false, error: null },
+  };
+
+  it("shows the range inspector for a two-commit selection in range mode", () => {
+    invokeMock.mockImplementation(async (command: string) =>
+      command === "compare_refs"
+        ? { files: [], add: 0, del: 0, ahead: 2, behind: 0 }
+        : null,
+    );
+    useRepo.setState({ graph: rangeGraph, ...picked });
+    useUi.setState({ selectionView: "range" });
+    render(<RightPanel />);
+
+    expect(screen.getByText("aaa111…bbb222")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Swap direction" })).toBeInTheDocument();
+    // The commit identity bar belongs to the single-commit inspector only.
+    expect(screen.queryByRole("button", { name: "Copy SHA" })).not.toBeInTheDocument();
+  });
+
+  it("keeps the merged inspector when selectionView is merged (default)", () => {
+    useRepo.setState({ graph: rangeGraph, ...picked });
+    useUi.setState({ selectionView: "merged" });
+    render(<RightPanel />);
+
+    expect(screen.getByText("2 commits selected")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Swap direction" })).not.toBeInTheDocument();
+  });
+
+  it("falls back to the merged inspector without a stale Range toggle when the range can't resolve", () => {
+    // Graph trimmed away — no endpoints, so the route folds back to Selection
+    // and hides the Range toggle rather than showing Range as pressed.
+    useRepo.setState({ graph: null, ...picked });
+    useUi.setState({ selectionView: "range" });
+    render(<RightPanel />);
+
+    expect(screen.getByText("2 commits selected")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Range" })).not.toBeInTheDocument();
+  });
+});

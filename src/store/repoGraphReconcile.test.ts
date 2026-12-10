@@ -274,6 +274,21 @@ describe("reconcileGraphSelection", () => {
     expect(result.patch).not.toHaveProperty("fileSelectionRequestId");
   });
 
+  it("resets rangeSwapped when a refresh trims a multi-selection", () => {
+    const selected = ["a", "b", "c"];
+    const result = reconcileGraphSelection({
+      graph: graph(commit("a"), commit("b")),
+      selectionOwner: owner(selected),
+      liveSelection: live(selected, {
+        selectionDiff: { commits: selected, files: [], loading: false, error: null },
+      }),
+      repoSessionCurrent: true,
+    });
+
+    expect(result.selectedCommits).toEqual(["a", "b"]);
+    expect(result.patch.rangeSwapped).toBe(false);
+  });
+
   it("preserves a newer valid foreground selection, including same-value new arrays", () => {
     const captured = ["a", "b"];
     const newer = ["a", "b"];

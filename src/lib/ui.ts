@@ -32,6 +32,16 @@ export const ChangesView = {
 } as const;
 export type ChangesView = (typeof ChangesView)[keyof typeof ChangesView];
 
+/** Which inspector a multi-commit selection shows (issue #692): the picked
+ * commits' net merged diff (`Merged`, default) or the accumulated range between
+ * the endpoints (`Range`). Persisted in the ui store so a user's preference
+ * survives selections and restarts. */
+export const SelectionViewMode = {
+  Merged: "merged",
+  Range: "range",
+} as const;
+export type SelectionViewMode = (typeof SelectionViewMode)[keyof typeof SelectionViewMode];
+
 /** Shared monospace stack for diffs and the terminal. Lists a preferred face per
  *  platform so each OS renders its native programming font before the generic
  *  fallback: SF Mono/Menlo (macOS), Cascadia Code/Segoe UI Mono/Consolas

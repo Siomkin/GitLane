@@ -34,6 +34,7 @@ type GraphSelectionPatch = Partial<
     | "selectionAnchor"
     | "selectionDiff"
     | "wipSelected"
+    | "rangeSwapped"
     | "inspectParentIndex"
   >
 >;
@@ -181,6 +182,7 @@ export function reconcileGraphSelection({
           selectionAnchor,
           selectionDiff,
           ...(wipLost ? { wipSelected: false } : {}),
+          ...(selectionChanged || !multiNow ? { rangeSwapped: false } : {}),
           ...(fellBackSelection ? { inspectParentIndex: 0 } : {}),
         }
       : {},

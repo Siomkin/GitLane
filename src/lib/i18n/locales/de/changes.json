@@ -272,6 +272,20 @@
     "empty": "Keine Dateiänderungen in dieser Auswahl.",
     "moreCommits": "+{{count}} weitere…"
   },
+  "rangeSelection": {
+    "viewToggleAria": "Diff-Ansicht der Auswahl",
+    "viewRange": "Bereich",
+    "viewMerged": "Zusammengeführt",
+    "swapDirection": "Richtung tauschen",
+    "viewingRange_one": "Alles zwischen den Endpunkten — {{count}} Commit",
+    "viewingRange_other": "Alles zwischen den Endpunkten — {{count}} Commits",
+    "viewingRangeExtra_one": "Alles zwischen den Endpunkten — {{count}} Commit ({{extra}} nicht ausgewählt)",
+    "viewingRangeExtra_other": "Alles zwischen den Endpunkten — {{count}} Commits ({{extra}} nicht ausgewählt)",
+    "loading": "Bereichs-Diff wird geladen…",
+    "empty": "Keine Dateiänderungen zwischen den Endpunkten.",
+    "reviewTitle_one": "{{count}} Datei im Review · {{base}}…{{head}}",
+    "reviewTitle_other": "{{count}} Dateien im Review · {{base}}…{{head}}"
+  },
   "ignore": {
     "folder": "Ordner „{{name}}/“ ignorieren",
     "folderLocal": "Ordner lokal ignorieren (exclude)",

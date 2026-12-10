@@ -272,6 +272,20 @@
     "empty": "No hay cambios de archivos en la selección.",
     "moreCommits": "+{{count}} más…"
   },
+  "rangeSelection": {
+    "viewToggleAria": "Vista de diff de la selección",
+    "viewRange": "Rango",
+    "viewMerged": "Combinado",
+    "swapDirection": "Cambiar dirección",
+    "viewingRange_one": "Viendo todo entre los extremos — {{count}} commit",
+    "viewingRange_other": "Viendo todo entre los extremos — {{count}} commits",
+    "viewingRangeExtra_one": "Viendo todo entre los extremos — {{count}} commit ({{extra}} sin seleccionar)",
+    "viewingRangeExtra_other": "Viendo todo entre los extremos — {{count}} commits ({{extra}} sin seleccionar)",
+    "loading": "Cargando diff del rango…",
+    "empty": "No hay cambios de archivos entre los extremos.",
+    "reviewTitle_one": "Revisando {{count}} archivo · {{base}}…{{head}}",
+    "reviewTitle_other": "Revisando {{count}} archivos · {{base}}…{{head}}"
+  },
   "ignore": {
     "folder": "Ignorar carpeta “{{name}}/”",
     "folderLocal": "Ignorar carpeta localmente (exclude)",

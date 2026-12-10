@@ -15,6 +15,7 @@ const invokeMock = vi.hoisted(() => vi.fn());
 vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
 
 import { useRepo } from "@/store/repo";
+import { useUi } from "@/store/ui";
 import { defaultInvoke, deferred, emptyGraph, node, summary } from "@/test/repoFixtures";
 import type {
   RepoGraph,
@@ -573,5 +574,129 @@ describe("repo store — merged selection (GL-69)", () => {
 
     // The stale diff must not publish over the newer selection.
     expect(useRepo.getState().fileDiff).toBeNull();
+  });
+});
+
+// Issue #692: multi-commit selections default to Merged; the user's Range/Merged
+// choice persists in `useUi` across selections, while `rangeSwapped` resets on
+// every new selection.
+describe("repo store — selection view mode (#692)", () => {
+  const chain: RepoGraph = {
+    ...emptyGraph,
+    commits: [
+      node({ id: "c3", shortId: "c3", parents: ["c2"] }),
+      node({ id: "c2", shortId: "c2", parents: ["c1"] }),
+      node({ id: "c1", shortId: "c1" }),
+    ],
+    head: "c3",
+  };
+
+  beforeEach(() => {
+    useRepo.setState({
+      graph: chain,
+      selectedCommit: null,
+      selectedCommits: [],
+      selectionAnchor: null,
+      selectionDiff: null,
+      wipSelected: false,
+      rangeSwapped: false,
+    });
+    useUi.setState({ selectionView: "merged" });
+    invokeMock.mockImplementation((cmd: string) =>
+      cmd === "selection_diff" ? Promise.resolve([]) : defaultInvoke(cmd),
+    );
+  });
+
+  it("defaults both two-commit and three-commit picks to merged", async () => {
+    await useRepo.getState().selectCommitMulti("c3", { additive: true });
+    await useRepo.getState().selectCommitMulti("c1", { additive: true });
+    expect(useRepo.getState().selectedCommits).toEqual(["c3", "c1"]);
+    expect(useUi.getState().selectionView).toBe("merged");
+
+    await useRepo.getState().selectCommitMulti("c2", { additive: true });
+    expect(useRepo.getState().selectedCommits).toEqual(["c3", "c1", "c2"]);
+    expect(useUi.getState().selectionView).toBe("merged");
+  });
+
+  it("persists selectionView across new selections while resetting rangeSwapped", async () => {
+    await useRepo.getState().selectCommitMulti("c3", { additive: true });
+    await useRepo.getState().selectCommitMulti("c1", { additive: true });
+
+    useRepo.getState().setSelectionView("range");
+    expect(useUi.getState().selectionView).toBe("range");
+    useRepo.getState().swapRangeDirection();
+    expect(useRepo.getState().rangeSwapped).toBe(true);
+
+    // A fresh pick remembers the user's Range preference but clears swap direction.
+    await useRepo.getState().selectCommitMulti("c2", {});
+    expect(useUi.getState().selectionView).toBe("range");
+    expect(useRepo.getState().rangeSwapped).toBe(false);
+  });
+
+  it("clears the previous fileDiff when a swapped range reload rejects", async () => {
+    const forwardDiff = {
+      path: "src/app.ts",
+      status: "M" as const,
+      add: 2,
+      del: 0,
+      binary: false,
+      truncated: false,
+      hunks: [],
+    };
+    useUi.setState({ selectionView: "range" });
+    useRepo.setState({
+      summary,
+      graph: chain,
+      selectedCommit: "c3",
+      selectedCommits: ["c3", "c1"],
+      selectionDiff: { commits: ["c3", "c1"], files: [], loading: false, error: null },
+      selectedFile: { path: "src/app.ts", source: "commit" },
+      fileDiff: forwardDiff,
+      rangeSwapped: false,
+    });
+    invokeMock.mockImplementation((cmd: string) =>
+      cmd === "compare_file_diff" ? Promise.reject(new Error("reload failed")) : defaultInvoke(cmd),
+    );
+
+    useRepo.getState().swapRangeDirection();
+    // Stale patch is dropped immediately on route flip and stays cleared after rejection.
+    expect(useRepo.getState().fileDiff).toBeNull();
+    await vi.waitFor(() => expect(useRepo.getState().diffLoading).toBe(false));
+    expect(useRepo.getState().rangeSwapped).toBe(true);
+    expect(useRepo.getState().fileDiff).toBeNull();
+    expect(useRepo.getState().error).toContain("reload failed");
+  });
+
+  it("clears the previous fileDiff when switching Range/Merged and reload rejects", async () => {
+    const rangeDiff = {
+      path: "src/app.ts",
+      status: "M" as const,
+      add: 2,
+      del: 0,
+      binary: false,
+      truncated: false,
+      hunks: [],
+    };
+    useUi.setState({ selectionView: "range" });
+    useRepo.setState({
+      summary,
+      graph: chain,
+      selectedCommit: "c3",
+      selectedCommits: ["c3", "c1"],
+      selectionDiff: { commits: ["c3", "c1"], files: [], loading: false, error: null },
+      selectedFile: { path: "src/app.ts", source: "commit" },
+      fileDiff: rangeDiff,
+      rangeSwapped: false,
+    });
+    invokeMock.mockImplementation((cmd: string) =>
+      cmd === "selection_diff_file" ? Promise.reject(new Error("union failed")) : defaultInvoke(cmd),
+    );
+
+    useRepo.getState().setSelectionView("merged");
+    expect(useRepo.getState().fileDiff).toBeNull();
+    await vi.waitFor(() => expect(useRepo.getState().diffLoading).toBe(false));
+    expect(useUi.getState().selectionView).toBe("merged");
+    expect(useRepo.getState().fileDiff).toBeNull();
+    expect(useRepo.getState().error).toContain("union failed");
   });
 });

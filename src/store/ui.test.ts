@@ -557,6 +557,7 @@ describe("persisted UI preferences", () => {
       "repoGroups",
       "repoLabelsByIdentity",
       "rightWidth",
+      "selectionView",
       "showCommitNodeIcons",
       "skippedUpdateVersion",
       "terminalBottomInset",
@@ -659,6 +660,35 @@ describe("diff mode preference", () => {
     expect(merge?.({ diffMode: "invalid" }, current).diffMode).toBe("unified");
     expect(merge?.({ diffMode: 42 }, current).diffMode).toBe("unified");
     expect(merge?.({ diffMode: null }, current).diffMode).toBe("unified");
+  });
+});
+
+describe("selection view preference", () => {
+  it("defaults to merged, persists, and survives a repo switch", () => {
+    try {
+      expect(useUi.getState().selectionView).toBe("merged");
+
+      useUi.getState().setSelectionView("range");
+      expect(useUi.getState().selectionView).toBe("range");
+
+      const { partialize } = useUi.persist.getOptions();
+      expect(partialize?.(useUi.getState())).toMatchObject({ selectionView: "range" });
+
+      useUi.getState().onRepoSwitched();
+      expect(useUi.getState().selectionView).toBe("range");
+    } finally {
+      useUi.getState().setSelectionView("merged");
+    }
+  });
+
+  it("sanitizes corrupt persisted values to merged on rehydrate", () => {
+    const { merge } = useUi.persist.getOptions();
+    const current = useUi.getState();
+    expect(merge?.({ selectionView: "range" }, current).selectionView).toBe("range");
+    expect(merge?.({ selectionView: "merged" }, current).selectionView).toBe("merged");
+    expect(merge?.({ selectionView: "invalid" }, current).selectionView).toBe("merged");
+    expect(merge?.({ selectionView: 42 }, current).selectionView).toBe("merged");
+    expect(merge?.({ selectionView: null }, current).selectionView).toBe("merged");
   });
 });
 

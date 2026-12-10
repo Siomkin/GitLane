@@ -449,6 +449,15 @@ export function ArrowUpRightIcon(props: IconProps) {
   );
 }
 
+export function SwapArrowsIcon(props: IconProps) {
+  // Vertical double-arrow swap idiom shared by CompareView and RangeSelectionInspector.
+  return (
+    <IconBase strokeWidth="1.7" {...props}>
+      <path d="m7 16 4 4 4-4M11 20V8M17 8 13 4 9 8M13 4v12" />
+    </IconBase>
+  );
+}
+
 export function RemotesIcon(props: IconProps) {
   // A cloud with a download arrow — "manage remotes" (pull a remote down).
   return (

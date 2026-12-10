@@ -156,6 +156,12 @@ export interface RepoDataState {
    * view). It can be set alongside a non-empty `selectedCommits` — that pick is
    * one merged diff ending at the working tree (`selectionDiff.workingBase`). */
   wipSelected: boolean;
+  /** The range view's display direction flipped: the newest pick becomes the
+   * diff base, so the per-file diffs and the endpoint labels read new → old.
+   * Pure presentation — the selection itself is untouched, and this resets
+   * whenever the selection changes. (The range/merged choice itself is a
+   * persisted preference on `useUi.selectionView`.) */
+  rangeSwapped: boolean;
   /** A pending request to scroll the graph to this commit, raised when the user
    * picks a branch in the navigator. HistoryWorkspace consumes it (scrolls the
    * row into view, then clears it); App watches it to flip back to the graph tab
@@ -255,6 +261,7 @@ export function createInitialRepoData(
     selectedCommits: [],
     selectionAnchor: null,
     wipSelected: false,
+    rangeSwapped: false,
     revealTarget: null,
     graphLimit: INITIAL_GRAPH_LIMIT,
     loading: false,

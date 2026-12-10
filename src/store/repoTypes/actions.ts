@@ -8,6 +8,8 @@ import type {
   RemoteInfo,
 } from "@/lib/api";
 import type { RefreshScope } from "@/store/repoRequests";
+import type { CompareResult } from "@/lib/api";
+import type { SelectionViewMode } from "@/store/selection";
 import {
   ChangeSource,
   CompareScope,
@@ -120,6 +122,18 @@ export interface RepoActions {
   ) => Promise<void>;
   /** Clear every selected commit (used after a destructive batch op). */
   clearSelection: () => void;
+  /** Show a multi-commit selection as the accumulated range between its
+   * endpoints (issue #692) instead of the merged net diff. Re-loads the open
+   * file's diff so the review pane follows the route. */
+  setSelectionView: (mode: SelectionViewMode) => void;
+  /** Flip the range view's display direction: the newest pick becomes the diff
+   * base. Presentation only — the selection and its data are untouched; the
+   * open file's diff reloads under the flipped endpoints. */
+  swapRangeDirection: () => void;
+  /** One `compare_refs` read for the range view's current endpoints (issue
+   * #692). The inspector owns the result; this action only keeps the IPC call
+   * inside the store boundary. Resolves null when no repo is open. */
+  fetchRangeFiles: (base: string, head: string) => Promise<CompareResult | null>;
   /** Select the uncommitted WIP node (inspect working changes in the panel). */
   selectWip: () => void;
   /** Keep the working-tree inspector on a live staged/unstaged row. The store

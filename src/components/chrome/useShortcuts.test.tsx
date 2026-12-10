@@ -78,6 +78,9 @@ beforeEach(() => {
     wipSelected: false,
     selectedCommit: null,
     selectedCommits: [],
+    selectionAnchor: null,
+    selectionDiff: null,
+    rangeSwapped: false,
     inspectParentIndex: 0,
     stashes: [],
     loadRepo,
@@ -93,6 +96,7 @@ beforeEach(() => {
     leftTab: "history",
     changesAll: false,
     stackedReview: null,
+    selectionView: "merged",
     navOpen: false,
     confirm: null,
     prompt: null,
@@ -156,6 +160,76 @@ describe("global shortcuts", () => {
     press(document, { code: "Enter" });
 
     expect(useUi.getState().stackedReview).toMatchObject({ kind: "commit", oid: "c0ffee1" });
+  });
+
+  it("reviews the displayed range on mod+Enter for a two-commit range selection (#692)", () => {
+    // Non-root older pick (`parents: ["baseParent"]`): diff base is `baseParent`,
+    // while the title displays the picked endpoints `olderab…newerab`, not the parent SHA.
+    useUi.setState({ selectionView: "range" });
+    useRepo.setState({
+      wipSelected: false,
+      selectedCommit: "newer",
+      selectedCommits: ["newer", "older"],
+      selectionDiff: { commits: ["newer", "older"], files: [], loading: false, error: null },
+      graph: {
+        commits: [
+          {
+            id: "newer",
+            shortId: "newerab",
+            summary: "newer commit",
+            body: "",
+            authorName: "Ada",
+            authorEmail: "",
+            timestamp: 2,
+            parents: ["older"],
+            lane: 0,
+            row: 0,
+            refs: [],
+          },
+          {
+            id: "older",
+            shortId: "olderab",
+            summary: "older commit",
+            body: "",
+            authorName: "Ada",
+            authorEmail: "",
+            timestamp: 1,
+            parents: ["baseParent"],
+            lane: 0,
+            row: 1,
+            refs: [],
+          },
+          {
+            id: "baseParent",
+            shortId: "base123",
+            summary: "base parent",
+            body: "",
+            authorName: "Ada",
+            authorEmail: "",
+            timestamp: 0,
+            parents: [],
+            lane: 0,
+            row: 2,
+            refs: [],
+          },
+        ],
+        edges: [],
+        laneCount: 1,
+        wipLane: null,
+        head: "newer",
+        truncated: false,
+      },
+    });
+    render(<Chrome />);
+
+    press(document, { code: "Enter" });
+
+    expect(useUi.getState().stackedReview).toMatchObject({
+      kind: "range",
+      base: "baseParent",
+      head: "newer",
+      title: "olderab…newerab",
+    });
   });
 
   it("reviews a merge against the active non-first parent as a range", () => {

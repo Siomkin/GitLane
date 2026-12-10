@@ -7,6 +7,7 @@ import { FilesPanel } from "@/features/repo-files";
 import { CommitCheckoutBar } from "./CommitCheckoutBar";
 import { CommitInspector } from "./CommitInspector";
 import { MergedSelectionInspector } from "./merged-selection";
+import { RangeSelectionInspector } from "./range-selection";
 import { WorkingInspector } from "./WorkingInspector";
 
 const tabBtn = (active: boolean) =>
@@ -29,6 +30,9 @@ export const RightPanel = () => {
   const selectedCommit = useRepo((state) => state.selectedCommit);
   const selectedCommits = useRepo((state) => state.selectedCommits);
   const selectionDiff = useRepo((state) => state.selectionDiff);
+  const graph = useRepo((state) => state.graph);
+  const rangeSwapped = useRepo((state) => state.rangeSwapped);
+  const selectionView = useUi((state) => state.selectionView);
   // Commits picked together with the WIP row: one merged diff that ends at the
   // working tree, so the merged inspector owns it rather than the working one.
   // Keyed on the derived route — `wipSelected` alone is not the mode bit, since
@@ -39,6 +43,9 @@ export const RightPanel = () => {
     selectedCommit,
     selectedCommits,
     selectionDiff,
+    graph,
+    selectionView,
+    rangeSwapped,
   });
   const changesActive = useUi((state) => state.leftTab === "changes");
   const openChangesView = useUi((state) => state.openChangesView);
@@ -79,6 +86,8 @@ export const RightPanel = () => {
         <FilesPanel />
       ) : changesActive ? (
         <WorkingInspector onOpenChanges={openChangesView} />
+      ) : route.kind === COMMIT_DIFF_ROUTE.Range ? (
+        <RangeSelectionInspector base={route.base} head={route.head} />
       ) : route.kind === COMMIT_DIFF_ROUTE.WorkingUnion ||
         route.kind === COMMIT_DIFF_ROUTE.Selection ? (
         <MergedSelectionInspector />

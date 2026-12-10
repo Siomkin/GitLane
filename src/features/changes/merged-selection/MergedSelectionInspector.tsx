@@ -1,12 +1,14 @@
-import { type MouseEvent } from "react";
+import { type MouseEvent, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { summarizeFiles } from "@/lib/changeSummary";
 import { openCompareGuarded, selectFileGuarded } from "@/store/guardedExits";
 import { useRepo } from "@/store/repo";
+import { rangeEndpoints } from "@/store/selection";
 import { useUi, FileMenuKind, MenuKind } from "@/store/ui";
 import { ChangeTypeCounts } from "@/features/changes/ChangeTypeCounts";
 import { canRestoreCommittedFile } from "@/features/changes/committedFileMenu";
 import { ChangedFileList, FileViewToggle } from "@/features/changes/file-list";
+import { SelectionViewToggle } from "@/features/changes/range-selection";
 import { SelectionCommitList } from "./SelectionCommitList";
 import { mergedCommitRows, selectionCountLabel, workingUnionReview, workingUnionSpan } from "./mergedSelection";
 
@@ -35,7 +37,14 @@ export function MergedSelectionInspector() {
   // A range can't skip rows: commits sitting between the oldest and newest pick
   // are in the diff too, so report the real span instead of just the pick count.
   const spanned = workingBase ? workingUnionSpan({ graph, selectionDiff, selectedCommits }) : count;
-  const rows = mergedCommitRows(graph, selectionDiff?.commits ?? selectedCommits);
+  const selectionIds = selectionDiff?.commits ?? selectedCommits;
+  const rows = mergedCommitRows(graph, selectionIds);
+  // Only show the Range toggle when the selection can actually resolve to a
+  // range (commits+WIP is a range already, and trimmed/missing picks can't).
+  const canRange = useMemo(
+    () => !workingBase && rangeEndpoints(graph, selectionIds) !== null,
+    [workingBase, graph, selectionIds],
+  );
   const files = selectionDiff?.files ?? [];
   const loading = selectionDiff?.loading ?? false;
   const error = selectionDiff?.error ?? null;
@@ -82,12 +91,17 @@ export function MergedSelectionInspector() {
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto pb-5 pt-1.5">
+    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto pb-5 pt-2">
       <div className="px-2">
-        <h1 className="text-[17px] font-semibold text-neutral-800 dark:text-neutral-100">
-          {selectionCountLabel(count, !!workingBase)}
-        </h1>
-        <p className="mt-0.5 text-xs text-neutral-400">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
+          <h1 className="text-[16px] font-semibold text-neutral-800 dark:text-neutral-100">
+            {selectionCountLabel(count, !!workingBase)}
+          </h1>
+          {/* Issue #692: the range view is one click away — unless the pick ends
+              at the working tree (already a range) or endpoints can't resolve. */}
+          {canRange && <SelectionViewToggle />}
+        </div>
+        <p className="mt-1 text-xs text-neutral-400">
           {workingBase
             ? spanned > count
               ? t("mergedSelection.viewingSinceExtra", {
