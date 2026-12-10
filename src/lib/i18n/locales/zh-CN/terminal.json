@@ -158,6 +158,22 @@
     "confirmResetMessage": "你的列表将被替换为 GitLane 在本机检测到的代理。",
     "confirmResetButton": "重置"
   },
+  "cliOpen": {
+    "title": "从 CLI 和 AI 代理打开",
+    "subtitle": "从 Claude Code、Cursor、Codex 或终端直接打开仓库。",
+    "copyAgentPrompt": "复制代理提示词",
+    "copied": "已复制",
+    "toggleAria": "展开或折叠 CLI 和 AI 代理说明",
+    "terminalCommandLabel": "终端命令",
+    "platformAria": "操作系统",
+    "copyCommand": "复制",
+    "copyCommandAria": "复制终端命令",
+    "agentInstructionsLabel": "AI 代理配置提示词",
+    "agentInstructionsHint": "粘贴到 Claude Code、Cursor、Codex 或 OpenCode 对话中",
+    "agentPromptLine": "记住在我要求或改动准备好进行可视化审查时，如何在 GitLane 中打开本地 git 仓库：",
+    "agentPromptSaveLine": "请将此内容保存到你的全局说明中，或为此创建一个可复用的小型 skill。",
+    "capabilitiesNote": "支持子目录、仓库内的文件、关联工作树以及多个路径。在 macOS 上会复用已打开的窗口。"
+  },
   "acp": {
     "adapterDefault": "适配器默认",
     "adapterDefaultWithValue": "适配器默认 ({{value}})",

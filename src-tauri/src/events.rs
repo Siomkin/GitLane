@@ -46,6 +46,15 @@ pub const PROVIDER_OAUTH_PROGRESS: &str = "provider-oauth-progress";
 pub const REMOTE_SESSION_CHANGED: &str = "remote-session-changed";
 /// `ssh` asked a question (password, passphrase, new host key) while connecting.
 pub const SSH_PROMPT: &str = "ssh-prompt";
+/// The OS asked an already-running desktop instance to open local repository paths.
+#[cfg_attr(
+    all(feature = "desktop", not(target_os = "macos"), not(test)),
+    expect(
+        dead_code,
+        reason = "emitted on macOS RunEvent::Opened; Linux/Windows single-instance emit lands in GL-50"
+    )
+)]
+pub const OPEN_PATHS_REQUESTED: &str = "open-paths-requested";
 
 /// Every name above, for the parity tests below. Keep in step with the
 /// constants — `all_matches_the_declared_constants` fails if it drifts.
@@ -62,6 +71,7 @@ pub(crate) const ALL: &[&str] = &[
     PROVIDER_OAUTH_PROGRESS,
     REMOTE_SESSION_CHANGED,
     SSH_PROMPT,
+    OPEN_PATHS_REQUESTED,
 ];
 
 /// Publish `payload` to the webview under a declared event `name`.
@@ -126,6 +136,15 @@ pub(crate) struct SignInProgress {
     pub(crate) code: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) url: Option<String>,
+}
+
+/// [`OPEN_PATHS_REQUESTED`] payload: normalized local filesystem paths sent to
+/// an already-running desktop window (e.g. macOS `RunEvent::Opened`).
+#[cfg(all(feature = "desktop", target_os = "macos"))]
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct OpenPathsRequestedEvent {
+    pub(crate) paths: Vec<String>,
 }
 
 #[cfg(test)]

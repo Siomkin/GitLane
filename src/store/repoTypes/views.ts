@@ -33,14 +33,17 @@ export function isRestoringShell(phase: SessionRestorePhase, hasPendingOpen: boo
   return phase !== SESSION_RESTORE_PHASE.Complete;
 }
 
-/** Decide whether startup has persisted repository state to reconcile. Open
- * tabs count even without a last-active path so partial/corrupt storage still
- * gets its GL-109 tab probe before onboarding is shown. */
+/** Decide whether startup has persisted repository state or Tauri launch paths
+ * to reconcile. Open tabs count even without a last-active path so partial/
+ * corrupt storage still gets its GL-109 tab probe before onboarding is shown,
+ * and `checkLaunchPaths` keeps fresh Tauri launches in `Pending` until
+ * `take_launch_paths` drains so CLI/OS-opened repos never flash onboarding. */
 export function initialSessionRestorePhase(
   openPaths: string[],
   lastPath: string | null,
+  checkLaunchPaths = false,
 ): SessionRestorePhase {
-  return lastPath || openPaths.length > 0
+  return lastPath || openPaths.length > 0 || checkLaunchPaths
     ? SESSION_RESTORE_PHASE.Pending
     : SESSION_RESTORE_PHASE.Complete;
 }

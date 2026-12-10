@@ -61,6 +61,7 @@ const LOCAL_ONLY: &[&str] = &[
     "init_repo",
     "init_repo_in_place",
     "recents_status",
+    "take_launch_paths",
     // Terminal and agent sessions.
     "acp_adapters",
     "acp_agents_get",

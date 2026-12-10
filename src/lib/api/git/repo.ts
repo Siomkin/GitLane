@@ -155,4 +155,9 @@ export const repoApi = {
 
   /** Stop watching `path` (its tab closed). Unknown paths are a no-op. */
   unwatchRepo: (path: string) => invoke<void>("unwatch_repo", { path }),
+
+  /** Drain any CLI or cold-start OS-opened repository paths queued before the
+   * webview finished booting, and latch the backend ready for warm open events. */
+  takeLaunchPaths: async (): Promise<string[]> =>
+    parse(z.array(z.string()), await invoke("take_launch_paths"), "take_launch_paths"),
 };

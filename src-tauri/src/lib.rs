@@ -35,6 +35,8 @@ mod events;
 #[cfg(feature = "desktop")]
 mod external_editors;
 mod git;
+#[cfg(feature = "desktop")]
+mod launch_paths;
 mod log;
 mod num;
 mod percent;
@@ -98,12 +100,26 @@ pub fn run() {
         remote::askpass::respond();
     }
 
+    let cwd = std::env::current_dir().unwrap_or_default();
+    let initial_paths = match launch_paths::parse_cli_args(std::env::args_os().skip(1), &cwd) {
+        launch_paths::CliAction::Launch(paths) => paths,
+        launch_paths::CliAction::PrintVersion => {
+            println!("GitLane {}", env!("CARGO_PKG_VERSION"));
+            return;
+        }
+        launch_paths::CliAction::PrintHelp => {
+            println!("{}", launch_paths::HELP_TEXT);
+            return;
+        }
+    };
+
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_window_state::Builder::default().build())
         // The process plugin (cross-platform) is how the updater relaunches the app.
         .plugin(tauri_plugin_process::init())
+        .manage(launch_paths::LaunchPathsState::with_initial(initial_paths))
         .manage(WatcherState::default())
         .manage(TerminalState::default())
         .manage(commands::repo::CloneState::default())
@@ -334,6 +350,7 @@ pub fn run() {
             commands::terminal::pty_kill,
             commands::repo::watch_repo,
             commands::repo::unwatch_repo,
+            commands::repo::take_launch_paths,
             commands::remote::remote_invoke,
             commands::remote::remote_connect,
             commands::remote::remote_disconnect,
@@ -345,8 +362,17 @@ pub fn run() {
             commands::remote::delete_ssh_connection,
             commands::remote::list_ssh_hosts,
         ])
-        .run(tauri::generate_context!())
+        .build(tauri::generate_context!())
         // INVARIANT: Tauri's event loop has no recoverable error path; process
         // exit is the contract.
-        .expect("error while running tauri application");
+        .expect("error while building tauri application")
+        .run(|app, event| {
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Opened { urls } = event {
+                let paths = launch_paths::parse_file_urls(&urls);
+                launch_paths::deliver_open_paths(app, paths);
+            }
+            #[cfg(not(target_os = "macos"))]
+            let _ = (app, event);
+        });
 }

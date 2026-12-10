@@ -73,6 +73,7 @@ const LIST_READS = new Set([
   "repository_stacks",
   "selection_diff",
   "suggest_tree_paths",
+  "take_launch_paths",
   "terminal_agents_get",
   "terminal_agents_reset",
 ]);

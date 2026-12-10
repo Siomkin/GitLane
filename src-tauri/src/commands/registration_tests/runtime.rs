@@ -35,6 +35,7 @@ use tauri::test::{INVOKE_KEY, get_ipc_response, mock_builder, mock_context, noop
 use tauri::webview::InvokeRequest;
 
 use crate::commands;
+use crate::launch_paths::LaunchPathsState;
 use crate::terminal::TerminalState;
 use crate::watcher::WatcherState;
 
@@ -42,11 +43,13 @@ use crate::watcher::WatcherState;
 /// managed state `run()` installs.
 fn invoke(cmd: &str, body: serde_json::Value) -> Result<InvokeResponseBody, serde_json::Value> {
     let app = mock_builder()
+        .manage(LaunchPathsState::default())
         .manage(WatcherState::default())
         .manage(TerminalState::default())
         .manage(commands::auth::OauthState::default())
         .manage(crate::remote::registry::RemoteSessions::default())
         .invoke_handler(tauri::generate_handler![
+            commands::repo::take_launch_paths,
             commands::repo::unwatch_repo,
             commands::terminal::pty_kill,
             commands::terminal::pty_resize,
@@ -87,6 +90,17 @@ fn assert_reached_the_command(cmd: &str, outcome: &Result<InvokeResponseBody, se
     assert!(
         !text.contains("not found") && !text.contains("not managed"),
         "{cmd} never reached its implementation: {text}"
+    );
+}
+
+#[test]
+fn take_launch_paths_reaches_its_managed_state() {
+    let outcome = invoke("take_launch_paths", json!({}));
+
+    assert_reached_the_command("take_launch_paths", &outcome);
+    assert!(
+        outcome.is_ok(),
+        "draining empty launch paths should succeed: {outcome:?}"
     );
 }
 

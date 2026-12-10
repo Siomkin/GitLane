@@ -1,10 +1,14 @@
 //! Repository lifecycle: open, graph/history reads, clone/init, recents, and the filesystem watch.
 
+#[cfg(feature = "desktop")]
+use super::boundary;
 use super::{CommandError, blocking, sync};
 use crate::git::types::{
     BranchInfo, GitTransportAuthRef, HistorySearchPage, HistorySearchQuery, RangeCommits,
     RecentStatus, RepoGraph, RepoSummary,
 };
+#[cfg(feature = "desktop")]
+use crate::launch_paths::LaunchPathsState;
 #[cfg(feature = "desktop")]
 use crate::watcher::{self, WatcherState};
 use crate::{git, shell};
@@ -220,4 +224,15 @@ pub async fn unwatch_repo(
     // cannot freeze the UI while waiting for that lock.
     let state = state.inner().clone();
     blocking(move || watcher::unwatch(&state, &path)).await
+}
+
+/// Drain any CLI or cold-start OS-opened repository paths queued before the
+/// webview finished booting, and latch the queue ready for warm-instance open
+/// events. Instant in-memory drain, kept async like `list_ssh_prompts`.
+#[cfg(feature = "desktop")]
+#[tauri::command]
+pub async fn take_launch_paths(
+    state: tauri::State<'_, LaunchPathsState>,
+) -> Result<Vec<String>, CommandError> {
+    boundary(Ok::<_, CommandError>(state.take_pending()))
 }
