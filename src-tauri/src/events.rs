@@ -47,6 +47,13 @@ pub const REMOTE_SESSION_CHANGED: &str = "remote-session-changed";
 /// `ssh` asked a question (password, passphrase, new host key) while connecting.
 pub const SSH_PROMPT: &str = "ssh-prompt";
 /// The OS asked an already-running desktop instance to open local repository paths.
+#[cfg_attr(
+    all(feature = "desktop", not(target_os = "macos"), not(test)),
+    expect(
+        dead_code,
+        reason = "emitted on macOS RunEvent::Opened; Linux/Windows single-instance emit lands in GL-50"
+    )
+)]
 pub const OPEN_PATHS_REQUESTED: &str = "open-paths-requested";
 
 /// Every name above, for the parity tests below. Keep in step with the
