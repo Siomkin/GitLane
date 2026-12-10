@@ -97,6 +97,37 @@ describe("RepoFileWorkspace — read-only", () => {
     expect(useRepo.getState().fileView?.baseline).toBeUndefined();
   });
 
+  it("a commit view hides the Edit button even for mixed line endings or remote repos", () => {
+    useRepo.setState({
+      summary: { ...SUMMARY, path: "ssh://devbox/srv/app" },
+      fileView: {
+        path: "mixed.txt",
+        oid: "abc1234def5678",
+        content: { text: "one\r\ntwo\n", size: 9, truncated: false, binary: false },
+        loading: false,
+        error: null,
+      },
+    });
+    render(<RepoFileWorkspace />);
+    expect(screen.getByText("abc1234")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+  });
+
+  it("renders a no-preview card when an oversized blob returns no text", () => {
+    useRepo.setState({
+      fileView: {
+        path: "assets/weights.bin",
+        oid: "abc1234def5678",
+        content: { size: 48 * 1024 * 1024, truncated: true, binary: false },
+        loading: false,
+        error: null,
+      },
+    });
+    render(<RepoFileWorkspace />);
+    expect(screen.getByText("File too large to preview.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+  });
+
   it("offers a retry on a read failure", async () => {
     useRepo.setState({
       summary: SUMMARY,

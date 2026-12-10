@@ -21,6 +21,7 @@
     "moreMatches": "+{{count}} more — refine the filter.",
     "fileAria": "File {{path}}",
     "largeFileTruncated": "Large file — showing the first {{shown}} of {{total}}. Read-only.",
+    "largeFileNoPreview": "File too large to preview.",
     "readError": "Couldn't read this file.",
     "binaryNoPreview": "Binary file — no text preview.",
     "fileContentsAria": "File contents",

@@ -21,6 +21,7 @@
     "moreMatches": "+{{count}} autres — affinez le filtre.",
     "fileAria": "Fichier {{path}}",
     "largeFileTruncated": "Fichier volumineux — affichage des {{shown}} premières lignes sur {{total}}. Lecture seule.",
+    "largeFileNoPreview": "Fichier trop volumineux pour être prévisualisé.",
     "readError": "Impossible de lire ce fichier.",
     "binaryNoPreview": "Fichier binaire — aucun aperçu texte.",
     "fileContentsAria": "Contenu du fichier",

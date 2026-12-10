@@ -22,6 +22,12 @@ use crate::git::worktree_fs::open_worktree_file;
 /// webview for a file nobody scrolls to the end of.
 const MAX_TEXT_BYTES: u64 = 2 * 1024 * 1024; // 2 MiB
 
+/// Hard ceiling on the uncompressed blob size `commit_file_text` will inflate
+/// into memory from the ODB. libgit2 has no partial ODB read, so blobs above
+/// this threshold are flagged `truncated: true, text: None` from the ODB header
+/// alone without allocating the object (e.g., 200 MB historical binaries).
+pub(super) const MAX_COMMIT_BLOB_ALLOC_BYTES: u64 = 16 * 1024 * 1024; // 16 MiB
+
 /// Hard cap on paths returned by [`list_repo_files`]. Beyond this the listing
 /// is cut at the cap (`truncated: true`): a monorepo with hundreds of thousands
 /// of paths would serialise megabytes over IPC and build a tree no one scrolls.
@@ -58,8 +64,7 @@ pub(super) fn bound_paths(files: BTreeSet<String>, cap: usize) -> RepoFiles {
 /// listing needs no status pass and no freshness guard.
 pub fn list_commit_files(path: &str, oid: &str) -> Result<RepoFiles, git2::Error> {
     let repo = open(path)?;
-    let commit_oid = parse_commit_oid(&repo, oid)?;
-    let tree = repo.find_commit(commit_oid)?.tree()?;
+    let tree = find_commit(&repo, oid)?.tree()?;
 
     let mut files: BTreeSet<String> = BTreeSet::new();
     // The walk root is a directory prefix that already ends in `/` ("" at the
@@ -80,10 +85,12 @@ pub fn list_commit_files(path: &str, oid: &str) -> Result<RepoFiles, git2::Error
 
 /// Resolve an object id and require it to name a commit (not a blob, tree, or
 /// tag) — the listing and the blob read both key on one.
-fn parse_commit_oid(repo: &git2::Repository, oid: &str) -> Result<Oid, git2::Error> {
+fn find_commit<'repo>(
+    repo: &'repo git2::Repository,
+    oid: &str,
+) -> Result<git2::Commit<'repo>, git2::Error> {
     let oid = Oid::from_str(oid)?;
-    let commit = repo.find_commit(oid)?;
-    Ok(commit.id())
+    repo.find_commit(oid)
 }
 
 /// Display form of an object id in error text (the write path's `short_oid`
@@ -206,13 +213,22 @@ pub fn repo_file_text(
 /// worktree, so history reads the bytes the commit actually recorded. The
 /// read is inherently read-only (a commit is immutable): `expected_state` is
 /// always `None`, which is also the frontend's edit gate. Binary and
-/// oversized blobs come back as flags, exactly like [`repo_file_text`]; the
-/// full blob is loaded into memory (libgit2 has no partial ODB read) but only
-/// the bounded prefix crosses IPC.
+/// oversized blobs come back as flags, exactly like [`repo_file_text`]; blobs
+/// above [`MAX_COMMIT_BLOB_ALLOC_BYTES`] short-circuit from the ODB header
+/// without inflating the object into memory.
 pub fn commit_file_text(
     path: &str,
     oid: &str,
     file: &str,
+) -> Result<RepoFileContent, RepoFileTextError> {
+    commit_file_text_with_alloc_cap(path, oid, file, MAX_COMMIT_BLOB_ALLOC_BYTES)
+}
+
+pub(super) fn commit_file_text_with_alloc_cap(
+    path: &str,
+    oid: &str,
+    file: &str,
+    alloc_cap: u64,
 ) -> Result<RepoFileContent, RepoFileTextError> {
     let repo = open(path)?;
     // Same lexical guard class as the worktree viewer: refuse traversal and
@@ -232,10 +248,7 @@ pub fn commit_file_text(
             "refusing path in commit tree: {file:?}"
         )));
     }
-    let commit_oid = parse_commit_oid(&repo, oid)?;
-    let tree = repo
-        .find_commit(commit_oid)
-        .and_then(|commit| commit.tree())?;
+    let tree = find_commit(&repo, oid)?.tree()?;
     let entry = tree.get_path(relative).map_err(|_| {
         RepoFileTextError::Missing(format!(
             "{file:?} is not present in commit {}",
@@ -250,11 +263,22 @@ pub fn commit_file_text(
         )));
     }
 
-    // Size from the ODB header before loading, mirroring `repo_file_head_text`.
+    // Size from the ODB header before loading, mirroring `repo_file_head_text`
+    // and `read_binary_blob`: never inflate huge blobs past the allocation cap.
     let (size, _) = repo.odb().and_then(|odb| odb.read_header(entry.id()))?;
+    let size = u64_from_usize(size);
+    if size > alloc_cap {
+        return Ok(RepoFileContent {
+            text: None,
+            size,
+            truncated: true,
+            binary: false,
+            expected_state: None,
+        });
+    }
+
     let blob = repo.find_blob(entry.id())?;
     let bytes = blob.content();
-    let size = u64_from_usize(size);
     let cap = usize_from_u64(MAX_TEXT_BYTES);
     let truncated = size > MAX_TEXT_BYTES;
 

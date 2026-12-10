@@ -62,19 +62,22 @@ export function FilesPanel() {
   const loadRepoFiles = useRepo((s) => s.loadRepoFiles);
   const loadCommitTreeFiles = useRepo((s) => s.loadCommitTreeFiles);
   const requestOpenRepoFile = useRepo((s) => s.requestOpenRepoFile);
+  const changesActive = useUi((s) => s.leftTab === "changes");
   const openMenu = useUi((s) => s.openMenu);
   const openPath = useRepo((s) => s.fileView?.path ?? null);
   const openOid = useRepo((s) => s.fileView?.oid ?? null);
 
-  // Same derived route the inspector tabs read — one helper, so the Files tab
-  // and the Details tab cannot disagree about which selection is showing.
+  // Same derived route the inspector tabs read (including the left-sidebar
+  // Changes override in RightPanel) — so the Files tab and the Details tab
+  // cannot disagree about whether the workspace or a commit is showing.
   const route = commitDiffRouteFromRepo({
     wipSelected,
     selectedCommit,
     selectedCommits,
     selectionDiff,
   });
-  const commitOid = route.kind === COMMIT_DIFF_ROUTE.Commit ? route.oid : null;
+  const commitOid =
+    !changesActive && route.kind === COMMIT_DIFF_ROUTE.Commit ? route.oid : null;
 
   const openFileMenu = (e: MouseEvent, path: string) => {
     e.preventDefault();
@@ -91,10 +94,13 @@ export function FilesPanel() {
   const [query, setQuery] = useKeyedState(repoPath, "");
   const [expanded, setExpanded] = useKeyedState<Record<string, boolean>>(repoPath, NO_EXPANDED);
 
-  // First activation loads the listing; afterwards `refresh` keeps it fresh.
+  // First workspace activation loads the listing; afterwards `refresh` keeps it
+  // fresh. Skip while viewing a commit tree so opening the Files tab on a
+  // historical commit doesn't trigger an unnecessary worktree status scan or
+  // arm watcher refreshes for `repoFiles`.
   useEffect(() => {
-    if (repoPath && !repoFiles) void loadRepoFiles();
-  }, [repoPath, repoFiles, loadRepoFiles]);
+    if (repoPath && !commitOid && !repoFiles) void loadRepoFiles();
+  }, [repoPath, commitOid, repoFiles, loadRepoFiles]);
 
   // The commit tree loads per selection; the slice's own oid says whether the
   // visible rows belong to this commit, so a slow load never flashes the

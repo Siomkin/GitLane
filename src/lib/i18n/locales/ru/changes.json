@@ -21,6 +21,7 @@
     "moreMatches": "+{{count}} ещё — уточните фильтр.",
     "fileAria": "Файл {{path}}",
     "largeFileTruncated": "Большой файл — показаны первые {{shown}} из {{total}}. Только чтение.",
+    "largeFileNoPreview": "Файл слишком большой для предпросмотра.",
     "readError": "Не удалось прочитать этот файл.",
     "binaryNoPreview": "Бинарный файл — текстовый предпросмотр недоступен.",
     "fileContentsAria": "Содержимое файла",

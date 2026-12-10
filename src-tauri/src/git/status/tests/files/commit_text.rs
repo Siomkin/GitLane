@@ -107,5 +107,25 @@ fn commit_file_text_truncates_and_flags_binary() {
     assert!(binary.text.is_none());
     assert!(!binary.truncated);
 
+    // Blobs above the ODB allocation ceiling short-circuit from the ODB header
+    // without inflating into memory: truncated = true, text = None.
+    assert_eq!(
+        crate::git::status::files::MAX_COMMIT_BLOB_ALLOC_BYTES,
+        16 * 1024 * 1024
+    );
+    let huge = commit_bytes(&repo, &dir, "huge.dat", &[b'z'; 128]);
+    let skipped = crate::git::status::files::commit_file_text_with_alloc_cap(
+        path,
+        &huge.to_string(),
+        "huge.dat",
+        64,
+    )
+    .unwrap();
+    assert!(skipped.truncated);
+    assert!(!skipped.binary);
+    assert!(skipped.text.is_none());
+    assert_eq!(skipped.size, 128);
+    assert!(skipped.expected_state.is_none());
+
     let _ = fs::remove_dir_all(&dir);
 }

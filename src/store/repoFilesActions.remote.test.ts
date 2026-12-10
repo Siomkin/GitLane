@@ -24,4 +24,15 @@ describe("editing files of a remote repository", () => {
       "Files in a remote repository open read-only",
     );
   });
+
+  it("a commit view never reports an edit-blocked reason on SSH or mixed line endings", () => {
+    const commitView = {
+      ...view,
+      oid: "abc1234",
+      content: { ...view.content!, text: "one\r\ntwo\n" },
+    } as unknown as FileViewState;
+    expect(isFileViewEditable(commitView, "ssh://devbox/srv/app")).toBe(false);
+    expect(fileViewEditBlockedReason(commitView, "ssh://devbox/srv/app")).toBeNull();
+    expect(fileViewEditBlockedReason(commitView, "/repo")).toBeNull();
+  });
 });

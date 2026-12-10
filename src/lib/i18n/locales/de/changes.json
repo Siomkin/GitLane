@@ -21,6 +21,7 @@
     "moreMatches": "+{{count}} weitere — Filter verfeinern.",
     "fileAria": "Datei {{path}}",
     "largeFileTruncated": "Große Datei — es werden die ersten {{shown}} von {{total}} angezeigt. Schreibgeschützt.",
+    "largeFileNoPreview": "Datei ist zu groß für die Vorschau.",
     "readError": "Diese Datei konnte nicht gelesen werden.",
     "binaryNoPreview": "Binärdatei — keine Textvorschau.",
     "fileContentsAria": "Dateiinhalt",

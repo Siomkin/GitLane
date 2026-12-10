@@ -31,16 +31,19 @@ export const fileViewHoldsDraft = (fileView: FileViewState | null): boolean =>
 
 /** Why a readable text file still can't be edited, or null. Mixed line endings
  * (CRLF and LF, or a lone CR) have no single style to write back, and the
- * editor's textarea would silently normalize them. */
+ * editor's textarea would silently normalize them. Commit views (issue #714)
+ * are inherently read-only and never render a disabled Edit button. */
 export const fileViewEditBlockedReason = (
   fileView: FileViewState | null,
   repoPath?: string | null,
 ): string | null =>
-  repoPath && isRemoteLocator(repoPath)
-    ? t("errors:files.remoteReadOnly")
-    : fileView?.content?.text != null && lineEndingOf(fileView.content.text) === "mixed"
-      ? t("errors:files.mixedLineEndingsReadOnly")
-      : null;
+  fileView?.oid
+    ? null
+    : repoPath && isRemoteLocator(repoPath)
+      ? t("errors:files.remoteReadOnly")
+      : fileView?.content?.text != null && lineEndingOf(fileView.content.text) === "mixed"
+        ? t("errors:files.mixedLineEndingsReadOnly")
+        : null;
 
 /** Whether a file's current content can be edited in place. Truncated (>2 MiB)
  * and binary reads are refused: the buffer holds only a prefix (or no text), so

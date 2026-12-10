@@ -21,6 +21,7 @@
     "moreMatches": "还有 {{count}} 个结果 — 请进一步缩小筛选条件。",
     "fileAria": "文件 {{path}}",
     "largeFileTruncated": "大文件 — 仅显示前 {{shown}}（共 {{total}}）。只读。",
+    "largeFileNoPreview": "文件过大，无法预览。",
     "readError": "无法读取此文件。",
     "binaryNoPreview": "二进制文件 — 无文本预览。",
     "fileContentsAria": "文件内容",

@@ -123,4 +123,19 @@ describe("RightPanel Files tab selection linkage", () => {
     expect(await screen.findByText("worktree-file.txt")).toBeInTheDocument();
     expect(screen.queryByText("committed-at-c1.txt")).not.toBeInTheDocument();
   });
+
+  it("keeps the worktree listing when the Changes left tab is active", async () => {
+    invokeMock.mockImplementation(async (command: string) =>
+      command === "list_commit_files"
+        ? { paths: ["committed-at-c1.txt"], truncated: false }
+        : command === "list_repo_files"
+          ? { paths: ["worktree-file.txt"], truncated: false }
+          : [],
+    );
+    useRepo.setState({ summary, selectedCommit: "c1", selectedCommits: ["c1"], wipSelected: false });
+    useUi.setState({ leftTab: "changes", rightTab: "files" });
+    render(<RightPanel />);
+    expect(await screen.findByText("worktree-file.txt")).toBeInTheDocument();
+    expect(screen.queryByText("committed-at-c1.txt")).not.toBeInTheDocument();
+  });
 });

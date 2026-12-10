@@ -47,7 +47,7 @@ beforeEach(() => {
     wipSelected: false,
     selectionDiff: null,
   });
-  useUi.setState({ confirm: null, menu: null });
+  useUi.setState({ confirm: null, menu: null, leftTab: "history" });
 });
 
 describe("FilesPanel", () => {
@@ -614,6 +614,7 @@ describe("FilesPanel — selection linkage", () => {
 
     expect(await screen.findByText("README.md")).toBeInTheDocument();
     expect(invokeMock).toHaveBeenCalledWith("list_commit_files", { path: "/r", oid: OID_A });
+    expect(invokeMock).not.toHaveBeenCalledWith("list_repo_files", expect.anything());
     expect(screen.queryByText("worktree-only.ts")).not.toBeInTheDocument();
     // The context mark names the commit (short hash), not the workspace.
     expect(screen.getByTitle("Showing the repository as it was at commit aaaaaaa.")).toBeInTheDocument();
@@ -731,9 +732,20 @@ describe("FilesPanel — selection linkage", () => {
     failing = false;
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(await screen.findByText("ok.ts")).toBeInTheDocument();
-    // Call 1 is the (independent) worktree listing; 2 the failed commit load, 3 the retry.
-    expect(invokeMock).toHaveBeenCalledTimes(3);
-    expect(invokeMock).toHaveBeenNthCalledWith(3, "list_commit_files", { path: "/r", oid: OID_A });
+    // Call 1 is the failed commit load, 2 the retry — no eager worktree listing.
+    expect(invokeMock).toHaveBeenCalledTimes(2);
+    expect(invokeMock).toHaveBeenNthCalledWith(2, "list_commit_files", { path: "/r", oid: OID_A });
+  });
+
+  it("keeps the worktree listing when the left sidebar is on Changes, even with a commit selected", async () => {
+    selectCommits(OID_A);
+    useUi.setState({ leftTab: "changes" });
+    mockListings(["commit-only.ts"], ["worktree.ts"]);
+    render(<FilesPanel />);
+    expect(await screen.findByText("worktree.ts")).toBeInTheDocument();
+    expect(screen.queryByText("commit-only.ts")).not.toBeInTheDocument();
+    expect(screen.getByTitle("Files on disk right now — tracked and untracked.")).toBeInTheDocument();
+    expect(invokeMock).not.toHaveBeenCalledWith("list_commit_files", expect.anything());
   });
 
   it("a commit view never reloads from the worktree and never enters an edit session", async () => {
