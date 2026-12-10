@@ -21,6 +21,7 @@ import {
   matchesContextualEvent,
   matchesEvent,
   matchesTerminalSafeShortcut,
+  normalizePhysicalCode,
   sanitizeShortcutOverrides,
   shortcutDescription,
   shortcutParts,
@@ -636,5 +637,25 @@ describe("matchesContextualEvent", () => {
     expect(matchesContextualEvent(graphSelect, chord({ code: "", key: " ", shiftKey: true }), false)).toBe(true);
     expect(matchesContextualEvent(graphSelect, chord({ code: "Enter", altKey: true }), false)).toBe(false);
     expect(matchesContextualEvent(graphSelect, chord({ code: "Space", altKey: true }), false)).toBe(false);
+
+    // Num Lock off: Numpad8/Numpad2 reporting ArrowUp/ArrowDown navigate contextual views
+    // and normalize to ArrowUp/ArrowDown in recording/matching; Num Lock on preserves Numpad8/Numpad2.
+    expect(normalizePhysicalCode({ code: "Numpad8", key: "ArrowUp" })).toBe("ArrowUp");
+    expect(normalizePhysicalCode({ code: "Numpad2", key: "ArrowDown" })).toBe("ArrowDown");
+    expect(normalizePhysicalCode({ code: "Numpad8", key: "8" })).toBe("Numpad8");
+    expect(matchesContextualEvent(fileNav, chord({ code: "Numpad8", key: "ArrowUp" }), false)).toBe(true);
+    expect(matchesContextualEvent(fileNav, chord({ code: "Numpad2", key: "ArrowDown" }), false)).toBe(true);
+    expect(matchesContextualEvent(fileNav, chord({ code: "Numpad8", key: "8" }), false)).toBe(false);
+    expect(matchesContextualEvent(byId(ShortcutId.GraphNav), chord({ code: "Numpad8", key: "ArrowUp" }), false)).toBe(
+      true,
+    );
+    expect(matchesContextualEvent(byId(ShortcutId.GraphNav), chord({ code: "Numpad8", key: "8" }), false)).toBe(false);
+    expect(chordFromKeyboardEvent(chord({ code: "Numpad8", key: "ArrowUp" }), false)).toEqual({ code: "ArrowUp" });
+    expect(chordFromKeyboardEvent(chord({ code: "Numpad8", key: "8" }), false)).toEqual({ code: "Numpad8" });
+    const numpadPush: ShortcutOverrides = { [ShortcutId.Push]: { code: "Numpad8" } };
+    expect(matchesEvent(byId(ShortcutId.Push), chord({ code: "Numpad8", key: "8" }), false, numpadPush)).toBe(true);
+    expect(matchesEvent(byId(ShortcutId.Push), chord({ code: "Numpad8", key: "ArrowUp" }), false, numpadPush)).toBe(
+      false,
+    );
   });
 });

@@ -760,6 +760,25 @@ describe("custom shortcut overrides dispatch", () => {
     expect(fireEvent.keyDown(pill, { code: "Enter", key: "Enter" })).toBe(false);
     expect(useUi.getState().createBranchOpen).toBe(false);
     expect(screen.queryByRole("button", { name: /main — local \+ 1 remote in sync/i })).not.toBeInTheDocument();
+
+    // Numeric keypad binding (Num Lock on) runs NewBranch even while ChangedFileList is focused,
+    // while keypad Up/Down with Num Lock off navigates the list without triggering NewBranch.
+    onSelectFile.mockClear();
+    act(() =>
+      useUi.setState({
+        createBranchOpen: false,
+        shortcutOverrides: { [ShortcutId.NewBranch]: { code: "Numpad8" } },
+      }),
+    );
+    fileList.focus();
+    expect(fireEvent.keyDown(fileList, { code: "Numpad8", key: "8" })).toBe(false);
+    expect(useUi.getState().createBranchOpen).toBe(true);
+    expect(onSelectFile).not.toHaveBeenCalled();
+
+    act(() => useUi.setState({ createBranchOpen: false }));
+    expect(fireEvent.keyDown(fileList, { code: "Numpad2", key: "ArrowDown" })).toBe(false);
+    expect(onSelectFile).toHaveBeenCalledWith("b.ts");
+    expect(useUi.getState().createBranchOpen).toBe(false);
   });
 });
 

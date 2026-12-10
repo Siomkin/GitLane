@@ -130,3 +130,38 @@ export const CONTEXTUAL_KEY_TO_CODE: Record<string, string> = {
   " ": "Space",
   Escape: "Escape",
 };
+
+/** Non-numeric navigation/editing keys emitted by numeric keypad digits/decimal
+ *  when Num Lock is off (e.g. `Numpad8` → `ArrowUp`, `Numpad2` → `ArrowDown`). */
+const NUMPAD_NAV_KEY_TO_CODE: Record<string, string> = {
+  ArrowUp: "ArrowUp",
+  ArrowDown: "ArrowDown",
+  ArrowLeft: "ArrowLeft",
+  ArrowRight: "ArrowRight",
+  Home: "Home",
+  End: "End",
+  PageUp: "PageUp",
+  PageDown: "PageDown",
+  Insert: "Insert",
+  Delete: "Delete",
+};
+
+const NUMPAD_DIGIT_OR_DECIMAL_RE = /^Numpad([0-9]|Decimal)$/;
+
+/** Resolve the effective physical code for a keyboard event. When Num Lock is
+ *  off, keypad digits/decimal report navigation keys (`ArrowUp`, `ArrowDown`,
+ *  `Home`, `PageUp`, …) as `key` while keeping `Numpad8`/`Numpad2` as `code`.
+ *  Normalizing those Num-Lock-off events to their navigation code keeps keypad
+ *  navigation, conflict detection, and dispatch aligned while preserving
+ *  numeric `Numpad0`–`Numpad9` bindings when Num Lock is on. */
+export function normalizePhysicalCode(event: { code: string; key?: string }): string {
+  if (!event.code) return "";
+  if (
+    NUMPAD_DIGIT_OR_DECIMAL_RE.test(event.code) &&
+    event.key &&
+    NUMPAD_NAV_KEY_TO_CODE[event.key]
+  ) {
+    return NUMPAD_NAV_KEY_TO_CODE[event.key];
+  }
+  return event.code;
+}

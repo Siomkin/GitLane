@@ -3,6 +3,7 @@ import {
   CONTEXTUAL_KEY_TO_CODE,
   isReservedShortcutKeys,
   isValidKeyCode,
+  normalizePhysicalCode,
 } from "./keyCodes";
 import {
   SHORTCUTS,
@@ -80,8 +81,10 @@ export function matchesEvent(
 ): boolean {
   const keys = keysFor(shortcut, isMac, overrides);
   if (!keys) return false;
+  const code = normalizePhysicalCode(event);
+  if (!code) return false;
   const codes = Array.isArray(keys.code) ? keys.code : [keys.code];
-  if (!codes.includes(event.code)) return false;
+  if (!codes.includes(code)) return false;
   // Exact modifier discipline: the *other* primary modifier disqualifies, so
   // Ctrl+1 on macOS never triggers a ⌘1 binding (and vice versa).
   const mod = isMac ? event.metaKey : event.ctrlKey;
@@ -94,16 +97,18 @@ export function matchesEvent(
   );
 }
 
-/** Match a contextual shortcut against a DOM keyboard event, falling back to
- *  `event.key` for standard navigation/action keys when a synthetic test event
- *  omits `event.code`. Shares the exact modifier rules used by conflict
- *  detection so focused views never intercept chords Settings accepts. */
+/** Match a contextual shortcut against a DOM keyboard event, normalizing
+ *  Num-Lock-off keypad navigation keys and falling back to `event.key` when a
+ *  synthetic test event omits `event.code`. Shares the exact modifier rules
+ *  used by conflict detection so focused views never intercept chords Settings
+ *  accepts. */
 export function matchesContextualEvent(
   shortcut: Shortcut,
   event: KeyChord,
   isMac: boolean,
 ): boolean {
-  const code = event.code || (event.key ? (CONTEXTUAL_KEY_TO_CODE[event.key] ?? "") : "");
+  const code =
+    normalizePhysicalCode(event) || (event.key ? (CONTEXTUAL_KEY_TO_CODE[event.key] ?? "") : "");
   if (!code) return false;
   return matchesEvent(shortcut, { ...event, code }, isMac);
 }
@@ -126,11 +131,12 @@ const TERMINAL_SAFE_CTRL_SHIFT_CODE_RE =
  *  (`Tab` / `Shift+Tab`), or chords using the non-primary modifier (`Ctrl` on
  *  macOS, `Meta` on Windows/Linux). */
 export function chordFromKeyboardEvent(event: KeyChord, isMac: boolean): CustomShortcutKeys | null {
-  if (!event.code || !isValidKeyCode(event.code)) return null;
+  const code = normalizePhysicalCode(event);
+  if (!code || !isValidKeyCode(code)) return null;
   const mod = isMac ? event.metaKey : event.ctrlKey;
   const otherMod = isMac ? event.ctrlKey : event.metaKey;
   if (otherMod) return null;
-  const keys: CustomShortcutKeys = { code: event.code };
+  const keys: CustomShortcutKeys = { code };
   if (mod) keys.mod = true;
   if (event.shiftKey) keys.shift = true;
   if (event.altKey) keys.alt = true;

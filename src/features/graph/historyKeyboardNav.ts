@@ -9,6 +9,13 @@
 
 import type { KeyboardEvent, RefObject } from "react";
 import type { Virtualizer } from "@tanstack/react-virtual";
+import { isMac } from "@/lib/platform";
+import {
+  ShortcutId,
+  matchesContextualEvent,
+  normalizePhysicalCode,
+  shortcutById,
+} from "@/lib/shortcuts";
 import {
   openCompareGuarded as openCompare,
   selectCommitMultiGuarded as selectCommitMulti,
@@ -19,6 +26,9 @@ import { COMMIT_DIFF_ROUTE, commitDiffRouteFromRepo, WIP_SELECTION_ID } from "@/
 import { workingUnionReview } from "@/features/changes/merged-selection/mergedSelection";
 import { useUi } from "@/store/ui";
 import type { HistoryRow } from "./historyRows";
+
+const GRAPH_NAV = shortcutById(ShortcutId.GraphNav);
+const GRAPH_SELECT = shortcutById(ShortcutId.GraphSelect);
 
 /** The oid a row selects, or null for rows that are context only — stash
  *  context commits, the unanchored-stash cluster, and the load-more row. */
@@ -40,10 +50,16 @@ export function historyKeyDownHandler(
   scrollRef: RefObject<HTMLDivElement | null>,
 ) {
   return (event: KeyboardEvent<HTMLDivElement>) => {
-    // ⌘/Ctrl chords belong to the global shortcuts (⌘↵ reviews the selection);
-    // Alt is left for the browser.
-    if (event.metaKey || event.ctrlKey || event.altKey) return;
-    const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
+    const isNav = matchesContextualEvent(GRAPH_NAV, event, isMac);
+    const isEnter =
+      matchesContextualEvent(GRAPH_SELECT, event, isMac) &&
+      (event.key === "Enter" || event.code === "Enter" || event.code === "NumpadEnter");
+    if (!isNav && !isEnter) return;
+    const step = isNav
+      ? normalizePhysicalCode(event) === "ArrowDown" || event.key === "ArrowDown"
+        ? 1
+        : -1
+      : 0;
     const state = useRepo.getState();
     const { wipSelected, selectedCommit } = state;
     // Commits + WIP is its own mode: the pick is a range ending at the working
@@ -51,7 +67,7 @@ export function historyKeyDownHandler(
     // rather than on the WIP row (which is only one end of the range).
     const route = commitDiffRouteFromRepo(state);
 
-    if (event.key === "Enter") {
+    if (isEnter) {
       // Enter opens what's selected. Only the WIP row (alone or as part of a
       // range) has an "open" — a commit's review is ⌘↵ — so anything else is
       // left to the focused row's own button.

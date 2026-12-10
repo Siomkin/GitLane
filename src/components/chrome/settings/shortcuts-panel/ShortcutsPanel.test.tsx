@@ -211,7 +211,19 @@ describe("ShortcutsPanel", () => {
     const modShiftSpaceAlert = screen.getByRole("alert");
     expect(modShiftSpaceAlert).toHaveTextContent(shortcutDescription(ShortcutId.GraphSelectAdditive));
     expect(within(modShiftSpaceAlert).queryByRole("button", { name: "Replace" })).not.toBeInTheDocument();
+
+    // Num Lock off keypad Up reports ArrowUp and conflicts with fixed GraphNav;
+    // Num Lock on reports "8" and saves cleanly as Numpad8.
+    fireEvent.click(within(modShiftSpaceAlert).getByRole("button", { name: "Choose another" }));
+    fireEvent.keyDown(window, { code: "Numpad8", key: "ArrowUp" });
+    const keypadNavAlert = screen.getByRole("alert");
+    expect(keypadNavAlert).toHaveTextContent(shortcutDescription(ShortcutId.GraphNav));
+    expect(within(keypadNavAlert).queryByRole("button", { name: "Replace" })).not.toBeInTheDocument();
     expect(useUi.getState().shortcutOverrides).toEqual({});
+
+    fireEvent.click(within(keypadNavAlert).getByRole("button", { name: "Choose another" }));
+    fireEvent.keyDown(window, { code: "Numpad8", key: "8" });
+    expect(useUi.getState().shortcutOverrides[ShortcutId.Push]).toEqual({ code: "Numpad8" });
   });
 
   it("supports conflict-safe per-row reset and global Reset all", () => {

@@ -134,4 +134,18 @@ describe("history keyboard navigation", () => {
     expect(selectCommitMulti).not.toHaveBeenCalled();
     expect(event.preventDefault).not.toHaveBeenCalled();
   });
+
+  it("navigates with keypad Up/Down when Num Lock is off and leaves numeric keypad keys alone when Num Lock is on", () => {
+    useRepo.setState({ selectedCommit: "c1" });
+    const navDown = key({ code: "Numpad2", key: "ArrowDown" });
+    navigate()(navDown);
+    expect(selectCommitMulti).toHaveBeenLastCalledWith("c2", { shift: false });
+    expect(navDown.preventDefault).toHaveBeenCalled();
+
+    selectCommitMulti.mockClear();
+    const numeric = key({ code: "Numpad2", key: "2" });
+    navigate()(numeric);
+    expect(selectCommitMulti).not.toHaveBeenCalled();
+    expect(numeric.preventDefault).not.toHaveBeenCalled();
+  });
 });

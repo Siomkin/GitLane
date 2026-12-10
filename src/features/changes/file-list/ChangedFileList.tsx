@@ -1,7 +1,12 @@
 import { useCallback, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import type { FileChange } from "@/lib/api";
 import { isMac } from "@/lib/platform";
-import { ShortcutId, matchesContextualEvent, shortcutById } from "@/lib/shortcuts";
+import {
+  ShortcutId,
+  matchesContextualEvent,
+  normalizePhysicalCode,
+  shortcutById,
+} from "@/lib/shortcuts";
 import { buildRows } from "@/features/changes/commitTree";
 import { FileRow } from "@/features/changes/FileRow";
 import { FileListView, type FileRowAction } from "./types";
@@ -102,7 +107,7 @@ export function ChangedFileList({
    *  so no clipped focus ring is painted on the row. */
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (!matchesContextualEvent(FILE_LIST_NAV, event, isMac) || filePaths.length === 0) return;
-    const delta = event.code === "ArrowDown" || event.key === "ArrowDown" ? 1 : -1;
+    const delta = normalizePhysicalCode(event) === "ArrowDown" || event.key === "ArrowDown" ? 1 : -1;
     event.preventDefault();
     const current = activePath ? filePaths.indexOf(activePath) : -1;
     const next =
