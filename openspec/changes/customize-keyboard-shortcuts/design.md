@@ -54,7 +54,7 @@ Split `src/lib/shortcuts.ts` (323 lines) into a folder module preserving the exa
   - Returns `{ code: event.code, ...(mod && { mod: true }), ...(shift && { shift: true }), ...(alt && { alt: true }) }`.
 - `findShortcutConflict(targetId, candidate, isMac, overrides)`:
   - Checks all other `SHORTCUTS` available on the current platform (`effective = keysFor(other, isMac, overrides)`).
-  - Handles multi-code and contextual fixed shortcuts too (e.g., `⌘1` collides with `RepoTabByIndex`'s `DIGIT_CODES`; `ArrowUp` collides with `GraphNav`/`FileListNav`; `⌘/Ctrl+Space` collides with `GraphSelectAdditive`).
+  - Handles multi-code and contextual fixed shortcuts too (e.g., `⌘1` collides with `RepoTabByIndex`'s `DIGIT_CODES`; `ArrowUp`/`Shift+ArrowUp` collide with `GraphNav`; `Enter`/`Space` and `Shift+Enter`/`Shift+Space` collide with `GraphSelect`; `⌘/Ctrl+Space` and `⌘/Ctrl+Shift+Space` collide with `GraphSelectAdditive`, modeled via `optionalShift: true` on those fixed contextual entries).
   - Returns `{ shortcut: other, replaceable: isCustomizableShortcut(other) } | null`.
   - Note: Recording the same chord as `targetId`'s own default clears `overrides[targetId]` rather than keeping a redundant override.
 
@@ -72,7 +72,7 @@ Add a new `ShortcutsSlice` to `useUi` following `src/store/ui/graphColumns.ts`:
 - Read `const overrides = useUi.getState().shortcutOverrides` inside `onKey` and pass it to `matchesEvent(shortcut, event, isMac, overrides)`.
 - Share `isTerminalSafeBinding(shortcut, effectiveKeys, isMac, eventKey)` and `matchTerminalSafeShortcut(event, isMac, overrides)` from `src/lib/shortcuts/overrides.ts` between `useShortcutDispatch` and xterm's `term.attachCustomKeyEventHandler`:
   - On macOS, `TERMINAL_SAFE_SHORTCUT_IDS` bindings using `mod` (`⌘`) stay active in the terminal; bare keys and `Alt`-only chords stay with the terminal.
-  - On Windows/Linux, `TERMINAL_SAFE_SHORTCUT_IDS` keep their built-in defaults (`Ctrl+1..9`, `Ctrl+PageUp/Down`, `Ctrl+T`) plus C0-free custom `Ctrl+Shift` chords active in the terminal, while plain `Ctrl+<letter>` (such as `Ctrl+C`), `Alt+<key>`, `Ctrl+Alt+<key>`, non-US layout chords producing `_` (C0 US) or `@` (C0 NUL), and bare keys stay with xterm/PTY.
+  - On Windows/Linux, `ToggleTerminal` defaults to `Ctrl+Shift+T` (preserving Bash `Ctrl+T` `transpose-chars`). `TERMINAL_SAFE_SHORTCUT_IDS` keep built-in tab-switching defaults (`Ctrl+1..9`, `Ctrl+PageUp/Down`) plus C0-free `Ctrl+Shift` chords (including `Ctrl+Shift+T`) active in the terminal, while plain `Ctrl+<letter>` (such as `Ctrl+C` or `Ctrl+T`), `Alt+<key>`, `Ctrl+Alt+<key>`, non-US layout chords producing `_` (C0 US) or `@` (C0 NUL), and bare keys stay with xterm/PTY.
   - `term.attachCustomKeyEventHandler` returns `false` only when `matchTerminalSafeShortcut` matches, no overlay is open, AND GitLane can actually execute the matched command (e.g. a target repository tab exists and differs from the active tab for `RepoTabByIndex`/`Prev`/`Next`, or a repo is open for `ToggleTerminal`). Otherwise xterm retains the keystroke.
 - *Rationale:* Prevents custom terminal-safe bindings like `Ctrl+C` or bare letters from fighting xterm/shell input while ensuring safe terminal-active shortcuts actually reach GitLane instead of being swallowed by xterm.
 

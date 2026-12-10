@@ -61,6 +61,10 @@ export interface ShortcutKeys {
   mod?: boolean;
   shift?: boolean;
   alt?: boolean;
+  /** Contextual bindings where Shift extends the same action (e.g. `↑ ↓`,
+   *  `↵ / Space`, `⌘Space` in the commit graph) claim both unshifted and
+   *  Shift-modified variants in matching, conflict detection, and sanitization. */
+  optionalShift?: boolean;
   /** One `KeyboardEvent.code`, or several when one row covers a range (⌘1…⌘9). */
   code: string | string[];
   /** Key label for the Settings panel when `code` alone doesn't read well. */
@@ -129,6 +133,10 @@ export const SHORTCUTS: Shortcut[] = [
   {
     id: ShortcutId.ToggleTerminal,
     keys: { mod: true, code: "KeyT" },
+    // Ctrl+T is Bash/readline transpose-chars inside a focused PTY on
+    // Windows/Linux; Ctrl+Shift+T stays out of shell control space so toggling
+    // works both outside and inside xterm without taking over Ctrl+T.
+    nonMacKeys: { mod: true, shift: true, code: "KeyT" },
     scope: ShortcutScope.Global,
     kind: ShortcutKind.Global,
   },
@@ -182,19 +190,19 @@ export const SHORTCUTS: Shortcut[] = [
   },
   {
     id: ShortcutId.GraphNav,
-    keys: { code: ["ArrowUp", "ArrowDown"], label: "↑ ↓" },
+    keys: { code: ["ArrowUp", "ArrowDown"], optionalShift: true, label: "↑ ↓" },
     scope: ShortcutScope.History,
     kind: ShortcutKind.Contextual,
   },
   {
     id: ShortcutId.GraphSelect,
-    keys: { code: ["Enter", "Space"], label: "↵ / Space" },
+    keys: { code: ["Enter", "Space"], optionalShift: true, label: "↵ / Space" },
     scope: ShortcutScope.History,
     kind: ShortcutKind.Contextual,
   },
   {
     id: ShortcutId.GraphSelectAdditive,
-    keys: { mod: true, code: "Space" },
+    keys: { mod: true, code: "Space", optionalShift: true },
     scope: ShortcutScope.History,
     kind: ShortcutKind.Contextual,
   },

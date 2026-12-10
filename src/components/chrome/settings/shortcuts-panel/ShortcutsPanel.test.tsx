@@ -193,12 +193,24 @@ describe("ShortcutsPanel", () => {
     expect(within(graphAlert).queryByRole("button", { name: "Replace" })).not.toBeInTheDocument();
     expect(useUi.getState().shortcutOverrides).toEqual({});
 
-    // Collide with fixed graph bare Enter selection binding.
+    // Collide with fixed graph bare Enter and Shift-modified selection bindings.
     fireEvent.click(within(graphAlert).getByRole("button", { name: "Choose another" }));
     fireEvent.keyDown(window, { code: "Enter", key: "Enter" });
     const enterAlert = screen.getByRole("alert");
     expect(enterAlert).toHaveTextContent(shortcutDescription(ShortcutId.GraphSelect));
     expect(within(enterAlert).queryByRole("button", { name: "Replace" })).not.toBeInTheDocument();
+
+    fireEvent.click(within(enterAlert).getByRole("button", { name: "Choose another" }));
+    fireEvent.keyDown(window, { code: "Space", key: " ", shiftKey: true });
+    const shiftSpaceAlert = screen.getByRole("alert");
+    expect(shiftSpaceAlert).toHaveTextContent(shortcutDescription(ShortcutId.GraphSelect));
+    expect(within(shiftSpaceAlert).queryByRole("button", { name: "Replace" })).not.toBeInTheDocument();
+
+    fireEvent.click(within(shiftSpaceAlert).getByRole("button", { name: "Choose another" }));
+    fireEvent.keyDown(window, { ...mod, code: "Space", key: " ", shiftKey: true });
+    const modShiftSpaceAlert = screen.getByRole("alert");
+    expect(modShiftSpaceAlert).toHaveTextContent(shortcutDescription(ShortcutId.GraphSelectAdditive));
+    expect(within(modShiftSpaceAlert).queryByRole("button", { name: "Replace" })).not.toBeInTheDocument();
     expect(useUi.getState().shortcutOverrides).toEqual({});
   });
 

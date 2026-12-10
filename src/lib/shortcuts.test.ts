@@ -353,7 +353,15 @@ describe("findShortcutConflict", () => {
       shortcut: byId(ShortcutId.GraphNav),
       replaceable: false,
     });
+    expect(findShortcutConflict(ShortcutId.Push, { shift: true, code: "ArrowDown" }, true, {})).toEqual({
+      shortcut: byId(ShortcutId.GraphNav),
+      replaceable: false,
+    });
     expect(findShortcutConflict(ShortcutId.Push, { code: "Enter" }, true, {})).toEqual({
+      shortcut: byId(ShortcutId.GraphSelect),
+      replaceable: false,
+    });
+    expect(findShortcutConflict(ShortcutId.Push, { shift: true, code: "Enter" }, true, {})).toEqual({
       shortcut: byId(ShortcutId.GraphSelect),
       replaceable: false,
     });
@@ -361,11 +369,15 @@ describe("findShortcutConflict", () => {
       shortcut: byId(ShortcutId.GraphSelect),
       replaceable: false,
     });
+    expect(findShortcutConflict(ShortcutId.Push, { shift: true, code: "Space" }, false, {})).toEqual({
+      shortcut: byId(ShortcutId.GraphSelect),
+      replaceable: false,
+    });
     expect(findShortcutConflict(ShortcutId.Push, { mod: true, code: "Space" }, true, {})).toEqual({
       shortcut: byId(ShortcutId.GraphSelectAdditive),
       replaceable: false,
     });
-    expect(findShortcutConflict(ShortcutId.Push, { mod: true, code: "Space" }, false, {})).toEqual({
+    expect(findShortcutConflict(ShortcutId.Push, { mod: true, shift: true, code: "Space" }, false, {})).toEqual({
       shortcut: byId(ShortcutId.GraphSelectAdditive),
       replaceable: false,
     });
@@ -415,8 +427,10 @@ describe("sanitizeShortcutOverrides", () => {
       {
         [ShortcutId.Push]: { mod: true, code: "KeyS" }, // collides with EditorSave
         [ShortcutId.Pull]: { mod: true, code: "Digit3" }, // collides with RepoTabByIndex
-        [ShortcutId.NewBranch]: { mod: true, code: "Space" }, // collides with GraphSelectAdditive
-        [ShortcutId.Review]: { code: "Enter" }, // collides with GraphSelect
+        [ShortcutId.NewBranch]: { mod: true, shift: true, code: "Space" }, // collides with GraphSelectAdditive (Shift)
+        [ShortcutId.Review]: { shift: true, code: "Space" }, // collides with GraphSelect (Shift)
+        [ShortcutId.AiActions]: { shift: true, code: "Enter" }, // collides with GraphSelect (Shift)
+        [ShortcutId.BackToGraph]: { shift: true, code: "ArrowUp" }, // collides with GraphNav (Shift)
         [ShortcutId.OpenSettings]: { code: "Tab" }, // reserved focus traversal
         [ShortcutId.OpenNavigator]: { code: "Tab", shift: true }, // reserved focus traversal
         [ShortcutId.Stash]: { mod: true, shift: true, code: "KeyP" }, // collides with untouched Push default
@@ -500,8 +514,10 @@ describe("terminal-safe bindings", () => {
     // Non-terminal-safe shortcut never fires with terminal focus.
     expect(isTerminalSafeBinding(push, { mod: true, shift: true, code: "KeyP" }, false)).toBe(false);
 
-    // Built-in Windows/Linux defaults remain terminal-safe.
-    expect(isTerminalSafeBinding(toggle, { mod: true, code: "KeyT" }, false)).toBe(true);
+    // Built-in Windows/Linux tab defaults and Ctrl+Shift+T ToggleTerminal default are terminal-safe,
+    // while plain Ctrl+T stays available to Bash (transpose-chars).
+    expect(isTerminalSafeBinding(toggle, { mod: true, shift: true, code: "KeyT" }, false)).toBe(true);
+    expect(isTerminalSafeBinding(toggle, { mod: true, code: "KeyT" }, false)).toBe(false);
     expect(isTerminalSafeBinding(byId(ShortcutId.RepoTabNext), { mod: true, code: "PageDown" }, false)).toBe(true);
 
     // Custom plain Ctrl+C, Alt+T, Ctrl+Alt+T, Ctrl+Shift+- (_), Ctrl+Shift+2 (@), or bare key stand down.
@@ -511,9 +527,6 @@ describe("terminal-safe bindings", () => {
     expect(isTerminalSafeBinding(toggle, { mod: true, shift: true, code: "Minus" }, false)).toBe(false);
     expect(isTerminalSafeBinding(toggle, { mod: true, shift: true, code: "Digit2" }, false)).toBe(false);
     expect(isTerminalSafeBinding(toggle, { code: "KeyT" }, false)).toBe(false);
-
-    // Custom Ctrl+Shift+T is terminal-safe on Windows/Linux.
-    expect(isTerminalSafeBinding(toggle, { mod: true, shift: true, code: "KeyT" }, false)).toBe(true);
 
     // Non-US layouts: Ctrl+Shift+Slash producing `_` (C0 US) or `@` (C0 NUL) must stay with xterm.
     const ctrlShiftSlash: ShortcutOverrides = {

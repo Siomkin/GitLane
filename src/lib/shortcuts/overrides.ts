@@ -105,7 +105,7 @@ export function matchesEvent(
   return (
     mod === !!keys.mod &&
     !otherMod &&
-    event.shiftKey === !!keys.shift &&
+    (keys.optionalShift || event.shiftKey === !!keys.shift) &&
     event.altKey === !!keys.alt
   );
 }
@@ -159,7 +159,15 @@ export function isTerminalSafeBinding(
   if (!keys || !TERMINAL_SAFE_SHORTCUT_IDS.includes(shortcut.id)) return false;
   if (isMac) return Boolean(keys.mod);
   if (eventKey === "_" || eventKey === "@") return false;
-  if (isSameShortcutKeys(keys, defaultKeysFor(shortcut, false))) return true;
+  // Built-in Windows/Linux tab-switching defaults (Ctrl+1…9, Ctrl+PgUp/PgDn)
+  // are allowed with terminal focus when a target tab exists; ToggleTerminal
+  // uses Ctrl+Shift+T on Windows/Linux so plain Ctrl+T stays with the shell.
+  if (
+    shortcut.id !== ShortcutId.ToggleTerminal &&
+    isSameShortcutKeys(keys, defaultKeysFor(shortcut, false))
+  ) {
+    return true;
+  }
   if (typeof keys.code !== "string") return false;
   return (
     Boolean(keys.mod) &&
@@ -206,11 +214,10 @@ export function isSameShortcutKeys(a: ShortcutKeys | null, b: ShortcutKeys | nul
 }
 
 function chordMatchesBinding(candidate: CustomShortcutKeys, binding: ShortcutKeys): boolean {
-  if (
-    !!binding.mod !== !!candidate.mod ||
-    !!binding.shift !== !!candidate.shift ||
-    !!binding.alt !== !!candidate.alt
-  ) {
+  if (!!binding.mod !== !!candidate.mod || !!binding.alt !== !!candidate.alt) {
+    return false;
+  }
+  if (!binding.optionalShift && !!binding.shift !== !!candidate.shift) {
     return false;
   }
   return Array.isArray(binding.code)
@@ -254,8 +261,16 @@ export function findShortcutConflict(
 
 function keySignatures(keys: ShortcutKeys): string[] {
   const codes = Array.isArray(keys.code) ? keys.code : [keys.code];
-  const mods = `${keys.mod ? 1 : 0}|${keys.shift ? 1 : 0}|${keys.alt ? 1 : 0}`;
-  return codes.map((code) => `${code}|${mods}`);
+  const shiftVariants = keys.optionalShift ? [0, 1] : [keys.shift ? 1 : 0];
+  const modBit = keys.mod ? 1 : 0;
+  const altBit = keys.alt ? 1 : 0;
+  const out: string[] = [];
+  for (const code of codes) {
+    for (const shiftBit of shiftVariants) {
+      out.push(`${code}|${modBit}|${shiftBit}|${altBit}`);
+    }
+  }
+  return out;
 }
 
 function normalizeRawKeys(raw: unknown): CustomShortcutKeys | null {

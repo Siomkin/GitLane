@@ -73,7 +73,7 @@ When a recorded chord matches the effective binding of another shortcut, GitLane
 
 #### Scenario: Colliding with a fixed shortcut cannot replace it
 - **GIVEN** Push is in recording mode
-- **WHEN** the user presses a chord owned by a fixed shortcut (such as ⌘S for Save, ⌘1 for tab 1–9, bare Enter/Space for graph selection, or ⌘/Ctrl+Space for graph additive selection)
+- **WHEN** the user presses a chord owned by a fixed shortcut (such as ⌘S for Save, ⌘1 for tab 1–9, bare or Shift-modified Enter/Space for graph selection, or ⌘/Ctrl+Space / ⌘/Ctrl+Shift+Space for graph additive selection)
 - **THEN** the UI warns that the chord conflicts with that fixed shortcut, offers no Replace action, and leaves both bindings unchanged
 
 ### Requirement: Modified shortcuts are clearly marked and can be reset individually or all at once
@@ -104,10 +104,10 @@ The global shortcut dispatcher SHALL match keystrokes against the merged registr
 - **AND** pressing the old default chord no longer triggers Push
 
 #### Scenario: Bare-key and shell-control bindings stand down in text inputs and terminal
-- **GIVEN** a global shortcut (including a terminal-safe shortcut such as Toggle Terminal) is rebound to a bare letter key, or on Windows/Linux to a shell control chord such as Ctrl+C or a non-US Ctrl+Shift chord producing `_` or `@`
+- **GIVEN** a global shortcut (including a terminal-safe shortcut such as Toggle Terminal) is rebound to a bare letter key, or on Windows/Linux to a shell control chord such as Ctrl+C or Ctrl+T or a non-US Ctrl+Shift chord producing `_` or `@`
 - **WHEN** the user types that letter in a text input or presses that chord inside the focused integrated terminal
 - **THEN** the input reaches the text field or terminal PTY normally and the global shortcut does not fire
-- **AND** xterm yields a terminal-safe chord to GitLane only when the chord does not conflict with shell input and GitLane can execute the matched command (for example, a target tab exists for Ctrl+3)
+- **AND** xterm yields a terminal-safe chord to GitLane only when the chord does not conflict with shell input (such as ⌘ chords on macOS, Ctrl+Shift+T / C0-free Ctrl+Shift chords on Windows/Linux, or built-in tab-switch defaults) and GitLane can execute the matched command (for example, a target tab exists for Ctrl+3)
 
 #### Scenario: Unassigned shortcut does not fire and hides menu hint
 - **GIVEN** AI Actions has been left unassigned by a conflict replacement

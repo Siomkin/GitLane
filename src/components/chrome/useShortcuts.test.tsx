@@ -464,8 +464,12 @@ describe("shortcut precedence", () => {
     expect(press(pty, { code: "Digit2" })).toBe(false);
     expect(loadRepo).toHaveBeenCalledWith("/other");
 
-    // The terminal toggle is the other binding that must survive PTY focus.
-    expect(press(pty, { code: "KeyT" })).toBe(false);
+    // The terminal toggle is the other binding that must survive PTY focus
+    // (⌘T on macOS; Ctrl+Shift+T on Windows/Linux so Ctrl+T stays with Bash).
+    expect(press(pty, isMac ? { code: "KeyT" } : { code: "KeyT", shiftKey: true })).toBe(false);
+    if (!isMac) {
+      expect(press(pty, { code: "KeyT" })).toBe(true);
+    }
   });
 
   it("toggles the terminal on a repository opened over SSH: it runs on the server", () => {
@@ -473,7 +477,7 @@ describe("shortcut precedence", () => {
     render(<Chrome />);
 
     // fireEvent returns false once the binding ran and claimed the chord.
-    expect(press(document, { code: "KeyT" })).toBe(false);
+    expect(press(document, isMac ? { code: "KeyT" } : { code: "KeyT", shiftKey: true })).toBe(false);
   });
 
   it("stashes working changes on mod+Shift+S, but not while the repo is loading", () => {
