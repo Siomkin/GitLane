@@ -22,10 +22,11 @@ import {
   type ConnectionForm as Form,
 } from "./model";
 
-export const fieldClass = cn(
-  "mt-1.5 h-9 w-full rounded-lg border border-black/10 bg-black/[0.03] px-3 text-[13px] text-neutral-800 outline-none placeholder:text-neutral-400 focus:border-[color:var(--accent)] disabled:opacity-60 dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-100",
+export const fieldBaseClass = cn(
+  "h-9 w-full rounded-lg border border-black/10 bg-black/[0.03] px-3 text-[13px] text-neutral-800 outline-none placeholder:text-neutral-400 focus:border-[color:var(--accent)] disabled:opacity-60 dark:border-white/10 dark:bg-white/[0.04] dark:text-neutral-100",
   focusRing,
 );
+export const fieldClass = cn("mt-1.5", fieldBaseClass);
 const labelClass = "block text-[12.5px] font-medium text-neutral-700 dark:text-neutral-200";
 
 type TestState =

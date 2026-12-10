@@ -6,7 +6,7 @@ import { focusRing } from "@/lib/ui";
 import { useRemoteSessions } from "@/store/remoteSessions";
 import { ArrowLeftIcon, FolderIcon, RepoBookIcon } from "@/components/ui/icons";
 import { childOf, crumbsOf, parentOf, pathProblem } from "./model";
-import { fieldClass } from "./ConnectionForm";
+import { fieldBaseClass } from "./ConnectionForm";
 
 type Listing =
   | { state: "loading" }
@@ -53,7 +53,7 @@ export function FolderBrowser({
   return (
     <div className="mt-4 flex flex-col gap-2">
       <form
-        className="flex gap-2"
+        className="flex items-center gap-2"
         onSubmit={(e) => {
           e.preventDefault();
           if (typed.trim() && !typedProblem) onNavigate(typed.trim());
@@ -63,12 +63,12 @@ export function FolderBrowser({
           aria-label={t("dialogs.openRemote.folderInputAriaLabel")}
           value={typed}
           onChange={(e) => setTyped(e.target.value)}
-          className={cn(fieldClass, "mt-0 font-mono text-[12.5px]")}
+          className={cn(fieldBaseClass, "font-mono text-[12.5px]")}
         />
         <button
           type="submit"
           disabled={!!typedProblem}
-          className={cn("h-9 rounded-lg border border-black/10 px-3 text-[12.5px] disabled:opacity-45 dark:border-white/10", focusRing)}
+          className={cn("h-9 shrink-0 rounded-lg border border-black/10 px-3 text-[12.5px] disabled:opacity-45 dark:border-white/10", focusRing)}
         >
           {t("dialogs.openRemote.go")}
         </button>
