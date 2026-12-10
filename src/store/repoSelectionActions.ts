@@ -7,6 +7,7 @@ import { createCommitSelectionActions } from "./repoSelection/commits";
 import { createInspectParentActions } from "./repoSelection/inspectFiles";
 import { createCompareActions } from "./repoSelection/compare";
 import { createFileHistoryActions } from "./repoSelection/fileHistory";
+import { createSelectionViewActions } from "./repoSelection/viewMode";
 import {
   createCompareGenerations,
   createFileHistoryGenerations,
@@ -21,5 +22,6 @@ export function createRepoSelectionActions(set: RepoSet, get: RepoGet) {
     ...createInspectParentActions(set, get),
     ...createFileHistoryActions(set, get, fileHistoryGen),
     ...createCompareActions(set, get, fileHistoryGen, compareGen),
+    ...createSelectionViewActions(set, get),
   };
 }

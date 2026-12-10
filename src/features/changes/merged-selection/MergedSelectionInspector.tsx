@@ -7,6 +7,7 @@ import { useUi, FileMenuKind, MenuKind } from "@/store/ui";
 import { ChangeTypeCounts } from "@/features/changes/ChangeTypeCounts";
 import { canRestoreCommittedFile } from "@/features/changes/committedFileMenu";
 import { ChangedFileList, FileViewToggle } from "@/features/changes/file-list";
+import { SelectionViewToggle } from "@/features/changes/range-selection";
 import { SelectionCommitList } from "./SelectionCommitList";
 import { mergedCommitRows, selectionCountLabel, workingUnionReview, workingUnionSpan } from "./mergedSelection";
 
@@ -84,6 +85,13 @@ export function MergedSelectionInspector() {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto pb-5 pt-1.5">
       <div className="px-2">
+        {/* Issue #692: the range view is one click away — unless the pick ends
+            at the working tree, which is a range either way. */}
+        {!workingBase && (
+          <div className="mb-1.5 flex justify-end">
+            <SelectionViewToggle />
+          </div>
+        )}
         <h1 className="text-[17px] font-semibold text-neutral-800 dark:text-neutral-100">
           {selectionCountLabel(count, !!workingBase)}
         </h1>

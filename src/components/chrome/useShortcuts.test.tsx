@@ -78,6 +78,10 @@ beforeEach(() => {
     wipSelected: false,
     selectedCommit: null,
     selectedCommits: [],
+    selectionAnchor: null,
+    selectionDiff: null,
+    selectionView: "merged",
+    rangeSwapped: false,
     inspectParentIndex: 0,
     stashes: [],
     loadRepo,
@@ -156,6 +160,58 @@ describe("global shortcuts", () => {
     press(document, { code: "Enter" });
 
     expect(useUi.getState().stackedReview).toMatchObject({ kind: "commit", oid: "c0ffee1" });
+  });
+
+  it("reviews the displayed range on mod+Enter for a two-commit range selection (#692)", () => {
+    // The panel shows the accumulated diff old→new; ⌘↵ opens the same compare
+    // surface "Compare with…" would, for the displayed direction.
+    useRepo.setState({
+      wipSelected: false,
+      selectedCommit: "newer",
+      selectedCommits: ["newer", "older"],
+      selectionDiff: { commits: ["newer", "older"], files: [], loading: false, error: null },
+      selectionView: "range",
+      graph: {
+        commits: [
+          {
+            id: "newer",
+            shortId: "newerab",
+            summary: "newer commit",
+            body: "",
+            authorName: "Ada",
+            authorEmail: "",
+            timestamp: 2,
+            parents: ["older"],
+            lane: 0,
+            row: 0,
+            refs: [],
+          },
+          {
+            id: "older",
+            shortId: "olderab",
+            summary: "older commit",
+            body: "",
+            authorName: "Ada",
+            authorEmail: "",
+            timestamp: 1,
+            parents: [],
+            lane: 0,
+            row: 1,
+            refs: [],
+          },
+        ],
+        edges: [],
+        laneCount: 1,
+        wipLane: null,
+        head: "newer",
+        truncated: false,
+      },
+    });
+    render(<Chrome />);
+
+    press(document, { code: "Enter" });
+
+    expect(useUi.getState().stackedReview).toMatchObject({ kind: "range", base: "older", head: "newer" });
   });
 
   it("reviews a merge against the active non-first parent as a range", () => {

@@ -9,6 +9,7 @@ import {
   computeSelection,
   getSquashEligibility,
   isCommitReachableFromRemote,
+  sameCommitDiffRoute,
   selectionForContextMenu,
   validateSquashRange,
   workingRange,
@@ -411,6 +412,136 @@ describe("commitDiffRouteFromRepo", () => {
   });
 });
 
+// Issue #692: the range view routes a multi-commit selection to the accumulated
+// diff between its endpoints (Compare-with… semantics) instead of the union.
+describe("commitDiffRoute — range view", () => {
+  const rangeGraph: RepoGraph = {
+    commits: [
+      { id: "c3", parents: ["c2"] },
+      { id: "c2", parents: ["c1"] },
+      { id: "c1", parents: [] },
+    ].map((c, index, all) => ({
+      id: c.id,
+      shortId: c.id,
+      summary: `summary of ${c.id}`,
+      body: "",
+      authorName: "Ada",
+      authorEmail: "",
+      timestamp: 30 - index * 10,
+      parents: c.parents,
+      lane: 0,
+      row: all.length - 1 - index,
+      refs: [],
+    })),
+    edges: [],
+    laneCount: 1,
+    wipLane: null,
+    head: "c3",
+    truncated: false,
+  };
+  const base: Parameters<typeof commitDiffRoute>[0] = {
+    source: "commit",
+    wipSelected: false,
+    selectedCommit: "c3",
+    selectionDiff: { commits: ["c3", "c1"] },
+  };
+
+  it("routes a two-commit pick in range mode to the accumulated range", () => {
+    expect(commitDiffRoute({ ...base, graph: rangeGraph, selectionView: "range" })).toEqual({
+      kind: COMMIT_DIFF_ROUTE.Range,
+      base: "c1",
+      head: "c3",
+    });
+  });
+
+  it("is direction-independent: picking old-then-new resolves the same range", () => {
+    expect(
+      commitDiffRoute({
+        ...base,
+        selectionDiff: { commits: ["c1", "c3"] },
+        graph: rangeGraph,
+        selectionView: "range",
+      }),
+    ).toEqual({ kind: COMMIT_DIFF_ROUTE.Range, base: "c1", head: "c3" });
+  });
+
+  it("swapped flips base and head (display direction only)", () => {
+    expect(
+      commitDiffRoute({ ...base, graph: rangeGraph, selectionView: "range", rangeSwapped: true }),
+    ).toEqual({ kind: COMMIT_DIFF_ROUTE.Range, base: "c3", head: "c1" });
+  });
+
+  it("three picks span oldest..newest", () => {
+    expect(
+      commitDiffRoute({
+        ...base,
+        selectionDiff: { commits: ["c3", "c2", "c1"] },
+        graph: rangeGraph,
+        selectionView: "range",
+      }),
+    ).toEqual({ kind: COMMIT_DIFF_ROUTE.Range, base: "c1", head: "c3" });
+  });
+
+  it("without the view knobs it stays the merged selection (pre-range callers)", () => {
+    expect(commitDiffRoute(base)).toEqual({
+      kind: COMMIT_DIFF_ROUTE.Selection,
+      commits: ["c3", "c1"],
+    });
+  });
+
+  it("falls back to the merged selection when the endpoints can't resolve", () => {
+    expect(commitDiffRoute({ ...base, graph: null, selectionView: "range" })).toEqual({
+      kind: COMMIT_DIFF_ROUTE.Selection,
+      commits: ["c3", "c1"],
+    });
+    expect(
+      commitDiffRoute({
+        ...base,
+        selectionDiff: { commits: ["c3", "ghost"] },
+        graph: rangeGraph,
+        selectionView: "range",
+      }),
+    ).toEqual({ kind: COMMIT_DIFF_ROUTE.Selection, commits: ["c3", "ghost"] });
+  });
+
+  it("a single commit never routes to the range", () => {
+    expect(
+      commitDiffRoute({
+        ...base,
+        selectionDiff: null,
+        graph: rangeGraph,
+        selectionView: "range",
+      }),
+    ).toEqual({ kind: COMMIT_DIFF_ROUTE.Commit, oid: "c3" });
+  });
+
+  it("commits + WIP keep the working union even in range mode", () => {
+    expect(
+      commitDiffRoute({
+        ...base,
+        wipSelected: true,
+        selectionDiff: { commits: ["c3", "c1"], workingBase: "c1" },
+        graph: rangeGraph,
+        selectionView: "range",
+      }),
+    ).toEqual({ kind: COMMIT_DIFF_ROUTE.WorkingUnion, base: "c1" });
+  });
+
+  it("commitDiffRouteFromRepo threads the view knobs through", () => {
+    expect(
+      commitDiffRouteFromRepo({
+        wipSelected: false,
+        selectedCommit: "c3",
+        selectedCommits: ["c3", "c1"],
+        selectionDiff: { commits: ["c3", "c1"] },
+        graph: rangeGraph,
+        selectionView: "range",
+        rangeSwapped: true,
+      }),
+    ).toEqual({ kind: COMMIT_DIFF_ROUTE.Range, base: "c3", head: "c1" });
+  });
+});
+
 describe("isCommitReachableFromRemote", () => {
   it("walks remote refs through their parents", () => {
     const g = graph(["local-head", "remote-tip", "remote-parent"], ["remote-tip"]);
@@ -455,5 +586,17 @@ describe("buildCommitBatchPlan mixed mergeness", () => {
       ["m1", "m2"],
     );
     expect(plan.mixedMergeness).toBe(false);
+  });
+});
+
+// The stale-response guard's route identity: two routes are the same only when
+// they would fetch the same diff.
+describe("sameCommitDiffRoute", () => {
+  it("matches range routes by both endpoints, order-sensitively", () => {
+    const a = { kind: COMMIT_DIFF_ROUTE.Range, base: "c1", head: "c3" };
+    expect(sameCommitDiffRoute(a, { kind: COMMIT_DIFF_ROUTE.Range, base: "c1", head: "c3" })).toBe(true);
+    // A swap is a different diff — the guard must not let it publish over.
+    expect(sameCommitDiffRoute(a, { kind: COMMIT_DIFF_ROUTE.Range, base: "c3", head: "c1" })).toBe(false);
+    expect(sameCommitDiffRoute(a, { kind: COMMIT_DIFF_ROUTE.Selection, commits: ["c3", "c1"] })).toBe(false);
   });
 });

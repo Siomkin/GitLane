@@ -272,6 +272,20 @@
     "empty": "Aucun fichier modifié dans cette sélection.",
     "moreCommits": "+{{count}} autres…"
   },
+  "rangeSelection": {
+    "viewToggleAria": "Vue de diff de la sélection",
+    "viewRange": "Plage",
+    "viewMerged": "Combiné",
+    "swapDirection": "Inverser le sens",
+    "viewingRange_one": "Affichage de tout entre les deux bornes — {{count}} commit",
+    "viewingRange_other": "Affichage de tout entre les deux bornes — {{count}} commits",
+    "viewingRangeExtra_one": "Affichage de tout entre les deux bornes — {{count}} commit ({{extra}} non sélectionné(s))",
+    "viewingRangeExtra_other": "Affichage de tout entre les deux bornes — {{count}} commits ({{extra}} non sélectionné(s))",
+    "loading": "Chargement du diff de la plage…",
+    "empty": "Aucun fichier modifié entre les deux bornes.",
+    "reviewTitle_one": "Revue de {{count}} fichier · {{base}}…{{head}}",
+    "reviewTitle_other": "Revue de {{count}} fichiers · {{base}}…{{head}}"
+  },
   "ignore": {
     "folder": "Ignorer le dossier « {{name}}/ »",
     "folderLocal": "Ignorer le dossier localement (exclude)",

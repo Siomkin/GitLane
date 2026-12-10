@@ -21,6 +21,7 @@ import {
   workingRange,
   WIP_SELECTION_ID,
   type CommitDiffRoute,
+  type SelectionViewMode,
 } from "@/store/selection";
 import type { RepoGet, RepoSet, RepoState } from "@/store/repoTypes";
 import { useUi } from "@/store/ui";
@@ -44,6 +45,8 @@ function fileDiffForRoute(
       return api.compareFileDiff(repoPath, route.base, null, path, full);
     case COMMIT_DIFF_ROUTE.Selection:
       return api.selectionDiffFile(repoPath, route.commits, path, full);
+    case COMMIT_DIFF_ROUTE.Range:
+      return api.compareFileDiff(repoPath, route.base, route.head, path, full);
     case COMMIT_DIFF_ROUTE.Commit:
       return api.commitFileDiff(repoPath, route.oid, path, full);
     case COMMIT_DIFF_ROUTE.Working:
@@ -63,7 +66,7 @@ async function fetchSelectedFileDiff(
   begin: Partial<RepoState>,
   full?: true,
 ): Promise<void> {
-  const { summary, selectedCommit, selectionDiff, wipSelected, inspectParentIndex, graph } = get();
+  const { summary, selectedCommit, selectionDiff, wipSelected, inspectParentIndex, graph, selectionView, rangeSwapped } = get();
   if (!summary) return;
   const { path, source } = file;
   const repoPath = summary.path;
@@ -87,8 +90,9 @@ async function fetchSelectedFileDiff(
   set({ ...begin, fileSelectionRequestId: requestId, diffLoading: true });
   try {
     // In a multi-commit selection a committed file's diff is the merged
-    // ("union") diff across the whole selection, not the focus commit (GL-69).
-    const route = commitDiffRoute({ source, wipSelected, selectedCommit, selectionDiff });
+    // ("union") diff across the whole selection, not the focus commit (GL-69);
+    // in the range view it is the accumulated endpoints diff instead (#692).
+    const route = commitDiffRoute({ source, wipSelected, selectedCommit, selectionDiff, graph, selectionView, rangeSwapped });
     const fileDiff =
       route.kind === COMMIT_DIFF_ROUTE.Commit
         ? await fetchInspectFileDiff(repoPath, route.oid, parentIndex, graph, path, full)
@@ -227,6 +231,12 @@ export function createCommitSelectionActions(
       // for any selection (contiguous or not — the backend composes it). One
       // commit plus the WIP row is merged too — that's the point of including it.
       const multi = selectedCommits.length > 1 || wipSelected;
+      // A two-commit pick defaults to the accumulated range view (issue #692):
+      // "what happened between these two points" is the common question for a
+      // pair, and the toggle is one click away. Everything else — three or more
+      // picks, commits+WIP — starts on the merged union, as before.
+      const selectionView: SelectionViewMode =
+        selectedCommits.length === 2 && !wipSelected ? "range" : "merged";
       const fileSelectionRequestId = get().fileSelectionRequestId + 1;
 
       set({
@@ -236,6 +246,8 @@ export function createCommitSelectionActions(
         selectedCommits,
         selectionAnchor: nextAnchor,
         wipSelected,
+        selectionView,
+        rangeSwapped: false,
         fileHistory: null,
         compare: null,
         fileView: null,
@@ -279,7 +291,14 @@ export function createCommitSelectionActions(
     },
 
     clearSelection: () =>
-      set({ selectedCommits: [], selectionAnchor: null, selectionDiff: null, wipSelected: false }),
+      set({
+        selectedCommits: [],
+        selectionAnchor: null,
+        selectionDiff: null,
+        wipSelected: false,
+        selectionView: "merged",
+        rangeSwapped: false,
+      }),
 
     // Select the WIP node — like selecting a commit, but it inspects the working
     // changes in the right panel instead of opening the changes/review view.
@@ -295,6 +314,8 @@ export function createCommitSelectionActions(
         selectedCommits: [],
         selectionAnchor: null,
         selectionDiff: null,
+        selectionView: "merged",
+        rangeSwapped: false,
         selectedFile: null,
         fileDiff: null,
         commitFiles: [],

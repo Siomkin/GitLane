@@ -294,6 +294,26 @@
     "empty": "В выбранном диапазоне нет изменённых файлов.",
     "moreCommits": "+{{count}} ещё…"
   },
+  "rangeSelection": {
+    "viewToggleAria": "Режим diff для выделения",
+    "viewRange": "Диапазон",
+    "viewMerged": "Объединённо",
+    "swapDirection": "Поменять направление",
+    "viewingRange_one": "Просмотр всех изменений между конечными коммитами — {{count}} коммит",
+    "viewingRange_few": "Просмотр всех изменений между конечными коммитами — {{count}} коммита",
+    "viewingRange_many": "Просмотр всех изменений между конечными коммитами — {{count}} коммитов",
+    "viewingRange_other": "Просмотр всех изменений между конечными коммитами — {{count}} коммитов",
+    "viewingRangeExtra_one": "Просмотр всех изменений между конечными коммитами — {{count}} коммит (не выбрано: {{extra}})",
+    "viewingRangeExtra_few": "Просмотр всех изменений между конечными коммитами — {{count}} коммита (не выбрано: {{extra}})",
+    "viewingRangeExtra_many": "Просмотр всех изменений между конечными коммитами — {{count}} коммитов (не выбрано: {{extra}})",
+    "viewingRangeExtra_other": "Просмотр всех изменений между конечными коммитами — {{count}} коммитов (не выбрано: {{extra}})",
+    "loading": "Загрузка diff диапазона…",
+    "empty": "Между конечными коммитами нет изменённых файлов.",
+    "reviewTitle_one": "Просмотр {{count}} файла · {{base}}…{{head}}",
+    "reviewTitle_few": "Просмотр {{count}} файлов · {{base}}…{{head}}",
+    "reviewTitle_many": "Просмотр {{count}} файлов · {{base}}…{{head}}",
+    "reviewTitle_other": "Просмотр {{count}} файлов · {{base}}…{{head}}"
+  },
   "ignore": {
     "folder": "Игнорировать папку «{{name}}/»",
     "folderLocal": "Игнорировать папку локально (exclude)",

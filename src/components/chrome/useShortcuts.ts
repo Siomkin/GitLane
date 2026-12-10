@@ -104,6 +104,15 @@ function reviewTarget() {
   }
   if (route.kind === COMMIT_DIFF_ROUTE.Selection)
     return { kind: COMMIT_DIFF_ROUTE.Selection, commits: route.commits } as const;
+  // The range view reviews what the panel shows (#692): the same compare
+  // surface the right-click "Compare with…" opens, for the displayed direction.
+  if (route.kind === COMMIT_DIFF_ROUTE.Range)
+    return {
+      kind: "inspectRange",
+      base: route.base,
+      head: route.head,
+      title: `${route.base.slice(0, 7)}…${route.head.slice(0, 7)}`,
+    } as const;
   const range = inspectParentRangeFromGraph(graph, route.oid, inspectParentIndex);
   const commit = graph?.commits.find((c) => c.id === route.oid);
   const stash = commit ? undefined : stashes.find((s) => s.oid === route.oid);

@@ -575,3 +575,60 @@ describe("repo store — merged selection (GL-69)", () => {
     expect(useRepo.getState().fileDiff).toBeNull();
   });
 });
+
+// Issue #692: the view mode is defaulted per selection (a pair starts on the
+// accumulated range view) and the knobs survive refreshes until the next pick.
+describe("repo store — selection view mode (#692)", () => {
+  const chain: RepoGraph = {
+    ...emptyGraph,
+    commits: [
+      node({ id: "c3", shortId: "c3", parents: ["c2"] }),
+      node({ id: "c2", shortId: "c2", parents: ["c1"] }),
+      node({ id: "c1", shortId: "c1" }),
+    ],
+    head: "c3",
+  };
+
+  beforeEach(() => {
+    useRepo.setState({
+      graph: chain,
+      selectedCommit: null,
+      selectedCommits: [],
+      selectionAnchor: null,
+      selectionDiff: null,
+      wipSelected: false,
+      selectionView: "merged",
+      rangeSwapped: false,
+    });
+    invokeMock.mockImplementation((cmd: string) =>
+      cmd === "selection_diff" ? Promise.resolve([]) : defaultInvoke(cmd),
+    );
+  });
+
+  it("defaults a two-commit pick to the range view, three to merged", async () => {
+    await useRepo.getState().selectCommitMulti("c3", { additive: true });
+    await useRepo.getState().selectCommitMulti("c1", { additive: true });
+    expect(useRepo.getState().selectedCommits).toEqual(["c3", "c1"]);
+    expect(useRepo.getState().selectionView).toBe("range");
+
+    await useRepo.getState().selectCommitMulti("c2", { additive: true });
+    expect(useRepo.getState().selectedCommits).toEqual(["c3", "c1", "c2"]);
+    expect(useRepo.getState().selectionView).toBe("merged");
+  });
+
+  it("view knobs persist until the selection changes, then reset to defaults", async () => {
+    await useRepo.getState().selectCommitMulti("c3", { additive: true });
+    await useRepo.getState().selectCommitMulti("c1", { additive: true });
+    expect(useRepo.getState().selectionView).toBe("range");
+
+    useRepo.getState().setSelectionView("merged");
+    expect(useRepo.getState().selectionView).toBe("merged");
+    useRepo.getState().swapRangeDirection();
+    expect(useRepo.getState().rangeSwapped).toBe(true);
+
+    // A fresh pick re-derives both knobs from the new selection.
+    await useRepo.getState().selectCommitMulti("c2", {});
+    expect(useRepo.getState().selectionView).toBe("merged");
+    expect(useRepo.getState().rangeSwapped).toBe(false);
+  });
+});

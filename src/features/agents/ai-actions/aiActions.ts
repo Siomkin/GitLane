@@ -242,7 +242,10 @@ export function scopeFromSelection({
     case COMMIT_DIFF_ROUTE.Working:
       return { kind: AiActionScopeKind.Working };
     case COMMIT_DIFF_ROUTE.Selection:
-      return { kind: AiActionScopeKind.Commits, commits: route.commits };
+    case COMMIT_DIFF_ROUTE.Range:
+      // The range view is the same pick shown as an accumulated diff (#692),
+      // so AI actions keep operating on the picked commits either way.
+      return { kind: AiActionScopeKind.Commits, commits };
     case COMMIT_DIFF_ROUTE.Commit:
       return { kind: AiActionScopeKind.Commits, commits: [route.oid] };
   }

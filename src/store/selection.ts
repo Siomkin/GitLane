@@ -5,8 +5,10 @@
 import type { RepoGraph } from "@/lib/api";
 import type { ChangeSource } from "./repoTypes/views";
 import { realCommits } from "./selection/graphRows";
+import { rangeEndpoints } from "./selection/range";
 
 export { isCommitReachableFromRemote } from "./selection/graphRows";
+export { rangeEndpoints, type RangeEndpoints } from "./selection/range";
 export {
   buildSquashMessage,
   getSquashEligibility,
@@ -31,6 +33,9 @@ export const COMMIT_DIFF_ROUTE = {
   /** Commits + the WIP row: one range ending at the working tree. */
   WorkingUnion: "workingUnion",
   Selection: "selection",
+  /** Multi-selection shown as the accumulated range between its endpoints
+   *  (issue #692) — `base..head` with the picks in between, selected or not. */
+  Range: "range",
   Commit: "commit",
   Working: "working",
 } as const;
@@ -39,15 +44,28 @@ export type CommitDiffRouteKind = (typeof COMMIT_DIFF_ROUTE)[keyof typeof COMMIT
 export type CommitDiffRoute =
   | { kind: typeof COMMIT_DIFF_ROUTE.WorkingUnion; base: string }
   | { kind: typeof COMMIT_DIFF_ROUTE.Selection; commits: string[] }
+  | { kind: typeof COMMIT_DIFF_ROUTE.Range; base: string; head: string }
   | { kind: typeof COMMIT_DIFF_ROUTE.Commit; oid: string }
   | { kind: typeof COMMIT_DIFF_ROUTE.Working; staged: boolean };
 
-/** The store's own selection fields, as every graph-selection reader holds them. */
+/** Which inspector a multi-commit selection shows (issue #692): the picked
+ *  commits' net merged diff, or the accumulated range between the endpoints.
+ *  A field of the repo store, defaulted per selection by `selectCommitMulti`. */
+export type SelectionViewMode = "merged" | "range";
+
+/** The store's own selection fields, as every graph-selection reader holds them.
+ *  The view knobs are optional: readers that predate the range view (or callers
+ *  assembling a partial pick, like the AI-scope derivation) omit them and get
+ *  the merged selection route, exactly as before. */
 export interface SelectionRouteState {
   wipSelected: boolean;
   selectedCommit: string | null;
   selectedCommits: string[];
   selectionDiff: { commits: string[]; workingBase?: string | null } | null;
+  /** Loaded graph, for resolving the range view's endpoints by ancestry. */
+  graph?: RepoGraph | null;
+  selectionView?: SelectionViewMode;
+  rangeSwapped?: boolean;
 }
 
 /** The route for the current graph selection. Owns the input assembly too — the
@@ -62,6 +80,9 @@ export function commitDiffRouteFromRepo(state: SelectionRouteState): CommitDiffR
     selectionDiff:
       state.selectionDiff ??
       (state.selectedCommits.length > 1 ? { commits: state.selectedCommits } : null),
+    graph: state.graph,
+    selectionView: state.selectionView,
+    rangeSwapped: state.rangeSwapped,
   });
 }
 
@@ -70,17 +91,40 @@ export function commitDiffRoute({
   wipSelected,
   selectedCommit,
   selectionDiff,
+  graph,
+  selectionView,
+  rangeSwapped,
 }: {
   source: ChangeSource;
   wipSelected: boolean;
   selectedCommit: string | null;
   selectionDiff: { commits: string[]; workingBase?: string | null } | null;
+  graph?: RepoGraph | null;
+  /** Range-view knobs (issue #692). Absent/undefined keeps the merged
+   *  selection route, so pre-range callers behave exactly as before. */
+  selectionView?: SelectionViewMode;
+  rangeSwapped?: boolean;
 }): CommitDiffRoute {
   if (source === "commit") {
     const workingBase = selectionDiff?.workingBase ?? null;
     if (workingBase) return { kind: COMMIT_DIFF_ROUTE.WorkingUnion, base: workingBase };
     if (wipSelected) return { kind: COMMIT_DIFF_ROUTE.Working, staged: false };
-    if (selectionDiff) return { kind: COMMIT_DIFF_ROUTE.Selection, commits: selectionDiff.commits };
+    if (selectionDiff) {
+      const commits = selectionDiff.commits;
+      // The range view (issue #692): the accumulated `base..head` diff across
+      // the picked endpoints, middle commits included. Falls back to the merged
+      // selection whenever the endpoints can't be resolved against the loaded
+      // graph (e.g. the picks were trimmed out of the window).
+      if (selectionView === "range" && commits.length >= 2) {
+        const range = rangeEndpoints(graph ?? null, commits);
+        if (range) {
+          return rangeSwapped
+            ? { kind: COMMIT_DIFF_ROUTE.Range, base: range.head, head: range.base }
+            : { kind: COMMIT_DIFF_ROUTE.Range, base: range.base, head: range.head };
+        }
+      }
+      return { kind: COMMIT_DIFF_ROUTE.Selection, commits };
+    }
     if (selectedCommit) return { kind: COMMIT_DIFF_ROUTE.Commit, oid: selectedCommit };
   }
   return { kind: COMMIT_DIFF_ROUTE.Working, staged: source === "staged" };
@@ -96,6 +140,8 @@ export function sameCommitDiffRoute(a: CommitDiffRoute, b: CommitDiffRoute): boo
         a.commits.length === b.commits.length &&
         a.commits.every((oid, i) => oid === b.commits[i])
       );
+    case COMMIT_DIFF_ROUTE.Range:
+      return b.kind === COMMIT_DIFF_ROUTE.Range && a.base === b.base && a.head === b.head;
     case COMMIT_DIFF_ROUTE.Commit:
       return b.kind === COMMIT_DIFF_ROUTE.Commit && a.oid === b.oid;
     case COMMIT_DIFF_ROUTE.Working:
