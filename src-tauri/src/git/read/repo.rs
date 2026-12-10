@@ -126,6 +126,17 @@ pub(super) fn unborn_branch_name(repo: &Repository) -> Option<String> {
         .map(|s| s.to_string())
 }
 
+/// Canonical path keying a repository tab: the worktree root (trimmed of
+/// trailing `/`), falling back to the gitdir for a bare repo — shared by
+/// [`summary`] and [`probe_dropped_path`] so a folder drop and a folder pick
+/// always agree on the tab key.
+fn canonical_repo_path(repo: &Repository, fallback: &str) -> String {
+    repo.workdir()
+        .and_then(|p| p.to_str())
+        .map(|s| s.trim_end_matches('/').to_string())
+        .unwrap_or_else(|| repo.path().to_str().unwrap_or(fallback).to_string())
+}
+
 /// High-level state for the title bar / status area.
 pub fn summary(path: &str) -> Result<RepoSummary, git2::Error> {
     let repo = open(path)?;
@@ -156,14 +167,7 @@ pub fn summary(path: &str) -> Result<RepoSummary, git2::Error> {
         .map(|c| c.id().to_string());
 
     Ok(RepoSummary {
-        // Prefer the worktree root as the canonical path (correct for linked
-        // worktrees and immune to repeated "/.git/" patterns); fall back to the
-        // gitdir for a bare repo.
-        path: repo
-            .workdir()
-            .and_then(|p| p.to_str())
-            .map(|s| s.trim_end_matches('/').to_string())
-            .unwrap_or_else(|| repo.path().to_str().unwrap_or(path).to_string()),
+        path: canonical_repo_path(&repo, path),
         workdir: repo.workdir().and_then(|p| p.to_str()).map(String::from),
         head_branch,
         head_oid,
@@ -180,12 +184,31 @@ pub fn commit_graph(path: &str, limit: usize) -> Result<RepoGraph, git2::Error> 
     graph::build(&repo, limit)
 }
 
+/// Classify a failed [`open`] probe on a non-file path. Only a real directory
+/// where libgit2 found no repository (`ErrorCode::NotFound`) is a safe
+/// confirm-to-init candidate; any other failure on a directory (e.g.
+/// `ErrorCode::Owner` dubious ownership / `safe.directory`, permission denied,
+/// corrupt `.git`) routes through [`DroppedPathKind::Repository`] so `open_repo`
+/// surfaces the real Git diagnostic instead of offering `git init` over an
+/// existing repository or linked worktree.
+fn classify_dropped_open_failure(err_code: git2::ErrorCode, is_dir: bool) -> DroppedPathKind {
+    if !is_dir {
+        DroppedPathKind::Missing
+    } else if err_code == git2::ErrorCode::NotFound {
+        DroppedPathKind::Folder
+    } else {
+        DroppedPathKind::Repository
+    }
+}
+
 /// Classify the paths dropped onto the window (issue #717), one probe per
 /// path, drop order preserved: a regular file is [`DroppedPathKind::File`], a
-/// directory git can open is [`DroppedPathKind::Repository`] with its
-/// canonical root, any other directory is the [`DroppedPathKind::Folder`]
-/// confirm-to-init candidate, and an absent path is [`DroppedPathKind::Missing`].
-/// Pure local-disk reads — runs on the blocking pool like every other probe.
+/// directory git can open (or fails to open for a non-`NotFound` reason such as
+/// dubious ownership) is [`DroppedPathKind::Repository`] with its canonical
+/// root when openable, a plain directory with no repo is the
+/// [`DroppedPathKind::Folder`] confirm-to-init candidate, and an absent path is
+/// [`DroppedPathKind::Missing`]. Pure local-disk reads — runs on the blocking
+/// pool like every other probe.
 pub fn probe_dropped_paths(paths: &[String]) -> Vec<DroppedPathProbe> {
     paths.iter().map(|path| probe_dropped_path(path)).collect()
 }
@@ -199,26 +222,17 @@ fn probe_dropped_path(path: &str) -> DroppedPathProbe {
         (DroppedPathKind::File, None)
     } else {
         // The open probe is the same one `open_repo` and `init_in_place` use,
-        // so a dropped folder, a folder pick, and the init guard can never
-        // disagree about whether something is a repository.
+        // so a dropped folder, a folder pick, and the init guard agree on what
+        // is a repository.
         match open(path) {
-            Ok(repo) => {
-                // Prefer the worktree root as the canonical path (correct for
-                // linked worktrees and immune to repeated "/.git/" patterns);
-                // fall back to the gitdir for a bare repo — identical to
-                // [`summary`]'s normalization, so `repoRoot` keys the same tab.
-                let root = repo
-                    .workdir()
-                    .and_then(|p| p.to_str())
-                    .map(|s| s.trim_end_matches('/').to_string())
-                    .unwrap_or_else(|| path.to_string());
-                (DroppedPathKind::Repository, Some(root))
-            }
-            // A directory that fails the open probe is the init-in-place
-            // candidate; anything else (a dangling symlink, a vanished path)
-            // counts as missing rather than prompting an init over it.
-            Err(_) if fs_path.is_dir() => (DroppedPathKind::Folder, None),
-            Err(_) => (DroppedPathKind::Missing, None),
+            Ok(repo) => (
+                DroppedPathKind::Repository,
+                Some(canonical_repo_path(&repo, path)),
+            ),
+            Err(err) => (
+                classify_dropped_open_failure(err.code(), fs_path.is_dir()),
+                None,
+            ),
         }
     };
     DroppedPathProbe {
@@ -326,5 +340,54 @@ mod tests {
         assert_eq!(probes[4].repo_root, None);
 
         let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn bare_repo_subdir_matches_summary_canonical_root() {
+        let base = std::env::temp_dir().join(format!("gitlane-drop-bare-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let bare = base.join("mirror.git");
+        std::fs::create_dir_all(&bare).expect("create bare dir");
+        git2::Repository::init_bare(&bare).expect("init bare repository");
+        let objects = bare.join("objects");
+
+        let bare_str = bare.to_string_lossy().into_owned();
+        let expected = super::summary(&bare_str).expect("summary bare").path;
+        let probes =
+            super::probe_dropped_paths(&[bare_str, objects.to_string_lossy().into_owned()]);
+
+        assert_eq!(probes[0].kind, super::DroppedPathKind::Repository);
+        assert_eq!(probes[0].repo_root.as_deref(), Some(expected.as_str()));
+        assert_eq!(probes[1].kind, super::DroppedPathKind::Repository);
+        assert_eq!(
+            probes[1].repo_root.as_deref(),
+            Some(expected.as_str()),
+            "a subdirectory of a bare repo must re-root to the bare gitdir, matching summary()"
+        );
+
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn non_not_found_open_errors_never_offer_init_in_place() {
+        // Dubious ownership (`ErrorCode::Owner`) or any other non-NotFound
+        // error on a directory must NOT classify as `Folder` (which would offer
+        // `git init` and risk deleting a linked worktree's `.git` file).
+        assert_eq!(
+            super::classify_dropped_open_failure(git2::ErrorCode::Owner, true),
+            super::DroppedPathKind::Repository
+        );
+        assert_eq!(
+            super::classify_dropped_open_failure(git2::ErrorCode::GenericError, true),
+            super::DroppedPathKind::Repository
+        );
+        assert_eq!(
+            super::classify_dropped_open_failure(git2::ErrorCode::NotFound, true),
+            super::DroppedPathKind::Folder
+        );
+        assert_eq!(
+            super::classify_dropped_open_failure(git2::ErrorCode::NotFound, false),
+            super::DroppedPathKind::Missing
+        );
     }
 }

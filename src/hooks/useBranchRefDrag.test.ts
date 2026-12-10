@@ -231,4 +231,11 @@ describe("useBranchRefDrag", () => {
     expect(openMenu).not.toHaveBeenCalled();
     expect(clearDrag).toHaveBeenCalledTimes(1);
   });
+
+  it("omits drop-target attributes when draggable is true but droppable is false", () => {
+    seed(null);
+    const { dndProps, isDropTarget } = draggableProps("feature", { droppable: false });
+    expect(isDropTarget).toBe(false);
+    expect("data-branch-drop-target" in dndProps).toBe(false);
+  });
 });

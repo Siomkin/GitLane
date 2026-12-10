@@ -68,4 +68,27 @@ describe("decideFolderDrops", () => {
     );
     expect(ignoredFileCount(decisions)).toBe(2);
   });
+
+  it("deduplicates multiple subdirectories resolving to the same canonical repository root", () => {
+    const decisions = decideFolderDrops(
+      [
+        probe("/w/repo/src", "repository", "/w/repo"),
+        probe("/w/repo/docs", "repository", "/w/repo"),
+        probe("/w/other", "repository", "/w/other"),
+      ],
+      [],
+    );
+    expect(decisions).toEqual([
+      { action: "open", path: "/w/repo" },
+      { action: "open", path: "/w/other" },
+    ]);
+  });
+
+  it("deduplicates repeated plain folder paths", () => {
+    const decisions = decideFolderDrops(
+      [probe("/w/plain", "folder"), probe("/w/plain", "folder")],
+      [],
+    );
+    expect(decisions).toEqual([{ action: "init-confirm", path: "/w/plain" }]);
+  });
 });

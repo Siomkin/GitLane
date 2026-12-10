@@ -3,9 +3,12 @@ import { render, screen } from "@testing-library/react";
 import { FolderDropOverlay } from "./FolderDropOverlay";
 
 describe("FolderDropOverlay", () => {
-  it("shows the drop hint across the whole window", () => {
+  it("shows the drop hint and subhint across the whole window", () => {
     render(<FolderDropOverlay />);
     expect(screen.getByText("Drop to open the folder as a repository")).toBeInTheDocument();
+    expect(
+      screen.getByText("Subfolders re-root automatically · plain folders prompt to git init"),
+    ).toBeInTheDocument();
   });
 
   it("is decorative and never intercepts the drop", () => {

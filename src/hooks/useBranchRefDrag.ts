@@ -63,7 +63,7 @@ export function useBranchRefDrag(
     // HTML5 dragging stays off — the pointer gesture owns the interaction
     // (native file drag disables HTML5 dnd inside the webview anyway).
     draggable: false as const,
-    ...refDropTargetAttrs(refName, options.kind),
+    ...(droppable ? refDropTargetAttrs(refName, options.kind) : {}),
     onPointerDown: (e: ReactPointerEvent<HTMLElement>) => {
       beginBranchPointerDrag({
         source: { name: refName, kind: options.kind },

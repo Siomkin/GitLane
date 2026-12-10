@@ -27,6 +27,7 @@ vi.mock("@/lib/api", async (importOriginal) => {
 });
 
 import { handleDroppedPaths, useOsFolderDrop } from "./useOsFolderDrop";
+import { useNotifications } from "@/store/notifications";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
 import type { DroppedPathProbe } from "@/lib/api";
@@ -38,6 +39,7 @@ const realRepoSlice = {
 const realUiSlice = {
   showToast: useUi.getState().showToast,
   confirm: useUi.getState().confirm,
+  settingsOpen: useUi.getState().settingsOpen,
 };
 
 const probe = (path: string, kind: DroppedPathProbe["kind"], repoRoot: string | null = null): DroppedPathProbe => ({
@@ -52,11 +54,13 @@ beforeEach(() => {
   initRepoInPlace.mockReset().mockResolvedValue("/inited");
   loadRepo.mockReset().mockResolvedValue(undefined);
   showToast.mockReset();
+  useNotifications.getState().dismissAll();
   useRepo.setState({ loadRepo, openPaths: ["/open-one"] });
-  useUi.setState({ showToast });
+  useUi.setState({ showToast, confirm: null, settingsOpen: false });
 });
 
 afterEach(() => {
+  useNotifications.getState().dismissAll();
   useRepo.setState(realRepoSlice);
   useUi.setState(realUiSlice);
 });
@@ -76,11 +80,27 @@ describe("useOsFolderDrop", () => {
     handler({ payload: { type: "drop", paths: [], position: { x: 1, y: 1 } } });
     await vi.waitFor(() => expect(result.current).toBe(false));
   });
+
+  it("stays hidden when a blocking modal (e.g. Settings) is open", async () => {
+    useUi.setState({ settingsOpen: true });
+    const { result } = renderHook(() => useOsFolderDrop());
+    const handler = onDragDropEvent.mock.calls[0][0];
+
+    handler({ payload: { type: "enter", paths: ["/w/repo"], position: { x: 1, y: 1 } } });
+    await Promise.resolve();
+    expect(result.current).toBe(false);
+  });
 });
 
 describe("handleDroppedPaths", () => {
   it("ignores an empty drop", async () => {
     await handleDroppedPaths([]);
+    expect(probeDroppedPaths).not.toHaveBeenCalled();
+  });
+
+  it("ignores drops while a blocking modal is open", async () => {
+    useUi.setState({ settingsOpen: true });
+    await handleDroppedPaths(["/w/one"]);
     expect(probeDroppedPaths).not.toHaveBeenCalled();
   });
 
@@ -92,6 +112,7 @@ describe("handleDroppedPaths", () => {
     await handleDroppedPaths(["/w/one", "/w/two/sub"]);
     expect(loadRepo.mock.calls.map((c) => c[0])).toEqual(["/w/one", "/w/two"]);
     expect(showToast).not.toHaveBeenCalled();
+    expect(useNotifications.getState().toasts).toHaveLength(0);
   });
 
   it("focuses an already-open root the same way (loadRepo decides)", async () => {
@@ -101,7 +122,7 @@ describe("handleDroppedPaths", () => {
     expect(loadRepo).toHaveBeenCalledWith("/open-one");
   });
 
-  it("reports skipped files with one light toast", async () => {
+  it("reports skipped files with one light info notification", async () => {
     probeDroppedPaths.mockResolvedValue([
       probe("/w/notes.txt", "file"),
       probe("/w/repo", "repository", "/w/repo"),
@@ -109,9 +130,11 @@ describe("handleDroppedPaths", () => {
     ]);
     await handleDroppedPaths(["/w/notes.txt", "/w/repo", "/w/other.png"]);
     expect(loadRepo).toHaveBeenCalledTimes(1);
-    expect(showToast).toHaveBeenCalledTimes(1);
-    expect(String(showToast.mock.calls[0][0])).toMatch(/2/);
-    expect(showToast.mock.calls[0][1]).toBe("ok");
+    expect(showToast).not.toHaveBeenCalled();
+    const toasts = useNotifications.getState().toasts;
+    expect(toasts).toHaveLength(1);
+    expect(toasts[0].kind).toBe("info");
+    expect(toasts[0].title).toMatch(/2/);
   });
 
   it("stays silent when only a vanished path was dropped", async () => {
@@ -119,6 +142,7 @@ describe("handleDroppedPaths", () => {
     await handleDroppedPaths(["/w/gone"]);
     expect(loadRepo).not.toHaveBeenCalled();
     expect(showToast).not.toHaveBeenCalled();
+    expect(useNotifications.getState().toasts).toHaveLength(0);
   });
 
   it("toasts the probe failure instead of throwing", async () => {
@@ -128,12 +152,17 @@ describe("handleDroppedPaths", () => {
     expect(showToast.mock.calls[0][1]).toBe("error");
   });
 
-  it("inits a dropped folder after the confirm resolves true, then opens it", async () => {
+  it("inits a dropped folder after the confirm resolves true, showing folder icon and full path", async () => {
     probeDroppedPaths.mockResolvedValue([probe("/w/plain", "folder")]);
     const done = handleDroppedPaths(["/w/plain"]);
 
     await vi.waitFor(() => expect(useUi.getState().confirm).not.toBeNull());
-    useUi.getState().confirm!.onConfirm();
+    const confirm = useUi.getState().confirm!;
+    expect(confirm.icon).toBe("worktree");
+    expect(confirm.facts).toEqual([
+      expect.objectContaining({ value: "/w/plain", kind: "path" }),
+    ]);
+    confirm.onConfirm();
     await done;
 
     expect(initRepoInPlace).toHaveBeenCalledWith("/w/plain");
@@ -157,6 +186,36 @@ describe("handleDroppedPaths", () => {
     expect(useUi.getState().confirm).toBeNull();
   });
 
+  it("settles the init confirm cleanly if another confirm replaces it", async () => {
+    probeDroppedPaths.mockResolvedValue([probe("/w/a", "folder")]);
+    const done = handleDroppedPaths(["/w/a"]);
+
+    await vi.waitFor(() => expect(useUi.getState().confirm).not.toBeNull());
+    const replacement = { title: "Other modal", onConfirm: vi.fn() };
+    useUi.getState().requestConfirm(replacement);
+    await done;
+
+    expect(initRepoInPlace).not.toHaveBeenCalled();
+    expect(useUi.getState().confirm).toBe(replacement);
+  });
+
+  it("does not overwrite a dirty-draft confirm raised by loadRepoGuarded", async () => {
+    const dirtyConfirm = { title: "Discard unsaved changes?", onConfirm: vi.fn() };
+    loadRepo.mockImplementationOnce(async () => {
+      useUi.getState().requestConfirm(dirtyConfirm);
+    });
+    probeDroppedPaths.mockResolvedValue([
+      probe("/w/repo-a", "repository", "/w/repo-a"),
+      probe("/w/repo-b", "repository", "/w/repo-b"),
+      probe("/w/plain", "folder"),
+    ]);
+    await handleDroppedPaths(["/w/repo-a", "/w/repo-b", "/w/plain"]);
+
+    expect(loadRepo).toHaveBeenCalledTimes(1);
+    expect(useUi.getState().confirm).toBe(dirtyConfirm);
+    expect(initRepoInPlace).not.toHaveBeenCalled();
+  });
+
   it("inits sequentially, one confirm at a time", async () => {
     probeDroppedPaths.mockResolvedValue([probe("/w/a", "folder"), probe("/w/b", "folder")]);
     const done = handleDroppedPaths(["/w/a", "/w/b"]);
@@ -172,6 +231,23 @@ describe("handleDroppedPaths", () => {
 
     expect(initRepoInPlace.mock.calls.map((c) => c[0])).toEqual(["/w/a", "/w/b"]);
     expect(loadRepo.mock.calls.map((c) => c[0])).toEqual(["/inited", "/inited"]);
+  });
+
+  it("opens the folder cleanly when initRepoInPlace reports alreadyARepository", async () => {
+    initRepoInPlace.mockRejectedValue({
+      kind: "git",
+      code: "alreadyARepository",
+      message: "already a repo",
+    });
+    probeDroppedPaths.mockResolvedValue([probe("/w/raced", "folder")]);
+    const done = handleDroppedPaths(["/w/raced"]);
+
+    await vi.waitFor(() => expect(useUi.getState().confirm).not.toBeNull());
+    useUi.getState().confirm!.onConfirm();
+    await done;
+
+    expect(loadRepo).toHaveBeenCalledWith("/w/raced");
+    expect(showToast).not.toHaveBeenCalled();
   });
 
   it("toasts an init failure and stops the queue", async () => {

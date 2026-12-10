@@ -4,54 +4,91 @@
 // `dragDropEnabled: true` (tauri.conf.json) is what makes Finder/Explorer
 // drops visible here; the branch drag was migrated off HTML5 dnd for exactly
 // this (see hooks/branchPointerDrag). While a drag hovers the window the hook
-// reports `true` so App can raise the full-window drop highlight; on drop it
-// probes every path (probe_dropped_paths), then walks the decisions:
-// repositories open (already-open roots focus their tab), plain folders ask
-// one confirm each before `git init` in place (declining stops the queue —
-// the user said no to initializing here, so later folders stay untouched),
-// and files are ignored with a light toast.
+// reports `true` so FolderDropLayer can raise the full-window drop highlight;
+// on drop it probes every path (probe_dropped_paths), then walks the
+// decisions: repositories open (already-open roots focus their tab), plain
+// folders ask one confirm each before `git init` in place (declining stops the
+// queue — the user said no to initializing here, so later folders stay
+// untouched), and files are ignored with a light info toast.
 
 import { useEffect, useState } from "react";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import type { UnlistenFn } from "@tauri-apps/api/event";
 // eslint-disable-next-line no-restricted-imports -- feature hook owning the folder-drop open/init flow (architecture-rules-react.md §1)
-import { api } from "@/lib/api";
+import { api, toCommandError } from "@/lib/api";
 import { resolveText, localized } from "@/lib/i18n";
 import { repoLabel } from "@/lib/paths";
 import { decideFolderDrops, ignoredFileCount, type FolderDropDecision } from "@/lib/folderDrop";
 import { isTauri } from "@/lib/platform";
+import { useNotifications } from "@/store/notifications";
 import { useRepo } from "@/store/repo";
 // The drop flow is a user-initiated exit into another repository: it owes the
 // dirty-draft guard like every other UI open (see store/guardedExits).
 import { loadRepoGuarded } from "@/store/guardedExits";
-import { useUi } from "@/store/ui";
+import { overlayOpenDialogs, useUi, type ConfirmRequest } from "@/store/ui";
+
+/** Whether a blocking modal (`DIALOG_LAYER` z-[60..80]) currently owns the
+ * window — dropping while Settings, ConfirmDialog, etc. are open must not
+ * clobber them or show an overlay trapped behind their backdrop. Onboarding
+ * overlay is intentionally excluded so users can drop onto the Welcome view. */
+const hasBlockingModal = () => {
+  const s = useUi.getState();
+  return (
+    overlayOpenDialogs(s) ||
+    s.settingsOpen ||
+    s.repoSettingsOpen ||
+    s.createBranchOpen ||
+    s.createPrOpen ||
+    s.recoveryOpen ||
+    s.agentMessageOpen
+  );
+};
+
+/** Only one drop batch runs at a time so a second drop while an init confirm
+ * is open cannot interleave or overwrite the active dialog. */
+let dropInFlight = false;
 
 /** Probe + decide + execute one window drop. Exported for tests: the Tauri
  * listener itself can't fire in happy-dom. */
 export const handleDroppedPaths = async (paths: string[]): Promise<void> => {
-  if (paths.length === 0) return;
-  let probes;
+  if (paths.length === 0 || dropInFlight || hasBlockingModal()) return;
+  dropInFlight = true;
   try {
-    probes = await api.probeDroppedPaths(paths);
-  } catch (e) {
-    useUi.getState().showToast(e, "error");
-    return;
-  }
-  const decisions = decideFolderDrops(probes, useRepo.getState().openPaths);
-  // Repositories first, strictly sequentially: `loadRepo` guards a superseded
-  // open by standing down, so parallel loads could drop tabs. An already-open
-  // root just focuses its tab (publishRepoSwitch keeps the strip as-is).
-  for (const decision of decisions) {
-    if (decision.action === "open" || decision.action === "focus") {
-      await loadRepoGuarded(decision.path);
+    let probes;
+    try {
+      probes = await api.probeDroppedPaths(paths);
+    } catch (e) {
+      useUi.getState().showToast(e, "error");
+      return;
     }
-  }
-  await runInitConfirms(decisions.filter((d) => d.action === "init-confirm"));
-  const files = ignoredFileCount(decisions);
-  if (files > 0) {
-    useUi
-      .getState()
-      .showToast(resolveText(localized("onboarding:folderDrop.filesSkippedToast", { count: files })), "ok");
+    const decisions = decideFolderDrops(probes, useRepo.getState().openPaths);
+    // Repositories first, strictly sequentially: `loadRepo` guards a superseded
+    // open by standing down, so parallel loads could drop tabs. An already-open
+    // root just focuses its tab (publishRepoSwitch keeps the strip as-is).
+    // If `guardDirtyFileView` raised a "Discard unsaved changes?" confirm, stop
+    // immediately so neither subsequent repos nor init prompts overwrite it.
+    let interruptedByConfirm = false;
+    for (const decision of decisions) {
+      if (decision.action === "open" || decision.action === "focus") {
+        await loadRepoGuarded(decision.path);
+        if (useUi.getState().confirm !== null) {
+          interruptedByConfirm = true;
+          break;
+        }
+      }
+    }
+    if (!interruptedByConfirm) {
+      await runInitConfirms(decisions.filter((d) => d.action === "init-confirm"));
+    }
+    const files = ignoredFileCount(decisions);
+    if (files > 0) {
+      useNotifications.getState().notify({
+        kind: "info",
+        title: resolveText(localized("onboarding:folderDrop.filesSkippedToast", { count: files })),
+      });
+    }
+  } finally {
+    dropInFlight = false;
   }
 };
 
@@ -67,10 +104,19 @@ const runInitConfirms = async (queue: FolderDropDecision[]): Promise<void> => {
       // post-init open probe — open exactly that (a folder pick would land
       // on the same canonical path).
       const root = await api.initRepoInPlace(decision.path);
+      const beforeLoad = useUi.getState().confirm;
       await loadRepoGuarded(root);
+      if (useUi.getState().confirm !== null && useUi.getState().confirm !== beforeLoad) return;
     } catch (e) {
-      // The folder may have become a repository while the dialog was up, or
-      // the init may genuinely fail — either way the error toast answers it.
+      // The folder may have become a repository while the confirm dialog was
+      // open (another tool ran `git init`). Open it cleanly instead of toasting
+      // an error, matching `initMissingRepo`'s recovery path.
+      if (toCommandError(e).code === "alreadyARepository") {
+        const beforeLoad = useUi.getState().confirm;
+        await loadRepoGuarded(decision.path);
+        if (useUi.getState().confirm !== null && useUi.getState().confirm !== beforeLoad) return;
+        continue;
+      }
       useUi.getState().showToast(e, "error");
       return;
     }
@@ -78,10 +124,11 @@ const runInitConfirms = async (queue: FolderDropDecision[]): Promise<void> => {
 };
 
 /** The "initialize in place?" modal. Resolves true only on an explicit
- * confirm; dismissing the dialog (Cancel button, Escape, backdrop) resolves
- * false. ConfirmDialog closes *before* it invokes `onConfirm`, so the
- * dismissal probe defers one microtask — by then a real confirm has already
- * settled the promise and the probe finds it settled. */
+ * confirm; dismissing the dialog (Cancel button, Escape, backdrop) or having
+ * it replaced by another confirm resolves false. ConfirmDialog closes *before*
+ * it invokes `onConfirm`, so the dismissal probe defers one microtask — by
+ * then a real confirm has already settled the promise and the probe finds it
+ * settled. */
 const requestInitConfirm = (path: string): Promise<boolean> =>
   new Promise((resolve) => {
     const name = repoLabel(path);
@@ -92,18 +139,28 @@ const requestInitConfirm = (path: string): Promise<boolean> =>
       unsubscribe();
       resolve(value);
     };
-    const unsubscribe = useUi.subscribe((state, prev) => {
-      if (prev.confirm === null || state.confirm !== null) return;
-      // The confirm dialog just closed. If `onConfirm` doesn't win the same
-      // tick, it was a dismissal.
-      queueMicrotask(() => settle(false));
-    });
-    useUi.getState().requestConfirm({
+    const req: ConfirmRequest = {
       title: localized("onboarding:folderDrop.initConfirmTitle"),
       message: localized("onboarding:folderDrop.initConfirmMessage", { name }),
+      icon: "worktree",
+      facts: [
+        {
+          label: localized("onboarding:folderDrop.initConfirmFolderLabel"),
+          value: path,
+          kind: "path",
+        },
+      ],
       confirmLabel: localized("onboarding:folderDrop.initConfirmAction"),
       onConfirm: () => settle(true),
+    };
+    const unsubscribe = useUi.subscribe((state) => {
+      // Identity check rather than `state.confirm === null`: if another
+      // confirm replaces `req` directly, settle false instead of leaking the
+      // promise and subscriber forever.
+      if (state.confirm === req) return;
+      queueMicrotask(() => settle(false));
     });
+    useUi.getState().requestConfirm(req);
   });
 
 /** Track the native drag's presence over the window (for the drop highlight)
@@ -117,7 +174,7 @@ export const useOsFolderDrop = (): boolean => {
     void getCurrentWebview()
       .onDragDropEvent((event) => {
         if (event.payload.type === "enter" || event.payload.type === "over") {
-          setDragActive(true);
+          setDragActive(!dropInFlight && !hasBlockingModal());
           return;
         }
         // 'drop' / 'leave': the highlight comes down either way; a drop runs

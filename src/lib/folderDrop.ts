@@ -30,24 +30,42 @@ export function decideFolderDrops(
   probes: DroppedPathProbe[],
   openPaths: string[],
 ): FolderDropDecision[] {
-  return probes.map((probe) => {
+  const seenRepos = new Set<string>();
+  const seenFolders = new Set<string>();
+  const decisions: FolderDropDecision[] = [];
+
+  for (const probe of probes) {
     switch (probe.kind) {
       case "repository": {
         // `repoRoot` is the backend's canonical root — the exact path a folder
         // pick keys tabs by, so the already-open check below can never miss.
+        // Deduplicate repeated drops resolving to the same repo (e.g. two
+        // subdirectories of one repository dropped together) so we never
+        // reload the same tab twice.
         const path = probe.repoRoot ?? probe.path;
-        return openPaths.includes(path)
-          ? { action: "focus", path }
-          : { action: "open", path };
+        if (seenRepos.has(path)) break;
+        seenRepos.add(path);
+        decisions.push(
+          openPaths.includes(path)
+            ? { action: "focus", path }
+            : { action: "open", path },
+        );
+        break;
       }
       case "folder":
-        return { action: "init-confirm", path: probe.path };
+        if (seenFolders.has(probe.path)) break;
+        seenFolders.add(probe.path);
+        decisions.push({ action: "init-confirm", path: probe.path });
+        break;
       case "file":
-        return { action: "ignore-file", path: probe.path };
+        decisions.push({ action: "ignore-file", path: probe.path });
+        break;
       case "missing":
-        return { action: "ignore-missing", path: probe.path };
+        decisions.push({ action: "ignore-missing", path: probe.path });
+        break;
     }
-  });
+  }
+  return decisions;
 }
 
 /** How many dropped paths were regular files — the count the light

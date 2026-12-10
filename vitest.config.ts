@@ -16,7 +16,6 @@ const DOM_TEST_TS = [
   "src/features/conflicts/useConflictResolver.test.ts",
   "src/features/terminal/panes/paneController.test.ts",
   "src/hooks/branchPointerDrag.test.ts",
-  "src/hooks/branchPointerDrag.test.ts",
   "src/hooks/useBranchRefDrag.test.ts",
   "src/hooks/useOsFolderDrop.test.ts",
   "src/hooks/useLazyDiffs.test.ts",

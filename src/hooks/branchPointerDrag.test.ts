@@ -145,12 +145,43 @@ describe("branchPointerDrag", () => {
     expect(useUi.getState().draggingFrom).toBeNull();
   });
 
-  it("Escape cancels a live drag", () => {
-    armDrag({ name: "feature", kind: "local" });
+  it("Escape cancels a live drag ahead of document capture listeners (e.g. BranchNavigator useDismiss)", () => {
+    const documentEscape = vi.fn((e: KeyboardEvent) => e.stopPropagation());
+    document.addEventListener("keydown", documentEscape, true);
+    try {
+      armDrag({ name: "feature", kind: "local" });
+      expect(useUi.getState().draggingFrom).toEqual({ name: "feature", kind: "local" });
+      expect(document.body.classList.contains("branch-pointer-drag-active")).toBe(true);
+
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+
+      expect(useUi.getState().draggingFrom).toBeNull();
+      expect(document.body.classList.contains("branch-pointer-drag-active")).toBe(false);
+      expect(documentEscape).not.toHaveBeenCalled();
+      expect(actionMenuOf()).toBeNull();
+    } finally {
+      document.removeEventListener("keydown", documentEscape, true);
+    }
+  });
+
+  it("ignores pointer events from a different pointerId while dragging", () => {
+    const target = refTarget("main", "local");
+    beginBranchPointerDrag({
+      source: { name: "feature", kind: "local" },
+      event: stubPointerDown({ pointerId: 1 }),
+    });
+    window.dispatchEvent(new PointerEvent("pointermove", { pointerId: 1, clientX: 40, clientY: 40, bubbles: true }));
     expect(useUi.getState().draggingFrom).toEqual({ name: "feature", kind: "local" });
-    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-    expect(useUi.getState().draggingFrom).toBeNull();
+
+    // A second finger/pen lifting must not end or complete pointer 1's drag.
+    target.dispatchEvent(new PointerEvent("pointerup", { pointerId: 2, clientX: 60, clientY: 70, bubbles: true }));
+    expect(useUi.getState().draggingFrom).toEqual({ name: "feature", kind: "local" });
     expect(actionMenuOf()).toBeNull();
+
+    // Pointer 1 lifting completes the drop.
+    target.dispatchEvent(new PointerEvent("pointerup", { pointerId: 1, clientX: 60, clientY: 70, bubbles: true }));
+    expect(actionMenuOf()).toMatchObject({ to: { kind: "local", name: "main" } });
+    expect(useUi.getState().draggingFrom).toBeNull();
   });
 
   it("window blur cancels a live drag", () => {

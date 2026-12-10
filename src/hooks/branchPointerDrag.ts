@@ -49,23 +49,33 @@ interface BeginArgs {
   stopPropagation?: boolean;
 }
 
+/** Only one pointer drag may be armed at a time; starting a new gesture aborts
+ * any previous one cleanly instead of leaking duplicate window listeners. */
+let activeAbort: (() => void) | null = null;
+
 /** Arm a drag gesture from a drag source's `onPointerDown`. Registers
  * window-level listeners for the gesture's lifetime; all of them are removed
  * on release, cancel, or Escape. */
 export function beginBranchPointerDrag({ source, event, stopPropagation }: BeginArgs): void {
   if (event.button !== 0) return;
   if (stopPropagation) event.stopPropagation();
+  activeAbort?.();
   const startX = event.clientX;
   const startY = event.clientY;
+  const pointerId = event.pointerId;
   let started = false;
+
+  const isForeignPointer = (e: PointerEvent) =>
+    pointerId !== undefined && e.pointerId !== undefined && e.pointerId !== pointerId;
 
   const cleanup = () => {
     window.removeEventListener("pointermove", onMove);
     window.removeEventListener("pointerup", onUp);
-    window.removeEventListener("pointercancel", abort);
-    window.removeEventListener("keydown", onKeyDown);
+    window.removeEventListener("pointercancel", onCancel);
+    window.removeEventListener("keydown", onKeyDown, true);
     window.removeEventListener("blur", abort);
     document.body.classList.remove(BRANCH_DRAG_BODY_CLASS);
+    if (activeAbort === abort) activeAbort = null;
   };
 
   /** End the gesture without a drop (Escape / blur / pointercancel). */
@@ -82,20 +92,27 @@ export function beginBranchPointerDrag({ source, event, stopPropagation }: Begin
    * un-consumed swallow is stale), or the zero timeout — the browser fires the
    * click synchronously with the release, always ahead of timers. */
   const suppressClick = () => {
-    const swallow = (e: MouseEvent) => {
-      e.stopPropagation();
-      e.preventDefault();
-    };
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const removeSwallow = () => {
+      if (timer !== undefined) {
+        clearTimeout(timer);
+        timer = undefined;
+      }
       window.removeEventListener("click", swallow, { capture: true });
       window.removeEventListener("pointerdown", removeSwallow, { capture: true });
     };
+    const swallow = (e: MouseEvent) => {
+      e.stopPropagation();
+      e.preventDefault();
+      removeSwallow();
+    };
     window.addEventListener("click", swallow, { capture: true });
     window.addEventListener("pointerdown", removeSwallow, { capture: true });
-    setTimeout(removeSwallow, 0);
+    timer = setTimeout(removeSwallow, 0);
   };
 
   const onMove = (e: PointerEvent) => {
+    if (isForeignPointer(e)) return;
     if (!started) {
       if (Math.hypot(e.clientX - startX, e.clientY - startY) < BRANCH_DRAG_THRESHOLD_PX) return;
       started = true;
@@ -107,6 +124,7 @@ export function beginBranchPointerDrag({ source, event, stopPropagation }: Begin
   };
 
   const onUp = (e: PointerEvent) => {
+    if (isForeignPointer(e)) return;
     const wasStarted = started;
     const hit = e.target instanceof Element ? findBranchDropTarget(e.target) : null;
     cleanup();
@@ -129,13 +147,28 @@ export function beginBranchPointerDrag({ source, event, stopPropagation }: Begin
     }
   };
 
-  const onKeyDown = (e: KeyboardEvent) => {
-    if (e.key === "Escape") abort();
+  const onCancel = (e: PointerEvent) => {
+    if (isForeignPointer(e)) return;
+    abort();
   };
 
+  // Capture phase on `window` runs before `useDismiss`'s capture-phase Escape
+  // listener on `document`, so pressing Escape while dragging from
+  // `BranchNavigator` cancels only the drag instead of closing the popover
+  // and stranding `draggingFrom` + the body drag class.
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key !== "Escape") return;
+    if (started) {
+      e.stopPropagation();
+      e.preventDefault();
+    }
+    abort();
+  };
+
+  activeAbort = abort;
   window.addEventListener("pointermove", onMove);
   window.addEventListener("pointerup", onUp);
-  window.addEventListener("pointercancel", abort);
-  window.addEventListener("keydown", onKeyDown);
+  window.addEventListener("pointercancel", onCancel);
+  window.addEventListener("keydown", onKeyDown, true);
   window.addEventListener("blur", abort);
 }
