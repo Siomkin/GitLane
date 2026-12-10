@@ -22,6 +22,7 @@ import { decideFolderDrops, ignoredFileCount, type FolderDropDecision } from "@/
 import { isTauri } from "@/lib/platform";
 import { useNotifications } from "@/store/notifications";
 import { useRepo } from "@/store/repo";
+import { openIntent } from "@/store/repoRequests";
 // The drop flow is a user-initiated exit into another repository: it owes the
 // dirty-draft guard like every other UI open (see store/guardedExits).
 import { loadRepoGuarded } from "@/store/guardedExits";
@@ -50,9 +51,17 @@ let dropInFlight = false;
 
 /** Open a dropped repository, standing down before phase-2 publication (and
  * its `onRepoSwitched()` dialog reset) if a blocking modal took ownership
- * while `open_repo` was in flight. */
-const openDroppedRepo = (path: string) =>
-  loadRepoGuarded(path, { canPublish: () => !hasBlockingModal() });
+ * while `open_repo` was in flight. Returns `false` if a newer navigation or
+ * blocking modal superseded this open so the caller can stop the drop batch. */
+const openDroppedRepo = async (path: string): Promise<boolean> => {
+  const opening = loadRepoGuarded(path, { canPublish: () => !hasBlockingModal() });
+  // `loadRepo` claims its `openIntent` token synchronously before its first
+  // await; capturing the current token here lets us detect a competing tab
+  // switch that supersedes this open while `open_repo` is in flight.
+  const openToken = openIntent.current();
+  await opening;
+  return openIntent.isCurrent(openToken) && !hasBlockingModal();
+};
 
 /** Probe + decide + execute one window drop. Exported for tests: the Tauri
  * listener itself can't fire in happy-dom. */
@@ -60,37 +69,40 @@ export const handleDroppedPaths = async (paths: string[]): Promise<void> => {
   if (paths.length === 0 || dropInFlight || hasBlockingModal()) return;
   dropInFlight = true;
   try {
+    const probeIntent = openIntent.current();
     let probes;
     try {
       probes = await api.probeDroppedPaths(paths);
     } catch (e) {
-      useUi.getState().showToast(e, "error");
+      if (openIntent.isCurrent(probeIntent)) {
+        useUi.getState().showToast(e, "error");
+      }
       return;
     }
-    // Re-check after the async filesystem probe: another action may have opened
-    // a confirm or settings modal while `probeDroppedPaths` was in flight.
-    if (hasBlockingModal()) return;
+    // Re-check after the async filesystem probe: a user tab switch or blocking
+    // modal opened while `probeDroppedPaths` was in flight supersedes this drop
+    // (matching `openLaunchPaths`).
+    if (!openIntent.isCurrent(probeIntent) || hasBlockingModal()) return;
     const decisions = decideFolderDrops(probes, useRepo.getState().openPaths);
     // Repositories first, strictly sequentially: `loadRepo` guards a superseded
     // open by standing down, so parallel loads could drop tabs. An already-open
     // root just focuses its tab (publishRepoSwitch keeps the strip as-is).
-    // If `guardDirtyFileView` or another action raised a blocking modal, stop
-    // immediately so neither subsequent repos nor init prompts overwrite it.
-    let interruptedByModal = false;
+    // If a newer navigation or blocking modal takes ownership, stop immediately
+    // so neither subsequent repos nor init prompts take focus back.
+    let interrupted = false;
     for (const decision of decisions) {
       if (decision.action === "open" || decision.action === "focus") {
         if (hasBlockingModal()) {
-          interruptedByModal = true;
+          interrupted = true;
           break;
         }
-        await openDroppedRepo(decision.path);
-        if (hasBlockingModal()) {
-          interruptedByModal = true;
+        if (!(await openDroppedRepo(decision.path))) {
+          interrupted = true;
           break;
         }
       }
     }
-    if (!interruptedByModal) {
+    if (!interrupted) {
       await runInitConfirms(decisions.filter((d) => d.action === "init-confirm"));
     }
     const files = ignoredFileCount(decisions);
@@ -114,7 +126,9 @@ const runInitConfirms = async (queue: FolderDropDecision[]): Promise<void> => {
     // Guard before every prompt so a modal opened while a prior init or repo
     // load was pending is never clobbered.
     if (hasBlockingModal()) return;
+    const confirmIntent = openIntent.current();
     if (!(await requestInitConfirm(decision.path))) return;
+    if (!openIntent.isCurrent(confirmIntent) || hasBlockingModal()) return;
     try {
       // initRepoInPlace resolves with the canonical repo path from its
       // post-init open probe — open exactly that (a folder pick would land
@@ -122,17 +136,15 @@ const runInitConfirms = async (queue: FolderDropDecision[]): Promise<void> => {
       // same `.git` guard at write time so a dangling linked-worktree pointer
       // can never be deleted behind the user's back.
       const root = await api.initRepoInPlace(decision.path, { preserveExistingGit: true });
-      if (hasBlockingModal()) return;
-      await openDroppedRepo(root);
-      if (hasBlockingModal()) return;
+      if (!openIntent.isCurrent(confirmIntent) || hasBlockingModal()) return;
+      if (!(await openDroppedRepo(root))) return;
     } catch (e) {
       // The folder may have become a repository while the confirm dialog was
       // open (another tool ran `git init`). Open it cleanly instead of toasting
       // an error, matching `initMissingRepo`'s recovery path.
       if (toCommandError(e).code === "alreadyARepository") {
-        if (hasBlockingModal()) return;
-        await openDroppedRepo(decision.path);
-        if (hasBlockingModal()) return;
+        if (!openIntent.isCurrent(confirmIntent) || hasBlockingModal()) return;
+        if (!(await openDroppedRepo(decision.path))) return;
         continue;
       }
       useUi.getState().showToast(e, "error");

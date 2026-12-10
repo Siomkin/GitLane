@@ -30,6 +30,7 @@ vi.mock("@/lib/api", async (importOriginal) => {
 import { handleDroppedPaths, useOsFolderDrop } from "./useOsFolderDrop";
 import { useNotifications } from "@/store/notifications";
 import { useRepo } from "@/store/repo";
+import { openIntent } from "@/store/repoRequests";
 import { useUi } from "@/store/ui";
 import type { DroppedPathProbe, RepoSummary } from "@/lib/api";
 
@@ -334,6 +335,76 @@ describe("handleDroppedPaths", () => {
     expect(useUi.getState().confirm).toBe(concurrentConfirm);
     expect(useRepo.getState().summary).toBeNull();
     expect(useRepo.getState().pendingOpen).toBeNull();
+    expect(initRepoInPlace).not.toHaveBeenCalled();
+  });
+
+  it("stands down when a newer tab selection supersedes a pending probeDroppedPaths", async () => {
+    let resolveProbe!: (value: DroppedPathProbe[]) => void;
+    probeDroppedPaths.mockImplementationOnce(
+      () => new Promise<DroppedPathProbe[]>((resolve) => { resolveProbe = resolve; }),
+    );
+    const done = handleDroppedPaths(["/w/dropped-repo", "/w/plain"]);
+
+    // User switches tabs while `probeDroppedPaths` is still in flight.
+    openIntent.claim();
+    resolveProbe([
+      probe("/w/dropped-repo", "repository", "/w/dropped-repo"),
+      probe("/w/plain", "folder"),
+    ]);
+    await done;
+
+    expect(loadRepo).not.toHaveBeenCalled();
+    expect(useUi.getState().confirm).toBeNull();
+    expect(initRepoInPlace).not.toHaveBeenCalled();
+  });
+
+  it("stops the drop batch if a newer navigation supersedes an in-flight dropped repo open", async () => {
+    useRepo.setState({ loadRepo: realRepoSlice.loadRepo });
+    let resolveDropped!: (summary: RepoSummary) => void;
+    let resolveTab!: (summary: RepoSummary) => void;
+    openRepo
+      .mockImplementationOnce(
+        () => new Promise<RepoSummary>((resolve) => { resolveDropped = resolve; }),
+      )
+      .mockImplementationOnce(
+        () => new Promise<RepoSummary>((resolve) => { resolveTab = resolve; }),
+      );
+    probeDroppedPaths.mockResolvedValue([
+      probe("/w/dropped-repo", "repository", "/w/dropped-repo"),
+      probe("/w/plain", "folder"),
+    ]);
+
+    const dropDone = handleDroppedPaths(["/w/dropped-repo", "/w/plain"]);
+    await vi.waitFor(() => expect(openRepo).toHaveBeenCalledWith("/w/dropped-repo"));
+
+    // User clicks another tab while the dropped repo's `open_repo` is pending.
+    const tabSwitch = realRepoSlice.loadRepo("/w/user-tab");
+    await vi.waitFor(() => expect(openRepo).toHaveBeenCalledWith("/w/user-tab"));
+
+    resolveTab({
+      path: "/w/user-tab",
+      workdir: "/w/user-tab",
+      headBranch: "main",
+      headOid: "tab123",
+      detached: false,
+      unborn: false,
+      isWorktree: false,
+      mainPath: null,
+    });
+    resolveDropped({
+      path: "/w/dropped-repo",
+      workdir: "/w/dropped-repo",
+      headBranch: "main",
+      headOid: "drop123",
+      detached: false,
+      unborn: false,
+      isWorktree: false,
+      mainPath: null,
+    });
+    await Promise.all([dropDone, tabSwitch]);
+
+    expect(useRepo.getState().summary?.path).toBe("/w/user-tab");
+    expect(useUi.getState().confirm).toBeNull();
     expect(initRepoInPlace).not.toHaveBeenCalled();
   });
 

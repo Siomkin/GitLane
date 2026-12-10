@@ -220,15 +220,23 @@ pub fn probe_dropped_paths(paths: &[String]) -> Vec<DroppedPathProbe> {
     paths.iter().map(|path| probe_dropped_path(path)).collect()
 }
 
-/// Nearest directory at or above `dir` containing a `.git` entry (file,
-/// directory, or symlink), matching libgit2's upward discovery walk. Uses
-/// `symlink_metadata` so dangling `.git` symlinks and linked-worktree pointer
-/// files whose target moved are still detected without following the target.
+/// Resolve symlinks on `dir` (falling back to `dir` itself if canonicalization
+/// fails) and return the nearest directory at or above it containing a `.git`
+/// entry (file, directory, or symlink), matching libgit2's upward discovery
+/// walk. Uses `symlink_metadata` so dangling `.git` symlinks and linked-worktree
+/// pointer files whose target moved are still detected without following the
+/// target.
 fn nearest_dot_git_ancestor(dir: &Path) -> Option<String> {
-    dir.ancestors()
+    let resolved = std::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
+    resolved
+        .ancestors()
         .find(|ancestor| std::fs::symlink_metadata(ancestor.join(".git")).is_ok())
         .and_then(|ancestor| ancestor.to_str())
-        .map(|s| s.trim_end_matches('/').to_string())
+        .map(|s| {
+            #[cfg(windows)]
+            let s = s.strip_prefix(r"\\?\").unwrap_or(s);
+            s.trim_end_matches('/').to_string()
+        })
 }
 
 /// The single-path probe behind [`probe_dropped_paths`]. The [`Repository`]
@@ -443,19 +451,43 @@ mod tests {
         )
         .expect("write dangling .git pointer");
 
-        let worktree_str = worktree.to_string_lossy().trim_end_matches('/').to_string();
+        let expected_worktree = std::fs::canonicalize(&worktree)
+            .unwrap()
+            .to_string_lossy()
+            .trim_end_matches('/')
+            .to_string();
         let probes = super::probe_dropped_paths(&[
-            worktree_str.clone(),
+            worktree.to_string_lossy().into_owned(),
             child.to_string_lossy().into_owned(),
         ]);
         assert_eq!(probes[0].kind, super::DroppedPathKind::Repository);
-        assert_eq!(probes[0].repo_root.as_deref(), Some(worktree_str.as_str()));
+        assert_eq!(
+            probes[0].repo_root.as_deref(),
+            Some(expected_worktree.as_str())
+        );
         assert_eq!(probes[1].kind, super::DroppedPathKind::Repository);
         assert_eq!(
             probes[1].repo_root.as_deref(),
-            Some(worktree_str.as_str()),
+            Some(expected_worktree.as_str()),
             "subfolder of a broken linked worktree must route to the worktree root"
         );
+
+        #[cfg(unix)]
+        {
+            // A symlink outside the broken worktree pointing into one of its
+            // subfolders must resolve symlinks before checking ancestors, the
+            // same way libgit2 discovery does.
+            let external_link = base.join("external-symlink-to-child");
+            std::os::unix::fs::symlink(&child, &external_link).expect("create directory symlink");
+            let link_probes =
+                super::probe_dropped_paths(&[external_link.to_string_lossy().into_owned()]);
+            assert_eq!(link_probes[0].kind, super::DroppedPathKind::Repository);
+            assert_eq!(
+                link_probes[0].repo_root.as_deref(),
+                Some(expected_worktree.as_str()),
+                "symlink into a broken worktree subfolder must route to the worktree root"
+            );
+        }
 
         let _ = std::fs::remove_dir_all(&base);
     }
