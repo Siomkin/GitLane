@@ -20,9 +20,18 @@ Usage: GitLane [--] [PATH ...]
 
 Open one or more local Git repositories in GitLane.
 
+Arguments:
+  [PATH ...]     Repository root, subdirectory, file inside a repo, or linked
+                 worktree. When multiple paths are given, all valid repos open
+                 in order and the first becomes active. Use `--` before paths
+                 starting with `-`.
+
 Options:
   -h, --help     Print help
-  -V, --version  Print version";
+  -V, --version  Print version
+
+macOS:
+  open -a GitLane <path> [...]   Reuse the running app window";
 
 /// Outcome of parsing desktop CLI arguments before starting Tauri.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -158,6 +158,22 @@
     "confirmResetMessage": "Ваш список будет заменён агентами, обнаруженными GitLane на этом компьютере.",
     "confirmResetButton": "Сбросить"
   },
+  "cliOpen": {
+    "title": "Открытие из CLI и ИИ-агентов",
+    "subtitle": "Запускайте репозитории из Claude Code, Cursor, Codex или терминала.",
+    "copyAgentPrompt": "Скопировать промпт",
+    "copied": "Скопировано",
+    "toggleAria": "Показать или скрыть инструкции для CLI и ИИ-агентов",
+    "terminalCommandLabel": "КОМАНДА ТЕРМИНАЛА",
+    "platformAria": "Операционная система",
+    "copyCommand": "Копировать",
+    "copyCommandAria": "Скопировать команду терминала",
+    "agentInstructionsLabel": "ПРОМПТ НАСТРОЙКИ ДЛЯ ИИ-АГЕНТА",
+    "agentInstructionsHint": "Вставьте в чат Claude Code, Cursor, Codex или OpenCode",
+    "agentPromptLine": "Запомни, как открывать локальные git-репозитории в GitLane по моей просьбе или когда изменения готовы к визуальному ревью:",
+    "agentPromptSaveLine": "Сохрани это в глобальные инструкции или создай для этого небольшой переиспользуемый skill.",
+    "capabilitiesNote": "Поддерживает подпапки, файлы внутри репозитория, связанные worktree и несколько путей. На macOS повторно использует открытое окно."
+  },
   "acp": {
     "adapterDefault": "По умолчанию адаптера",
     "adapterDefaultWithValue": "По умолчанию адаптера ({{value}})",

@@ -158,6 +158,22 @@
     "confirmResetMessage": "Votre liste est remplacée par les agents détectés par GitLane sur cette machine.",
     "confirmResetButton": "Réinitialiser"
   },
+  "cliOpen": {
+    "title": "Ouvrir depuis la CLI et les agents IA",
+    "subtitle": "Ouvrez des dépôts depuis Claude Code, Cursor, Codex ou votre terminal.",
+    "copyAgentPrompt": "Copier le prompt agent",
+    "copied": "Copié",
+    "toggleAria": "Afficher ou masquer les instructions CLI et agents IA",
+    "terminalCommandLabel": "COMMANDE TERMINAL",
+    "platformAria": "Système d’exploitation",
+    "copyCommand": "Copier",
+    "copyCommandAria": "Copier la commande terminal",
+    "agentInstructionsLabel": "PROMPT DE CONFIGURATION POUR AGENTS IA",
+    "agentInstructionsHint": "Coller dans le chat de Claude Code, Cursor, Codex ou OpenCode",
+    "agentPromptLine": "Retiens comment ouvrir un dépôt git local dans GitLane lorsque je le demande ou que des modifications sont prêtes pour une revue visuelle :",
+    "agentPromptSaveLine": "Enregistre ceci dans tes instructions globales ou crée une petite skill réutilisable pour cela.",
+    "capabilitiesNote": "Fonctionne avec les sous-dossiers, les fichiers d’un dépôt, les worktrees liés et plusieurs chemins. Réutilise la fenêtre ouverte sous macOS."
+  },
   "acp": {
     "adapterDefault": "Par défaut de l’adaptateur",
     "adapterDefaultWithValue": "Par défaut de l’adaptateur ({{value}})",

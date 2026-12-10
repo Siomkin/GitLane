@@ -158,6 +158,22 @@
     "confirmResetMessage": "Your list is replaced by the agents GitLane detects on this machine.",
     "confirmResetButton": "Reset"
   },
+  "cliOpen": {
+    "title": "Open from CLI & AI agents",
+    "subtitle": "Launch repos from Claude Code, Cursor, Codex, or terminal.",
+    "copyAgentPrompt": "Copy agent prompt",
+    "copied": "Copied",
+    "toggleAria": "Toggle CLI and AI agent instructions",
+    "terminalCommandLabel": "TERMINAL COMMAND",
+    "platformAria": "Operating system",
+    "copyCommand": "Copy",
+    "copyCommandAria": "Copy terminal command",
+    "agentInstructionsLabel": "AI AGENT SETUP PROMPT",
+    "agentInstructionsHint": "Paste into Claude Code, Cursor, Codex, or OpenCode chat",
+    "agentPromptLine": "Remember how to open local git repositories in GitLane when I ask or when changes are ready for visual review:",
+    "agentPromptSaveLine": "Save this to your global instructions or create a small reusable skill for it.",
+    "capabilitiesNote": "Works with subdirectories, files inside a repo, linked worktrees, and multiple paths. Reuses the open window on macOS."
+  },
   "acp": {
     "adapterDefault": "Adapter default",
     "adapterDefaultWithValue": "Adapter default ({{value}})",

@@ -10,6 +10,7 @@ import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import { useListReorder } from "@/components/ui/useListReorder";
 import { AiAgentRow } from "./AiAgentRow";
+import { CliAgentOpenCard } from "./CliAgentOpenCard";
 import { SupportedAgentsCard } from "./SupportedAgentsCard";
 import { useAiAgentDraft } from "./useAiAgentDraft";
 
@@ -43,6 +44,10 @@ export function AiAgentsSettings() {
       </div>
 
       <div className="min-h-0 flex-1 overflow-auto pb-6 pr-2">
+        <div className="mb-6">
+          <CliAgentOpenCard />
+        </div>
+
         <div className="mb-3 flex items-center gap-2">
           <span className="text-[11px] font-semibold tracking-[0.08em] text-neutral-400 dark:text-neutral-500">
             {t("aiAgents.inUseHeading")}
