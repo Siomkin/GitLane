@@ -353,3 +353,32 @@ fn rename_identical_stashes_separated_by_unrelated_stash_keeps_unique_oids() {
         "every stash row must have a distinct OID: {after:?}"
     );
 }
+
+#[cfg(unix)]
+#[test]
+fn rename_preserves_group_writable_reflog_permissions() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let repo = stash_seed_repo("stash-rename-perms");
+    std::fs::write(repo.0.join("f.txt"), b"shared\n").unwrap();
+    repo.git_ok(&["stash", "push", "-qm", "shared"]);
+
+    let log_path = repo.0.join(".git").join("logs").join("refs").join("stash");
+    std::fs::set_permissions(&log_path, std::fs::Permissions::from_mode(0o664))
+        .expect("set 0664 on stash reflog");
+    assert_eq!(
+        std::fs::metadata(&log_path).unwrap().permissions().mode() & 0o777,
+        0o664
+    );
+
+    let oid = stash_list(repo.path()).expect("list").entries[0]
+        .oid
+        .clone();
+    stash_rename(repo.path(), &oid, "shared renamed").expect("rename succeeds");
+
+    let mode_after = std::fs::metadata(&log_path).unwrap().permissions().mode() & 0o777;
+    assert_eq!(
+        mode_after, 0o664,
+        "stash reflog mode must be preserved after rename"
+    );
+}

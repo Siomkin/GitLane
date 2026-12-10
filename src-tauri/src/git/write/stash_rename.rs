@@ -1,14 +1,17 @@
 //! Renaming a stash by rewriting its commit subject, storing the new entry,
 //! and atomically dropping the old entry by oid from the stash reflog.
 
-use std::collections::HashSet;
 use std::fs::{self, File, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use super::cli::{run_git, run_git_env_stdout, run_git_stdout, run_git_stdout_raw};
 use super::operands::short_oid;
 use super::stashes::{lock_stash_writes, stash_ref_for_oid};
+
+static STASH_RENAME_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 
 struct StashCommitMeta {
     tree: String,
@@ -76,13 +79,12 @@ pub fn stash_rename(repo: &str, oid: &str, message: &str) -> Result<String, Stri
         return Ok(new_subject);
     }
 
-    let existing_oids = stash_reflog_oids(repo)?;
-    let count_before = existing_oids.len();
+    let count_before = stash_reflog_count(repo)?;
 
-    let new_oid = create_distinct_stash_commit(repo, &meta, &new_subject, oid, &existing_oids)?;
+    let new_oid = create_distinct_stash_commit(repo, &meta, &new_subject, oid)?;
     run_git(repo, &["stash", "store", "-m", &new_subject, &new_oid])?;
 
-    let count_after = stash_reflog_oids(repo)?.len();
+    let count_after = stash_reflog_count(repo)?;
     if count_after <= count_before {
         return Err(
             "Git did not record a new stash entry for the rename; the original stash was kept."
@@ -132,14 +134,9 @@ fn build_stash_subject(old_subject: &str, name: &str) -> String {
     }
 }
 
-fn stash_reflog_oids(repo: &str) -> Result<Vec<String>, String> {
+fn stash_reflog_count(repo: &str) -> Result<usize, String> {
     let raw = run_git_stdout(repo, &["stash", "list", "--format=%H"])?;
-    Ok(raw
-        .lines()
-        .map(str::trim)
-        .filter(|line| !line.is_empty())
-        .map(str::to_string)
-        .collect())
+    Ok(raw.lines().filter(|line| !line.trim().is_empty()).count())
 }
 
 fn read_stash_meta(repo: &str, oid: &str) -> Result<StashCommitMeta, String> {
@@ -193,39 +190,27 @@ fn read_stash_meta(repo: &str, oid: &str) -> Result<StashCommitMeta, String> {
     })
 }
 
-/// Build the rewritten stash commit. When two stashes share identical tree,
-/// parents, identities, and timestamps and are given the same label, the plain
-/// commit can collide with an existing stash OID anywhere in the reflog —
-/// causing `git stash store` to skip appending on a tip match or producing two
-/// rows with the same OID. Adding a trailer line in the body keeps `%s`, `%T`,
-/// `%P`, and `%ct` identical while guaranteeing a reflog-unique commit OID.
+/// Build the rewritten stash commit with a per-attempt unique body trailer
+/// (`Renamed-from: <oid> [<pid>-<nanos>-<seq>]`). Keeping the disambiguator in
+/// the commit body leaves `%s`, `%T`, `%P`, `%ct`, and authorship untouched
+/// while guaranteeing that concurrent renames across processes cannot produce
+/// duplicate stash OIDs in the reflog.
 fn create_distinct_stash_commit(
     repo: &str,
     meta: &StashCommitMeta,
     subject: &str,
     source_oid: &str,
-    existing_oids: &[String],
 ) -> Result<String, String> {
-    let occupied: HashSet<&str> = existing_oids.iter().map(String::as_str).collect();
-    let first = rewrite_stash_commit(repo, meta, subject)?;
-    if !occupied.contains(first.as_str()) {
-        return Ok(first);
-    }
-    let with_trailer = format!("{subject}\n\nRenamed-from: {source_oid}");
-    let second = rewrite_stash_commit(repo, meta, &with_trailer)?;
-    if !occupied.contains(second.as_str()) {
-        return Ok(second);
-    }
-    // Extremely rare fallback if another entry already carries the same trailer.
-    let mut attempt = 2u32;
-    loop {
-        let disambiguated = format!("{subject}\n\nRenamed-from: {source_oid} ({attempt})");
-        let candidate = rewrite_stash_commit(repo, meta, &disambiguated)?;
-        if !occupied.contains(candidate.as_str()) {
-            return Ok(candidate);
-        }
-        attempt += 1;
-    }
+    let seq = STASH_RENAME_SEQUENCE.fetch_add(1, Ordering::Relaxed);
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos();
+    let message = format!(
+        "{subject}\n\nRenamed-from: {source_oid} [{}-{nanos}-{seq}]",
+        std::process::id()
+    );
+    rewrite_stash_commit(repo, meta, &message)
 }
 
 fn rewrite_stash_commit(
@@ -277,6 +262,14 @@ pub(super) fn drop_stash_entry_atomically(
     let log_lock_path = common_dir.join("logs").join("refs").join("stash.lock");
     let (mut log_lock, mut log_file) = LockFileGuard::acquire(log_lock_path.clone())?;
 
+    let existing_permissions = fs::metadata(&log_path)
+        .map_err(|err| {
+            format!(
+                "Could not read stash reflog metadata '{}': {err}",
+                log_path.display()
+            )
+        })?
+        .permissions();
     let raw = fs::read(&log_path).map_err(|err| {
         format!(
             "Could not read stash reflog '{}': {err}",
@@ -289,12 +282,19 @@ pub(super) fn drop_stash_entry_atomically(
         .collect();
 
     let replacement_bytes = replacement_oid.as_bytes();
-    if !lines
+    let replacement_matches = lines
         .iter()
-        .any(|line| reflog_new_oid(line) == Some(replacement_bytes))
-    {
+        .filter(|line| reflog_new_oid(line) == Some(replacement_bytes))
+        .count();
+    if replacement_matches == 0 {
         return Err(
             "the renamed stash entry is no longer in the reflog; kept the original stash"
+                .to_string(),
+        );
+    }
+    if replacement_matches > 1 {
+        return Err(
+            "the renamed stash entry is duplicated in the reflog; kept the original stash"
                 .to_string(),
         );
     }
@@ -335,6 +335,9 @@ pub(super) fn drop_stash_entry_atomically(
     log_file
         .sync_all()
         .map_err(|err| format!("Could not sync stash reflog lock: {err}"))?;
+    log_file
+        .set_permissions(existing_permissions)
+        .map_err(|err| format!("Could not preserve stash reflog permissions: {err}"))?;
     drop(log_file);
 
     fs::rename(&log_lock_path, &log_path)
