@@ -45,11 +45,11 @@ describe("shellLayoutColumns", () => {
     expect(shellLayoutColumns("pulls", widths)).toBe("560px 6px minmax(0,1fr)");
     expect(shellLayoutColumns("inspect", widths)).toBe("minmax(0,1fr) 6px clamp(280px, 34vw, 420px)");
     expect(shellLayoutColumns("inspect-pinned", widths)).toBe(
-      "300px 6px minmax(0,1fr) 6px clamp(280px, 34vw, 420px)",
+      "clamp(250px, calc(100% - clamp(280px, 34vw, 420px) - 312px), 300px) 6px minmax(0,1fr) 6px clamp(280px, 34vw, 420px)",
     );
   });
 
-  it("follows the user's resizable pane widths", () => {
+  it("follows the user's resizable pane widths while capping the pinned sidebar to reserve center space", () => {
     expect(shellLayoutColumns("pulls", { leftWidth: 320, rightWidth: 420, navSidebarWidth: 360 })).toBe(
       "320px 6px minmax(0,1fr)",
     );
@@ -61,6 +61,15 @@ describe("shellLayoutColumns", () => {
     );
     expect(
       shellLayoutColumns("inspect-pinned", { leftWidth: 560, rightWidth: 420, navSidebarWidth: 380 }),
-    ).toBe("380px 6px minmax(0,1fr) 6px clamp(280px, 34vw, 420px)");
+    ).toBe(
+      "clamp(250px, calc(100% - clamp(280px, 34vw, 420px) - 312px), 380px) 6px minmax(0,1fr) 6px clamp(280px, 34vw, 420px)",
+    );
+    // Even at max saved sidebar width (520px), the left track clamps below 100% - rightTrack - 312px
+    // (300px usable center pane + two 6px resizers) while honoring 520px on wider viewports.
+    expect(
+      shellLayoutColumns("inspect-pinned", { leftWidth: 560, rightWidth: 374, navSidebarWidth: 520 }),
+    ).toBe(
+      "clamp(250px, calc(100% - clamp(280px, 34vw, 374px) - 312px), 520px) 6px minmax(0,1fr) 6px clamp(280px, 34vw, 374px)",
+    );
   });
 });

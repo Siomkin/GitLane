@@ -8,7 +8,7 @@
 // second copy would be dead the moment the two disagreed.
 
 import type { CenterViewKey } from "@/store/centerView";
-import { NAV_SIDEBAR_DEFAULT_WIDTH } from "@/store/ui/panels";
+import { NAV_SIDEBAR_DEFAULT_WIDTH, NAV_SIDEBAR_MIN_WIDTH } from "@/store/ui/panels";
 
 export type ShellLayout = "conflict" | "pulls" | "inspect" | "inspect-pinned";
 
@@ -51,7 +51,10 @@ export function shellLayoutColumns(
       return `${leftWidth}px 6px minmax(0,1fr)`;
     case "inspect":
       return `minmax(0,1fr) 6px clamp(280px, 34vw, ${rightWidth}px)`;
-    case "inspect-pinned":
-      return `${navSidebarWidth}px 6px minmax(0,1fr) 6px clamp(280px, 34vw, ${rightWidth}px)`;
+    case "inspect-pinned": {
+      const rightTrack = `clamp(280px, 34vw, ${rightWidth}px)`;
+      const leftTrack = `clamp(${NAV_SIDEBAR_MIN_WIDTH}px, calc(100% - ${rightTrack} - 312px), ${navSidebarWidth}px)`;
+      return `${leftTrack} 6px minmax(0,1fr) 6px ${rightTrack}`;
+    }
   }
 }

@@ -43,6 +43,7 @@ vi.mock("./hooks/useRemoteSessionEvents", () => ({ useRemoteSessionEvents: vi.fn
 
 import App from "./App";
 import { OPENING_OVERLAY_DELAY_MS } from "./app-shell/OpeningOverlay";
+import { shellLayoutColumns } from "./app-shell/shellLayout";
 import { SHELL_VIEW, shellView } from "./app-shell/shellView";
 import { SESSION_RESTORE_PHASE, useRepo } from "./store/repo";
 import { useUi } from "./store/ui";
@@ -338,6 +339,7 @@ describe("App branch sidebar and navigator overlay", () => {
       onboardingOpen: false,
       navPinned: false,
       navOpen: false,
+      navFocusSeq: 0,
       navSidebarWidth: 300,
       leftWidth: 340,
       rightWidth: 440,
@@ -363,7 +365,7 @@ describe("App branch sidebar and navigator overlay", () => {
 
     const grid = container.querySelector(".grid.min-h-0.flex-1") as HTMLElement;
     expect(grid.style.gridTemplateColumns).toBe(
-      "320px 6px minmax(0,1fr) 6px clamp(280px, 34vw, 440px)",
+      shellLayoutColumns("inspect-pinned", { leftWidth: 340, rightWidth: 440, navSidebarWidth: 320 }),
     );
 
     const separators = screen.getAllByRole("separator", { name: "Resize panels" });
@@ -372,8 +374,23 @@ describe("App branch sidebar and navigator overlay", () => {
     expect(useUi.getState().navSidebarWidth).toBe(336);
   });
 
+  it("preserves the CenterWorkspace DOM instance when toggling navPinned without remounting", () => {
+    useUi.setState({ navPinned: false });
+    render(<App />);
+
+    const workspaceEl = screen.getByText("Repository workspace");
+
+    act(() => useUi.setState({ navPinned: true }));
+    expect(screen.getByRole("complementary", { name: "Branch sidebar" })).toBeInTheDocument();
+    expect(screen.getByText("Repository workspace")).toBe(workspaceEl);
+
+    act(() => useUi.setState({ navPinned: false }));
+    expect(screen.queryByRole("complementary", { name: "Branch sidebar" })).not.toBeInTheDocument();
+    expect(screen.getByText("Repository workspace")).toBe(workspaceEl);
+  });
+
   it("yields cleanly in pulls and conflict views when navPinned is true without duplicating sidebars", () => {
-    useUi.setState({ navPinned: true, leftWidth: 340, navSidebarWidth: 300 });
+    useUi.setState({ navPinned: true, leftWidth: 340, rightWidth: 440, navSidebarWidth: 300 });
     shellMock.view = "pulls";
     const { container, rerender } = render(<App />);
 
@@ -392,8 +409,32 @@ describe("App branch sidebar and navigator overlay", () => {
     rerender(<App />);
     expect(screen.getByRole("complementary", { name: "Branch sidebar" })).toBeInTheDocument();
     expect(grid.style.gridTemplateColumns).toBe(
-      "300px 6px minmax(0,1fr) 6px clamp(280px, 34vw, 440px)",
+      shellLayoutColumns("inspect-pinned", { leftWidth: 340, rightWidth: 440, navSidebarWidth: 300 }),
     );
+  });
+
+  it("keeps overlay and docked sidebar mutually exclusive when returning from PRs and does not replay stale focusNavSearch", () => {
+    useUi.setState({ navPinned: true, navOpen: false, navFocusSeq: 2 });
+    shellMock.view = "pulls";
+    const { container, rerender } = render(<App />);
+
+    // Opening the floating overlay while in PRs mounts only the overlay.
+    act(() => useUi.setState({ navOpen: true }));
+    expect(container.querySelector("[data-nav-overlay]")).not.toBeNull();
+    expect(screen.queryByRole("complementary", { name: "Branch sidebar" })).not.toBeInTheDocument();
+
+    // Returning to Commits clears navOpen, unmounts the overlay, mounts only
+    // the docked sidebar, and does NOT replay the earlier navFocusSeq focus request.
+    shellMock.view = "history";
+    rerender(<App />);
+
+    expect(useUi.getState().navOpen).toBe(false);
+    expect(container.querySelector("[data-nav-overlay]")).toBeNull();
+    const sidebar = screen.getByRole("complementary", { name: "Branch sidebar" });
+    expect(sidebar).toBeInTheDocument();
+    const searchInput = screen.getByPlaceholderText("Search all refs");
+    expect(sidebar.contains(searchInput)).toBe(true);
+    expect(document.activeElement).not.toBe(searchInput);
   });
 
   it("mounts BranchNavigatorOverlay over the workspace without squeezing grid columns and toggles cleanly via trigger", () => {

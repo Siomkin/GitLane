@@ -785,12 +785,11 @@ describe("overlayOpen — per-slice keyboard-owning layers (GL-377)", () => {
     expect(overlayOpen(useUi.getState())).toBe(true);
   });
 
-  it("sees the navigator overlay when unpinned and stands down when pinned", () => {
+  it("sees the navigator overlay whenever navOpen is true and stands down when only docked", () => {
+    useUi.setState({ navPinned: true, navOpen: false });
     expect(overlayOpen(useUi.getState())).toBe(false);
     useUi.getState().openNav();
     expect(overlayOpen(useUi.getState())).toBe(true);
-    useUi.setState({ navPinned: true, navOpen: true });
-    expect(overlayOpen(useUi.getState())).toBe(false);
     useUi.setState({ navPinned: false, navOpen: false });
   });
 

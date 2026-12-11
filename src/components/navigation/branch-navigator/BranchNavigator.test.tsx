@@ -594,6 +594,29 @@ describe("BranchNavigator", () => {
     expect(selectSpy).toHaveBeenCalledTimes(1);
   });
 
+  it("does not replay an already-bumped navFocusSeq when remounting docked mode", () => {
+    useUi.setState({ navPinned: true, navOpen: false, navFocusSeq: 3, filter: "feat" });
+    const { unmount } = render(<BranchNavigator mode={NavMode.Docked} />);
+
+    const firstInput = screen.getByPlaceholderText("Search all refs");
+    expect(document.activeElement).not.toBe(firstInput);
+
+    // Unmount and remount (e.g. switching to Pull Requests and back to History):
+    // the prior focus sequence must not replay and steal focus from the graph.
+    unmount();
+    render(<BranchNavigator mode={NavMode.Docked} />);
+    const remountedInput = screen.getByPlaceholderText("Search all refs") as HTMLInputElement;
+    expect(document.activeElement).not.toBe(remountedInput);
+
+    // A fresh focusNavSearch() request after remount focuses and selects the input.
+    const selectSpy = vi.spyOn(remountedInput, "select");
+    act(() => {
+      useUi.getState().focusNavSearch();
+    });
+    expect(document.activeElement).toBe(remountedInput);
+    expect(selectSpy).toHaveBeenCalledTimes(1);
+  });
+
   it("auto-focuses search on mount in overlay mode", () => {
     render(<BranchNavigator mode={NavMode.Overlay} />);
     const input = screen.getByPlaceholderText("Search all refs");
@@ -635,6 +658,58 @@ describe("BranchSidebar", () => {
     expect(expandedTags).toHaveTextContent("Tags");
     expect(expandedTags).toHaveTextContent("1");
     expect(expandedTags.parentElement?.className).toContain("w-[152px]");
+  });
+
+  it("switches to the compact icon rail when ResizeObserver reports a narrow rendered width even if navSidebarWidth is 520", () => {
+    const OriginalResizeObserver = globalThis.ResizeObserver;
+    const observers: { cb: ResizeObserverCallback; targets: Element[] }[] = [];
+    class MockResizeObserver {
+      private readonly entry: { cb: ResizeObserverCallback; targets: Element[] };
+      constructor(cb: ResizeObserverCallback) {
+        this.entry = { cb, targets: [] };
+        observers.push(this.entry);
+      }
+      observe(target: Element) {
+        this.entry.targets.push(target);
+      }
+      unobserve() {}
+      disconnect() {}
+    }
+
+    globalThis.ResizeObserver = MockResizeObserver as unknown as typeof ResizeObserver;
+    try {
+      useUi.setState({ navPinned: true, navOpen: false, navSidebarWidth: 520 });
+      render(<BranchSidebar />);
+
+      // Initially falls back to saved 520px -> full 152px labeled rail.
+      expect(screen.getByRole("button", { name: /^Tags/ }).parentElement?.className).toContain("w-[152px]");
+
+      const aside = screen.getByRole("complementary", { name: "Branch sidebar" });
+      const asideObserver = observers.find((o) => o.targets.includes(aside));
+      expect(asideObserver).toBeDefined();
+
+      // Narrow viewport clamps the rendered aside to 360px -> switches to 37px icon rail.
+      act(() => {
+        asideObserver!.cb(
+          [{ target: aside, contentRect: { width: 360 } } as unknown as ResizeObserverEntry],
+          {} as ResizeObserver,
+        );
+      });
+      const compactTags = screen.getByRole("button", { name: "Tags (1)" });
+      expect(compactTags).toHaveAttribute("title", "Tags (1)");
+      expect(compactTags.parentElement?.className).toContain("w-[37px]");
+
+      // Widening back to 460px restores the 152px labeled rail.
+      act(() => {
+        asideObserver!.cb(
+          [{ target: aside, contentRect: { width: 460 } } as unknown as ResizeObserverEntry],
+          {} as ResizeObserver,
+        );
+      });
+      expect(screen.getByRole("button", { name: /^Tags/ }).parentElement?.className).toContain("w-[152px]");
+    } finally {
+      globalThis.ResizeObserver = OriginalResizeObserver;
+    }
   });
 
   it("stays open when selecting a nested branch leaf, worktree, or stash while pinned", () => {

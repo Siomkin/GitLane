@@ -82,9 +82,11 @@ export const resetNavigator = () => ({ navOpen: false }) satisfies Pick<Navigato
 export const persistedNavigator = (s: NavigatorSlice) =>
   persistedKeys(s, ["navPinned", "pinnedNavRefsByRepo", "navViewMode", "collapsedNavGroupsByRepo"]);
 
-/** The branch-navigator overlay owns the keyboard while it is up. When pinned
- * as a docked sidebar, global workspace shortcuts remain active. */
-export const overlayOpenNavigator = (s: NavigatorSlice) => s.navOpen && !s.navPinned;
+/** The branch-navigator floating overlay owns the keyboard whenever it is up —
+ * even if `navPinned` is true (e.g. raised from Pull Requests or Conflict view
+ * where the docked sidebar yields). When docked in history mode, `navOpen` is
+ * false so global workspace shortcuts remain active. */
+export const overlayOpenNavigator = (s: NavigatorSlice) => s.navOpen;
 
 export function createNavigatorSlice(set: SliceSet<NavigatorSlice>): NavigatorSlice {
   return {

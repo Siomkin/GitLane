@@ -86,14 +86,23 @@ describe("pinned branch sidebar preferences", () => {
     expect(useUi.getState().navOpen).toBe(false);
   });
 
-  it("stands down overlayOpenNavigator and overlayOpen while pinned", () => {
+  it("gives keyboard ownership to the floating overlay whenever navOpen is true, and stands down when pinned and docked", () => {
+    useUi.setState({ navPinned: false, navOpen: false });
+    expect(overlayOpenNavigator(useUi.getState())).toBe(false);
+    expect(overlayOpen(useUi.getState())).toBe(false);
+
+    useUi.setState({ navPinned: true, navOpen: false });
+    expect(overlayOpenNavigator(useUi.getState())).toBe(false);
+    expect(overlayOpen(useUi.getState())).toBe(false);
+
     useUi.setState({ navPinned: false, navOpen: true });
     expect(overlayOpenNavigator(useUi.getState())).toBe(true);
     expect(overlayOpen(useUi.getState())).toBe(true);
 
+    // Floating overlay raised from PRs/Conflict while navPinned is true still owns the keyboard.
     useUi.setState({ navPinned: true, navOpen: true });
-    expect(overlayOpenNavigator(useUi.getState())).toBe(false);
-    expect(overlayOpen(useUi.getState())).toBe(false);
+    expect(overlayOpenNavigator(useUi.getState())).toBe(true);
+    expect(overlayOpen(useUi.getState())).toBe(true);
   });
 
   it("sanitizes corrupt navPinned and navSidebarWidth values during persist merge", () => {

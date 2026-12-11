@@ -1167,5 +1167,3 @@ describe("ActionBar worktree indicator", () => {
     expect(openWorktree).toHaveBeenCalledWith("/repo");
   });
 });
-
-

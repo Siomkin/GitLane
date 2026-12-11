@@ -92,9 +92,12 @@ export function BranchNavigator({
   const { detachedRemovable, filtering, isEmpty } = sections;
   const removeDetached = useRemoveDetachedWorktrees(detachedRemovable);
   const inputRef = useRef<HTMLInputElement>(null);
+  const handledFocusSeq = useRef(navFocusSeq);
 
   useEffect(() => {
-    if (mode !== NavMode.Docked || navFocusSeq === 0) return;
+    if (navFocusSeq === handledFocusSeq.current) return;
+    handledFocusSeq.current = navFocusSeq;
+    if (mode !== NavMode.Docked) return;
     inputRef.current?.focus();
     inputRef.current?.select();
   }, [mode, navFocusSeq]);
