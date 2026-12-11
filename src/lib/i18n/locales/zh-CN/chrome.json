@@ -83,6 +83,7 @@
     "commits": "提交",
     "prs": "PR",
     "branchTriggerTitle": "分支、工作树与储藏。{{syncTitle}}",
+    "branchTriggerPinnedTitle": "聚焦分支侧边栏搜索。{{syncTitle}}",
     "openPrTitle": "PR #{{num}} — {{title}}",
     "fetch": "获取",
     "pull": "拉取",

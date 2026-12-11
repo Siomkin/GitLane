@@ -25,6 +25,7 @@ import { providerTokenKey } from "@/store/accountsStorage";
 import { useUi, MenuKind } from "@/store/ui";
 import { isMac } from "@/lib/platform";
 import { ActionBar } from "./ActionBar";
+import { BranchNavigatorOverlay } from "@/components/navigation/branch-navigator/BranchNavigatorOverlay";
 import { HandoffDialog } from "@/components/chrome/overlays/handoff/HandoffDialog";
 import { capabilitiesFor } from "@/test/forgeFixtures";
 
@@ -73,8 +74,20 @@ beforeEach(() => {
     remotes: [],
     loading: false,
     fetchingPath: null,
+    operation: null,
   });
-  useUi.setState({ prompt: null, confirm: null, navOpen: false, leftTab: "history" });
+  useUi.setState({
+    prompt: null,
+    confirm: null,
+    navOpen: false,
+    navPinned: false,
+    navFocusSeq: 0,
+    leftTab: "history",
+    menu: null,
+    createBranchOpen: false,
+    deleteWorktree: null,
+    handoff: null,
+  });
   usePulls.setState({ pullRequests: [] });
   useAccounts.setState({
     accounts: [],
@@ -97,12 +110,15 @@ describe("ActionBar layout order", () => {
     render(<ActionBar />);
 
     const commitsTab = screen.getByRole("button", { name: /Commits/ });
+    const prsTab = screen.getByRole("button", { name: /PRs/ });
     const branchTrigger = screen.getByTitle(/Branches, worktrees & stashes/);
     const provider = screen.getByRole("button", { name: /remote provider/i });
     const fetchBtn = screen.getByTitle("Fetch");
 
-    // Segmented control → branch trigger → provider indicator → Fetch.
-    expect(precedes(commitsTab, branchTrigger)).toBe(true);
+    // Segmented control (Commits | PRs) → branch trigger → provider indicator → Fetch.
+    expect(precedes(commitsTab, prsTab)).toBe(true);
+    expect(precedes(prsTab, branchTrigger)).toBe(true);
+    expect(branchTrigger).toHaveAttribute("data-nav-trigger");
     expect(precedes(branchTrigger, provider)).toBe(true);
     expect(precedes(provider, fetchBtn)).toBe(true);
   });
@@ -947,36 +963,90 @@ describe("ActionBar network ops — one at a time (GL-182)", () => {
   });
 });
 
-describe("ActionBar navigator dismissal", () => {
-  it("closes on a press outside the toolbar", () => {
-    useUi.setState({ navOpen: true });
+describe("ActionBar branch trigger & pinned sidebar", () => {
+  it("toggles navOpen on click when unpinned and marks the button with data-nav-trigger", () => {
+    render(<ActionBar />);
+    const trigger = screen.getByTitle(/Branches, worktrees & stashes/);
+    expect(trigger).toHaveAttribute("data-nav-trigger");
+
+    fireEvent.click(trigger);
+    expect(useUi.getState().navOpen).toBe(true);
+    expect(useUi.getState().navFocusSeq).toBe(0);
+
+    fireEvent.click(trigger);
+    expect(useUi.getState().navOpen).toBe(false);
+  });
+
+  it("focuses the pinned sidebar search without opening the overlay in inspect mode", () => {
+    useUi.setState({ navPinned: true, navOpen: false, navFocusSeq: 0, leftTab: "history" });
     render(<ActionBar />);
 
+    const trigger = screen.getByTitle(/Focus branch sidebar search/);
+    expect(trigger).toHaveAttribute("data-nav-trigger");
+
+    fireEvent.click(trigger);
+    expect(useUi.getState().navFocusSeq).toBe(1);
+    expect(useUi.getState().navOpen).toBe(false);
+  });
+
+  it("still toggles the overlay when pinned in pulls or conflict mode", () => {
+    useUi.setState({ navPinned: true, navOpen: false, navFocusSeq: 0, leftTab: "pulls" });
+    const { rerender } = render(<ActionBar />);
+
+    const pullsTrigger = screen.getByTitle(/Branches, worktrees & stashes/);
+    fireEvent.click(pullsTrigger);
+    expect(useUi.getState().navOpen).toBe(true);
+    expect(useUi.getState().navFocusSeq).toBe(0);
+    fireEvent.click(pullsTrigger);
+    expect(useUi.getState().navOpen).toBe(false);
+
+    act(() => {
+      useUi.setState({ leftTab: "history" });
+      useRepo.setState({
+        operation: { kind: "merge", canSkip: false, files: [] },
+      });
+    });
+    rerender(<ActionBar />);
+
+    fireEvent.click(screen.getByTitle(/Branches, worktrees & stashes/));
+    expect(useUi.getState().navOpen).toBe(true);
+    expect(useUi.getState().navFocusSeq).toBe(0);
+  });
+});
+
+describe("ActionBar + BranchNavigatorOverlay dismissal", () => {
+  const BarWithOverlay = () => (
+    <>
+      <ActionBar />
+      <BranchNavigatorOverlay />
+    </>
+  );
+
+  it("closes on outside mousedown, neighbouring toolbar press, and Escape, while staying open for inside presses", () => {
+    useUi.setState({ navOpen: true });
+    render(<BarWithOverlay />);
+
+    fireEvent.mouseDown(screen.getByPlaceholderText("Search all refs"));
+    expect(useUi.getState().navOpen).toBe(true);
+
+    fireEvent.mouseDown(screen.getByTitle("Fetch"));
+    expect(useUi.getState().navOpen).toBe(false);
+
+    act(() => useUi.setState({ navOpen: true }));
     const outside = document.createElement("div");
     document.body.appendChild(outside);
     fireEvent.mouseDown(outside);
-
     expect(useUi.getState().navOpen).toBe(false);
     outside.remove();
-  });
 
-  it("closes on a press on a neighbouring toolbar control", () => {
-    // The dismiss ref covers the trigger+panel wrapper, not the whole toolbar —
-    // scoped to the bar, presses on its own controls counted as "inside" and
-    // left the popup open, which is what the trigger-only close looked like.
-    useUi.setState({ navOpen: true });
-    render(<ActionBar />);
-
-    fireEvent.mouseDown(screen.getByTitle("Fetch"));
-
+    act(() => useUi.setState({ navOpen: true }));
+    fireEvent.keyDown(document, { key: "Escape" });
     expect(useUi.getState().navOpen).toBe(false);
   });
 
-  it("keeps the trigger itself inside the dismiss region so its click toggles", () => {
-    // A press on the trigger must NOT dismiss: the click that follows would
-    // reopen the popup, so it could never be closed from its own button.
+  it("keeps the trigger inside the dismiss exemption so mousedown + click toggles cleanly", () => {
     useUi.setState({ navOpen: true });
-    render(<ActionBar />);
+    render(<BarWithOverlay />);
 
     const trigger = screen.getByTitle(/Branches, worktrees & stashes/);
     fireEvent.mouseDown(trigger);
@@ -986,88 +1056,46 @@ describe("ActionBar navigator dismissal", () => {
     expect(useUi.getState().navOpen).toBe(false);
   });
 
-  it("stays open for a press inside the panel", () => {
-    useUi.setState({ navOpen: true });
-    render(<ActionBar />);
-
-    fireEvent.mouseDown(screen.getByPlaceholderText("Search all refs"));
-
-    expect(useUi.getState().navOpen).toBe(true);
-  });
-
-  it("closes on Escape", () => {
-    useUi.setState({ navOpen: true });
-    render(<ActionBar />);
-
-    fireEvent.keyDown(document, { key: "Escape" });
-
-    expect(useUi.getState().navOpen).toBe(false);
-  });
-
-  it("stays open while a menu raised from one of its rows is up", () => {
-    // Right-clicking a branch row opens the context menu as an App-level
-    // sibling. The press that dismisses that menu must not also collapse the
-    // navigator behind it — one press, one layer.
+  it("suspends dismissal while a row menu or dialog is open, then resumes once cleared", () => {
     useUi.setState({
       navOpen: true,
       menu: { kind: MenuKind.Context, state: { x: 0, y: 0, branch: "feature", isCurrent: false } },
     });
-    render(<ActionBar />);
-
-    // Neither an outside press nor Escape reaches the navigator.
-    const outside = document.createElement("div");
-    document.body.appendChild(outside);
-    fireEvent.mouseDown(outside);
-    fireEvent.keyDown(document, { key: "Escape" });
-
-    expect(useUi.getState().navOpen).toBe(true);
-    outside.remove();
-  });
-
-  it("leaves Escape to a confirm dialog raised from one of its rows", () => {
-    // A row menu action (e.g. delete branch) calls requestConfirm, which clears
-    // the menu but leaves the navigator open. The navigator's Escape handler
-    // runs in the capture phase and stops propagation, so if it stayed armed it
-    // would swallow Escape from ConfirmDialog's window-level listener and close
-    // the wrong layer.
-    useUi.setState({
-      navOpen: true,
-      menu: null,
-      confirm: { title: "Delete branch?", confirmLabel: "Delete", onConfirm: () => {} },
-    });
-    render(<ActionBar />);
-
-    fireEvent.keyDown(document, { key: "Escape" });
-
-    expect(useUi.getState().navOpen).toBe(true);
-    useUi.setState({ confirm: null });
-  });
-
-  it("leaves dismissal to the create-branch dialog raised from the navigator", () => {
-    useUi.setState({ navOpen: true, createBranchOpen: true });
-    render(<ActionBar />);
+    render(
+      <>
+        <BarWithOverlay />
+        <HandoffDialog />
+      </>,
+    );
 
     const outside = document.createElement("div");
     document.body.appendChild(outside);
     fireEvent.mouseDown(outside);
-
+    fireEvent.keyDown(document, { key: "Escape" });
     expect(useUi.getState().navOpen).toBe(true);
-    outside.remove();
-    useUi.setState({ createBranchOpen: false });
-  });
 
-  it("resumes dismissing itself once that menu has closed", () => {
-    useUi.setState({
-      navOpen: true,
-      menu: { kind: MenuKind.Context, state: { x: 0, y: 0, branch: "feature", isCurrent: false } },
-    });
-    const { rerender } = render(<ActionBar />);
+    act(() => useUi.setState({ menu: null, confirm: { title: "Delete branch?", confirmLabel: "Delete", onConfirm: () => {} } }));
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(useUi.getState().navOpen).toBe(true);
 
-    useUi.setState({ menu: null });
-    rerender(<ActionBar />);
+    act(() => useUi.setState({ confirm: null, createBranchOpen: true }));
+    fireEvent.mouseDown(outside);
+    expect(useUi.getState().navOpen).toBe(true);
 
+    act(() => useUi.setState({ createBranchOpen: false, deleteWorktree: { branch: "feat", worktreePath: "/repo-feat" } }));
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(useUi.getState().navOpen).toBe(true);
+
+    act(() => useUi.setState({ deleteWorktree: null, handoff: { branch: "feat", sourcePath: "/repo-feat", sourceChanges: 0 } }));
+    expect(screen.getByRole("dialog", { name: "Hand off feat" })).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(useUi.getState().handoff).toBeNull();
+    expect(useUi.getState().navOpen).toBe(true);
+
+    // Once blocking layers are gone, Escape closes the overlay again.
     fireEvent.keyDown(document, { key: "Escape" });
     expect(useUi.getState().navOpen).toBe(false);
+    outside.remove();
   });
 });
 
@@ -1140,46 +1168,4 @@ describe("ActionBar worktree indicator", () => {
   });
 });
 
-describe("ActionBar navigator dismissal under a dialog", () => {
-  it("leaves the navigator open when Escape targets a navigator-raised delete-worktree dialog", () => {
-    useUi.setState({
-      navOpen: true,
-      deleteWorktree: { branch: "feat", worktreePath: "/repo-feat" },
-    });
-    try {
-      render(<ActionBar />);
-      fireEvent.keyDown(document, { key: "Escape" });
-      expect(useUi.getState().navOpen).toBe(true);
-    } finally {
-      useUi.setState({ deleteWorktree: null });
-    }
-  });
 
-  it("leaves the navigator open when Escape targets a navigator-raised hand-off dialog", () => {
-    useUi.setState({
-      navOpen: true,
-      handoff: { branch: "feat", sourcePath: "/repo-feat", sourceChanges: 0 },
-    });
-    try {
-      render(
-        <>
-          <ActionBar />
-          <HandoffDialog />
-        </>,
-      );
-      expect(screen.getByRole("dialog", { name: "Hand off feat" })).toBeInTheDocument();
-      fireEvent.keyDown(document, { key: "Escape" });
-      expect(useUi.getState().handoff).toBeNull();
-      expect(useUi.getState().navOpen).toBe(true);
-    } finally {
-      useUi.setState({ handoff: null });
-    }
-  });
-
-  it("still closes the navigator on Escape when no dialog is up", () => {
-    useUi.setState({ navOpen: true });
-    render(<ActionBar />);
-    fireEvent.keyDown(document, { key: "Escape" });
-    expect(useUi.getState().navOpen).toBe(false);
-  });
-});

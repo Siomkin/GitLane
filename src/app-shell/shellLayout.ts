@@ -8,21 +8,24 @@
 // second copy would be dead the moment the two disagreed.
 
 import type { CenterViewKey } from "@/store/centerView";
+import { NAV_SIDEBAR_DEFAULT_WIDTH } from "@/store/ui/panels";
 
-export type ShellLayout = "conflict" | "pulls" | "inspect";
+export type ShellLayout = "conflict" | "pulls" | "inspect" | "inspect-pinned";
 
 export interface ShellLayoutInput {
   /** The derived center-view key (see [`deriveCenterView`]). */
   view: CenterViewKey;
+  /** Whether the branch navigator is docked as a persistent left sidebar. */
+  navPinned?: boolean;
 }
 
 /** Conflict resolution takes over the whole center; the PR view is two-pane
  * (docked list + detail); everything else is center workspace + right
- * inspector. */
+ * inspector, optionally flanked on the left by the pinned branch sidebar. */
 export function deriveShellLayout(input: ShellLayoutInput): ShellLayout {
   if (input.view === "conflict") return "conflict";
   if (input.view === "pulls") return "pulls";
-  return "inspect";
+  return input.navPinned === true ? "inspect-pinned" : "inspect";
 }
 
 export interface ShellLayoutColumnsInput {
@@ -30,6 +33,8 @@ export interface ShellLayoutColumnsInput {
   leftWidth: number;
   /** Right inspector width (ui store `rightWidth`, user-resizable). */
   rightWidth: number;
+  /** Docked branch-navigator width (ui store `navSidebarWidth`, user-resizable). */
+  navSidebarWidth?: number;
 }
 
 /** The grid columns for a layout arm. The inspector honors the user's manual
@@ -37,7 +42,7 @@ export interface ShellLayoutColumnsInput {
  * layouts stay usable without reserving a hidden blank column. */
 export function shellLayoutColumns(
   layout: ShellLayout,
-  { leftWidth, rightWidth }: ShellLayoutColumnsInput,
+  { leftWidth, rightWidth, navSidebarWidth = NAV_SIDEBAR_DEFAULT_WIDTH }: ShellLayoutColumnsInput,
 ): string {
   switch (layout) {
     case "conflict":
@@ -46,5 +51,7 @@ export function shellLayoutColumns(
       return `${leftWidth}px 6px minmax(0,1fr)`;
     case "inspect":
       return `minmax(0,1fr) 6px clamp(280px, 34vw, ${rightWidth}px)`;
+    case "inspect-pinned":
+      return `${navSidebarWidth}px 6px minmax(0,1fr) 6px clamp(280px, 34vw, ${rightWidth}px)`;
   }
 }

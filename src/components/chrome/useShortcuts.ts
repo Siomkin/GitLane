@@ -265,7 +265,17 @@ export function useShortcuts(model: ActionBarModel): void {
         run: () => model.selectTab("pulls"),
         enabled: () => !(isRemoteRepoNow() && remotePullRequestsUnavailable(useRepo.getState().forge)),
       },
-      [ShortcutId.OpenNavigator]: { run: () => ui().openNav() },
+      [ShortcutId.OpenNavigator]: {
+        run: () => {
+          const state = ui();
+          const view = centerView();
+          if (state.navPinned && view !== "pulls" && view !== "conflict") {
+            state.focusNavSearch();
+          } else {
+            state.toggleNav();
+          }
+        },
+      },
       [ShortcutId.ToggleTerminal]: { run: () => model.toggleTerminal() },
       [ShortcutId.Review]: { run: reviewSelection, enabled: () => reviewTarget() !== null },
       [ShortcutId.AiActions]: {

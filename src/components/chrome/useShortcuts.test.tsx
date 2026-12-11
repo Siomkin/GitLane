@@ -102,6 +102,8 @@ beforeEach(() => {
     stackedReview: null,
     selectionView: "merged",
     navOpen: false,
+    navPinned: false,
+    navFocusSeq: 0,
     confirm: null,
     prompt: null,
     settingsOpen: false,
@@ -538,6 +540,60 @@ describe("shortcut precedence", () => {
     // swallow the key on its way to whatever else might want it.
     expect(press(document, { code: "Enter" })).toBe(true);
     expect(useUi.getState().leftTab).toBe("history");
+  });
+
+  it("keeps global shortcuts active while navPinned is true and navOpen is false, but stands down for unpinned overlay", () => {
+    useUi.setState({ navPinned: true, navOpen: false });
+    render(<Chrome />);
+
+    expect(press(document, { code: "KeyB" })).toBe(false);
+    expect(useUi.getState().createBranchOpen).toBe(true);
+
+    // Unpinned open overlay owns keyboard focus and blocks global bindings.
+    act(() => useUi.setState({ createBranchOpen: false, navPinned: false, navOpen: true }));
+    expect(press(document, { code: "KeyB" })).toBe(true);
+    expect(useUi.getState().createBranchOpen).toBe(false);
+  });
+});
+
+describe("OpenNavigator shortcut (pinned vs overlay)", () => {
+  it("focuses the pinned sidebar search when docked in inspect mode without opening the overlay", () => {
+    useUi.setState({ navPinned: true, navOpen: false, navFocusSeq: 0, leftTab: "history" });
+    render(<Chrome />);
+
+    expect(press(document, { code: "KeyF", altKey: true })).toBe(false);
+    expect(useUi.getState().navFocusSeq).toBe(1);
+    expect(useUi.getState().navOpen).toBe(false);
+  });
+
+  it("toggles the overlay when unpinned or while pulls/conflict owns the left pane", () => {
+    useUi.setState({ navPinned: false, navOpen: false, navFocusSeq: 0, leftTab: "history" });
+    render(<Chrome />);
+
+    // Unpinned: opens overlay without bumping navFocusSeq.
+    expect(press(document, { code: "KeyF", altKey: true })).toBe(false);
+    expect(useUi.getState().navOpen).toBe(true);
+    expect(useUi.getState().navFocusSeq).toBe(0);
+
+    // Pinned in pulls mode: sidebar yields to PR list, so OpenNavigator toggles overlay.
+    act(() => useUi.setState({ navPinned: true, navOpen: false, leftTab: "pulls" }));
+    expect(press(document, { code: "KeyF", altKey: true })).toBe(false);
+    expect(useUi.getState().navOpen).toBe(true);
+    expect(useUi.getState().navFocusSeq).toBe(0);
+
+    expect(press(document, { code: "KeyF", altKey: true })).toBe(false);
+    expect(useUi.getState().navOpen).toBe(false);
+
+    // Pinned in conflict mode: sidebar yields to conflict view, so OpenNavigator toggles overlay.
+    act(() => {
+      useUi.setState({ leftTab: "history" });
+      useRepo.setState({
+        operation: { kind: "merge", canSkip: false, files: [] },
+      });
+    });
+    expect(press(document, { code: "KeyF", altKey: true })).toBe(false);
+    expect(useUi.getState().navOpen).toBe(true);
+    expect(useUi.getState().navFocusSeq).toBe(0);
   });
 });
 

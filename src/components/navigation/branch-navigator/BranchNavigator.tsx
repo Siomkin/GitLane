@@ -1,9 +1,8 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useVirtualizer, type Rect, type Virtualizer } from "@tanstack/react-virtual";
 import { useRepo } from "@/store/repo";
 import { sanitizeNavViewMode, useUi } from "@/store/ui";
-import { CloseIcon, SearchIcon } from "@/components/ui/icons";
 import { NAV_CATEGORIES, NavCategory, type NavCategoryDef } from "./refs";
 import { useNavigatorSections } from "./useNavigatorSections";
 import { buildNavItems, navItemHeight, navItemKey, NavItemKind, type NavListItem } from "./navItems";
@@ -11,25 +10,31 @@ import { useRemoveDetachedWorktrees } from "./useRowActions";
 import { BranchRow, SectionHeader, StashRow, TreeGroupRow, UnavailableRow, WorktreeRow } from "./rows";
 import { CategorySidebar } from "./CategorySidebar";
 import { NavEmptyState } from "./NavEmptyState";
-import { ViewModeToggle } from "./ViewModeToggle";
+import { NavigatorHeader } from "./NavigatorHeader";
+
+export const NavMode = {
+  Overlay: "overlay",
+  Docked: "docked",
+} as const;
+export type NavMode = (typeof NavMode)[keyof typeof NavMode];
 
 /** Stable identity for "this repo has no collapsed groups" — returning a fresh
  * `{}` from the store selector would hand `useSyncExternalStore` a new snapshot
  * every render. */
 const NO_COLLAPSED: Record<string, true> = {};
 
-/** Fixed height of the list body (design spec) — and therefore the virtualizer's
- * viewport whenever the platform hasn't measured one. */
+/** Zero-height fallback for the virtualizer's viewport when the platform hasn't
+ * measured one yet (pre-layout frames or happy-dom unit tests). */
 const LIST_HEIGHT = 392;
 /** Rows rendered beyond the viewport on each side, so a fast scroll or a
  * keyboard focus move lands on a mounted row. */
 const NAV_OVERSCAN_ROWS = 8;
 
 /** Track the scroll element's size, but treat a reported height of 0 as "not
- * measured yet" and fall back to the pane's fixed height. Zero is never a real
- * viewport here: it means the pre-layout frame in a browser, or an environment
- * that doesn't lay out at all (happy-dom in the tests), and taking it at face
- * value collapses the window to nothing so no rows mount. */
+ * measured yet" and fall back to `LIST_HEIGHT`. Zero is never a real viewport
+ * here: it means the pre-layout frame in a browser, or an environment that
+ * doesn't lay out at all (happy-dom in the tests), and taking it at face value
+ * collapses the window to nothing so no rows mount. */
 function observeListRect(
   instance: Virtualizer<HTMLDivElement, Element>,
   cb: (rect: Rect) => void,
@@ -52,22 +57,32 @@ function PinSeparator() {
   return <div role="separator" className="mx-2 my-1 h-px bg-black/5 dark:bg-white/5" />;
 }
 
-/** The branch / worktree / stash navigator: a two-pane ref palette (per the
- * design) raised by the "Checked out" trigger — a category sidebar on the left
- * (All / Branches / Remotes / Worktrees / Tags / Stashes with counts) and the
- * matching list on the right, grouped under headers in "All". Picking a branch,
- * remote, tag or worktree jumps the graph to its tip (see `revealCommit`);
+/** The branch / worktree / stash navigator: a two-pane ref palette raised as a
+ * full-height left overlay or docked as a persistent resizable left sidebar — a
+ * category sidebar on the left (All / Branches / Remotes / Worktrees / Tags /
+ * Stashes with counts, collapsing to a slim icon rail below 440px when docked)
+ * and the matching list on the right, grouped under headers in "All". Picking a
+ * branch, remote, tag or worktree jumps the graph to its tip (see `revealCommit`);
  * stashes jump to their graph row. This component is composition + the search
  * box and category state — the section data lives in `useNavigatorSections`,
  * pin ordering in `pinning`, row behaviour in `useRowActions`, and the ref→oid
  * resolution in `refs`. */
-export function BranchNavigator() {
+export function BranchNavigator({
+  mode = NavMode.Overlay,
+  compact = false,
+}: {
+  mode?: NavMode;
+  compact?: boolean;
+}) {
   const { t } = useTranslation("navigation");
   const repoPath = useRepo((s) => s.summary?.path ?? null);
   const filter = useUi((s) => s.filter);
   const setFilter = useUi((s) => s.setFilter);
   const navViewMode = useUi((s) => sanitizeNavViewMode(s.navViewMode));
   const setNavViewMode = useUi((s) => s.setNavViewMode);
+  const navPinned = useUi((s) => s.navPinned);
+  const toggleNavPinned = useUi((s) => s.toggleNavPinned);
+  const navFocusSeq = useUi((s) => s.navFocusSeq);
   const collapsedGroups = useUi((s) =>
     repoPath ? (s.collapsedNavGroupsByRepo[repoPath] ?? NO_COLLAPSED) : NO_COLLAPSED,
   );
@@ -76,6 +91,13 @@ export function BranchNavigator() {
   const sections = useNavigatorSections(filter);
   const { detachedRemovable, filtering, isEmpty } = sections;
   const removeDetached = useRemoveDetachedWorktrees(detachedRemovable);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (mode !== NavMode.Docked || navFocusSeq === 0) return;
+    inputRef.current?.focus();
+    inputRef.current?.select();
+  }, [mode, navFocusSeq]);
 
   // Per-category totals and visible rows, derived from the one descriptor table;
   // "All" (no section) sums every section.
@@ -134,8 +156,6 @@ export function BranchNavigator() {
     estimateSize: (index) => navItemHeight(items[index]),
     overscan: NAV_OVERSCAN_ROWS,
     getItemKey: (index) => navItemKey(items[index], index),
-    // The body is a fixed 392px, so the very first window is exact rather than
-    // a guess; `observeListRect` keeps it that way until a real measurement.
     initialRect: { width: 0, height: LIST_HEIGHT },
     observeElementRect: observeListRect,
   });
@@ -241,43 +261,29 @@ export function BranchNavigator() {
     );
   })();
 
-  return (
-    <div className="flex flex-col">
-      <div className="flex items-center gap-2 border-b border-black/5 p-2.5 dark:border-white/5">
-        <div className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg border border-black/10 bg-black/[0.03] px-2.5 text-[13px] focus-within:border-[color:var(--accent)] dark:border-white/10 dark:bg-white/[0.04]">
-          <SearchIcon className="h-3.5 w-3.5 shrink-0 text-neutral-400" />
-          <input
-            autoFocus
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-            placeholder={
-              category === NavCategory.All
-                ? t("navigator.searchAllPlaceholder")
-                : t(`navigator.filterCategoryPlaceholder.${category}`)
-            }
-            className="min-w-0 flex-1 border-none bg-transparent text-neutral-800 outline-none placeholder:text-neutral-400 dark:text-neutral-100"
-          />
-          {countLabel !== "" && (
-            <span className="shrink-0 whitespace-nowrap text-[11px] text-neutral-400">{countLabel}</span>
-          )}
-          {filter !== "" && (
-            <button
-              type="button"
-              title={t("navigator.clearSearch")}
-              aria-label={t("navigator.clearSearch")}
-              className="grid h-5 w-5 shrink-0 place-items-center rounded-md text-neutral-400 hover:bg-black/5 dark:hover:bg-white/5"
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => setFilter("")}
-            >
-              <CloseIcon className="h-3.5 w-3.5" />
-            </button>
-          )}
-        </div>
-        <ViewModeToggle value={navViewMode} onChange={setNavViewMode} />
-      </div>
+  const placeholder =
+    category === NavCategory.All
+      ? t("navigator.searchAllPlaceholder")
+      : t(`navigator.filterCategoryPlaceholder.${category}`);
 
-      <div className="flex" style={{ height: LIST_HEIGHT }}>
-        <CategorySidebar active={category} counts={counts} onSelect={selectCategory} />
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <NavigatorHeader
+        pinned={navPinned}
+        onTogglePin={toggleNavPinned}
+        filter={filter}
+        onFilterChange={setFilter}
+        placeholder={placeholder}
+        countLabel={countLabel}
+        viewMode={navViewMode}
+        onViewModeChange={setNavViewMode}
+        autoFocus={mode === NavMode.Overlay}
+        compact={compact}
+        inputRef={inputRef}
+      />
+
+      <div className="flex min-h-0 flex-1">
+        <CategorySidebar active={category} counts={counts} onSelect={selectCategory} compact={compact} />
         <div ref={scrollRef} className="min-w-0 flex-1 overflow-auto p-1.5">
           {list}
         </div>

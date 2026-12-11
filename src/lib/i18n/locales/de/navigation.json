@@ -91,7 +91,12 @@
     "treeGroup": {
       "expandAriaLabel": "{{label}} ausklappen ({{count}})",
       "collapseAriaLabel": "{{label}} einklappen ({{count}})"
-    }
+    },
+    "pinSidebar": "Seitenleiste anheften",
+    "unpinSidebar": "Seitenleiste lösen",
+    "pinSidebarTitle": "Branch-Seitenleiste anheften",
+    "unpinSidebarTitle": "Branch-Seitenleiste lösen",
+    "sidebarAriaLabel": "Branch-Seitenleiste"
   },
   "menus": {
     "common": {

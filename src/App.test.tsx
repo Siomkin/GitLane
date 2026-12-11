@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const shellMock = vi.hoisted(() => ({ view: "history", leftPanelThrows: false }));
@@ -10,7 +10,13 @@ vi.mock("./app-shell", () => ({
   useAppBootstrap: vi.fn(),
   useCenterView: () => shellMock.view,
 }));
-vi.mock("./components/chrome/action-bar", () => ({ ActionBar: () => null }));
+vi.mock("./components/chrome/action-bar", () => ({
+  ActionBar: () => (
+    <button type="button" data-nav-trigger="" onClick={() => useUi.getState().toggleNav()}>
+      <span>Branch trigger</span>
+    </button>
+  ),
+}));
 vi.mock("./components/chrome/TitleBar", () => ({ TitleBar: () => null }));
 vi.mock("./components/chrome/WindowResizeHandles", () => ({ WindowResizeHandles: () => null }));
 vi.mock("./features/terminal/TerminalPanel", () => ({ TerminalLayer: () => null }));
@@ -313,5 +319,108 @@ describe("App PRs layout", () => {
 
     expect(screen.getByRole("alert")).toHaveTextContent("The pull request list hit an error.");
     expect(screen.getByText("Repository workspace")).toBeInTheDocument();
+  });
+});
+
+describe("App branch sidebar and navigator overlay", () => {
+  beforeEach(() => {
+    shellMock.view = "history";
+    useRepo.setState({
+      summary,
+      missingRepo: null,
+      branches: [],
+      worktrees: [],
+      stashes: [],
+      graph: null,
+      sessionRestorePhase: SESSION_RESTORE_PHASE.Complete,
+    });
+    useUi.setState({
+      onboardingOpen: false,
+      navPinned: false,
+      navOpen: false,
+      navSidebarWidth: 300,
+      leftWidth: 340,
+      rightWidth: 440,
+      menu: null,
+      confirm: null,
+      prompt: null,
+      createBranchOpen: false,
+      deleteWorktree: null,
+      handoff: null,
+    });
+  });
+
+  afterEach(() => {
+    shellMock.view = "history";
+  });
+
+  it("renders BranchSidebar + Resizer with a 3-column grid when navPinned is true in inspect mode", () => {
+    useUi.setState({ navPinned: true, navSidebarWidth: 320, rightWidth: 440 });
+    const { container } = render(<App />);
+
+    expect(screen.getByRole("complementary", { name: "Branch sidebar" })).toBeInTheDocument();
+    expect(screen.getByText("Repository workspace")).toBeInTheDocument();
+
+    const grid = container.querySelector(".grid.min-h-0.flex-1") as HTMLElement;
+    expect(grid.style.gridTemplateColumns).toBe(
+      "320px 6px minmax(0,1fr) 6px clamp(280px, 34vw, 440px)",
+    );
+
+    const separators = screen.getAllByRole("separator", { name: "Resize panels" });
+    expect(separators).toHaveLength(2);
+    fireEvent.keyDown(separators[0], { key: "ArrowRight" });
+    expect(useUi.getState().navSidebarWidth).toBe(336);
+  });
+
+  it("yields cleanly in pulls and conflict views when navPinned is true without duplicating sidebars", () => {
+    useUi.setState({ navPinned: true, leftWidth: 340, navSidebarWidth: 300 });
+    shellMock.view = "pulls";
+    const { container, rerender } = render(<App />);
+
+    expect(screen.getByText("PR list")).toBeInTheDocument();
+    expect(screen.queryByRole("complementary", { name: "Branch sidebar" })).not.toBeInTheDocument();
+    const grid = container.querySelector(".grid.min-h-0.flex-1") as HTMLElement;
+    expect(grid.style.gridTemplateColumns).toBe("340px 6px minmax(0,1fr)");
+
+    shellMock.view = "conflict";
+    rerender(<App />);
+    expect(screen.queryByText("PR list")).not.toBeInTheDocument();
+    expect(screen.queryByRole("complementary", { name: "Branch sidebar" })).not.toBeInTheDocument();
+    expect(grid.style.gridTemplateColumns).toBe("minmax(0,1fr)");
+
+    shellMock.view = "history";
+    rerender(<App />);
+    expect(screen.getByRole("complementary", { name: "Branch sidebar" })).toBeInTheDocument();
+    expect(grid.style.gridTemplateColumns).toBe(
+      "300px 6px minmax(0,1fr) 6px clamp(280px, 34vw, 440px)",
+    );
+  });
+
+  it("mounts BranchNavigatorOverlay over the workspace without squeezing grid columns and toggles cleanly via trigger", () => {
+    useUi.setState({ navPinned: false, navOpen: true, rightWidth: 440 });
+    const { container } = render(<App />);
+
+    const overlay = container.querySelector("[data-nav-overlay]") as HTMLElement;
+    expect(overlay).not.toBeNull();
+    expect(screen.queryByRole("complementary", { name: "Branch sidebar" })).not.toBeInTheDocument();
+
+    // Grid stays at the unpinned 2-column template — the floating overlay does not reflow it.
+    const grid = container.querySelector(".grid.min-h-0.flex-1") as HTMLElement;
+    expect(grid.style.gridTemplateColumns).toBe("minmax(0,1fr) 6px clamp(280px, 34vw, 440px)");
+    expect(grid.contains(overlay)).toBe(false);
+
+    // Pressing and clicking the [data-nav-trigger] button closes cleanly without a close-then-reopen race.
+    const triggerLabel = screen.getByText("Branch trigger");
+    fireEvent.mouseDown(triggerLabel);
+    expect(useUi.getState().navOpen).toBe(true);
+    fireEvent.click(triggerLabel);
+    expect(useUi.getState().navOpen).toBe(false);
+    expect(container.querySelector("[data-nav-overlay]")).toBeNull();
+
+    // Clicking again reopens the overlay.
+    fireEvent.mouseDown(triggerLabel);
+    fireEvent.click(triggerLabel);
+    expect(useUi.getState().navOpen).toBe(true);
+    expect(container.querySelector("[data-nav-overlay]")).not.toBeNull();
   });
 });

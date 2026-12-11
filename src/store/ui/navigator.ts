@@ -15,6 +15,10 @@ export function sanitizeNavViewMode(value: unknown): NavViewMode {
   return value === NavViewMode.Flat ? NavViewMode.Flat : NavViewMode.Tree;
 }
 
+export function sanitizeNavPinned(value: unknown): boolean {
+  return value === true;
+}
+
 /** Restored collapse maps are user-editable JSON on disk: a corrupt or
  * hand-edited value must degrade to "nothing collapsed" rather than break
  * launch. */
@@ -37,8 +41,12 @@ export function sanitizeCollapsedNavGroups(
 }
 
 export interface NavigatorSlice {
-  /** Branch navigator dropdown raised by the "Checked out" trigger. Transient. */
+  /** Branch navigator overlay raised by the "Checked out" trigger. Transient. */
   navOpen: boolean;
+  /** Whether the branch navigator is docked as a persistent left sidebar. Global, persisted. */
+  navPinned: boolean;
+  /** Monotonic counter bumped to focus the pinned sidebar's search input without cross-component DOM queries. Transient. */
+  navFocusSeq: number;
   /** Whether local branches, remote branches, and tags group into `/` prefix
    * folders ("tree") or render as flat lists ("flat"). Global, persisted. */
   navViewMode: NavViewMode;
@@ -55,6 +63,9 @@ export interface NavigatorSlice {
   openNav: () => void;
   closeNav: () => void;
   toggleNav: () => void;
+  toggleNavPinned: () => void;
+  setNavPinned: (pinned: boolean) => void;
+  focusNavSearch: () => void;
   setNavViewMode: (mode: NavViewMode) => void;
   /** Pin/unpin a navigator ref (key = `pinKey(kind, name)`) in the open repo.
    * No-ops when no repo is open — a pin has nowhere to belong. */
@@ -64,19 +75,22 @@ export interface NavigatorSlice {
   toggleNavGroup: (groupKey: string) => void;
 }
 
-/** The branch navigator. Its view mode, pins, and collapsed groups persist;
- * only the dropdown itself closes. */
+/** The branch navigator. Its pinned state, view mode, pins, and collapsed
+ * groups persist; only the transient overlay itself closes. */
 export const resetNavigator = () => ({ navOpen: false }) satisfies Pick<NavigatorSlice, "navOpen">;
 
 export const persistedNavigator = (s: NavigatorSlice) =>
-  persistedKeys(s, ["pinnedNavRefsByRepo", "navViewMode", "collapsedNavGroupsByRepo"]);
+  persistedKeys(s, ["navPinned", "pinnedNavRefsByRepo", "navViewMode", "collapsedNavGroupsByRepo"]);
 
-/** The branch-navigator dropdown owns the keyboard while it is up. */
-export const overlayOpenNavigator = (s: NavigatorSlice) => s.navOpen;
+/** The branch-navigator overlay owns the keyboard while it is up. When pinned
+ * as a docked sidebar, global workspace shortcuts remain active. */
+export const overlayOpenNavigator = (s: NavigatorSlice) => s.navOpen && !s.navPinned;
 
 export function createNavigatorSlice(set: SliceSet<NavigatorSlice>): NavigatorSlice {
   return {
     ...resetNavigator(),
+    navPinned: false,
+    navFocusSeq: 0,
     navViewMode: NavViewMode.Tree,
     pinnedNavRefsByRepo: {},
     collapsedNavGroupsByRepo: {},
@@ -84,6 +98,9 @@ export function createNavigatorSlice(set: SliceSet<NavigatorSlice>): NavigatorSl
     openNav: () => set({ navOpen: true }),
     closeNav: () => set((s) => (s.navOpen ? { navOpen: false } : s)),
     toggleNav: () => set((s) => ({ navOpen: !s.navOpen })),
+    toggleNavPinned: () => set((s) => ({ navPinned: !s.navPinned, navOpen: false })),
+    setNavPinned: (pinned) => set({ navPinned: sanitizeNavPinned(pinned), navOpen: false }),
+    focusNavSearch: () => set((s) => ({ navFocusSeq: s.navFocusSeq + 1 })),
     setNavViewMode: (mode) => set({ navViewMode: sanitizeNavViewMode(mode) }),
     toggleNavPin: (key) =>
       set((s) => {

@@ -91,7 +91,12 @@
     "treeGroup": {
       "expandAriaLabel": "展开 {{label}} ({{count}})",
       "collapseAriaLabel": "折叠 {{label}} ({{count}})"
-    }
+    },
+    "pinSidebar": "固定侧边栏",
+    "unpinSidebar": "取消固定侧边栏",
+    "pinSidebarTitle": "固定分支侧边栏",
+    "unpinSidebarTitle": "取消固定分支侧边栏",
+    "sidebarAriaLabel": "分支侧边栏"
   },
   "menus": {
     "common": {

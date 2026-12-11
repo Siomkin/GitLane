@@ -553,6 +553,8 @@ describe("persisted UI preferences", () => {
       "language",
       "lastUpdateCheckAt",
       "leftWidth",
+      "navPinned",
+      "navSidebarWidth",
       "navViewMode",
       "pinnedNavRefsByRepo",
       "prFilter",
@@ -783,10 +785,13 @@ describe("overlayOpen — per-slice keyboard-owning layers (GL-377)", () => {
     expect(overlayOpen(useUi.getState())).toBe(true);
   });
 
-  it("sees the navigator dropdown", () => {
+  it("sees the navigator overlay when unpinned and stands down when pinned", () => {
     expect(overlayOpen(useUi.getState())).toBe(false);
     useUi.getState().openNav();
     expect(overlayOpen(useUi.getState())).toBe(true);
+    useUi.setState({ navPinned: true, navOpen: true });
+    expect(overlayOpen(useUi.getState())).toBe(false);
+    useUi.setState({ navPinned: false, navOpen: false });
   });
 
   it("sees the global Settings modal", () => {

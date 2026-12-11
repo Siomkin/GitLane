@@ -46,7 +46,7 @@ export function ViewModeToggle({
     <div
       role="radiogroup"
       aria-label={t("navigator.viewMode.ariaLabel")}
-      className="flex h-9 shrink-0 items-center gap-0.5 rounded-lg border border-black/10 bg-black/[0.03] p-0.5 dark:border-white/10 dark:bg-white/[0.04]"
+      className="flex h-8 shrink-0 items-center gap-0.5 rounded-lg border border-black/10 bg-black/[0.03] p-0.5 dark:border-white/10 dark:bg-white/[0.04]"
     >
       {OPTIONS.map(({ value: optionValue, labelKey, Icon }, index) => {
         const selected = value === optionValue;

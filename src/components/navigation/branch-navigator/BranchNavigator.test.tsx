@@ -1,10 +1,12 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { BranchInfo, CommitNode, RepoGraph, StashEntry } from "@/lib/api";
 import { useRepo } from "@/store/repo";
-import { NavViewMode, useUi, contextMenuOf, worktreeMenuOf } from "@/store/ui";
+import { MenuKind, NavViewMode, useUi, contextMenuOf, worktreeMenuOf } from "@/store/ui";
 import { useNotifications } from "@/store/notifications";
-import { BranchNavigator } from "./BranchNavigator";
+import { BranchNavigator, NavMode } from "./BranchNavigator";
+import { BranchNavigatorOverlay } from "./BranchNavigatorOverlay";
+import { BranchSidebar, NAV_SIDEBAR_COMPACT_THRESHOLD } from "./BranchSidebar";
 
 const branch = (name: string, kind: BranchInfo["kind"], over: Partial<BranchInfo> = {}): BranchInfo => ({
   name,
@@ -62,12 +64,19 @@ beforeEach(() => {
   useUi.setState({
     filter: "",
     navOpen: true,
+    navPinned: false,
+    navFocusSeq: 0,
+    navSidebarWidth: 300,
     navViewMode: NavViewMode.Tree,
     collapsedNavGroupsByRepo: {},
     stackedReview: null,
     pinnedNavRefsByRepo: {},
     createBranchOpen: false,
     createBranchName: null,
+    menu: null,
+    confirm: null,
+    prompt: null,
+    removeDetached: null,
   });
   useNotifications.setState({ toasts: [] });
 });
@@ -537,5 +546,205 @@ describe("BranchNavigator", () => {
     expect(useUi.getState().navViewMode).toBe(NavViewMode.Tree);
     expect(treeRadio).toHaveAttribute("aria-checked", "true");
     expect(screen.getByRole("button", { name: "Collapse feature (1)" })).toBeInTheDocument();
+  });
+
+  it("places a borderless ghost pin button to the left of search that toggles pinning and closes the overlay", () => {
+    render(<BranchNavigator mode={NavMode.Overlay} />);
+
+    const pinBtn = screen.getByRole("button", { name: "Pin sidebar" });
+    const searchInput = screen.getByPlaceholderText("Search all refs");
+
+    // Pin button immediately precedes search input in document order.
+    expect(Boolean(pinBtn.compareDocumentPosition(searchInput) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+    expect(pinBtn).toHaveAttribute("aria-pressed", "false");
+    expect(pinBtn).toHaveAttribute("title", "Pin branch sidebar");
+    expect(pinBtn.className).toContain("border-0");
+    expect(pinBtn.className).toContain("bg-transparent");
+
+    fireEvent.click(pinBtn);
+    expect(useUi.getState().navPinned).toBe(true);
+    expect(useUi.getState().navOpen).toBe(false);
+
+    const unpinBtn = screen.getByRole("button", { name: "Unpin sidebar" });
+    expect(unpinBtn).toHaveAttribute("aria-pressed", "true");
+    expect(unpinBtn).toHaveAttribute("title", "Unpin branch sidebar");
+    // Stays visually quiet in pinned state: no accent wash or bright background highlight.
+    expect(unpinBtn.className).toContain("border-0");
+    expect(unpinBtn.className).toContain("bg-transparent");
+    expect(unpinBtn.className).not.toContain("bg-[var(--accent");
+
+    fireEvent.click(unpinBtn);
+    expect(useUi.getState().navPinned).toBe(false);
+    expect(useUi.getState().navOpen).toBe(false);
+  });
+
+  it("does not auto-focus search on docked mount and focuses + selects when navFocusSeq increments", () => {
+    useUi.setState({ navPinned: true, navOpen: false, navFocusSeq: 0, filter: "feat" });
+    render(<BranchNavigator mode={NavMode.Docked} />);
+
+    const input = screen.getByPlaceholderText("Search all refs") as HTMLInputElement;
+    expect(document.activeElement).not.toBe(input);
+
+    const selectSpy = vi.spyOn(input, "select");
+    act(() => {
+      useUi.getState().focusNavSearch();
+    });
+
+    expect(document.activeElement).toBe(input);
+    expect(selectSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("auto-focuses search on mount in overlay mode", () => {
+    render(<BranchNavigator mode={NavMode.Overlay} />);
+    const input = screen.getByPlaceholderText("Search all refs");
+    expect(document.activeElement).toBe(input);
+  });
+});
+
+describe("BranchSidebar", () => {
+  it("renders a docked aside with a 37px compact icon rail below 440px and expands to 152px at 440px+", () => {
+    useUi.setState({ navPinned: true, navOpen: false, navSidebarWidth: 300 });
+    const { container, rerender } = render(<BranchSidebar />);
+
+    const aside = screen.getByRole("complementary", { name: "Branch sidebar" });
+    expect(aside.className).toContain("rounded-xl");
+
+    // Compact icon rail below threshold: 37px width, accessible name + count tooltips.
+    const allCat = screen.getByRole("button", { name: "All (3)" });
+    const tagsCat = screen.getByRole("button", { name: "Tags (1)" });
+    expect(allCat).toHaveAttribute("title", "All (3)");
+    expect(allCat).toHaveAttribute("aria-pressed", "true");
+    expect(tagsCat).toHaveAttribute("title", "Tags (1)");
+    expect(allCat.parentElement?.className).toContain("w-[37px]");
+    expect(container.querySelector(".pl-\\[5px\\]")).not.toBeNull();
+
+    // Clicking a compact rail button switches category and clears search.
+    act(() => {
+      useUi.setState({ filter: "feature" });
+    });
+    fireEvent.click(tagsCat);
+    expect(useUi.getState().filter).toBe("");
+    expect(screen.getByText("v1.0.0")).toBeInTheDocument();
+
+    // Expanding to >= 440px restores the full 152px labeled category sidebar.
+    act(() => {
+      useUi.setState({ navSidebarWidth: NAV_SIDEBAR_COMPACT_THRESHOLD });
+    });
+    rerender(<BranchSidebar />);
+    const expandedTags = screen.getByRole("button", { name: /^Tags/ });
+    expect(expandedTags).toHaveTextContent("Tags");
+    expect(expandedTags).toHaveTextContent("1");
+    expect(expandedTags.parentElement?.className).toContain("w-[152px]");
+  });
+
+  it("stays open when selecting a nested branch leaf, worktree, or stash while pinned", () => {
+    useRepo.setState({
+      worktrees: [
+        { name: "r", path: "/r", branch: "main", isMain: true, bare: false, prunable: false, locked: false },
+        { name: "r-wt", path: "/work/r-wt", branch: "feature/search", isMain: false, bare: false, prunable: false, locked: false },
+      ],
+      stashes: [stash],
+    });
+    useUi.setState({ navPinned: true, navOpen: false });
+    render(<BranchSidebar />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Reveal local feature/search" }));
+    expect(useRepo.getState().revealTarget).toBe("c1");
+    expect(useUi.getState().navPinned).toBe(true);
+    expect(screen.getByRole("complementary", { name: "Branch sidebar" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Reveal worktree feature/search" }));
+    expect(useUi.getState().navPinned).toBe(true);
+
+    fireEvent.click(rowFor("On feature: WIP stash{0}"));
+    expect(useRepo.getState().revealTarget).toBe("stash-oid");
+    expect(useUi.getState().navPinned).toBe(true);
+    expect(screen.getByRole("complementary", { name: "Branch sidebar" })).toBeInTheDocument();
+  });
+});
+
+describe("BranchNavigatorOverlay", () => {
+  it("renders nothing when navOpen is false and a full-height left overlay when true", () => {
+    useUi.setState({ navOpen: false });
+    const { container, rerender } = render(<BranchNavigatorOverlay />);
+    expect(container.firstChild).toBeNull();
+
+    act(() => {
+      useUi.setState({ navOpen: true });
+    });
+    rerender(<BranchNavigatorOverlay />);
+
+    const overlay = container.querySelector("[data-nav-overlay]") as HTMLElement;
+    expect(overlay).not.toBeNull();
+    expect(overlay.className).toContain("absolute");
+    expect(overlay.className).toContain("top-0");
+    expect(overlay.className).toContain("bottom-2.5");
+    expect(overlay.className).toContain("left-2.5");
+    expect(overlay.className).toContain("w-[520px]");
+    expect(overlay.className).toContain("z-30");
+  });
+
+  it("dismisses on outside mousedown and Escape, but ignores inside clicks and [data-nav-trigger]", () => {
+    render(
+      <div>
+        <button type="button" data-nav-trigger="" onClick={() => useUi.getState().toggleNav()}>
+          <span>Branch trigger</span>
+        </button>
+        <div data-testid="outside">Outside graph</div>
+        <BranchNavigatorOverlay />
+      </div>,
+    );
+
+    // Clicking inside the overlay keeps it open.
+    fireEvent.mouseDown(screen.getByPlaceholderText("Search all refs"));
+    expect(useUi.getState().navOpen).toBe(true);
+
+    // Pressing the ActionBar trigger (even on a child span) must NOT close on mousedown,
+    // so the subsequent click toggles cleanly from open -> closed without reopening.
+    const triggerSpan = screen.getByText("Branch trigger");
+    fireEvent.mouseDown(triggerSpan);
+    expect(useUi.getState().navOpen).toBe(true);
+    fireEvent.click(triggerSpan);
+    expect(useUi.getState().navOpen).toBe(false);
+
+    // Reopen and verify outside mousedown dismisses.
+    act(() => {
+      useUi.setState({ navOpen: true });
+    });
+    fireEvent.mouseDown(screen.getByTestId("outside"));
+    expect(useUi.getState().navOpen).toBe(false);
+
+    // Reopen and verify Escape dismisses.
+    act(() => {
+      useUi.setState({ navOpen: true });
+    });
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(useUi.getState().navOpen).toBe(false);
+  });
+
+  it("suspends dismissal while a navigator context menu or blocking dialog is open", () => {
+    render(
+      <div>
+        <div data-testid="outside">Outside</div>
+        <BranchNavigatorOverlay />
+      </div>,
+    );
+
+    act(() => {
+      useUi.setState({
+        navOpen: true,
+        menu: { kind: MenuKind.Context, state: { x: 0, y: 0, branch: "main", isCurrent: true } },
+      });
+    });
+
+    fireEvent.mouseDown(screen.getByTestId("outside"));
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(useUi.getState().navOpen).toBe(true);
+
+    act(() => {
+      useUi.setState({ menu: null, createBranchOpen: true });
+    });
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(useUi.getState().navOpen).toBe(true);
   });
 });

@@ -23,6 +23,7 @@ beforeEach(() => {
   });
   useUi.setState({
     navOpen: true,
+    navPinned: false,
     menu: null,
     draggingFrom: null,
     pinnedNavRefsByRepo: {},
@@ -55,6 +56,27 @@ describe("BranchRow", () => {
     fireEvent.click(screen.getByText("feature"));
 
     expect(revealCommit).toHaveBeenCalledWith("abc123");
+    expect(useUi.getState().navOpen).toBe(false);
+  });
+
+  it("keeps the sidebar pinned when clicking a nested branch leaf in pinned mode", () => {
+    const revealCommit = vi.fn().mockResolvedValue(undefined);
+    useRepo.setState({ revealCommit });
+    useUi.setState({ navPinned: true, navOpen: false });
+
+    render(
+      <BranchRow
+        name="feature/payment"
+        kind="local"
+        oid="abc123"
+        depth={1}
+        displayName="payment"
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Reveal local feature/payment" }));
+
+    expect(revealCommit).toHaveBeenCalledWith("abc123");
+    expect(useUi.getState().navPinned).toBe(true);
     expect(useUi.getState().navOpen).toBe(false);
   });
 

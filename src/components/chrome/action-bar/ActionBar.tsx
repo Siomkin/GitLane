@@ -1,11 +1,10 @@
-import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useIsRemoteRepo } from "@/hooks/useIsRemoteRepo";
 import { remotePullRequestsUnavailable } from "@/lib/forgeHelp";
 import { cn } from "@/lib/cn";
-import { useDismiss } from "@/hooks/useDismiss";
 import { focusRing } from "@/lib/ui";
-import { BranchNavigator } from "@/components/navigation/branch-navigator";
+import { useRepo } from "@/store/repo";
+import { useUi } from "@/store/ui";
 import {
   BranchIcon,
   ClockIcon,
@@ -25,15 +24,17 @@ import { RemoteHostIndicator } from "./RemoteHostIndicator";
 import { useShortcuts } from "@/components/chrome/useShortcuts";
 import { useActionBarModel } from "./useActionBarModel";
 
-/** The toolbar: History/PRs tab toggle, the "Checked out" branch trigger (and
- * its anchored navigator dropdown), the current-branch PR badge, the provider
- * indicator, and the network/worktree actions. All state and commands come from
- * `useActionBarModel` (GL-182) — this component owns only render structure and
- * the DOM-anchored dropdown dismissal. */
+/** The toolbar: History/PRs tab toggle, the "Checked out" branch trigger, the
+ * current-branch PR badge, the provider indicator, and the network/worktree
+ * actions. All state and commands come from `useActionBarModel` (GL-182) — this
+ * component owns only render structure. */
 export const ActionBar = () => {
   const { t } = useTranslation("chrome");
   const m = useActionBarModel();
   const remote = useIsRemoteRepo();
+  const navPinned = useUi((state) => state.navPinned);
+  const focusNavSearch = useUi((state) => state.focusNavSearch);
+  const inConflict = useRepo((state) => state.operation !== null);
   // App-wide keyboard shortcuts (GL-346) — mounted here so they reuse the same
   // commands the buttons call, including `runPush`'s publish-prompt flow.
   useShortcuts(m);
@@ -51,23 +52,11 @@ export const ActionBar = () => {
     openPr,
     providerState,
     navOpen,
-    navOverlayBlocking,
   } = m;
   // Over SSH, PRs run as the server's gh/glab login — except for forges that
   // need this computer (remote/ssh-repos).
   const remotePrsOff = remote ? remotePullRequestsUnavailable(forge) : null;
-
-  // The 560px dropdown is anchored under the branch button. Escape and any
-  // press outside dismiss it, where "outside" means outside the trigger+panel
-  // wrapper — scoping this ref to the whole toolbar instead would count presses
-  // on neighbouring toolbar controls as inside and leave the popup open. The
-  // trigger stays inside the ref so its own click toggles rather than being
-  // dismissed and immediately reopened.
-  // Dismissal stands down while a menu raised from a navigator row is open, so
-  // the press that closes that menu doesn't also collapse the navigator behind
-  // it — the same suspension SettingsModal applies for nested overlays.
-  const navRef = useRef<HTMLDivElement>(null);
-  useDismiss(navOpen && !navOverlayBlocking, m.closeNav, navRef);
+  const sidebarDocked = navPinned && !showPulls && !inConflict;
 
   return (
     <div className="relative z-40 flex-none">
@@ -93,52 +82,49 @@ export const ActionBar = () => {
           />
         </div>
 
-        <div ref={navRef} className="relative">
-          <button type="button"
-            onClick={m.toggleNav}
-            aria-haspopup="dialog"
-            aria-expanded={navOpen}
-            title={t("actionBar.branchTriggerTitle", { syncTitle: currentSync.title })}
-            className="flex h-8 max-w-[320px] items-center gap-2 rounded-lg border border-black/10 bg-white/40 px-3 hover:bg-white/70 dark:border-white/10 dark:bg-white/[0.03] dark:hover:bg-white/[0.06]"
-          >
-            <BranchIcon className="h-4 w-4 shrink-0 text-[color:var(--accent)]" />
-            <span className="truncate text-[14px] font-medium text-neutral-800 dark:text-neutral-100">
-              {currentBranch}
-            </span>
-            {currentSync.label && (
-              <span
-                className={cn(
-                  "shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-medium",
-                  currentSync.canPull || currentSync.canPush || currentSync.canForcePush
-                    ? "bg-[var(--accent-soft)] text-[color:var(--accent)]"
-                    : "bg-black/5 text-neutral-400 dark:bg-white/5",
-                )}
-              >
-                {currentSync.label}
-              </span>
-            )}
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
+        <button
+          type="button"
+          data-nav-trigger=""
+          onClick={sidebarDocked ? focusNavSearch : m.toggleNav}
+          aria-haspopup="dialog"
+          aria-expanded={navOpen}
+          title={t(
+            sidebarDocked ? "actionBar.branchTriggerPinnedTitle" : "actionBar.branchTriggerTitle",
+            { syncTitle: currentSync.title },
+          )}
+          className="flex h-8 max-w-[320px] items-center gap-2 rounded-lg border border-black/10 bg-white/40 px-3 hover:bg-white/70 dark:border-white/10 dark:bg-white/[0.03] dark:hover:bg-white/[0.06]"
+        >
+          <BranchIcon className="h-4 w-4 shrink-0 text-[color:var(--accent)]" />
+          <span className="truncate text-[14px] font-medium text-neutral-800 dark:text-neutral-100">
+            {currentBranch}
+          </span>
+          {currentSync.label && (
+            <span
               className={cn(
-                "h-4 w-4 shrink-0 text-neutral-400 transition-transform",
-                navOpen && "rotate-180",
+                "shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-medium",
+                currentSync.canPull || currentSync.canPush || currentSync.canForcePush
+                  ? "bg-[var(--accent-soft)] text-[color:var(--accent)]"
+                  : "bg-black/5 text-neutral-400 dark:bg-white/5",
               )}
             >
-              <path d="m6 9 6 6 6-6" />
-            </svg>
-          </button>
-
-          {navOpen && (
-            <div className="absolute left-0 top-[calc(100%+6px)] z-50 w-[560px] overflow-hidden rounded-xl border border-black/10 bg-white shadow-[0_18px_44px_-8px_rgba(0,0,0,0.38)] dark:border-white/10 dark:bg-neutral-800">
-              <BranchNavigator />
-            </div>
+              {currentSync.label}
+            </span>
           )}
-        </div>
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className={cn(
+              "h-4 w-4 shrink-0 text-neutral-400 transition-transform",
+              navOpen && "rotate-180",
+            )}
+          >
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </button>
 
         <WorktreeIndicator />
 

@@ -85,6 +85,7 @@
     "commits": "Коммиты",
     "prs": "PR",
     "branchTriggerTitle": "Ветки, worktree и стэши. {{syncTitle}}",
+    "branchTriggerPinnedTitle": "Перейти к поиску в боковой панели веток. {{syncTitle}}",
     "openPrTitle": "PR #{{num}} — {{title}}",
     "fetch": "Fetch",
     "pull": "Pull",

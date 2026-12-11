@@ -91,7 +91,12 @@
     "treeGroup": {
       "expandAriaLabel": "Déplier {{label}} ({{count}})",
       "collapseAriaLabel": "Replier {{label}} ({{count}})"
-    }
+    },
+    "pinSidebar": "Épingler la barre latérale",
+    "unpinSidebar": "Désépingler la barre latérale",
+    "pinSidebarTitle": "Épingler la barre latérale des branches",
+    "unpinSidebarTitle": "Désépingler la barre latérale des branches",
+    "sidebarAriaLabel": "Barre latérale des branches"
   },
   "menus": {
     "common": {

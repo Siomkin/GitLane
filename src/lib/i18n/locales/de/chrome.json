@@ -83,6 +83,7 @@
     "commits": "Commits",
     "prs": "PRs",
     "branchTriggerTitle": "Branches, Worktrees & Stashes. {{syncTitle}}",
+    "branchTriggerPinnedTitle": "Suche in der Branch-Seitenleiste fokussieren. {{syncTitle}}",
     "openPrTitle": "PR #{{num}} — {{title}}",
     "fetch": "Fetch",
     "pull": "Pull",

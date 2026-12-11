@@ -91,7 +91,12 @@
     "treeGroup": {
       "expandAriaLabel": "Expandir {{label}} ({{count}})",
       "collapseAriaLabel": "Contraer {{label}} ({{count}})"
-    }
+    },
+    "pinSidebar": "Fijar barra lateral",
+    "unpinSidebar": "Desfijar barra lateral",
+    "pinSidebarTitle": "Fijar barra lateral de ramas",
+    "unpinSidebarTitle": "Desfijar barra lateral de ramas",
+    "sidebarAriaLabel": "Barra lateral de ramas"
   },
   "menus": {
     "common": {
