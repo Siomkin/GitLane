@@ -11,5 +11,7 @@ mod selection;
 mod staged_patch;
 mod stash;
 mod support;
+mod whitespace;
+mod whitespace_edges;
 mod wire;
 mod working_changes;

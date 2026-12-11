@@ -80,6 +80,7 @@ describe("repo store — ensureWorkingFileSelection", () => {
       file: "unstaged.ts",
       staged: false,
       full: null,
+      whitespace: "none",
     });
   });
 
@@ -107,6 +108,7 @@ describe("repo store — ensureWorkingFileSelection", () => {
       file: "src/a.ts",
       staged: true,
       full: null,
+      whitespace: "none",
     });
   });
 

@@ -3,6 +3,8 @@ import type { FileDiff } from "@/lib/api";
 import { VirtualUnifiedDiffBody } from "@/features/review/VirtualUnifiedDiffBody";
 import { BinaryDiff } from "@/features/review/BinaryDiff";
 import { DiffTruncatedNotice } from "@/features/review/DiffBody";
+import { emptyDiffNotice } from "@/features/review/diffRows";
+import { EmptyDiff } from "@/features/review/EmptyDiff";
 import { Skeleton } from "@/components/ui/Skeleton";
 
 /** Shared diff pane for the file-history and compare views: a loading skeleton,
@@ -45,12 +47,19 @@ export function DiffPane({
   if (diff.binary) {
     return <BinaryDiff diff={diff} className="h-full overflow-auto" />;
   }
+  if (diff.hunks.length === 0 && !diff.truncated) {
+    return <EmptyDiff title={emptyDiffNotice(diff.status, diff.whitespaceOnly)} />;
+  }
   // The diff scrolls inside its own windowed list, so the notice stays pinned
   // below it as a sibling rather than scrolling away at the end of the rows.
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="relative min-h-0 flex-1">
-        <VirtualUnifiedDiffBody hunks={diff.hunks} testId="inspect-diff-scroll" />
+        {diff.hunks.length === 0 ? (
+          <EmptyDiff title={emptyDiffNotice(diff.status, diff.whitespaceOnly)} />
+        ) : (
+          <VirtualUnifiedDiffBody hunks={diff.hunks} testId="inspect-diff-scroll" />
+        )}
       </div>
       {diff.truncated && onShowFull && (
         <DiffTruncatedNotice onShowFull={onShowFull} message={t("diff.cappedForPerformance")} />

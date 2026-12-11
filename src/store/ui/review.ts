@@ -2,7 +2,7 @@
 // choice survives remounts and app restarts — the workspace holds no view state
 // of its own.
 
-import { type DiffMode, SelectionViewMode } from "@/lib/ui";
+import { type DiffMode, DiffWhitespace, SelectionViewMode } from "@/lib/ui";
 import type { SliceSet } from "./slice";
 import { persistedKeys } from "./slice";
 
@@ -19,11 +19,23 @@ export function sanitizeSelectionView(value: unknown): SelectionViewMode {
     : SelectionViewMode.Merged;
 }
 
+const VALID_DIFF_WHITESPACE = new Set<string>(Object.values(DiffWhitespace));
+
+export function sanitizeDiffWhitespace(value: unknown): DiffWhitespace {
+  return typeof value === "string" && VALID_DIFF_WHITESPACE.has(value)
+    ? (value as DiffWhitespace)
+    : DiffWhitespace.None;
+}
+
 export interface ReviewSlice {
   /** How a file diff renders: one unified column or old/new side by side.
    * Global, persisted — every file and every session picks up the last choice. */
   diffMode: DiffMode;
   setDiffMode: (mode: DiffMode) => void;
+  /** Whitespace-filtering mode applied across local single-file diffs.
+   * Global, persisted — survives view switches, repo switches, and restarts. */
+  diffWhitespace: DiffWhitespace;
+  setDiffWhitespace: (mode: DiffWhitespace) => void;
   /** Which inspector a multi-commit selection shows (issue #692): the picked
    * commits' net merged diff (`Merged`, default) or the accumulated range
    * between the endpoints (`Range`). Persisted so the user's choice carries
@@ -33,14 +45,19 @@ export interface ReviewSlice {
 }
 
 export const persistedReview = (s: ReviewSlice) =>
-  persistedKeys(s, ["diffMode", "selectionView"]);
+  persistedKeys(s, ["diffMode", "diffWhitespace", "selectionView"]);
 
 export function createReviewSlice(set: SliceSet<ReviewSlice>): ReviewSlice {
   return {
     diffMode: "unified",
+    diffWhitespace: DiffWhitespace.None,
     selectionView: SelectionViewMode.Merged,
 
     setDiffMode: (mode) => set((s) => (s.diffMode === mode ? s : { diffMode: mode })),
+    setDiffWhitespace: (mode) => {
+      const next = sanitizeDiffWhitespace(mode);
+      set((s) => (s.diffWhitespace === next ? s : { diffWhitespace: next }));
+    },
     setSelectionView: (mode) =>
       set((s) => (s.selectionView === mode ? s : { selectionView: mode })),
   };

@@ -4,8 +4,8 @@ use super::{CommandError, blocking};
 use crate::git;
 use crate::git::status::{DiffLayout, DiffLimit, IndexSide};
 use crate::git::types::{
-    BinaryBlob, CompareResult, FileBlame, FileChange, FileDiff, FileDifferences, FileHistoryPage,
-    WorkingChanges,
+    BinaryBlob, CompareResult, DiffWhitespace, FileBlame, FileChange, FileDiff, FileDifferences,
+    FileHistoryPage, WorkingChanges,
 };
 
 // Every read here scales with the working tree, the commit, or the range it
@@ -25,9 +25,11 @@ pub async fn file_diff(
     file: String,
     staged: bool,
     full: Option<bool>,
+    whitespace: Option<DiffWhitespace>,
 ) -> Result<FileDiff, CommandError> {
     let (side, limit) = (IndexSide::from_staged(staged), DiffLimit::from_full(full));
-    blocking(move || git::status::file_diff(&path, &file, side, limit)).await
+    let whitespace = whitespace.unwrap_or_default();
+    blocking(move || git::status::file_diff(&path, &file, side, limit, whitespace)).await
 }
 
 /// The whole staged diff as patch text, or `None` over `max_bytes` (the
@@ -57,9 +59,11 @@ pub async fn working_file_differences(
     path: String,
     file: String,
     whole_file: Option<bool>,
+    whitespace: Option<DiffWhitespace>,
 ) -> Result<FileDifferences, CommandError> {
     let layout = DiffLayout::from_whole_file(whole_file);
-    blocking(move || git::status::working_file_differences(&path, &file, layout)).await
+    let whitespace = whitespace.unwrap_or_default();
+    blocking(move || git::status::working_file_differences(&path, &file, layout, whitespace)).await
 }
 
 #[cfg_attr(feature = "desktop", tauri::command)]
@@ -93,9 +97,11 @@ pub async fn commit_file_diff(
     oid: String,
     file: String,
     full: Option<bool>,
+    whitespace: Option<DiffWhitespace>,
 ) -> Result<FileDiff, CommandError> {
     let limit = DiffLimit::from_full(full);
-    blocking(move || git::status::commit_file_diff(&path, &oid, &file, limit)).await
+    let whitespace = whitespace.unwrap_or_default();
+    blocking(move || git::status::commit_file_diff(&path, &oid, &file, limit, whitespace)).await
 }
 
 #[cfg_attr(feature = "desktop", tauri::command)]
@@ -114,9 +120,12 @@ pub async fn diff_range_file(
     head: String,
     file: String,
     full: Option<bool>,
+    whitespace: Option<DiffWhitespace>,
 ) -> Result<FileDiff, CommandError> {
     let limit = DiffLimit::from_full(full);
-    blocking(move || git::status::diff_range_file(&path, &base, &head, &file, limit)).await
+    let whitespace = whitespace.unwrap_or_default();
+    blocking(move || git::status::diff_range_file(&path, &base, &head, &file, limit, whitespace))
+        .await
 }
 
 // The heaviest of the reads: a multi-thousand-commit history walk (each step
@@ -157,10 +166,14 @@ pub async fn compare_file_diff(
     head: Option<String>,
     file: String,
     full: Option<bool>,
+    whitespace: Option<DiffWhitespace>,
 ) -> Result<FileDiff, CommandError> {
     let limit = DiffLimit::from_full(full);
-    blocking(move || git::status::compare_file_diff(&path, &base, head.as_deref(), &file, limit))
-        .await
+    let whitespace = whitespace.unwrap_or_default();
+    blocking(move || {
+        git::status::compare_file_diff(&path, &base, head.as_deref(), &file, limit, whitespace)
+    })
+    .await
 }
 
 /// Merged ("union") diff across a multi-commit selection (GL-69): the net change
@@ -180,9 +193,11 @@ pub async fn selection_diff_file(
     oids: Vec<String>,
     file: String,
     full: Option<bool>,
+    whitespace: Option<DiffWhitespace>,
 ) -> Result<FileDiff, CommandError> {
     let limit = DiffLimit::from_full(full);
-    blocking(move || git::status::selection_diff_file(&path, &oids, &file, limit)).await
+    let whitespace = whitespace.unwrap_or_default();
+    blocking(move || git::status::selection_diff_file(&path, &oids, &file, limit, whitespace)).await
 }
 
 #[cfg(test)]

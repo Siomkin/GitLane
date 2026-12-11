@@ -9,7 +9,7 @@
 use crate::git::diff_blocks::{Block, hunk_blocks, spans_touch};
 use crate::git::read::open;
 use crate::git::types::{
-    ChangeStatus, DiffLineRange, Difference, FileDiff, FileDifferences, Inclusion,
+    ChangeStatus, DiffLineRange, DiffWhitespace, Difference, FileDiff, FileDifferences, Inclusion,
 };
 
 use super::diff::{DIFF_LINE_LIMIT, DiffLimit, IndexSide, diffs_to_files, literal_file_options};
@@ -47,25 +47,36 @@ pub fn working_file_differences(
     path: &str,
     file: &str,
     layout: DiffLayout,
+    whitespace: DiffWhitespace,
 ) -> Result<FileDifferences, git2::Error> {
-    let staged = file_diff(path, file, IndexSide::Staged, DiffLimit::Capped)?;
-    let unstaged = file_diff(path, file, IndexSide::Unstaged, DiffLimit::Capped)?;
+    let unstaged = file_diff(
+        path,
+        file,
+        IndexSide::Unstaged,
+        DiffLimit::Capped,
+        whitespace,
+    )?;
     let mut shown_whole = layout == DiffLayout::WholeFile;
     let diff = if unstaged.status == ChangeStatus::Untracked {
         unstaged.clone()
     } else if shown_whole {
-        let whole = head_to_worktree(path, file, WHOLE_FILE_CONTEXT)?;
+        let whole = head_to_worktree(path, file, WHOLE_FILE_CONTEXT, whitespace)?;
         if whole.truncated {
             shown_whole = false;
-            head_to_worktree(path, file, 3)?
+            head_to_worktree(path, file, 3, whitespace)?
         } else {
             whole
         }
     } else {
-        head_to_worktree(path, file, 3)?
+        head_to_worktree(path, file, 3, whitespace)?
     };
-    let differences = if splittable(&diff) && side_ok(&staged) && side_ok(&unstaged) {
-        split(&diff, &staged, &unstaged).unwrap_or_default()
+    let differences = if whitespace == DiffWhitespace::None {
+        let staged = file_diff(path, file, IndexSide::Staged, DiffLimit::Capped, whitespace)?;
+        if splittable(&diff) && side_ok(&staged) && side_ok(&unstaged) {
+            split(&diff, &staged, &unstaged).unwrap_or_default()
+        } else {
+            Vec::new()
+        }
     } else {
         Vec::new()
     };
@@ -76,13 +87,18 @@ pub fn working_file_differences(
     })
 }
 
-fn head_to_worktree(path: &str, file: &str, context: u32) -> Result<FileDiff, git2::Error> {
+fn head_to_worktree(
+    path: &str,
+    file: &str,
+    context: u32,
+    whitespace: DiffWhitespace,
+) -> Result<FileDiff, git2::Error> {
     let repo = open(path)?;
     let head = head_tree(&repo);
-    let mut opts = literal_file_options(file);
+    let mut opts = literal_file_options(file, whitespace);
     opts.context_lines(context);
     let diff = repo.diff_tree_to_workdir_with_index(head.as_ref(), Some(&mut opts))?;
-    let mut files = diffs_to_files(&diff, DIFF_LINE_LIMIT)?;
+    let mut files = diffs_to_files(&diff, DIFF_LINE_LIMIT, whitespace)?;
     Ok(files
         .iter()
         .position(|f| f.path == file)

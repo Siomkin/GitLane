@@ -120,7 +120,7 @@ export function ReviewFileSection({
               {diff === null
                 ? t("changesWorkspace.loadDiffError")
                 : diff
-                  ? emptyDiffNotice(diff.status)
+                  ? emptyDiffNotice(diff.status, diff.whitespaceOnly)
                   : t("changesWorkspace.noVisibleDiff")}
             </div>
           )}

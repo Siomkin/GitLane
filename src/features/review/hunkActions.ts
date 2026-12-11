@@ -1,5 +1,6 @@
 import type { DiffHunk, DiffLine, FileDiff } from "@/lib/api";
 import { i18n } from "@/lib/i18n";
+import { DiffWhitespace } from "@/lib/ui";
 
 /** Stage/unstage callbacks for the open file's diff. Null for committed diffs,
  * which can't be staged. Built by the review container; both diff views consume it. */
@@ -13,9 +14,13 @@ export type HunkActionApi = {
  * split: staging one hunk of it would stage the new path alone and strand the
  * old path's deletion, so it stages as a file — with the reason shown, like an
  * untracked file. (Committed diffs never get a `HunkActionApi` at all.) */
-export const hunkPatchUnavailableReason = (file: FileDiff): string | null => {
-  if (file.truncated) return i18n.t("review:hunkUnavailable.truncated");
+export const hunkPatchUnavailableReason = (
+  file: FileDiff,
+  whitespace: DiffWhitespace = DiffWhitespace.None,
+): string | null => {
   if (file.binary) return i18n.t("review:hunkUnavailable.binary");
+  if (whitespace !== DiffWhitespace.None) return i18n.t("review:hunkUnavailable.whitespaceIgnored");
+  if (file.truncated) return i18n.t("review:hunkUnavailable.truncated");
   if (file.hunks.length === 0) return i18n.t("review:hunkUnavailable.noHunks");
   if (file.status === "U") return i18n.t("review:hunkUnavailable.untracked");
   if (file.status === "R") return i18n.t("review:hunkUnavailable.renamed");
@@ -28,8 +33,11 @@ export const hunkPatchUnavailableReason = (file: FileDiff): string | null => {
  * add/delete diffs: their patches carry `new file`/`deleted file` headers + a
  * /dev/null side, which `git apply` rejects for a single-line (partial) patch.
  * Such files stage/unstage as a whole instead. */
-export const lineStagePatchUnavailableReason = (file: FileDiff): string | null => {
-  const hunkReason = hunkPatchUnavailableReason(file);
+export const lineStagePatchUnavailableReason = (
+  file: FileDiff,
+  whitespace: DiffWhitespace = DiffWhitespace.None,
+): string | null => {
+  const hunkReason = hunkPatchUnavailableReason(file, whitespace);
   if (hunkReason) return hunkReason;
   if (file.status === "A" || file.status === "D") {
     return i18n.t("review:hunkUnavailable.addedOrDeleted");
@@ -44,14 +52,15 @@ export const lineStagePatchUnavailableReason = (file: FileDiff): string | null =
 export function hunkStaging(
   file: FileDiff,
   hunkAction: HunkActionApi | null,
+  whitespace: DiffWhitespace = DiffWhitespace.None,
 ): {
   unavailableReason: string | null;
   lineUnavailable: string | null;
   mode: "stage" | "unstage";
 } {
   return {
-    unavailableReason: hunkAction ? hunkPatchUnavailableReason(file) : null,
-    lineUnavailable: hunkAction ? lineStagePatchUnavailableReason(file) : null,
+    unavailableReason: hunkAction ? hunkPatchUnavailableReason(file, whitespace) : null,
+    lineUnavailable: hunkAction ? lineStagePatchUnavailableReason(file, whitespace) : null,
     mode: hunkAction?.source === "staged" ? "unstage" : "stage",
   };
 }

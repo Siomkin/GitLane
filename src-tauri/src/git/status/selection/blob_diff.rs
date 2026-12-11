@@ -6,9 +6,9 @@ use std::path::Path;
 
 use git2::{DiffOptions, Patch, Repository};
 
-use crate::git::types::{ChangeStatus, FileChange, FileDiff};
+use crate::git::types::{ChangeStatus, DiffWhitespace, FileChange, FileDiff};
 
-use super::super::diff::render_patch;
+use super::super::diff::{apply_whitespace, render_patch};
 use super::touches::BlobPair;
 
 /// One-letter status from the file's presence on each side of the net diff.
@@ -82,6 +82,7 @@ pub(super) fn file_diff(
     path: &str,
     (old, new): BlobPair,
     limit: usize,
+    whitespace: DiffWhitespace,
 ) -> Result<FileDiff, git2::Error> {
     let old_blob = old.map(|o| repo.find_blob(o)).transpose()?;
     let new_blob = new.map(|o| repo.find_blob(o)).transpose()?;
@@ -104,13 +105,14 @@ pub(super) fn file_diff(
 
     let mut opts = DiffOptions::new();
     opts.context_lines(3);
-    let patch = diff_bytes(
-        old_blob.as_ref().map(|b| b.content()),
-        new_blob.as_ref().map(|b| b.content()),
-        path,
-        &mut opts,
-    )?;
+    apply_whitespace(&mut opts, whitespace);
+    let old_bytes = old_blob.as_ref().map(|b| b.content());
+    let new_bytes = new_blob.as_ref().map(|b| b.content());
+    let patch = diff_bytes(old_bytes, new_bytes, path, &mut opts)?;
     let (add, del, hunks, truncated) = render_patch(&patch, limit)?;
+    let whitespace_only = whitespace != DiffWhitespace::None
+        && hunks.is_empty()
+        && old_bytes.unwrap_or(&[]) != new_bytes.unwrap_or(&[]);
     // Text deltas carry their blob oids too (mirroring `diffs_to_files`), so
     // content previews — rendered markdown — can fetch the new side via
     // `read_binary_blob`. Sizes stay binary-only: the hunks carry the text.
@@ -123,6 +125,7 @@ pub(super) fn file_diff(
         truncated,
         old_oid: old.map(|o| o.to_string()),
         new_oid: new.map(|o| o.to_string()),
+        whitespace_only,
         ..Default::default()
     })
 }

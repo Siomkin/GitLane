@@ -3,7 +3,7 @@
 use git2::{DiffOptions, Repository, Status};
 
 use crate::git::read::open;
-use crate::git::types::{ChangeStatus, FileChange, FileDiff, WorkingChanges};
+use crate::git::types::{ChangeStatus, DiffWhitespace, FileChange, FileDiff, WorkingChanges};
 use crate::git::worktree_fs::open_regular_worktree_file;
 
 mod new_path;
@@ -300,11 +300,12 @@ pub fn file_diff(
     file: &str,
     side: IndexSide,
     limit: DiffLimit,
+    whitespace: DiffWhitespace,
 ) -> Result<FileDiff, git2::Error> {
     let repo = open(path)?;
     let limit = limit.line_limit();
 
-    let mut opts = literal_file_options(file);
+    let mut opts = literal_file_options(file, whitespace);
 
     let diff = if side == IndexSide::Staged {
         let head = head_tree(&repo);
@@ -316,7 +317,7 @@ pub fn file_diff(
         repo.diff_index_to_workdir(None, Some(&mut opts))?
     };
 
-    let mut files = diffs_to_files(&diff, limit)?;
+    let mut files = diffs_to_files(&diff, limit, whitespace)?;
     // Keep the exact-path selection defensive even though literal pathspec mode
     // should yield at most one delta.
     let result = files
@@ -341,6 +342,7 @@ pub fn file_diff(
         && let Ok(Some(renamed)) = renamed_diff(
             file,
             limit,
+            whitespace,
             |opts| comparison(&repo, side, opts),
             Some(&mut find_options(side)),
         )

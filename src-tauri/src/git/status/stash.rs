@@ -7,7 +7,7 @@ use std::path::Path;
 
 use git2::{Commit, DiffOptions, Oid, Repository, Tree};
 
-use crate::git::types::{ChangeStatus, FileChange, FileDiff};
+use crate::git::types::{ChangeStatus, DiffWhitespace, FileChange, FileDiff};
 
 use super::diff::{diffs_to_changes, diffs_to_files, literal_file_options};
 
@@ -128,18 +128,19 @@ pub(super) fn stash_file_diff(
     commit: &Commit<'_>,
     file: &str,
     limit: usize,
+    whitespace: DiffWhitespace,
 ) -> Result<FileDiff, git2::Error> {
     let (base, sources) = stash_sources(commit)?;
     // Nothing changes `file`: diff the worktree tree, which yields no hunks.
     let source = source_for(base.as_ref(), &sources, file).unwrap_or(&sources[0]);
 
-    let mut opts = literal_file_options(file);
+    let mut opts = literal_file_options(file, whitespace);
     let diff = repo.diff_tree_to_tree(
         source.old(base.as_ref()),
         Some(&source.tree),
         Some(&mut opts),
     )?;
-    let mut files = diffs_to_files(&diff, limit)?;
+    let mut files = diffs_to_files(&diff, limit, whitespace)?;
     let mut out = files.pop().unwrap_or_else(|| FileDiff {
         path: file.to_string(),
         status: ChangeStatus::Modified,

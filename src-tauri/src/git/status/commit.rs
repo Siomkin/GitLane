@@ -3,7 +3,7 @@
 use git2::{DiffOptions, Oid, Repository};
 
 use crate::git::read::open;
-use crate::git::types::{ChangeStatus, FileChange, FileDiff};
+use crate::git::types::{ChangeStatus, DiffWhitespace, FileChange, FileDiff};
 
 use super::diff::{DiffLimit, diffs_to_changes, diffs_to_files, literal_file_options};
 
@@ -42,20 +42,21 @@ pub fn commit_file_diff(
     oid: &str,
     file: &str,
     limit: DiffLimit,
+    whitespace: DiffWhitespace,
 ) -> Result<FileDiff, git2::Error> {
     let repo = open(path)?;
     let parsed = Oid::from_str(oid)?;
     let commit = repo.find_commit(parsed)?;
     let limit = limit.line_limit();
     if super::stash::is_stash_oid(&repo, commit.id()) {
-        return super::stash::stash_file_diff(&repo, &commit, file, limit);
+        return super::stash::stash_file_diff(&repo, &commit, file, limit, whitespace);
     }
     let (tree, parent) = commit_trees(&repo, oid)?;
 
-    let mut opts = literal_file_options(file);
+    let mut opts = literal_file_options(file, whitespace);
     let diff = repo.diff_tree_to_tree(parent.as_ref(), Some(&tree), Some(&mut opts))?;
 
-    let mut files = diffs_to_files(&diff, limit)?;
+    let mut files = diffs_to_files(&diff, limit, whitespace)?;
     Ok(files.pop().unwrap_or_else(|| FileDiff {
         path: file.to_string(),
         status: ChangeStatus::Modified,

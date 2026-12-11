@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { FileDiff } from "@/lib/api";
-import { hunkBody, hunkPatchUnavailableReason, lineStagePatchUnavailableReason } from "./hunkActions";
+import { DiffWhitespace } from "@/lib/ui";
+import {
+  hunkBody,
+  hunkPatchUnavailableReason,
+  hunkStaging,
+  lineStagePatchUnavailableReason,
+} from "./hunkActions";
 
 const diff = (overrides: Partial<FileDiff> = {}): FileDiff => ({
   path: "src/app.ts",
@@ -25,6 +31,21 @@ describe("hunkPatchUnavailableReason", () => {
     expect(hunkPatchUnavailableReason(diff({ status: "R" }))).toContain("Renamed");
     expect(hunkPatchUnavailableReason(diff({ status: "C" }))).toContain("Copied");
     expect(lineStagePatchUnavailableReason(diff({ status: "C" }))).toContain("Copied");
+  });
+
+  it("blocks hunk and line staging whenever ignore-whitespace is active", () => {
+    for (const mode of [DiffWhitespace.Eol, DiffWhitespace.Change, DiffWhitespace.All]) {
+      expect(hunkPatchUnavailableReason(diff(), mode)).toMatch(/ignore whitespace/i);
+      expect(lineStagePatchUnavailableReason(diff(), mode)).toMatch(/ignore whitespace/i);
+      const state = hunkStaging(
+        diff(),
+        { source: "unstaged", onApply: () => {}, onApplyLine: () => {} },
+        mode,
+      );
+      expect(state.unavailableReason).toMatch(/ignore whitespace/i);
+      expect(state.lineUnavailable).toMatch(/ignore whitespace/i);
+    }
+    expect(hunkPatchUnavailableReason(diff(), DiffWhitespace.None)).toBeNull();
   });
 });
 

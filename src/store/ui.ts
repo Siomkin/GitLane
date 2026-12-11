@@ -65,6 +65,7 @@ import {
   createReviewSlice,
   persistedReview,
   sanitizeDiffMode,
+  sanitizeDiffWhitespace,
   sanitizeSelectionView,
   type ReviewSlice,
 } from "./ui/review";
@@ -320,6 +321,7 @@ export const useUi = create<UiState>()(
           repoLabelsByIdentity: sanitizeRepoLabels(saved.repoLabelsByIdentity),
           collapsedRepoGroups: sanitizeCollapsedRepoGroups(saved.collapsedRepoGroups),
           diffMode: sanitizeDiffMode(saved.diffMode),
+          diffWhitespace: sanitizeDiffWhitespace(saved.diffWhitespace),
           selectionView: sanitizeSelectionView(saved.selectionView),
           skippedUpdateVersion: typeof saved.skippedUpdateVersion === "string" ? saved.skippedUpdateVersion : null,
         };

@@ -82,7 +82,7 @@ export function buildStackedReviewModel(
           kind: "message",
           key: `${prefix}:empty`,
           file,
-          message: emptyDiffNotice(diff.status),
+          message: emptyDiffNotice(diff.status, diff.whitespaceOnly),
         });
       } else {
         linesByFile.set(file.path, buildLineMeta(diff.hunks));

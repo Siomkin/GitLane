@@ -9,6 +9,7 @@ import type {
 } from "@/lib/api";
 import type { RefreshScope } from "@/store/repoRequests";
 import type { CompareResult } from "@/lib/api";
+import type { DiffWhitespace } from "@/lib/ui";
 import type { SelectionViewMode } from "@/store/selection";
 import {
   ChangeSource,
@@ -136,6 +137,9 @@ export interface RepoActions {
    * endpoints (issue #692) instead of the merged net diff. Re-loads the open
    * file's diff so the review pane follows the route. */
   setSelectionView: (mode: SelectionViewMode) => void;
+  /** Change the global whitespace-ignore mode for local diffs and refetch any
+   * currently open store-backed diff in place (preserving expanded `full` state). */
+  setDiffWhitespace: (mode: DiffWhitespace) => void;
   /** Flip the range view's display direction: the newest pick becomes the diff
    * base. Presentation only — the selection and its data are untouched; the
    * open file's diff reloads under the flipped endpoints. */

@@ -3,9 +3,9 @@
 
 use git2::{Commit, DiffOptions, MergeFileInput, Repository, merge_file};
 
-use crate::git::types::{ChangeStatus, FileChange, FileDiff};
+use crate::git::types::{ChangeStatus, DiffWhitespace, FileChange, FileDiff};
 
-use super::super::diff::render_patch;
+use super::super::diff::{apply_whitespace, render_patch};
 use super::super::stash::blob_in;
 use super::blob_diff::diff_bytes;
 
@@ -103,11 +103,14 @@ pub(super) fn text_diff(
     base: &[u8],
     new: &[u8],
     limit: usize,
+    whitespace: DiffWhitespace,
 ) -> Result<FileDiff, git2::Error> {
     let mut opts = DiffOptions::new();
     opts.context_lines(3);
+    apply_whitespace(&mut opts, whitespace);
     let patch = diff_bytes(Some(base), Some(new), path, &mut opts)?;
     let (add, del, hunks, truncated) = render_patch(&patch, limit)?;
+    let whitespace_only = whitespace != DiffWhitespace::None && hunks.is_empty() && base != new;
     Ok(FileDiff {
         path: path.to_string(),
         status: ChangeStatus::Modified,
@@ -115,6 +118,7 @@ pub(super) fn text_diff(
         del,
         hunks,
         truncated,
+        whitespace_only,
         ..Default::default()
     })
 }

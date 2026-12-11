@@ -21,6 +21,7 @@ import { treeOrderedFiles } from "@/features/changes/commitTree";
 import { AiActionId, scopeFromStackedReview } from "@/features/agents/ai-actions";
 import { ErrorState } from "@/features/history-inspect/file-history/ErrorState";
 import { HandToAgentBar } from "./comments";
+import { DiffWhitespaceSelect } from "./DiffWhitespaceSelect";
 import { commitSurface, rangeSurface, selectionSurface } from "./reviewSurface";
 import { StackedReviewList } from "./StackedReviewList";
 import {
@@ -54,6 +55,7 @@ export function StackedReview() {
   // stacked sections follow the tree's grouped order, so navigating from the
   // Tree file list lands on the same neighbours here (GL — review-all reorder).
   const fileListView = useUi((s) => s.fileListView);
+  const diffWhitespace = useUi((s) => s.diffWhitespace);
   const summary = useRepo((s) => s.summary);
   const selectedFile = useRepo((s) => s.selectedFile);
   const fileSelectionRequestId = useRepo((s) => s.fileSelectionRequestId);
@@ -167,10 +169,10 @@ export function StackedReview() {
             key: stackedDiffKey(file.path, fullFiles),
             fetch: () =>
               review.kind === "selection"
-                ? api.selectionDiffFile(path, review.commits, file.path, full)
+                ? api.selectionDiffFile(path, review.commits, file.path, full, diffWhitespace)
                 : review.kind === "range"
-                  ? api.diffRangeFile(path, review.base, review.head, file.path, full)
-                  : api.commitFileDiff(path, review.oid, file.path, full),
+                  ? api.diffRangeFile(path, review.base, review.head, file.path, full, diffWhitespace)
+                  : api.commitFileDiff(path, review.oid, file.path, full, diffWhitespace),
           };
         }),
       );
@@ -206,6 +208,7 @@ export function StackedReview() {
     },
     [
       collapsed,
+      diffWhitespace,
       diffs,
       ensure,
       evict,
@@ -216,6 +219,16 @@ export function StackedReview() {
       retainQueued,
     ],
   );
+
+  // Drop cached diffs and stale offscreen heights whenever the whitespace mode
+  // changes; the replay effect immediately below re-requests the visible window.
+  const prevWhitespaceRef = useRef(diffWhitespace);
+  useEffect(() => {
+    if (prevWhitespaceRef.current === diffWhitespace) return;
+    prevWhitespaceRef.current = diffWhitespace;
+    reset();
+    setPlaceholderSizes({});
+  }, [diffWhitespace, reset]);
 
   // The virtualizer only calls back on viewport changes, but a diff can settle
   // long after the scroll that requested it — a late arrival was then held above
@@ -283,6 +296,7 @@ export function StackedReview() {
         <span className="truncate text-[14px] font-semibold text-neutral-800 dark:text-neutral-100">{review.title}</span>
         <ChangeTypeCounts summary={summarizeFiles(files)} className="flex-none" />
         <div className="ml-auto flex flex-none items-center gap-2">
+          <DiffWhitespaceSelect size="md" />
           <button
             type="button"
             className="flex h-8 items-center gap-1.5 rounded-lg border border-black/10 px-2.5 text-[12px] font-medium text-neutral-600 hover:bg-black/5 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/5"

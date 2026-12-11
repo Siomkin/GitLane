@@ -13,7 +13,9 @@ import { cn } from "@/lib/cn";
 import { highlight, Language } from "@/lib/highlight";
 import { MONO_FONT } from "@/lib/ui";
 import { useResolvedTheme } from "@/hooks/useResolvedTheme";
+import { useUi } from "@/store/ui";
 import { CheckIcon, MinusIcon, PlusIcon } from "@/components/ui/icons";
+import { markKey, wordMarks } from "./wordMarks";
 import {
   buildLineMeta,
   CommentCard,
@@ -328,7 +330,9 @@ export function UnifiedDiffBody({
   file?: string;
   surface?: string;
 }) {
+  const diffWhitespace = useUi((s) => s.diffWhitespace);
   const lines = useMemo(() => (file ? buildLineMeta(hunks) : []), [hunks, file]);
+  const marks = useMemo(() => wordMarks(hunks, diffWhitespace), [hunks, diffWhitespace]);
   const controller = useLineComments(surface ?? "", file ?? "", lines);
   let seq = -1;
   return (
@@ -342,6 +346,7 @@ export function UnifiedDiffBody({
               <UnifiedLine
                 key={l}
                 line={line}
+                marks={marks.get(markKey(h, l))}
                 comments={file ? controller.rowFor(seq) : null}
                 controller={file ? controller : null}
               />
