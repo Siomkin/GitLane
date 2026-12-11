@@ -45,12 +45,14 @@ import {
   persistedNavigator,
   resetNavigator,
   sanitizeCollapsedNavGroups,
+  sanitizeNavPinned,
   sanitizeNavViewMode,
   type NavigatorSlice,
 } from "./ui/navigator";
 import {
   createPanelWidthsSlice,
   persistedPanelWidths,
+  sanitizeNavSidebarWidth,
   type PanelWidthsSlice,
 } from "./ui/panels";
 import { createPrViewSlice, overlayOpenPrView, persistedPrView, resetPrForm, type PrViewSlice } from "./ui/prView";
@@ -320,6 +322,8 @@ export const useUi = create<UiState>()(
           language: sanitizeLanguagePreference(saved.language),
           graphColumns: sanitizeGraphColumns(saved.graphColumns),
           graphColumnWidths: sanitizeGraphColumnWidths(saved.graphColumnWidths),
+          navPinned: sanitizeNavPinned(saved.navPinned),
+          navSidebarWidth: sanitizeNavSidebarWidth(saved.navSidebarWidth),
           navViewMode: sanitizeNavViewMode(saved.navViewMode),
           collapsedNavGroupsByRepo: sanitizeCollapsedNavGroups(saved.collapsedNavGroupsByRepo),
           repoGroups: sanitizeRepoGroups(saved.repoGroups),

@@ -1,11 +1,13 @@
 import { useRemoteSessionEvents } from "@/hooks/useRemoteSessionEvents";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { AppOverlays, CenterWorkspace, ErrorBanner, useAppBootstrap, useCenterView } from "./app-shell";
 import { SHELL_VIEW, shellView } from "./app-shell/shellView";
 import { deriveShellLayout, shellLayoutColumns } from "./app-shell/shellLayout";
 import { OpeningOverlay } from "./app-shell/OpeningOverlay";
 import { ActionBar } from "./components/chrome/action-bar";
+import { BranchNavigatorOverlay } from "./components/navigation/branch-navigator/BranchNavigatorOverlay";
+import { BranchSidebar } from "./components/navigation/branch-navigator/BranchSidebar";
 import { Resizer } from "./components/ui/Resizer";
 import { ErrorBoundary } from "./components/ui/ErrorBoundary";
 import { ErrorFallback } from "./components/ui/ErrorFallback";
@@ -45,8 +47,13 @@ const App = () => {
   const accentStyle = useMemo(() => accentVars(accent, theme === "dark"), [accent, theme]);
   const leftWidth = useUi((state) => state.leftWidth);
   const rightWidth = useUi((state) => state.rightWidth);
+  const navOpen = useUi((state) => state.navOpen);
+  const navPinned = useUi((state) => state.navPinned);
+  const navSidebarWidth = useUi((state) => state.navSidebarWidth);
   const adjustLeftWidth = useUi((state) => state.adjustLeftWidth);
   const adjustRightWidth = useUi((state) => state.adjustRightWidth);
+  const adjustNavSidebarWidth = useUi((state) => state.adjustNavSidebarWidth);
+  const closeNav = useUi((state) => state.closeNav);
   const onboardingOpen = useUi((state) => state.onboardingOpen);
   const closeOnboarding = useUi((state) => state.closeOnboarding);
 
@@ -74,8 +81,15 @@ const App = () => {
   // The grid shape (see app-shell/shellLayout.ts) — one derivation feeding both
   // the column template and the JSX dispatch below, so the two cannot drift
   // apart. Screen chrome stays in shellView (GL-377); this is the layout arm.
-  const layout = deriveShellLayout({ view });
-  const gridTemplateColumns = shellLayoutColumns(layout, { leftWidth, rightWidth });
+  const layout = deriveShellLayout({ view, navPinned });
+  const gridTemplateColumns = shellLayoutColumns(layout, { leftWidth, rightWidth, navSidebarWidth });
+
+  // The floating overlay and the docked sidebar are mutually exclusive: clear
+  // any stale `navOpen` when returning from Pull Requests or Conflict into the
+  // pinned history workspace so it cannot resurface later.
+  useEffect(() => {
+    if (layout === "inspect-pinned" && navOpen) closeNav();
+  }, [layout, navOpen, closeNav]);
 
   return (
     <div
@@ -130,9 +144,13 @@ const App = () => {
                 </>
               ) : (
                 <>
-                  <CenterWorkspace />
-                  <Resizer onResize={(dx) => adjustRightWidth(-dx)} />
-                  <RightPanel />
+                  {layout === "inspect-pinned" && <BranchSidebar key="branch-sidebar" />}
+                  {layout === "inspect-pinned" && (
+                    <Resizer key="nav-resizer" onResize={adjustNavSidebarWidth} />
+                  )}
+                  <CenterWorkspace key="center-workspace" />
+                  <Resizer key="right-resizer" onResize={(dx) => adjustRightWidth(-dx)} />
+                  <RightPanel key="right-panel" />
                 </>
               )}
             </div>
@@ -147,6 +165,14 @@ const App = () => {
           <OpeningOverlay fallback={<Loading label={t("shell.restoringWorkspace")} className="flex-1" />} />
         ) : (
           <RepoOnboarding mode={ONBOARDING_MODE.Inline} />
+        )}
+
+        {/* Full-height left branch navigator overlay when unpinned (or opened
+            while pulls/conflict owns the left pane) — floats over the workspace
+            grid without squeezing columns, and stays mutually exclusive with
+            the docked sidebar. */}
+        {shell.view === SHELL_VIEW.Workspace && layout !== "inspect-pinned" && (
+          <BranchNavigatorOverlay />
         )}
 
         {/* Floating terminal overlay — overlays the workspace without resizing

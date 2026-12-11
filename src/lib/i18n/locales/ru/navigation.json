@@ -95,7 +95,12 @@
     "treeGroup": {
       "expandAriaLabel": "Развернуть {{label}} ({{count}})",
       "collapseAriaLabel": "Свернуть {{label}} ({{count}})"
-    }
+    },
+    "pinSidebar": "Закрепить боковую панель",
+    "unpinSidebar": "Открепить боковую панель",
+    "pinSidebarTitle": "Закрепить боковую панель веток",
+    "unpinSidebarTitle": "Открепить боковую панель веток",
+    "sidebarAriaLabel": "Боковая панель веток"
   },
   "menus": {
     "common": {

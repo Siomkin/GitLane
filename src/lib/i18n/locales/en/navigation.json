@@ -91,7 +91,12 @@
     "treeGroup": {
       "expandAriaLabel": "Expand {{label}} ({{count}})",
       "collapseAriaLabel": "Collapse {{label}} ({{count}})"
-    }
+    },
+    "pinSidebar": "Pin sidebar",
+    "unpinSidebar": "Unpin sidebar",
+    "pinSidebarTitle": "Pin branch sidebar",
+    "unpinSidebarTitle": "Unpin branch sidebar",
+    "sidebarAriaLabel": "Branch sidebar"
   },
   "menus": {
     "common": {
