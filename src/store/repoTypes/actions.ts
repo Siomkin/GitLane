@@ -9,6 +9,7 @@ import type {
 } from "@/lib/api";
 import type { RefreshScope } from "@/store/repoRequests";
 import type { CompareResult } from "@/lib/api";
+import type { DiffWhitespace } from "@/lib/ui";
 import type { SelectionViewMode } from "@/store/selection";
 import {
   ChangeSource,
@@ -22,8 +23,14 @@ export interface RepoActions {
   /** Open the repo at `path`. An already-open path just activates its tab.
    * `replaceTab` switches an existing tab to the new path in place (the
    * in-place worktree switch, GL-110) instead of appending a sibling tab; a
-   * genuinely new tab is inserted grouped next to its repository's tabs. */
-  loadRepo: (path: string, opts?: { replaceTab?: string }) => Promise<void>;
+   * genuinely new tab is inserted grouped next to its repository's tabs.
+   * `canPublish` lets background/external open flows (such as OS folder drops)
+   * abort before phase 2 publishes and runs `onRepoSwitched()` if a blocking
+   * modal opened while `open_repo` was in flight. */
+  loadRepo: (
+    path: string,
+    opts?: { replaceTab?: string; canPublish?: () => boolean },
+  ) => Promise<void>;
   /** Abandon the pending open (tab-open-progress): the repository on screen
    * stays, and the open's late result is dropped like any superseded one. */
   cancelPendingOpen: () => void;
@@ -130,6 +137,9 @@ export interface RepoActions {
    * endpoints (issue #692) instead of the merged net diff. Re-loads the open
    * file's diff so the review pane follows the route. */
   setSelectionView: (mode: SelectionViewMode) => void;
+  /** Change the global whitespace-ignore mode for local diffs and refetch any
+   * currently open store-backed diff in place (preserving expanded `full` state). */
+  setDiffWhitespace: (mode: DiffWhitespace) => void;
   /** Flip the range view's display direction: the newest pick becomes the diff
    * base. Presentation only — the selection and its data are untouched; the
    * open file's diff reloads under the flipped endpoints. */

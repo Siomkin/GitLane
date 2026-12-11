@@ -5,6 +5,8 @@
 // All three re-route what is *displayed* without ever touching the selection.
 
 import { api, type CompareResult } from "@/lib/api";
+import type { DiffWhitespace } from "@/lib/ui";
+import { invalidateFileDiffReconciles } from "@/store/repoFileDiff";
 import type { SelectionViewMode } from "@/store/selection";
 import type { RepoGet, RepoSet, RepoState } from "@/store/repoTypes";
 import { useUi } from "@/store/ui";
@@ -22,7 +24,10 @@ function refetchOpenCommitDiff(set: RepoSet, get: RepoGet): void {
 export function createSelectionViewActions(
   set: RepoSet,
   get: RepoGet,
-): Pick<RepoState, "setSelectionView" | "swapRangeDirection" | "fetchRangeFiles"> {
+): Pick<
+  RepoState,
+  "setSelectionView" | "setDiffWhitespace" | "swapRangeDirection" | "fetchRangeFiles"
+> {
   return {
     // Switch a multi-commit selection between the merged union (default) and
     // the accumulated range view. Persisted on `useUi` so the user's choice
@@ -32,6 +37,41 @@ export function createSelectionViewActions(
       if (ui.selectionView === mode) return;
       ui.setSelectionView(mode);
       refetchOpenCommitDiff(set, get);
+    },
+
+    // Update the persisted whitespace-ignore mode and refetch every currently
+    // open store-backed diff in place. Only an explicit "Show full diff" choice
+    // (`fileDiffFull` / `diffFull`) reloads uncapped — an untruncated filtered
+    // result must never bypass the 20,000-line cap when filtering is turned off.
+    // Prior patches are cleared immediately so a failed reload can never leave
+    // a filtered diff displayed (and stageable) under the new mode.
+    setDiffWhitespace: (mode: DiffWhitespace) => {
+      const ui = useUi.getState();
+      if (ui.diffWhitespace === mode) return;
+      ui.setDiffWhitespace(mode);
+      const { selectedFile, fileDiffFull, compare, fileHistory } = get();
+      if (selectedFile) {
+        invalidateFileDiffReconciles();
+        set({ fileDiff: null });
+        if (fileDiffFull) {
+          void get().loadFullFileDiff();
+        } else {
+          void get().reselectFile(selectedFile.path, selectedFile.source);
+        }
+      }
+      if (compare?.selectedPath) {
+        const full = Boolean(compare.diffFull);
+        set((s) => (s.compare ? { compare: { ...s.compare, selectedDiff: null } } : {}));
+        void get().selectCompareFile(compare.selectedPath, full);
+      }
+      if (fileHistory?.selectedOid) {
+        const full = Boolean(fileHistory.diffFull);
+        void get().selectFileHistoryRevision(
+          fileHistory.selectedOid,
+          fileHistory.selectedPath ?? undefined,
+          full,
+        );
+      }
     },
 
     // Flip the range view's display direction: the newest pick becomes the diff

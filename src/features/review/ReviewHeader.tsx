@@ -8,6 +8,7 @@ import { CodeIcon, EditIcon, EyeIcon } from "@/components/ui/icons";
 import { ShortcutHint } from "@/components/ui/ShortcutHint";
 import { StatusPill } from "@/components/ui/StatusBadge";
 import { ChangeCounts } from "@/components/ui/ChangeCounts";
+import { DiffWhitespaceSelect } from "./DiffWhitespaceSelect";
 
 export type { DiffMode };
 
@@ -81,18 +82,21 @@ export function ReviewHeader({
             </button>
           </div>
         )}
-        {/* Unified/Split picks between diff layouts, so it hides while the
-            rendered preview replaces the diff (and for binary files, which
-            render an image/size card, not line hunks). */}
+        {/* Unified/Split and whitespace filter apply only to text line diffs, so
+            both hide while the rendered preview replaces the diff and for binary
+            files (which render an image/size card, not line hunks). */}
         {showLayoutToggle && (
-          <div className="flex p-0.5 rounded-lg bg-black/[0.06] dark:bg-white/[0.06] text-[12px]">
-            <button type="button" className={modeButton(mode === "unified")} onClick={() => onModeChange("unified")}>
-              {t("header.unified")}
-            </button>
-            <button type="button" className={modeButton(mode === "split")} onClick={() => onModeChange("split")}>
-              {t("header.split")}
-            </button>
-          </div>
+          <>
+            <DiffWhitespaceSelect size="sm" />
+            <div className="flex p-0.5 rounded-lg bg-black/[0.06] dark:bg-white/[0.06] text-[12px]">
+              <button type="button" className={modeButton(mode === "unified")} onClick={() => onModeChange("unified")}>
+                {t("header.unified")}
+              </button>
+              <button type="button" className={modeButton(mode === "split")} onClick={() => onModeChange("split")}>
+                {t("header.split")}
+              </button>
+            </div>
+          </>
         )}
         {hasViewToggle && (
           <span aria-hidden="true" className="mx-0.5 h-4 w-px bg-black/10 dark:bg-white/10" />

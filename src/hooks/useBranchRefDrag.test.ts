@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import type { DragEvent } from "react";
+import type { PointerEvent as ReactPointerEvent } from "react";
 import { renderHook } from "@testing-library/react";
 import { MenuKind, useUi } from "@/store/ui";
 import type { BranchDragRef } from "@/lib/graphActions";
@@ -23,15 +23,21 @@ function seed(draggingFrom: BranchDragRef | null) {
   useUi.setState({ draggingFrom, startDrag, clearDrag, openMenu });
 }
 
-/** Minimal stand-in for a React drag event. */
-function dragEvent() {
+/** Minimal stand-in for a React pointer event (button 0 = primary). */
+function pointerDownProps(over: Partial<ReactPointerEvent<HTMLElement>> = {}) {
   return {
-    preventDefault: vi.fn(),
+    button: 0,
+    clientX: 5,
+    clientY: 5,
     stopPropagation: vi.fn(),
-    clientX: 11,
-    clientY: 22,
-    dataTransfer: { effectAllowed: "" as string, setData: vi.fn() },
-  };
+    ...over,
+  } as unknown as ReactPointerEvent<HTMLElement>;
+}
+
+/** Fire a window-level pointer event, the way a bubbling DOM gesture reaches
+ * the controller's window listeners. */
+function windowPointer(type: string, x: number, y: number) {
+  window.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, bubbles: true }));
 }
 
 /** Render the hook and return its drag props, asserting it's the draggable shape. */
@@ -48,7 +54,7 @@ function draggableProps(
     }),
   );
   const { dndProps, isDropTarget } = result.current;
-  if (dndProps.draggable !== true) throw new Error("expected draggable dndProps");
+  if (!("onPointerDown" in dndProps)) throw new Error("expected draggable dndProps");
   return { dndProps, isDropTarget };
 }
 
@@ -81,27 +87,98 @@ describe("useBranchRefDrag", () => {
     expect(draggableProps("main").isDropTarget).toBe(false);
   });
 
-  it("onDragStart begins the drag and seeds the dataTransfer", () => {
+  it("declares itself a drop target with data attributes instead of HTML5 dnd", () => {
+    // Native file drag (issue #717) disables HTML5 dnd inside the webview on
+    // Windows/Linux, so the source/target contract moved onto data attributes
+    // the pointer controller hit-tests. HTML5 dragging stays off.
     seed(null);
-    const { dndProps } = draggableProps("main");
-    const e = dragEvent();
-    dndProps.onDragStart(e as unknown as DragEvent<HTMLElement>);
-    expect(e.dataTransfer.effectAllowed).toBe("move");
-    expect(e.dataTransfer.setData).toHaveBeenCalledWith("text/plain", "main");
-    expect(startDrag).toHaveBeenCalledWith({ name: "main", kind: "local" });
+    const { dndProps } = draggableProps("origin/develop", { kind: "remote" });
+    expect(dndProps.draggable).toBe(false);
+    expect(dndProps["data-branch-drop-target"]).toBe("ref");
+    expect(dndProps["data-target-ref-kind"]).toBe("remote");
+    expect(dndProps["data-target-name"]).toBe("origin/develop");
   });
 
-  it("onDrop opens the action menu {from, to} for a valid drop", () => {
-    seed({ name: "feature", kind: "local" });
+  it("onPointerDown arms the gesture; crossing the threshold starts the drag", () => {
+    seed(null);
     const { dndProps } = draggableProps("main");
-    const e = dragEvent();
-    dndProps.onDrop(e as unknown as DragEvent<HTMLElement>);
-    expect(e.preventDefault).toHaveBeenCalled();
+    dndProps.onPointerDown(pointerDownProps({ clientX: 5, clientY: 5 }));
+    // Below the threshold it is still just a press.
+    windowPointer("pointermove", 7, 5);
+    expect(startDrag).not.toHaveBeenCalled();
+    windowPointer("pointermove", 30, 5);
+    expect(startDrag).toHaveBeenCalledWith({ name: "main", kind: "local" });
+
+    // Releasing away from any target clears the drag.
+    windowPointer("pointerup", 30, 5);
+    expect(clearDrag).toHaveBeenCalled();
+    expect(openMenu).not.toHaveBeenCalled();
+  });
+
+  it("a press that never crosses the threshold stays a click (no drag state)", () => {
+    seed(null);
+    const { dndProps } = draggableProps("main");
+    dndProps.onPointerDown(pointerDownProps());
+    windowPointer("pointermove", 8, 6);
+    windowPointer("pointerup", 8, 6);
+    expect(startDrag).not.toHaveBeenCalled();
+    expect(clearDrag).not.toHaveBeenCalled();
+  });
+
+  it("ignores non-primary-button presses", () => {
+    seed(null);
+    const { dndProps } = draggableProps("main");
+    dndProps.onPointerDown(pointerDownProps({ button: 2 }));
+    windowPointer("pointermove", 40, 40);
+    windowPointer("pointerup", 40, 40);
+    expect(startDrag).not.toHaveBeenCalled();
+  });
+
+  it("honors the stopPropagation option on pointerdown", () => {
+    seed(null);
+    const { dndProps } = draggableProps("main", { stopPropagation: true });
+    const e = pointerDownProps();
+    dndProps.onPointerDown(e);
+    expect(e.stopPropagation).toHaveBeenCalled();
+    windowPointer("pointermove", 40, 40);
+    expect(startDrag).toHaveBeenCalledWith({ name: "main", kind: "local" });
+    windowPointer("pointerup", 40, 40);
+  });
+
+  it("leaves propagation alone by default", () => {
+    seed(null);
+    const { dndProps } = draggableProps("main");
+    const e = pointerDownProps();
+    dndProps.onPointerDown(e);
+    expect(e.stopPropagation).not.toHaveBeenCalled();
+    windowPointer("pointermove", 40, 40);
+    windowPointer("pointerup", 40, 40);
+  });
+
+  it("opens the action menu with from/to when released over a ref target", () => {
+    seed(null);
+    const { dndProps } = draggableProps("feature");
+    // The target is this hook's own element shape: another rendered ref whose
+    // attributes name it. Here the drop lands on the element the hook armed
+    // from is impossible (source ≠ target), so stand in a bare DOM target.
+    const target = document.createElement("div");
+    target.setAttribute("data-branch-drop-target", "ref");
+    target.setAttribute("data-target-ref-kind", "local");
+    target.setAttribute("data-target-name", "main");
+    document.body.appendChild(target);
+
+    dndProps.onPointerDown(pointerDownProps());
+    windowPointer("pointermove", 40, 40);
+    target.dispatchEvent(
+      new PointerEvent("pointerup", { clientX: 41, clientY: 42, bubbles: true }),
+    );
+    target.remove();
+
     expect(openMenu).toHaveBeenCalledWith({
       kind: MenuKind.Action,
       state: {
-        x: 11,
-        y: 22,
+        x: 41,
+        y: 42,
         from: { name: "feature", kind: "local" },
         to: { kind: "local", name: "main" },
       },
@@ -110,48 +187,20 @@ describe("useBranchRefDrag", () => {
     expect(clearDrag).not.toHaveBeenCalled();
   });
 
-  it("onDrop clears the drag when there is no distinct source", () => {
-    seed({ name: "main", kind: "local" }); // dropping a ref on itself
-    const { dndProps } = draggableProps("main");
-    dndProps.onDrop(dragEvent() as unknown as DragEvent<HTMLElement>);
-    expect(openMenu).not.toHaveBeenCalled();
-    expect(clearDrag).toHaveBeenCalledTimes(1);
-  });
-
-  it("onDragEnd clears the drag", () => {
-    seed({ name: "feature", kind: "local" });
-    const { dndProps } = draggableProps("main");
-    dndProps.onDragEnd();
-    expect(clearDrag).toHaveBeenCalledTimes(1);
-  });
-
-  it("honors the stopPropagation option on dragStart + drop", () => {
-    seed({ name: "feature", kind: "local" });
-    const { dndProps } = draggableProps("main", { stopPropagation: true });
-    const start = dragEvent();
-    dndProps.onDragStart(start as unknown as DragEvent<HTMLElement>);
-    expect(start.stopPropagation).toHaveBeenCalled();
-    const drop = dragEvent();
-    dndProps.onDrop(drop as unknown as DragEvent<HTMLElement>);
-    expect(drop.stopPropagation).toHaveBeenCalled();
-  });
-
-  it("leaves propagation alone by default", () => {
-    seed({ name: "feature", kind: "local" });
-    const { dndProps } = draggableProps("main");
-    const start = dragEvent();
-    dndProps.onDragStart(start as unknown as DragEvent<HTMLElement>);
-    expect(start.stopPropagation).not.toHaveBeenCalled();
-    const drop = dragEvent();
-    dndProps.onDrop(drop as unknown as DragEvent<HTMLElement>);
-    expect(drop.stopPropagation).not.toHaveBeenCalled();
-  });
-
   it("drops a local branch onto a remote ref as a remote target", () => {
-    seed({ name: "develop", kind: "local" });
-    const { dndProps } = draggableProps("origin/develop", { kind: "remote" });
-    const drop = dragEvent();
-    dndProps.onDrop(drop as unknown as DragEvent<HTMLElement>);
+    seed(null);
+    const { dndProps } = draggableProps("develop");
+    const target = document.createElement("div");
+    target.setAttribute("data-branch-drop-target", "ref");
+    target.setAttribute("data-target-ref-kind", "remote");
+    target.setAttribute("data-target-name", "origin/develop");
+    document.body.appendChild(target);
+
+    dndProps.onPointerDown(pointerDownProps());
+    windowPointer("pointermove", 40, 40);
+    target.dispatchEvent(new PointerEvent("pointerup", { clientX: 11, clientY: 22, bubbles: true }));
+    target.remove();
+
     expect(openMenu).toHaveBeenCalledWith({
       kind: MenuKind.Action,
       state: {
@@ -166,11 +215,27 @@ describe("useBranchRefDrag", () => {
 
   it("won't raise a menu when a remote ref is dropped onto a remote ref", () => {
     // A remote target can only receive a local branch; remote→remote is inert.
-    seed({ name: "origin/feature", kind: "remote" });
-    const { dndProps } = draggableProps("origin/develop", { kind: "remote" });
-    const drop = dragEvent();
-    dndProps.onDrop(drop as unknown as DragEvent<HTMLElement>);
+    seed(null);
+    const { dndProps } = draggableProps("origin/feature", { kind: "remote" });
+    const target = document.createElement("div");
+    target.setAttribute("data-branch-drop-target", "ref");
+    target.setAttribute("data-target-ref-kind", "remote");
+    target.setAttribute("data-target-name", "origin/develop");
+    document.body.appendChild(target);
+
+    dndProps.onPointerDown(pointerDownProps());
+    windowPointer("pointermove", 40, 40);
+    target.dispatchEvent(new PointerEvent("pointerup", { clientX: 11, clientY: 22, bubbles: true }));
+    target.remove();
+
     expect(openMenu).not.toHaveBeenCalled();
     expect(clearDrag).toHaveBeenCalledTimes(1);
+  });
+
+  it("omits drop-target attributes when draggable is true but droppable is false", () => {
+    seed(null);
+    const { dndProps, isDropTarget } = draggableProps("feature", { droppable: false });
+    expect(isDropTarget).toBe(false);
+    expect("data-branch-drop-target" in dndProps).toBe(false);
   });
 });

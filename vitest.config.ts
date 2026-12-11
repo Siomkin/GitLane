@@ -15,7 +15,9 @@ const DOM_TEST_TS = [
   "src/features/changes/commit-modal/useConventionalFields.test.ts",
   "src/features/conflicts/useConflictResolver.test.ts",
   "src/features/terminal/panes/paneController.test.ts",
+  "src/hooks/branchPointerDrag.test.ts",
   "src/hooks/useBranchRefDrag.test.ts",
+  "src/hooks/useOsFolderDrop.test.ts",
   "src/hooks/useLazyDiffs.test.ts",
   "src/hooks/useRepoWatcher.test.ts",
   "src/lib/i18n/instance.test.ts",
@@ -34,6 +36,7 @@ const DOM_TEST_TS = [
   // `createJSONStorage(() => window.localStorage)`, so without a `window` the
   // middleware silently runs storage-less and never attaches the persist API.
   "src/store/ui.test.ts",
+  "src/store/ui/review.test.ts",
 ];
 
 // Dedicated test config. When this file exists Vitest ignores `vite.config.ts`

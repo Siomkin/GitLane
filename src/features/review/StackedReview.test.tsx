@@ -12,7 +12,7 @@ import { useAcpAgents } from "@/store/acpAgents";
 import { centerViewInputOf, deriveCenterView } from "@/store/centerView";
 import { useUi, type ReviewNote } from "@/store/ui";
 import { AiActionScopeKind } from "@/features/agents/ai-actions";
-import { FileListView } from "@/lib/ui";
+import { DiffWhitespace, FileListView } from "@/lib/ui";
 import { MAX_CACHED_STACKED_DIFFS, StackedReview } from "./StackedReview";
 
 // Virtualizer navigation goes selection → setTimeout(0) → scrollToIndex →
@@ -304,6 +304,7 @@ describe("StackedReview — progressive load + collapse", { timeout: 60_000 }, (
         oid: "c1",
         file: "src/file-0.ts",
         full: false,
+        whitespace: "none",
       }),
     );
     const fileZeroCalls = () =>
@@ -330,6 +331,7 @@ describe("StackedReview — progressive load + collapse", { timeout: 60_000 }, (
         oid: "c1",
         file: "src/file-900.ts",
         full: false,
+        whitespace: "none",
       }),
     );
 
@@ -402,6 +404,7 @@ describe("StackedReview — progressive load + collapse", { timeout: 60_000 }, (
         oid: "c1",
         file: "src/file-900.ts",
         full: false,
+        whitespace: "none",
       }),
     );
     await waitFor(() =>
@@ -464,6 +467,7 @@ describe("StackedReview — progressive load + collapse", { timeout: 60_000 }, (
         head: "head",
         file: "src/range.ts",
         full: false,
+        whitespace: "none",
       }),
     );
     expect(invokeMock).not.toHaveBeenCalledWith("commit_files", expect.anything());
@@ -489,6 +493,7 @@ describe("StackedReview — progressive load + collapse", { timeout: 60_000 }, (
       oid: "c1",
       file: "bun.lock",
       full: false,
+      whitespace: "none",
     });
 
     // Expanding it lazily fetches and renders the diff on demand.
@@ -499,6 +504,7 @@ describe("StackedReview — progressive load + collapse", { timeout: 60_000 }, (
       oid: "c1",
       file: "bun.lock",
       full: false,
+      whitespace: "none",
     });
   });
 
@@ -549,6 +555,7 @@ describe("StackedReview — progressive load + collapse", { timeout: 60_000 }, (
         oid: "c1",
         file: "src/big.ts",
         full: true,
+        whitespace: "none",
       }),
     );
     await waitFor(() => expect(container.textContent).toContain("FULLDIFFMARKER"));
@@ -779,5 +786,44 @@ describe("StackedReview — Path/Tree section order", () => {
     await screen.findByText("y.ts");
     // dirs before files, both alphabetical, depth-first — same as treeOrderedFiles.
     expect(headerOrder(container)).toEqual(["a/y.ts", "src/a.ts", "src/b.ts", "z.ts"]);
+  });
+});
+
+describe("StackedReview — diffWhitespace invalidation", () => {
+  afterEach(() => {
+    useUi.setState({ diffWhitespace: DiffWhitespace.None });
+  });
+
+  it("drops cached diffs and refetches visible files with the new whitespace mode", async () => {
+    useUi.setState({ diffWhitespace: DiffWhitespace.None });
+    invokeMock.mockImplementation((command: string, args: Record<string, unknown>) => {
+      if (command === "commit_files") return Promise.resolve([file("src/small.ts", 2, 0)]);
+      if (command === "commit_file_diff") {
+        const ws = String(args.whitespace ?? "none");
+        return Promise.resolve({
+          ...diffFor(args.file as string),
+          hunks: [
+            {
+              header: "@@ -1 +1 @@",
+              lines: [{ kind: "add", oldNo: null, newNo: 1, content: `stacked_ws_${ws}` }],
+            },
+          ],
+        });
+      }
+      return Promise.resolve([]);
+    });
+
+    render(<StackedReview />);
+    await screen.findByText("stacked_ws_none");
+
+    act(() => {
+      useUi.getState().setDiffWhitespace(DiffWhitespace.All);
+    });
+
+    await screen.findByText("stacked_ws_all");
+    expect(invokeMock).toHaveBeenCalledWith(
+      "commit_file_diff",
+      expect.objectContaining({ file: "src/small.ts", whitespace: "all" }),
+    );
   });
 });

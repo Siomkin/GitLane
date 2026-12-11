@@ -17,6 +17,7 @@ import { z } from "zod";
 import type {
   BinaryBlob,
   CompareResult,
+  DiffWhitespace,
   FileBlame,
   FileChange,
   FileDiff,
@@ -34,8 +35,24 @@ export const statusApi = {
 
   /** Diff for a working-tree file. `staged` true → index vs HEAD; false → worktree vs index.
    * `full` bypasses the backend line cap (for an explicit "show full diff"). */
-  fileDiff: async (path: string, file: string, staged: boolean, full?: boolean): Promise<FileDiff> =>
-    parse(fileDiffSchema, await invoke("file_diff", { path, file, staged, full: full ?? null }), "file_diff"),
+  fileDiff: async (
+    path: string,
+    file: string,
+    staged: boolean,
+    full?: boolean,
+    whitespace?: DiffWhitespace,
+  ): Promise<FileDiff> =>
+    parse(
+      fileDiffSchema,
+      await invoke("file_diff", {
+        path,
+        file,
+        staged,
+        full: full ?? null,
+        whitespace: whitespace ?? null,
+      }),
+      "file_diff",
+    ),
 
   /** The whole staged diff as patch text, or null when it is over `maxBytes`. */
   stagedPatch: async (path: string, maxBytes: number): Promise<string | null> =>
@@ -48,10 +65,20 @@ export const statusApi = {
 
   /** One working-tree file's HEAD-to-working-tree diff split into differences,
    * each with how much of it the index already holds (commit review Include view). */
-  workingFileDifferences: async (path: string, file: string, wholeFile = false): Promise<FileDifferences> =>
+  workingFileDifferences: async (
+    path: string,
+    file: string,
+    wholeFile = false,
+    whitespace?: DiffWhitespace,
+  ): Promise<FileDifferences> =>
     parse(
       fileDifferencesSchema,
-      await invoke("working_file_differences", { path, file, wholeFile }),
+      await invoke("working_file_differences", {
+        path,
+        file,
+        wholeFile,
+        whitespace: whitespace ?? null,
+      }),
       "working_file_differences",
     ),
 
@@ -80,10 +107,22 @@ export const statusApi = {
 
   /** Diff for one file within a commit (vs its first parent). `full` bypasses
    * the backend line cap (for an explicit "show full diff"). */
-  commitFileDiff: async (path: string, oid: string, file: string, full?: boolean): Promise<FileDiff> =>
+  commitFileDiff: async (
+    path: string,
+    oid: string,
+    file: string,
+    full?: boolean,
+    whitespace?: DiffWhitespace,
+  ): Promise<FileDiff> =>
     parse(
       fileDiffSchema,
-      await invoke("commit_file_diff", { path, oid, file, full: full ?? null }),
+      await invoke("commit_file_diff", {
+        path,
+        oid,
+        file,
+        full: full ?? null,
+        whitespace: whitespace ?? null,
+      }),
       "commit_file_diff",
     ),
 
@@ -104,10 +143,18 @@ export const statusApi = {
     head: string,
     file: string,
     full?: boolean,
+    whitespace?: DiffWhitespace,
   ): Promise<FileDiff> =>
     parse(
       fileDiffSchema,
-      await invoke("diff_range_file", { path, base, head, file, full: full ?? null }),
+      await invoke("diff_range_file", {
+        path,
+        base,
+        head,
+        file,
+        full: full ?? null,
+        whitespace: whitespace ?? null,
+      }),
       "diff_range_file",
     ),
 
@@ -129,10 +176,17 @@ export const statusApi = {
     oids: string[],
     file: string,
     full?: boolean,
+    whitespace?: DiffWhitespace,
   ): Promise<FileDiff> =>
     parse(
       fileDiffSchema,
-      await invoke("selection_diff_file", { path, oids, file, full: full ?? null }),
+      await invoke("selection_diff_file", {
+        path,
+        oids,
+        file,
+        full: full ?? null,
+        whitespace: whitespace ?? null,
+      }),
       "selection_diff_file",
     ),
 
@@ -188,10 +242,18 @@ export const statusApi = {
     head: string | null,
     file: string,
     full?: boolean,
+    whitespace?: DiffWhitespace,
   ): Promise<FileDiff> =>
     parse(
       fileDiffSchema,
-      await invoke("compare_file_diff", { path, base, head: head ?? null, file, full: full ?? null }),
+      await invoke("compare_file_diff", {
+        path,
+        base,
+        head: head ?? null,
+        file,
+        full: full ?? null,
+        whitespace: whitespace ?? null,
+      }),
       "compare_file_diff",
     ),
 };

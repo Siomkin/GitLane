@@ -3,6 +3,7 @@
 // (`flattenSplit`) — and record the words that changed on both.
 
 import type { DiffHunk } from "@/lib/api";
+import { DiffWhitespace } from "@/lib/ui";
 import { wordDiff, type CharRange } from "@/lib/wordDiff";
 
 /** Key of one hunk line in a {@link WordMarks} map. */
@@ -10,7 +11,10 @@ export const markKey = (hunkIndex: number, lineIndex: number) => `${hunkIndex}:$
 
 export type WordMarks = Map<string, CharRange[]>;
 
-export function wordMarks(hunks: DiffHunk[]): WordMarks {
+export function wordMarks(
+  hunks: DiffHunk[],
+  whitespace: DiffWhitespace = DiffWhitespace.None,
+): WordMarks {
   const marks: WordMarks = new Map();
   hunks.forEach((hunk, h) => {
     const lines = hunk.lines;
@@ -25,7 +29,7 @@ export function wordMarks(hunks: DiffHunk[]): WordMarks {
       const adds: number[] = [];
       while (i < lines.length && lines[i].kind === "add") adds.push(i++);
       for (let k = 0; k < Math.min(dels.length, adds.length); k++) {
-        const pair = wordDiff(lines[dels[k]].content, lines[adds[k]].content);
+        const pair = wordDiff(lines[dels[k]].content, lines[adds[k]].content, whitespace);
         if (!pair) continue;
         if (pair.a.length) marks.set(markKey(h, dels[k]), pair.a);
         if (pair.b.length) marks.set(markKey(h, adds[k]), pair.b);

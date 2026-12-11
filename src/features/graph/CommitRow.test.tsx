@@ -1,7 +1,9 @@
 import { Profiler } from "react";
+import type { PointerEvent as ReactPointerEvent } from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CommitNode } from "@/lib/api";
+import { beginBranchPointerDrag } from "@/hooks/branchPointerDrag";
 import { useRepo } from "@/store/repo";
 import { useUi, actionMenuOf, commitMenuOf, contextMenuOf, tagMenuOf, worktreeMenuOf } from "@/store/ui";
 import { CommitRow } from "./commit-row";
@@ -59,12 +61,25 @@ beforeEach(() => {
   });
 });
 
-// fireEvent needs a dataTransfer for drag events. happy-dom synthesizes its own
-// real DataTransfer and merges this stub's members onto it, so `setData` (a
-// function ref) is observable here but `effectAllowed` (a value) is written to
-// the real object, not this stub — assert the move-cursor payload in
-// useBranchRefDrag.test.ts, which drives the handler directly.
-const dataTransfer = () => ({ setData: vi.fn(), effectAllowed: "" });
+// The drag is a pointer gesture now (issue #717's native file drag disabled
+// HTML5 dnd): arm the controller directly and drive it with bubbling pointer
+// events through the rendered rows/pills.
+const stubPointerDown = (): ReactPointerEvent<HTMLElement> =>
+  ({
+    button: 0,
+    clientX: 5,
+    clientY: 5,
+    stopPropagation: () => {},
+  }) as unknown as ReactPointerEvent<HTMLElement>;
+
+/** A real drag's release leaves a click-swallow armed for the click the browser
+ * synthesizes after pointerup (removed on the next pointerdown — every real
+ * interaction begins with one). Tests that click *without* a pointerdown after
+ * a drag release call this to close the gesture boundary. */
+const closeGestureBoundary = () => {
+  fireEvent.pointerDown(document.body, { clientX: 0, clientY: 0 });
+  fireEvent.pointerUp(document.body, { clientX: 0, clientY: 0 });
+};
 
 describe("CommitRow ref pills", () => {
   it("marks a branch checked out in another worktree with the worktree tooltip", () => {
@@ -296,15 +311,20 @@ describe("CommitRow ref pills", () => {
     expect(commitMenuOf(useUi.getState())).toBeNull();
   });
 
-  it("starts a local-branch drag from a branch pill with the move payload", () => {
+  it("starts a local-branch drag from a branch pill and declares the payload", () => {
     render(<CommitRow {...baseProps} commit={commit({ refs: [{ name: "feature", kind: "branch" }] })} />);
-    const dt = dataTransfer();
-    fireEvent.dragStart(screen.getByText("feature"), { dataTransfer: dt });
+    const pill = screen.getByText("feature");
+    // Pointer gesture: press, move past the threshold → drag starts.
+    fireEvent.pointerDown(pill, { button: 0, clientX: 5, clientY: 5 });
+    fireEvent.pointerMove(pill, { clientX: 30, clientY: 30 });
 
     expect(useUi.getState().draggingFrom).toEqual({ name: "feature", kind: "local" });
-    // The plain-text ref name is part of the drag payload contract; the move
-    // cursor (effectAllowed) is asserted in useBranchRefDrag.test.ts.
-    expect(dt.setData).toHaveBeenCalledWith("text/plain", "feature");
+    // The plain-text ref name moved off the dataTransfer payload onto the
+    // target attributes the pointer controller hit-tests (issue #717).
+    expect(pill.closest("[data-branch-drop-target]")).toHaveAttribute("data-target-name", "feature");
+
+    fireEvent.pointerUp(pill, { clientX: 30, clientY: 30 });
+    closeGestureBoundary();
   });
 
   it("double-clicks a local branch pill straight into checkout", async () => {
@@ -440,10 +460,12 @@ describe("CommitRow grouped refs", () => {
 
   it("drags the collapsed pill as the local branch", () => {
     render(<CommitRow {...baseProps} commit={groupedCommit()} />);
-    fireEvent.dragStart(screen.getByTitle("main — local + 1 remote in sync (click to split)"), {
-      dataTransfer: dataTransfer(),
-    });
+    const pill = screen.getByTitle("main — local + 1 remote in sync (click to split)");
+    fireEvent.pointerDown(pill, { button: 0, clientX: 5, clientY: 5 });
+    fireEvent.pointerMove(pill, { clientX: 30, clientY: 30 });
     expect(useUi.getState().draggingFrom).toEqual({ name: "main", kind: "local" });
+    fireEvent.pointerUp(pill, { clientX: 30, clientY: 30 });
+    closeGestureBoundary();
   });
 });
 
@@ -522,24 +544,39 @@ describe("CommitRow row behavior", () => {
   });
 
   it("accepts a dropped LOCAL branch and opens the action menu on this commit", () => {
-    useUi.setState({ draggingFrom: { name: "feature", kind: "local" } });
     render(<CommitRow {...baseProps} commit={commit()} />);
-    fireEvent.drop(screen.getByText("a commit"), { dataTransfer: dataTransfer() });
+    const row = screen.getByText("a commit");
+    // A live gesture from a local branch, released over the row: the row
+    // declares the target; the pointer controller opens the menu.
+    beginBranchPointerDrag({
+      source: { name: "feature", kind: "local" },
+      event: stubPointerDown(),
+    });
+    fireEvent.pointerMove(row, { clientX: 30, clientY: 30 });
+    fireEvent.pointerUp(row, { clientX: 70, clientY: 80 });
 
     expect(actionMenuOf(useUi.getState())).toMatchObject({
       from: { name: "feature", kind: "local" },
       to: { kind: "commit", sha: "c1", shortSha: "c1" },
     });
     expect(useUi.getState().draggingFrom).toBeNull();
+    closeGestureBoundary();
   });
 
   it("ignores a dropped REMOTE ref — commits are never targets for read-only refs", () => {
-    useUi.setState({ draggingFrom: { name: "origin/feature", kind: "remote" } });
     render(<CommitRow {...baseProps} commit={commit()} />);
-    fireEvent.drop(screen.getByText("a commit"), { dataTransfer: dataTransfer() });
+    const row = screen.getByText("a commit");
+    beginBranchPointerDrag({
+      source: { name: "origin/feature", kind: "remote" },
+      event: stubPointerDown(),
+    });
+    fireEvent.pointerMove(row, { clientX: 30, clientY: 30 });
+    fireEvent.pointerUp(row, { clientX: 70, clientY: 80 });
 
     expect(actionMenuOf(useUi.getState())).toBeNull();
-    expect(useUi.getState().draggingFrom).toEqual({ name: "origin/feature", kind: "remote" });
+    // The gesture wrote draggingFrom at start and the rejected release cleared it.
+    expect(useUi.getState().draggingFrom).toBeNull();
+    closeGestureBoundary();
   });
 
   it("fades a dimmed row unless it is selected or focused", () => {
@@ -567,14 +604,24 @@ describe("CommitRow row behavior", () => {
     act(() => useUi.getState().startDrag({ name: "feature", kind: "local" }));
     expect(onRender).not.toHaveBeenCalled();
 
+    // A live gesture released over the passive row: the menu comes from the
+    // controller's release-time hit-test, still without a row re-render.
     const row = screen.getByText("a commit");
-    // dragover must be cancelled for the browser to allow the drop at all.
-    expect(fireEvent.dragOver(row, { dataTransfer: dataTransfer() })).toBe(false);
-    fireEvent.drop(row, { dataTransfer: dataTransfer() });
+    beginBranchPointerDrag({
+      source: { name: "feature", kind: "local" },
+      event: stubPointerDown(),
+    });
+    fireEvent.pointerMove(row, { clientX: 30, clientY: 30 });
+    fireEvent.pointerUp(row, { clientX: 70, clientY: 80 });
+    expect(onRender).not.toHaveBeenCalled();
     expect(actionMenuOf(useUi.getState())).toMatchObject({
       from: { name: "feature", kind: "local" },
       to: { sha: "c1" },
     });
+    // The release leaves a click-swallow armed (the browser fires the click
+    // synchronously with it). Close the gesture boundary the way any real
+    // interaction would — the next pointerdown — so the swallow is retired.
+    closeGestureBoundary();
   });
 
   it("relocates refs into the Branch / Tag column and shows Author and SHA when enabled", () => {

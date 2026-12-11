@@ -9,6 +9,17 @@ export type RightTab = "details" | "files";
  * features. */
 export type DiffMode = "unified" | "split";
 
+/** Whitespace-filtering mode for local single-file diffs. Mirrors Rust
+ * `DiffWhitespace` (`none`, `eol`, `change`, `all`) and is persisted globally
+ * in the ui store alongside `diffMode`. */
+export const DiffWhitespace = {
+  None: "none",
+  Eol: "eol",
+  Change: "change",
+  All: "all",
+} as const;
+export type DiffWhitespace = (typeof DiffWhitespace)[keyof typeof DiffWhitespace];
+
 /** How a changed-files list is laid out: a flat repo-relative **Path** list, or
  * a collapsible directory **Tree**. A view preference shared across the changed-
  * files inspectors and the stacked "review all" ordering, so it lives here (not

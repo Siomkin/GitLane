@@ -5,7 +5,7 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
 
 import { stagingApi } from "./staging";
 import { statusApi } from "./status";
-import type { ApplyLineRangeRequest } from "./types";
+import { DiffWhitespace, type ApplyLineRangeRequest } from "./types";
 
 beforeEach(() => invokeMock.mockReset());
 
@@ -45,7 +45,7 @@ describe("line-range wrappers", () => {
 });
 
 describe("workingFileDifferences", () => {
-  it("parses the differences read", async () => {
+  it("parses the differences read and forwards whitespace", async () => {
     invokeMock.mockResolvedValue({
       diff: { path: "a.txt", status: "M", add: 1, del: 1, binary: false, hunks: [], truncated: false },
       differences: [
@@ -54,8 +54,81 @@ describe("workingFileDifferences", () => {
       wholeFile: true,
     });
     const result = await statusApi.workingFileDifferences("/r", "a.txt", true);
-    expect(invokeMock).toHaveBeenCalledWith("working_file_differences", { path: "/r", file: "a.txt", wholeFile: true });
+    expect(invokeMock).toHaveBeenCalledWith("working_file_differences", {
+      path: "/r",
+      file: "a.txt",
+      wholeFile: true,
+      whitespace: null,
+    });
     expect(result.differences[0].inclusion).toBe("excluded");
+
+    await statusApi.workingFileDifferences("/r", "a.txt", false, DiffWhitespace.Change);
+    expect(invokeMock).toHaveBeenLastCalledWith("working_file_differences", {
+      path: "/r",
+      file: "a.txt",
+      wholeFile: false,
+      whitespace: "change",
+    });
+  });
+
+  it("forwards whitespace through all single-file diff wrappers", async () => {
+    const emptyDiff = {
+      path: "a.txt",
+      status: "M",
+      add: 0,
+      del: 0,
+      binary: false,
+      hunks: [],
+      truncated: false,
+    };
+    invokeMock.mockResolvedValue(emptyDiff);
+
+    await statusApi.fileDiff("/r", "a.txt", false, true, DiffWhitespace.Eol);
+    expect(invokeMock).toHaveBeenLastCalledWith("file_diff", {
+      path: "/r",
+      file: "a.txt",
+      staged: false,
+      full: true,
+      whitespace: "eol",
+    });
+
+    await statusApi.commitFileDiff("/r", "abc", "a.txt", undefined, DiffWhitespace.All);
+    expect(invokeMock).toHaveBeenLastCalledWith("commit_file_diff", {
+      path: "/r",
+      oid: "abc",
+      file: "a.txt",
+      full: null,
+      whitespace: "all",
+    });
+
+    await statusApi.diffRangeFile("/r", "a", "b", "a.txt", false, DiffWhitespace.Change);
+    expect(invokeMock).toHaveBeenLastCalledWith("diff_range_file", {
+      path: "/r",
+      base: "a",
+      head: "b",
+      file: "a.txt",
+      full: false,
+      whitespace: "change",
+    });
+
+    await statusApi.compareFileDiff("/r", "main", null, "a.txt", true, DiffWhitespace.All);
+    expect(invokeMock).toHaveBeenLastCalledWith("compare_file_diff", {
+      path: "/r",
+      base: "main",
+      head: null,
+      file: "a.txt",
+      full: true,
+      whitespace: "all",
+    });
+
+    await statusApi.selectionDiffFile("/r", ["a", "b"], "a.txt", undefined, DiffWhitespace.Eol);
+    expect(invokeMock).toHaveBeenLastCalledWith("selection_diff_file", {
+      path: "/r",
+      oids: ["a", "b"],
+      file: "a.txt",
+      full: null,
+      whitespace: "eol",
+    });
   });
 });
 

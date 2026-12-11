@@ -4,6 +4,7 @@
 
 import type { Difference, FileDiff } from "@/lib/api";
 import { i18n } from "@/lib/i18n";
+import { DiffWhitespace } from "@/lib/ui";
 
 /** `index` of `path` in `order` (-1 when absent) and the list length. */
 export function filePosition(order: string[], path: string): { index: number; total: number } {
@@ -48,7 +49,14 @@ export function revertUnavailableReason(difference: Difference): string | null {
 }
 
 /** Why the file shows no per-difference controls, or null when it does. */
-export function wholeFileReason(diff: FileDiff, differences: Difference[]): string | null {
+export function wholeFileReason(
+  diff: FileDiff,
+  differences: Difference[],
+  whitespace: DiffWhitespace = DiffWhitespace.None,
+): string | null {
+  if (whitespace !== DiffWhitespace.None && !diff.binary && diff.hunks.length > 0) {
+    return i18n.t("review:include.wholeFileReason.whitespaceIgnored");
+  }
   if (differences.length > 0) return null;
   if (diff.hunks.length === 0) return null;
   if (diff.truncated) return i18n.t("review:hunkUnavailable.truncated");

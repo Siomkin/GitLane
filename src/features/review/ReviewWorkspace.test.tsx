@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppearanceMenu } from "@/components/chrome/AppearanceMenu";
 import type { DiffLine, FileDiff } from "@/lib/api";
@@ -118,6 +118,7 @@ describe("ReviewWorkspace — virtualized diff", () => {
         oid: "c1",
         file: "src/huge.ts",
         full: true,
+        whitespace: "none",
       }),
     );
     await waitFor(() => expect(useRepo.getState().fileDiff?.truncated).toBe(false));
@@ -692,5 +693,35 @@ describe("ReviewWorkspace — edit button", () => {
     render(<ReviewWorkspace onBack={() => {}} />);
     await waitFor(() => expect(invokeMock).toHaveBeenCalledWith("working_file_differences", expect.anything()));
     expect(invokeMock).not.toHaveBeenCalledWith("repo_file_text", expect.anything());
+  });
+
+  it("disables hunk and line staging with an explanation while ignore-whitespace is active and re-enables on none", () => {
+    useUi.setState({ diffMode: "unified", changesView: "staging", diffWhitespace: "all" });
+    useRepo.setState({
+      summary: localSummary,
+      selectedFile: { path: "src/huge.ts", source: "unstaged" },
+      fileDiff: bigDiff(3),
+      diffLoading: false,
+    });
+
+    const { rerender } = render(<ReviewWorkspace />);
+    expect(
+      screen.getByText("Turn off ignore whitespace to stage hunks or lines"),
+    ).toBeInTheDocument();
+    const hunkBtn = screen.getByRole("button", { name: "Unavailable" });
+    expect(hunkBtn).toBeDisabled();
+    expect(hunkBtn).toHaveAttribute(
+      "title",
+      "Turn off ignore whitespace to stage hunks or lines",
+    );
+    expect(screen.queryByRole("button", { name: "Stage line" })).toBeNull();
+
+    act(() => {
+      useUi.setState({ diffWhitespace: "none" });
+    });
+    rerender(<ReviewWorkspace />);
+    expect(screen.queryByText("Turn off ignore whitespace to stage hunks or lines")).toBeNull();
+    expect(screen.getByRole("button", { name: "Stage hunk" })).toBeEnabled();
+    expect(screen.getAllByRole("button", { name: "Stage line" }).length).toBeGreaterThan(0);
   });
 });

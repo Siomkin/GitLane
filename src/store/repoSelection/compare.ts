@@ -9,6 +9,7 @@ import type {
   FileHistoryGenerations,
 } from "@/store/repoSelection/generations";
 import type { RepoGet, RepoSet, RepoState } from "@/store/repoTypes";
+import { useUi } from "@/store/ui";
 
 export function createCompareActions(
   set: RepoSet,
@@ -65,6 +66,7 @@ export function createCompareActions(
           pathFilter: "",
           selectedPath: null,
           selectedDiff: null,
+          diffFull: false,
           diffLoading: false,
           diffError: null,
         },
@@ -102,6 +104,7 @@ export function createCompareActions(
       if (!summary || !compare) return;
       const { base, head } = compare;
       const repoPath = summary.path;
+      const whitespace = useUi.getState().diffWhitespace;
       const generation = compareGen.claimDiff();
       const fresh = () => {
         const cur = get().compare;
@@ -110,7 +113,8 @@ export function createCompareActions(
           get().summary?.path === repoPath &&
           cur?.base === base &&
           cur.head === head &&
-          cur.selectedPath === path
+          cur.selectedPath === path &&
+          useUi.getState().diffWhitespace === whitespace
         );
       };
       set((state) => ({
@@ -122,13 +126,21 @@ export function createCompareActions(
               selectedPath: path,
               selectedDiff:
                 state.compare.selectedPath === path ? state.compare.selectedDiff : null,
+              diffFull: full,
               diffLoading: true,
               diffError: null,
             }
           : null,
       }));
       try {
-        const selectedDiff = await api.compareFileDiff(repoPath, base, head, path, full);
+        const selectedDiff = await api.compareFileDiff(
+          repoPath,
+          base,
+          head,
+          path,
+          full,
+          whitespace,
+        );
         if (!fresh()) return;
         set((state) => ({
           compare: state.compare ? { ...state.compare, selectedDiff, diffLoading: false } : null,
@@ -207,7 +219,7 @@ export function createCompareActions(
           } else {
             set((state) => ({
               compare: state.compare
-                ? { ...state.compare, selectedPath: null, selectedDiff: null, diffLoading: false }
+                ? { ...state.compare, selectedPath: null, selectedDiff: null, diffFull: false, diffLoading: false }
                 : null,
             }));
           }

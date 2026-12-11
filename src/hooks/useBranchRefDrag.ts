@@ -1,7 +1,9 @@
-import type { DragEvent as ReactDragEvent } from "react";
+import type { PointerEvent as ReactPointerEvent } from "react";
 import { BranchKind } from "@/lib/api";
 import type { BranchRefKind } from "@/lib/graphActions";
-import { useUi, MenuKind } from "@/store/ui";
+import { refDropTargetAttrs } from "@/lib/branchDragTargets";
+import { useUi } from "@/store/ui";
+import { beginBranchPointerDrag } from "./branchPointerDrag";
 
 export type BranchRefDragOptions =
   | {
@@ -16,10 +18,16 @@ export type BranchRefDragOptions =
       stopPropagation?: boolean;
     };
 
-/** Drag-and-drop wiring shared by every draggable branch-ref affordance — the
- * graph's `RefPill` and the branch navigator's rows. The ref is both a drag
+/** Drag wiring shared by every draggable branch-ref affordance — the graph's
+ * `RefPill` and the branch navigator's rows. The ref is both a drag
  * source (start a branch op) and a drop target (drop another ref onto it →
  * action menu). Reads/writes the `ui` store exactly as the call sites did.
+ *
+ * The gesture is pointer-driven, not HTML5 drag-and-drop: with Tauri's native
+ * file drag enabled (folder drops onto the window, issue #717), HTML5 dnd is
+ * unavailable inside the webview on Windows/Linux. `dndProps` therefore arms
+ * the pointer controller (`beginBranchPointerDrag`) and declares this element
+ * a drop target via data attributes; see `lib/branchDragTargets`.
  *
  * Returns the `isDropTarget` flag (for the drop highlight) plus `dndProps` to
  * spread onto the row element. */
@@ -28,10 +36,11 @@ export function useBranchRefDrag(
   options: BranchRefDragOptions,
 ) {
   const stopPropagation = options.stopPropagation ?? false;
+  // The only subscribed slice: `draggingFrom` drives the drop-target highlight
+  // (and thus the re-render while a drag is live). The controller reads the
+  // store at event time, so passive targets never re-render on a drag start
+  // (the old event-time `useUi.getState()` reads, preserved).
   const draggingFrom = useUi((s) => s.draggingFrom);
-  const startDrag = useUi((s) => s.startDrag);
-  const clearDrag = useUi((s) => s.clearDrag);
-  const openMenu = useUi((s) => s.openMenu);
 
   const droppable = options.draggable ? options.droppable : false;
   const isSameRef =
@@ -51,40 +60,17 @@ export function useBranchRefDrag(
   if (!options.draggable) return { isDropTarget, dndProps: { draggable: false as const } };
 
   const dndProps = {
-    draggable: true as const,
-    onDragStart: (e: ReactDragEvent<HTMLElement>) => {
-      if (stopPropagation) e.stopPropagation();
-      e.dataTransfer.effectAllowed = "move";
-      try {
-        e.dataTransfer.setData("text/plain", refName);
-      } catch {
-        /* ignore */
-      }
-      startDrag({ name: refName, kind: options.kind });
+    // HTML5 dragging stays off — the pointer gesture owns the interaction
+    // (native file drag disables HTML5 dnd inside the webview anyway).
+    draggable: false as const,
+    ...(droppable ? refDropTargetAttrs(refName, options.kind) : {}),
+    onPointerDown: (e: ReactPointerEvent<HTMLElement>) => {
+      beginBranchPointerDrag({
+        source: { name: refName, kind: options.kind },
+        event: e,
+        stopPropagation,
+      });
     },
-    onDragOver: (e: ReactDragEvent<HTMLElement>) => {
-      if (canDropHere) e.preventDefault();
-    },
-    onDrop: (e: ReactDragEvent<HTMLElement>) => {
-      if (stopPropagation) e.stopPropagation();
-      if (!canDropHere) {
-        clearDrag();
-        return;
-      }
-      e.preventDefault();
-      openMenu({ kind: MenuKind.Action, state: {
-        x: e.clientX,
-        y: e.clientY,
-        from: draggingFrom,
-        // The drop target's kind is this element's own kind: dropping onto a
-        // remote-tracking ref yields a `remote` target, onto a local branch a
-        // `local` target. The dragged branch is the one that moves onto the
-        // target (a remote source is the exception — it can't move, so it feeds
-        // the local target instead).
-        to: { kind: options.kind, name: refName },
-      } });
-    },
-    onDragEnd: () => clearDrag(),
   };
 
   return { isDropTarget, dndProps };

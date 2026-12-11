@@ -544,6 +544,7 @@ describe("persisted UI preferences", () => {
       "commitDraftAgent",
       "density",
       "diffMode",
+      "diffWhitespace",
       "fileListView",
       "graphColumnWidths",
       "graphColumns",

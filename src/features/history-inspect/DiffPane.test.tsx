@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { DiffLine, FileDiff } from "@/lib/api";
+import { DiffWhitespace } from "@/lib/ui";
+import { useUi } from "@/store/ui";
 import { DiffPane } from "./DiffPane";
 
 const invokeMock = vi.hoisted(() => vi.fn());
@@ -117,5 +119,55 @@ describe("DiffPane", () => {
     const notice = screen.getByRole("button", { name: "Show full diff" });
     expect(notice).toBeInTheDocument();
     expect(screen.getByTestId("inspect-diff-scroll").contains(notice)).toBe(false);
+  });
+
+  afterEach(() => {
+    useUi.setState({ diffWhitespace: DiffWhitespace.None });
+  });
+
+  it("renders the whitespace-only notice only when whitespaceOnly is true, keeping metadata-only diffs generic", () => {
+    useUi.setState({ diffWhitespace: DiffWhitespace.All });
+    const { rerender } = render(
+      <DiffPane
+        loading={false}
+        diff={{
+          path: "a.ts",
+          status: "M",
+          add: 0,
+          del: 0,
+          binary: false,
+          truncated: false,
+          hunks: [],
+          whitespaceOnly: true,
+        }}
+        error={null}
+        emptyLabel="Select a file."
+      />,
+    );
+
+    expect(
+      screen.getByText("Only whitespace changes — hidden by current filter"),
+    ).toBeInTheDocument();
+
+    // Metadata-only change (e.g. chmod +x): identical contents -> whitespaceOnly is false.
+    rerender(
+      <DiffPane
+        loading={false}
+        diff={{
+          path: "run.sh",
+          status: "M",
+          add: 0,
+          del: 0,
+          binary: false,
+          truncated: false,
+          hunks: [],
+          whitespaceOnly: false,
+        }}
+        error={null}
+        emptyLabel="Select a file."
+      />,
+    );
+
+    expect(screen.getByText("No content changes")).toBeInTheDocument();
   });
 });

@@ -4,8 +4,10 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 
 import { invoke } from "@tauri-apps/api/core";
 import type { FileDiff } from "@/lib/api";
+import { DiffWhitespace } from "@/lib/ui";
 import { useRepo } from "./repo";
 import { reconcileFileDiff } from "./repoFileDiff";
+import { useUi } from "./ui";
 
 const invokeMock = vi.mocked(invoke);
 
@@ -26,6 +28,7 @@ const diff = (content: string): FileDiff => ({
 
 beforeEach(() => {
   invokeMock.mockReset();
+  useUi.setState({ diffWhitespace: DiffWhitespace.None });
   useRepo.setState({
     summary: {
       path: "/repo",
@@ -38,6 +41,7 @@ beforeEach(() => {
     },
     selectedFile: { path: "src/app.ts", source: "unstaged" },
     fileDiff: diff("stale"),
+    fileDiffFull: false,
     wipSelected: false,
     selectedCommit: null,
     selectionDiff: null,
@@ -49,22 +53,62 @@ beforeEach(() => {
 // as an external edit; the open file's diff must re-read through it, or the
 // pane the user returns to would show the pre-edit state (GL-123).
 describe("reconcileFileDiff — the open diff follows worktree changes", () => {
-  it("re-reads a selected working-tree file's diff", async () => {
+  it("re-reads a selected working-tree file's diff capped unless fileDiffFull is set", async () => {
     const fresh = diff("fresh");
     invokeMock.mockResolvedValue(fresh);
 
+    // Even when the displayed diff is untruncated, background reconcile stays
+    // capped until the user explicitly requests "Show full diff".
     await reconcileFileDiff(useRepo.setState, useRepo.getState, "/repo");
 
-    // The shown diff was untruncated, so the refetch preserves the full read.
+    expect(invokeMock).toHaveBeenCalledWith("file_diff", {
+      path: "/repo",
+      file: "src/app.ts",
+      staged: false,
+      full: false,
+      whitespace: "none",
+    });
+    // The published diff is the freshly fetched one (parsed through the IPC
+    // schema, so assert on content rather than object identity).
+    expect(useRepo.getState().fileDiff?.hunks[0]?.lines[0]?.content).toBe("fresh");
+
+    // Once fileDiffFull is true, background reconcile preserves full: true.
+    invokeMock.mockClear();
+    useRepo.setState({ fileDiffFull: true });
+    await reconcileFileDiff(useRepo.setState, useRepo.getState, "/repo");
     expect(invokeMock).toHaveBeenCalledWith("file_diff", {
       path: "/repo",
       file: "src/app.ts",
       staged: false,
       full: true,
+      whitespace: "none",
     });
-    // The published diff is the freshly fetched one (parsed through the IPC
-    // schema, so assert on content rather than object identity).
-    expect(useRepo.getState().fileDiff?.hunks[0]?.lines[0]?.content).toBe("fresh");
+  });
+
+  it("forwards the active diffWhitespace mode and drops late responses after a mode switch", async () => {
+    useUi.setState({ diffWhitespace: DiffWhitespace.Change });
+    let resolveFetch!: (value: FileDiff) => void;
+    invokeMock.mockReturnValue(
+      new Promise<FileDiff>((resolve) => {
+        resolveFetch = resolve;
+      }),
+    );
+
+    const pending = reconcileFileDiff(useRepo.setState, useRepo.getState, "/repo");
+    expect(invokeMock).toHaveBeenCalledWith("file_diff", {
+      path: "/repo",
+      file: "src/app.ts",
+      staged: false,
+      full: false,
+      whitespace: "change",
+    });
+
+    // User switches whitespace mode before the background reconcile settles.
+    useUi.setState({ diffWhitespace: DiffWhitespace.All });
+    resolveFetch(diff("from-old-mode"));
+    await pending;
+
+    expect(useRepo.getState().fileDiff?.hunks[0]?.lines[0]?.content).toBe("stale");
   });
 
   it("keeps the summary path in the guard — a stale read cannot land", async () => {

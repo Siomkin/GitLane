@@ -138,7 +138,8 @@ fn init_into_a_folder_that_has_a_repository_names_it() {
 fn init_in_place_on_an_openable_repository_names_it() {
     let (repo, _) = repo_with_base_commit("pin-init-in-place");
 
-    let error = init_in_place(repo.path()).expect_err("an openable repository must be refused");
+    let error = init_in_place(repo.path(), ExistingDotGit::Repair)
+        .expect_err("an openable repository must be refused");
 
     assert_error(
         &to_command_error(error),
@@ -156,7 +157,8 @@ fn init_in_place_rejects_an_already_initialized_directory() {
     let dir = TempRepo::new("init-in-place-existing-repo");
     dir.git_ok(&["init", "-q"]);
 
-    let err = init_in_place(dir.path()).expect_err("already a repo must be rejected");
+    let err = init_in_place(dir.path(), ExistingDotGit::Repair)
+        .expect_err("already a repo must be rejected");
     assert!(
         err.to_string().contains("already a Git repository"),
         "{err}"

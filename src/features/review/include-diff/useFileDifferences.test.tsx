@@ -6,6 +6,7 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
 
 import type { WorkingChanges } from "@/lib/api";
 import { emptyAdvancedState } from "@/lib/advancedRepoState";
+import { DiffWhitespace } from "@/lib/ui";
 import { useFileDifferences } from "./useFileDifferences";
 
 const snapshot = (): WorkingChanges => ({ staged: [], unstaged: [], conflicted: [], advanced: emptyAdvancedState });
@@ -25,12 +26,37 @@ describe("useFileDifferences", () => {
       { initialProps: { changes: snapshot() } },
     );
     await waitFor(() => expect(hook.current.data?.diff.add).toBe(1));
-    expect(invokeMock).toHaveBeenCalledWith("working_file_differences", { path: "/r", file: "a.ts", wholeFile: false });
+    expect(invokeMock).toHaveBeenCalledWith("working_file_differences", {
+      path: "/r",
+      file: "a.ts",
+      wholeFile: false,
+      whitespace: "none",
+    });
 
     rerender({ changes: snapshot() });
     expect(hook.current.loading).toBe(false);
     await waitFor(() => expect(hook.current.data?.diff.add).toBe(2));
     expect(invokeMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("reloads with the new whitespace mode and hides stale differences while switching", async () => {
+    invokeMock.mockResolvedValueOnce(result(3)).mockResolvedValueOnce(result(1));
+    const changes = snapshot();
+    const { result: hook, rerender } = renderHook(
+      ({ whitespace }) => useFileDifferences("/r", "a.ts", changes, false, whitespace),
+      { initialProps: { whitespace: DiffWhitespace.None as DiffWhitespace } },
+    );
+    await waitFor(() => expect(hook.current.data?.diff.add).toBe(3));
+
+    rerender({ whitespace: DiffWhitespace.All });
+    expect(hook.current.loading).toBe(true);
+    await waitFor(() => expect(hook.current.data?.diff.add).toBe(1));
+    expect(invokeMock).toHaveBeenLastCalledWith("working_file_differences", {
+      path: "/r",
+      file: "a.ts",
+      wholeFile: false,
+      whitespace: "all",
+    });
   });
 
   it("surfaces a failed read as an error", async () => {

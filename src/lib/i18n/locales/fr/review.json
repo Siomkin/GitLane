@@ -108,7 +108,8 @@
     "unstageLine": "Désindexer la ligne",
     "stageLine": "Indexer la ligne",
     "renamedUnchanged": "Renommé — contenu inchangé",
-    "noContentChanges": "Aucune modification de contenu"
+    "noContentChanges": "Aucune modification de contenu",
+    "whitespaceOnlyHidden": "Uniquement des changements d’espaces — masqués par le filtre actif"
   },
   "header": {
     "showRawDiff": "Afficher le diff brut",
@@ -120,7 +121,15 @@
     "graph": "Graphe",
     "graphTitle": "Retour au graphe des commits (Échap)",
     "edit": "Modifier",
-    "editTitle": "Modifier ce fichier dans l’éditeur intégré"
+    "editTitle": "Modifier ce fichier dans l’éditeur intégré",
+    "whitespaceAria": "Filtre d’espaces du diff",
+    "whitespaceTitle": "Choisir comment afficher les changements d’espaces dans les diffs",
+    "whitespace": {
+      "none": "Afficher les espaces",
+      "eol": "Ignorer les espaces en fin de ligne",
+      "change": "Ignorer les changements d’espaces",
+      "all": "Ignorer tous les espaces"
+    }
   },
   "workspace": {
     "loadingDiff": "Chargement du diff",
@@ -134,7 +143,8 @@
     "renamed": "Les fichiers renommés ne peuvent être indexés qu’en entier",
     "copied": "Les fichiers copiés ne peuvent être indexés qu’en entier",
     "typeChange": "Les changements de type ne peuvent être indexés qu’en entier",
-    "addedOrDeleted": "Les fichiers ajoutés ou supprimés ne peuvent être indexés qu’en entier"
+    "addedOrDeleted": "Les fichiers ajoutés ou supprimés ne peuvent être indexés qu’en entier",
+    "whitespaceIgnored": "Désactivez l’ignorance des espaces pour indexer des blocs ou des lignes"
   },
   "stacked": {
     "collapseFileAria": "Replier {{path}}",
@@ -202,6 +212,7 @@
       "renamed": "Les fichiers renommés ne peuvent être inclus qu’en entier",
       "copied": "Les fichiers copiés ne peuvent être inclus qu’en entier",
       "typeChange": "Les changements de type ne peuvent être inclus qu’en entier",
+      "whitespaceIgnored": "Désactivez l’ignorance des espaces pour indexer ou rétablir des différences individuelles",
       "default": "Ce fichier ne peut être inclus qu’en entier"
     }
   },

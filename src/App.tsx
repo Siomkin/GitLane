@@ -15,6 +15,7 @@ import { TitleBar } from "./components/chrome/TitleBar";
 import { WindowResizeHandles } from "./components/chrome/WindowResizeHandles";
 import { MissingRepoScreen } from "./features/missing-repo";
 import { ONBOARDING_MODE, RepoOnboarding } from "./features/onboarding";
+import { FolderDropLayer } from "./components/chrome/overlays/FolderDropLayer";
 import { LeftPanel } from "./features/pull-requests/LeftPanel";
 import { OperationAdvisoryBanner, OperationUnavailableBanner } from "./features/conflicts";
 import { RightPanel } from "./features/changes/RightPanel";
@@ -173,6 +174,10 @@ const App = () => {
       )}
 
       <AppOverlays />
+
+      {/* Native OS file/folder drags over the window (issue #717) — isolated
+          in its own leaf so hover toggles never re-render App. */}
+      <FolderDropLayer />
 
       {/* Frameless-window edge resize grips (Windows/Linux only, inside Tauri). */}
       {!isMac && isTauri && <WindowResizeHandles />}

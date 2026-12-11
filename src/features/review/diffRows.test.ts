@@ -83,4 +83,12 @@ describe("emptyDiffNotice", () => {
       expect(emptyDiffNotice(status)).toBe("No content changes");
     }
   });
+
+  it("explains hidden whitespace changes only when whitespaceOnly is confirmed by the diff", () => {
+    expect(emptyDiffNotice("M", true)).toBe(
+      "Only whitespace changes — hidden by current filter",
+    );
+    expect(emptyDiffNotice("M", false)).toBe("No content changes");
+    expect(emptyDiffNotice("R", false)).toMatch(/^Renamed/);
+  });
 });

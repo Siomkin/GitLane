@@ -51,7 +51,7 @@ export function createRepoLifecycleActions(
       return picked;
     },
 
-    loadRepo: async (path: string, opts?: { replaceTab?: string }) => {
+    loadRepo: async (path: string, opts?: { replaceTab?: string; canPublish?: () => boolean }) => {
       // Claim the latest open intent before doing anything that can await. A newer
       // pick supersedes this one even if our open resolves later (GL-20 review).
       const intent = openIntent.claim();
@@ -91,7 +91,8 @@ export function createRepoLifecycleActions(
         openIntent.isCurrent(intent) &&
         get().pendingOpen === pending &&
         tabOwnerIsCurrent(targetOwner) &&
-        tabOwnerIsCurrent(replacementOwner);
+        tabOwnerIsCurrent(replacementOwner) &&
+        (!opts?.canPublish || opts.canPublish());
 
       // Phase 1 — open the repo. This is a cheap libgit2 metadata read and the only
       // step that can fail "this isn't a repo". Crucially it touches NO shared

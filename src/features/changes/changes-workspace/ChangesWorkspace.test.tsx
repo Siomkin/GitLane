@@ -10,6 +10,7 @@ const invokeMock = vi.hoisted(() => vi.fn());
 vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
 
 import type { FileChange, FileDiff, WorkingChanges } from "@/lib/api";
+import { DiffWhitespace } from "@/lib/ui";
 import { useRepo } from "@/store/repo";
 import { useUi, fileMenuOf, FileMenuKind } from "@/store/ui";
 import { emptyChanges } from "@/store/repoTypes";
@@ -60,6 +61,7 @@ const fileDiffCalls = (filePath: string) =>
 
 beforeEach(() => {
   invokeMock.mockReset();
+  useUi.setState({ diffWhitespace: DiffWhitespace.None });
   useRepo.setState({
     summary: summaryFor("/r"),
     changes: snapshot([file("a.ts")]),
@@ -155,6 +157,35 @@ describe("ChangesWorkspace — diff cache identity (GL-173)", () => {
     await waitFor(() => expect(container.textContent).toContain("diff of b.ts"));
     expect(fileDiffCalls("a.ts")).toHaveLength(1);
     expect(fileDiffCalls("b.ts")).toHaveLength(1);
+  });
+
+  it("clears previous-mode diffs while the new whitespace mode is loading, then renders the new mode", async () => {
+    let resolveNext: ((d: FileDiff) => void) | null = null;
+    invokeMock.mockImplementation((cmd: string, args: unknown) => {
+      if (cmd !== "file_diff") return Promise.resolve(null);
+      const { file: f, whitespace } = args as { file: string; whitespace: string | null };
+      if (whitespace === "all") {
+        return new Promise<FileDiff>((resolve) => {
+          resolveNext = resolve;
+        });
+      }
+      return Promise.resolve(diffOf(f, `ws_${whitespace}`));
+    });
+
+    const { container } = render(<ChangesWorkspace onBack={() => {}} />);
+    await waitFor(() => expect(container.textContent).toContain("ws_none"));
+
+    act(() => {
+      useUi.getState().setDiffWhitespace(DiffWhitespace.All);
+    });
+
+    await waitFor(() => expect(fileDiffCalls("a.ts")).toHaveLength(2));
+    // While the new mode's diff is in flight, the previous mode's diff must not linger.
+    expect(container.textContent).not.toContain("ws_none");
+    expect(container.textContent).toContain("Loading diff");
+
+    act(() => resolveNext!(diffOf("a.ts", "ws_all")));
+    await waitFor(() => expect(container.textContent).toContain("ws_all"));
   });
 });
 

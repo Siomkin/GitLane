@@ -40,7 +40,7 @@ pub(super) use super::super::history::{
 };
 pub(super) use super::super::identity::{clear_repo_identity, set_repo_identity};
 pub(super) use super::super::lifecycle::{
-    CloneProgress, CloneSlot, Readme, clone, init, init_in_place,
+    CloneProgress, CloneSlot, ExistingDotGit, Readme, clone, init, init_in_place,
 };
 pub(super) use super::super::open_path::{
     ensure_diffable_against_head, open_path_default, open_path_difftool,

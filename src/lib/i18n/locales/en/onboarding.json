@@ -152,5 +152,15 @@
     "initializing": "Initializing…",
     "initButton": "Initialize as git repo",
     "locate": "Locate…"
+  },
+  "folderDrop": {
+    "overlayHint": "Drop to open the folder as a repository",
+    "overlaySubhint": "Subfolders re-root automatically · plain folders prompt to git init",
+    "filesSkippedToast_one": "{{count}} file skipped — only folders can be opened as repositories",
+    "filesSkippedToast_other": "{{count}} files skipped — only folders can be opened as repositories",
+    "initConfirmTitle": "Initialize as a git repository?",
+    "initConfirmMessage": "\"{{name}}\" isn't a git repository yet. Git will initialize a new repository right in this folder — your files stay as they are, and the initial branch follows Git's default setting (init.defaultBranch).",
+    "initConfirmFolderLabel": "Folder",
+    "initConfirmAction": "Initialize"
   }
 }

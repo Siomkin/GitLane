@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { FileDiff } from "@/lib/api";
+import { useUi } from "@/store/ui";
 import { HunkCardHeader, UnifiedLine } from "./DiffBody";
 import { buildLineMeta, useLineComments } from "./comments";
 import { flattenUnified } from "./diffRows";
@@ -38,11 +39,12 @@ export function UnifiedDiff({
         (r) => r.kind === "line" && r.hunkIndex === focus.hunkIndex && r.lineIndex === focus.lineIndex,
       )
     : null;
+  const diffWhitespace = useUi((s) => s.diffWhitespace);
   const tones = useMemo(() => unifiedTones(file.hunks), [file.hunks]);
-  const marks = useMemo(() => wordMarks(file.hunks), [file.hunks]);
+  const marks = useMemo(() => wordMarks(file.hunks, diffWhitespace), [file.hunks, diffWhitespace]);
   const lines = useMemo(() => buildLineMeta(file.hunks), [file.hunks]);
   const comments = useLineComments(surface, file.path, lines);
-  const { unavailableReason, lineUnavailable, mode } = hunkStaging(file, hunkAction);
+  const { unavailableReason, lineUnavailable, mode } = hunkStaging(file, hunkAction, diffWhitespace);
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="relative min-h-0 flex-1">

@@ -75,6 +75,44 @@ pub struct RecentStatus {
     pub main_path: Option<String>,
 }
 
+/// What a path dropped onto the window resolves to on this disk (issue #717).
+/// One classification per dropped path, in drop order, so the frontend can
+/// decide open vs. confirm-to-init vs. ignore without touching the filesystem
+/// itself. Pure local-disk probe — a dropped SSH locator is not a local path
+/// and never reaches this command.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DroppedPathProbe {
+    /// The dropped path, echoed back.
+    pub path: String,
+    /// The verdict (file / missing / plain folder / repository).
+    pub kind: DroppedPathKind,
+    /// The canonical repository root when `kind` is `repository` (the worktree
+    /// root, or the gitdir for a bare repo) — the same normalization as
+    /// [`crate::git::read::summary_classified`], so handing `repoRoot` to
+    /// `loadRepo` opens exactly the tab a folder pick would.
+    pub repo_root: Option<String>,
+}
+
+/// Classification of a [`DroppedPathProbe`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum DroppedPathKind {
+    /// A regular file: not a folder, so the drop ignores it (a light toast,
+    /// never an error dialog).
+    File,
+    /// Nothing (or nothing listable) stands at the path anymore — it was
+    /// deleted or moved between the drop and the probe; silently skipped.
+    Missing,
+    /// A directory that git cannot open as a repository: the confirm-to-init
+    /// candidate (`git init` in place on the user's explicit yes).
+    Folder,
+    /// A directory git opens as a repository (the dropped folder itself or an
+    /// ancestor of it): open its canonical root as a tab, focusing the
+    /// existing one when that root is already open.
+    Repository,
+}
+
 /// Remote-forge summary for the toolbar provider indicator. Pure libgit2
 /// detection from the configured remote URLs — no network or auth probing.
 #[derive(Debug, Clone, Serialize)]

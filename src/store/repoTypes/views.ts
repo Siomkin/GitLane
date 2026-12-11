@@ -87,6 +87,8 @@ export interface FileHistoryState {
   selectedOid: string | null;
   selectedPath: string | null;
   selectedDiff: FileDiff | null;
+  /** True only after the user explicitly requested "Show full diff" for `selectedOid`. */
+  diffFull?: boolean;
   diffLoading: boolean;
   /** Selected-revision diff failure, separate from history-list failures so a
    * diff retry cannot blank or mislabel a successfully loaded revision list. */
@@ -246,6 +248,8 @@ export interface CompareState {
   pathFilter: string;
   selectedPath: string | null;
   selectedDiff: FileDiff | null;
+  /** True only after the user explicitly requested "Show full diff" for `selectedOid`. */
+  diffFull?: boolean;
   diffLoading: boolean;
   /** Per-file diff error, kept out of [`error`] so a diff failure never hides
    * the (loaded) changed-files list. */
