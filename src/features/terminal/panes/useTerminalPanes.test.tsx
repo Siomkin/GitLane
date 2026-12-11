@@ -59,12 +59,16 @@ const xterm = vi.hoisted(() => {
     pasted: string[] = [];
     disposed = false;
     cleared = 0;
+    customKeyEventHandler: ((event: KeyboardEvent) => boolean) | null = null;
     constructor(options: Record<string, unknown>) {
       this.options = options;
       instances.push(this);
     }
     unicode = { activeVersion: "6" };
     loadAddon() {}
+    attachCustomKeyEventHandler(handler: (event: KeyboardEvent) => boolean) {
+      this.customKeyEventHandler = handler;
+    }
     open() {}
     write() {}
     writeln(text: string) {
@@ -108,6 +112,7 @@ vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
 });
 
 import { useTerminalPanes, type TerminalPanes } from "./useTerminalPanes";
+import { ShortcutId } from "@/lib/shortcuts";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
 import { useTerminals } from "@/store/terminals";
@@ -912,5 +917,57 @@ describe("terminal font vs CSP", () => {
     expect(pane.style.getPropertyValue("--gl-term-fg")).toBeTruthy();
     expect(pane.style.getPropertyValue("--gl-term-2")).toBe("#2f9e7e");
     expect(pane.style.getPropertyValue("--gl-term-3")).toBe("#b8860b");
+  });
+
+  it("yields terminal-safe GitLane shortcuts only when executable and preserves shell/layout control chords", async () => {
+    useRepo.setState({ summary: summaryFor("/repoA"), openPaths: ["/repoA", "/repoB"] });
+    useUi.setState({ terminalView: "open", shortcutOverrides: {} });
+    renderPanes();
+    await waitFor(() => expect(xterm.instances.length).toBe(1));
+
+    const handler = xterm.instances[0].customKeyEventHandler!;
+    expect(handler).toBeTypeOf("function");
+
+    const keyDown = (init: KeyboardEventInit) => new KeyboardEvent("keydown", init);
+
+    // Built-in ToggleTerminal default (Ctrl+Shift+T on Linux/Windows) yields to GitLane (returns false),
+    // while plain Ctrl+T stays with Bash (transpose-chars) and Ctrl+C stays with xterm/PTY.
+    expect(handler(keyDown({ code: "KeyT", key: "T", ctrlKey: true, shiftKey: true }))).toBe(false);
+    expect(handler(keyDown({ code: "KeyT", key: "t", ctrlKey: true }))).toBe(true);
+    expect(handler(keyDown({ code: "KeyC", key: "c", ctrlKey: true }))).toBe(true);
+
+    // With only 2 tabs open, Ctrl+3 has no third tab (and Ctrl+1 is already active),
+    // so xterm keeps them (e.g. Ctrl+3 sends Escape to the shell) while Ctrl+2 yields.
+    expect(handler(keyDown({ code: "Digit3", key: "3", ctrlKey: true }))).toBe(true);
+    expect(handler(keyDown({ code: "Digit1", key: "1", ctrlKey: true }))).toBe(true);
+    expect(handler(keyDown({ code: "Digit2", key: "2", ctrlKey: true }))).toBe(false);
+    expect(handler(keyDown({ code: "PageDown", key: "PageDown", ctrlKey: true }))).toBe(false);
+
+    // With 3 tabs open, Ctrl+3 can switch tabs so xterm yields; with 1 tab open, Ctrl+PageDown stays in xterm.
+    useRepo.setState({ openPaths: ["/repoA", "/repoB", "/repoC"] });
+    expect(handler(keyDown({ code: "Digit3", key: "3", ctrlKey: true }))).toBe(false);
+    useRepo.setState({ openPaths: ["/repoA"] });
+    expect(handler(keyDown({ code: "PageDown", key: "PageDown", ctrlKey: true }))).toBe(true);
+
+    // Even if ToggleTerminal is rebound to Ctrl+C or Ctrl+T, xterm keeps both for the shell.
+    useUi.setState({ shortcutOverrides: { [ShortcutId.ToggleTerminal]: { mod: true, code: "KeyC" } } });
+    expect(handler(keyDown({ code: "KeyC", key: "c", ctrlKey: true }))).toBe(true);
+    useUi.setState({ shortcutOverrides: { [ShortcutId.ToggleTerminal]: { mod: true, code: "KeyT" } } });
+    expect(handler(keyDown({ code: "KeyT", key: "t", ctrlKey: true }))).toBe(true);
+
+    // Non-US layout: Ctrl+Shift+Slash producing `_` (C0 US) stays in xterm even when rebound.
+    useUi.setState({
+      shortcutOverrides: { [ShortcutId.ToggleTerminal]: { mod: true, shift: true, code: "Slash" } },
+    });
+    expect(handler(keyDown({ code: "Slash", key: "_", ctrlKey: true, shiftKey: true }))).toBe(true);
+    expect(handler(keyDown({ code: "Slash", key: "?", ctrlKey: true, shiftKey: true }))).toBe(false);
+
+    // Bare keys and open overlays stay with xterm/normal handling.
+    useUi.setState({ shortcutOverrides: { [ShortcutId.ToggleTerminal]: { code: "KeyT" } } });
+    expect(handler(keyDown({ code: "KeyT", key: "t" }))).toBe(true);
+
+    useUi.setState({ shortcutOverrides: {}, settingsOpen: true });
+    expect(handler(keyDown({ code: "KeyT", key: "T", ctrlKey: true, shiftKey: true }))).toBe(true);
+    useUi.setState({ settingsOpen: false, shortcutOverrides: {} });
   });
 });

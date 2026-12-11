@@ -45,6 +45,8 @@ export const ShortcutId = {
   Stash: "stash",
   BackToGraph: "backToGraph",
   GraphNav: "graphNav",
+  GraphSelect: "graphSelect",
+  GraphSelectAdditive: "graphSelectAdditive",
   FileListNav: "fileListNav",
   DifferenceNav: "differenceNav",
   DiffFileNav: "diffFileNav",
@@ -59,6 +61,10 @@ export interface ShortcutKeys {
   mod?: boolean;
   shift?: boolean;
   alt?: boolean;
+  /** Contextual bindings where Shift extends the same action (e.g. `↑ ↓`,
+   *  `↵ / Space`, `⌘Space` in the commit graph) claim both unshifted and
+   *  Shift-modified variants in matching, conflict detection, and sanitization. */
+  optionalShift?: boolean;
   /** One `KeyboardEvent.code`, or several when one row covers a range (⌘1…⌘9). */
   code: string | string[];
   /** Key label for the Settings panel when `code` alone doesn't read well. */
@@ -127,6 +133,10 @@ export const SHORTCUTS: Shortcut[] = [
   {
     id: ShortcutId.ToggleTerminal,
     keys: { mod: true, code: "KeyT" },
+    // Ctrl+T is Bash/readline transpose-chars inside a focused PTY on
+    // Windows/Linux; Ctrl+Shift+T stays out of shell control space so toggling
+    // works both outside and inside xterm without taking over Ctrl+T.
+    nonMacKeys: { mod: true, shift: true, code: "KeyT" },
     scope: ShortcutScope.Global,
     kind: ShortcutKind.Global,
   },
@@ -180,7 +190,19 @@ export const SHORTCUTS: Shortcut[] = [
   },
   {
     id: ShortcutId.GraphNav,
-    keys: { code: ["ArrowUp", "ArrowDown"], label: "↑ ↓" },
+    keys: { code: ["ArrowUp", "ArrowDown"], optionalShift: true, label: "↑ ↓" },
+    scope: ShortcutScope.History,
+    kind: ShortcutKind.Contextual,
+  },
+  {
+    id: ShortcutId.GraphSelect,
+    keys: { code: ["Enter", "NumpadEnter", "Space"], optionalShift: true, label: "↵ / Space" },
+    scope: ShortcutScope.History,
+    kind: ShortcutKind.Contextual,
+  },
+  {
+    id: ShortcutId.GraphSelectAdditive,
+    keys: { mod: true, code: "Space", optionalShift: true },
     scope: ShortcutScope.History,
     kind: ShortcutKind.Contextual,
   },
@@ -222,6 +244,17 @@ export const SHORTCUTS: Shortcut[] = [
   },
 ];
 
+export function shortcutById(id: ShortcutId): Shortcut {
+  return SHORTCUTS.find((s) => s.id === id)!;
+}
+
+/** Whether a shortcut may be rebound or unbound by the user in Settings.
+ *  Selects all single-chord global commands and excludes multi-key ranges
+ *  (e.g. tab 1…9) and contextual editor/dialog/navigation shortcuts. */
+export function isCustomizableShortcut(shortcut: Shortcut): boolean {
+  return shortcut.kind === ShortcutKind.Global && typeof shortcut.keys.code === "string";
+}
+
 /** Localized description for a shortcut id, resolved dynamically from the active locale. */
 export function shortcutDescription(
   id: ShortcutId,
@@ -236,88 +269,4 @@ export function shortcutScopeLabel(
   locale: SupportedLocale = getActiveLocale(),
 ): string {
   return i18n.t(`settings:shortcuts.scopes.${scope}`, { lng: locale });
-}
-
-/** The binding in force on this platform, or `null` when the shortcut is not
- *  offered there. */
-export function keysFor(shortcut: Shortcut, isMac: boolean): ShortcutKeys | null {
-  if (isMac) return shortcut.keys;
-  return shortcut.nonMacKeys === undefined ? shortcut.keys : shortcut.nonMacKeys;
-}
-
-/** The parts of a `KeyboardEvent` matching needs — so the matcher stays pure
- *  and testable without a DOM. */
-export interface KeyChord {
-  code: string;
-  metaKey: boolean;
-  ctrlKey: boolean;
-  shiftKey: boolean;
-  altKey: boolean;
-}
-
-export function matchesEvent(shortcut: Shortcut, event: KeyChord, isMac: boolean): boolean {
-  const keys = keysFor(shortcut, isMac);
-  if (!keys) return false;
-  const codes = Array.isArray(keys.code) ? keys.code : [keys.code];
-  if (!codes.includes(event.code)) return false;
-  // Exact modifier discipline: the *other* primary modifier disqualifies, so
-  // Ctrl+1 on macOS never triggers a ⌘1 binding (and vice versa).
-  const mod = isMac ? event.metaKey : event.ctrlKey;
-  const otherMod = isMac ? event.ctrlKey : event.metaKey;
-  return (
-    mod === !!keys.mod &&
-    !otherMod &&
-    event.shiftKey === !!keys.shift &&
-    event.altKey === !!keys.alt
-  );
-}
-
-const KEY_LABELS: Record<string, string> = {
-  Enter: "↵",
-  Escape: "Esc",
-  Comma: ",",
-  BracketLeft: "[",
-  BracketRight: "]",
-  PageUp: "PgUp",
-  PageDown: "PgDn",
-};
-
-function keyLabel(keys: ShortcutKeys): string {
-  if (keys.label) return keys.label;
-  const code = Array.isArray(keys.code) ? keys.code[0] : keys.code;
-  return KEY_LABELS[code] ?? code.replace(/^(Key|Digit)/, "");
-}
-
-/** Each key in the binding as its own token: `["⌘", "⇧", "P"]` on macOS,
- *  `["Ctrl", "Shift", "P"]` elsewhere. Empty when unavailable on the platform. */
-export function bindingParts(shortcut: Shortcut, isMac: boolean): string[] {
-  const keys = keysFor(shortcut, isMac);
-  if (!keys) return [];
-  return [
-    keys.mod && (isMac ? "⌘" : "Ctrl"),
-    keys.shift && (isMac ? "⇧" : "Shift"),
-    keys.alt && (isMac ? "⌥" : "Alt"),
-    keyLabel(keys),
-  ].filter((part): part is string => Boolean(part));
-}
-
-/** The shortcut written the way its platform writes it: `⌘⇧P` on macOS,
- *  `Ctrl+Shift+P` on Windows/Linux. Empty when unavailable on the platform. */
-export function formatBinding(shortcut: Shortcut, isMac: boolean): string {
-  const parts = bindingParts(shortcut, isMac);
-  return isMac ? parts.join("") : parts.join("+");
-}
-
-function shortcutById(id: ShortcutId): Shortcut {
-  return SHORTCUTS.find((s) => s.id === id)!;
-}
-
-/** `bindingParts` looked up by id, so a menu can pass `ShortcutId` and stay
- *  platform-correct without formatting at the call site. */
-export function shortcutParts(id: ShortcutId, isMac: boolean): string[] {
-  return bindingParts(shortcutById(id), isMac);
-}
-
-export function formatShortcut(id: ShortcutId, isMac: boolean): string {
-  return formatBinding(shortcutById(id), isMac);
 }

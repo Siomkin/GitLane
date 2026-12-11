@@ -104,6 +104,7 @@ beforeEach(() => {
     editCommitMessage: null,
     stackedReview: null,
     aiActions: null,
+    shortcutOverrides: {},
   });
   useNotifications.setState({ toasts: [] });
 });
@@ -418,6 +419,22 @@ describe("CommitContextMenu (single commit)", () => {
       commits: ["c2abcdef"],
     });
     expect(useUi.getState().menu).toBeNull();
+  });
+
+  it("reflects custom AI actions shortcut overrides and hides the badge when unassigned", () => {
+    const customOverrides = { [ShortcutId.AiActions]: { mod: true, alt: true, code: "KeyA" } };
+    useUi.setState({ shortcutOverrides: customOverrides });
+    openSingle("c2abcdef");
+    const { rerender } = render(<CommitContextMenu />);
+
+    const item = screen.getByRole("menuitem", { name: "AI actions…" });
+    for (const part of shortcutParts(ShortcutId.AiActions, isMac, customOverrides)) {
+      expect(within(item).getByText(part)).toBeInTheDocument();
+    }
+
+    useUi.setState({ shortcutOverrides: { [ShortcutId.AiActions]: null } });
+    rerender(<CommitContextMenu />);
+    expect(within(screen.getByRole("menuitem", { name: "AI actions…" })).queryByText("A")).toBeNull();
   });
 
   it("does not fold WIP in when the clicked commit is outside the selection", () => {

@@ -4,6 +4,7 @@ import { cn } from "@/lib/cn";
 import { isMac } from "@/lib/platform";
 import { ShortcutId, formatShortcut } from "@/lib/shortcuts";
 import { focusRing } from "@/lib/ui";
+import { useUi } from "@/store/ui";
 import { useListReorder } from "@/components/ui/useListReorder";
 import { AiActionCommandRow } from "@/features/agents/ai-actions/AiActionCommandRow";
 import { isBuiltinAiAction } from "@/features/agents/ai-actions/aiActionDraft";
@@ -12,7 +13,9 @@ import { PlusIcon } from "@/components/ui/icons";
 
 export function CommitAgentMessagesSettings() {
   const { t } = useTranslation("terminal");
+  const shortcutOverrides = useUi((s) => s.shortcutOverrides);
   const editor = useCommitAgentMessagesDraft();
+  const aiShortcut = formatShortcut(ShortcutId.AiActions, isMac, shortcutOverrides);
   const layoutKey = [
     editor.isEditing(COMMIT_PROMPT_ID) ? "c*" : "c",
     ...editor.draft.aiActions.map((command) => `${command.id}${editor.isEditing(command.id) ? "*" : ""}`),
@@ -59,7 +62,11 @@ export function CommitAgentMessagesSettings() {
 
       <PromptSection
         title={t("prompts.aiActionsTitle")}
-        hint={t("prompts.aiActionsHint", { shortcut: formatShortcut(ShortcutId.AiActions, isMac) })}
+        hint={
+          aiShortcut
+            ? t("prompts.aiActionsHint", { shortcut: aiShortcut })
+            : t("prompts.aiActionsHintUnbound")
+        }
       >
         <div className="flex flex-col gap-1">
           {editor.draft.aiActions.map((command) => (

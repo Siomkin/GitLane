@@ -82,6 +82,7 @@ export type {
   SettingsReturn,
   SettingsTab,
 } from "./settings";
+export type { ShortcutsSlice } from "./shortcuts";
 export type { RepoSettingsSection } from "./windows";
 export type { TerminalView } from "./terminalChrome";
 /** Re-exported so the draft action's signature has one import site. */

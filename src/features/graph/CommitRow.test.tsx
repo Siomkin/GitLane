@@ -493,6 +493,10 @@ describe("CommitRow row behavior", () => {
     fireEvent.keyDown(row, { key: "Enter" });
     expect(onSelect).toHaveBeenLastCalledWith("c1", { shift: false, additive: false });
 
+    onSelect.mockClear();
+    fireEvent.keyDown(row, { code: "NumpadEnter", key: "Enter" });
+    expect(onSelect).toHaveBeenLastCalledWith("c1", { shift: false, additive: false });
+
     fireEvent.keyDown(row, { key: " ", shiftKey: true });
     expect(onSelect).toHaveBeenLastCalledWith("c1", { shift: true, additive: false });
 
@@ -509,9 +513,12 @@ describe("CommitRow row behavior", () => {
     fireEvent.keyDown(row, { key: "Enter", ctrlKey: true });
     expect(onSelect).not.toHaveBeenCalled();
 
-    // Other keys are ignored — arrow navigation belongs to the workspace.
+    // Other keys and Alt-modified Enter/Space are ignored so arrow navigation
+    // and custom global shortcuts can run unimpeded.
     onSelect.mockClear();
     fireEvent.keyDown(row, { key: "ArrowDown" });
+    expect(fireEvent.keyDown(row, { code: "Enter", key: "Enter", altKey: true })).toBe(true);
+    expect(fireEvent.keyDown(row, { code: "Space", key: " ", altKey: true })).toBe(true);
     expect(onSelect).not.toHaveBeenCalled();
   });
 

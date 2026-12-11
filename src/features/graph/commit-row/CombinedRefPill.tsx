@@ -1,6 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { BranchKind, type RefLabel } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { isMac } from "@/lib/platform";
+import { ShortcutId, matchesContextualEvent, shortcutById } from "@/lib/shortcuts";
 import { DROP_TARGET_RING } from "@/lib/ui";
 import { useUi, MenuKind } from "@/store/ui";
 import { useBranchRefDrag } from "@/hooks/useBranchRefDrag";
@@ -11,6 +13,8 @@ import { PillGlyph } from "./PillGlyph";
 import { WorktreeDirtyDot } from "./WorktreeDirtyDot";
 import { useRefPending } from "./useRefPending";
 import { InlineSpinner } from "@/components/ui/Loading";
+
+const GRAPH_SELECT = shortcutById(ShortcutId.GraphSelect);
 
 /** A local branch + its in-sync remote ref(s) shown as one pill. Collapsed it
  * acts as the local branch (drag source, right-click menu); a single click
@@ -98,11 +102,10 @@ export function CombinedRefPill({
         onToggle();
       }}
       onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          e.stopPropagation();
-          onToggle();
-        }
+        if (!matchesContextualEvent(GRAPH_SELECT, e, isMac)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        onToggle();
       }}
       onContextMenu={(e) => {
         e.preventDefault();

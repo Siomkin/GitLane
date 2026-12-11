@@ -128,6 +128,7 @@ export function MenuPanel({
   heading?: ReactNode;
 }) {
   const sections = groups.filter((rows) => rows.length > 0);
+  const shortcutOverrides = useUi((s) => s.shortcutOverrides);
   // Close on Escape (and outside mousedown); the backdrop shields underlying
   // content from the dismissing click. Mirrors ConfirmDialog/the navigator.
   const panelRef = useRef<HTMLDivElement>(null);
@@ -209,7 +210,9 @@ export function MenuPanel({
             )}
           </span>
           {it.trailing}
-          {it.shortcut && <ShortcutHint keys={shortcutParts(it.shortcut, isMac)} />}
+          {it.shortcut && (
+            <ShortcutHint keys={shortcutParts(it.shortcut, isMac, shortcutOverrides)} />
+          )}
         </button>
       </div>
     );

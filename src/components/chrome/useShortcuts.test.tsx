@@ -12,12 +12,16 @@ vi.mock("@tauri-apps/api/core", () => ({
 import { ForgeKind, type RepoForge, type RepoSummary, type WorkingChanges } from "@/lib/api";
 import { emptyAdvancedState } from "@/lib/advancedRepoState";
 import { isMac } from "@/lib/platform";
+import { ShortcutId, matchesTerminalSafeShortcut } from "@/lib/shortcuts";
 import { useRepo } from "@/store/repo";
 import { usePulls } from "@/store/pulls";
 import { useAccounts } from "@/store/accounts";
 import { useUi } from "@/store/ui";
 import { centerViewInputOf, deriveCenterView } from "@/store/centerView";
 import { AiActionScopeKind } from "@/features/agents/ai-actions";
+import { ChangedFileList } from "@/features/changes/file-list/ChangedFileList";
+import { FileListView } from "@/features/changes/file-list/types";
+import { CommitRow } from "@/features/graph/commit-row/CommitRow";
 import { ActionBar } from "./action-bar/ActionBar";
 import { TitleBar } from "./TitleBar";
 
@@ -105,10 +109,13 @@ beforeEach(() => {
     createBranchOpen: false,
     onboardingOpen: false,
     recoveryOpen: false,
+    createPrOpen: false,
+    agentMessageOpen: false,
     aiActions: null,
     repoGroups: [],
     repoLabelsByIdentity: {},
     collapsedRepoGroups: [],
+    shortcutOverrides: {},
   });
   usePulls.setState({ pullRequests: [] });
   useAccounts.setState({
@@ -460,8 +467,12 @@ describe("shortcut precedence", () => {
     expect(press(pty, { code: "Digit2" })).toBe(false);
     expect(loadRepo).toHaveBeenCalledWith("/other");
 
-    // The terminal toggle is the other binding that must survive PTY focus.
-    expect(press(pty, { code: "KeyT" })).toBe(false);
+    // The terminal toggle is the other binding that must survive PTY focus
+    // (⌘T on macOS; Ctrl+Shift+T on Windows/Linux so Ctrl+T stays with Bash).
+    expect(press(pty, isMac ? { code: "KeyT" } : { code: "KeyT", shiftKey: true })).toBe(false);
+    if (!isMac) {
+      expect(press(pty, { code: "KeyT" })).toBe(true);
+    }
   });
 
   it("toggles the terminal on a repository opened over SSH: it runs on the server", () => {
@@ -469,7 +480,7 @@ describe("shortcut precedence", () => {
     render(<Chrome />);
 
     // fireEvent returns false once the binding ran and claimed the chord.
-    expect(press(document, { code: "KeyT" })).toBe(false);
+    expect(press(document, isMac ? { code: "KeyT" } : { code: "KeyT", shiftKey: true })).toBe(false);
   });
 
   it("stashes working changes on mod+Shift+S, but not while the repo is loading", () => {
@@ -527,6 +538,247 @@ describe("shortcut precedence", () => {
     // swallow the key on its way to whatever else might want it.
     expect(press(document, { code: "Enter" })).toBe(true);
     expect(useUi.getState().leftTab).toBe("history");
+  });
+});
+
+describe("custom shortcut overrides dispatch", () => {
+  it("triggers a rebound shortcut on its new chord and ignores its old default", () => {
+    useUi.setState({
+      shortcutOverrides: {
+        [ShortcutId.Push]: { mod: true, alt: true, code: "KeyP" },
+      },
+    });
+    render(<Chrome />);
+
+    // Old default (mod+Shift+P) no longer triggers Push.
+    expect(press(document, { code: "KeyP", shiftKey: true })).toBe(true);
+    expect(push).not.toHaveBeenCalled();
+
+    // New custom chord (mod+Alt+P) triggers Push.
+    expect(press(document, { code: "KeyP", altKey: true })).toBe(false);
+    expect(push).toHaveBeenCalledOnce();
+  });
+
+  it("triggers bare single-key bindings outside inputs and suppresses them inside inputs and terminal", () => {
+    useUi.setState({
+      shortcutOverrides: {
+        [ShortcutId.ToggleTerminal]: { code: "KeyT" },
+        [ShortcutId.NewBranch]: { code: "KeyN" },
+      },
+    });
+    render(
+      <>
+        <Chrome />
+        <input data-testid="field" />
+        <div data-terminal-host>
+          <textarea data-testid="pty" />
+        </div>
+      </>,
+    );
+
+    // Inside a text input: bare key stands down.
+    expect(fireEvent.keyDown(screen.getByTestId("field"), { code: "KeyN" })).toBe(true);
+    expect(useUi.getState().createBranchOpen).toBe(false);
+
+    // Inside the focused terminal: even a TERMINAL_SAFE shortcut rebound to a
+    // bare key stands down so typing 't' reaches the PTY.
+    expect(fireEvent.keyDown(screen.getByTestId("pty"), { code: "KeyT" })).toBe(true);
+
+    // Outside inputs and terminal: bare key triggers the command.
+    expect(fireEvent.keyDown(document, { code: "KeyN" })).toBe(false);
+    expect(useUi.getState().createBranchOpen).toBe(true);
+  });
+
+  it("ignores unassigned (null) shortcuts", () => {
+    useRepo.setState({ selectedCommit: "c0ffee1", selectedCommits: ["c0ffee1"] });
+    useUi.setState({
+      shortcutOverrides: {
+        [ShortcutId.AiActions]: null,
+      },
+    });
+    render(<Chrome />);
+
+    expect(press(document, { code: "KeyA", shiftKey: true })).toBe(true);
+    expect(useUi.getState().aiActions).toBeNull();
+  });
+
+  it("preserves Ctrl+C for xterm shell input when ToggleTerminal is rebound to Ctrl+C, while Ctrl+Shift+T still toggles", () => {
+    // Test runs with Linux UA (`isMac === false`), matching Windows/Linux Ctrl semantics.
+    // Model xterm's textarea keydown handler (which runs before document and stops
+    // propagation whenever attachCustomKeyEventHandler returns true).
+    const ptyWrites: string[] = [];
+    const onXtermKeyDown = (event: KeyboardEvent) => {
+      const letXtermHandle = !matchesTerminalSafeShortcut(
+        event,
+        isMac,
+        useUi.getState().shortcutOverrides,
+      );
+      if (!letXtermHandle) return;
+      if (event.ctrlKey && !event.shiftKey && !event.altKey && event.code === "KeyC") {
+        ptyWrites.push("\x03");
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+
+    useUi.setState({
+      terminalView: "open",
+      shortcutOverrides: {
+        [ShortcutId.ToggleTerminal]: { mod: true, code: "KeyC" },
+      },
+    });
+    render(
+      <>
+        <Chrome />
+        <div data-terminal-host>
+          <textarea data-testid="pty" onKeyDown={(e) => onXtermKeyDown(e.nativeEvent)} />
+        </div>
+      </>,
+    );
+    const pty = screen.getByTestId("pty");
+
+    // Outside the terminal: Ctrl+C toggles the terminal.
+    expect(press(document, { code: "KeyC" })).toBe(false);
+    expect(useUi.getState().terminalView).toBe("collapsed");
+
+    // Reopen and focus inside xterm: Ctrl+C goes to the PTY as ETX, not GitLane.
+    act(() => useUi.setState({ terminalView: "open" }));
+    press(pty, { code: "KeyC" });
+    expect(ptyWrites).toEqual(["\x03"]);
+    expect(useUi.getState().terminalView).toBe("open");
+
+    // Even if an event bubbles past xterm, useShortcutDispatch itself rejects Ctrl+C in terminal focus.
+    const host = pty.parentElement!;
+    expect(press(host, { code: "KeyC" })).toBe(true);
+    expect(useUi.getState().terminalView).toBe("open");
+
+    // Rebinding ToggleTerminal to Ctrl+Shift+T yields out of xterm to GitLane.
+    act(() =>
+      useUi.setState({
+        shortcutOverrides: {
+          [ShortcutId.ToggleTerminal]: { mod: true, shift: true, code: "KeyT" },
+        },
+      }),
+    );
+    expect(press(pty, { code: "KeyT", key: "T", shiftKey: true })).toBe(false);
+    expect(useUi.getState().terminalView).toBe("collapsed");
+    expect(ptyWrites).toEqual(["\x03"]);
+
+    // Non-US layout: Ctrl+Shift+Slash producing `_` (C0 US) stays out of GitLane in terminal focus.
+    act(() =>
+      useUi.setState({
+        terminalView: "open",
+        shortcutOverrides: {
+          [ShortcutId.ToggleTerminal]: { mod: true, shift: true, code: "Slash" },
+        },
+      }),
+    );
+    expect(press(host, { code: "Slash", key: "_", shiftKey: true })).toBe(true);
+    expect(useUi.getState().terminalView).toBe("open");
+  });
+
+  it("dispatches custom global chords while ChangedFileList or CommitRow has focus", () => {
+    const onSelectFile = vi.fn();
+    const onSelectCommit = vi.fn();
+    useUi.setState({
+      shortcutOverrides: {
+        [ShortcutId.Push]: { mod: true, code: "ArrowDown" },
+        [ShortcutId.NewBranch]: { alt: true, code: "Enter" },
+      },
+    });
+    render(
+      <>
+        <Chrome />
+        <ChangedFileList
+          files={[
+            { path: "a.ts", status: "M", add: 1, del: 0, binary: false },
+            { path: "b.ts", status: "M", add: 1, del: 0, binary: false },
+          ]}
+          view={FileListView.Path}
+          activePath="a.ts"
+          onSelect={onSelectFile}
+        />
+        <CommitRow
+          commit={{
+            id: "c1",
+            shortId: "c1",
+            summary: "initial commit",
+            body: "",
+            authorName: "Ada",
+            authorEmail: "ada@example.test",
+            timestamp: 1,
+            parents: [],
+            lane: 0,
+            row: 0,
+            refs: [
+              { name: "main", kind: "branch" },
+              { name: "origin/main", kind: "remote" },
+            ],
+          }}
+          currentBranch="main"
+          selected={false}
+          focused={true}
+          flash={false}
+          dimmed={false}
+          query=""
+          top={0}
+          rowHeight={34}
+          graphColW={40}
+          onSelect={onSelectCommit}
+        />
+      </>,
+    );
+
+    // Focused ChangedFileList: Ctrl/Cmd+ArrowDown dispatches Push instead of navigating files.
+    const fileList = screen.getByRole("list");
+    fileList.focus();
+    expect(press(fileList, { code: "ArrowDown", key: "ArrowDown" })).toBe(false);
+    expect(push).toHaveBeenCalledOnce();
+    expect(onSelectFile).not.toHaveBeenCalled();
+
+    // Unmodified ArrowDown still navigates ChangedFileList.
+    expect(fireEvent.keyDown(fileList, { code: "ArrowDown", key: "ArrowDown" })).toBe(false);
+    expect(onSelectFile).toHaveBeenCalledWith("b.ts");
+
+    // Focused CommitRow: Alt+Enter dispatches NewBranch instead of selecting the commit.
+    const commitRow = screen.getByRole("button", { name: /initial commit/i });
+    commitRow.focus();
+    expect(fireEvent.keyDown(commitRow, { code: "Enter", key: "Enter", altKey: true })).toBe(false);
+    expect(useUi.getState().createBranchOpen).toBe(true);
+    expect(onSelectCommit).not.toHaveBeenCalled();
+
+    // Focused nested CombinedRefPill inside CommitRow: Alt+Enter bubbles to global dispatch
+    // without splitting/toggling the pill, while bare Enter still toggles the pill.
+    act(() => useUi.setState({ createBranchOpen: false }));
+    const pill = screen.getByRole("button", { name: /main — local \+ 1 remote in sync/i });
+    pill.focus();
+    expect(fireEvent.keyDown(pill, { code: "Enter", key: "Enter", altKey: true })).toBe(false);
+    expect(useUi.getState().createBranchOpen).toBe(true);
+    expect(screen.getByRole("button", { name: /main — local \+ 1 remote in sync/i })).toBeInTheDocument();
+
+    act(() => useUi.setState({ createBranchOpen: false }));
+    expect(fireEvent.keyDown(pill, { code: "Enter", key: "Enter" })).toBe(false);
+    expect(useUi.getState().createBranchOpen).toBe(false);
+    expect(screen.queryByRole("button", { name: /main — local \+ 1 remote in sync/i })).not.toBeInTheDocument();
+
+    // Numeric keypad binding (Num Lock on) runs NewBranch even while ChangedFileList is focused,
+    // while keypad Up/Down with Num Lock off navigates the list without triggering NewBranch.
+    onSelectFile.mockClear();
+    act(() =>
+      useUi.setState({
+        createBranchOpen: false,
+        shortcutOverrides: { [ShortcutId.NewBranch]: { code: "Numpad8" } },
+      }),
+    );
+    fileList.focus();
+    expect(fireEvent.keyDown(fileList, { code: "Numpad8", key: "8" })).toBe(false);
+    expect(useUi.getState().createBranchOpen).toBe(true);
+    expect(onSelectFile).not.toHaveBeenCalled();
+
+    act(() => useUi.setState({ createBranchOpen: false }));
+    expect(fireEvent.keyDown(fileList, { code: "Numpad2", key: "ArrowDown" })).toBe(false);
+    expect(onSelectFile).toHaveBeenCalledWith("b.ts");
+    expect(useUi.getState().createBranchOpen).toBe(false);
   });
 });
 

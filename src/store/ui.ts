@@ -13,6 +13,7 @@ import { persist } from "zustand/middleware";
 
 import { storeLinks } from "./links";
 import { sanitizeLanguagePreference } from "@/lib/i18n/locales";
+import { sanitizeShortcutOverrides } from "@/lib/shortcuts";
 import {
   createAppearanceSlice,
   persistedAppearance,
@@ -71,6 +72,7 @@ import {
 } from "./ui/review";
 import { createReviewNotesSlice, overlayOpenReviewNotes, resetReviewNotes, type ReviewNotesSlice } from "./ui/reviewNotes";
 import { createSettingsSlice, overlayOpenSettings, type SettingsSlice } from "./ui/settings";
+import { createShortcutsSlice, persistedShortcuts, type ShortcutsSlice } from "./ui/shortcuts";
 import {
   createTerminalChromeSlice,
   persistedTerminalChrome,
@@ -129,6 +131,7 @@ type UiState = UiTransitions &
   ReviewSlice &
   ReviewNotesSlice &
   SettingsSlice &
+  ShortcutsSlice &
   TerminalChromeSlice &
   ToastSlice &
   TooltipSlice &
@@ -230,6 +233,7 @@ export const persistedUiState = (s: UiState) => ({
   ...persistedComposer(s),
   ...persistedRepoLabels(s),
   ...persistedReview(s),
+  ...persistedShortcuts(s),
 });
 
 const LEGACY_DEFAULT_DATE_COLUMN_WIDTH = 76;
@@ -269,6 +273,7 @@ export const useUi = create<UiState>()(
       ...createNavigatorSlice(set),
       ...createTerminalChromeSlice(set),
       ...createSettingsSlice(set),
+      ...createShortcutsSlice(set),
       ...createWindowsSlice(set, get),
       ...createViewRoutingSlice(set),
       ...createPrViewSlice(set, get),
@@ -323,6 +328,7 @@ export const useUi = create<UiState>()(
           diffMode: sanitizeDiffMode(saved.diffMode),
           diffWhitespace: sanitizeDiffWhitespace(saved.diffWhitespace),
           selectionView: sanitizeSelectionView(saved.selectionView),
+          shortcutOverrides: sanitizeShortcutOverrides(saved.shortcutOverrides),
           skippedUpdateVersion: typeof saved.skippedUpdateVersion === "string" ? saved.skippedUpdateVersion : null,
         };
       },

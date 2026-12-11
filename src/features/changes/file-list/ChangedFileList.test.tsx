@@ -222,5 +222,34 @@ describe("ChangedFileList", () => {
 
       expect(document.activeElement).toBe(container);
     });
+
+    it("leaves modifier-bearing arrow chords alone so global shortcuts can run", () => {
+      const onSelect = vi.fn();
+      const container = list(FileListView.Path, "README.md", onSelect);
+
+      expect(fireEvent.keyDown(container, { code: "ArrowDown", key: "ArrowDown", ctrlKey: true })).toBe(true);
+      expect(fireEvent.keyDown(container, { code: "ArrowDown", key: "ArrowDown", metaKey: true })).toBe(true);
+      expect(fireEvent.keyDown(container, { code: "ArrowDown", key: "ArrowDown", altKey: true })).toBe(true);
+      expect(fireEvent.keyDown(container, { code: "ArrowDown", key: "ArrowDown", shiftKey: true })).toBe(true);
+      expect(onSelect).not.toHaveBeenCalled();
+    });
+
+    it("navigates with keypad Up/Down when Num Lock is off and ignores numeric Numpad8/Numpad2 when Num Lock is on", () => {
+      const onSelect = vi.fn();
+      const container = list(FileListView.Path, "src/app.ts", onSelect);
+
+      // Num Lock off: Numpad8 reports ArrowUp and Numpad2 reports ArrowDown.
+      expect(fireEvent.keyDown(container, { code: "Numpad2", key: "ArrowDown" })).toBe(false);
+      expect(onSelect).toHaveBeenLastCalledWith("src/ui/Bar.tsx");
+
+      expect(fireEvent.keyDown(container, { code: "Numpad8", key: "ArrowUp" })).toBe(false);
+      expect(onSelect).toHaveBeenLastCalledWith("README.md");
+
+      // Num Lock on: Numpad8/Numpad2 report "8"/"2" and are left alone for global bindings.
+      onSelect.mockClear();
+      expect(fireEvent.keyDown(container, { code: "Numpad2", key: "2" })).toBe(true);
+      expect(fireEvent.keyDown(container, { code: "Numpad8", key: "8" })).toBe(true);
+      expect(onSelect).not.toHaveBeenCalled();
+    });
   });
 });

@@ -100,6 +100,7 @@
     "commitMessageHint": "Redactar, Mejorar y Hacer commit con agente comparten este prompt. Siempre activo — no se puede ocultar.",
     "aiActionsTitle": "Acciones de IA",
     "aiActionsHint": "Comandos en el menú emergente de commit / WIP, Revisar todo y {{shortcut}}. Desactiva uno integrado para ocultarlo; añade los tuyos para tareas repetitivas. El prompt personalizado se sigue escribiendo al ejecutar. Guardar conserva el prompt; Cancelar lo descarta.",
+    "aiActionsHintUnbound": "Comandos en el menú emergente de commit / WIP y Revisar todo. Desactiva uno integrado para ocultarlo; añade los tuyos para tareas repetitivas. El prompt personalizado se sigue escribiendo al ejecutar. Guardar conserva el prompt; Cancelar lo descarta.",
     "addCommand": "Añadir comando",
     "untitledCommand": "Comando sin título",
     "thisCommand": "este comando",
