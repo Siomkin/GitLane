@@ -22,8 +22,14 @@ export interface RepoActions {
   /** Open the repo at `path`. An already-open path just activates its tab.
    * `replaceTab` switches an existing tab to the new path in place (the
    * in-place worktree switch, GL-110) instead of appending a sibling tab; a
-   * genuinely new tab is inserted grouped next to its repository's tabs. */
-  loadRepo: (path: string, opts?: { replaceTab?: string }) => Promise<void>;
+   * genuinely new tab is inserted grouped next to its repository's tabs.
+   * `canPublish` lets background/external open flows (such as OS folder drops)
+   * abort before phase 2 publishes and runs `onRepoSwitched()` if a blocking
+   * modal opened while `open_repo` was in flight. */
+  loadRepo: (
+    path: string,
+    opts?: { replaceTab?: string; canPublish?: () => boolean },
+  ) => Promise<void>;
   /** Abandon the pending open (tab-open-progress): the repository on screen
    * stays, and the open's late result is dropped like any superseded one. */
   cancelPendingOpen: () => void;

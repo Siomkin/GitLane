@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { PointerEvent as ReactPointerEvent } from "react";
 import type { CommitNode, FileChange, RepoGraph, StashEntry } from "@/lib/api";
+import { beginBranchPointerDrag } from "@/hooks/branchPointerDrag";
 import { emptyAdvancedState } from "@/lib/advancedRepoState";
 import { useRepo } from "@/store/repo";
 import { rowHeightFor, useUi, actionMenuOf, commitMenuOf, stashMenuOf } from "@/store/ui";
@@ -413,12 +415,27 @@ describe("HistoryWorkspace — virtualized history", () => {
     fireEvent.contextMenu(row, { clientX: 40, clientY: 60 });
     expect(commitMenuOf(useUi.getState())).toMatchObject({ sha: "c500", x: 40, y: 60 });
 
-    fireEvent.dragOver(row);
-    fireEvent.drop(row, { clientX: 70, clientY: 80 });
+    // Dropping a branch on a commit row is a pointer gesture now (issue #717
+    // turned native file drag on, disabling HTML5 dnd): the row declares the
+    // target with data attributes and the controller opens the menu at release.
+    beginBranchPointerDrag({
+      source: { kind: "local", name: "feature/large-history" },
+      event: {
+        button: 0,
+        clientX: 5,
+        clientY: 5,
+        stopPropagation: () => {},
+      } as unknown as ReactPointerEvent<HTMLElement>,
+    });
+    fireEvent.pointerMove(row, { clientX: 30, clientY: 30 });
+    fireEvent.pointerUp(row, { clientX: 70, clientY: 80 });
     expect(actionMenuOf(useUi.getState())).toMatchObject({
       from: { kind: "local", name: "feature/large-history" },
       to: { kind: "commit", sha: "c500" },
     });
+    // Retire the release's click-swallow the way the next interaction would.
+    fireEvent.pointerDown(document.body, { clientX: 0, clientY: 0 });
+    fireEvent.pointerUp(document.body, { clientX: 0, clientY: 0 });
   });
 
   it("shows explicit incremental loading and requests the next page", async () => {

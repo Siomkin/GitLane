@@ -398,6 +398,19 @@ time; A guards the runtime shape); it is not required now.
   existing `gitlane.ui` Zustand persisted UI preferences in `localStorage` (UI preference,
   zero sensitivity — never a secret).
 
+## Native OS window drag-and-drop (GitHub #717)
+
+- **Config change:** `src-tauri/tauri.conf.json` sets `dragDropEnabled: true` on the main
+  window so OS-level folder drops from Finder/Explorer reach the frontend through
+  `getCurrentWebview().onDragDropEvent(...)` (`src/hooks/useOsFolderDrop.ts`). No new
+  Tauri plugin, capability permission, or CSP entry is required.
+- **Internal DnD coexistence:** Enabling native drag-and-drop disables HTML5 `dataTransfer`
+  drag-and-drop inside the webview on Windows and Linux. `RepoTabStrip` already uses
+  `@dnd-kit/react` pointer sensors; branch ref drag-and-drop (`src/hooks/useBranchRefDrag.ts`
+  + `src/hooks/branchPointerDrag.ts` + `src/lib/branchDragTargets.ts`) uses pointer events
+  and declarative `[data-branch-drop-target]` attributes instead of HTML5 DnD so both
+  OS drops and in-app drags work identically across platforms.
+
 ## Follow-up work
 
 - GL-47: audit Tauri v2 plugins against this decision record.

@@ -1,8 +1,8 @@
 import { memo, type MouseEvent as ReactMouseEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { BranchKind, type CommitNode } from "@/lib/api";
-import { GraphTargetKind } from "@/lib/graphActions";
+import { type CommitNode } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { commitDropTargetAttrs } from "@/lib/branchDragTargets";
 import { focusRing } from "@/lib/ui";
 import { useRepo } from "@/store/repo";
 import { selectionForContextMenu } from "@/store/selection";
@@ -108,21 +108,11 @@ export const CommitRow = memo(function CommitRow({
       }}
       // A commit is a target only for a local branch: remote-tracking refs are
       // useful sources for local-branch operations, but are never writable.
-      // Read at event time, not subscribed: a drag start must not re-render every row.
-      onDragOver={(e) => {
-        if (useUi.getState().draggingFrom?.kind === BranchKind.Local) e.preventDefault();
-      }}
-      onDrop={(e) => {
-        const draggingFrom = useUi.getState().draggingFrom;
-        if (draggingFrom?.kind !== BranchKind.Local) return;
-        e.preventDefault();
-        useUi.getState().openMenu({ kind: MenuKind.Action, state: {
-          x: e.clientX,
-          y: e.clientY,
-          from: draggingFrom,
-          to: { kind: GraphTargetKind.Commit, sha: commit.id, shortSha: commit.shortId },
-        } });
-      }}
+      // The attributes declare the target; the pointer-drag controller
+      // (hooks/branchPointerDrag) hit-tests them at release and opens the
+      // action menu — the row itself stays passive, so a drag start still
+      // re-renders nothing here.
+      {...commitDropTargetAttrs(commit.id, commit.shortId)}
     >
       <div
         className={cn(

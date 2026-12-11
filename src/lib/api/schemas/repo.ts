@@ -4,6 +4,7 @@
 import { z } from "zod";
 import {
   ForgeKind,
+  type DroppedPathProbe,
   type ForgeCapabilities,
   type RecentStatus,
   type RemoteInfo,
@@ -48,6 +49,12 @@ export const recentStatusSchema = z.object({
   mainPath: z.string().nullish(),
 });
 
+export const droppedPathProbeSchema = z.object({
+  path: z.string(),
+  kind: z.enum(["file", "missing", "folder", "repository"]),
+  repoRoot: z.string().nullable(),
+});
+
 const forgeKindSchema = z.enum(Object.values(ForgeKind));
 
 export const forgeCapabilitiesSchema = z.object({
@@ -81,6 +88,7 @@ assertEqual<z.infer<typeof repoSummarySchema>, RepoSummary>(true);
 assertEqual<z.infer<typeof repoIdentitySchema>, RepoIdentity>(true);
 assertEqual<z.infer<typeof signingKeySchema>, SigningKey>(true);
 assertEqual<z.infer<typeof recentStatusSchema>, RecentStatus>(true);
+assertEqual<z.infer<typeof droppedPathProbeSchema>, DroppedPathProbe>(true);
 assertEqual<z.infer<typeof forgeKindSchema>, ForgeKind>(true);
 assertEqual<z.infer<typeof forgeCapabilitiesSchema>, ForgeCapabilities>(true);
 assertEqual<z.infer<typeof repoForgeSchema>, RepoForge>(true);

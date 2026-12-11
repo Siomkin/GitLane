@@ -29,7 +29,22 @@ beforeEach(() => {
   });
 });
 
-const dataTransfer = () => ({ setData: vi.fn(), effectAllowed: "" });
+/** The row drag is a pointer gesture (issue #717's native file drag disabled
+ * HTML5 dnd): press the row and move past the threshold — the gesture is live
+ * (draggingFrom set) while the test asserts. */
+const dragRow = (row: Element) => {
+  fireEvent.pointerDown(row, { button: 0, clientX: 5, clientY: 5 });
+  fireEvent.pointerMove(row, { clientX: 30, clientY: 30 });
+};
+
+/** Release a live drag over a neutral spot — no target under it, so the
+ * controller clears the drag without opening a menu — and close the gesture
+ * boundary (the release arms a click-swallow; a pointerdown retires it). */
+const releaseNeutral = () => {
+  fireEvent.pointerUp(document.body, { clientX: 30, clientY: 30 });
+  fireEvent.pointerDown(document.body, { clientX: 0, clientY: 0 });
+  fireEvent.pointerUp(document.body, { clientX: 0, clientY: 0 });
+};
 
 describe("BranchRow", () => {
   it("navigates to the ref tip on click and closes the navigator", () => {
@@ -90,16 +105,18 @@ describe("BranchRow", () => {
 
   it("drags a local branch as a local ref; tags are not drag sources", () => {
     render(<BranchRow name="feature" kind="local" oid="abc123" />);
-    fireEvent.dragStart(screen.getByText("feature"), { dataTransfer: dataTransfer() });
+    dragRow(screen.getByText("feature"));
     expect(useUi.getState().draggingFrom).toEqual({ name: "feature", kind: "local" });
+    releaseNeutral();
 
     // Unmount the first tree before rendering the second — colliding labels
     // between two mounted rows would make the queries ambiguous.
     cleanup();
     useUi.setState({ draggingFrom: null });
     render(<BranchRow name="v1.0" kind="tag" oid="tag123" />);
-    fireEvent.dragStart(screen.getByText("v1.0"), { dataTransfer: dataTransfer() });
+    dragRow(screen.getByText("v1.0"));
     expect(useUi.getState().draggingFrom).toBeNull();
+    releaseNeutral();
   });
 
   it("reports isCurrent in the context-menu payload for the checked-out branch", () => {
@@ -166,13 +183,14 @@ describe("BranchRow", () => {
   });
 
   it("does not start a ref drag from the pin control", () => {
-    // The pin sits inside the row, which is itself a drag source — without an
-    // explicit opt-out, dragging the pin would drag the branch.
+    // The pin is a sibling of the row's interactive element, so a press on it
+    // never reaches the row's drag source — dragging the pin drags nothing.
     render(<BranchRow name="feature" kind="local" oid="abc123" />);
     const pin = screen.getByRole("button", { name: "Pin feature to top" });
 
     expect(pin).toHaveAttribute("draggable", "false");
-    fireEvent.dragStart(pin, { dataTransfer: dataTransfer() });
+    dragRow(pin);
+    releaseNeutral();
     expect(useUi.getState().draggingFrom).toBeNull();
   });
 
@@ -268,8 +286,10 @@ describe("BranchRow", () => {
       isCurrent: false,
     });
 
-    fireEvent.dragStart(row, { dataTransfer: dataTransfer() });
+    // The full ref name is the drag source, not the displayed leaf label.
+    dragRow(row);
     expect(useUi.getState().draggingFrom).toEqual({ name: "feature/sub/payment", kind: "local" });
+    releaseNeutral();
 
     fireEvent.click(pin);
     expect(useUi.getState().pinnedNavRefsByRepo).toEqual({

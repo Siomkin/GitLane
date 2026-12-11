@@ -152,5 +152,15 @@
     "initializing": "Initialisation…",
     "initButton": "Initialiser comme dépôt Git",
     "locate": "Localiser…"
+  },
+  "folderDrop": {
+    "overlayHint": "Déposez pour ouvrir le dossier comme dépôt",
+    "overlaySubhint": "Les sous-dossiers ouvrent leur dépôt · les dossiers simples proposent git init",
+    "filesSkippedToast_one": "{{count}} fichier ignoré — seuls les dossiers peuvent être ouverts comme dépôts",
+    "filesSkippedToast_other": "{{count}} fichiers ignorés — seuls les dossiers peuvent être ouverts comme dépôts",
+    "initConfirmTitle": "Initialiser en dépôt git ?",
+    "initConfirmMessage": "« {{name}} » n'est pas encore un dépôt git. Git va initialiser un nouveau dépôt directement dans ce dossier — vos fichiers restent inchangés et la branche initiale suit le réglage par défaut de Git (init.defaultBranch).",
+    "initConfirmFolderLabel": "Dossier",
+    "initConfirmAction": "Initialiser"
   }
 }

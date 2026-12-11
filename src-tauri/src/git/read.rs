@@ -24,5 +24,5 @@ pub use paths::suggest_tree_paths;
 pub use range::{ancestor_refs, default_base_branch, range_commits};
 pub use recents::recents_status;
 pub use remotes::list_remotes;
-pub use repo::{commit_graph, open, open_path, summary_classified};
+pub use repo::{commit_graph, open, open_path, probe_dropped_paths, summary_classified};
 pub use search::search_history;

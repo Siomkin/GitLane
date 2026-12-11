@@ -152,5 +152,15 @@
     "initializing": "正在初始化…",
     "initButton": "初始化为 Git 仓库",
     "locate": "定位…"
+  },
+  "folderDrop": {
+    "overlayHint": "松开以将该文件夹作为仓库打开",
+    "overlaySubhint": "子目录自动归位到仓库根 · 普通文件夹会询问是否原地 git init",
+    "filesSkippedToast_one": "已跳过 {{count}} 个文件——只有文件夹才能作为仓库打开",
+    "filesSkippedToast_other": "已跳过 {{count}} 个文件——只有文件夹才能作为仓库打开",
+    "initConfirmTitle": "原地初始化为 git 仓库？",
+    "initConfirmMessage": "“{{name}}”还不是 git 仓库。Git 将在这个文件夹内原地创建新仓库——文件保持原样，初始分支遵循 Git 的默认设置（init.defaultBranch）。",
+    "initConfirmFolderLabel": "文件夹",
+    "initConfirmAction": "初始化"
   }
 }

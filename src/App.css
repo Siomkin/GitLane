@@ -373,3 +373,12 @@ textarea {
 .graph-scroll canvas {
   display: block;
 }
+
+/* A live pointer-driven branch drag (hooks/branchPointerDrag): suppress text
+   selection under the gesture and show the move cursor, the way the browser
+   used to for the HTML5 drag this replaced. */
+.branch-pointer-drag-active,
+.branch-pointer-drag-active * {
+  cursor: move !important;
+  user-select: none !important;
+}
