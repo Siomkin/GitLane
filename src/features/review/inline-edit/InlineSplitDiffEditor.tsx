@@ -20,7 +20,7 @@ const BaselineLine = memo(function BaselineLine({
 }) {
   return (
     <div
-      className={removed ? "bg-rose-500/15" : undefined}
+      className={removed ? "bg-rose-500/15 pr-4" : "pr-4"}
       style={{ height: LINE_H, whiteSpace: "pre", width: "max-content", minWidth: "100%" }}
     >
       <span className="mr-3 inline-block w-12 select-none text-right text-neutral-400">{index + 1}</span>

@@ -40,13 +40,19 @@ const PAD_Y = 8; // px — vertical padding shared by textarea, backdrop, and gu
 /** Text box metrics shared verbatim by the textarea and the backdrop so their
  * glyphs land on the same pixels (any drift misaligns the highlight). */
 export const BOX = { fontFamily: MONO_FONT, fontSize: "12.5px", lineHeight: `${LINE_H}px`, tabSize: 2 } as const;
-const CODE_PAD = `${PAD_Y}px 16px ${PAD_Y}px 12px`;
+const PAD_L = 12; // px — horizontal padding shared by textarea and each backdrop row
+const PAD_R = 16;
+const CODE_PAD = `${PAD_Y}px ${PAD_R}px ${PAD_Y}px ${PAD_L}px`;
 
 /** One backdrop row. Memoized on its own text so a keystroke only re-tokenizes
- * the edited line, not every line in the file. */
+ * the edited line, not every line in the file. Horizontal padding lives on the
+ * row (not `<pre>`) so changed-line highlights span edge-to-edge without gaps. */
 const BackdropLine = memo(function BackdropLine({ content, lang, changed }: { content: string; lang: Language; changed?: boolean }) {
   return (
-    <div className={cn("whitespace-pre", changed && "bg-emerald-500/15")} style={{ height: LINE_H, width: "max-content", minWidth: "100%" }}>
+    <div
+      className={cn("whitespace-pre", changed && "bg-emerald-500/15")}
+      style={{ height: LINE_H, width: "max-content", minWidth: "100%", paddingLeft: PAD_L, paddingRight: PAD_R }}
+    >
       <Tokens content={content} lang={lang} />
     </div>
   );
@@ -216,7 +222,7 @@ export function FileEditor({
               ref={backdropRef}
               aria-hidden
               className="pointer-events-none absolute inset-0 m-0 overflow-hidden text-neutral-700 dark:text-neutral-300"
-              style={{ ...BOX, padding: CODE_PAD }}
+              style={{ ...BOX, padding: `${PAD_Y}px 0` }}
             >
               {lines.map((line, i) => (
                 <BackdropLine key={i} content={line} lang={lang} changed={!!alignment?.tags[i] && alignment.tags[i] !== LineChange.None} />
