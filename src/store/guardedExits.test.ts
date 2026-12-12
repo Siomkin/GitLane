@@ -83,12 +83,14 @@ describe.each<[keyof RepoState, () => Promise<void>, unknown[]]>([
     expect(spy).toHaveBeenCalledWith(...args);
   });
 
-  it("keeps the draft when the user declines", () => {
-    useRepo.setState({ fileView: DIRTY });
+  it.each(["file", "diff"] as const)("keeps the %s draft when the user declines", (surface) => {
+    const fileView = { ...DIRTY, surface };
+    useRepo.setState({ fileView });
     void exit();
+    expect(confirmDialog()).toBeTruthy();
     useUi.setState({ confirm: null });
     expect(spy).not.toHaveBeenCalled();
-    expect(useRepo.getState().fileView).toBe(DIRTY);
+    expect(useRepo.getState().fileView).toBe(fileView);
   });
 
   it("does not ask for a clean editor", () => {

@@ -22,6 +22,7 @@ beforeEach(() => {
   invokeMock.mockImplementation(emptyIpcInvoke);
   useRepo.setState({
     summary,
+    fileView: null,
     // a.ts fully staged, b.ts partly, c.ts not at all.
     changes: {
       staged: [file("a.ts"), file("b.ts")],
@@ -39,6 +40,38 @@ beforeEach(() => {
 const box = (path: string) => screen.getByRole("checkbox", { name: new RegExp(`(Include|Exclude) ${path}`) });
 
 describe("WorkingInspector — Include view", () => {
+  it("blocks Include actions while a diff draft is dirty", () => {
+    useRepo.setState({ fileView: {
+      surface: "diff", path: "b.ts", loading: false, error: null, content: null,
+      edit: { draft: "changed", baseSize: 0, baseExpectedState: "s", saving: false, error: null },
+    } });
+    render(<WorkingInspector onOpenChanges={() => {}} />);
+    expect(box("b.ts")).toBeDisabled();
+    expect(box("c.ts")).toBeDisabled();
+  });
+
+  it("blocks Staging-area actions and guards Review all while a diff draft is dirty", () => {
+    useUi.setState({ changesView: "staging", confirm: null });
+    useRepo.setState({ fileView: {
+      surface: "diff", path: "b.ts", loading: false, error: null, content: null,
+      edit: { draft: "changed", baseSize: 0, baseExpectedState: "s", saving: false, error: null },
+    } });
+    const onOpenChanges = vi.fn();
+    render(<WorkingInspector onOpenChanges={onOpenChanges} />);
+    expect(screen.getByRole("button", { name: "Stage all" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Unstage all" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Discard all/i })).toBeDisabled();
+    for (const btn of screen.getAllByRole("button", { name: "Stage file" })) expect(btn).toBeDisabled();
+
+    fireEvent.click(screen.getByRole("button", { name: /review all/i }));
+    expect(onOpenChanges).not.toHaveBeenCalled();
+    const confirm = useUi.getState().confirm;
+    expect(confirm).toBeTruthy();
+    confirm!.onConfirm();
+    expect(useRepo.getState().fileView).toBeNull();
+    expect(onOpenChanges).toHaveBeenCalledWith(true);
+  });
+
   it("lists every path once with its three-state checkbox", () => {
     render(<WorkingInspector onOpenChanges={() => {}} />);
     expect(screen.getByText("Changes (3)")).toBeInTheDocument();

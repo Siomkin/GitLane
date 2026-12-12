@@ -72,7 +72,7 @@ export function centerViewInputOf(
     comparing: !!repo.compare,
     fileHistoryOpen: !!repo.fileHistory,
     stackedReviewOpen: !!ui.stackedReview,
-    fileViewOpen: !!repo.fileView,
+    fileViewOpen: !!repo.fileView && repo.fileView.surface !== "diff",
     changesAll: ui.changesAll,
     selectedFileSource: repo.selectedFile?.source ?? null,
   };

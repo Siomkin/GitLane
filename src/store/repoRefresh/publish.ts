@@ -127,7 +127,7 @@ const worktreeReconciliation = reconcileWorktreeState({
   opStatus: opRead.value,
   operation: get().operation,
   operationAdvisory: get().operationAdvisory,
-  selectedFile: get().selectedFile,
+  selectedFile: get().fileView?.surface === "diff" ? null : get().selectedFile,
   wipSelected: get().wipSelected,
 });
 // Only the lanes this refresh still owns report their outcomes: a superseded

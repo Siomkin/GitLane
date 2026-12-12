@@ -46,23 +46,27 @@ export function Tokens({
   lang = Language.Generic,
   marks,
   markColor,
+  wrap = false,
 }: {
   content: string;
   lang?: Language;
   /** Changed-word ranges to tint over the syntax colours (word-level diff). */
   marks?: CharRange[];
   markColor?: string;
+  /** Soft-wrap long lines inside fixed-width diff rows (keep false for fixed-height editors). */
+  wrap?: boolean;
 }) {
   const dark = useResolvedTheme() === "dark";
+  const textClass = wrap ? "whitespace-pre-wrap [overflow-wrap:anywhere]" : "whitespace-pre";
   // Highlighting runs a global regex per call; memoize so a parent re-render
   // (or a sibling line's state change) doesn't re-tokenize this line. Diffs pass
   // no `lang` and keep the generic tokenizer (unchanged); the file viewer passes
   // the file's detected language to colour by type.
   const tokens = useMemo(() => highlight(content, dark, lang), [content, dark, lang]);
-  if (tokens.length === 0) return <span className="whitespace-pre"> </span>;
+  if (tokens.length === 0) return <span className={textClass}> </span>;
   if (!marks?.length) {
     return (
-      <span className="whitespace-pre">
+      <span className={textClass}>
         {tokens.map((tok, i) => (
           <span key={i} style={{ color: tok.color }}>
             {tok.text}
@@ -90,7 +94,7 @@ export function Tokens({
     offset += tok.text.length;
   }
   return (
-    <span className="whitespace-pre">
+    <span className={textClass}>
       {pieces.map((piece, i) => (
         <span
           key={i}
@@ -265,7 +269,7 @@ export const UnifiedLine = memo(function UnifiedLine({
   const grid = (
     <div
       className={cn(
-        "grid grid-cols-[92px_minmax(0,1fr)_36px] items-center",
+        "grid grid-cols-[92px_minmax(0,1fr)_36px] items-start",
         tone === "ctx" && !covered && !selecting && "hover:bg-black/[0.02] dark:hover:bg-white/[0.03]",
       )}
       style={{
@@ -295,8 +299,8 @@ export const UnifiedLine = memo(function UnifiedLine({
           {stage && <LineStageButton stage={stage} className="absolute inset-0 m-auto" />}
         </span>
       </div>
-      <span className="overflow-hidden pl-2">
-        <Tokens content={line.content} marks={marks} markColor={wordMarkColor(tone)} />
+      <span className="min-w-0 pl-2">
+        <Tokens content={line.content} marks={marks} markColor={wordMarkColor(tone)} wrap />
       </span>
       <span className="flex items-center justify-end pr-3">{comments ? <CommentHandle row={comments} /> : null}</span>
     </div>

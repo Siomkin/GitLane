@@ -122,6 +122,7 @@
     "graphTitle": "Retour au graphe des commits (Échap)",
     "edit": "Modifier",
     "editTitle": "Modifier ce fichier dans l’éditeur intégré",
+    "inlineEditTitle": "Modifier la copie de travail dans la vue côte à côte",
     "whitespaceAria": "Filtre d’espaces du diff",
     "whitespaceTitle": "Choisir comment afficher les changements d’espaces dans les diffs",
     "whitespace": {

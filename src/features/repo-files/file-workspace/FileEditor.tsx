@@ -35,18 +35,24 @@ import {
 
 const SAVE = SHORTCUTS.find((s) => s.id === ShortcutId.EditorSave);
 
-const LINE_H = 20; // px — must match the textarea's line-height exactly
+export const LINE_H = 20;
 const PAD_Y = 8; // px — vertical padding shared by textarea, backdrop, and gutter
 /** Text box metrics shared verbatim by the textarea and the backdrop so their
  * glyphs land on the same pixels (any drift misaligns the highlight). */
-const BOX = { fontFamily: MONO_FONT, fontSize: "12.5px", lineHeight: `${LINE_H}px`, tabSize: 2 } as const;
-const CODE_PAD = `${PAD_Y}px 16px ${PAD_Y}px 12px`;
+export const BOX = { fontFamily: MONO_FONT, fontSize: "12.5px", lineHeight: `${LINE_H}px`, tabSize: 2 } as const;
+const PAD_L = 12; // px — horizontal padding shared by textarea and each backdrop row
+const PAD_R = 16;
+const CODE_PAD = `${PAD_Y}px ${PAD_R}px ${PAD_Y}px ${PAD_L}px`;
 
 /** One backdrop row. Memoized on its own text so a keystroke only re-tokenizes
- * the edited line, not every line in the file. */
-const BackdropLine = memo(function BackdropLine({ content, lang }: { content: string; lang: Language }) {
+ * the edited line, not every line in the file. Horizontal padding lives on the
+ * row (not `<pre>`) so changed-line highlights span edge-to-edge without gaps. */
+const BackdropLine = memo(function BackdropLine({ content, lang, changed }: { content: string; lang: Language; changed?: boolean }) {
   return (
-    <div className="whitespace-pre" style={{ height: LINE_H, width: "max-content", minWidth: "100%" }}>
+    <div
+      className={cn("whitespace-pre", changed && "bg-emerald-500/15")}
+      style={{ height: LINE_H, width: "max-content", minWidth: "100%", paddingLeft: PAD_L, paddingRight: PAD_R }}
+    >
       <Tokens content={content} lang={lang} />
     </div>
   );
@@ -88,7 +94,11 @@ export function FileEditor({
   baseline,
   onChange,
   onSave,
+  alignment,
+  onScroll,
 }: {
+  alignment?: LineChanges | null;
+  onScroll?: (top: number, left: number) => void;
   draft: string;
   dirty: boolean;
   saving: boolean;
@@ -145,10 +155,11 @@ export function FileEditor({
   // (deferred) draft text (counts lines before splitting, so a newline-dense file
   // can't allocate before the cap rejects it) and only when highlighting is on.
   const deferredDraft = useDeferredValue(draft);
-  const changes = useMemo(
+  const computed = useMemo(
     () => (highlighted ? computeLineChangesText(baseline == null ? null : toLf(baseline), deferredDraft) : null),
     [highlighted, baseline, deferredDraft],
   );
+  const changes = alignment === undefined ? computed : alignment;
   // Ruler denominator comes from the SAME deferred snapshot as `changes`, so the
   // marks stay internally consistent while the deferred diff trails live typing.
   const deferredLineCount = useMemo(() => countLines(deferredDraft), [deferredDraft]);
@@ -166,6 +177,7 @@ export function FileEditor({
       backdropRef.current.scrollLeft = ta.scrollLeft;
     }
     if (gutterRef.current) gutterRef.current.scrollTop = ta.scrollTop;
+    onScroll?.(ta.scrollTop, ta.scrollLeft);
   };
 
   // Scroll so the line at `fraction` of the file is centred in the viewport
@@ -183,7 +195,7 @@ export function FileEditor({
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       {error && (
         <div className="flex shrink-0 items-center gap-2 border-b border-rose-500/20 bg-rose-500/[0.08] px-3 py-2 text-[12px] text-rose-700 dark:text-rose-300">
           <WarningIcon className="h-3.5 w-3.5 shrink-0" />
@@ -210,10 +222,10 @@ export function FileEditor({
               ref={backdropRef}
               aria-hidden
               className="pointer-events-none absolute inset-0 m-0 overflow-hidden text-neutral-700 dark:text-neutral-300"
-              style={{ ...BOX, padding: CODE_PAD }}
+              style={{ ...BOX, padding: `${PAD_Y}px 0` }}
             >
               {lines.map((line, i) => (
-                <BackdropLine key={i} content={line} lang={lang} />
+                <BackdropLine key={i} content={line} lang={lang} changed={!!alignment?.tags[i] && alignment.tags[i] !== LineChange.None} />
               ))}
             </pre>
           )}

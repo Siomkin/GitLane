@@ -65,6 +65,12 @@ pub async fn repo_file_head_text(
     blocking(move || git::status::repo_file_head_text(&path, &file)).await
 }
 
+#[cfg(feature = "desktop")]
+#[tauri::command]
+pub async fn index_file_text(path: String, file: String) -> Result<Option<String>, CommandError> {
+    blocking(move || git::status::index_file_text(&path, &file)).await
+}
+
 /// Save an edited worktree file back to disk for the in-app file editor. A
 /// guarded, atomic write (overwrite-only, binary + exact-state refusals, temp +
 /// rename) that runs on the blocking pool like the read; resolves with the next

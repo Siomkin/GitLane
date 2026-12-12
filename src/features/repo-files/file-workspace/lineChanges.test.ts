@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeLineChanges, computeLineChangesText, countLines, LineChange } from "./lineChanges";
+import { computeLineChanges, computeLineChangesText, countLines, LineChange, myers } from "./lineChanges";
 
 const L = (s: string) => s.split("\n");
 
@@ -119,5 +119,12 @@ describe("computeLineChangesText", () => {
     const { tags } = computeLineChangesText("a\nb", cur);
     expect(tags).toHaveLength(20_002);
     expect(tags.every((t) => t === LineChange.None)).toBe(true);
+  });
+});
+
+describe("myers", () => {
+  it("returns an empty op list for two empty inputs and null past maxD", () => {
+    expect(myers([], [])).toEqual([]);
+    expect(myers(["a", "b"], ["c", "d"], 1)).toBeNull();
   });
 });

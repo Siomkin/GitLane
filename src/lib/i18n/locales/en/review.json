@@ -122,6 +122,7 @@
     "graphTitle": "Back to commit graph (Esc)",
     "edit": "Edit",
     "editTitle": "Edit this file in the built-in editor",
+    "inlineEditTitle": "Edit the working tree in a split diff",
     "whitespaceAria": "Whitespace diff filter",
     "whitespaceTitle": "Choose how whitespace changes are shown in diffs",
     "whitespace": {

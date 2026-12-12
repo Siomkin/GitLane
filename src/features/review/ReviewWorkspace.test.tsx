@@ -438,11 +438,37 @@ describe("ReviewWorkspace — edit button", () => {
   };
   const remoteSummary = { ...localSummary, path: "ssh://devbox/srv/app", workdir: "ssh://devbox/srv/app" };
 
-  it("opens the file in the editor when Edit is clicked", () => {
+  it("keeps a dirty draft on cancelled Escape and restores the layout on Done", async () => {
+    const refresh = vi.spyOn(useRepo.getState(), "refresh").mockResolvedValue(true);
+    useRepo.setState({
+      summary: localSummary, fileView: null, fileDiff: bigDiff(2),
+      selectedFile: { path: "src/huge.ts", source: "unstaged" },
+    });
+    useUi.setState({ diffMode: "unified", confirm: null });
+    invokeMock.mockImplementation(async (cmd) => cmd === "index_file_text" ? "index" :
+      { text: "disk", size: 4, binary: false, truncated: false, expectedState: "s1" });
+    render(<ReviewWorkspace />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    const editor = await screen.findByRole("textbox");
+    expect(useRepo.getState().fileView?.baseline).toBe("index");
+    fireEvent.change(editor, { target: { value: "draft" } });
+    fireEvent.keyDown(editor, { key: "Escape" });
+    expect(useUi.getState().confirm).toBeTruthy();
+    useUi.setState({ confirm: null });
+    expect(editor).toHaveValue("draft");
+    fireEvent.click(screen.getByRole("button", { name: "Revert" }));
+    expect(editor).toHaveValue("disk");
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(useUi.getState().diffMode).toBe("unified");
+    refresh.mockRestore();
+  });
+
+  it("opens staged files in the standalone editor", () => {
     const openRepoFile = vi.fn().mockResolvedValue(undefined);
     useRepo.setState({
       summary: localSummary,
-      selectedFile: { path: "src/huge.ts", source: "unstaged" },
+      selectedFile: { path: "src/huge.ts", source: "staged" },
       openRepoFile,
     });
 

@@ -54,6 +54,7 @@ const LOCAL_ONLY: &[&str] = &[
     "open_path_in_editor",
     "reveal_in_file_manager",
     "reveal_path",
+    "index_file_text",
     "write_repo_file",
     // Creating or listing repositories on this computer.
     "cancel_clone",

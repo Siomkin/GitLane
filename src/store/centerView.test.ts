@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { deriveCenterView, type CenterViewInput } from "./centerView";
+import { centerViewInputOf, deriveCenterView, type CenterViewInput } from "./centerView";
 
 /** Baseline: history tab, nothing overlaid — the default view. */
 const base: CenterViewInput = {
@@ -15,6 +15,20 @@ const base: CenterViewInput = {
 };
 
 describe("deriveCenterView", () => {
+  it.each(["diff", "file", undefined] as const)("routes the %s file surface in Changes", (surface) => {
+    const input = centerViewInputOf(
+      {
+        operation: null,
+        compare: null,
+        fileHistory: null,
+        selectedFile: { path: "a.ts", source: "unstaged" },
+        fileView: { surface, path: "a.ts", loading: false, content: null, error: null },
+      },
+      { leftTab: "changes", stackedReview: null, changesAll: false },
+    );
+    expect(deriveCenterView(input)).toBe(surface === "diff" ? "review" : "file");
+  });
+
   it("defaults to the history graph", () => {
     expect(deriveCenterView(base)).toBe("history");
   });

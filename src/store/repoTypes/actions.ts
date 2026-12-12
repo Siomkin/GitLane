@@ -231,6 +231,8 @@ export interface RepoActions {
   /** Enter in-app edit mode for the open file (seeds the draft from the current
    * text). No-op unless the file is editable (present, text, not binary, not
    * truncated). */
+  openInlineDiffEdit: (path: string, baseline: "index" | "head") => Promise<void>;
+  closeInlineDiffEdit: () => void;
   beginFileEdit: () => void;
   /** Update the editable draft as the user types. */
   updateFileDraft: (text: string) => void;

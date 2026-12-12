@@ -1166,4 +1166,27 @@ describe("ActionBar worktree indicator", () => {
     fireEvent.click(screen.getByRole("button", { name: "Back to main checkout" }));
     expect(openWorktree).toHaveBeenCalledWith("/repo");
   });
+
+  it("guards leaving Changes when an inline diff edit is dirty", () => {
+    useUi.setState({ leftTab: "changes", confirm: null });
+    useRepo.setState({
+      fileView: {
+        surface: "diff",
+        path: "a.ts",
+        loading: false,
+        error: null,
+        content: { text: "before", size: 6, binary: false, truncated: false, expectedState: "s" },
+        edit: { draft: "after", baseSize: 6, baseExpectedState: "s", saving: false, error: null },
+      },
+    });
+    render(<ActionBar />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^Commits/ }));
+    expect(useUi.getState().leftTab).toBe("changes");
+    const confirm = useUi.getState().confirm;
+    expect(confirm).toBeTruthy();
+    act(() => confirm!.onConfirm());
+    expect(useUi.getState().leftTab).toBe("history");
+    expect(useRepo.getState().fileView).toBeNull();
+  });
 });

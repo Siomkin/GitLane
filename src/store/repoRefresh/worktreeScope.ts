@@ -46,7 +46,7 @@ export async function refreshWorktreeScope(
     opStatus: opRead.value,
     operation: get().operation,
     operationAdvisory: get().operationAdvisory,
-    selectedFile: get().selectedFile,
+    selectedFile: get().fileView?.surface === "diff" ? null : get().selectedFile,
     wipSelected: get().wipSelected,
   });
   set({
@@ -75,7 +75,7 @@ export function followWorkingTree(
 ): void {
   // The changes view has nothing to show over a clean tree — the ui
   // store falls back to the graph when it was the active view.
-  if (reconciliation.noWip) useUi.getState().onWorkingTreeClean();
+  if (reconciliation.noWip && get().fileView?.surface !== "diff") useUi.getState().onWorkingTreeClean();
   // A working-tree comparison (head: null) reflects the live tree, so a
   // worktree-scope event (edit/stage/terminal commit) must refresh it.
   // Ref-to-ref comparisons are pinned to commits and don't change here.

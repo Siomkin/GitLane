@@ -159,6 +159,7 @@ export interface FileEditState {
  * `oid` is set when the content comes from a commit's tree (issue #714) — an
  * immutable, inherently read-only source: no edit session, no HEAD baseline. */
 export interface FileViewState {
+  surface?: "file" | "diff";
   /** Repo-relative path of the opened file. */
   path: string;
   /** The commit whose tree this view reads from, or null/absent for a
@@ -169,10 +170,12 @@ export interface FileViewState {
   error: string | null;
   /** The active edit session, or null/absent when viewing read-only. */
   edit?: FileEditState | null;
-  /** Committed (HEAD) text, the baseline for the uncommitted-change gutter
-   * markers. `null` when there's nothing to diff against (untracked, binary,
+  /** Committed (HEAD) or index text, the baseline for change markers / split
+   * diff. `null` when there's nothing to diff against (untracked, binary,
    * oversized, or unborn HEAD); absent on fixtures that predate the field. */
   baseline?: string | null;
+  /** Which baseline `reloadFileView` refreshes for an open inline diff. */
+  baselineSource?: "index" | "head";
 }
 
 /** The merged ("union") diff of a multi-commit selection (GL-68/GL-69). Present

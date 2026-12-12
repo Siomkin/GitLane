@@ -9,6 +9,7 @@ import {
 } from "@/lib/advancedRepoState";
 import { summarizeChanges } from "@/lib/changeSummary";
 import { useRepo } from "@/store/repo";
+import { fileViewHoldsDraft } from "@/store/fileViewState";
 import { useUi, fileMenuOf, FileMenuKind, MenuKind } from "@/store/ui";
 import { TrashIcon } from "@/components/ui/icons";
 import { useDiscardAllChanges } from "@/components/chrome/overlays/menus/useDiscardAllChanges";
@@ -58,12 +59,16 @@ export function WorkingInspector({ onOpenChanges }: { onOpenChanges: (all?: bool
   const notices = advancedNotices(changes);
   const unstagedGuarded = findGuardedFile(changes.unstaged, changes);
   const stagedGuarded = findGuardedFile(changes.staged, changes);
-  const stageAllBlocked = fileWriteGuard(unstagedGuarded, changes);
-  const unstageAllBlocked = fileWriteGuard(stagedGuarded, changes);
+  const inlineDraftBlocked = useRepo(
+    (state) => state.fileView?.surface === "diff" && fileViewHoldsDraft(state.fileView),
+  );
+  const inlineDraftReason = inlineDraftBlocked ? t("repoFiles.unsavedChanges") : null;
+  const stageAllBlocked = inlineDraftReason ?? fileWriteGuard(unstagedGuarded, changes);
+  const unstageAllBlocked = inlineDraftReason ?? fileWriteGuard(stagedGuarded, changes);
   const discardAllChanges = useDiscardAllChanges(summary?.path ?? null);
   // Whole-tree discard is stricter than staging/stashing: even an in-cone
   // sparse edit is unsafe because the backend must preserve skip-worktree bits.
-  const discardAllBlocked = discardAllGuardMessage(changes, summary?.unborn === true);
+  const discardAllBlocked = inlineDraftReason ?? discardAllGuardMessage(changes, summary?.unborn === true);
   // Unmerged paths whose owning operation isn't currently driving the conflict
   // workspace (e.g. `git am`/`bisect`, or a transient detection failure). Shown
   // read-only here so they never vanish from the UI — resolution still happens
@@ -153,7 +158,16 @@ export function WorkingInspector({ onOpenChanges }: { onOpenChanges: (all?: bool
           {total > 0 && (
             <button type="button"
               className="ml-auto shrink-0 text-xs font-medium text-[color:var(--accent)] hover:underline"
-              onClick={() => onOpenChanges(true)}
+              onClick={() => {
+                if (useRepo.getState().fileView?.surface === "diff") {
+                  guardDirtyFileView(() => {
+                    useRepo.getState().closeRepoFile();
+                    onOpenChanges(true);
+                  });
+                  return;
+                }
+                onOpenChanges(true);
+              }}
             >
               {t("commitInspector.reviewAll")}
             </button>
@@ -283,6 +297,7 @@ export function WorkingInspector({ onOpenChanges }: { onOpenChanges: (all?: bool
           allLabel={t("workingInspector.stageAll")}
           onAll={stageAll}
           allDisabledReason={stageAllBlocked}
+          blockedReason={inlineDraftReason}
           changes={changes}
           onAction={stageFile}
           onDirAction={stagePaths}
@@ -303,6 +318,7 @@ export function WorkingInspector({ onOpenChanges }: { onOpenChanges: (all?: bool
           allLabel={t("workingInspector.unstageAll")}
           onAll={unstageAll}
           allDisabledReason={unstageAllBlocked}
+          blockedReason={inlineDraftReason}
           changes={changes}
           onAction={unstageFile}
           onDirAction={unstagePaths}

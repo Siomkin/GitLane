@@ -8,6 +8,7 @@ import { ChangesView, DiffWhitespace } from "@/lib/ui";
 import { useIsRemoteRepo } from "@/hooks/useIsRemoteRepo";
 import { useWorkspaceEscape } from "@/hooks/useWorkspaceEscape";
 import { useRepo } from "@/store/repo";
+import { InlineSplitDiffEditor } from "./inline-edit/InlineSplitDiffEditor";
 import { COMMIT_DIFF_ROUTE, commitDiffRouteFromRepo } from "@/store/selection";
 import { useUi } from "@/store/ui";
 import { IncludeReview } from "./include-diff/IncludeReview";
@@ -102,7 +103,9 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
   // Esc backs out the same way the header's back button does — the shared
   // convention for closing a diff (issue #687).
   const back = onBack ?? clearSelectedFile;
-  useWorkspaceEscape(back);
+  const editing = useRepo((state) => state.fileView?.surface === "diff" && !!state.fileView.edit);
+  const closeInline = useRepo((state) => state.closeInlineDiffEdit);
+  useWorkspaceEscape(editing ? closeInline : back);
   const remote = useIsRemoteRepo();
 
   // Committed diffs carry historical status, and a staged deletion can still
@@ -136,6 +139,22 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
 
   // Changes tab, Include view: a working-tree file shows its HEAD-to-working-tree
   // diff with per-difference include controls instead of one bucket's diff.
+  if (editing) {
+    return (
+      <main className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-black/5 bg-white dark:border-white/5 dark:bg-neutral-800">
+        <ReviewHeader
+          file={fileDiff}
+          mode="split"
+          onModeChange={setMode}
+          markdown={false}
+          mdView="code"
+          onMdViewChange={setMdView}
+          onBack={onBack ?? closeInline}
+        />
+        <InlineSplitDiffEditor />
+      </main>
+    );
+  }
   if (isIncludeView) {
     return (
       <IncludeReview
@@ -175,6 +194,10 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
     selectedFile && !fileDiff?.binary
       ? () => {
           const targetPath = selectedFile.path;
+          if (selectedFile.source === "unstaged") {
+            void useRepo.getState().openInlineDiffEdit(targetPath, "index");
+            return;
+          }
           if (!needsDiskProbe) {
             void openRepoFile(targetPath, true);
             return;
@@ -199,6 +222,7 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
         mdView={mdView}
         onMdViewChange={setMdView}
         onBack={back}
+        inline={selectedFile?.source === "unstaged"}
         onEdit={openInEditor}
         editDisabled={!!editDisabledReason}
         editDisabledReason={editDisabledReason}

@@ -122,6 +122,7 @@
     "graphTitle": "Volver al grafo de commits (Esc)",
     "edit": "Editar",
     "editTitle": "Editar este archivo en el editor integrado",
+    "inlineEditTitle": "Editar el árbol de trabajo en la vista dividida",
     "whitespaceAria": "Filtro de espacios en blanco del diff",
     "whitespaceTitle": "Elige cómo se muestran los cambios de espacios en blanco en los diffs",
     "whitespace": {

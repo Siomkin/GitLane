@@ -19,6 +19,7 @@ export function FileSection({
   allLabel,
   onAll,
   allDisabledReason,
+  blockedReason,
   changes,
   onAction,
   onDirAction,
@@ -39,6 +40,7 @@ export function FileSection({
   allLabel: string;
   onAll: () => void;
   allDisabledReason?: string | null;
+  blockedReason?: string | null;
   changes: WorkingChanges;
   onAction: (path: string) => void;
   /** Stage/unstage every file under a Tree-view directory at once. */
@@ -56,6 +58,7 @@ export function FileSection({
   // keeps this linear in the folder's size, not in the whole section's.
   const byPath = useMemo(() => new Map(files.map((f) => [f.path, f])), [files]);
   const dirBlocked = (paths: string[]) =>
+    blockedReason ??
     fileWriteGuard(findGuardedFile(paths.flatMap((p) => byPath.get(p) ?? []), changes), changes);
   const filtered = files.length !== totalCount;
   return (
@@ -96,12 +99,16 @@ export function FileSection({
           onDirContextMenu={onDirContextMenu}
           rowAction={(file) => ({
             tone,
-            onAction: () => onAction(file.path),
-            disabledReason: fileWriteGuard(file, changes),
+            onAction: () => {
+              if (!blockedReason) onAction(file.path);
+            },
+            disabledReason: blockedReason ?? fileWriteGuard(file, changes),
           })}
           dirAction={(paths) => ({
             tone,
-            onAction: () => onDirAction(paths),
+            onAction: () => {
+              if (!blockedReason) onDirAction(paths);
+            },
             disabledReason: dirBlocked(paths),
           })}
           forceExpanded={forceExpanded}

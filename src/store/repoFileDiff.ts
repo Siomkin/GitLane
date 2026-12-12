@@ -10,6 +10,7 @@
 // one arrives); cf. `refreshCompare`, which likewise reconciles in place.
 
 import { api } from "@/lib/api";
+import { fileViewHoldsDraft } from "./fileViewState";
 import { requestLease } from "./requestLease";
 import type { ChangeSource, RepoGet, RepoSet } from "./repoTypes";
 import { COMMIT_DIFF_ROUTE, commitDiffRoute, sameCommitDiffRoute } from "./selection";
@@ -97,6 +98,8 @@ export async function reconcileFileDiff(set: RepoSet, get: RepoGet, repoPath: st
     // fetch was in flight, dropping its capped result here keeps the expanded
     // view; the next tick reads `fileDiffFull === true` and refetches full.
     if (!full && get().fileDiffFull) return;
+    const view = get().fileView;
+    if (view?.surface === "diff" && fileViewHoldsDraft(view)) return;
     set({ fileDiff });
   } catch {
     // best-effort background reconcile: keep the prior diff on failure

@@ -337,6 +337,7 @@ export function createCommitSelectionActions(
       })),
 
     ensureWorkingFileSelection: () => {
+      if (get().fileView?.surface === "diff") return;
       const { changes, selectedFile } = get();
       const workingSelection = selectedFile?.source === "commit" ? null : selectedFile;
       if (workingSelection) {
