@@ -76,10 +76,10 @@ export const CommitRow = memo(function CommitRow({
       role="button"
       tabIndex={0}
       className={cn(
-        "absolute left-0 flex w-full cursor-pointer select-none items-stretch text-left text-neutral-700 transition-opacity duration-150 hover:bg-black/[0.025] dark:text-neutral-200 dark:hover:bg-white/[0.025]",
+        "absolute left-0 flex w-full cursor-pointer select-none items-stretch text-left text-neutral-700 transition-opacity duration-150 dark:text-neutral-200",
         focusRing,
-        selected && "bg-[var(--accent-soft)]",
-        focused && "bg-[var(--accent-soft)]",
+        "bg-[var(--row-tint)] hover:[--row-tint:rgb(0_0_0/2.5%)] dark:hover:[--row-tint:rgb(255_255_255/2.5%)]",
+        selected || focused ? "[--row-tint:var(--accent-soft)]" : "[--row-tint:transparent]",
         flash && "gp-reveal-flash",
         // A selected/focused row stays at full strength even when it doesn't
         // match, so the active selection never disappears into the dimmed list;
@@ -134,7 +134,18 @@ export const CommitRow = memo(function CommitRow({
           className="group/branch relative z-10 shrink-0 hover:z-30 focus-within:z-30"
           style={{ width: cssWidths.branchTag }}
         >
-          <div className="absolute inset-y-0 left-0 right-0 flex items-center gap-1.5 overflow-hidden bg-clip-content pl-2 pr-2 [&>*]:min-w-0 [&>*]:max-w-full has-[>*]:group-hover/branch:right-auto has-[>*]:group-hover/branch:w-max has-[>*]:group-hover/branch:overflow-visible has-[>*]:group-hover/branch:bg-white dark:has-[>*]:group-hover/branch:bg-neutral-800 has-[>*]:group-hover/branch:[&>*]:max-w-none has-[>*]:group-hover/branch:[&>*]:shadow-md has-[>*]:group-focus-within/branch:right-auto has-[>*]:group-focus-within/branch:w-max has-[>*]:group-focus-within/branch:overflow-visible has-[>*]:group-focus-within/branch:bg-white dark:has-[>*]:group-focus-within/branch:bg-neutral-800 has-[>*]:group-focus-within/branch:[&>*]:max-w-none">
+          <div
+            className={cn(
+              "absolute inset-y-0 left-0 right-0 flex items-center gap-1.5 overflow-hidden px-2 [&>*]:min-w-0 [&>*]:max-w-full",
+              "has-[>*]:group-hover/branch:right-auto has-[>*]:group-hover/branch:w-max has-[>*]:group-hover/branch:overflow-visible has-[>*]:group-hover/branch:[&>*]:max-w-none has-[>*]:group-hover/branch:[&>*]:shadow-md",
+              "has-[>*]:group-focus-within/branch:right-auto has-[>*]:group-focus-within/branch:w-max has-[>*]:group-focus-within/branch:overflow-visible has-[>*]:group-focus-within/branch:[&>*]:max-w-none",
+              // Paint the row tint over an opaque surface only behind the 22px pills.
+              // Keep the full row as the hover target and the lanes visible above and below.
+              "before:pointer-events-none before:absolute before:inset-x-2 before:-z-10 before:hidden before:h-[22px] before:rounded-md",
+              "before:bg-white dark:before:bg-neutral-800 before:bg-[linear-gradient(var(--row-tint),var(--row-tint))]",
+              "has-[>*]:group-hover/branch:before:block has-[>*]:group-focus-within/branch:before:block",
+            )}
+          >
             <RefCluster refs={commit.refs} currentBranch={currentBranch} commitId={commit.id} />
           </div>
         </div>
