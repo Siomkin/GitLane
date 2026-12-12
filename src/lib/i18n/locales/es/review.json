@@ -109,9 +109,22 @@
     "stageLine": "Preparar línea",
     "renamedUnchanged": "Renombrado — el contenido no ha cambiado",
     "noContentChanges": "Sin cambios de contenido",
-    "whitespaceOnlyHidden": "Solo cambios de espacios en blanco — ocultos por el filtro actual"
+    "whitespaceOnlyHidden": "Solo cambios de espacios en blanco — ocultos por el filtro actual",
+    "wholeFileTooLargeNotice": "Este archivo supera el límite de 20.000 líneas para la vista completa — se muestran solo los cambios.",
+    "wholeFileStagingNotice": "La preparación por bloque y línea está disponible en el modo Cambios.",
+    "showAll": "Mostrar todo",
+    "showDown": "↓ Mostrar {{count}}",
+    "showUp": "↑ Mostrar {{count}}",
+    "hiddenLines_one": "{{count}} línea oculta",
+    "hiddenLines_other": "{{count}} líneas ocultas",
+    "contextExpandUnavailable": "El archivo es demasiado grande para expandir el contexto en línea."
   },
   "header": {
+    "changes": "Cambios",
+    "fullFile": "Archivo completo",
+    "changesTitle": "Mostrar solo los bloques modificados con contexto",
+    "fullFileTitle": "Mostrar todas las líneas del archivo",
+    "contextToggleAria": "Modo de contexto del diff",
     "showRawDiff": "Mostrar el diff sin formato",
     "code": "Código",
     "renderMarkdown": "Renderizar el archivo como Markdown con formato",

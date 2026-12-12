@@ -140,6 +140,7 @@ export interface RepoActions {
   /** Change the global whitespace-ignore mode for local diffs and refetch any
    * currently open store-backed diff in place (preserving expanded `full` state). */
   setDiffWhitespace: (mode: DiffWhitespace) => void;
+  setDiffWholeFile: (wholeFile: boolean) => void;
   /** Flip the range view's display direction: the newest pick becomes the diff
    * base. Presentation only — the selection and its data are untouched; the
    * open file's diff reloads under the flipped endpoints. */

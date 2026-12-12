@@ -49,6 +49,13 @@ export interface FileDiff {
    * non-binary text change whose underlying contents actually differ (distinct
    * from metadata-only changes such as `chmod +x` or a pure rename). */
   whitespaceOnly?: boolean;
+  /** True when the diff was rendered with full-file context rather than 3-line
+   * hunks. Absent/false when a whole-file request fell back to 3-line hunks
+   * because the file exceeded the 20,000-line cap. */
+  wholeFile?: boolean;
+  /** Total line count of the new-side text file (when within the inline read
+   * cap), enabling trailing context expansion after the final hunk. */
+  newLineCount?: number;
 }
 
 /** Raw bytes of one blob / working-tree file for an inline preview (see Rust

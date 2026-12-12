@@ -41,18 +41,19 @@ function fileDiffForRoute(
   route: CommitDiffRoute,
   full: boolean | undefined,
   whitespace: DiffWhitespace,
+  wholeFile: boolean,
 ) {
   switch (route.kind) {
     case COMMIT_DIFF_ROUTE.WorkingUnion:
-      return api.compareFileDiff(repoPath, route.base, null, path, full, whitespace);
+      return api.compareFileDiff(repoPath, route.base, null, path, full, whitespace, wholeFile);
     case COMMIT_DIFF_ROUTE.Selection:
-      return api.selectionDiffFile(repoPath, route.commits, path, full, whitespace);
+      return api.selectionDiffFile(repoPath, route.commits, path, full, whitespace, wholeFile);
     case COMMIT_DIFF_ROUTE.Range:
-      return api.compareFileDiff(repoPath, route.base, route.head, path, full, whitespace);
+      return api.compareFileDiff(repoPath, route.base, route.head, path, full, whitespace, wholeFile);
     case COMMIT_DIFF_ROUTE.Commit:
-      return api.commitFileDiff(repoPath, route.oid, path, full, whitespace);
+      return api.commitFileDiff(repoPath, route.oid, path, full, whitespace, wholeFile);
     case COMMIT_DIFF_ROUTE.Working:
-      return api.fileDiff(repoPath, path, route.staged, full, whitespace);
+      return api.fileDiff(repoPath, path, route.staged, full, whitespace, wholeFile);
   }
 }
 
@@ -70,7 +71,7 @@ async function fetchSelectedFileDiff(
 ): Promise<void> {
   const { summary, selectedCommit, selectionDiff, wipSelected, inspectParentIndex, graph, rangeSwapped } = get();
   if (!summary) return;
-  const { selectionView, diffWhitespace: whitespace } = useUi.getState();
+  const { selectionView, diffWhitespace: whitespace, diffWholeFile: wholeFile } = useUi.getState();
   const { path, source } = file;
   const repoPath = summary.path;
   // Selection identity at request time. A selection change nulls
@@ -94,7 +95,8 @@ async function fetchSelectedFileDiff(
       live.fileSelectionRequestId !== requestId ||
       live.inspectParentIndex !== parentIndex ||
       selectionKey(live.selectionDiff) !== selKey ||
-      ui.diffWhitespace !== whitespace
+      ui.diffWhitespace !== whitespace ||
+      ui.diffWholeFile !== wholeFile
     ) {
       return false;
     }
@@ -116,8 +118,8 @@ async function fetchSelectedFileDiff(
   try {
     const fileDiff =
       route.kind === COMMIT_DIFF_ROUTE.Commit
-        ? await fetchInspectFileDiff(repoPath, route.oid, parentIndex, graph, path, full, whitespace)
-        : await fileDiffForRoute(repoPath, path, route, full, whitespace);
+        ? await fetchInspectFileDiff(repoPath, route.oid, parentIndex, graph, path, full, whitespace, wholeFile)
+        : await fileDiffForRoute(repoPath, path, route, full, whitespace, wholeFile);
     if (!fresh()) return;
     set({ fileDiff, diffLoading: false });
   } catch (e) {

@@ -187,6 +187,7 @@ fn a_worktree_rename_diffs_against_the_old_blob_not_as_a_new_file() {
         IndexSide::Unstaged,
         DiffLimit::Capped,
         DiffWhitespace::None,
+        DiffLayout::Hunks,
     )
     .unwrap();
     assert_eq!(moved.status, ChangeStatus::Renamed);
@@ -212,6 +213,7 @@ fn a_worktree_rename_diffs_against_the_old_blob_not_as_a_new_file() {
         IndexSide::Unstaged,
         DiffLimit::Capped,
         DiffWhitespace::None,
+        DiffLayout::Hunks,
     )
     .unwrap();
     assert_eq!(edited.status, ChangeStatus::Renamed);
@@ -252,6 +254,7 @@ fn a_staged_rename_diffs_against_the_old_blob_too() {
         IndexSide::Staged,
         DiffLimit::Capped,
         DiffWhitespace::None,
+        DiffLayout::Hunks,
     )
     .unwrap();
     assert_eq!(staged.status, ChangeStatus::Renamed);
@@ -288,6 +291,7 @@ fn an_added_file_is_not_paired_with_an_unrelated_deletion() {
         IndexSide::Unstaged,
         DiffLimit::Capped,
         DiffWhitespace::None,
+        DiffLayout::Hunks,
     )
     .unwrap();
     assert_eq!(diff.status, ChangeStatus::Untracked);
@@ -361,6 +365,7 @@ fn a_genuinely_new_file_still_diffs_as_all_added() {
         IndexSide::Unstaged,
         DiffLimit::Capped,
         DiffWhitespace::None,
+        DiffLayout::Hunks,
     )
     .unwrap();
     assert_eq!(diff.status, ChangeStatus::Untracked);

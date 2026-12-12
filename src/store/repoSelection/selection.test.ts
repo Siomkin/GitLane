@@ -81,6 +81,7 @@ describe("repo store — ensureWorkingFileSelection", () => {
       staged: false,
       full: null,
       whitespace: "none",
+      wholeFile: false,
     });
   });
 
@@ -109,6 +110,7 @@ describe("repo store — ensureWorkingFileSelection", () => {
       staged: true,
       full: null,
       whitespace: "none",
+      wholeFile: false,
     });
   });
 

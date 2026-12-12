@@ -305,6 +305,7 @@ describe("StackedReview — progressive load + collapse", { timeout: 60_000 }, (
         file: "src/file-0.ts",
         full: false,
         whitespace: "none",
+        wholeFile: null,
       }),
     );
     const fileZeroCalls = () =>
@@ -332,6 +333,7 @@ describe("StackedReview — progressive load + collapse", { timeout: 60_000 }, (
         file: "src/file-900.ts",
         full: false,
         whitespace: "none",
+        wholeFile: null,
       }),
     );
 
@@ -405,6 +407,7 @@ describe("StackedReview — progressive load + collapse", { timeout: 60_000 }, (
         file: "src/file-900.ts",
         full: false,
         whitespace: "none",
+        wholeFile: null,
       }),
     );
     await waitFor(() =>
@@ -468,6 +471,7 @@ describe("StackedReview — progressive load + collapse", { timeout: 60_000 }, (
         file: "src/range.ts",
         full: false,
         whitespace: "none",
+        wholeFile: null,
       }),
     );
     expect(invokeMock).not.toHaveBeenCalledWith("commit_files", expect.anything());
@@ -494,6 +498,7 @@ describe("StackedReview — progressive load + collapse", { timeout: 60_000 }, (
       file: "bun.lock",
       full: false,
       whitespace: "none",
+      wholeFile: null,
     });
 
     // Expanding it lazily fetches and renders the diff on demand.
@@ -505,6 +510,7 @@ describe("StackedReview — progressive load + collapse", { timeout: 60_000 }, (
       file: "bun.lock",
       full: false,
       whitespace: "none",
+      wholeFile: null,
     });
   });
 
@@ -556,6 +562,7 @@ describe("StackedReview — progressive load + collapse", { timeout: 60_000 }, (
         file: "src/big.ts",
         full: true,
         whitespace: "none",
+        wholeFile: null,
       }),
     );
     await waitFor(() => expect(container.textContent).toContain("FULLDIFFMARKER"));

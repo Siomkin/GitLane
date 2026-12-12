@@ -80,6 +80,7 @@ describe("setDiffWhitespace — store refetch and stale-response guards", () => 
       staged: false,
       full: null,
       whitespace: "none",
+      wholeFile: false,
     });
 
     // Re-selecting the same mode is a no-op.
@@ -101,6 +102,7 @@ describe("setDiffWhitespace — store refetch and stale-response guards", () => 
       staged: false,
       full: true,
       whitespace: "eol",
+      wholeFile: false,
     });
   });
 
@@ -182,6 +184,7 @@ describe("setDiffWhitespace — store refetch and stale-response guards", () => 
       file: "src/app.ts",
       full: true,
       whitespace: "change",
+      wholeFile: false,
     });
     expect(invokeMock).toHaveBeenCalledWith("commit_file_diff", {
       path: "/repo",
@@ -189,6 +192,7 @@ describe("setDiffWhitespace — store refetch and stale-response guards", () => 
       file: "src/old.ts",
       full: false,
       whitespace: "change",
+      wholeFile: false,
     });
   });
 

@@ -13,5 +13,6 @@ mod stash;
 mod support;
 mod whitespace;
 mod whitespace_edges;
+mod whole_file;
 mod wire;
 mod working_changes;

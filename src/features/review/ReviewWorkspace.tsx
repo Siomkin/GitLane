@@ -22,6 +22,7 @@ import { EmptyDiff } from "./EmptyDiff";
 import { ReviewHeader, type MdView } from "./ReviewHeader";
 import { SplitDiff } from "./SplitDiff";
 import { UnifiedDiff } from "./UnifiedDiff";
+import type { ContextSource } from "./useContextExpand";
 import { useWorkingTreeFilePresence } from "./useWorkingTreeFilePresence";
 
 export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
@@ -46,10 +47,9 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
   const mode = useUi((state) => state.diffMode);
   const setMode = useUi((state) => state.setDiffMode);
   const diffWhitespace = useUi((state) => state.diffWhitespace);
+  const diffWholeFile = useUi((state) => state.diffWholeFile);
   const selectionView = useUi((state) => state.selectionView);
   const changesView = useUi((state) => state.changesView);
-  // Sticky across file switches like `diffMode`; only the Include diff reads it.
-  const [wholeFile, setWholeFile] = useState(false);
   // Sticky across file switches (like `mode`): browsing several .md files keeps
   // the chosen view; non-markdown files simply ignore it.
   const [mdView, setMdView] = useState<MdView>("code");
@@ -161,12 +161,32 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
         path={selectedFile.path}
         mode={mode}
         onModeChange={setMode}
-        wholeFile={wholeFile}
-        onWholeFileChange={setWholeFile}
         onBack={onBack}
       />
     );
   }
+
+  const showingWhole = Boolean(fileDiff?.wholeFile);
+  const wholeFileTooLong =
+    diffWholeFile &&
+    !diffLoading &&
+    !!fileDiff &&
+    !fileDiff.wholeFile &&
+    !fileDiff.binary &&
+    fileDiff.status !== "U" &&
+    fileDiff.hunks.length > 0 &&
+    !(markdown && mdView === "preview");
+  const effectiveHunkAction = showingWhole ? null : hunkAction;
+  const contextSource: ContextSource =
+    selectedFile?.source === "staged"
+      ? "staged"
+      : selectedFile?.source === "unstaged"
+        ? "unstaged"
+        : route.kind === COMMIT_DIFF_ROUTE.WorkingUnion
+          ? "unstaged"
+          : route.kind === COMMIT_DIFF_ROUTE.Selection
+            ? { kind: "selection", commits: route.commits, whitespace: diffWhitespace }
+            : "commit";
 
   // Edit hands the file to the Files-tab editor, which always reads the current
   // working tree. When a disk probe is required, wait for its result before
@@ -228,7 +248,24 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
         editDisabledReason={editDisabledReason}
       />
 
+      {wholeFileTooLong && (
+        <div className="flex h-8 flex-none items-center border-b border-black/5 px-4 text-[12px] text-neutral-500 dark:border-white/5 dark:text-neutral-400">
+          {t("diff.wholeFileTooLargeNotice")}
+        </div>
+      )}
+
       {hunkAction &&
+        showingWhole &&
+        fileDiff &&
+        !fileDiff.binary &&
+        fileDiff.hunks.length > 0 &&
+        !(markdown && mdView === "preview") && (
+          <div className="flex h-8 flex-none items-center border-b border-black/5 px-4 text-[12px] text-neutral-500 dark:border-white/5 dark:text-neutral-400">
+            {t("diff.wholeFileStagingNotice")}
+          </div>
+        )}
+
+      {effectiveHunkAction &&
         diffWhitespace !== DiffWhitespace.None &&
         fileDiff &&
         !fileDiff.binary &&
@@ -250,9 +287,25 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
       ) : fileDiff.hunks.length === 0 ? (
         <EmptyDiff title={emptyDiffNotice(fileDiff.status, fileDiff.whitespaceOnly)} />
       ) : mode === "split" ? (
-        <SplitDiff file={fileDiff} hunkAction={hunkAction} surface={surface} />
+        <SplitDiff
+          file={fileDiff}
+          hunkAction={effectiveHunkAction}
+          surface={surface}
+          hideHunkHeaders={showingWhole}
+          dimContext={showingWhole}
+          repoPath={repoPath}
+          contextSource={contextSource}
+        />
       ) : (
-        <UnifiedDiff file={fileDiff} hunkAction={hunkAction} surface={surface} />
+        <UnifiedDiff
+          file={fileDiff}
+          hunkAction={effectiveHunkAction}
+          surface={surface}
+          hideHunkHeaders={showingWhole}
+          dimContext={showingWhole}
+          repoPath={repoPath}
+          contextSource={contextSource}
+        />
       )}
 
       <HandToAgentBar surfaces={[surface]} />

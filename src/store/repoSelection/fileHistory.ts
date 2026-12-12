@@ -193,7 +193,7 @@ export function createFileHistoryActions(
       const filePath = pathOverride ?? fileHistory.path;
       const requestPath = fileHistory.path;
       const repoPath = summary.path;
-      const whitespace = useUi.getState().diffWhitespace;
+      const { diffWhitespace: whitespace, diffWholeFile: wholeFile } = useUi.getState();
       const session = publishedRepoSession.current();
       const generation = fileHistoryGen.claimDiff();
       const fresh = () => {
@@ -203,7 +203,8 @@ export function createFileHistoryActions(
           repoSessionIsCurrent(get, repoPath, session) &&
           current?.path === requestPath &&
           current.selectedOid === oid &&
-          useUi.getState().diffWhitespace === whitespace
+          useUi.getState().diffWhitespace === whitespace &&
+          useUi.getState().diffWholeFile === wholeFile
         );
       };
       set((state) => ({
@@ -222,7 +223,7 @@ export function createFileHistoryActions(
           : null,
       }));
       try {
-        const selectedDiff = await api.commitFileDiff(repoPath, oid, filePath, full, whitespace);
+        const selectedDiff = await api.commitFileDiff(repoPath, oid, filePath, full, whitespace, wholeFile);
         if (!fresh()) return;
         set((state) => ({
           fileHistory: state.fileHistory

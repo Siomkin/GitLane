@@ -24,6 +24,7 @@ fn a_rename_between_two_refs_diffs_against_the_old_blob() {
         "moved.txt",
         DiffLimit::Capped,
         DiffWhitespace::None,
+        DiffLayout::Hunks,
     )
     .unwrap();
     assert_eq!(diff.status, ChangeStatus::Renamed);
@@ -61,6 +62,7 @@ fn a_rename_with_edits_between_two_refs_shows_only_the_edits() {
         "moved.txt",
         DiffLimit::Capped,
         DiffWhitespace::None,
+        DiffLayout::Hunks,
     )
     .unwrap();
     assert_eq!(diff.status, ChangeStatus::Renamed);

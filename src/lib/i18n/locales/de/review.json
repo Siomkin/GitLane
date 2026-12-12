@@ -109,9 +109,22 @@
     "stageLine": "Zeile stagen",
     "renamedUnchanged": "Umbenannt — Inhalt unverändert",
     "noContentChanges": "Keine Inhaltsänderungen",
-    "whitespaceOnlyHidden": "Nur Leerzeichenänderungen — durch aktiven Filter ausgeblendet"
+    "whitespaceOnlyHidden": "Nur Leerzeichenänderungen — durch aktiven Filter ausgeblendet",
+    "wholeFileTooLargeNotice": "Diese Datei ist zu lang für die vollständige Ansicht (Limit: 20.000 Zeilen) — es werden nur Änderungen angezeigt.",
+    "wholeFileStagingNotice": "Hunk- und Zeilen-Staging ist im Modus „Änderungen“ verfügbar.",
+    "showAll": "Alle anzeigen",
+    "showDown": "↓ {{count}} anzeigen",
+    "showUp": "↑ {{count}} anzeigen",
+    "hiddenLines_one": "{{count}} ausgeblendete Zeile",
+    "hiddenLines_other": "{{count}} ausgeblendete Zeilen",
+    "contextExpandUnavailable": "Datei ist zu groß, um Kontext inline zu erweitern."
   },
   "header": {
+    "changes": "Änderungen",
+    "fullFile": "Ganze Datei",
+    "changesTitle": "Nur geänderte Hunks mit umgebendem Kontext anzeigen",
+    "fullFileTitle": "Jede Zeile der Datei anzeigen",
+    "contextToggleAria": "Diff-Kontextmodus",
     "showRawDiff": "Rohen Diff anzeigen",
     "code": "Code",
     "renderMarkdown": "Datei als formatiertes Markdown rendern",

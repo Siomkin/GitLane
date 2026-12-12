@@ -12,32 +12,11 @@ use crate::git::types::{
     ChangeStatus, DiffLineRange, DiffWhitespace, Difference, FileDiff, FileDifferences, Inclusion,
 };
 
-use super::diff::{DIFF_LINE_LIMIT, DiffLimit, IndexSide, diffs_to_files, literal_file_options};
+use super::diff::{
+    DIFF_LINE_LIMIT, DiffLayout, DiffLimit, IndexSide, WHOLE_FILE_CONTEXT, diffs_to_files,
+    literal_file_options, populate_new_line_count,
+};
 use super::working::{file_diff, head_tree};
-
-/// Context for a whole-file diff: more than any file under `DIFF_LINE_LIMIT`
-/// has lines, yet far from libgit2's integer limits.
-const WHOLE_FILE_CONTEXT: u32 = 1 << 24;
-
-/// How the displayed diff of [`working_file_differences`] is laid out.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DiffLayout {
-    /// Changed lines with 3 lines of context, split into hunks.
-    Hunks,
-    /// Every line of the file as one hunk.
-    WholeFile,
-}
-
-impl DiffLayout {
-    /// The layout a request's optional `whole_file` flag names; absent means hunks.
-    pub fn from_whole_file(whole_file: Option<bool>) -> Self {
-        if whole_file.unwrap_or(false) {
-            Self::WholeFile
-        } else {
-            Self::Hunks
-        }
-    }
-}
 
 /// [`DiffLayout::WholeFile`] renders the displayed diff with every line of the file as one
 /// hunk; the `stage` / `unstage` targets still address the 3-context staged and
@@ -55,6 +34,7 @@ pub fn working_file_differences(
         IndexSide::Unstaged,
         DiffLimit::Capped,
         whitespace,
+        DiffLayout::Hunks,
     )?;
     let mut shown_whole = layout == DiffLayout::WholeFile;
     let diff = if unstaged.status == ChangeStatus::Untracked {
@@ -71,7 +51,14 @@ pub fn working_file_differences(
         head_to_worktree(path, file, 3, whitespace)?
     };
     let differences = if whitespace == DiffWhitespace::None {
-        let staged = file_diff(path, file, IndexSide::Staged, DiffLimit::Capped, whitespace)?;
+        let staged = file_diff(
+            path,
+            file,
+            IndexSide::Staged,
+            DiffLimit::Capped,
+            whitespace,
+            DiffLayout::Hunks,
+        )?;
         if splittable(&diff) && side_ok(&staged) && side_ok(&unstaged) {
             split(&diff, &staged, &unstaged).unwrap_or_default()
         } else {
@@ -95,11 +82,10 @@ fn head_to_worktree(
 ) -> Result<FileDiff, git2::Error> {
     let repo = open(path)?;
     let head = head_tree(&repo);
-    let mut opts = literal_file_options(file, whitespace);
-    opts.context_lines(context);
+    let mut opts = literal_file_options(file, whitespace, context);
     let diff = repo.diff_tree_to_workdir_with_index(head.as_ref(), Some(&mut opts))?;
     let mut files = diffs_to_files(&diff, DIFF_LINE_LIMIT, whitespace)?;
-    Ok(files
+    let mut out = files
         .iter()
         .position(|f| f.path == file)
         .map(|i| files.swap_remove(i))
@@ -107,7 +93,9 @@ fn head_to_worktree(
             path: file.to_string(),
             status: ChangeStatus::Modified,
             ..Default::default()
-        }))
+        });
+    populate_new_line_count(&repo, &mut out, true);
+    Ok(out)
 }
 
 /// Only a modified text diff, complete, can be included one difference at a time;

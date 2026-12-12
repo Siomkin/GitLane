@@ -25,6 +25,7 @@ fn empty_file_add_and_delete_are_not_flagged_as_whitespace_only() {
                 "empty.txt",
                 DiffLimit::Capped,
                 DiffWhitespace::All,
+                DiffLayout::Hunks,
             )
             .unwrap(),
         ),
@@ -36,6 +37,7 @@ fn empty_file_add_and_delete_are_not_flagged_as_whitespace_only() {
                 "empty.txt",
                 DiffLimit::Capped,
                 DiffWhitespace::All,
+                DiffLayout::Hunks,
             )
             .unwrap(),
         ),
@@ -47,6 +49,7 @@ fn empty_file_add_and_delete_are_not_flagged_as_whitespace_only() {
                 "empty.txt",
                 DiffLimit::Capped,
                 DiffWhitespace::All,
+                DiffLayout::Hunks,
             )
             .unwrap(),
         ),
@@ -58,6 +61,7 @@ fn empty_file_add_and_delete_are_not_flagged_as_whitespace_only() {
                 "empty.txt",
                 DiffLimit::Capped,
                 DiffWhitespace::All,
+                DiffLayout::Hunks,
             )
             .unwrap(),
         ),
@@ -69,6 +73,7 @@ fn empty_file_add_and_delete_are_not_flagged_as_whitespace_only() {
                 IndexSide::Staged,
                 DiffLimit::Capped,
                 DiffWhitespace::All,
+                DiffLayout::Hunks,
             )
             .unwrap(),
         ),
@@ -80,6 +85,7 @@ fn empty_file_add_and_delete_are_not_flagged_as_whitespace_only() {
                 IndexSide::Unstaged,
                 DiffLimit::Capped,
                 DiffWhitespace::All,
+                DiffLayout::Hunks,
             )
             .unwrap(),
         ),

@@ -5,7 +5,7 @@ use git2::{Commit, DiffOptions, MergeFileInput, Repository, merge_file};
 
 use crate::git::types::{ChangeStatus, DiffWhitespace, FileChange, FileDiff};
 
-use super::super::diff::{apply_whitespace, render_patch};
+use super::super::diff::{apply_whitespace, count_text_lines, render_patch};
 use super::super::stash::blob_in;
 use super::blob_diff::diff_bytes;
 
@@ -104,13 +104,17 @@ pub(super) fn text_diff(
     new: &[u8],
     limit: usize,
     whitespace: DiffWhitespace,
+    context_lines: u32,
 ) -> Result<FileDiff, git2::Error> {
     let mut opts = DiffOptions::new();
-    opts.context_lines(3);
+    opts.context_lines(context_lines);
     apply_whitespace(&mut opts, whitespace);
     let patch = diff_bytes(Some(base), Some(new), path, &mut opts)?;
     let (add, del, hunks, truncated) = render_patch(&patch, limit)?;
     let whitespace_only = whitespace != DiffWhitespace::None && hunks.is_empty() && base != new;
+    let new_line_count = (!truncated && !hunks.is_empty())
+        .then(|| count_text_lines(new))
+        .flatten();
     Ok(FileDiff {
         path: path.to_string(),
         status: ChangeStatus::Modified,
@@ -119,6 +123,7 @@ pub(super) fn text_diff(
         hunks,
         truncated,
         whitespace_only,
+        new_line_count,
         ..Default::default()
     })
 }

@@ -6,7 +6,14 @@ use crate::git::types::{ChangeStatus, FileDiff};
 use crate::num::u64_from_usize;
 
 fn diff_file(path: &str, oids: &[String], file: &str) -> Result<FileDiff, git2::Error> {
-    selection_diff_file(path, oids, file, DiffLimit::Capped, DiffWhitespace::None)
+    selection_diff_file(
+        path,
+        oids,
+        file,
+        DiffLimit::Capped,
+        DiffWhitespace::None,
+        DiffLayout::Hunks,
+    )
 }
 
 #[test]

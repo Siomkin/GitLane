@@ -9,7 +9,10 @@ use crate::git::worktree_fs::open_regular_worktree_file;
 mod new_path;
 
 use super::advanced::{advanced_state, annotate_advanced_files};
-use super::diff::{DiffLimit, IndexSide, diffs_to_changes, diffs_to_files, literal_file_options};
+use super::diff::{
+    DiffLayout, DiffLimit, IndexSide, diffs_to_changes, diffs_to_files, literal_file_options,
+    populate_new_line_count, render_with_layout,
+};
 pub(super) use new_path::renamed_diff;
 use new_path::{comparison, find_options, untracked_file_diff};
 
@@ -301,71 +304,76 @@ pub fn file_diff(
     side: IndexSide,
     limit: DiffLimit,
     whitespace: DiffWhitespace,
+    layout: DiffLayout,
 ) -> Result<FileDiff, git2::Error> {
     let repo = open(path)?;
-    let limit = limit.line_limit();
 
-    let mut opts = literal_file_options(file, whitespace);
+    let mut out = render_with_layout(layout, limit, |context_lines, line_limit| {
+        let mut opts = literal_file_options(file, whitespace, context_lines);
 
-    let diff = if side == IndexSide::Staged {
-        let head = head_tree(&repo);
-        repo.diff_tree_to_index(head.as_ref(), None, Some(&mut opts))?
-    } else {
-        opts.include_untracked(true)
-            .recurse_untracked_dirs(true)
-            .show_untracked_content(true);
-        repo.diff_index_to_workdir(None, Some(&mut opts))?
-    };
+        let diff = if side == IndexSide::Staged {
+            let head = head_tree(&repo);
+            repo.diff_tree_to_index(head.as_ref(), None, Some(&mut opts))?
+        } else {
+            opts.include_untracked(true)
+                .recurse_untracked_dirs(true)
+                .show_untracked_content(true);
+            repo.diff_index_to_workdir(None, Some(&mut opts))?
+        };
 
-    let mut files = diffs_to_files(&diff, limit, whitespace)?;
-    // Keep the exact-path selection defensive even though literal pathspec mode
-    // should yield at most one delta.
-    let result = files
-        .iter()
-        .position(|f| f.path == file)
-        .map(|i| files.swap_remove(i))
-        .or_else(|| files.pop());
+        let mut files = diffs_to_files(&diff, line_limit, whitespace)?;
+        // Keep the exact-path selection defensive even though literal pathspec mode
+        // should yield at most one delta.
+        let result = files
+            .iter()
+            .position(|f| f.path == file)
+            .map(|i| files.swap_remove(i))
+            .or_else(|| files.pop());
 
-    // The pathspec above dropped any rename source, so a rename's new path can
-    // only come back looking like a whole-file add — on both sides of the index.
-    // Re-check exactly those adds for a pairing: the real change is against the
-    // old blob, which for a pure move is no change at all. Without this the pane
-    // contradicts the +0 −0 the file list shows for the same rename.
-    //
-    // A failing probe is not a failing file view: it is an extra comparison over
-    // paths the request never named (an unreadable directory elsewhere in the
-    // worktree can break it), so an error falls through to the plain result below.
-    let looks_added = result
-        .as_ref()
-        .is_none_or(|f| matches!(f.status, ChangeStatus::Added | ChangeStatus::Untracked));
-    if looks_added
-        && let Ok(Some(renamed)) = renamed_diff(
-            file,
-            limit,
-            whitespace,
-            |opts| comparison(&repo, side, opts),
-            Some(&mut find_options(side)),
-        )
-    {
-        return Ok(renamed);
-    }
+        // The pathspec above dropped any rename source, so a rename's new path can
+        // only come back looking like a whole-file add — on both sides of the index.
+        // Re-check exactly those adds for a pairing: the real change is against the
+        // old blob, which for a pure move is no change at all. Without this the pane
+        // contradicts the +0 −0 the file list shows for the same rename.
+        //
+        // A failing probe is not a failing file view: it is an extra comparison over
+        // paths the request never named (an unreadable directory elsewhere in the
+        // worktree can break it), so an error falls through to the plain result below.
+        let looks_added = result
+            .as_ref()
+            .is_none_or(|f| matches!(f.status, ChangeStatus::Added | ChangeStatus::Untracked));
+        if looks_added
+            && let Ok(Some(renamed)) = renamed_diff(
+                file,
+                line_limit,
+                whitespace,
+                context_lines,
+                |opts| comparison(&repo, side, opts),
+                Some(&mut find_options(side)),
+            )
+        {
+            return Ok(renamed);
+        }
 
-    // libgit2's workdir diff doesn't reliably emit content hunks for untracked
-    // files, so the list can report additions while this diff comes back empty.
-    // When that happens for a brand-new file, synthesize the diff from disk.
-    if side == IndexSide::Unstaged
-        && result.as_ref().is_none_or(|f| f.hunks.is_empty())
-        && repo
-            .status_file(std::path::Path::new(file))
-            .is_ok_and(|s| s.contains(Status::WT_NEW))
-        && let Some(synth) = untracked_file_diff(&repo, file, limit)
-    {
-        return Ok(synth);
-    }
+        // libgit2's workdir diff doesn't reliably emit content hunks for untracked
+        // files, so the list can report additions while this diff comes back empty.
+        // When that happens for a brand-new file, synthesize the diff from disk.
+        if side == IndexSide::Unstaged
+            && result.as_ref().is_none_or(|f| f.hunks.is_empty())
+            && repo
+                .status_file(std::path::Path::new(file))
+                .is_ok_and(|s| s.contains(Status::WT_NEW))
+            && let Some(synth) = untracked_file_diff(&repo, file, line_limit)
+        {
+            return Ok(synth);
+        }
 
-    Ok(result.unwrap_or_else(|| FileDiff {
-        path: file.to_string(),
-        status: ChangeStatus::Modified,
-        ..Default::default()
-    }))
+        Ok(result.unwrap_or_else(|| FileDiff {
+            path: file.to_string(),
+            status: ChangeStatus::Modified,
+            ..Default::default()
+        }))
+    })?;
+    populate_new_line_count(&repo, &mut out, side == IndexSide::Unstaged);
+    Ok(out)
 }

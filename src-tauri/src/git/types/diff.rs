@@ -84,6 +84,16 @@ pub struct FileDiff {
     /// opposed to a metadata-only change such as `chmod +x` or a pure rename).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub whitespace_only: bool,
+    /// True when the diff was rendered with full-file context (`DiffLayout::WholeFile`)
+    /// rather than 3-line hunks. Stays `false` when a whole-file request fell back to
+    /// hunks because the file exceeded `DIFF_LINE_LIMIT`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub whole_file: bool,
+    /// Total line count of the new-side text file (when within the inline context
+    /// read cap and not truncated/binary/deleted), so the UI can offer trailing
+    /// context expansion after the final hunk on initial render.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub new_line_count: Option<u32>,
 }
 
 /// Raw bytes of one blob / working-tree file, base64-encoded for an inline

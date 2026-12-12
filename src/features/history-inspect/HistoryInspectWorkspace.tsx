@@ -31,7 +31,12 @@ export function HistoryInspectWorkspace() {
     <main className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-black/5 bg-white shadow-sm dark:border-white/5 dark:bg-neutral-800">
       {compare ? (
         <>
-          <InspectHeader mode="compare" title={t("inspect.titleCompare")} onBack={closeCompare} />
+          <InspectHeader
+            mode="compare"
+            title={t("inspect.titleCompare")}
+            isBinary={Boolean(compare.selectedDiff?.binary)}
+            onBack={closeCompare}
+          />
           <AdvancedRepoBanner notices={notices} />
           <CompareView />
         </>
@@ -41,6 +46,7 @@ export function HistoryInspectWorkspace() {
             mode={history.mode}
             title={history.mode === "blame" ? t("inspect.titleBlame") : t("inspect.titleFileHistory")}
             path={history.path}
+            isBinary={Boolean(history.selectedDiff?.binary)}
             onBack={closeFileHistory}
             onCopyPath={() => void navigator.clipboard?.writeText(history.path)}
             onHistory={() => setFileHistoryMode("history")}

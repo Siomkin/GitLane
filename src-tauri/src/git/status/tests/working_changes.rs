@@ -347,6 +347,7 @@ fn untracked_image_is_flagged_binary_and_previewable() {
         IndexSide::Unstaged,
         DiffLimit::Capped,
         DiffWhitespace::None,
+        DiffLayout::Hunks,
     )
     .unwrap();
     assert!(diff.binary);

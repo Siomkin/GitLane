@@ -41,6 +41,7 @@ export const statusApi = {
     staged: boolean,
     full?: boolean,
     whitespace?: DiffWhitespace,
+    wholeFile?: boolean,
   ): Promise<FileDiff> =>
     parse(
       fileDiffSchema,
@@ -50,6 +51,7 @@ export const statusApi = {
         staged,
         full: full ?? null,
         whitespace: whitespace ?? null,
+        wholeFile: wholeFile ?? null,
       }),
       "file_diff",
     ),
@@ -113,6 +115,7 @@ export const statusApi = {
     file: string,
     full?: boolean,
     whitespace?: DiffWhitespace,
+    wholeFile?: boolean,
   ): Promise<FileDiff> =>
     parse(
       fileDiffSchema,
@@ -122,6 +125,7 @@ export const statusApi = {
         file,
         full: full ?? null,
         whitespace: whitespace ?? null,
+        wholeFile: wholeFile ?? null,
       }),
       "commit_file_diff",
     ),
@@ -144,6 +148,7 @@ export const statusApi = {
     file: string,
     full?: boolean,
     whitespace?: DiffWhitespace,
+    wholeFile?: boolean,
   ): Promise<FileDiff> =>
     parse(
       fileDiffSchema,
@@ -154,6 +159,7 @@ export const statusApi = {
         file,
         full: full ?? null,
         whitespace: whitespace ?? null,
+        wholeFile: wholeFile ?? null,
       }),
       "diff_range_file",
     ),
@@ -177,6 +183,7 @@ export const statusApi = {
     file: string,
     full?: boolean,
     whitespace?: DiffWhitespace,
+    wholeFile?: boolean,
   ): Promise<FileDiff> =>
     parse(
       fileDiffSchema,
@@ -186,6 +193,7 @@ export const statusApi = {
         file,
         full: full ?? null,
         whitespace: whitespace ?? null,
+        wholeFile: wholeFile ?? null,
       }),
       "selection_diff_file",
     ),
@@ -243,6 +251,7 @@ export const statusApi = {
     file: string,
     full?: boolean,
     whitespace?: DiffWhitespace,
+    wholeFile?: boolean,
   ): Promise<FileDiff> =>
     parse(
       fileDiffSchema,
@@ -253,6 +262,7 @@ export const statusApi = {
         file,
         full: full ?? null,
         whitespace: whitespace ?? null,
+        wholeFile: wholeFile ?? null,
       }),
       "compare_file_diff",
     ),

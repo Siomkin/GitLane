@@ -173,6 +173,7 @@ fn intent_to_add_file_diff_shows_full_content() {
         IndexSide::Unstaged,
         DiffLimit::Capped,
         DiffWhitespace::None,
+        DiffLayout::Hunks,
     )
     .unwrap();
     let adds: Vec<&str> = diff

@@ -8,7 +8,7 @@ use git2::{DiffOptions, Patch, Repository};
 
 use crate::git::types::{ChangeStatus, DiffWhitespace, FileChange, FileDiff};
 
-use super::super::diff::{apply_whitespace, render_patch};
+use super::super::diff::{apply_whitespace, count_text_lines, render_patch};
 use super::touches::BlobPair;
 
 /// One-letter status from the file's presence on each side of the net diff.
@@ -83,6 +83,7 @@ pub(super) fn file_diff(
     (old, new): BlobPair,
     limit: usize,
     whitespace: DiffWhitespace,
+    context_lines: u32,
 ) -> Result<FileDiff, git2::Error> {
     let old_blob = old.map(|o| repo.find_blob(o)).transpose()?;
     let new_blob = new.map(|o| repo.find_blob(o)).transpose()?;
@@ -104,7 +105,7 @@ pub(super) fn file_diff(
     }
 
     let mut opts = DiffOptions::new();
-    opts.context_lines(3);
+    opts.context_lines(context_lines);
     apply_whitespace(&mut opts, whitespace);
     let old_bytes = old_blob.as_ref().map(|b| b.content());
     let new_bytes = new_blob.as_ref().map(|b| b.content());
@@ -116,6 +117,9 @@ pub(super) fn file_diff(
     // Text deltas carry their blob oids too (mirroring `diffs_to_files`), so
     // content previews — rendered markdown — can fetch the new side via
     // `read_binary_blob`. Sizes stay binary-only: the hunks carry the text.
+    let new_line_count = (!truncated && !hunks.is_empty())
+        .then(|| new_bytes.and_then(count_text_lines))
+        .flatten();
     Ok(FileDiff {
         path: path.to_string(),
         status,
@@ -126,6 +130,7 @@ pub(super) fn file_diff(
         old_oid: old.map(|o| o.to_string()),
         new_oid: new.map(|o| o.to_string()),
         whitespace_only,
+        new_line_count,
         ..Default::default()
     })
 }

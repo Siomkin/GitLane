@@ -545,6 +545,7 @@ describe("persisted UI preferences", () => {
       "density",
       "diffMode",
       "diffWhitespace",
+      "diffWholeFile",
       "fileListView",
       "graphColumnWidths",
       "graphColumns",

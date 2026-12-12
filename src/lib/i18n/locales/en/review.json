@@ -109,9 +109,22 @@
     "stageLine": "Stage line",
     "renamedUnchanged": "Renamed — the content is unchanged",
     "noContentChanges": "No content changes",
-    "whitespaceOnlyHidden": "Only whitespace changes — hidden by current filter"
+    "whitespaceOnlyHidden": "Only whitespace changes — hidden by current filter",
+    "wholeFileTooLargeNotice": "This file is too long to show whole (20,000-line limit), so only its changes are shown.",
+    "wholeFileStagingNotice": "Hunk and line staging is available in Changes mode.",
+    "showAll": "Show all",
+    "showDown": "↓ Show {{count}}",
+    "showUp": "↑ Show {{count}}",
+    "hiddenLines_one": "{{count}} hidden line",
+    "hiddenLines_other": "{{count}} hidden lines",
+    "contextExpandUnavailable": "File is too large to expand context inline."
   },
   "header": {
+    "changes": "Changes",
+    "fullFile": "Full file",
+    "changesTitle": "Show only changed hunks with surrounding context",
+    "fullFileTitle": "Show every line of the file",
+    "contextToggleAria": "Diff context mode",
     "showRawDiff": "Show the raw diff",
     "code": "Code",
     "renderMarkdown": "Render the file as formatted Markdown",

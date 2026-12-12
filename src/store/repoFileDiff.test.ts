@@ -67,6 +67,7 @@ describe("reconcileFileDiff — the open diff follows worktree changes", () => {
       staged: false,
       full: false,
       whitespace: "none",
+      wholeFile: false,
     });
     // The published diff is the freshly fetched one (parsed through the IPC
     // schema, so assert on content rather than object identity).
@@ -82,6 +83,7 @@ describe("reconcileFileDiff — the open diff follows worktree changes", () => {
       staged: false,
       full: true,
       whitespace: "none",
+      wholeFile: false,
     });
   });
 
@@ -101,6 +103,7 @@ describe("reconcileFileDiff — the open diff follows worktree changes", () => {
       staged: false,
       full: false,
       whitespace: "change",
+      wholeFile: false,
     });
 
     // User switches whitespace mode before the background reconcile settles.

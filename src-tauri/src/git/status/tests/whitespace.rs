@@ -49,7 +49,7 @@ fn literal_file_options_maps_whitespace_modes_progressively() {
     let next_tree = repo.find_commit(next_oid).unwrap().tree().unwrap();
 
     let count_adds = |mode: DiffWhitespace| {
-        let mut opts = literal_file_options("f.txt", mode);
+        let mut opts = literal_file_options("f.txt", mode, 3);
         let diff = repo
             .diff_tree_to_tree(Some(&base_tree), Some(&next_tree), Some(&mut opts))
             .unwrap();
@@ -134,6 +134,7 @@ fn single_file_diffs_respect_whitespace_modes_while_file_lists_stay_unfiltered()
             "ws.txt",
             DiffLimit::Capped,
             DiffWhitespace::All,
+            DiffLayout::Hunks,
         )
         .unwrap(),
         diff_range_file(
@@ -143,6 +144,7 @@ fn single_file_diffs_respect_whitespace_modes_while_file_lists_stay_unfiltered()
             "ws.txt",
             DiffLimit::Capped,
             DiffWhitespace::All,
+            DiffLayout::Hunks,
         )
         .unwrap(),
         compare_file_diff(
@@ -152,6 +154,7 @@ fn single_file_diffs_respect_whitespace_modes_while_file_lists_stay_unfiltered()
             "ws.txt",
             DiffLimit::Capped,
             DiffWhitespace::All,
+            DiffLayout::Hunks,
         )
         .unwrap(),
         selection_diff_file(
@@ -160,6 +163,7 @@ fn single_file_diffs_respect_whitespace_modes_while_file_lists_stay_unfiltered()
             "ws.txt",
             DiffLimit::Capped,
             DiffWhitespace::All,
+            DiffLayout::Hunks,
         )
         .unwrap(),
         file_diff(
@@ -168,6 +172,7 @@ fn single_file_diffs_respect_whitespace_modes_while_file_lists_stay_unfiltered()
             IndexSide::Unstaged,
             DiffLimit::Capped,
             DiffWhitespace::All,
+            DiffLayout::Hunks,
         )
         .unwrap(),
     ] {
@@ -187,6 +192,7 @@ fn single_file_diffs_respect_whitespace_modes_while_file_lists_stay_unfiltered()
         "mixed.txt",
         DiffLimit::Capped,
         DiffWhitespace::Eol,
+        DiffLayout::Hunks,
     )
     .unwrap();
     assert_eq!(
@@ -205,6 +211,7 @@ fn single_file_diffs_respect_whitespace_modes_while_file_lists_stay_unfiltered()
         "mixed.txt",
         DiffLimit::Capped,
         DiffWhitespace::Change,
+        DiffLayout::Hunks,
     )
     .unwrap();
     assert_eq!(
@@ -218,6 +225,7 @@ fn single_file_diffs_respect_whitespace_modes_while_file_lists_stay_unfiltered()
         IndexSide::Unstaged,
         DiffLimit::Capped,
         DiffWhitespace::Change,
+        DiffLayout::Hunks,
     )
     .unwrap();
     assert_eq!(
@@ -245,6 +253,7 @@ fn gapped_selection_composed_diff_applies_whitespace_filter() {
         "f.txt",
         DiffLimit::Capped,
         DiffWhitespace::None,
+        DiffLayout::Hunks,
     )
     .unwrap();
     assert_eq!(raw.add, 2);
@@ -255,6 +264,7 @@ fn gapped_selection_composed_diff_applies_whitespace_filter() {
         "f.txt",
         DiffLimit::Capped,
         DiffWhitespace::Change,
+        DiffLayout::Hunks,
     )
     .unwrap();
     assert_eq!(
@@ -348,6 +358,7 @@ fn metadata_only_mode_change_is_not_flagged_as_whitespace_only() {
         "run.sh",
         DiffLimit::Capped,
         DiffWhitespace::All,
+        DiffLayout::Hunks,
     )
     .unwrap();
     assert!(committed.hunks.is_empty());
@@ -362,6 +373,7 @@ fn metadata_only_mode_change_is_not_flagged_as_whitespace_only() {
         IndexSide::Unstaged,
         DiffLimit::Capped,
         DiffWhitespace::All,
+        DiffLayout::Hunks,
     )
     .unwrap();
     assert!(unstaged.hunks.is_empty());

@@ -21,12 +21,42 @@ function refetchOpenCommitDiff(set: RepoSet, get: RepoGet): void {
   void get().reselectFile(selectedFile.path, "commit");
 }
 
+function refetchOpenDiffs(set: RepoSet, get: RepoGet): void {
+  const { selectedFile, fileDiffFull, compare, fileHistory } = get();
+  if (selectedFile) {
+    invalidateFileDiffReconciles();
+    set({ fileDiff: null });
+    if (fileDiffFull) {
+      void get().loadFullFileDiff();
+    } else {
+      void get().reselectFile(selectedFile.path, selectedFile.source);
+    }
+  }
+  if (compare?.selectedPath) {
+    const full = Boolean(compare.diffFull);
+    set((s) => (s.compare ? { compare: { ...s.compare, selectedDiff: null } } : {}));
+    void get().selectCompareFile(compare.selectedPath, full);
+  }
+  if (fileHistory?.selectedOid) {
+    const full = Boolean(fileHistory.diffFull);
+    void get().selectFileHistoryRevision(
+      fileHistory.selectedOid,
+      fileHistory.selectedPath ?? undefined,
+      full,
+    );
+  }
+}
+
 export function createSelectionViewActions(
   set: RepoSet,
   get: RepoGet,
 ): Pick<
   RepoState,
-  "setSelectionView" | "setDiffWhitespace" | "swapRangeDirection" | "fetchRangeFiles"
+  | "setSelectionView"
+  | "setDiffWhitespace"
+  | "setDiffWholeFile"
+  | "swapRangeDirection"
+  | "fetchRangeFiles"
 > {
   return {
     // Switch a multi-commit selection between the merged union (default) and
@@ -49,29 +79,14 @@ export function createSelectionViewActions(
       const ui = useUi.getState();
       if (ui.diffWhitespace === mode) return;
       ui.setDiffWhitespace(mode);
-      const { selectedFile, fileDiffFull, compare, fileHistory } = get();
-      if (selectedFile) {
-        invalidateFileDiffReconciles();
-        set({ fileDiff: null });
-        if (fileDiffFull) {
-          void get().loadFullFileDiff();
-        } else {
-          void get().reselectFile(selectedFile.path, selectedFile.source);
-        }
-      }
-      if (compare?.selectedPath) {
-        const full = Boolean(compare.diffFull);
-        set((s) => (s.compare ? { compare: { ...s.compare, selectedDiff: null } } : {}));
-        void get().selectCompareFile(compare.selectedPath, full);
-      }
-      if (fileHistory?.selectedOid) {
-        const full = Boolean(fileHistory.diffFull);
-        void get().selectFileHistoryRevision(
-          fileHistory.selectedOid,
-          fileHistory.selectedPath ?? undefined,
-          full,
-        );
-      }
+      refetchOpenDiffs(set, get);
+    },
+
+    setDiffWholeFile: (wholeFile: boolean) => {
+      const ui = useUi.getState();
+      if (ui.diffWholeFile === wholeFile) return;
+      ui.setDiffWholeFile(wholeFile);
+      refetchOpenDiffs(set, get);
     },
 
     // Flip the range view's display direction: the newest pick becomes the diff

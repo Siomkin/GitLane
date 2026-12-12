@@ -115,6 +115,7 @@ export function CompareView() {
               diff={compare.selectedDiff}
               error={compare.diffError}
               emptyLabel={t("compare.selectFile")}
+              contextSource={compare.head === null ? "unstaged" : "commit"}
               onShowFull={
                 compare.selectedPath ? () => void selectFile(compare.selectedPath!, true) : undefined
               }
