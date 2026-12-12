@@ -236,6 +236,7 @@ fn compare_refs_against_working_tree() {
         "work.txt",
         DiffLimit::Capped,
         DiffWhitespace::None,
+        DiffLayout::Hunks,
     )
     .unwrap();
     assert_eq!((diff.add, diff.del), (1, 0));

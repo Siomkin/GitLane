@@ -177,6 +177,7 @@ fn commit_file_diff_shows_untracked_stash_file_as_addition() {
         "untracked.txt",
         DiffLimit::Capped,
         DiffWhitespace::None,
+        DiffLayout::Hunks,
     )
     .unwrap();
     assert_eq!(diff.status, ChangeStatus::Untracked);

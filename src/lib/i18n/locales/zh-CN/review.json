@@ -109,9 +109,22 @@
     "stageLine": "暂存此行",
     "renamedUnchanged": "已重命名 — 内容未更改",
     "noContentChanges": "无内容更改",
-    "whitespaceOnlyHidden": "仅包含空白字符更改 — 已被当前过滤器隐藏"
+    "whitespaceOnlyHidden": "仅包含空白字符更改 — 已被当前过滤器隐藏",
+    "wholeFileTooLargeNotice": "此文件超过 20,000 行的完整文件视图限制，仅显示更改部分。",
+    "wholeFileStagingNotice": "按代码块和行暂存仅在“更改”模式下可用。",
+    "showAll": "全部展开",
+    "showDown": "↓ 展开 {{count}} 行",
+    "showUp": "↑ 展开 {{count}} 行",
+    "hiddenLines_one": "隐藏了 {{count}} 行",
+    "hiddenLines_other": "隐藏了 {{count}} 行",
+    "contextExpandUnavailable": "文件过大，无法内联展开上下文。"
   },
   "header": {
+    "changes": "更改",
+    "fullFile": "完整文件",
+    "changesTitle": "仅显示更改的代码块及其上下文",
+    "fullFileTitle": "显示文件的每一行",
+    "contextToggleAria": "差异上下文模式",
     "showRawDiff": "显示原始差异",
     "code": "代码",
     "renderMarkdown": "以格式化 Markdown 渲染文件",

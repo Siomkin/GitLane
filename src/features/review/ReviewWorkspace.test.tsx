@@ -119,6 +119,7 @@ describe("ReviewWorkspace — virtualized diff", () => {
         file: "src/huge.ts",
         full: true,
         whitespace: "none",
+        wholeFile: false,
       }),
     );
     await waitFor(() => expect(useRepo.getState().fileDiff?.truncated).toBe(false));
@@ -749,5 +750,108 @@ describe("ReviewWorkspace — edit button", () => {
     expect(screen.queryByText("Turn off ignore whitespace to stage hunks or lines")).toBeNull();
     expect(screen.getByRole("button", { name: "Stage hunk" })).toBeEnabled();
     expect(screen.getAllByRole("button", { name: "Stage line" }).length).toBeGreaterThan(0);
+  });
+
+  it("toggles Changes / Full file, hides hunk headers, dims context, and shows staging & fallback notices", async () => {
+    try {
+      const wholeDiff = {
+        path: "src/app.ts",
+        status: "M" as const,
+        add: 1,
+        del: 0,
+        binary: false,
+        truncated: false,
+        wholeFile: true,
+        hunks: [
+          {
+            header: "@@ -1,3 +1,4 @@",
+            lines: [
+              { kind: "ctx" as const, oldNo: 1, newNo: 1, content: "const a = 1;" },
+              { kind: "add" as const, oldNo: null, newNo: 2, content: "const b = 2;" },
+            ],
+          },
+        ],
+      };
+      invokeMock.mockImplementation((cmd: string, args?: { wholeFile?: boolean }) => {
+        if (cmd === "file_diff") {
+          return Promise.resolve({ ...wholeDiff, wholeFile: !!args?.wholeFile });
+        }
+        return Promise.resolve(null);
+      });
+      useUi.setState({ diffMode: "unified", changesView: "staging", diffWhitespace: "none", diffWholeFile: false });
+      useRepo.setState({
+        summary: localSummary,
+        selectedFile: { path: "src/app.ts", source: "unstaged" },
+        fileDiff: { ...wholeDiff, wholeFile: false },
+        fileDiffFull: false,
+        diffLoading: false,
+      });
+
+      const { container } = render(<ReviewWorkspace />);
+      expect(screen.getByText("@@ -1,3 +1,4 @@")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Full file" }));
+
+      await waitFor(() =>
+        expect(invokeMock).toHaveBeenCalledWith("file_diff", {
+          path: "/r",
+          file: "src/app.ts",
+          staged: false,
+          full: null,
+          whitespace: "none",
+          wholeFile: true,
+        }),
+      );
+      await waitFor(() => expect(screen.queryByText("@@ -1,3 +1,4 @@")).not.toBeInTheDocument());
+      expect(screen.getByText("Hunk and line staging is available in Changes mode.")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Stage line" })).toBeNull();
+      expect(container.querySelector("span.opacity-60")?.textContent).toBe("const a = 1;");
+
+      // Fallback banner when Full file was requested but backend fell back to hunks (>20k lines).
+      act(() => {
+        useRepo.setState({ fileDiff: { ...wholeDiff, wholeFile: false } });
+      });
+      expect(screen.getByText(/20,000-line limit/)).toBeInTheDocument();
+    } finally {
+      useUi.setState({ diffWholeFile: false });
+    }
+  });
+
+  it("hides Changes / Full file toggle for binary files and Markdown preview", () => {
+    useUi.setState({ diffMode: "unified", changesView: "staging", diffWholeFile: false });
+    useRepo.setState({
+      summary: localSummary,
+      selectedFile: { path: "img.png", source: "commit" },
+      fileDiff: {
+        path: "img.png",
+        status: "M",
+        add: 0,
+        del: 0,
+        binary: true,
+        truncated: false,
+        hunks: [],
+      },
+      diffLoading: false,
+    });
+    const { rerender } = render(<ReviewWorkspace />);
+    expect(screen.queryByRole("button", { name: "Full file" })).toBeNull();
+
+    act(() => {
+      useRepo.setState({
+        selectedFile: { path: "README.md", source: "commit" },
+        fileDiff: {
+          path: "README.md",
+          status: "M",
+          add: 1,
+          del: 0,
+          binary: false,
+          truncated: false,
+          hunks: [{ header: "@@ -1 +1,2 @@", lines: [{ kind: "add", oldNo: null, newNo: 1, content: "# Hi" }] }],
+        },
+      });
+    });
+    rerender(<ReviewWorkspace />);
+    expect(screen.getByRole("button", { name: "Full file" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Preview" }));
+    expect(screen.queryByRole("button", { name: "Full file" })).toBeNull();
   });
 });

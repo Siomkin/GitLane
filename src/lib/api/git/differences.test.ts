@@ -83,22 +83,24 @@ describe("workingFileDifferences", () => {
     };
     invokeMock.mockResolvedValue(emptyDiff);
 
-    await statusApi.fileDiff("/r", "a.txt", false, true, DiffWhitespace.Eol);
+    await statusApi.fileDiff("/r", "a.txt", false, true, DiffWhitespace.Eol, true);
     expect(invokeMock).toHaveBeenLastCalledWith("file_diff", {
       path: "/r",
       file: "a.txt",
       staged: false,
       full: true,
       whitespace: "eol",
+      wholeFile: true,
     });
 
-    await statusApi.commitFileDiff("/r", "abc", "a.txt", undefined, DiffWhitespace.All);
+    await statusApi.commitFileDiff("/r", "abc", "a.txt", undefined, DiffWhitespace.All, true);
     expect(invokeMock).toHaveBeenLastCalledWith("commit_file_diff", {
       path: "/r",
       oid: "abc",
       file: "a.txt",
       full: null,
       whitespace: "all",
+      wholeFile: true,
     });
 
     await statusApi.diffRangeFile("/r", "a", "b", "a.txt", false, DiffWhitespace.Change);
@@ -109,9 +111,10 @@ describe("workingFileDifferences", () => {
       file: "a.txt",
       full: false,
       whitespace: "change",
+      wholeFile: null,
     });
 
-    await statusApi.compareFileDiff("/r", "main", null, "a.txt", true, DiffWhitespace.All);
+    await statusApi.compareFileDiff("/r", "main", null, "a.txt", true, DiffWhitespace.All, false);
     expect(invokeMock).toHaveBeenLastCalledWith("compare_file_diff", {
       path: "/r",
       base: "main",
@@ -119,15 +122,17 @@ describe("workingFileDifferences", () => {
       file: "a.txt",
       full: true,
       whitespace: "all",
+      wholeFile: false,
     });
 
-    await statusApi.selectionDiffFile("/r", ["a", "b"], "a.txt", undefined, DiffWhitespace.Eol);
+    await statusApi.selectionDiffFile("/r", ["a", "b"], "a.txt", undefined, DiffWhitespace.Eol, true);
     expect(invokeMock).toHaveBeenLastCalledWith("selection_diff_file", {
       path: "/r",
       oids: ["a", "b"],
       file: "a.txt",
       full: null,
       whitespace: "eol",
+      wholeFile: true,
     });
   });
 });

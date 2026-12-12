@@ -10,7 +10,10 @@ use git2::{DiffOptions, Oid, Repository};
 use crate::git::read::open;
 use crate::git::types::{ChangeStatus, CompareResult, DiffWhitespace, FileChange, FileDiff};
 
-use super::diff::{DiffLimit, diffs_to_changes, diffs_to_files, literal_file_options};
+use super::diff::{
+    DiffLayout, DiffLimit, diffs_to_changes, diffs_to_files, literal_file_options,
+    populate_new_line_count, render_with_layout,
+};
 use super::working::renamed_diff;
 
 fn tree_for<'a>(repo: &'a Repository, spec: &str) -> Result<git2::Tree<'a>, git2::Error> {
@@ -81,33 +84,39 @@ pub fn compare_file_diff(
     file: &str,
     limit: DiffLimit,
     whitespace: DiffWhitespace,
+    layout: DiffLayout,
 ) -> Result<FileDiff, git2::Error> {
     let repo = open(path)?;
-    let limit = limit.line_limit();
-    let mut opts = literal_file_options(file, whitespace);
-    let mut diff = build_diff(&repo, base, head, &mut opts)?;
-    diff.find_similar(None)?;
+    let mut out = render_with_layout(layout, limit, |context_lines, line_limit| {
+        let mut opts = literal_file_options(file, whitespace, context_lines);
+        let mut diff = build_diff(&repo, base, head, &mut opts)?;
+        diff.find_similar(None)?;
 
-    let mut files = diffs_to_files(&diff, limit, whitespace)?;
-    let result = files.pop();
+        let mut files = diffs_to_files(&diff, line_limit, whitespace)?;
+        let result = files.pop();
 
-    // The pathspec dropped any rename source, so a rename's new path comes back
-    // as a whole-file add. Re-pair it against the comparison's deletions with the
-    // same rename detection `compare_refs` lists with (see `working::file_diff`).
-    // A failing probe falls through to the plain result.
-    let looks_added = result
-        .as_ref()
-        .is_none_or(|f| matches!(f.status, ChangeStatus::Added | ChangeStatus::Untracked));
-    if looks_added {
-        let compare = |opts: &mut DiffOptions| build_diff(&repo, base, head, opts);
-        if let Ok(Some(renamed)) = renamed_diff(file, limit, whitespace, compare, None) {
-            return Ok(renamed);
+        // The pathspec dropped any rename source, so a rename's new path comes back
+        // as a whole-file add. Re-pair it against the comparison's deletions with the
+        // same rename detection `compare_refs` lists with (see `working::file_diff`).
+        // A failing probe falls through to the plain result.
+        let looks_added = result
+            .as_ref()
+            .is_none_or(|f| matches!(f.status, ChangeStatus::Added | ChangeStatus::Untracked));
+        if looks_added {
+            let compare = |opts: &mut DiffOptions| build_diff(&repo, base, head, opts);
+            if let Ok(Some(renamed)) =
+                renamed_diff(file, line_limit, whitespace, context_lines, compare, None)
+            {
+                return Ok(renamed);
+            }
         }
-    }
 
-    Ok(result.unwrap_or_else(|| FileDiff {
-        path: file.to_string(),
-        status: ChangeStatus::Modified,
-        ..Default::default()
-    }))
+        Ok(result.unwrap_or_else(|| FileDiff {
+            path: file.to_string(),
+            status: ChangeStatus::Modified,
+            ..Default::default()
+        }))
+    })?;
+    populate_new_line_count(&repo, &mut out, head.is_none());
+    Ok(out)
 }

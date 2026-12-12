@@ -242,6 +242,7 @@ export const UnifiedLine = memo(function UnifiedLine({
   comments,
   controller,
   marks,
+  dimContext = false,
 }: {
   line: DiffLine;
   stage?: LineStage | null;
@@ -249,6 +250,8 @@ export const UnifiedLine = memo(function UnifiedLine({
   controller?: LineCommentsController | null;
   /** Changed-word ranges for a paired removed/added line. */
   marks?: CharRange[];
+  /** Subtly dim unchanged context lines in full-file mode so edits stand out. */
+  dimContext?: boolean;
 }) {
   const tone = line.kind;
   const selecting = !!comments?.selecting;
@@ -299,7 +302,7 @@ export const UnifiedLine = memo(function UnifiedLine({
           {stage && <LineStageButton stage={stage} className="absolute inset-0 m-auto" />}
         </span>
       </div>
-      <span className="min-w-0 pl-2">
+      <span className={cn("min-w-0 pl-2", dimContext && tone === "ctx" && "opacity-60")}>
         <Tokens content={line.content} marks={marks} markColor={wordMarkColor(tone)} wrap />
       </span>
       <span className="flex items-center justify-end pr-3">{comments ? <CommentHandle row={comments} /> : null}</span>

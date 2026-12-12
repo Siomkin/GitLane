@@ -54,15 +54,11 @@ export function IncludeReview({
   path,
   mode,
   onModeChange,
-  wholeFile,
-  onWholeFileChange,
   onBack,
 }: {
   path: string;
   mode: DiffMode;
   onModeChange: (mode: DiffMode) => void;
-  wholeFile: boolean;
-  onWholeFileChange: (wholeFile: boolean) => void;
   onBack: () => void;
 }) {
   const { t } = useTranslation("review");
@@ -73,6 +69,7 @@ export function IncludeReview({
   const revertLineRange = useRepo((s) => s.revertLineRange);
   const requestConfirm = useUi((s) => s.requestConfirm);
   const diffWhitespace = useUi((s) => s.diffWhitespace);
+  const wholeFile = useUi((s) => s.diffWholeFile);
   const openInlineDiffEdit = useRepo((s) => s.openInlineDiffEdit);
   const remote = useIsRemoteRepo();
   const { data, error, loading } = useFileDifferences(repoPath, path, changes, wholeFile, diffWhitespace);
@@ -232,23 +229,6 @@ export function IncludeReview({
         onFile={onFile}
         canPrevFile={position.index > 0}
         canNextFile={position.index >= 0 && position.index < position.total - 1}
-        extra={
-          <button
-            type="button"
-            aria-pressed={wholeFile}
-            onClick={() => onWholeFileChange(!wholeFile)}
-            title={t("include.wholeFileTitle")}
-            className={cn(
-              "ml-1 h-7 rounded-md px-2 text-[12px]",
-              wholeFile
-                ? "bg-[var(--accent-soft)] font-medium text-neutral-800 dark:text-neutral-100"
-                : "text-neutral-500 hover:bg-black/5 dark:text-neutral-400 dark:hover:bg-white/10",
-              focusRing,
-            )}
-          >
-            {t("include.wholeFile")}
-          </button>
-        }
       />
       {tooLong && (
         <div className="flex h-8 flex-none items-center border-b border-black/5 px-4 text-[12px] text-neutral-500 dark:border-white/5 dark:text-neutral-400">
@@ -284,6 +264,9 @@ export function IncludeReview({
           gutter={reason ? undefined : gutter}
           focus={focus}
           hideHunkHeaders={showingWhole}
+          dimContext={showingWhole}
+          repoPath={repoPath}
+          contextSource="unstaged"
           sideLabels={[
             headOid ? t("include.headWithOid", { oid: headOid.slice(0, 7) }) : t("include.head"),
             t("include.workingTree"),
@@ -297,6 +280,9 @@ export function IncludeReview({
           gutter={reason ? undefined : gutter}
           focus={focus}
           hideHunkHeaders={showingWhole}
+          dimContext={showingWhole}
+          repoPath={repoPath}
+          contextSource="unstaged"
         />
       )}
     </main>

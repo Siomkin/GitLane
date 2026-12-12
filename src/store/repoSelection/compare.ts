@@ -104,7 +104,7 @@ export function createCompareActions(
       if (!summary || !compare) return;
       const { base, head } = compare;
       const repoPath = summary.path;
-      const whitespace = useUi.getState().diffWhitespace;
+      const { diffWhitespace: whitespace, diffWholeFile: wholeFile } = useUi.getState();
       const generation = compareGen.claimDiff();
       const fresh = () => {
         const cur = get().compare;
@@ -114,7 +114,8 @@ export function createCompareActions(
           cur?.base === base &&
           cur.head === head &&
           cur.selectedPath === path &&
-          useUi.getState().diffWhitespace === whitespace
+          useUi.getState().diffWhitespace === whitespace &&
+          useUi.getState().diffWholeFile === wholeFile
         );
       };
       set((state) => ({
@@ -140,6 +141,7 @@ export function createCompareActions(
           path,
           full,
           whitespace,
+          wholeFile,
         );
         if (!fresh()) return;
         set((state) => ({

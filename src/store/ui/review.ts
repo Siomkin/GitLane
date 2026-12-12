@@ -27,6 +27,10 @@ export function sanitizeDiffWhitespace(value: unknown): DiffWhitespace {
     : DiffWhitespace.None;
 }
 
+export function sanitizeDiffWholeFile(value: unknown): boolean {
+  return value === true;
+}
+
 export interface ReviewSlice {
   /** How a file diff renders: one unified column or old/new side by side.
    * Global, persisted — every file and every session picks up the last choice. */
@@ -36,6 +40,11 @@ export interface ReviewSlice {
    * Global, persisted — survives view switches, repo switches, and restarts. */
   diffWhitespace: DiffWhitespace;
   setDiffWhitespace: (mode: DiffWhitespace) => void;
+  /** Whether single-file diffs render the full file unfolded (`true`) or 3-line
+   * change hunks (`false`, default). Global, persisted — survives file switches,
+   * repo switches, and restarts. */
+  diffWholeFile: boolean;
+  setDiffWholeFile: (wholeFile: boolean) => void;
   /** Which inspector a multi-commit selection shows (issue #692): the picked
    * commits' net merged diff (`Merged`, default) or the accumulated range
    * between the endpoints (`Range`). Persisted so the user's choice carries
@@ -45,18 +54,23 @@ export interface ReviewSlice {
 }
 
 export const persistedReview = (s: ReviewSlice) =>
-  persistedKeys(s, ["diffMode", "diffWhitespace", "selectionView"]);
+  persistedKeys(s, ["diffMode", "diffWhitespace", "diffWholeFile", "selectionView"]);
 
 export function createReviewSlice(set: SliceSet<ReviewSlice>): ReviewSlice {
   return {
     diffMode: "unified",
     diffWhitespace: DiffWhitespace.None,
+    diffWholeFile: false,
     selectionView: SelectionViewMode.Merged,
 
     setDiffMode: (mode) => set((s) => (s.diffMode === mode ? s : { diffMode: mode })),
     setDiffWhitespace: (mode) => {
       const next = sanitizeDiffWhitespace(mode);
       set((s) => (s.diffWhitespace === next ? s : { diffWhitespace: next }));
+    },
+    setDiffWholeFile: (wholeFile) => {
+      const next = sanitizeDiffWholeFile(wholeFile);
+      set((s) => (s.diffWholeFile === next ? s : { diffWholeFile: next }));
     },
     setSelectionView: (mode) =>
       set((s) => (s.selectionView === mode ? s : { selectionView: mode })),

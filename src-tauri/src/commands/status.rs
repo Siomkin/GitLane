@@ -26,10 +26,12 @@ pub async fn file_diff(
     staged: bool,
     full: Option<bool>,
     whitespace: Option<DiffWhitespace>,
+    whole_file: Option<bool>,
 ) -> Result<FileDiff, CommandError> {
     let (side, limit) = (IndexSide::from_staged(staged), DiffLimit::from_full(full));
     let whitespace = whitespace.unwrap_or_default();
-    blocking(move || git::status::file_diff(&path, &file, side, limit, whitespace)).await
+    let layout = DiffLayout::from_whole_file(whole_file);
+    blocking(move || git::status::file_diff(&path, &file, side, limit, whitespace, layout)).await
 }
 
 /// The whole staged diff as patch text, or `None` over `max_bytes` (the
@@ -98,10 +100,13 @@ pub async fn commit_file_diff(
     file: String,
     full: Option<bool>,
     whitespace: Option<DiffWhitespace>,
+    whole_file: Option<bool>,
 ) -> Result<FileDiff, CommandError> {
     let limit = DiffLimit::from_full(full);
     let whitespace = whitespace.unwrap_or_default();
-    blocking(move || git::status::commit_file_diff(&path, &oid, &file, limit, whitespace)).await
+    let layout = DiffLayout::from_whole_file(whole_file);
+    blocking(move || git::status::commit_file_diff(&path, &oid, &file, limit, whitespace, layout))
+        .await
 }
 
 #[cfg_attr(feature = "desktop", tauri::command)]
@@ -121,11 +126,15 @@ pub async fn diff_range_file(
     file: String,
     full: Option<bool>,
     whitespace: Option<DiffWhitespace>,
+    whole_file: Option<bool>,
 ) -> Result<FileDiff, CommandError> {
     let limit = DiffLimit::from_full(full);
     let whitespace = whitespace.unwrap_or_default();
-    blocking(move || git::status::diff_range_file(&path, &base, &head, &file, limit, whitespace))
-        .await
+    let layout = DiffLayout::from_whole_file(whole_file);
+    blocking(move || {
+        git::status::diff_range_file(&path, &base, &head, &file, limit, whitespace, layout)
+    })
+    .await
 }
 
 // The heaviest of the reads: a multi-thousand-commit history walk (each step
@@ -167,11 +176,21 @@ pub async fn compare_file_diff(
     file: String,
     full: Option<bool>,
     whitespace: Option<DiffWhitespace>,
+    whole_file: Option<bool>,
 ) -> Result<FileDiff, CommandError> {
     let limit = DiffLimit::from_full(full);
     let whitespace = whitespace.unwrap_or_default();
+    let layout = DiffLayout::from_whole_file(whole_file);
     blocking(move || {
-        git::status::compare_file_diff(&path, &base, head.as_deref(), &file, limit, whitespace)
+        git::status::compare_file_diff(
+            &path,
+            &base,
+            head.as_deref(),
+            &file,
+            limit,
+            whitespace,
+            layout,
+        )
     })
     .await
 }
@@ -194,10 +213,15 @@ pub async fn selection_diff_file(
     file: String,
     full: Option<bool>,
     whitespace: Option<DiffWhitespace>,
+    whole_file: Option<bool>,
 ) -> Result<FileDiff, CommandError> {
     let limit = DiffLimit::from_full(full);
     let whitespace = whitespace.unwrap_or_default();
-    blocking(move || git::status::selection_diff_file(&path, &oids, &file, limit, whitespace)).await
+    let layout = DiffLayout::from_whole_file(whole_file);
+    blocking(move || {
+        git::status::selection_diff_file(&path, &oids, &file, limit, whitespace, layout)
+    })
+    .await
 }
 
 #[cfg(test)]

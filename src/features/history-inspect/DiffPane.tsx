@@ -6,6 +6,9 @@ import { DiffTruncatedNotice } from "@/features/review/DiffBody";
 import { emptyDiffNotice } from "@/features/review/diffRows";
 import { EmptyDiff } from "@/features/review/EmptyDiff";
 import { Skeleton } from "@/components/ui/Skeleton";
+import type { ContextSource } from "@/features/review/useContextExpand";
+import { useRepo } from "@/store/repo";
+import { useUi } from "@/store/ui";
 
 /** Shared diff pane for the file-history and compare views: a loading skeleton,
  * error/empty/binary states, then the unified diff with a "show full" affordance
@@ -17,6 +20,7 @@ export function DiffPane({
   error,
   emptyLabel,
   onShowFull,
+  contextSource = "commit",
 }: {
   loading: boolean;
   diff: FileDiff | null;
@@ -25,8 +29,12 @@ export function DiffPane({
   emptyLabel: string;
   /** Re-fetch the full (uncapped) diff; omit when no selection can drive it. */
   onShowFull?: () => void;
+  /** Side to read hidden context lines from (`"unstaged"` for working-tree compare). */
+  contextSource?: ContextSource;
 }) {
   const { t } = useTranslation("review");
+  const diffWholeFile = useUi((s) => s.diffWholeFile);
+  const repoPath = useRepo((s) => s.summary?.path ?? null);
   if (loading) {
     return (
       <div className="space-y-1.5 p-3.5">
@@ -50,15 +58,31 @@ export function DiffPane({
   if (diff.hunks.length === 0 && !diff.truncated) {
     return <EmptyDiff title={emptyDiffNotice(diff.status, diff.whitespaceOnly)} />;
   }
+  const showingWhole = Boolean(diff.wholeFile);
+  const wholeFileTooLong =
+    diffWholeFile && !diff.wholeFile && !diff.binary && diff.status !== "U" && diff.hunks.length > 0;
   // The diff scrolls inside its own windowed list, so the notice stays pinned
   // below it as a sibling rather than scrolling away at the end of the rows.
   return (
     <div className="flex h-full min-h-0 flex-col">
+      {wholeFileTooLong && (
+        <div className="flex h-8 flex-none items-center border-b border-black/5 px-4 text-[12px] text-neutral-500 dark:border-white/5 dark:text-neutral-400">
+          {t("diff.wholeFileTooLargeNotice")}
+        </div>
+      )}
       <div className="relative min-h-0 flex-1">
         {diff.hunks.length === 0 ? (
           <EmptyDiff title={emptyDiffNotice(diff.status, diff.whitespaceOnly)} />
         ) : (
-          <VirtualUnifiedDiffBody hunks={diff.hunks} testId="inspect-diff-scroll" />
+          <VirtualUnifiedDiffBody
+            hunks={diff.hunks}
+            file={diff}
+            repoPath={repoPath}
+            contextSource={contextSource}
+            testId="inspect-diff-scroll"
+            hideHunkHeaders={showingWhole}
+            dimContext={showingWhole}
+          />
         )}
       </div>
       {diff.truncated && onShowFull && (

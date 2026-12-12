@@ -11,30 +11,77 @@
 // Requires a positioned, bounded parent — `VirtualDiffList` fills it with
 // `absolute inset-0` and owns the scrolling itself.
 
-import { useMemo } from "react";
-import type { DiffHunk } from "@/lib/api";
+import { useMemo, useRef } from "react";
+import type { DiffHunk, FileDiff } from "@/lib/api";
+import { ContextFoldRow } from "./ContextFoldRow";
 import { HunkCardHeader, UnifiedLine } from "./DiffBody";
+import { spliceUnifiedContextRows } from "./contextExpand";
 import { flattenUnified } from "./diffRows";
+import { useContextExpand, type ContextSource } from "./useContextExpand";
 import { VirtualDiffList } from "./VirtualDiffList";
+
+const EMPTY_FILE: FileDiff = {
+  path: "",
+  status: "M",
+  add: 0,
+  del: 0,
+  binary: true,
+  hunks: [],
+  truncated: false,
+};
 
 export function VirtualUnifiedDiffBody({
   hunks,
+  file,
+  repoPath = null,
+  contextSource,
   testId,
+  hideHunkHeaders = false,
+  dimContext = false,
 }: {
   hunks: DiffHunk[];
+  file?: FileDiff;
+  repoPath?: string | null;
+  contextSource?: ContextSource;
   testId?: string;
+  hideHunkHeaders?: boolean;
+  dimContext?: boolean;
 }) {
-  const rows = useMemo(() => flattenUnified(hunks), [hunks]);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const { gaps, expansions, fileLines, loadingGapId, unavailable, onExpand } = useContextExpand({
+    file: file ?? EMPTY_FILE,
+    enabled: !hideHunkHeaders && !!file,
+    repoPath,
+    source: contextSource,
+    scrollRef,
+    rowHeight: 22,
+  });
+  const rows = useMemo(() => {
+    const all = flattenUnified(hunks);
+    if (hideHunkHeaders) return all.filter((r) => r.kind !== "header");
+    return spliceUnifiedContextRows(all, gaps, expansions, fileLines, loadingGapId, unavailable);
+  }, [hunks, hideHunkHeaders, gaps, expansions, fileLines, loadingGapId, unavailable]);
   return (
     <VirtualDiffList
       rows={rows}
       getKey={(row) => row.key}
       testId={testId}
+      scrollElementRef={scrollRef}
       renderRow={(row) =>
-        row.kind === "header" ? (
+        row.kind === "fold" ? (
+          <ContextFoldRow
+            gap={row.gap}
+            expansion={row.expansion}
+            loading={row.loading}
+            unavailable={row.unavailable}
+            onExpand={onExpand}
+          />
+        ) : row.kind === "expanded" ? (
+          <UnifiedLine line={row.line} dimContext />
+        ) : row.kind === "header" ? (
           <HunkCardHeader header={row.header} changed={row.changed} />
         ) : (
-          <UnifiedLine line={row.line} />
+          <UnifiedLine line={row.line} dimContext={dimContext} />
         )
       }
     />

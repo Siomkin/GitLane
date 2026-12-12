@@ -9,7 +9,10 @@ use git2::{Commit, DiffOptions, Oid, Repository, Tree};
 
 use crate::git::types::{ChangeStatus, DiffWhitespace, FileChange, FileDiff};
 
-use super::diff::{diffs_to_changes, diffs_to_files, literal_file_options};
+use super::diff::{
+    DiffLayout, DiffLimit, diffs_to_changes, diffs_to_files, literal_file_options,
+    populate_new_line_count, render_with_layout,
+};
 
 /// One path's old/new blobs in a stash (or first-parent) snapshot.
 pub(super) struct FileBlobDelta {
@@ -127,28 +130,32 @@ pub(super) fn stash_file_diff(
     repo: &Repository,
     commit: &Commit<'_>,
     file: &str,
-    limit: usize,
+    limit: DiffLimit,
     whitespace: DiffWhitespace,
+    layout: DiffLayout,
 ) -> Result<FileDiff, git2::Error> {
     let (base, sources) = stash_sources(commit)?;
     // Nothing changes `file`: diff the worktree tree, which yields no hunks.
     let source = source_for(base.as_ref(), &sources, file).unwrap_or(&sources[0]);
 
-    let mut opts = literal_file_options(file, whitespace);
-    let diff = repo.diff_tree_to_tree(
-        source.old(base.as_ref()),
-        Some(&source.tree),
-        Some(&mut opts),
-    )?;
-    let mut files = diffs_to_files(&diff, limit, whitespace)?;
-    let mut out = files.pop().unwrap_or_else(|| FileDiff {
-        path: file.to_string(),
-        status: ChangeStatus::Modified,
-        ..Default::default()
-    });
+    let mut out = render_with_layout(layout, limit, |context_lines, line_limit| {
+        let mut opts = literal_file_options(file, whitespace, context_lines);
+        let diff = repo.diff_tree_to_tree(
+            source.old(base.as_ref()),
+            Some(&source.tree),
+            Some(&mut opts),
+        )?;
+        let mut files = diffs_to_files(&diff, line_limit, whitespace)?;
+        Ok(files.pop().unwrap_or_else(|| FileDiff {
+            path: file.to_string(),
+            status: ChangeStatus::Modified,
+            ..Default::default()
+        }))
+    })?;
     if source.untracked {
         out.status = ChangeStatus::Untracked;
     }
+    populate_new_line_count(repo, &mut out, false);
     Ok(out)
 }
 

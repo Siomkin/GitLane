@@ -8,6 +8,7 @@ import { CodeIcon, EditIcon, EyeIcon } from "@/components/ui/icons";
 import { ShortcutHint } from "@/components/ui/ShortcutHint";
 import { StatusPill } from "@/components/ui/StatusBadge";
 import { ChangeCounts } from "@/components/ui/ChangeCounts";
+import { DiffContextToggle } from "./DiffContextToggle";
 import { DiffWhitespaceSelect } from "./DiffWhitespaceSelect";
 import { FileEditControls } from "@/features/repo-files/file-workspace/FileViewHeader";
 import { useRepo } from "@/store/repo";
@@ -113,6 +114,7 @@ export function ReviewHeader({
         {showLayoutToggle && (
           <>
             <DiffWhitespaceSelect size="sm" />
+            <DiffContextToggle />
             <div className="flex p-0.5 rounded-lg bg-black/[0.06] dark:bg-white/[0.06] text-[12px]">
               <button type="button" className={modeButton(mode === "unified")} onClick={() => onModeChange("unified")}>
                 {t("header.unified")}

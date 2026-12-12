@@ -67,7 +67,7 @@ export async function reconcileFileDiff(set: RepoSet, get: RepoGet, repoPath: st
   // must stay capped if an external edit later grows it past the 20,000-line
   // limit.
   const full = get().fileDiffFull;
-  const whitespace = useUi.getState().diffWhitespace;
+  const { diffWhitespace: whitespace, diffWholeFile: wholeFile } = useUi.getState();
   const token = reconciles.claim();
   try {
     // `source` is honored as-is: a file that moved buckets (unstaged→staged)
@@ -76,10 +76,11 @@ export async function reconcileFileDiff(set: RepoSet, get: RepoGet, repoPath: st
     // than being silently retargeted to the other bucket.
     const fileDiff =
       route.kind === COMMIT_DIFF_ROUTE.WorkingUnion
-        ? await api.compareFileDiff(repoPath, route.base, null, path, full, whitespace)
-        : await api.fileDiff(repoPath, path, source === "staged", full, whitespace);
+        ? await api.compareFileDiff(repoPath, route.base, null, path, full, whitespace, wholeFile)
+        : await api.fileDiff(repoPath, path, source === "staged", full, whitespace, wholeFile);
     if (!reconciles.isCurrent(token)) return;
     if (useUi.getState().diffWhitespace !== whitespace) return;
+    if (useUi.getState().diffWholeFile !== wholeFile) return;
     if (!stillSelected(get, repoPath, path, source)) return;
     // The union can flip between committed-only and working-tree while this
     // fetch is out (a commit lands, WIP leaves the pick) — a compare-sourced

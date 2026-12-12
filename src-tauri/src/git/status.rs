@@ -11,6 +11,7 @@ mod blob;
 mod commit;
 mod compare;
 mod diff;
+mod diff_mode;
 mod diff_patch;
 mod differences;
 mod files;
@@ -26,9 +27,9 @@ mod working;
 pub use blob::read_binary_blob;
 pub use commit::{commit_file_diff, commit_files};
 pub use compare::{compare_file_diff, compare_refs};
-pub use diff::{DiffLimit, IndexSide};
+pub use diff::{DiffLayout, DiffLimit, IndexSide};
 pub use diff_patch::diff_patch;
-pub use differences::{DiffLayout, working_file_differences};
+pub use differences::working_file_differences;
 pub use files::{
     commit_file_text, index_file_text, list_commit_files, list_repo_files, repo_file_head_text,
     repo_file_text,

@@ -90,7 +90,7 @@ beforeEach(() => {
     fileDiff: null,
     diffLoading: false,
   });
-  useUi.setState({ changesView: "include", confirm: null });
+  useUi.setState({ changesView: "include", confirm: null, diffWholeFile: false });
 });
 
 const renderInclude = () => render(<ReviewWorkspace onBack={() => {}} />);
@@ -192,7 +192,7 @@ describe("IncludeReview", () => {
     });
     renderInclude();
     expect(await screen.findByText("@@ -1,5 +1,5 @@")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Whole file" }));
+    fireEvent.click(screen.getByRole("button", { name: "Full file" }));
     await waitFor(() =>
       expect(invokeMock).toHaveBeenCalledWith("working_file_differences", {
         path: "/repo",
@@ -213,7 +213,7 @@ describe("IncludeReview", () => {
 
   it("says when a file is too long to show whole", async () => {
     renderInclude();
-    fireEvent.click(await screen.findByRole("button", { name: "Whole file" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Full file" }));
     expect(await screen.findByText(/too long to show whole/)).toBeInTheDocument();
   });
 

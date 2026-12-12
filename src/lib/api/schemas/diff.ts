@@ -33,6 +33,8 @@ export const fileDiffSchema = z.object({
   commitOid: z.string().optional(),
   commitSubject: z.string().optional(),
   whitespaceOnly: z.boolean().optional(),
+  wholeFile: z.boolean().optional(),
+  newLineCount: z.number().optional(),
 });
 
 export const binaryBlobSchema = z.object({

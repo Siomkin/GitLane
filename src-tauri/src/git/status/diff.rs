@@ -54,57 +54,11 @@ fn line_for(line: &git2::DiffLine<'_>) -> DiffLine {
     }
 }
 
-/// Per-file cap on rendered diff lines. A single pathological file (a minified
-/// bundle, a generated lockfile, a vendored blob) can hold hundreds of thousands
-/// of lines; serializing and shipping them all blocks the webview even with
-/// frontend virtualization. Beyond this the diff is truncated and the UI offers
-/// an explicit "show full diff" that re-requests it uncapped.
-pub const DIFF_LINE_LIMIT: usize = 20_000;
-
-/// Whether a one-file diff stops at [`DIFF_LINE_LIMIT`] or renders every line.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DiffLimit {
-    /// Truncate at [`DIFF_LINE_LIMIT`] rendered lines.
-    Capped,
-    /// No cap: the explicit "show full diff" request.
-    Full,
-}
-
-impl DiffLimit {
-    /// The limit a request's optional `full` flag names; absent means capped.
-    pub fn from_full(full: Option<bool>) -> Self {
-        if full.unwrap_or(false) {
-            Self::Full
-        } else {
-            Self::Capped
-        }
-    }
-
-    /// The rendered-line cap this limit stands for.
-    pub fn line_limit(self) -> usize {
-        match self {
-            Self::Capped => DIFF_LINE_LIMIT,
-            Self::Full => usize::MAX,
-        }
-    }
-}
-
-/// Which comparison a working-tree diff shows, and so which side a hunk or
-/// line staging request takes its patch from.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum IndexSide {
-    /// The staged diff: `HEAD` vs the index (`git diff --cached`).
-    Staged,
-    /// The unstaged diff: the index vs the working tree (`git diff`).
-    Unstaged,
-}
-
-impl IndexSide {
-    /// The side a request's `staged` flag names.
-    pub fn from_staged(staged: bool) -> Self {
-        if staged { Self::Staged } else { Self::Unstaged }
-    }
-}
+pub(super) use super::diff_mode::{
+    DIFF_LINE_LIMIT, WHOLE_FILE_CONTEXT, count_text_lines, populate_new_line_count,
+    render_with_layout,
+};
+pub use super::diff_mode::{DiffLayout, DiffLimit, IndexSide};
 
 /// Apply a [`DiffWhitespace`] filter to libgit2 [`DiffOptions`].
 pub(super) fn apply_whitespace(opts: &mut DiffOptions, whitespace: DiffWhitespace) {
@@ -125,11 +79,15 @@ pub(super) fn apply_whitespace(opts: &mut DiffOptions, whitespace: DiffWhitespac
 /// Options for a one-file diff requested across IPC. libgit2 treats pathspecs
 /// as fnmatch patterns by default; exact mode prevents a repository filename
 /// such as `:(glob)*` or `*.rs` from selecting unrelated deltas.
-pub(super) fn literal_file_options(file: &str, whitespace: DiffWhitespace) -> DiffOptions {
+pub(super) fn literal_file_options(
+    file: &str,
+    whitespace: DiffWhitespace,
+    context_lines: u32,
+) -> DiffOptions {
     let mut opts = DiffOptions::new();
     opts.pathspec(file)
         .disable_pathspec_match(true)
-        .context_lines(3);
+        .context_lines(context_lines);
     apply_whitespace(&mut opts, whitespace);
     opts
 }

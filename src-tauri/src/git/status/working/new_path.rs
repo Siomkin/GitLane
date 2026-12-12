@@ -34,6 +34,7 @@ pub(in crate::git::status) fn renamed_diff<'r>(
     file: &str,
     limit: usize,
     whitespace: DiffWhitespace,
+    context_lines: u32,
     compare: impl Fn(&mut DiffOptions) -> Result<git2::Diff<'r>, git2::Error>,
     find: Option<&mut git2::DiffFindOptions>,
 ) -> Result<Option<FileDiff>, git2::Error> {
@@ -45,7 +46,8 @@ pub(in crate::git::status) fn renamed_diff<'r>(
     let mut opts = DiffOptions::new();
     // Literal (non-fnmatch) pathspecs, as everywhere else a filename crosses
     // this boundary: a repository file named `*.rs` must not select its peers.
-    opts.disable_pathspec_match(true).context_lines(3);
+    opts.disable_pathspec_match(true)
+        .context_lines(context_lines);
     apply_whitespace(&mut opts, whitespace);
     opts.pathspec(file);
     for path in &deleted {

@@ -28,11 +28,12 @@ export function fetchInspectFileDiff(
   path: string,
   full?: boolean,
   whitespace?: DiffWhitespace,
+  wholeFile?: boolean,
 ): Promise<FileDiff> {
   const range = inspectParentRangeFromGraph(graph, mergeOid, parentIndex);
   return range
-    ? api.diffRangeFile(repoPath, range.base, range.head, path, full, whitespace)
-    : api.commitFileDiff(repoPath, mergeOid, path, full, whitespace);
+    ? api.diffRangeFile(repoPath, range.base, range.head, path, full, whitespace, wholeFile)
+    : api.commitFileDiff(repoPath, mergeOid, path, full, whitespace, wholeFile);
 }
 
 export function createInspectParentActions(

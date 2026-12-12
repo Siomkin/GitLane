@@ -186,6 +186,7 @@ describe("repo store — large history", () => {
           staged: false,
           full: false,
           whitespace: "none",
+          wholeFile: false,
         }),
       );
       expect(useRepo.getState().fileDiff).toEqual(newDiff);
