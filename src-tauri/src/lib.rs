@@ -212,6 +212,7 @@ pub fn run() {
             commands::files::repo_file_text,
             commands::files::commit_file_text,
             commands::files::repo_file_head_text,
+            commands::files::index_file_text,
             commands::files::write_repo_file,
             commands::status::working_changes,
             commands::status::file_diff,

@@ -357,15 +357,28 @@ pub fn repo_file_head_text(path: &str, file: &str) -> Result<Option<String>, git
     if entry.kind() != Some(git2::ObjectType::Blob) {
         return Ok(None); // gitlink / tree — nothing to diff as text
     }
+    baseline_text(&repo, entry.id())
+}
+
+pub fn index_file_text(path: &str, file: &str) -> Result<Option<String>, git2::Error> {
+    let repo = open(path)?;
+    let index = repo.index()?;
+    let Some(entry) = index.get_path(std::path::Path::new(file), 0) else {
+        return Ok(None);
+    };
+    baseline_text(&repo, entry.id)
+}
+
+fn baseline_text(repo: &git2::Repository, id: git2::Oid) -> Result<Option<String>, git2::Error> {
     // Size from the ODB header before loading the blob, so an oversized one is
     // never allocated.
-    let Ok((size, _kind)) = repo.odb().and_then(|odb| odb.read_header(entry.id())) else {
+    let Ok((size, _kind)) = repo.odb().and_then(|odb| odb.read_header(id)) else {
         return Ok(None);
     };
     if u64_from_usize(size) > MAX_TEXT_BYTES {
         return Ok(None);
     }
-    let Ok(blob) = repo.find_blob(entry.id()) else {
+    let Ok(blob) = repo.find_blob(id) else {
         return Ok(None);
     };
     let bytes = blob.content();

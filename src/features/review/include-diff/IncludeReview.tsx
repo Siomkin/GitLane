@@ -73,7 +73,7 @@ export function IncludeReview({
   const revertLineRange = useRepo((s) => s.revertLineRange);
   const requestConfirm = useUi((s) => s.requestConfirm);
   const diffWhitespace = useUi((s) => s.diffWhitespace);
-  const openRepoFile = useRepo((s) => s.openRepoFile);
+  const openInlineDiffEdit = useRepo((s) => s.openInlineDiffEdit);
   const remote = useIsRemoteRepo();
   const { data, error, loading } = useFileDifferences(repoPath, path, changes, wholeFile, diffWhitespace);
   const rows = useMemo(() => includeRows(changes), [changes]);
@@ -200,10 +200,7 @@ export function IncludeReview({
         : diff.status === "D"
           ? t("include.editDisabledDeleted")
           : null;
-  // Edit opens the full-file editor (its save + unsaved-changes guards);
-  // closing it returns here. A file the editor can't round-trip (mixed line
-  // endings) opens read-only, with the reason on its Edit button.
-  const openInEditor = diff && !diff.binary ? () => void openRepoFile(path, true) : undefined;
+  const openInEditor = diff && !diff.binary ? () => void openInlineDiffEdit(path, "head") : undefined;
   const reason =
     fileWriteGuard(changeFile, changes) ??
     (diff ? wholeFileReason(diff, differences, diffWhitespace) : null);
@@ -223,6 +220,7 @@ export function IncludeReview({
         mdView="code"
         onMdViewChange={() => {}}
         onBack={onBack}
+        inline
         onEdit={openInEditor}
         editDisabled={!!editReason}
         editDisabledReason={editReason}

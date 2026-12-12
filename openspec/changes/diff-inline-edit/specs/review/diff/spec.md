@@ -8,6 +8,11 @@ When the user clicks `Edit` on an editable local working-tree diff (unstaged or 
 - **WHEN** the user clicks `Edit` on a local, editable working-tree text file in the diff view (even from Unified or Changes mode)
 - **THEN** the diff view switches in-place to a full split diff with the baseline read-only on the left, the working-tree buffer editable on the right, and `Revert`, `Save`, and `Done` controls in the header
 
+#### Scenario: Partially staged and new files
+- **WHEN** a file has both staged and unstaged edits
+- **THEN** unstaged editing compares against the index and Include compares against HEAD, with an empty baseline for a new path absent from the respective source
+- **AND** saving preserves the index
+
 #### Scenario: Typing updates diff highlights live and Save persists to disk
 - **WHEN** the user edits text on the right pane of the inline diff editor and presses `⌘S` / `Ctrl+S` (or clicks `Save`)
 - **THEN** the diff alignment and highlights update as the user types, the unsaved indicator clears upon save, and the saved working-tree file is reflected in the refreshed diff

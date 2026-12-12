@@ -73,6 +73,42 @@ export interface FileViewHeaderProps {
   onClose: () => void;
 }
 
+export function FileEditControls({ dirty, saving, onRevert, onSave, onDoneEdit }: Pick<
+  FileViewHeaderProps, "dirty" | "saving" | "onRevert" | "onSave" | "onDoneEdit"
+>) {
+  const { t } = useTranslation("changes");
+  return (
+    <>
+      <button
+        type="button"
+        onClick={onRevert}
+        disabled={!dirty || saving}
+        className={cn(focusRing, "h-7 rounded-lg px-2.5 text-[12px] font-medium text-neutral-600 hover:bg-black/5 disabled:opacity-40 dark:text-neutral-300 dark:hover:bg-white/5")}
+      >
+        {t("repoFiles.revert")}
+      </button>
+      <button
+        type="button"
+        onClick={onSave}
+        disabled={!dirty || saving}
+        title={t("repoFiles.saveTitle", { shortcut: formatShortcut(ShortcutId.EditorSave, isMac) })}
+        className={cn(focusRing, "flex h-7 items-center gap-1 rounded-lg bg-[color:var(--accent)] px-2.5 text-[12px] font-semibold text-white hover:brightness-110 disabled:opacity-40")}
+      >
+        <CheckIcon width={11} height={11} />
+        {saving ? t("repoFiles.saving") : t("repoFiles.save")}
+      </button>
+      <button
+        type="button"
+        onClick={onDoneEdit}
+        disabled={saving}
+        className={cn(focusRing, "h-7 rounded-lg px-2.5 text-[12px] font-medium text-neutral-600 hover:bg-black/5 disabled:opacity-40 dark:text-neutral-300 dark:hover:bg-white/5")}
+      >
+        {t("repoFiles.done")}
+      </button>
+    </>
+  );
+}
+
 /** The viewer's single header line: file identity + stats on the left, the
  * view/edit controls and close on the right. */
 export function FileViewHeader({
@@ -126,34 +162,7 @@ export function FileViewHeader({
         {showPreview && !editing && <ModeToggle mode={mode} onMode={onMode} />}
 
         {editing ? (
-          <>
-            <button
-              type="button"
-              onClick={onRevert}
-              disabled={!dirty || saving}
-              className="h-7 rounded-lg px-2.5 text-[12px] font-medium text-neutral-600 hover:bg-black/5 disabled:opacity-40 dark:text-neutral-300 dark:hover:bg-white/5"
-            >
-              {t("repoFiles.revert")}
-            </button>
-            <button
-              type="button"
-              onClick={onSave}
-              disabled={!dirty || saving}
-              title={t("repoFiles.saveTitle", { shortcut: formatShortcut(ShortcutId.EditorSave, isMac) })}
-              className="flex h-7 items-center gap-1 rounded-lg bg-[color:var(--accent)] px-2.5 text-[12px] font-semibold text-white hover:brightness-110 disabled:opacity-40"
-            >
-              <CheckIcon width={11} height={11} />
-              {saving ? t("repoFiles.saving") : t("repoFiles.save")}
-            </button>
-            <button
-              type="button"
-              onClick={onDoneEdit}
-              disabled={saving}
-              className="h-7 rounded-lg px-2.5 text-[12px] font-medium text-neutral-600 hover:bg-black/5 disabled:opacity-40 dark:text-neutral-300 dark:hover:bg-white/5"
-            >
-              {t("repoFiles.done")}
-            </button>
-          </>
+          <FileEditControls dirty={dirty} saving={saving} onRevert={onRevert} onSave={onSave} onDoneEdit={onDoneEdit} />
         ) : (
           (editable || editBlockedReason) &&
           mode === FileViewMode.Source && (

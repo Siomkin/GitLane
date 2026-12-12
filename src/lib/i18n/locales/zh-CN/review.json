@@ -122,6 +122,7 @@
     "graphTitle": "返回提交图 (Esc)",
     "edit": "编辑",
     "editTitle": "在内置编辑器中编辑此文件",
+    "inlineEditTitle": "在并排差异视图中编辑工作区文件",
     "whitespaceAria": "差异空白字符过滤",
     "whitespaceTitle": "选择在差异中如何显示空白字符更改",
     "whitespace": {

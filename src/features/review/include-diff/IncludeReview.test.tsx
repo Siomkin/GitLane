@@ -163,13 +163,22 @@ describe("IncludeReview", () => {
     invokeMock.mockImplementation((cmd: string) => {
       if (cmd === "working_file_differences") return Promise.resolve(differences);
       if (cmd === "repo_file_text") return Promise.resolve(reads.shift());
+      if (cmd === "repo_file_head_text") return Promise.resolve("head");
       return emptyIpcInvoke(cmd);
     });
     renderInclude();
     fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
     await waitFor(() => expect(useRepo.getState().fileView?.edit?.draft).toBe("x\na\n"));
 
-    useRepo.setState({ fileView: null });
+    expect(useRepo.getState().fileView?.baseline).toBe("head");
+    expect(screen.getByText("a.ts")).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "draft" } });
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Revert" }));
+    const refresh = vi.spyOn(useRepo.getState(), "refresh").mockResolvedValue(true);
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    refresh.mockRestore();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Edit" })).toBeEnabled());
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     await waitFor(() => expect(useRepo.getState().fileView?.content?.text).toBe("x\r\na\n"));
     expect(useRepo.getState().fileView?.edit).toBeFalsy();

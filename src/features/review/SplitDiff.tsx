@@ -277,8 +277,8 @@ function SplitHalf({
         {action}
       </span>
       {present ? (
-        <span className="min-w-0 flex-1 overflow-hidden">
-          <Tokens content={content} marks={marks} markColor={wordMarkColor(tone)} />
+        <span className="min-w-0 flex-1 pr-2">
+          <Tokens content={content} marks={marks} markColor={wordMarkColor(tone)} wrap />
         </span>
       ) : (
         <span className="flex-1" />

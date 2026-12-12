@@ -2,6 +2,7 @@ import { api, toCommandError } from "@/lib/api";
 import { t } from "@/lib/i18n";
 import { lineEndingOf, toLf, withLineEnding } from "@/lib/lineEndings";
 import { useUi } from "./ui";
+import { inlineEditActions } from "./repoInlineEdit";
 import type { RepoGet, RepoSet, RepoState } from "./repoTypes";
 import { requestLease } from "@/store/requestLease";
 import {
@@ -28,6 +29,8 @@ export function createRepoFilesActions(
   get: RepoGet,
 ): Pick<
   RepoState,
+  | "openInlineDiffEdit"
+  | "closeInlineDiffEdit"
   | "loadRepoFiles"
   | "loadCommitTreeFiles"
   | "openRepoFile"
@@ -81,6 +84,7 @@ export function createRepoFilesActions(
   };
 
   return {
+    ...inlineEditActions(set, get),
     loadRepoFiles: async () => {
       const { summary } = get();
       if (!summary) return;
@@ -204,7 +208,7 @@ export function createRepoFilesActions(
       if (!summary || !fileView) return;
       // A commit view is immutable — the blob never changes, so a watcher tick
       // has nothing to refresh (and no worktree file to re-read).
-      if (fileView.oid) return;
+      if (fileView.oid || fileView.surface === "diff") return;
       const repoPath = summary.path;
       const path = fileView.path;
       // Never re-read the content under an open edit session — a watcher tick
@@ -302,7 +306,7 @@ export function createRepoFilesActions(
       });
       // Refresh the baseline on edit entry so the change gutter reflects any
       // checkout since the file was opened.
-      if (summary?.path) fetchBaseline(summary.path, fileView.path);
+      if (summary?.path && fileView.surface !== "diff") fetchBaseline(summary.path, fileView.path);
     },
 
     updateFileDraft: (text) => {
@@ -371,6 +375,7 @@ export function createRepoFilesActions(
             },
           },
         });
+        if (cur.surface === "diff") void get().refresh({ scope: "worktree", quiet: true });
       } catch (e) {
         const cur = get().fileView;
         if (!saveGen.isCurrent(gen) || get().summary?.path !== repoPath || cur?.path !== path || !cur?.edit) return;

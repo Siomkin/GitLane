@@ -2,7 +2,7 @@
 
 ## Context
 
-See `proposal.md` for motivation. This change builds on `diff-full-file-and-context-expand` (item 1) and is frontend-only: it reuses existing Rust/IPC read (`repo_file_text`, `commit_file_text`) and atomic write (`write_repo_file` with `baseSize` + `baseExpectedState`) commands. No new Tauri commands or plugins are needed (checked `docs/tauri-plugin-decisions.md`).
+Unstaged editing reads the stage-zero index blob through libgit2 in `git/status/files.rs`, an async blocking `commands/files.rs` command registered in `lib.rs` and classified LOCAL_ONLY, and a typed `files.ts` wrapper returning a nullable string. Include uses `repo_file_head_text`. Both use `repo_file_text` and the existing atomic write lease. The editor displays both buffers independently of the Full file toggle.
 
 Currently:
 - `FileEditor.tsx` renders a transparent `<textarea>` over a `<Tokens>` backdrop with scroll-synced gutter, `⌘S` save, CRLF round-tripping, and a 20,000-line highlight cap.
@@ -13,7 +13,7 @@ Currently:
 
 **Goals:**
 - Reuse `useRepo`'s `fileView.edit` state and `guardDirtyFileView` so dirty-draft protection, atomic saves, CRLF preservation, and watcher safety have a single source of truth — never duplicate editor state in a second store.
-- Render a scroll-synced split diff where the left pane is read-only baseline (`HEAD` for Include view, `Index` or `HEAD` for unstaged diff) and the right pane is the editable full buffer.
+- Render a scroll-synced split diff where the left pane is read-only baseline (`HEAD` for Include view, `Index` for unstaged diff) and the right pane is the editable full buffer.
 - Keep `ReviewHeader.tsx`, `ReviewWorkspace.tsx`, and `IncludeReview.tsx` under the 400-line size ceiling by isolating the inline split-diff editor into a dedicated folder module `src/features/review/inline-edit/`.
 
 **Non-Goals:**
@@ -38,7 +38,7 @@ Currently:
 
 ### 3. Header & Mode Transitions
 - **Decision:** On clicking `Edit` in an eligible working-tree diff (`unstaged` or `Include`), capture the current `{ diffMode, diffWholeFile }` in local session ref, display the inline split-diff editor with `ReviewHeader` switched to edit controls (`Revert`, `Save ⌘S`, `Done`, unsaved amber dot), and restore the prior view cleanly when `Done` exits edit mode.
-- **Watcher reconciliation:** `reconcileFileDiff` in `src/store/repoFileDiff.ts` skips publishing while `fileView?.edit` is active on the same path, and `saveFileEdit` triggers `reconcileFileDiff` + `refresh` after a successful write.
+- **Watcher reconciliation:** Suppress diff publication during dirty edits. After save refresh the worktree snapshot to update Include and reconcile the clean selected diff. Keep the session visible if the final difference disappears.
 
 ### 4. Size-Ceiling Plan
 - `ReviewWorkspace.tsx` (~237 lines) and `IncludeReview.tsx` (~306 lines) stay under 350 lines by delegating the inline edit body to `src/features/review/inline-edit/InlineSplitDiffEditor.tsx` and header edit buttons to a small `ReviewEditControls.tsx` helper.

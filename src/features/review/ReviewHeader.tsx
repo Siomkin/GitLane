@@ -9,6 +9,9 @@ import { ShortcutHint } from "@/components/ui/ShortcutHint";
 import { StatusPill } from "@/components/ui/StatusBadge";
 import { ChangeCounts } from "@/components/ui/ChangeCounts";
 import { DiffWhitespaceSelect } from "./DiffWhitespaceSelect";
+import { FileEditControls } from "@/features/repo-files/file-workspace/FileViewHeader";
+import { useRepo } from "@/store/repo";
+import { isFileViewDirty } from "@/store/fileViewState";
 
 export type { DiffMode };
 
@@ -24,6 +27,7 @@ export function ReviewHeader({
   onMdViewChange,
   onBack,
   onEdit,
+  inline = false,
   editDisabled,
   editDisabledReason,
 }: {
@@ -37,32 +41,53 @@ export function ReviewHeader({
   /** Open this file in the in-app editor (issue #687 item 3). Absent when no
    * file is selected, and for binary diffs the editor can never open. */
   onEdit?: () => void;
+  inline?: boolean;
   editDisabled?: boolean;
   editDisabledReason?: string | null;
 }) {
-  const { t } = useTranslation("review");
+  const { t } = useTranslation(["review", "changes"]);
+  const view = useRepo((state) => state.fileView?.surface === "diff" ? state.fileView : null);
+  const editing = !!view?.edit;
+  const dirty = isFileViewDirty(view);
   const previewing = markdown && mdView === "preview";
-  const showLayoutToggle = !file?.binary && !previewing;
+  const showLayoutToggle = !editing && !file?.binary && !previewing;
   const hasViewToggle = markdown || showLayoutToggle;
   const showEdit = !!file && !file.binary && !!onEdit;
+  const headerPath = editing ? view.path : (file?.path ?? null);
   return (
     <div className="flex h-12 flex-none items-center gap-2.5 border-b border-black/5 dark:border-white/5 px-4">
-      {file && (
+      {headerPath && (
         <>
           <span className="text-[color:var(--accent)]">
-            <FileIcon path={file.path} size={20} />
+            <FileIcon path={headerPath} size={20} />
           </span>
-          <span className="text-[14px] font-semibold text-neutral-800 dark:text-neutral-100">{basename(file.path)}</span>
-          <span className="min-w-0 truncate text-[12px] text-neutral-400">{dirname(file.path)}</span>
-          <StatusPill status={file.status} />
-          <ChangeCounts add={file.add} del={file.del} binary={file.binary} className="text-xs" />
+          <span className="text-[14px] font-semibold text-neutral-800 dark:text-neutral-100">{basename(headerPath)}</span>
+          <span className="min-w-0 truncate text-[12px] text-neutral-400">{dirname(headerPath)}</span>
+          {!editing && file && (
+            <>
+              <StatusPill status={file.status} />
+              <ChangeCounts add={file.add} del={file.del} binary={file.binary} className="text-xs" />
+            </>
+          )}
         </>
       )}
       {/* View toggles first, then a subtle divider, then actions (Edit, Graph)
           all inside one right-aligned group so controls stay anchored to the
           right edge regardless of filename width or binary/preview state. */}
       <div className="ml-auto flex items-center gap-2">
-        {markdown && (
+        {editing && (
+          <>
+            {dirty && <span aria-label={t("changes:repoFiles.unsavedChanges")} className="h-1.5 w-1.5 rounded-full bg-amber-500" />}
+            <FileEditControls
+              dirty={dirty}
+              saving={view.edit!.saving}
+              onRevert={useRepo.getState().revertFileEdit}
+              onSave={useRepo.getState().saveFileEdit}
+              onDoneEdit={useRepo.getState().closeInlineDiffEdit}
+            />
+          </>
+        )}
+        {markdown && !editing && (
           <div className="flex p-0.5 rounded-lg bg-black/[0.06] dark:bg-white/[0.06] text-[12px]">
             <button type="button"
               className={cn(modeButton(mdView === "code"), "flex items-center gap-1.5")}
@@ -98,13 +123,10 @@ export function ReviewHeader({
             </div>
           </>
         )}
-        {hasViewToggle && (
+        {hasViewToggle && !editing && (
           <span aria-hidden="true" className="mx-0.5 h-4 w-px bg-black/10 dark:bg-white/10" />
         )}
-        {/* Edit hands the file to the Files-tab editor (RepoFileWorkspace);
-            binary diffs hide it like the layout toggle, while remote repos and
-            deleted files disable it with the reason as tooltip. */}
-        {showEdit && (
+        {showEdit && !view && (
           <button type="button"
             className={cn(
               "flex items-center gap-1.5 h-7 px-2.5 rounded-lg border border-black/10 dark:border-white/10 text-[12px] font-medium",
@@ -114,7 +136,7 @@ export function ReviewHeader({
                 : "text-neutral-600 dark:text-neutral-300 hover:bg-black/5 dark:hover:bg-white/5",
             )}
             disabled={editDisabled}
-            title={editDisabled ? (editDisabledReason ?? undefined) : t("header.editTitle")}
+            title={editDisabled ? (editDisabledReason ?? undefined) : t(inline ? "header.inlineEditTitle" : "header.editTitle")}
             aria-label={t("header.edit")}
             onClick={editDisabled ? undefined : onEdit}
           >

@@ -54,6 +54,9 @@ export const filesApi = {
       "commit_file_text",
     ),
 
+  indexFileText: async (path: string, file: string) =>
+    parse(z.string().nullable(), await invoke("index_file_text", { path, file }), "index_file_text"),
+
   /** The committed (HEAD) text of a file — the baseline for the viewer/editor's
    * uncommitted-change gutter markers. `null` when there's nothing to diff
    * against (unborn HEAD, untracked path, binary/oversized blob). */

@@ -21,16 +21,8 @@ export interface LineChanges {
   deletedAtEnd: boolean;
 }
 
-/** The file view's one line cap. The read-only source view renders at most this
- * many lines (one DOM row + tokenizer pass per line would freeze the webview on
- * a file with hundreds of thousands of short lines, well within the backend's
- * 2 MiB byte cap), and the editor drops its highlighted backdrop above it.
- *
- * Above it (larger side) the change-marker diff is skipped too (returns
- * all-`none`): the gutter markers aren't worth a large O(N·D) diff. Using the
- * larger side (not the sum) keeps a normal edit of a file just under the cap
- * from being suppressed. */
-export const FILE_VIEW_MAX_LINES = 20_000;
+import { countLines, FILE_VIEW_MAX_LINES } from "@/lib/lineEndings";
+export { countLines, FILE_VIEW_MAX_LINES };
 
 /** Hard ceiling on the memory the Myers frontier snapshots may use, so a
  * high-edit-distance diff bails (→ no markers) long before it can freeze or
@@ -47,7 +39,7 @@ type Op = "eq" | "del" | "ins";
  * frontier snapshots would exceed the memory budget, so a wholesale rewrite
  * can't spend unbounded time or memory.
  */
-function myers(a: string[], b: string[], maxD: number): Op[] | null {
+export function myers(a: string[], b: string[], maxD = 4000): Op[] | null {
   const n = a.length;
   const m = b.length;
   const max = n + m;
@@ -119,12 +111,6 @@ const empty = (curLen: number): LineChanges => ({
   deletedAtEnd: false,
 });
 
-/** Line count of `text` without allocating the lines (1 + newline count). */
-export function countLines(text: string): number {
-  let n = 1;
-  for (let i = text.indexOf("\n"); i !== -1; i = text.indexOf("\n", i + 1)) n++;
-  return n;
-}
 
 /**
  * Change classification straight from the two texts. Counts lines *cheaply*
@@ -149,7 +135,10 @@ export function computeLineChangesText(base: string | null, cur: string): LineCh
 export function computeLineChanges(base: string[] | null, cur: string[]): LineChanges {
   if (base === null || Math.max(base.length, cur.length) > FILE_VIEW_MAX_LINES) return empty(cur.length);
 
-  const ops = myers(base, cur, Math.min(base.length + cur.length, 4000));
+  return classifyLines(cur, myers(base, cur));
+}
+
+export function classifyLines(cur: string[], ops: Op[] | null): LineChanges {
   if (ops === null) return empty(cur.length);
 
   const tags: LineChange[] = new Array(cur.length).fill(LineChange.None);

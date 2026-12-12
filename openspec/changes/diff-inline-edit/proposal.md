@@ -1,7 +1,7 @@
 # Proposal: Inline Split-Diff Editing for Working-Tree Files
 
 **Jira:** None (GitHub issue #726, item 2)
-**Process touched:** Frontend only (React, Zustand `repo` store `fileView.edit` reuse, client-side Myers diff alignment) — no new Rust or IPC commands (reuses existing `repo_file_text`, `commit_file_text`, and atomic `write_repo_file`).
+**Process touched:** React, Zustand and a read-only local Rust IPC command for the index baseline. Saves reuse `write_repo_file`.
 **Spec delta:** `openspec/specs/review/diff/spec.md`
 
 ## Why
@@ -44,4 +44,4 @@ None.
 - **Store & guards:** `src/store/repoFilesActions.ts`, `src/store/fileViewState.ts`, `src/store/repoFileDiff.ts`, `src/store/guardedExits.ts`.
 - **Review & Editor UI:** `src/features/review/ReviewHeader.tsx`, `src/features/review/ReviewWorkspace.tsx`, `src/features/review/include-diff/IncludeReview.tsx`, new folder module `src/features/review/inline-edit/` (split-diff editable surface + aligned Myers row model), reusing `src/features/repo-files/file-workspace/FileEditor.tsx` and `src/features/repo-files/file-workspace/lineChanges.ts`.
 - **Existing patterns to reuse:** `FileEditor.tsx` (textarea + `<Tokens>` backdrop + `⌘S` save), `FileViewHeader.tsx` (Revert/Save/Done/dirty dot controls), `repoFilesActions.ts` (`writeRepoFile` lease + `guardDirtyFileView`), and `lineChanges.ts` (deferred Myers diff).
-- **Secrets / Auth / IPC risk:** None. Reuses existing local-only `write_repo_file` with exact-state lease; remote repos remain read-only.
+- **Secrets / Auth / IPC risk:** Local-only `index_file_text` reads a bounded blob. Remote editing stays disabled.

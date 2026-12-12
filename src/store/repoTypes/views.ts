@@ -159,6 +159,7 @@ export interface FileEditState {
  * `oid` is set when the content comes from a commit's tree (issue #714) — an
  * immutable, inherently read-only source: no edit session, no HEAD baseline. */
 export interface FileViewState {
+  surface?: "file" | "diff";
   /** Repo-relative path of the opened file. */
   path: string;
   /** The commit whose tree this view reads from, or null/absent for a

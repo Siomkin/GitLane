@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { FileChange, WorkingChanges } from "@/lib/api";
 import { fileWriteGuard, findGuardedFile } from "@/lib/advancedRepoState";
 import { useRepo } from "@/store/repo";
+import { fileViewHoldsDraft } from "@/store/fileViewState";
 import { TriStateCheckbox } from "@/components/ui/TriStateCheckbox";
 import { ChangedFileList, filterFilesByName, type FileListView } from "./file-list";
 import { includeRows, includeRowsByPath, includeTarget, rollupState, rowFiles } from "./includeList";
@@ -33,6 +34,7 @@ export function IncludeFileSection({
   onDirContextMenu: (dirPath: string, e: MouseEvent) => void;
 }) {
   const { t } = useTranslation("changes");
+  const blocked = useRepo((state) => state.fileView?.surface === "diff" && fileViewHoldsDraft(state.fileView));
   const stagePaths = useRepo((state) => state.stagePaths);
   const unstagePaths = useRepo((state) => state.unstagePaths);
   const rows = useMemo(() => includeRows(changes), [changes]);
@@ -49,12 +51,13 @@ export function IncludeFileSection({
   const filtered = files.length !== rows.length;
 
   const toggle = (paths: string[]) => {
+    if (blocked) return;
     const target = includeTarget(byPath, paths);
     if (target.paths.length === 0) return;
     void (target.action === "stage" ? stagePaths : unstagePaths)(target.paths);
   };
   const guardFor = (paths: string[]) =>
-    fileWriteGuard(
+    blocked ? t("repoFiles.unsavedChanges") : fileWriteGuard(
       findGuardedFile(paths.flatMap((p) => changesByPath.get(p) ?? []), changes),
       changes,
     );

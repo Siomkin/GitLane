@@ -122,6 +122,7 @@
     "graphTitle": "Zurück zum Commit-Graphen (Esc)",
     "edit": "Bearbeiten",
     "editTitle": "Diese Datei im integrierten Editor bearbeiten",
+    "inlineEditTitle": "Arbeitskopie im geteilten Diff bearbeiten",
     "whitespaceAria": "Leerzeichen-Filter für Diff",
     "whitespaceTitle": "Auswählen, wie Leerzeichenänderungen in Diffs angezeigt werden",
     "whitespace": {

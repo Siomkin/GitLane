@@ -233,6 +233,13 @@ export function useActionBarModel(): ActionBarModel {
 
   const selectTab = (tab: LeftTab) => {
     closeNav();
+    if (tab !== "changes" && useRepo.getState().fileView?.surface === "diff") {
+      useRepo.getState().guardDirtyFileView(() => {
+        useRepo.getState().closeRepoFile();
+        setLeftTab(tab);
+      });
+      return;
+    }
     setLeftTab(tab);
   };
 
