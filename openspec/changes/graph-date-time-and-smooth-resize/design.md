@@ -26,7 +26,7 @@ Currently:
 
 ### 1. Date + Time formatting and column width
 - **Decision:** Add `graphDateShowTime: boolean` (default `false`) to `GraphColumnsSlice` (`PERSISTED` + `sanitizeGraphDateShowTime` in `ui.ts` `merge` + `isDefaultGraphColumnPrefs` + `resetGraphColumns`). In `src/lib/i18n/format.ts`, reuse `reflogDateTime` (same year: month + day + hour + minute) and `dateTime` (other year: year + month + day + hour + minute), or format via a clean `formatDate(timestamp, { showTime }, now)` helper in `historyRowShared.ts`.
-- **Width handling:** Raise `GRAPH_COLUMN_WIDTH_LIMITS.date.max` from `160` to `220`. When `graphDateShowTime` is `true` and the user has not customized `widths.date` away from `DEFAULT_GRAPH_COLUMN_WIDTHS.date` (`128`), compute an effective date width of `164` in `computeColumnLayout` (or widen automatically in headerless default mode, which already uses intrinsic width when `!layout.isCustom`).
+- **Width handling:** Raise `GRAPH_COLUMN_WIDTH_LIMITS.date.max` from `160` to `220`. When `graphDateShowTime` is `true` and the user has not customized `widths.date` away from `DEFAULT_GRAPH_COLUMN_WIDTHS.date` (`128`), compute an effective date width of `220` to fit prior-year timestamps with AM/PM in `computeColumnLayout` (or widen automatically in headerless default mode, which already uses intrinsic width when `!layout.isCustom`).
 - **Alternative considered:** Separate `Time` column. Rejected because it doubles horizontal space, breaks the compact 6-column model, and splits related timestamp data across two cells.
 
 ### 2. Zero-re-render drag preview via CSS custom properties + rAF

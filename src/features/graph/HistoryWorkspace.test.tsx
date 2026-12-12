@@ -710,6 +710,19 @@ describe("ColumnHandle", () => {
 });
 
 describe("HistoryWorkspace customizable columns", () => {
+  it("reserves 220px for year and time with Author visible without saving a custom width", () => {
+    useUi.getState().resetGraphColumns();
+    useUi.getState().toggleGraphColumn("author");
+    useUi.getState().toggleGraphDateShowTime();
+    render(<HistoryWorkspace />);
+
+    const dateCell = screen.getAllByTestId("commit-date-cell")[0]!;
+    expect(dateCell).toHaveStyle({ width: "220px" });
+    expect(useUi.getState().graphColumnWidths.date).toBe(128);
+    act(() => useUi.getState().toggleGraphDateShowTime());
+    expect(dateCell).toHaveStyle({ width: "128px" });
+  });
+
   it("previews Author in both the header and commit cells before persisting on release", async () => {
     useUi.getState().resetGraphColumns();
     useUi.getState().toggleGraphColumn("author");

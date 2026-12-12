@@ -32,7 +32,7 @@ export const GRAPH_COLUMN_HEADER_HEIGHT = 28;
 
 /** Effective Date column width (px) when `Show time` is enabled and the user has
  * not customized `widths.date` away from `DEFAULT_GRAPH_COLUMN_WIDTHS.date`. */
-export const DEFAULT_DATE_WITH_TIME_WIDTH = 164;
+export const DEFAULT_DATE_WITH_TIME_WIDTH = GRAPH_COLUMN_WIDTH_LIMITS.date.max;
 
 /** Minimum width reserved for the flexible Commit message column. */
 const MIN_MESSAGE_COL_WIDTH = 240;
