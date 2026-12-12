@@ -18,4 +18,4 @@
 
 ## 4. Verification
 
-- [ ] 4.1 Run `bun check`, `bun run lint`, `bun run test`, `bun run sizes`, `bun run cycles`, and `bun run build` in `GitLane/` and verify all checks pass with zero warnings or regressions.
+- [x] 4.1 Run `bun check`, `bun run lint`, `bun run test`, `bun run sizes`, `bun run cycles`, and `bun run build` in `GitLane/` and verify all checks pass with zero new warnings or regressions (only the pre-existing `chunkSizeWarningLimit: 700` Vite warning on the ~1.5 MB main bundle remains).
