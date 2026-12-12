@@ -86,9 +86,7 @@ When a file was renamed between the two sides of a comparison, the single-file d
 
 ### Requirement: Changed words are highlighted within modified lines
 
-In the single-file review's split and unified diffs, each removed line paired with an added line
-SHALL highlight the words that differ between the two, on top of the line's own tint. Lines with
-nothing in common, and lines too long to compare, SHALL keep the whole-line tint only.
+In the single-file review's split and unified diffs, each removed line paired with an added line SHALL highlight the words that differ between the two, on top of the line's own tint. When an ignore-whitespace mode is active, whitespace differences ignored by that mode SHALL NOT be highlighted as changed tokens. Lines with nothing in common, and lines too long to compare, SHALL keep the whole-line tint only.
 
 #### Scenario: One word changed
 - **WHEN** a line `line 2` is replaced by `line 2 changed`
@@ -101,3 +99,155 @@ nothing in common, and lines too long to compare, SHALL keep the whole-line tint
 #### Scenario: Unrelated replacement
 - **WHEN** a line is replaced by a line sharing no words with it
 - **THEN** neither line shows word highlights
+
+#### Scenario: Re-indented modified line under ignore all whitespace
+- **GIVEN** ignore all whitespace is active
+- **WHEN** `  return a + b` is replaced by `    return a - b`
+- **THEN** `+` is highlighted on the removed line and `-` on the added line
+- **AND** the changed leading indentation is not highlighted as a word change
+
+#### Scenario: Trailing whitespace on a modified line under ignore EOL whitespace
+- **GIVEN** ignore end-of-line whitespace is active
+- **WHEN** `const x = 1;  ` is replaced by `const x = 2;`
+- **THEN** `1` and `2` are highlighted while the removed trailing spaces are not highlighted
+
+### Requirement: Working-tree diffs can be edited inline on the right side of a split diff
+
+When the user clicks `Edit` on an editable local working-tree diff (unstaged or Include view), GitLane MUST enter an inline split-diff editing mode without leaving the diff view. The left pane MUST display the read-only baseline, the right pane MUST allow editing the full working-tree file with live diff highlighting, and saving (`⌘S` / `Ctrl+S` or the Save button) MUST write atomically and refresh the diff.
+
+#### Scenario: Clicking Edit in an unstaged or Include diff opens inline split-diff editing
+- **WHEN** the user clicks `Edit` on a local, editable working-tree text file in the diff view (even from Unified or Changes mode)
+- **THEN** the diff view switches in-place to a full split diff with the baseline read-only on the left, the working-tree buffer editable on the right, and `Revert`, `Save`, and `Done` controls in the header
+
+#### Scenario: Partially staged and new files
+- **WHEN** a file has both staged and unstaged edits
+- **THEN** unstaged editing compares against the index and Include compares against HEAD, with an empty baseline for a new path absent from the respective source
+- **AND** saving preserves the index
+
+#### Scenario: Typing updates diff highlights live and Save persists to disk
+- **WHEN** the user edits text on the right pane of the inline diff editor and presses `⌘S` / `Ctrl+S` (or clicks `Save`)
+- **THEN** the diff alignment and highlights update as the user types, the unsaved indicator clears upon save, and the saved working-tree file is reflected in the refreshed diff
+
+#### Scenario: Done restores the prior diff view layout
+- **WHEN** the user clicks `Done` with no unsaved changes
+- **THEN** inline editing closes and the diff returns to the layout active before editing started
+
+### Requirement: Inline diff editing enforces dirty-draft and staging guards
+
+While the inline diff editor has unsaved changes, hunk/line staging and Include checkboxes MUST be disabled so patches are never applied against unsaved text, and any navigation away (clicking `Done`, `Graph`, `Esc`, switching files/tabs/worktrees, or quitting) MUST prompt for confirmation before discarding the draft. Non-working-tree diffs (staged-only, commit, range, compare) MUST keep the existing handoff to the standalone file editor instead of editing inline.
+
+#### Scenario: Staging controls are disabled while unsaved edits exist
+- **WHEN** the inline diff editor has unsaved changes
+- **THEN** hunk staging, line staging, and Include checkboxes cannot be triggered until the user saves or reverts
+
+#### Scenario: Leaving with unsaved inline edits prompts before discarding
+- **WHEN** the inline diff editor has unsaved changes and the user presses `Esc`, clicks `Done`, selects another file, or switches tabs
+- **THEN** a discard confirmation appears and declining keeps the inline editor and draft intact
+
+#### Scenario: Staged-only and commit diffs keep the standalone editor handoff
+- **WHEN** the user clicks `Edit` on a staged-only diff or a committed file diff
+- **THEN** GitLane opens the current working-tree file in the standalone file editor rather than editing the immutable or index side inline
+
+### Requirement: Single-file diffs offer a persisted Changes / Full file toggle
+
+Single-file text diff views (working-tree unstaged/staged, Include review, commit, range, selection, and compare) MUST provide a `Changes | Full file` toggle in the diff header, persisted across file switches and app restarts and defaulting to `Changes`. The toggle MUST be hidden for binary files and rendered Markdown previews.
+
+#### Scenario: Switching to Full file shows the entire file with dimmed unchanged context
+- **WHEN** the user selects `Full file` in the diff header of a text diff within the line limit
+- **THEN** the diff renders every line of the file unfolded without `@@` hunk headers, with unchanged context lines visually dimmed relative to added and removed lines
+
+#### Scenario: Whole-file preference persists across file switches and restarts
+- **WHEN** the user enables `Full file`, opens another file, and restarts GitLane
+- **THEN** `Full file` remains selected in the diff header
+
+#### Scenario: Files exceeding the whole-file line cap fall back to Changes
+- **WHEN** `Full file` is selected on a file whose full diff exceeds the 20,000-line cap
+- **THEN** GitLane automatically renders 3-line hunks instead and displays a notice explaining that the file is too large for full-file diff view
+
+#### Scenario: Binary files and Markdown preview hide the toggle
+- **WHEN** the user views a binary diff or switches a Markdown file to Preview mode
+- **THEN** the `Changes | Full file` toggle is not shown
+
+### Requirement: Changes mode supports stepped context expansion without losing scroll position
+
+In `Changes` mode, gaps of hidden unchanged lines between hunks or at the start and end of a file MUST expose context-expansion controls. Gaps of 40 lines or fewer MUST offer a single `Show all` action, while gaps larger than 40 lines MUST expand in bounded 20-line steps (`↓ Show 20` / `↑ Show 20`) anchored to the adjacent hunk.
+
+#### Scenario: Small hidden gap expands in one click
+- **WHEN** a diff in `Changes` mode has 40 or fewer hidden unchanged lines above a hunk and the user clicks `Show all`
+- **THEN** all lines in that gap are revealed inline without switching the view to `Full file`
+
+#### Scenario: Large hidden gap expands by 20 lines per click
+- **WHEN** a diff in `Changes` mode has more than 40 hidden unchanged lines between two hunks and the user clicks `↓ Show 20` or `↑ Show 20`
+- **THEN** only the 20 lines adjacent to the clicked direction are revealed and the remaining hidden count decreases by 20
+
+### Requirement: Local diff views support four whitespace-ignore modes
+
+Local diff views (single-file review, stacked review, multi-file changes review, Include view, compare view, and file history) SHALL offer a whitespace selector with four modes: show all whitespace (default), ignore end-of-line whitespace (`--ignore-space-at-eol`), ignore whitespace amount changes (`-b`), and ignore all whitespace (`-w`). Forge-served pull request diffs SHALL NOT be altered by this setting.
+
+#### Scenario: Ignore end-of-line whitespace hides trailing-space edits
+- **GIVEN** a file diff where line 1 only adds trailing spaces and line 2 changes an identifier
+- **WHEN** the user selects the ignore end-of-line whitespace mode
+- **THEN** line 1 is no longer shown as a changed line
+- **AND** line 2 still appears as modified
+
+#### Scenario: Ignore whitespace amount changes hides indentation width edits
+- **GIVEN** a file diff where a line changes from two leading spaces to four leading spaces without altering non-whitespace text
+- **WHEN** the user selects the ignore whitespace amount changes mode
+- **THEN** that line is no longer shown as changed
+
+#### Scenario: Ignore all whitespace isolates non-whitespace edits
+- **GIVEN** a commit that reformats indentation and spacing throughout a file while changing one statement
+- **WHEN** the user selects the ignore all whitespace mode
+- **THEN** only the hunk containing the changed statement is shown
+
+#### Scenario: Pull request diffs remain unaffected
+- **GIVEN** the user has selected an ignore-whitespace mode in a local diff view
+- **WHEN** the user opens a pull request diff tab
+- **THEN** the pull request diff continues showing the forge-provided patch unchanged
+
+### Requirement: Whitespace-ignore preference persists globally
+
+The selected whitespace-ignore mode SHALL apply across all local diff surfaces and SHALL persist across view switches, repository switches, and app restarts. An invalid or corrupted persisted value MUST fall back to showing all whitespace.
+
+#### Scenario: Selection survives switching diff surfaces and restarting
+- **WHEN** the user selects ignore all whitespace in a commit diff, opens the compare view, and later restarts GitLane
+- **THEN** the compare view and subsequent diff views open with ignore all whitespace selected
+
+#### Scenario: Corrupted persisted preference falls back safely
+- **GIVEN** the stored preferences contain an unrecognized whitespace mode value
+- **WHEN** GitLane restores user preferences on launch
+- **THEN** the whitespace mode defaults to showing all whitespace without error
+
+### Requirement: Changed-file lists stay unfiltered and whitespace-only files explain empty diffs
+
+Changing the whitespace-ignore mode SHALL NOT remove files from changed-file lists in working-tree, commit, multi-commit selection, or compare views. When a modified text file produces no remaining hunks under an active ignore-whitespace mode, its diff view SHALL display an explicit notice stating that only whitespace changes were hidden.
+
+#### Scenario: Whitespace-only file stays listed and shows hidden-whitespace notice
+- **GIVEN** a commit modifies `a.ts` with indentation changes only
+- **WHEN** the user enables ignore all whitespace and opens `a.ts`
+- **THEN** `a.ts` remains visible in the changed-file list
+- **AND** the diff pane shows a notice that whitespace-only changes are hidden instead of a generic empty-diff message
+
+#### Scenario: Switching back to default restores full hunks
+- **GIVEN** a whitespace-only file is showing the hidden-whitespace notice under ignore all whitespace
+- **WHEN** the user switches the whitespace mode back to default
+- **THEN** the file's whitespace hunks are rendered again
+
+### Requirement: Switching whitespace mode refreshes visible diffs without stale results
+
+When the user changes the whitespace-ignore mode, every currently visible local diff SHALL refetch under the new mode and replace any cached output from the prior mode. A slower response from a previous whitespace mode MUST NOT overwrite the result of a newer mode.
+
+#### Scenario: Switching mode updates an open single-file diff
+- **GIVEN** a working-tree, commit, compare, or file-history diff is open on screen
+- **WHEN** the user changes the whitespace mode from the diff toolbar
+- **THEN** the open diff refetches with the new mode and updates in place
+
+#### Scenario: Switching mode updates expanded diffs in multi-file and stacked reviews
+- **GIVEN** multiple files are expanded in the multi-file changes review or stacked commit review
+- **WHEN** the user changes the whitespace mode
+- **THEN** the expanded files refetch with the new mode and do not display cached diffs from the prior mode
+
+#### Scenario: Late response from an earlier mode is discarded
+- **GIVEN** a diff request for the default whitespace mode is still in flight when the user switches to ignore all whitespace
+- **WHEN** the earlier request resolves after the newer request
+- **THEN** the earlier result is ignored and the ignore-all-whitespace diff remains shown
