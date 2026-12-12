@@ -28,6 +28,7 @@ export {
   sanitizeGraphColumnWidths,
   sanitizeGraphColumns,
   sanitizeGraphDateShowTime,
+  sanitizeGraphDateWidthCustomized,
   visibleGraphColumnCount,
   type GraphColumnVisibility,
   type GraphColumnWidths,

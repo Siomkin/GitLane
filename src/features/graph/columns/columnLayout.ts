@@ -58,10 +58,11 @@ export function computeColumnLayout(
   widths: GraphColumnWidths,
   graphColW: number,
   dateShowTime = false,
+  dateWidthCustomized = false,
 ): GraphColumnLayout {
   const isCustom = !isDefaultGraphColumns(visibility);
   const effectiveWidths: GraphColumnWidths =
-    dateShowTime && widths.date === DEFAULT_GRAPH_COLUMN_WIDTHS.date
+    dateShowTime && !dateWidthCustomized && widths.date === DEFAULT_GRAPH_COLUMN_WIDTHS.date
       ? { ...widths, date: DEFAULT_DATE_WITH_TIME_WIDTH }
       : widths;
   const branchOffset = visibility.branchTag ? effectiveWidths.branchTag : 0;

@@ -81,4 +81,18 @@ describe("columnLayout", () => {
     expect(layout.widths.date).toBe(190);
     expect(layout.minSurfaceWidth).toBe(120 + 240 + customWidths.author + 190);
   });
+
+  it("keeps an explicit 128px Date width instead of snapping back to 220px when dateShowTime is enabled", () => {
+    const layout = computeColumnLayout(
+      { ...DEFAULT_GRAPH_COLUMNS, author: true },
+      DEFAULT_GRAPH_COLUMN_WIDTHS,
+      120,
+      true,
+      true,
+    );
+    expect(layout.widths.date).toBe(DEFAULT_GRAPH_COLUMN_WIDTHS.date);
+    expect(layout.minSurfaceWidth).toBe(
+      120 + 240 + DEFAULT_GRAPH_COLUMN_WIDTHS.author + DEFAULT_GRAPH_COLUMN_WIDTHS.date,
+    );
+  });
 });

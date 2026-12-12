@@ -480,4 +480,35 @@ describe("GraphLayer paint candidates", () => {
 
     spy.mockRestore();
   });
+
+  it("clips the graph canvas inside a CSS-variable wrapper without stretching the canvas CSS width", () => {
+    const { container } = render(
+      <section>
+        <div className="gp-root">
+          <GraphLayer
+            viewportTop={16}
+            viewportHeight={340}
+            hasWip={false}
+            rowHeight={34}
+            graphWidth={210}
+            branchOffset={140}
+            visualRowByGraphRow={[]}
+            stashConnectors={[]}
+          />
+        </div>
+      </section>,
+    );
+
+    const canvas = container.querySelector("canvas");
+    expect(canvas).not.toBeNull();
+    expect(canvas?.style.width).toBe("210px");
+    expect(canvas?.style.height).toBe("340px");
+
+    const wrapper = canvas?.parentElement;
+    expect(wrapper?.className).toContain("overflow-hidden");
+    expect(wrapper?.style.left).toBe("var(--gl-col-branchTag, 140px)");
+    expect(wrapper?.style.width).toBe("var(--gl-col-graph, 210px)");
+    expect(wrapper?.style.top).toBe("16px");
+    expect(wrapper?.style.height).toBe("340px");
+  });
 });

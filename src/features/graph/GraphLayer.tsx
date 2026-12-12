@@ -353,9 +353,8 @@ export function GraphLayer({
   ]);
 
   return (
-    <canvas
-      ref={canvasRef}
-      className="pointer-events-none absolute z-0 block"
+    <div
+      className="pointer-events-none absolute z-0 overflow-hidden"
       style={{
         left: columnWidthCssValue("branchTag", branchOffset),
         top: viewportTop,
@@ -363,7 +362,13 @@ export function GraphLayer({
         height: canvasHeight,
       }}
       aria-hidden="true"
-    />
+    >
+      <canvas
+        ref={canvasRef}
+        className="block"
+        style={{ width: graphWidth, height: canvasHeight }}
+      />
+    </div>
   );
 }
 

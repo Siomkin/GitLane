@@ -10,6 +10,7 @@ import {
   sanitizeGraphColumnWidths,
   sanitizeGraphColumns,
   sanitizeGraphDateShowTime,
+  sanitizeGraphDateWidthCustomized,
   useUi,
 } from "@/store/ui";
 
@@ -129,5 +130,26 @@ describe("graphColumns store slice", () => {
       date: DEFAULT_GRAPH_COLUMN_WIDTHS.date,
       sha: DEFAULT_GRAPH_COLUMN_WIDTHS.sha,
     });
+  });
+
+  it("tracks explicit Date width customization even when resized to the default 128px", () => {
+    expect(useUi.getState().graphDateWidthCustomized).toBe(false);
+
+    useUi.getState().setGraphColumnWidth(GraphColumnId.Date, DEFAULT_GRAPH_COLUMN_WIDTHS.date);
+    expect(useUi.getState().graphColumnWidths.date).toBe(DEFAULT_GRAPH_COLUMN_WIDTHS.date);
+    expect(useUi.getState().graphDateWidthCustomized).toBe(true);
+    expect(persistedUiState(useUi.getState()).graphDateWidthCustomized).toBe(true);
+
+    expect(sanitizeGraphDateWidthCustomized(true, DEFAULT_GRAPH_COLUMN_WIDTHS)).toBe(true);
+    expect(sanitizeGraphDateWidthCustomized(false, { ...DEFAULT_GRAPH_COLUMN_WIDTHS, date: 180 })).toBe(
+      false,
+    );
+    expect(sanitizeGraphDateWidthCustomized(undefined, DEFAULT_GRAPH_COLUMN_WIDTHS)).toBe(false);
+    expect(
+      sanitizeGraphDateWidthCustomized(undefined, { ...DEFAULT_GRAPH_COLUMN_WIDTHS, date: 180 }),
+    ).toBe(true);
+
+    useUi.getState().resetGraphColumns();
+    expect(useUi.getState().graphDateWidthCustomized).toBe(false);
   });
 });

@@ -549,6 +549,7 @@ describe("persisted UI preferences", () => {
       "graphColumnWidths",
       "graphColumns",
       "graphDateShowTime",
+      "graphDateWidthCustomized",
       "graphWidthsByRepo",
       "identityColors",
       "language",

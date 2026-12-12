@@ -688,7 +688,8 @@ describe("ColumnHandle", () => {
     const canvas = scroll.querySelector("canvas")!;
     const bitmapWidth = canvas.width;
     expect(handle.style.left).toContain("--gl-col-branchTag");
-    expect(canvas.style.width).toBe("var(--gl-col-graph, 210px)");
+    expect(canvas.style.width).toBe("210px");
+    expect(canvas.parentElement?.style.width).toBe("var(--gl-col-graph, 210px)");
 
     fireEvent.pointerDown(handle, { clientX: 400 });
     fireEvent.pointerMove(window, { clientX: 415 });

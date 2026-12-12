@@ -61,6 +61,7 @@ export const HistoryWorkspace = () => {
   const graphColumns = useUi((state) => state.graphColumns);
   const graphColumnWidths = useUi((state) => state.graphColumnWidths);
   const graphDateShowTime = useUi((state) => state.graphDateShowTime);
+  const graphDateWidthCustomized = useUi((state) => state.graphDateWidthCustomized);
   const setGraphColumnWidth = useUi((state) => state.setGraphColumnWidth);
   // The header (HistorySearchBar) owns the rest of the search/filter state; the
   // workspace only needs the query + kind to decide which commits to highlight.
@@ -133,8 +134,15 @@ export const HistoryWorkspace = () => {
   const autoGraphW = Math.min(480, Math.max(56, GEOMETRY.padLeft + lanesNeeded * GEOMETRY.laneWidth + 22));
   const graphColW = repoGraphWidth ?? autoGraphW;
   const columnLayout = useMemo(
-    () => computeColumnLayout(graphColumns, graphColumnWidths, graphColW, graphDateShowTime),
-    [graphColumns, graphColumnWidths, graphColW, graphDateShowTime],
+    () =>
+      computeColumnLayout(
+        graphColumns,
+        graphColumnWidths,
+        graphColW,
+        graphDateShowTime,
+        graphDateWidthCustomized,
+      ),
+    [graphColumns, graphColumnWidths, graphColW, graphDateShowTime, graphDateWidthCustomized],
   );
   const resizeGraphColumn = useCallback(
     (width: number) => {

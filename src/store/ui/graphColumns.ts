@@ -148,10 +148,19 @@ export function sanitizeGraphDateShowTime(raw: unknown): boolean {
   return typeof raw === "boolean" ? raw : DEFAULT_GRAPH_DATE_SHOW_TIME;
 }
 
+export function sanitizeGraphDateWidthCustomized(
+  raw: unknown,
+  widths: GraphColumnWidths,
+): boolean {
+  if (typeof raw === "boolean") return raw;
+  return widths.date !== DEFAULT_GRAPH_COLUMN_WIDTHS.date;
+}
+
 export interface GraphColumnsSlice {
   graphColumns: GraphColumnVisibility;
   graphColumnWidths: GraphColumnWidths;
   graphDateShowTime: boolean;
+  graphDateWidthCustomized: boolean;
 
   toggleGraphColumn: (id: GraphColumnId) => void;
   toggleGraphDateShowTime: () => void;
@@ -159,7 +168,12 @@ export interface GraphColumnsSlice {
   resetGraphColumns: () => void;
 }
 
-const PERSISTED = ["graphColumns", "graphColumnWidths", "graphDateShowTime"] as const;
+const PERSISTED = [
+  "graphColumns",
+  "graphColumnWidths",
+  "graphDateShowTime",
+  "graphDateWidthCustomized",
+] as const;
 
 export const persistedGraphColumns = (s: GraphColumnsSlice) => persistedKeys(s, PERSISTED);
 
@@ -168,6 +182,7 @@ export function createGraphColumnsSlice(set: SliceSet<GraphColumnsSlice>): Graph
     graphColumns: { ...DEFAULT_GRAPH_COLUMNS },
     graphColumnWidths: { ...DEFAULT_GRAPH_COLUMN_WIDTHS },
     graphDateShowTime: DEFAULT_GRAPH_DATE_SHOW_TIME,
+    graphDateWidthCustomized: false,
 
     toggleGraphColumn: (id) =>
       set((s) => {
@@ -187,9 +202,11 @@ export function createGraphColumnsSlice(set: SliceSet<GraphColumnsSlice>): Graph
         if (!Number.isFinite(width)) return s;
         const { min, max } = GRAPH_COLUMN_WIDTH_LIMITS[id];
         const clamped = clamp(min, max, width);
-        if (s.graphColumnWidths[id] === clamped) return s;
+        const marksDateCustom = id === GraphColumnId.Date && !s.graphDateWidthCustomized;
+        if (s.graphColumnWidths[id] === clamped && !marksDateCustom) return s;
         return {
           graphColumnWidths: { ...s.graphColumnWidths, [id]: clamped },
+          ...(marksDateCustom ? { graphDateWidthCustomized: true } : {}),
         };
       }),
 
@@ -198,6 +215,7 @@ export function createGraphColumnsSlice(set: SliceSet<GraphColumnsSlice>): Graph
         graphColumns: { ...DEFAULT_GRAPH_COLUMNS },
         graphColumnWidths: { ...DEFAULT_GRAPH_COLUMN_WIDTHS },
         graphDateShowTime: DEFAULT_GRAPH_DATE_SHOW_TIME,
+        graphDateWidthCustomized: false,
       }),
   };
 }

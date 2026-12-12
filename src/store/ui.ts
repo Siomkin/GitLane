@@ -28,6 +28,7 @@ import {
   sanitizeGraphColumns,
   sanitizeGraphColumnWidths,
   sanitizeGraphDateShowTime,
+  sanitizeGraphDateWidthCustomized,
   type GraphColumnsSlice,
 } from "./ui/graphColumns";
 import {
@@ -317,13 +318,18 @@ export const useUi = create<UiState>()(
       // a corrupt value must degrade to "no groups" rather than break launch.
       merge: (persisted, current) => {
         const saved = (persisted ?? {}) as Partial<UiState>;
+        const graphColumnWidths = sanitizeGraphColumnWidths(saved.graphColumnWidths);
         return {
           ...current,
           ...saved,
           language: sanitizeLanguagePreference(saved.language),
           graphColumns: sanitizeGraphColumns(saved.graphColumns),
-          graphColumnWidths: sanitizeGraphColumnWidths(saved.graphColumnWidths),
+          graphColumnWidths,
           graphDateShowTime: sanitizeGraphDateShowTime(saved.graphDateShowTime),
+          graphDateWidthCustomized: sanitizeGraphDateWidthCustomized(
+            saved.graphDateWidthCustomized,
+            graphColumnWidths,
+          ),
           navPinned: sanitizeNavPinned(saved.navPinned),
           navSidebarWidth: sanitizeNavSidebarWidth(saved.navSidebarWidth),
           navViewMode: sanitizeNavViewMode(saved.navViewMode),
