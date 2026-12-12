@@ -542,4 +542,31 @@ describe("Stepped context expansion in UnifiedDiff and SplitDiff", () => {
     await waitFor(() => expect(screen.getByText("file_row_4")).toBeInTheDocument());
     expect(screen.getByText("file_row_25")).toBeInTheDocument();
   });
+
+  it("renders expanded rows with gutter and stable focus in SplitDiff", async () => {
+    const file = makeTwoHunkDiff(10);
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "read_binary_blob") {
+        return Promise.resolve({ base64: encodeFileLines(20), size: 300, truncated: false });
+      }
+      return Promise.resolve(null);
+    });
+
+    render(
+      <SplitDiff
+        file={file}
+        hunkAction={null}
+        surface="work:unstaged"
+        repoPath="/repo"
+        contextSource="unstaged"
+        gutter={() => <span data-testid="gutter-cell" />}
+        focus={{ hunkIndex: 1, lineIndex: 1 }}
+      />,
+    );
+
+    expect(scrollToIndexMock).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Show all" }));
+    await waitFor(() => expect(screen.getAllByText("file_row_4").length).toBeGreaterThan(0));
+    expect(scrollToIndexMock).toHaveBeenCalledTimes(1);
+  });
 });
