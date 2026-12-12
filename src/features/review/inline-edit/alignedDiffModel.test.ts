@@ -16,3 +16,17 @@ it("bounds both sides before allocating rows", () => {
   expect(alignedDiffModel(large, "")).toBeNull();
   expect(alignedDiffModel("", large)).toBeNull();
 });
+
+it("highlights large new or cleared files without hitting the Myers trace budget", () => {
+  const many = Array.from({ length: 1_500 }, (_, i) => `line ${i}`).join("\n");
+  const added = alignedDiffModel("", many);
+  expect(added?.anchors).toHaveLength(1_500);
+  expect(added?.anchors[1_499]).toBe(0);
+  expect(added?.changes.tags).toHaveLength(1_500);
+  expect(added?.changes.tags.every((tag) => tag === "added")).toBe(true);
+
+  const cleared = alignedDiffModel(many, "");
+  expect(cleared?.removed.size).toBe(1_500);
+  expect(cleared?.anchors).toEqual([]);
+  expect(cleared?.changes.deletedAtEnd).toBe(true);
+});

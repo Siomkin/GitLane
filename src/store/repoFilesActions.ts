@@ -59,14 +59,15 @@ export function createRepoFilesActions(
   // freshness guards. Guarded so a slow response can't attach to a different
   // file. Kept separate (not Promise.all with the content read) so the content
   // read's request sequencing is unchanged.
-  const fetchBaseline = (repoPath: string, path: string) => {
+  const fetchBaseline = (repoPath: string, path: string, source: "index" | "head" = "head") => {
     // Generation guards on both `baselineGen` and `viewGen` so a delayed
     // worktree baseline cannot attach to a newer open of the same path (e.g.
     // switching from the worktree file to its historical commit view, where
     // `fetchBaseline` is skipped).
     const gen = baselineGen.claim();
     const viewToken = viewGen.current();
-    void Promise.resolve(api.repoFileHeadText(repoPath, path))
+    const read = source === "index" ? api.indexFileText : api.repoFileHeadText;
+    void Promise.resolve(read(repoPath, path))
       .then((baseline) => {
         if (typeof baseline !== "string" && baseline !== null) return; // only a real string / null
         const cur = get().fileView;
@@ -77,14 +78,16 @@ export function createRepoFilesActions(
           cur?.path === path &&
           !cur.oid
         ) {
-          set({ fileView: { ...cur, baseline } });
+          set({ fileView: { ...cur, baseline: cur.surface === "diff" ? (baseline ?? "") : baseline } });
         }
       })
       .catch(() => {});
   };
 
   return {
-    ...inlineEditActions(set, get),
+    ...inlineEditActions(set, get, () => {
+      viewGen.claim();
+    }),
     loadRepoFiles: async () => {
       const { summary } = get();
       if (!summary) return;
@@ -208,15 +211,14 @@ export function createRepoFilesActions(
       if (!summary || !fileView) return;
       // A commit view is immutable — the blob never changes, so a watcher tick
       // has nothing to refresh (and no worktree file to re-read).
-      if (fileView.oid || fileView.surface === "diff") return;
+      if (fileView.oid) return;
       const repoPath = summary.path;
       const path = fileView.path;
       // Never re-read the content under an open edit session — a watcher tick
       // (including the one our own save fires) would otherwise clobber the draft.
-      // The baseline is still refreshed so the change gutter re-diffs against a
-      // HEAD moved by an external commit/checkout mid-edit.
-      if (fileView.edit) {
-        fetchBaseline(repoPath, path);
+      // Refresh the matching baseline (HEAD or index) so highlights stay current.
+      if (fileView.edit || fileView.surface === "diff") {
+        if (fileView.edit) fetchBaseline(repoPath, path, fileView.baselineSource ?? "head");
         return;
       }
       // Defer to a user-driven open (capture `viewGen`, don't bump — a newer

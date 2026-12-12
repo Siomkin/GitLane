@@ -6,13 +6,21 @@ import { useUi } from "./ui";
 import type { FileViewState, RepoSet, RepoGet } from "./repoTypes";
 import { invalidateFileDiffReconciles } from "./repoFileDiff";
 
-export function inlineEditActions(set: RepoSet, get: RepoGet) {
+export function inlineEditActions(set: RepoSet, get: RepoGet, invalidateView: () => void) {
   return {
     async openInlineDiffEdit(path: string, source: "index" | "head") {
       const { summary, selectedFile, fileView } = get();
       if (!summary || isRemoteLocator(summary.path) || fileView || selectedFile?.path !== path ||
           selectedFile.source === "commit" || (source === "index" && selectedFile.source !== "unstaged")) return;
-      const pending: FileViewState = { surface: "diff", path, content: null, loading: true, error: null };
+      const pending: FileViewState = {
+        surface: "diff",
+        baselineSource: source,
+        path,
+        content: null,
+        loading: true,
+        error: null,
+      };
+      invalidateView();
       invalidateFileDiffReconciles();
       set({ fileView: pending });
       try {
@@ -42,7 +50,8 @@ export function inlineEditActions(set: RepoSet, get: RepoGet) {
       const view = get().fileView;
       if (view?.surface !== "diff") return;
       get().guardDirtyFileView(() => {
-        if (get().fileView !== view) return;
+        const cur = get().fileView;
+        if (cur?.surface !== "diff" || cur.path !== view.path || cur.edit !== view.edit) return;
         get().closeRepoFile();
         void get().refresh({ scope: "worktree", quiet: true });
       });
