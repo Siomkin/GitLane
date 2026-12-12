@@ -129,6 +129,7 @@ describe("CommitRow ref pills", () => {
     render(<CommitRow {...baseProps} commit={commit()} />);
     const pill = screen.getByTitle("Worktree (detached): /work/repo-wt");
     expect(pill).toHaveTextContent("repo-wt");
+    expect(pill).toHaveClass("bg-[var(--pill)]");
   });
 
   it("shows no worktree pill on other commits or for branch-holding worktrees", () => {
@@ -365,6 +366,27 @@ describe("CommitRow grouped refs", () => {
     expect(screen.queryByText("origin/main")).not.toBeInTheDocument();
   });
 
+  it("keeps keyboard focus in a dimmed branch cell when splitting and recombining", () => {
+    const columnLayout = computeColumnLayout(
+      { ...DEFAULT_GRAPH_COLUMNS, branchTag: true },
+      DEFAULT_GRAPH_COLUMN_WIDTHS,
+      90,
+    );
+    const onSelect = vi.fn();
+    render(
+      <CommitRow {...baseProps} dimmed columnLayout={columnLayout} onSelect={onSelect} commit={groupedCommit()} />,
+    );
+    const title = "main — local + 1 remote in sync (click to split)";
+    const pill = screen.getByTitle(title);
+    pill.focus();
+    fireEvent.keyDown(pill, { key: "Enter" });
+    const chevron = screen.getByTitle("Combine local + remote");
+    expect(chevron).toHaveFocus();
+    fireEvent.keyDown(chevron, { key: " " });
+    expect(screen.getByTitle(title)).toHaveFocus();
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
   it("splitting the pill never selects the row or checks anything out", () => {
     const onSelect = vi.fn();
     const checkoutBranch = vi.fn();
@@ -585,6 +607,7 @@ describe("CommitRow row behavior", () => {
     );
     expect((container.firstElementChild as HTMLElement).className).toContain("opacity-25");
 
+    expect(container.firstElementChild).toHaveClass("focus-within:opacity-100");
     rerender(<CommitRow {...baseProps} dimmed selected commit={commit()} />);
     expect((container.firstElementChild as HTMLElement).className).not.toContain("opacity-25");
 

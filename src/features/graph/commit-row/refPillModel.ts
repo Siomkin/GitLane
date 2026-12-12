@@ -48,9 +48,9 @@ export function refPillModel(
   const style = current
     ? "pl-1 pr-2 bg-[var(--accent)] text-white shadow-sm cursor-grab active:cursor-grabbing"
     : refLabel.kind === RefKind.Tag
-      ? "pl-1.5 pr-2 bg-amber-50 dark:bg-amber-400/10 border border-amber-300/70 dark:border-amber-400/25 text-amber-700 dark:text-amber-300"
+      ? "pl-1.5 pr-2 bg-amber-50 dark:bg-amber-950 border border-amber-300/70 dark:border-amber-400/25 text-amber-700 dark:text-amber-300"
       : refLabel.kind === RefKind.Remote
-        ? "pl-1.5 pr-2 bg-black/[0.04] dark:bg-white/[0.05] border border-black/[0.06] dark:border-white/[0.06] text-neutral-500 dark:text-neutral-400 cursor-grab active:cursor-grabbing"
+        ? "pl-1.5 pr-2 bg-[var(--pill)] border border-black/10 dark:border-white/10 text-neutral-500 dark:text-neutral-400 cursor-grab active:cursor-grabbing"
         : "pl-1.5 pr-2 bg-white dark:bg-neutral-700 border border-black/10 dark:border-white/10 text-neutral-700 dark:text-neutral-200 shadow-sm cursor-grab active:cursor-grabbing";
 
   // Icon precedence mirrors the render: current, tag, remote, then the
