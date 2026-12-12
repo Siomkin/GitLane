@@ -131,7 +131,11 @@ export const CommitRow = memo(function CommitRow({
       {visibility.branchTag && (
         <div
           data-testid="commit-branch-cell"
-          className="group/branch relative z-10 shrink-0 hover:z-30 focus-within:z-30"
+          className={cn(
+            "group/branch relative z-10 shrink-0 hover:z-30 focus-within:z-30",
+            // Fade only the strip's right padding so refs that fit stay sharp.
+            "[mask-image:linear-gradient(to_right,black_calc(100%-0.5rem),transparent)] hover:mask-none focus-within:mask-none",
+          )}
           style={{ width: cssWidths.branchTag }}
         >
           <div

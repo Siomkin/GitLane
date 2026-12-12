@@ -1,3 +1,4 @@
+import { useRef, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { BranchKind, type RefLabel } from "@/lib/api";
 import { cn } from "@/lib/cn";
@@ -51,18 +52,37 @@ export function CombinedRefPill({
     stopPropagation: true,
   });
 
+  // Splitting replaces the focused element. Keep keyboard focus in the cluster
+  // without pinning a pointer-opened strip after the pointer leaves.
+  const transferFocus = useRef(false);
+  function focusReplacement(node: HTMLElement | null) {
+    if (!node || !transferFocus.current) return;
+    transferFocus.current = false;
+    node.focus({ preventScroll: true });
+  }
+  function toggleWithKeyboard(e: KeyboardEvent<HTMLElement>) {
+    if (!matchesContextualEvent(GRAPH_SELECT, e, isMac)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.repeat) return;
+    transferFocus.current = true;
+    onToggle();
+  }
+
   if (expanded) {
     return (
       <>
         <button
           type="button"
+          ref={focusReplacement}
+          onKeyDown={toggleWithKeyboard}
           onClick={(e) => {
             e.stopPropagation();
             onToggle();
           }}
           title={t("rows.combineLocalRemote")}
           aria-label={t("rows.combineLocalRemote")}
-          className="grid h-[22px] w-[18px] shrink-0 place-items-center rounded-md text-neutral-400 hover:bg-black/5 dark:hover:bg-white/10"
+          className="grid h-[22px] w-[18px] shrink-0 place-items-center rounded-md text-neutral-400 outline-none hover:bg-black/5 focus-visible:ring-2 focus-visible:ring-[var(--accent)] dark:hover:bg-white/10"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" className="h-3.5 w-3.5">
             <path d="m15 18-6-6 6-6" />
@@ -87,6 +107,7 @@ export function CombinedRefPill({
   return (
     <span
       {...dndProps}
+      ref={focusReplacement}
       role="button"
       tabIndex={0}
       aria-label={model.title}
@@ -101,12 +122,7 @@ export function CombinedRefPill({
         e.stopPropagation();
         onToggle();
       }}
-      onKeyDown={(e) => {
-        if (!matchesContextualEvent(GRAPH_SELECT, e, isMac)) return;
-        e.preventDefault();
-        e.stopPropagation();
-        onToggle();
-      }}
+      onKeyDown={toggleWithKeyboard}
       onContextMenu={(e) => {
         e.preventDefault();
         e.stopPropagation();
