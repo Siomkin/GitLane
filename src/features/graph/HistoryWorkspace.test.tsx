@@ -7,7 +7,6 @@ import { emptyAdvancedState } from "@/lib/advancedRepoState";
 import { useRepo } from "@/store/repo";
 import { rowHeightFor, useUi, actionMenuOf, commitMenuOf, stashMenuOf } from "@/store/ui";
 import { HistoryWorkspace } from "./HistoryWorkspace";
-import { ColumnHandle } from "./ColumnHandle";
 
 const invokeMock = vi.hoisted(() => vi.fn());
 vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
@@ -190,11 +189,12 @@ describe("HistoryWorkspace — repo-scoped graph width", () => {
   it("stores graph column width by repo path and restores it on repo switch", () => {
     const { rerender } = render(<HistoryWorkspace />);
     const handle = screen.getByTitle("Drag to resize the graph column");
-    const startLeft = Number.parseFloat(handle.style.left);
+    const startLeft = Number(handle.getAttribute("aria-valuenow"));
 
-    fireEvent.mouseDown(handle, { clientX: startLeft });
-    fireEvent.mouseMove(window, { clientX: 300 });
-    fireEvent.mouseUp(window);
+    fireEvent.pointerDown(handle, { clientX: startLeft });
+    fireEvent.pointerMove(window, { clientX: 300 });
+    expect(useUi.getState().graphWidthsByRepo["/r"]).toBeUndefined();
+    fireEvent.pointerUp(window, { clientX: 300 });
 
     expect(useUi.getState().graphWidthsByRepo["/r"]).toBe(300);
 
@@ -202,13 +202,13 @@ describe("HistoryWorkspace — repo-scoped graph width", () => {
       summary: { path: "/other", workdir: "/other", headBranch: "main", headOid: "c3", detached: false, unborn: false, isWorktree: false },
     });
     rerender(<HistoryWorkspace />);
-    expect(screen.getByTitle("Drag to resize the graph column").style.left).not.toBe("300px");
+    expect(screen.getByTitle("Drag to resize the graph column")).not.toHaveAttribute("aria-valuenow", "300");
 
     useRepo.setState({
       summary: { path: "/r", workdir: "/r", headBranch: "main", headOid: "c3", detached: false, unborn: false, isWorktree: false },
     });
     rerender(<HistoryWorkspace />);
-    expect(screen.getByTitle("Drag to resize the graph column").style.left).toBe("300px");
+    expect(screen.getByTitle("Drag to resize the graph column")).toHaveAttribute("aria-valuenow", "300");
   });
 
   it("keeps width clamping when storing repo-scoped graph widths", () => {
@@ -678,25 +678,56 @@ describe("HistoryWorkspace — virtualized history", () => {
 });
 
 describe("ColumnHandle", () => {
-  it("calculates every resize from the drag start instead of a stale rendered width", () => {
-    const onResize = vi.fn();
-    render(<ColumnHandle left={210} onResize={onResize} />);
+  it("previews graph width independently of Branch / Tag and reverts on Escape", async () => {
+    useUi.getState().resetGraphColumns();
+    useUi.getState().toggleGraphColumn("branchTag");
+    useUi.getState().setRepoGraphWidth("/r", 210);
+    render(<HistoryWorkspace />);
+    const handle = screen.getByTitle("Drag to resize the graph column");
+    const scroll = screen.getByTestId("history-scroll");
+    const canvas = scroll.querySelector("canvas")!;
+    const bitmapWidth = canvas.width;
+    expect(handle.style.left).toContain("--gl-col-branchTag");
+    expect(canvas.style.width).toBe("var(--gl-col-graph, 210px)");
 
-    fireEvent.mouseDown(screen.getByTitle("Drag to resize the graph column"), {
-      clientX: 210,
-    });
-    fireEvent.mouseMove(window, { clientX: 225 });
-    fireEvent.mouseMove(window, { clientX: 260 });
+    fireEvent.pointerDown(handle, { clientX: 400 });
+    fireEvent.pointerMove(window, { clientX: 415 });
+    fireEvent.pointerMove(window, { clientX: 450 });
+    await waitFor(() => expect(scroll.style.getPropertyValue("--gl-col-graph")).toBe("260px"));
+    expect(canvas.width).toBe(bitmapWidth);
+    expect(useUi.getState().graphWidthsByRepo["/r"]).toBe(210);
+    fireEvent.keyDown(window, { key: "Escape" });
+    fireEvent.pointerUp(window, { clientX: 450 });
+    expect(scroll.style.getPropertyValue("--gl-col-graph")).toBe("");
+    expect(scroll.style.getPropertyValue("--gl-min-surface-w")).toBe("");
+    expect(useUi.getState().graphWidthsByRepo["/r"]).toBe(210);
 
-    expect(onResize.mock.calls).toEqual([[225], [260]]);
-
-    fireEvent.mouseUp(window);
-    fireEvent.mouseMove(window, { clientX: 280 });
-    expect(onResize).toHaveBeenCalledTimes(2);
+    fireEvent.keyDown(handle, { key: "ArrowRight" });
+    expect(useUi.getState().graphWidthsByRepo["/r"]).toBe(226);
+    fireEvent.keyDown(handle, { key: "ArrowLeft", shiftKey: true });
+    expect(useUi.getState().graphWidthsByRepo["/r"]).toBe(178);
   });
 });
 
 describe("HistoryWorkspace customizable columns", () => {
+  it("previews Author in both the header and commit cells before persisting on release", async () => {
+    useUi.getState().resetGraphColumns();
+    useUi.getState().toggleGraphColumn("author");
+    const start = useUi.getState().graphColumnWidths.author;
+    render(<HistoryWorkspace />);
+    const header = screen.getByRole("columnheader", { name: "Author" });
+    const cell = screen.getAllByTestId("commit-author-cell")[0]!;
+    fireEvent.pointerDown(within(header).getByRole("separator"), { clientX: 500 });
+    fireEvent.pointerMove(window, { clientX: 490 });
+    fireEvent.pointerMove(window, { clientX: 470 });
+    await waitFor(() => expect(header).toHaveStyle({ width: `${start + 30}px` }));
+    expect(cell).toHaveStyle({ width: `${start + 30}px` });
+    expect(useUi.getState().graphColumnWidths.author).toBe(start);
+    fireEvent.pointerUp(window, { clientX: 465 });
+    expect(useUi.getState().graphColumnWidths.author).toBe(start + 35);
+    expect(cell).toHaveStyle({ width: `${start + 35}px` });
+  });
+
   it("stays headerless by default, auto-reveals the sticky header when customized, and hides it on reset", () => {
     useUi.getState().resetGraphColumns();
     render(<HistoryWorkspace />);

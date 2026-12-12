@@ -275,6 +275,30 @@ describe("StashRows", () => {
       />,
     );
     expect(screen.getByTestId("stash-context-date-cell")).not.toHaveAttribute("title");
+
+    rerender(
+      <StashContextRow
+        commit={{
+          id: "ctx1234",
+          shortId: "ctx1234",
+          summary: "Base commit",
+          authorName: "Alice",
+          authorEmail: "alice@example.com",
+          timestamp: oldTs,
+          parents: [],
+        }}
+        top={0}
+        rowHeight={34}
+        graphColW={80}
+        columnLayout={customLayout}
+        dateShowTime
+        nodeX={20}
+        dimmed={false}
+      />,
+    );
+    expect(screen.getByTestId("stash-context-date-cell")).toHaveTextContent(
+      formatDate(oldTs, { showTime: true }),
+    );
   });
 
   it("opens inline rename from the hover/focus pencil and saves via renameStash without selecting the row", async () => {

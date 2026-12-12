@@ -148,7 +148,7 @@ describe("GraphColumnHeader", () => {
     );
   });
 
-  it("resizes columns on mouse drag and cleans up listeners and body styles on mouseup", () => {
+  it("commits each drag once on release and cleans up listeners and body styles", () => {
     const onResizeColumn = vi.fn();
     const layout = computeColumnLayout(
       { ...DEFAULT_GRAPH_COLUMNS, branchTag: true, author: true },
@@ -165,32 +165,36 @@ describe("GraphColumnHeader", () => {
 
     // Right-edge drag on Branch / Tag (+dx grows width)
     const branchSep = screen.getByRole("separator", { name: "Resize Branch / Tag column" });
-    fireEvent.mouseDown(branchSep, { clientX: 140 });
+    fireEvent.pointerDown(branchSep, { clientX: 140 });
     expect(document.body.style.cursor).toBe("col-resize");
     expect(document.body.style.userSelect).toBe("none");
 
-    fireEvent.mouseMove(window, { clientX: 165 });
+    fireEvent.pointerMove(window, { clientX: 165 });
+    expect(onResizeColumn).not.toHaveBeenCalled();
+    fireEvent.pointerUp(window, { clientX: 165 });
+    expect(onResizeColumn).toHaveBeenCalledTimes(1);
     expect(onResizeColumn).toHaveBeenCalledWith(
       GraphColumnId.BranchTag,
       DEFAULT_GRAPH_COLUMN_WIDTHS.branchTag + 25,
     );
 
-    fireEvent.mouseUp(window);
     expect(document.body.style.cursor).toBe("");
     expect(document.body.style.userSelect).toBe("");
 
     onResizeColumn.mockClear();
-    fireEvent.mouseMove(window, { clientX: 200 });
+    fireEvent.pointerMove(window, { clientX: 200 });
     expect(onResizeColumn).not.toHaveBeenCalled();
 
     // Left-edge drag on Author (-dx grows width when Commit message is visible)
     const authorSep = screen.getByRole("separator", { name: "Resize Author column" });
-    fireEvent.mouseDown(authorSep, { clientX: 500 });
-    fireEvent.mouseMove(window, { clientX: 480 });
+    fireEvent.pointerDown(authorSep, { clientX: 500 });
+    fireEvent.pointerMove(window, { clientX: 480 });
+    expect(onResizeColumn).not.toHaveBeenCalled();
+    fireEvent.pointerUp(window, { clientX: 480 });
+    expect(onResizeColumn).toHaveBeenCalledTimes(1);
     expect(onResizeColumn).toHaveBeenCalledWith(
       GraphColumnId.Author,
       DEFAULT_GRAPH_COLUMN_WIDTHS.author + 20,
     );
-    fireEvent.mouseUp(window);
   });
 });

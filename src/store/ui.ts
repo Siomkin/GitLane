@@ -27,6 +27,7 @@ import {
   persistedGraphColumns,
   sanitizeGraphColumns,
   sanitizeGraphColumnWidths,
+  sanitizeGraphDateShowTime,
   type GraphColumnsSlice,
 } from "./ui/graphColumns";
 import {
@@ -322,6 +323,7 @@ export const useUi = create<UiState>()(
           language: sanitizeLanguagePreference(saved.language),
           graphColumns: sanitizeGraphColumns(saved.graphColumns),
           graphColumnWidths: sanitizeGraphColumnWidths(saved.graphColumnWidths),
+          graphDateShowTime: sanitizeGraphDateShowTime(saved.graphDateShowTime),
           navPinned: sanitizeNavPinned(saved.navPinned),
           navSidebarWidth: sanitizeNavSidebarWidth(saved.navSidebarWidth),
           navViewMode: sanitizeNavViewMode(saved.navViewMode),

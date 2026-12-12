@@ -7,6 +7,7 @@ export type { HistFilter } from "./historySearch";
 export { overlayOpenDialogs } from "./dialogs";
 export { friendlyRepoError } from "./toasts";
 export { NavViewMode, sanitizeNavViewMode } from "./navigator";
+export { GRAPH_COL_WIDTH_LIMITS } from "./panels";
 export {
   AUTO_FETCH_MINUTES,
   DEFAULT_AUTO_FETCH_MINUTES,
@@ -16,6 +17,7 @@ export {
 export {
   DEFAULT_GRAPH_COLUMNS,
   DEFAULT_GRAPH_COLUMN_WIDTHS,
+  DEFAULT_GRAPH_DATE_SHOW_TIME,
   GRAPH_COLUMN_ORDER,
   GRAPH_COLUMN_WIDTH_LIMITS,
   GraphColumnId,
@@ -25,6 +27,7 @@ export {
   isDefaultGraphColumns,
   sanitizeGraphColumnWidths,
   sanitizeGraphColumns,
+  sanitizeGraphDateShowTime,
   visibleGraphColumnCount,
   type GraphColumnVisibility,
   type GraphColumnWidths,

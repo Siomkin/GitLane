@@ -76,6 +76,35 @@ describe("GraphColumnsChecklist", () => {
     fireEvent.click(resetBtn);
     expect(useUi.getState().graphColumnWidths.date).toBe(DEFAULT_GRAPH_COLUMN_WIDTHS.date);
   });
+
+  it("toggles Show time, disables it while Date / Time is hidden, and resets it to default", () => {
+    render(<GraphColumnsChecklist variant="menu" />);
+
+    const showTimeItem = screen.getByRole("menuitemcheckbox", { name: "Show time" });
+    expect(showTimeItem).toHaveAttribute("aria-checked", "false");
+    expect(showTimeItem).not.toBeDisabled();
+
+    fireEvent.click(showTimeItem);
+    expect(useUi.getState().graphDateShowTime).toBe(true);
+    expect(showTimeItem).toHaveAttribute("aria-checked", "true");
+
+    // Reset stays enabled when only Show time differs from default.
+    const resetBtn = screen.getByRole("menuitem", { name: "Reset to default" });
+    expect(resetBtn).not.toBeDisabled();
+
+    // Unchecking Date / Time disables Show time so it cannot be toggled while hidden.
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Date / Time" }));
+    expect(showTimeItem).toBeDisabled();
+    fireEvent.click(showTimeItem);
+    expect(useUi.getState().graphDateShowTime).toBe(true);
+
+    // Re-enabling Date / Time re-enables Show time, and Reset turns it back off.
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Date / Time" }));
+    expect(showTimeItem).not.toBeDisabled();
+    fireEvent.click(resetBtn);
+    expect(useUi.getState().graphDateShowTime).toBe(false);
+    expect(resetBtn).toBeDisabled();
+  });
 });
 
 describe("GraphColumnsPopover", () => {

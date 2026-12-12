@@ -347,6 +347,7 @@
     "reset": "Réinitialiser",
     "resetToDefault": "Réinitialiser par défaut",
     "rightClickHint": "Astuce : faites un clic droit sur la barre d’en-tête pour afficher ou masquer des colonnes.",
+    "showTime": "Afficher l’heure",
     "resizeAriaLabel": "Redimensionner la colonne {{column}}",
     "resizeTitle": "Glisser pour redimensionner la colonne {{column}}",
     "labels": {

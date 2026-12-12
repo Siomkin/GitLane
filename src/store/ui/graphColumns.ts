@@ -48,13 +48,15 @@ export const DEFAULT_GRAPH_COLUMN_WIDTHS: GraphColumnWidths = {
   sha: 72,
 };
 
+export const DEFAULT_GRAPH_DATE_SHOW_TIME = false;
+
 export const GRAPH_COLUMN_WIDTH_LIMITS: Record<
   ResizableGraphColumnId,
   { min: number; max: number }
 > = {
   branchTag: { min: 88, max: 320 },
   author: { min: 80, max: 260 },
-  date: { min: 64, max: 160 },
+  date: { min: 64, max: 220 },
   sha: { min: 64, max: 140 },
 };
 
@@ -85,8 +87,13 @@ export function isDefaultGraphColumnWidths(widths: GraphColumnWidths): boolean {
 export function isDefaultGraphColumnPrefs(
   visibility: GraphColumnVisibility,
   widths: GraphColumnWidths,
+  dateShowTime: boolean = DEFAULT_GRAPH_DATE_SHOW_TIME,
 ): boolean {
-  return isDefaultGraphColumns(visibility) && isDefaultGraphColumnWidths(widths);
+  return (
+    isDefaultGraphColumns(visibility) &&
+    isDefaultGraphColumnWidths(widths) &&
+    dateShowTime === DEFAULT_GRAPH_DATE_SHOW_TIME
+  );
 }
 
 export function visibleGraphColumnCount(visibility: GraphColumnVisibility): number {
@@ -137,16 +144,22 @@ export function sanitizeGraphColumnWidths(raw: unknown): GraphColumnWidths {
   return next;
 }
 
+export function sanitizeGraphDateShowTime(raw: unknown): boolean {
+  return typeof raw === "boolean" ? raw : DEFAULT_GRAPH_DATE_SHOW_TIME;
+}
+
 export interface GraphColumnsSlice {
   graphColumns: GraphColumnVisibility;
   graphColumnWidths: GraphColumnWidths;
+  graphDateShowTime: boolean;
 
   toggleGraphColumn: (id: GraphColumnId) => void;
+  toggleGraphDateShowTime: () => void;
   setGraphColumnWidth: (id: ResizableGraphColumnId, width: number) => void;
   resetGraphColumns: () => void;
 }
 
-const PERSISTED = ["graphColumns", "graphColumnWidths"] as const;
+const PERSISTED = ["graphColumns", "graphColumnWidths", "graphDateShowTime"] as const;
 
 export const persistedGraphColumns = (s: GraphColumnsSlice) => persistedKeys(s, PERSISTED);
 
@@ -154,6 +167,7 @@ export function createGraphColumnsSlice(set: SliceSet<GraphColumnsSlice>): Graph
   return {
     graphColumns: { ...DEFAULT_GRAPH_COLUMNS },
     graphColumnWidths: { ...DEFAULT_GRAPH_COLUMN_WIDTHS },
+    graphDateShowTime: DEFAULT_GRAPH_DATE_SHOW_TIME,
 
     toggleGraphColumn: (id) =>
       set((s) => {
@@ -162,6 +176,11 @@ export function createGraphColumnsSlice(set: SliceSet<GraphColumnsSlice>): Graph
           graphColumns: { ...s.graphColumns, [id]: !s.graphColumns[id] },
         };
       }),
+
+    toggleGraphDateShowTime: () =>
+      set((s) => ({
+        graphDateShowTime: !s.graphDateShowTime,
+      })),
 
     setGraphColumnWidth: (id, width) =>
       set((s) => {
@@ -178,6 +197,7 @@ export function createGraphColumnsSlice(set: SliceSet<GraphColumnsSlice>): Graph
       set({
         graphColumns: { ...DEFAULT_GRAPH_COLUMNS },
         graphColumnWidths: { ...DEFAULT_GRAPH_COLUMN_WIDTHS },
+        graphDateShowTime: DEFAULT_GRAPH_DATE_SHOW_TIME,
       }),
   };
 }

@@ -55,7 +55,7 @@ export function StashFallbackRow({
   const layout =
     columnLayout ??
     computeColumnLayout(DEFAULT_GRAPH_COLUMNS, DEFAULT_GRAPH_COLUMN_WIDTHS, graphColW);
-  const { visibility, widths } = layout;
+  const { visibility, cssWidths } = layout;
 
   const fallbackCountBadge = (
     <span className="flex h-[22px] items-center whitespace-nowrap rounded-md bg-neutral-100 px-1.5 font-mono text-[11px] font-semibold text-neutral-600 dark:bg-white/10 dark:text-neutral-300">
@@ -83,13 +83,13 @@ export function StashFallbackRow({
       {visibility.branchTag && (
         <div
           className="z-10 flex shrink-0 items-center overflow-hidden px-2"
-          style={{ width: widths.branchTag }}
+          style={{ width: cssWidths.branchTag }}
         >
           {!visibility.message && fallbackBadge}
         </div>
       )}
       {visibility.graph && (
-        <div className="relative z-10 shrink-0" style={{ width: layout.graphColW }}>
+        <div className="relative z-10 shrink-0" style={{ width: cssWidths.graph }}>
           <StashGraphMarker tone="muted" left={nodeX} />
         </div>
       )}
@@ -105,7 +105,7 @@ export function StashFallbackRow({
       )}
       {visibility.author && (
         <div
-          style={{ width: widths.author }}
+          style={{ width: cssWidths.author }}
           className="z-10 flex shrink-0 items-center overflow-hidden px-3 text-xs text-neutral-400"
         >
           {!visibility.message && !visibility.branchTag ? fallbackBadge : "—"}
@@ -113,7 +113,7 @@ export function StashFallbackRow({
       )}
       {visibility.date && (
         <div
-          style={layout.isCustom ? { width: widths.date } : undefined}
+          style={layout.isCustom ? { width: cssWidths.date } : undefined}
           className="z-10 flex shrink-0 items-center justify-end pl-2 pr-4 text-xs text-neutral-400"
         >
           {t("rows.stashesLabel")}
@@ -121,7 +121,7 @@ export function StashFallbackRow({
       )}
       {visibility.sha && (
         <div
-          style={{ width: widths.sha }}
+          style={{ width: cssWidths.sha }}
           className="z-10 flex shrink-0 items-center justify-end overflow-hidden pl-2 pr-4 font-mono text-xs text-neutral-400"
         >
           {!visibility.message && !visibility.branchTag && !visibility.author && !visibility.date
@@ -141,6 +141,7 @@ export function StashContextRow({
   rowHeight,
   graphColW,
   columnLayout,
+  dateShowTime = false,
   nodeX,
   dimmed,
 }: {
@@ -149,6 +150,7 @@ export function StashContextRow({
   rowHeight: number;
   graphColW: number;
   columnLayout?: GraphColumnLayout;
+  dateShowTime?: boolean;
   nodeX: number;
   dimmed: boolean;
 }) {
@@ -157,7 +159,7 @@ export function StashContextRow({
   const layout =
     columnLayout ??
     computeColumnLayout(DEFAULT_GRAPH_COLUMNS, DEFAULT_GRAPH_COLUMN_WIDTHS, graphColW);
-  const { visibility, widths } = layout;
+  const { visibility, cssWidths } = layout;
 
   return (
     <button
@@ -174,13 +176,13 @@ export function StashContextRow({
       {visibility.branchTag && (
         <div
           className="z-10 flex shrink-0 items-center overflow-hidden px-2 font-mono text-[11px] text-neutral-400"
-          style={{ width: widths.branchTag }}
+          style={{ width: cssWidths.branchTag }}
         >
           {!visibility.message && commit.shortId}
         </div>
       )}
       {visibility.graph && (
-        <div className="relative z-10 shrink-0" style={{ width: layout.graphColW }}>
+        <div className="relative z-10 shrink-0" style={{ width: cssWidths.graph }}>
           <span
             className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-amber-500 shadow-sm dark:border-neutral-800 dark:bg-amber-300"
             style={{ left: nodeX }}
@@ -197,7 +199,7 @@ export function StashContextRow({
       )}
       {visibility.author && (
         <div
-          style={{ width: widths.author }}
+          style={{ width: cssWidths.author }}
           className="z-10 flex shrink-0 items-center overflow-hidden px-3 font-mono text-[11px] text-neutral-400"
         >
           {!visibility.message && !visibility.branchTag ? commit.shortId : "—"}
@@ -207,15 +209,15 @@ export function StashContextRow({
         <div
           data-testid="stash-context-date-cell"
           title={formatFullDate(commit.timestamp)}
-          style={layout.isCustom ? { width: widths.date } : undefined}
+          style={layout.isCustom ? { width: cssWidths.date } : undefined}
           className="z-10 flex shrink-0 items-center justify-end overflow-hidden whitespace-nowrap pl-2 pr-4 font-mono text-xs text-neutral-400"
         >
-          <span className="truncate">{formatDate(commit.timestamp)}</span>
+          <span className="truncate">{formatDate(commit.timestamp, { showTime: dateShowTime })}</span>
         </div>
       )}
       {visibility.sha && (
         <div
-          style={{ width: widths.sha }}
+          style={{ width: cssWidths.sha }}
           className="z-10 flex shrink-0 items-center justify-end whitespace-nowrap pl-2 pr-4 font-mono text-xs text-neutral-400"
         >
           {commit.id.slice(0, 7)}

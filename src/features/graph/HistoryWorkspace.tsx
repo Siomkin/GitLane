@@ -19,6 +19,7 @@ import {
   GraphColumnHeader,
   GraphColumnId,
   computeColumnLayout,
+  minSurfaceWidthCssValue,
 } from "./columns";
 import { HistoryRowItem } from "./HistoryRowItem";
 import { historyKeyDownHandler } from "./historyKeyboardNav";
@@ -59,6 +60,7 @@ export const HistoryWorkspace = () => {
   const setRepoGraphWidth = useUi((state) => state.setRepoGraphWidth);
   const graphColumns = useUi((state) => state.graphColumns);
   const graphColumnWidths = useUi((state) => state.graphColumnWidths);
+  const graphDateShowTime = useUi((state) => state.graphDateShowTime);
   const setGraphColumnWidth = useUi((state) => state.setGraphColumnWidth);
   // The header (HistorySearchBar) owns the rest of the search/filter state; the
   // workspace only needs the query + kind to decide which commits to highlight.
@@ -131,8 +133,8 @@ export const HistoryWorkspace = () => {
   const autoGraphW = Math.min(480, Math.max(56, GEOMETRY.padLeft + lanesNeeded * GEOMETRY.laneWidth + 22));
   const graphColW = repoGraphWidth ?? autoGraphW;
   const columnLayout = useMemo(
-    () => computeColumnLayout(graphColumns, graphColumnWidths, graphColW),
-    [graphColumns, graphColumnWidths, graphColW],
+    () => computeColumnLayout(graphColumns, graphColumnWidths, graphColW, graphDateShowTime),
+    [graphColumns, graphColumnWidths, graphColW, graphDateShowTime],
   );
   const resizeGraphColumn = useCallback(
     (width: number) => {
@@ -239,11 +241,12 @@ export const HistoryWorkspace = () => {
         ) : (
         <>
         <GraphColumnHeader
+          surfaceRef={scrollRef}
           layout={columnLayout}
           onResizeGraph={resizeGraphColumn}
           onResizeColumn={setGraphColumnWidth}
         />
-        <div className="relative" style={{ height: surfaceHeight, minWidth: columnLayout.minSurfaceWidth }}>
+        <div className="relative" style={{ height: surfaceHeight, minWidth: minSurfaceWidthCssValue(columnLayout.minSurfaceWidth) }}>
           {graph && columnLayout.visibility.graph && (
             // The lane canvas is decorative: a paint crash degrades to just the
             // lanes (the commit rows below stay fully interactive) rather than
@@ -279,7 +282,9 @@ export const HistoryWorkspace = () => {
           )}
           {columnLayout.visibility.branchTag && (
             <ColumnHandle
-              left={columnLayout.branchOffset}
+              layout={columnLayout}
+              surfaceRef={scrollRef}
+              columnId="branchTag"
               onResize={(w) => setGraphColumnWidth(GraphColumnId.BranchTag, w)}
               ariaLabel={t("columns.resizeAriaLabel", { column: t("columns.labels.branchTag") })}
               title={t("columns.resizeTitle", { column: t("columns.labels.branchTag") })}
@@ -287,8 +292,10 @@ export const HistoryWorkspace = () => {
           )}
           {columnLayout.visibility.graph && (
             <ColumnHandle
-              left={columnLayout.branchOffset + columnLayout.graphColW}
-              onResize={(x) => resizeGraphColumn(x - columnLayout.branchOffset)}
+              layout={columnLayout}
+              surfaceRef={scrollRef}
+              columnId="graph"
+              onResize={resizeGraphColumn}
             />
           )}
 
@@ -302,6 +309,7 @@ export const HistoryWorkspace = () => {
                 row={row}
                 scrollMargin={scrollMargin}
                 columnLayout={columnLayout}
+                dateShowTime={graphDateShowTime}
                 currentBranch={summary?.headBranch ?? null}
                 selectedSet={selectedSet}
                 selectedCommit={selectedCommit}

@@ -15,6 +15,7 @@ export function HistoryRowItem({
   row,
   scrollMargin,
   columnLayout,
+  dateShowTime,
   currentBranch,
   selectedSet,
   selectedCommit,
@@ -34,6 +35,7 @@ export function HistoryRowItem({
   row: HistoryRow;
   scrollMargin: number;
   columnLayout: GraphColumnLayout;
+  dateShowTime?: boolean;
   currentBranch: string | null;
   selectedSet: Set<string>;
   selectedCommit: string | null;
@@ -96,6 +98,7 @@ export function HistoryRowItem({
         rowHeight={item.size}
         graphColW={columnLayout.graphColW}
         columnLayout={columnLayout}
+        dateShowTime={dateShowTime}
         nodeX={graphLaneX(row.markerLane)}
         dimmed={matchedIds !== null && !matchedIds.has(row.commit.id)}
       />
@@ -116,6 +119,7 @@ export function HistoryRowItem({
         rowHeight={item.size}
         graphColW={columnLayout.graphColW}
         columnLayout={columnLayout}
+        dateShowTime={dateShowTime}
         onSelect={onSelectCommit}
       />
     );

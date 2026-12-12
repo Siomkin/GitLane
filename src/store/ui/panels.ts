@@ -5,6 +5,7 @@ import { persistedKeys, type SliceSet } from "./slice";
 export const NAV_SIDEBAR_DEFAULT_WIDTH = 300;
 export const NAV_SIDEBAR_MIN_WIDTH = 250;
 export const NAV_SIDEBAR_MAX_WIDTH = 520;
+export const GRAPH_COL_WIDTH_LIMITS = { min: 48, max: 640 } as const;
 
 export interface PanelWidthsSlice {
   leftWidth: number;
@@ -53,7 +54,10 @@ export function createPanelWidthsSlice(set: SliceSet<PanelWidthsSlice>): PanelWi
       })),
     setRepoGraphWidth: (repoPath, w) =>
       set((s) => ({
-        graphWidthsByRepo: { ...s.graphWidthsByRepo, [repoPath]: clamp(48, 640, w) },
+        graphWidthsByRepo: {
+          ...s.graphWidthsByRepo,
+          [repoPath]: clamp(GRAPH_COL_WIDTH_LIMITS.min, GRAPH_COL_WIDTH_LIMITS.max, w),
+        },
       })),
   };
 }

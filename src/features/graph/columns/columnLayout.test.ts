@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  DEFAULT_DATE_WITH_TIME_WIDTH,
   DEFAULT_GRAPH_COLUMNS,
   DEFAULT_GRAPH_COLUMN_WIDTHS,
   GraphColumnId,
@@ -55,5 +56,29 @@ describe("columnLayout", () => {
     };
     expect(canToggleGraphColumn(onlyMessage, GraphColumnId.Message)).toBe(false);
     expect(canToggleGraphColumn(onlyMessage, GraphColumnId.Author)).toBe(true);
+  });
+
+  it("widens the effective default Date width when dateShowTime is enabled and uncustomized", () => {
+    const layout = computeColumnLayout(
+      DEFAULT_GRAPH_COLUMNS,
+      DEFAULT_GRAPH_COLUMN_WIDTHS,
+      120,
+      true,
+    );
+    expect(layout.widths.date).toBe(DEFAULT_DATE_WITH_TIME_WIDTH);
+    expect(layout.minSurfaceWidth).toBe(120 + 240 + DEFAULT_DATE_WITH_TIME_WIDTH);
+    expect(layout.isCustom).toBe(false);
+  });
+
+  it("preserves a user-customized Date width when dateShowTime is enabled", () => {
+    const customWidths = { ...DEFAULT_GRAPH_COLUMN_WIDTHS, date: 190 };
+    const layout = computeColumnLayout(
+      { ...DEFAULT_GRAPH_COLUMNS, author: true },
+      customWidths,
+      120,
+      true,
+    );
+    expect(layout.widths.date).toBe(190);
+    expect(layout.minSurfaceWidth).toBe(120 + 240 + customWidths.author + 190);
   });
 });

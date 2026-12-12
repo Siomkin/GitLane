@@ -1,9 +1,11 @@
+import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import { CheckIcon, RestoreIcon } from "@/components/ui/icons";
 import {
   GRAPH_COLUMN_ORDER,
+  GraphColumnId,
   canToggleGraphColumn,
   isDefaultGraphColumnPrefs,
   useUi,
@@ -20,9 +22,15 @@ export function GraphColumnsChecklist({
   const { t } = useTranslation("graph");
   const graphColumns = useUi((s) => s.graphColumns);
   const graphColumnWidths = useUi((s) => s.graphColumnWidths);
+  const graphDateShowTime = useUi((s) => s.graphDateShowTime);
   const toggleGraphColumn = useUi((s) => s.toggleGraphColumn);
+  const toggleGraphDateShowTime = useUi((s) => s.toggleGraphDateShowTime);
   const resetGraphColumns = useUi((s) => s.resetGraphColumns);
-  const isDefault = isDefaultGraphColumnPrefs(graphColumns, graphColumnWidths);
+  const isDefault = isDefaultGraphColumnPrefs(
+    graphColumns,
+    graphColumnWidths,
+    graphDateShowTime,
+  );
 
   return (
     <div className="w-[220px] select-none p-1.5">
@@ -53,35 +61,66 @@ export function GraphColumnsChecklist({
           const checked = graphColumns[id];
           const toggleable = canToggleGraphColumn(graphColumns, id);
           return (
-            <button
-              key={id}
-              type="button"
-              role="menuitemcheckbox"
-              aria-checked={checked}
-              disabled={!toggleable}
-              onClick={() => toggleGraphColumn(id)}
-              className={cn(
-                "flex h-7 w-full items-center gap-2.5 rounded-md px-2 text-left text-[12.5px] transition-colors",
-                focusRing,
-                toggleable
-                  ? "text-neutral-700 hover:bg-black/5 dark:text-neutral-200 dark:hover:bg-white/5"
-                  : "cursor-not-allowed text-neutral-400 dark:text-neutral-500",
-              )}
-            >
-              <span
-                aria-hidden="true"
+            <Fragment key={id}>
+              <button
+                type="button"
+                role="menuitemcheckbox"
+                aria-checked={checked}
+                disabled={!toggleable}
+                onClick={() => toggleGraphColumn(id)}
                 className={cn(
-                  "grid h-[15px] w-[15px] shrink-0 place-items-center rounded-[4px] border transition-colors",
-                  checked
-                    ? "border-[color:var(--accent)] bg-[var(--accent)] text-white"
-                    : "border-black/20 dark:border-white/20",
-                  !toggleable && "opacity-50",
+                  "flex h-7 w-full items-center gap-2.5 rounded-md px-2 text-left text-[12.5px] transition-colors",
+                  focusRing,
+                  toggleable
+                    ? "text-neutral-700 hover:bg-black/5 dark:text-neutral-200 dark:hover:bg-white/5"
+                    : "cursor-not-allowed text-neutral-400 dark:text-neutral-500",
                 )}
               >
-                {checked && <CheckIcon className="h-2.5 w-2.5" />}
-              </span>
-              <span className="truncate">{t(`columns.labels.${id}`)}</span>
-            </button>
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "grid h-[15px] w-[15px] shrink-0 place-items-center rounded-[4px] border transition-colors",
+                    checked
+                      ? "border-[color:var(--accent)] bg-[var(--accent)] text-white"
+                      : "border-black/20 dark:border-white/20",
+                    !toggleable && "opacity-50",
+                  )}
+                >
+                  {checked && <CheckIcon className="h-2.5 w-2.5" />}
+                </span>
+                <span className="truncate">{t(`columns.labels.${id}`)}</span>
+              </button>
+              {id === GraphColumnId.Date && (
+                <button
+                  type="button"
+                  role="menuitemcheckbox"
+                  aria-checked={graphDateShowTime}
+                  disabled={!graphColumns.date}
+                  onClick={toggleGraphDateShowTime}
+                  className={cn(
+                    "flex h-6 w-full items-center gap-2 rounded-md pl-7 pr-2 text-left text-[12px] transition-colors",
+                    focusRing,
+                    graphColumns.date
+                      ? "text-neutral-600 hover:bg-black/5 dark:text-neutral-300 dark:hover:bg-white/5"
+                      : "cursor-not-allowed text-neutral-400 dark:text-neutral-500",
+                  )}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "grid h-[14px] w-[14px] shrink-0 place-items-center rounded-[4px] border transition-colors",
+                      graphDateShowTime
+                        ? "border-[color:var(--accent)] bg-[var(--accent)] text-white"
+                        : "border-black/20 dark:border-white/20",
+                      !graphColumns.date && "opacity-50",
+                    )}
+                  >
+                    {graphDateShowTime && <CheckIcon className="h-2.5 w-2.5" />}
+                  </span>
+                  <span className="truncate">{t("columns.showTime")}</span>
+                </button>
+              )}
+            </Fragment>
           );
         })}
       </div>

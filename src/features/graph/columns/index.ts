@@ -17,3 +17,12 @@ export {
 export { GraphColumnHeader } from "./GraphColumnHeader";
 export { GraphColumnsChecklist } from "./GraphColumnsChecklist";
 export { GraphColumnsPopover } from "./GraphColumnsPopover";
+export {
+  COLUMN_CSS_VAR,
+  MIN_SURFACE_WIDTH_CSS_VAR,
+  columnWidthCssValue,
+  columnWidthLimits,
+  minSurfaceWidthCssValue,
+  useColumnDrag,
+  type DraggableGraphColumnId,
+} from "./useColumnDrag";
