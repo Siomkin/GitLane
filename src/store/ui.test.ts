@@ -548,6 +548,8 @@ describe("persisted UI preferences", () => {
       "fileListView",
       "graphColumnWidths",
       "graphColumns",
+      "graphDateShowTime",
+      "graphDateWidthCustomized",
       "graphWidthsByRepo",
       "identityColors",
       "language",
@@ -593,18 +595,19 @@ describe("changes view preference", () => {
     expect(version).toBe(2);
     const current = useUi.getState();
 
-    // Legacy v1 state with untouched 76px default upgrades to the wider default
-    // and keeps Reset-to-default disabled when visibility is default.
-    const upgraded = merge?.(
-      migrate?.(
-        {
-          graphColumns: { ...DEFAULT_GRAPH_COLUMNS },
-          graphColumnWidths: { branchTag: 140, author: 116, date: 76, sha: 72 },
-        },
-        1,
-      ),
-      current,
-    );
+    const hydrate = (date: number, fromVersion: number) =>
+      merge?.(
+        migrate?.(
+          {
+            graphColumns: { ...DEFAULT_GRAPH_COLUMNS },
+            graphColumnWidths: { branchTag: 140, author: 116, date, sha: 72 },
+          },
+          fromVersion,
+        ),
+        current,
+      );
+
+    const upgraded = hydrate(76, 1);
     expect(upgraded?.graphColumnWidths.date).toBe(DEFAULT_GRAPH_COLUMN_WIDTHS.date);
     expect(
       isDefaultGraphColumnPrefs(
@@ -614,28 +617,18 @@ describe("changes view preference", () => {
     ).toBe(true);
 
     // Distinct custom Date width from v1 survives hydration untouched.
-    const preservedCustom = merge?.(
-      migrate?.(
-        {
-          graphColumnWidths: { branchTag: 140, author: 116, date: 96, sha: 72 },
-        },
-        1,
-      ),
-      current,
-    );
-    expect(preservedCustom?.graphColumnWidths.date).toBe(96);
-
+    expect(hydrate(96, 1)?.graphColumnWidths.date).toBe(96);
     // An intentional 76px width saved at v2 is not overwritten on subsequent loads.
-    const preservedV2 = merge?.(
-      migrate?.(
-        {
-          graphColumnWidths: { branchTag: 140, author: 116, date: 76, sha: 72 },
-        },
-        2,
-      ),
-      current,
-    );
-    expect(preservedV2?.graphColumnWidths.date).toBe(76);
+    expect(hydrate(76, 2)?.graphColumnWidths.date).toBe(76);
+  });
+
+  it("sanitizes graphDateShowTime on rehydrate", () => {
+    const { merge } = useUi.persist.getOptions();
+    const current = useUi.getState();
+    expect(merge?.({ graphDateShowTime: true }, current).graphDateShowTime).toBe(true);
+    expect(merge?.({ graphDateShowTime: false }, current).graphDateShowTime).toBe(false);
+    expect(merge?.({ graphDateShowTime: "yes" }, current).graphDateShowTime).toBe(false);
+    expect(merge?.({}, current).graphDateShowTime).toBe(false);
   });
 });
 

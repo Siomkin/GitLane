@@ -347,6 +347,7 @@
     "reset": "Zurücksetzen",
     "resetToDefault": "Auf Standard zurücksetzen",
     "rightClickHint": "Tipp: Rechtsklick auf die Kopfzeile, um Spalten umzuschalten.",
+    "showTime": "Uhrzeit anzeigen",
     "resizeAriaLabel": "Spalte {{column}} skalieren",
     "resizeTitle": "Ziehen, um Spalte {{column}} zu skalieren",
     "labels": {

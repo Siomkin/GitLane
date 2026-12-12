@@ -19,20 +19,36 @@ describe("formatDate", () => {
     const prevYearTs = Math.floor(new Date(2024, 5, 22, 10, 30, 0).getTime() / 1000);
     const nextYearTs = Math.floor(new Date(2027, 0, 5, 10, 30, 0).getTime() / 1000);
 
-    expect(formatDate(sameYearTs, now)).toBe(
+    expect(formatDate(sameYearTs, undefined, now)).toBe(
       getDateTimeFormatter("shortMonthDay", "en").format(sameYearTs * 1000),
     );
-    expect(formatDate(sameYearTs, now)).not.toContain("2026");
+    expect(formatDate(sameYearTs, undefined, now)).not.toContain("2026");
 
-    expect(formatDate(prevYearTs, now)).toBe(
+    expect(formatDate(prevYearTs, undefined, now)).toBe(
       getDateTimeFormatter("mediumDate", "en").format(prevYearTs * 1000),
     );
-    expect(formatDate(prevYearTs, now)).toContain("2024");
+    expect(formatDate(prevYearTs, undefined, now)).toContain("2024");
 
-    expect(formatDate(nextYearTs, now)).toBe(
+    expect(formatDate(nextYearTs, undefined, now)).toBe(
       getDateTimeFormatter("mediumDate", "en").format(nextYearTs * 1000),
     );
-    expect(formatDate(nextYearTs, now)).toContain("2027");
+    expect(formatDate(nextYearTs, undefined, now)).toContain("2027");
+  });
+
+  it("includes localized hour and minute when showTime is enabled", () => {
+    const now = new Date(2026, 5, 22, 12, 0, 0);
+    const sameYearTs = Math.floor(new Date(2026, 2, 15, 14, 35, 0).getTime() / 1000);
+    const prevYearTs = Math.floor(new Date(2024, 5, 22, 9, 5, 0).getTime() / 1000);
+
+    expect(formatDate(sameYearTs, { showTime: true }, now)).toBe(
+      getDateTimeFormatter("reflogDateTime", "en").format(sameYearTs * 1000),
+    );
+    expect(formatDate(sameYearTs, { showTime: true }, now)).not.toContain("2026");
+
+    expect(formatDate(prevYearTs, { showTime: true }, now)).toBe(
+      getDateTimeFormatter("dateTime", "en").format(prevYearTs * 1000),
+    );
+    expect(formatDate(prevYearTs, { showTime: true }, now)).toContain("2024");
   });
 
   it("evaluates the current-year boundary in the local timezone", () => {
@@ -40,8 +56,18 @@ describe("formatDate", () => {
     const localPrevYearEnd = new Date(2025, 11, 31, 23, 55, 0);
     const now = new Date(2026, 0, 15, 12, 0, 0);
 
-    expect(formatDate(Math.floor(localNewYearStart.getTime() / 1000), now)).not.toContain("2026");
-    expect(formatDate(Math.floor(localPrevYearEnd.getTime() / 1000), now)).toContain("2025");
+    expect(formatDate(Math.floor(localNewYearStart.getTime() / 1000), undefined, now)).not.toContain(
+      "2026",
+    );
+    expect(formatDate(Math.floor(localPrevYearEnd.getTime() / 1000), undefined, now)).toContain(
+      "2025",
+    );
+    expect(
+      formatDate(Math.floor(localNewYearStart.getTime() / 1000), { showTime: true }, now),
+    ).not.toContain("2026");
+    expect(
+      formatDate(Math.floor(localPrevYearEnd.getTime() / 1000), { showTime: true }, now),
+    ).toContain("2025");
   });
 
   it("respects the active locale for both current-year and prior-year dates", async () => {
@@ -50,15 +76,22 @@ describe("formatDate", () => {
     const sameYearTs = Math.floor(new Date(2026, 5, 22, 9, 0, 0).getTime() / 1000);
     const prevYearTs = Math.floor(new Date(2024, 5, 22, 9, 0, 0).getTime() / 1000);
 
-    expect(formatDate(sameYearTs, now)).toBe(
+    expect(formatDate(sameYearTs, undefined, now)).toBe(
       getDateTimeFormatter("shortMonthDay", "zh-CN").format(sameYearTs * 1000),
     );
-    expect(formatDate(sameYearTs, now)).not.toContain("2026");
+    expect(formatDate(sameYearTs, undefined, now)).not.toContain("2026");
 
-    expect(formatDate(prevYearTs, now)).toBe(
+    expect(formatDate(prevYearTs, undefined, now)).toBe(
       getDateTimeFormatter("mediumDate", "zh-CN").format(prevYearTs * 1000),
     );
-    expect(formatDate(prevYearTs, now)).toContain("2024");
+    expect(formatDate(prevYearTs, undefined, now)).toContain("2024");
+
+    expect(formatDate(sameYearTs, { showTime: true }, now)).toBe(
+      getDateTimeFormatter("reflogDateTime", "zh-CN").format(sameYearTs * 1000),
+    );
+    expect(formatDate(prevYearTs, { showTime: true }, now)).toBe(
+      getDateTimeFormatter("dateTime", "zh-CN").format(prevYearTs * 1000),
+    );
   });
 
   it("formats ECMAScript Date boundary timestamps without throwing", () => {
@@ -77,6 +110,7 @@ describe("formatDate", () => {
       Number.NEGATIVE_INFINITY,
     ]) {
       expect(formatDate(timestamp)).toBe("Invalid Date");
+      expect(formatDate(timestamp, { showTime: true })).toBe("Invalid Date");
     }
   });
 });

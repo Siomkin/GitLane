@@ -702,4 +702,23 @@ describe("CommitRow row behavior", () => {
     rerender(<CommitRow {...baseProps} commit={commit({ timestamp: Number.NaN })} />);
     expect(screen.getByTestId("commit-date-cell")).not.toHaveAttribute("title");
   });
+
+  it("renders localized time alongside the date when dateShowTime is enabled", () => {
+    const currentYear = new Date().getFullYear();
+    const priorYear = currentYear - 2;
+    const currentYearTs = Math.floor(new Date(currentYear, 5, 22, 14, 35, 0).getTime() / 1000);
+    const oldTs = Math.floor(new Date(priorYear, 5, 22, 9, 5, 0).getTime() / 1000);
+
+    const { rerender } = render(
+      <CommitRow {...baseProps} dateShowTime commit={commit({ timestamp: currentYearTs })} />,
+    );
+    expect(screen.getByTestId("commit-date-cell")).toHaveTextContent(
+      formatDate(currentYearTs, { showTime: true }),
+    );
+
+    rerender(<CommitRow {...baseProps} dateShowTime commit={commit({ timestamp: oldTs })} />);
+    expect(screen.getByTestId("commit-date-cell")).toHaveTextContent(
+      formatDate(oldTs, { showTime: true }),
+    );
+  });
 });

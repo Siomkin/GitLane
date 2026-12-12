@@ -63,7 +63,7 @@ export function StashRow({
   const layout =
     columnLayout ??
     computeColumnLayout(DEFAULT_GRAPH_COLUMNS, DEFAULT_GRAPH_COLUMN_WIDTHS, graphColW);
-  const { visibility, widths } = layout;
+  const { visibility, cssWidths } = layout;
   const select = (e: ReactMouseEvent<HTMLDivElement>) =>
     onSelect(stash.oid, { shift: e.shiftKey, additive: e.metaKey || e.ctrlKey });
   const saveRename = async (name: string) => {
@@ -123,13 +123,13 @@ export function StashRow({
       {visibility.branchTag && (
         <div
           className="z-10 flex shrink-0 items-center overflow-hidden px-2"
-          style={{ width: widths.branchTag }}
+          style={{ width: cssWidths.branchTag }}
         >
           {!visibility.message && stashBadge}
         </div>
       )}
       {visibility.graph && (
-        <div className="relative z-10 shrink-0" style={{ width: layout.graphColW }}>
+        <div className="relative z-10 shrink-0" style={{ width: cssWidths.graph }}>
           <StashGraphMarker tone="active" left={nodeX} />
         </div>
       )}
@@ -168,7 +168,7 @@ export function StashRow({
       )}
       {visibility.author && (
         <div
-          style={{ width: widths.author }}
+          style={{ width: cssWidths.author }}
           className="z-10 flex shrink-0 items-center overflow-hidden px-3 text-xs text-neutral-400"
         >
           {!visibility.message && !visibility.branchTag ? stashBadge : "—"}
@@ -176,7 +176,7 @@ export function StashRow({
       )}
       {visibility.date && (
         <div
-          style={layout.isCustom ? { width: widths.date } : undefined}
+          style={layout.isCustom ? { width: cssWidths.date } : undefined}
           className="z-10 flex shrink-0 items-center justify-end pl-2 pr-4 text-xs text-neutral-400"
         >
           {t("rows.stashLabel")}
@@ -184,7 +184,7 @@ export function StashRow({
       )}
       {visibility.sha && (
         <div
-          style={{ width: widths.sha }}
+          style={{ width: cssWidths.sha }}
           className="z-10 flex shrink-0 items-center justify-end pl-2 pr-4 font-mono text-xs text-neutral-400"
         >
           {stash.oid.slice(0, 7)}

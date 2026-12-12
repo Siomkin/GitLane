@@ -347,6 +347,7 @@
     "reset": "Reset",
     "resetToDefault": "Reset to default",
     "rightClickHint": "Tip: right-click the header bar to toggle columns.",
+    "showTime": "Show time",
     "resizeAriaLabel": "Resize {{column}} column",
     "resizeTitle": "Drag to resize {{column}} column",
     "labels": {

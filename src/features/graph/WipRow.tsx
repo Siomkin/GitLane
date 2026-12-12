@@ -42,7 +42,7 @@ export function WipRow({
   const layout =
     columnLayout ??
     computeColumnLayout(DEFAULT_GRAPH_COLUMNS, DEFAULT_GRAPH_COLUMN_WIDTHS, graphColW);
-  const { visibility, widths } = layout;
+  const { visibility, cssWidths } = layout;
   const wipBadge = (
     <span className="flex h-[22px] items-center whitespace-nowrap rounded-md bg-amber-100 px-2 font-mono text-[11px] font-semibold text-amber-700 dark:bg-amber-400/15 dark:text-amber-300">
       {t("rows.wipBadge")}
@@ -70,12 +70,12 @@ export function WipRow({
       {visibility.branchTag && (
         <div
           className="z-10 flex shrink-0 items-center gap-1.5 overflow-hidden px-2"
-          style={{ width: widths.branchTag }}
+          style={{ width: cssWidths.branchTag }}
         >
           {!visibility.message && wipBadge}
         </div>
       )}
-      {visibility.graph && <div className="shrink-0" style={{ width: layout.graphColW }} />}
+      {visibility.graph && <div className="shrink-0" style={{ width: cssWidths.graph }} />}
       {visibility.message && (
         <div className="z-10 flex min-w-0 flex-1 items-center gap-1.5 px-3.5">
           {wipBadge}
@@ -84,7 +84,7 @@ export function WipRow({
       )}
       {visibility.author && (
         <div
-          style={{ width: widths.author }}
+          style={{ width: cssWidths.author }}
           className="z-10 flex shrink-0 items-center overflow-hidden px-3 text-xs text-neutral-400"
         >
           {!visibility.message && !visibility.branchTag ? wipBadge : "—"}
@@ -92,7 +92,7 @@ export function WipRow({
       )}
       {visibility.date && (
         <div
-          style={layout.isCustom ? { width: widths.date } : undefined}
+          style={layout.isCustom ? { width: cssWidths.date } : undefined}
           className="z-10 flex shrink-0 items-center justify-end pl-2 pr-4 text-xs text-neutral-400"
         >
           {t("rows.wipNow")}
@@ -100,7 +100,7 @@ export function WipRow({
       )}
       {visibility.sha && (
         <div
-          style={{ width: widths.sha }}
+          style={{ width: cssWidths.sha }}
           className="z-10 flex shrink-0 items-center justify-end overflow-hidden pl-2 pr-4 font-mono text-xs text-neutral-400"
         >
           {!visibility.message && !visibility.branchTag && !visibility.author && !visibility.date

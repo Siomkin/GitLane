@@ -1,3 +1,4 @@
+import { columnWidthCssValue } from "./columns/useColumnDrag";
 import { useEffect, useMemo, useRef } from "react";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
@@ -352,12 +353,22 @@ export function GraphLayer({
   ]);
 
   return (
-    <canvas
-      ref={canvasRef}
-      className="pointer-events-none absolute z-0 block"
-      style={{ left: branchOffset, top: viewportTop, width: graphWidth, height: canvasHeight }}
+    <div
+      className="pointer-events-none absolute z-0 overflow-hidden"
+      style={{
+        left: columnWidthCssValue("branchTag", branchOffset),
+        top: viewportTop,
+        width: columnWidthCssValue("graph", graphWidth),
+        height: canvasHeight,
+      }}
       aria-hidden="true"
-    />
+    >
+      <canvas
+        ref={canvasRef}
+        className="block"
+        style={{ width: graphWidth, height: canvasHeight }}
+      />
+    </div>
   );
 }
 

@@ -347,6 +347,7 @@
     "reset": "Restablecer",
     "resetToDefault": "Restablecer predeterminado",
     "rightClickHint": "Consejo: haz clic derecho en la barra de encabezado para mostrar u ocultar columnas.",
+    "showTime": "Mostrar hora",
     "resizeAriaLabel": "Cambiar tamaño de la columna {{column}}",
     "resizeTitle": "Arrastra para cambiar el tamaño de la columna {{column}}",
     "labels": {
