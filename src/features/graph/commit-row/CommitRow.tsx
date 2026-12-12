@@ -84,7 +84,7 @@ export const CommitRow = memo(function CommitRow({
         // A selected/focused row stays at full strength even when it doesn't
         // match, so the active selection never disappears into the dimmed list;
         // hover and keyboard focus also restore a dimmed row for inspection.
-        dimmed && !selected && !focused && "opacity-25 hover:opacity-100 focus-visible:opacity-100",
+        dimmed && !selected && !focused && "opacity-25 hover:opacity-100 focus-within:opacity-100",
       )}
       style={{ top, height: rowHeight }}
       onClick={select}
@@ -134,7 +134,7 @@ export const CommitRow = memo(function CommitRow({
           className="group/branch relative z-10 shrink-0 hover:z-30 focus-within:z-30"
           style={{ width: cssWidths.branchTag }}
         >
-          <div className="absolute inset-y-0 left-0 right-0 flex items-center gap-1.5 overflow-hidden pl-2 pr-2 [&>*]:min-w-0 [&>*]:max-w-full has-[>*]:group-hover/branch:right-auto has-[>*]:group-hover/branch:w-max has-[>*]:group-hover/branch:overflow-visible has-[>*]:group-hover/branch:[&>*]:max-w-none has-[>*]:group-hover/branch:[&>*]:shadow-md has-[>*]:group-focus-within/branch:right-auto has-[>*]:group-focus-within/branch:w-max has-[>*]:group-focus-within/branch:overflow-visible has-[>*]:group-focus-within/branch:[&>*]:max-w-none">
+          <div className="absolute inset-y-0 left-0 right-0 flex items-center gap-1.5 overflow-hidden bg-clip-content pl-2 pr-2 [&>*]:min-w-0 [&>*]:max-w-full has-[>*]:group-hover/branch:right-auto has-[>*]:group-hover/branch:w-max has-[>*]:group-hover/branch:overflow-visible has-[>*]:group-hover/branch:bg-[var(--bg)] has-[>*]:group-hover/branch:[&>*]:max-w-none has-[>*]:group-hover/branch:[&>*]:shadow-md has-[>*]:group-focus-within/branch:right-auto has-[>*]:group-focus-within/branch:w-max has-[>*]:group-focus-within/branch:overflow-visible has-[>*]:group-focus-within/branch:bg-[var(--bg)] has-[>*]:group-focus-within/branch:[&>*]:max-w-none">
             <RefCluster refs={commit.refs} currentBranch={currentBranch} commitId={commit.id} />
           </div>
         </div>

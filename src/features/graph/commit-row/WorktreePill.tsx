@@ -15,7 +15,7 @@ export function WorktreePill({ wt }: { wt: DetachedWorktreeAt }) {
   const openMenu = useUi((s) => s.openMenu);
   return (
     <span
-      className="flex h-[22px] max-w-[220px] shrink-0 select-none items-center gap-1 whitespace-nowrap rounded-md border border-dashed border-black/20 bg-black/[0.04] pl-1.5 pr-2 text-[11px] font-medium text-neutral-500 dark:border-white/20 dark:bg-white/[0.05] dark:text-neutral-400"
+      className="flex h-[22px] max-w-[220px] shrink-0 select-none items-center gap-1 whitespace-nowrap rounded-md border border-dashed border-black/20 bg-[var(--pill)] pl-1.5 pr-2 text-[11px] font-medium text-neutral-500 dark:border-white/20 dark:text-neutral-400"
       title={t(
         wt.dirty ? "rows.worktreeDetachedDirtyTitle" : "rows.worktreeDetachedTitle",
         { path: wt.path },

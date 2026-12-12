@@ -129,6 +129,7 @@ describe("CommitRow ref pills", () => {
     render(<CommitRow {...baseProps} commit={commit()} />);
     const pill = screen.getByTitle("Worktree (detached): /work/repo-wt");
     expect(pill).toHaveTextContent("repo-wt");
+    expect(pill).toHaveClass("bg-[var(--pill)]");
   });
 
   it("shows no worktree pill on other commits or for branch-holding worktrees", () => {
@@ -585,6 +586,7 @@ describe("CommitRow row behavior", () => {
     );
     expect((container.firstElementChild as HTMLElement).className).toContain("opacity-25");
 
+    expect(container.firstElementChild).toHaveClass("focus-within:opacity-100");
     rerender(<CommitRow {...baseProps} dimmed selected commit={commit()} />);
     expect((container.firstElementChild as HTMLElement).className).not.toContain("opacity-25");
 

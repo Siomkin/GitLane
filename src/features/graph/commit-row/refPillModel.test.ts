@@ -60,8 +60,12 @@ describe("refPillModel", () => {
 
   it("applies the tone variants: accent for current, amber for tags, muted for remotes", () => {
     expect(refPillModel(ref("branch", "main"), true, null).className).toContain("bg-[var(--accent)]");
-    expect(refPillModel(ref("tag", "v1"), false, null).className).toContain("bg-amber-50");
-    expect(refPillModel(ref("remote", "origin/x"), false, null).className).toContain("text-neutral-500");
+    const tag = refPillModel(ref("tag", "v1"), false, null).className;
+    expect(tag).toContain("bg-amber-50");
+    expect(tag).toContain("dark:bg-amber-950");
+    const remote = refPillModel(ref("remote", "origin/x"), false, null).className;
+    expect(remote).toContain("bg-[var(--pill)]");
+    expect(remote).toContain("text-neutral-500");
     expect(refPillModel(ref("branch"), false, null).className).toContain("bg-white");
   });
 
