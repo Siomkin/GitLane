@@ -1,9 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { RefKind, type RefLabel } from "@/lib/api";
-import { cn } from "@/lib/cn";
 import { CheckoutBusyError, pendingMatchesLabel } from "@/lib/checkoutPending";
 import { remoteTrackingCheckoutCandidate } from "@/lib/remoteBranches";
-import { BRANCH_REF_DRAG_FEEDBACK } from "@/lib/ui";
 import { useRepo } from "@/store/repo";
 import { InlineSpinner } from "@/components/ui/Loading";
 import { useUi, MenuKind } from "@/store/ui";
@@ -38,10 +36,6 @@ export function RefPill({ refLabel, current, targetSha }: { refLabel: RefLabel; 
       ? {
           draggable: true,
           kind: model.dragKind,
-          // Local branches and remote-tracking refs are both drop targets:
-          // dropping onto a remote ref moves the dragged local branch onto it
-          // (e.g. fast-forward develop → origin/develop).
-          droppable: true,
           stopPropagation: true,
         }
       : { draggable: false, stopPropagation: true },
@@ -50,7 +44,7 @@ export function RefPill({ refLabel, current, targetSha }: { refLabel: RefLabel; 
   return (
     <span
       {...dndProps}
-      className={cn(model.className, BRANCH_REF_DRAG_FEEDBACK)}
+      className={model.className}
       title={model.title}
       aria-busy={pending || undefined}
       onClick={(e) => e.stopPropagation()}

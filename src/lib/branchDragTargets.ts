@@ -22,6 +22,15 @@ export const DROP_TARGET_ACTIVE_ATTR = "data-branch-drop-active";
 /** Applied to the drag source element while a pointer drag is live. */
 export const DRAG_SOURCE_ATTR = "data-branch-drag-source";
 
+/** Marks a persistent virtualized scroll surface (graph or branch navigator)
+ * so drag DOM observation and source remount recovery stay scoped to it. */
+export const DRAG_SURFACE_ATTR = "data-branch-drag-surface";
+
+/** Data attributes for a persistent virtualized drag surface container. */
+export function dragSurfaceAttrs(surface: "graph" | "navigator") {
+  return { [DRAG_SURFACE_ATTR]: surface };
+}
+
 /** What a drop target is: a branch ref row/pill (local or remote-tracking) or
  * a bare commit node. Same vocabulary as the action menu's `GraphDropTarget`,
  * plus the raw source-vs-target policy input. */
@@ -63,11 +72,6 @@ export function findBranchDropTargetMatch(element: Element | null): BranchDropTa
   if (!host) return null;
   const target = decodeBranchDropTarget(host);
   return target ? { host, target } : null;
-}
-
-/** The innermost drop target descriptor containing `element`, or null. */
-export function findBranchDropTarget(element: Element | null): BranchDropDescriptor | null {
-  return findBranchDropTargetMatch(element)?.target ?? null;
 }
 
 /** Resolve the drop target visually under viewport coordinates `(x, y)` using

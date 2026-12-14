@@ -43,13 +43,12 @@ function windowPointer(type: string, x: number, y: number) {
 /** Render the hook and return its drag props, asserting it's the draggable shape. */
 function draggableProps(
   refName: string,
-  opts?: { kind?: "local" | "remote"; droppable?: boolean; stopPropagation?: boolean },
+  opts?: { kind?: "local" | "remote"; stopPropagation?: boolean },
 ) {
   const { result } = renderHook(() =>
     useBranchRefDrag(refName, {
       draggable: true,
       kind: opts?.kind ?? "local",
-      droppable: opts?.droppable ?? true,
       stopPropagation: opts?.stopPropagation,
     }),
   );
@@ -80,7 +79,7 @@ describe("useBranchRefDrag", () => {
     let renders = 0;
     renderHook(() => {
       renders += 1;
-      return useBranchRefDrag("main", { draggable: true, kind: "local", droppable: true });
+      return useBranchRefDrag("main", { draggable: true, kind: "local" });
     });
     expect(renders).toBe(1);
 
@@ -238,11 +237,5 @@ describe("useBranchRefDrag", () => {
 
     expect(openMenu).not.toHaveBeenCalled();
     expect(clearDrag).toHaveBeenCalledTimes(1);
-  });
-
-  it("omits drop-target attributes when draggable is true but droppable is false", () => {
-    seed(null);
-    const { dndProps } = draggableProps("feature", { droppable: false });
-    expect("data-branch-drop-target" in dndProps).toBe(false);
   });
 });

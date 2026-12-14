@@ -11,8 +11,6 @@ export type BranchRefDragOptions =
   | {
       draggable: true;
       kind: BranchRefKind;
-      /** Only local branches are writable graph targets. */
-      droppable: boolean;
       stopPropagation?: boolean;
     };
 
@@ -40,7 +38,7 @@ export function useBranchRefDrag(
     // HTML5 dragging stays off — the pointer gesture owns the interaction
     // (native file drag disables HTML5 dnd inside the webview anyway).
     draggable: false as const,
-    ...(options.droppable ? refDropTargetAttrs(refName, options.kind) : {}),
+    ...refDropTargetAttrs(refName, options.kind),
     onPointerDown: (e: ReactPointerEvent<HTMLElement>) => {
       beginBranchPointerDrag({
         source: { name: refName, kind: options.kind },

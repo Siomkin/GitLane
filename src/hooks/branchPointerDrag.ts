@@ -27,6 +27,7 @@ import { useRepo } from "@/store/repo";
 import { MenuKind, useUi } from "@/store/ui";
 import type { BranchDragRef } from "@/lib/graphActions";
 import {
+  DRAG_SURFACE_ATTR,
   branchDropAllows,
   branchDropMenuTarget,
   resolveBranchDropTargetAtPoint,
@@ -76,7 +77,9 @@ export function beginBranchPointerDrag({ source, event, stopPropagation }: Begin
   let ended = false;
   let lastX = startX;
   let lastY = startY;
-  let scrollRafId: number | null = null;
+  let refreshRafId: number | null = null;
+  let sourceSyncPending = false;
+  let surfaceObserver: MutationObserver | null = null;
 
   const repoSwitched = () => (useRepo.getState().summary?.path ?? null) !== startRepoPath;
 
@@ -88,15 +91,48 @@ export function beginBranchPointerDrag({ source, event, stopPropagation }: Begin
     return match && branchDropAllows(source, match.target) ? match : null;
   };
 
+  const scheduleRefresh = () => {
+    if (!started || ended || refreshRafId !== null) return;
+    refreshRafId = window.requestAnimationFrame(() => {
+      refreshRafId = null;
+      if (ended || !started) return;
+      if (repoSwitched()) {
+        abort();
+        return;
+      }
+      if (sourceSyncPending) {
+        sourceSyncPending = false;
+        feedback.syncSource();
+      }
+      feedback.update(lastX, lastY, resolveAllowedMatch(lastX, lastY, null));
+    });
+  };
+
+  const startObservingSurfaces = () => {
+    if (typeof MutationObserver !== "function" || surfaceObserver) return;
+    const surfaces = document.querySelectorAll(`[${DRAG_SURFACE_ATTR}]`);
+    if (surfaces.length === 0) return;
+    surfaceObserver = new MutationObserver(() => {
+      sourceSyncPending = true;
+      scheduleRefresh();
+    });
+    for (const surface of surfaces) {
+      surfaceObserver.observe(surface, { childList: true, subtree: true });
+    }
+  };
+
   let unsubRepo: (() => void) | null = null;
   let unsubUi: (() => void) | null = null;
 
   const cleanup = () => {
     ended = true;
-    if (scrollRafId !== null) {
-      window.cancelAnimationFrame(scrollRafId);
-      scrollRafId = null;
+    if (refreshRafId !== null) {
+      window.cancelAnimationFrame(refreshRafId);
+      refreshRafId = null;
     }
+    sourceSyncPending = false;
+    surfaceObserver?.disconnect();
+    surfaceObserver = null;
     feedback.destroy();
     unsubRepo?.();
     unsubRepo = null;
@@ -159,28 +195,21 @@ export function beginBranchPointerDrag({ source, event, stopPropagation }: Begin
       started = true;
       useUi.getState().startDrag(source);
       document.body.classList.add(BRANCH_DRAG_BODY_CLASS);
-      feedback.mount(lastX, lastY);
+      startObservingSurfaces();
+      feedback.mount(lastX, lastY, resolveAllowedMatch(lastX, lastY, e.target));
+    } else {
+      feedback.update(lastX, lastY, resolveAllowedMatch(lastX, lastY, e.target));
     }
-    feedback.update(lastX, lastY, resolveAllowedMatch(lastX, lastY, e.target));
     // Keep the in-flight gesture from selecting text or scrolling the page.
     e.preventDefault();
   };
 
   // Capture-phase scroll listener catches scrolling inside virtualized lists
-  // (e.g. `.graph-scroll`, BranchNavigator). Coalesce into one post-render rAF
-  // so rows newly mounted by TanStack Virtual (`useFlushSync: false`) are
-  // present when re-evaluating `(lastX, lastY)`.
+  // (HistoryWorkspace, BranchNavigator). Combined with `surfaceObserver`, this
+  // handles both same-frame updates and deferred `useFlushSync: false` React
+  // commits after the initial animation frame.
   const onScroll = () => {
-    if (!started || ended || scrollRafId !== null) return;
-    scrollRafId = window.requestAnimationFrame(() => {
-      scrollRafId = null;
-      if (ended || !started) return;
-      if (repoSwitched()) {
-        abort();
-        return;
-      }
-      feedback.update(lastX, lastY, resolveAllowedMatch(lastX, lastY, null));
-    });
+    scheduleRefresh();
   };
 
   const onUp = (e: PointerEvent) => {

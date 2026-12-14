@@ -2,11 +2,12 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { BranchKind } from "@/lib/api";
 import {
   DRAG_SOURCE_ATTR,
+  DRAG_SURFACE_ATTR,
   DROP_TARGET_ACTIVE_ATTR,
   DROP_TARGET_ATTR,
   branchDropAllows,
   commitDropTargetAttrs,
-  findBranchDropTarget,
+  dragSurfaceAttrs,
   findBranchDropTargetMatch,
   refDropTargetAttrs,
   resolveBranchDropTargetAtPoint,
@@ -47,9 +48,12 @@ afterEach(() => {
 });
 
 describe("branchDragTargets", () => {
-  it("exports the expected active-target and drag-source attribute names", () => {
+  it("exports the expected active-target, drag-source, and drag-surface attributes", () => {
     expect(DROP_TARGET_ACTIVE_ATTR).toBe("data-branch-drop-active");
     expect(DRAG_SOURCE_ATTR).toBe("data-branch-drag-source");
+    expect(DRAG_SURFACE_ATTR).toBe("data-branch-drag-surface");
+    expect(dragSurfaceAttrs("graph")).toEqual({ "data-branch-drag-surface": "graph" });
+    expect(dragSurfaceAttrs("navigator")).toEqual({ "data-branch-drag-surface": "navigator" });
   });
 
   it("findBranchDropTargetMatch returns host and decoded target for direct and nested elements", () => {
@@ -62,7 +66,6 @@ describe("branchDragTargets", () => {
       host: row,
       target: { kind: "commit", sha: "a4e2c19000", shortSha: "a4e2c19" },
     });
-    expect(findBranchDropTarget(summary)).toEqual(commitMatch?.target);
 
     const pill = makeHost(refDropTargetAttrs("fix/race-cleanup", BranchKind.Local), row);
     const label = document.createElement("span");

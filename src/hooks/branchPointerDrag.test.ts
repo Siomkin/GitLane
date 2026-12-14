@@ -3,7 +3,7 @@ import type { PointerEvent as ReactPointerEvent } from "react";
 import type { RepoSummary } from "@/lib/api";
 import { useRepo } from "@/store/repo";
 import { MenuKind, useUi } from "@/store/ui";
-import { DRAG_SOURCE_ATTR, DROP_TARGET_ACTIVE_ATTR } from "@/lib/branchDragTargets";
+import { DRAG_SOURCE_ATTR, DRAG_SURFACE_ATTR, DROP_TARGET_ACTIVE_ATTR } from "@/lib/branchDragTargets";
 import { BRANCH_DRAG_GHOST_CLASS } from "./branchDragFeedback";
 import { beginBranchPointerDrag } from "./branchPointerDrag";
 
@@ -99,6 +99,25 @@ const commitTarget = (sha: string, shortSha: string, parent?: HTMLElement) =>
   );
 
 const ghostEl = () => document.querySelector(`.${BRANCH_DRAG_GHOST_CLASS}`);
+
+const mockAnimationFrames = () => {
+  const queue = new Map<number, FrameRequestCallback>();
+  let nextId = 1;
+  const rafSpy = vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
+    const id = nextId++;
+    queue.set(id, cb);
+    return id;
+  });
+  const cafSpy = vi.spyOn(window, "cancelAnimationFrame").mockImplementation((id) => {
+    queue.delete(id);
+  });
+  const flush = () => {
+    const entries = Array.from(queue.entries());
+    queue.clear();
+    for (const [, cb] of entries) cb(16);
+  };
+  return { rafSpy, cafSpy, queue, flush };
+};
 
 afterEach(() => {
   if (originalElementFromPoint) {
@@ -415,16 +434,7 @@ describe("branchPointerDrag live feedback", () => {
     let hitEl: Element | null = rowA;
     mockElementFromPoint(() => hitEl);
 
-    const rafQueue = new Map<number, FrameRequestCallback>();
-    let nextRafId = 1;
-    const rafSpy = vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
-      const id = nextRafId++;
-      rafQueue.set(id, cb);
-      return id;
-    });
-    const cafSpy = vi.spyOn(window, "cancelAnimationFrame").mockImplementation((id) => {
-      rafQueue.delete(id);
-    });
+    const { rafSpy, cafSpy, queue, flush } = mockAnimationFrames();
 
     const sourceEl = refTarget("feature/token-refresh", "local");
     beginBranchPointerDrag({
@@ -443,9 +453,7 @@ describe("branchPointerDrag live feedback", () => {
     // Simulate virtualizer mounting rowC after the scroll event but before rAF runs.
     const rowC = commitTarget("c3f91a2000", "c3f91a2", scrollContainer);
     hitEl = rowC;
-    const [firstId, firstCb] = Array.from(rafQueue.entries())[0]!;
-    rafQueue.delete(firstId);
-    firstCb(16);
+    flush();
 
     expect(rowA.hasAttribute(DROP_TARGET_ACTIVE_ATTR)).toBe(false);
     expect(rowC.getAttribute(DROP_TARGET_ACTIVE_ATTR)).toBe("true");
@@ -454,11 +462,11 @@ describe("branchPointerDrag live feedback", () => {
     // A second scroll followed immediately by Escape cancels the pending rAF.
     scrollContainer.dispatchEvent(new Event("scroll", { bubbles: false }));
     expect(rafSpy).toHaveBeenCalledTimes(2);
-    const pendingId = Array.from(rafQueue.keys())[0]!;
+    const pendingId = Array.from(queue.keys())[0]!;
 
     document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
     expect(cafSpy).toHaveBeenCalledWith(pendingId);
-    expect(rafQueue.size).toBe(0);
+    expect(queue.size).toBe(0);
     expect(rowC.hasAttribute(DROP_TARGET_ACTIVE_ATTR)).toBe(false);
     expect(sourceEl.hasAttribute(DRAG_SOURCE_ATTR)).toBe(false);
     expect(ghostEl()).toBeNull();
@@ -509,5 +517,88 @@ describe("branchPointerDrag live feedback", () => {
       expect(sourceEl.hasAttribute(DRAG_SOURCE_ATTR), `${name}: source cleared`).toBe(false);
       expect(useUi.getState().draggingFrom, `${name}: store cleared`).toBeNull();
     }
+  });
+
+  it("refreshes target when virtualized rows commit after the initial scroll rAF (useFlushSync: false)", async () => {
+    const graphSurface = document.createElement("div");
+    graphSurface.setAttribute(DRAG_SURFACE_ATTR, "graph");
+    document.body.appendChild(graphSurface);
+    const rowA = commitTarget("a4e2c19000", "a4e2c19", graphSurface);
+    let hitEl: Element | null = rowA;
+    mockElementFromPoint(() => hitEl);
+
+    const { flush } = mockAnimationFrames();
+
+    const sourceEl = refTarget("feature/token-refresh", "local", graphSurface);
+    beginBranchPointerDrag({
+      source: { name: "feature/token-refresh", kind: "local" },
+      event: stubPointerDown({ currentTarget: sourceEl }),
+    });
+    window.dispatchEvent(new PointerEvent("pointermove", { clientX: 80, clientY: 90, bubbles: true }));
+    expect(rowA.getAttribute(DROP_TARGET_ACTIVE_ATTR)).toBe("true");
+    expect(ghostEl()?.textContent).toBe("feature/token-refresh → a4e2c19");
+
+    // Scroll occurs and rAF #1 fires BEFORE React commits the newly virtualized row.
+    hitEl = graphSurface;
+    graphSurface.dispatchEvent(new Event("scroll", { bubbles: false }));
+    flush();
+    expect(rowA.hasAttribute(DROP_TARGET_ACTIVE_ATTR)).toBe(false);
+    expect(ghostEl()?.textContent).toBe("feature/token-refresh");
+
+    // Later, React commits rowC into the virtualized surface with no further scroll/pointermove.
+    const rowC = commitTarget("c3f91a2000", "c3f91a2", graphSurface);
+    hitEl = rowC;
+    await Promise.resolve(); // allow MutationObserver microtask to fire
+    flush();
+
+    expect(rowC.getAttribute(DROP_TARGET_ACTIVE_ATTR)).toBe("true");
+    expect(ghostEl()?.textContent).toBe("feature/token-refresh → c3f91a2");
+
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    expect(rowC.hasAttribute(DROP_TARGET_ACTIVE_ATTR)).toBe(false);
+    expect(ghostEl()).toBeNull();
+  });
+
+  it("reapplies source dimming on scroll-away and scroll-back remount within the originating surface", async () => {
+    const graphSurface = document.createElement("div");
+    graphSurface.setAttribute(DRAG_SURFACE_ATTR, "graph");
+    const navSurface = document.createElement("div");
+    navSurface.setAttribute(DRAG_SURFACE_ATTR, "navigator");
+    document.body.append(graphSurface, navSurface);
+
+    const sourceEl1 = refTarget("feature/token-refresh", "local", graphSurface);
+    const navSibling = refTarget("feature/token-refresh", "local", navSurface);
+
+    const { rafSpy, flush } = mockAnimationFrames();
+
+    beginBranchPointerDrag({
+      source: { name: "feature/token-refresh", kind: "local" },
+      event: stubPointerDown({ currentTarget: sourceEl1 }),
+    });
+    window.dispatchEvent(new PointerEvent("pointermove", { clientX: 80, clientY: 90, bubbles: true }));
+    expect(sourceEl1.getAttribute(DRAG_SOURCE_ATTR)).toBe("true");
+    expect(navSibling.hasAttribute(DRAG_SOURCE_ATTR)).toBe(false);
+
+    // Scroll away: original source row unmounts.
+    sourceEl1.remove();
+    await Promise.resolve();
+    flush();
+    expect(navSibling.hasAttribute(DRAG_SOURCE_ATTR)).toBe(false);
+
+    // Scroll back: React mounts a new source pill in the graph surface.
+    const sourceEl2 = refTarget("feature/token-refresh", "local", graphSurface);
+    await Promise.resolve();
+    flush();
+    expect(sourceEl2.getAttribute(DRAG_SOURCE_ATTR)).toBe("true");
+    expect(navSibling.hasAttribute(DRAG_SOURCE_ATTR)).toBe(false);
+
+    // Escape clears the remounted source and disconnects the observer.
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    expect(sourceEl2.hasAttribute(DRAG_SOURCE_ATTR)).toBe(false);
+
+    const callsAfterCleanup = rafSpy.mock.calls.length;
+    commitTarget("d4e5f6a000", "d4e5f6a", graphSurface);
+    await Promise.resolve();
+    expect(rafSpy.mock.calls.length).toBe(callsAfterCleanup);
   });
 });

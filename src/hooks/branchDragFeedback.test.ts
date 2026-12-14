@@ -2,7 +2,9 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { BranchKind } from "@/lib/api";
 import {
   DRAG_SOURCE_ATTR,
+  DRAG_SURFACE_ATTR,
   DROP_TARGET_ACTIVE_ATTR,
+  refDropTargetAttrs,
   type BranchDropTargetMatch,
 } from "@/lib/branchDragTargets";
 import { BRANCH_DRAG_GHOST_CLASS, createBranchDragFeedback } from "./branchDragFeedback";
@@ -190,5 +192,106 @@ describe("branchDragFeedback", () => {
     const feedback = createBranchDragFeedback({ name: "feature", kind: BranchKind.Local }, sourceEl);
     feedback.destroy();
     expect(sourceEl.getAttribute(DRAG_SOURCE_ATTR)).toBe("external");
+  });
+
+  it("caches ghost dimensions across pointer moves and remeasures on content or viewport change", () => {
+    const commitA = document.createElement("div");
+    const commitB = document.createElement("div");
+    document.body.append(commitA, commitB);
+
+    const rectSpy = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      x: 0,
+      y: 0,
+      top: 0,
+      left: 0,
+      right: 140,
+      bottom: 28,
+      width: 140,
+      height: 28,
+      toJSON: () => ({}),
+    });
+
+    const matchA: BranchDropTargetMatch = {
+      host: commitA,
+      target: { kind: "commit", sha: "a4e2c19000", shortSha: "a4e2c19" },
+    };
+    const feedback = createBranchDragFeedback({ name: "feature", kind: BranchKind.Local }, null);
+
+    // Single-pass mount with initial match measures once and sets active target + chip.
+    feedback.mount(50, 50, matchA);
+    expect(rectSpy).toHaveBeenCalledTimes(1);
+    expect(commitA.getAttribute(DROP_TARGET_ACTIVE_ATTR)).toBe("true");
+    expect(document.querySelector(`.${BRANCH_DRAG_GHOST_CLASS}`)?.textContent).toBe("feature → a4e2c19");
+
+    // Repeated moves over the same target at the same viewport reuse cached geometry.
+    feedback.update(80, 90, matchA);
+    feedback.update(120, 140, matchA);
+    feedback.update(160, 190, matchA);
+    expect(rectSpy).toHaveBeenCalledTimes(1);
+
+    // Target content change triggers remeasurement.
+    feedback.update(160, 190, {
+      host: commitB,
+      target: { kind: "commit", sha: "c3f91a2000", shortSha: "c3f91a2" },
+    });
+    expect(rectSpy).toHaveBeenCalledTimes(2);
+
+    // Viewport resize triggers remeasurement.
+    setViewport(800, 600);
+    feedback.update(160, 190, {
+      host: commitB,
+      target: { kind: "commit", sha: "c3f91a2000", shortSha: "c3f91a2" },
+    });
+    expect(rectSpy).toHaveBeenCalledTimes(3);
+
+    feedback.destroy();
+  });
+
+  it("reapplies drag-source dimming when the source remounts inside its originating surface only", () => {
+    const graphSurface = document.createElement("div");
+    graphSurface.setAttribute(DRAG_SURFACE_ATTR, "graph");
+    const navSurface = document.createElement("div");
+    navSurface.setAttribute(DRAG_SURFACE_ATTR, "navigator");
+    document.body.append(graphSurface, navSurface);
+
+    const makeRef = (parent: HTMLElement) => {
+      const el = document.createElement("span");
+      for (const [k, v] of Object.entries(refDropTargetAttrs("feature/token-refresh", BranchKind.Local))) {
+        el.setAttribute(k, v);
+      }
+      parent.appendChild(el);
+      return el;
+    };
+
+    const graphPill1 = makeRef(graphSurface);
+    const navRow = makeRef(navSurface);
+
+    const feedback = createBranchDragFeedback(
+      { name: "feature/token-refresh", kind: BranchKind.Local },
+      graphPill1,
+    );
+    feedback.mount(50, 50);
+    expect(graphPill1.getAttribute(DRAG_SOURCE_ATTR)).toBe("true");
+    expect(navRow.hasAttribute(DRAG_SOURCE_ATTR)).toBe(false);
+
+    // Virtualizer unmounts the graph pill: pointermove `update()` must not scan
+    // the DOM, and navigator row must stay untouched.
+    const querySpy = vi.spyOn(graphSurface, "querySelectorAll");
+    graphPill1.remove();
+    feedback.update(60, 60, null);
+    feedback.update(70, 70, null);
+    expect(querySpy).not.toHaveBeenCalled();
+    expect(navRow.hasAttribute(DRAG_SOURCE_ATTR)).toBe(false);
+
+    // Virtualizer scrolls back and mounts a fresh graph pill; syncSource() recovers it.
+    const graphPill2 = makeRef(graphSurface);
+    feedback.syncSource();
+    expect(querySpy).toHaveBeenCalledTimes(1);
+    expect(graphPill2.getAttribute(DRAG_SOURCE_ATTR)).toBe("true");
+    expect(navRow.hasAttribute(DRAG_SOURCE_ATTR)).toBe(false);
+
+    // Cleanup clears the remounted source element.
+    feedback.destroy();
+    expect(graphPill2.hasAttribute(DRAG_SOURCE_ATTR)).toBe(false);
   });
 });

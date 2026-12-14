@@ -382,3 +382,28 @@ textarea {
   cursor: move !important;
   user-select: none !important;
 }
+
+/* Live branch drag-and-drop target & source states (#745), toggled imperatively
+   via data attributes with zero React re-renders. Unlayered so they cleanly
+   override row/pill utility classes without `!` modifiers. */
+[data-branch-drop-target="commit"][data-branch-drop-active="true"] {
+  --row-tint: color-mix(in srgb, var(--accent) 10%, transparent);
+  @apply opacity-100 bg-[var(--row-tint)] after:pointer-events-none after:absolute after:inset-x-1.5 after:inset-y-0.5 after:z-20 after:rounded-md after:border-[1.5px] after:border-dashed after:border-[var(--accent)] after:content-[''];
+}
+
+.gp-root:not(.dark) [data-branch-drop-target="commit"][data-branch-drop-active="true"] {
+  --row-tint: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
+[data-branch-drop-target="ref"][data-branch-drop-active="true"] {
+  background-image: linear-gradient(var(--accent-soft), var(--accent-soft));
+  @apply border-[var(--accent)] shadow-[inset_0_0_0_1.5px_var(--accent),0_0_0_2.5px_color-mix(in_srgb,var(--accent)_26%,transparent)];
+}
+
+.gp-root:not(.dark) [data-branch-drop-target="ref"][data-branch-drop-active="true"] {
+  @apply shadow-[inset_0_0_0_1.5px_var(--accent),0_0_0_2.5px_color-mix(in_srgb,var(--accent)_22%,transparent)];
+}
+
+[data-branch-drag-source="true"] {
+  @apply opacity-45 outline-[1.5px] outline-dashed -outline-offset-[1.5px] outline-[var(--accent)];
+}

@@ -5,7 +5,7 @@ import { commitDropTargetAttrs } from "@/lib/branchDragTargets";
 import { cn } from "@/lib/cn";
 import { isMac } from "@/lib/platform";
 import { ShortcutId, matchesContextualEvent, shortcutById } from "@/lib/shortcuts";
-import { COMMIT_DROP_ACTIVE, focusRing } from "@/lib/ui";
+import { focusRing } from "@/lib/ui";
 import { useRepo } from "@/store/repo";
 import { selectionForContextMenu } from "@/store/selection";
 import { useUi, MenuKind } from "@/store/ui";
@@ -85,7 +85,6 @@ export const CommitRow = memo(function CommitRow({
         // match, so the active selection never disappears into the dimmed list;
         // hover and keyboard focus also restore a dimmed row for inspection.
         dimmed && !selected && !focused && "opacity-25 hover:opacity-100 focus-within:opacity-100",
-        COMMIT_DROP_ACTIVE,
       )}
       style={{ top, height: rowHeight }}
       onClick={select}

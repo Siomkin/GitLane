@@ -1,7 +1,9 @@
 // Imperative DOM feedback controller for pointer-driven branch drags (#745).
 //
 // Owns three pieces of live drag feedback with zero React re-renders:
-// 1. `data-branch-drag-source="true"` on the source pill/row while active;
+// 1. `data-branch-drag-source="true"` on the source pill/row while active
+//    (reapplied automatically if the originating virtualized surface unmounts
+//    and remounts the source row mid-drag);
 // 2. single-host `data-branch-drop-active="true"` toggling on the currently
 //    hovered valid drop target;
 // 3. a non-interactive floating ghost pill mounted inside `.gp-root` (falling
@@ -14,7 +16,9 @@
 import type { BranchDragRef } from "@/lib/graphActions";
 import {
   DRAG_SOURCE_ATTR,
+  DRAG_SURFACE_ATTR,
   DROP_TARGET_ACTIVE_ATTR,
+  DROP_TARGET_ATTR,
   type BranchDropDescriptor,
   type BranchDropTargetMatch,
 } from "@/lib/branchDragTargets";
@@ -34,9 +38,24 @@ const GHOST_OFFSET_Y = 14;
 const VIEWPORT_PADDING = 12;
 
 export interface BranchDragFeedback {
-  mount(x: number, y: number): void;
+  mount(x: number, y: number, activeMatch?: BranchDropTargetMatch | null): void;
   update(x: number, y: number, activeMatch: BranchDropTargetMatch | null): void;
+  syncSource(): void;
   destroy(): void;
+}
+
+interface MountedFeedback {
+  ghost: HTMLDivElement;
+  destination: HTMLSpanElement;
+  target: HTMLSpanElement;
+  sourceEl: Element | null;
+  sourceSurface: Element | null;
+  activeHost: Element | null;
+  targetKey: string | null;
+  width: number;
+  height: number;
+  viewportWidth: number;
+  viewportHeight: number;
 }
 
 function targetChipInfo(target: BranchDropDescriptor): { key: string; label: string; kind: "commit" | "ref" } {
@@ -54,119 +73,171 @@ function targetChipInfo(target: BranchDropDescriptor): { key: string; label: str
   };
 }
 
+/** Locate a remounted drag source inside its originating virtualized surface
+ * without interpolating arbitrary ref names into a CSS selector. */
+function findSourceInSurface(surface: Element, source: BranchDragRef): Element | null {
+  const candidates = surface.querySelectorAll(`[${DROP_TARGET_ATTR}="ref"]`);
+  for (const el of candidates) {
+    if (
+      el.getAttribute("data-target-ref-kind") === source.kind &&
+      el.getAttribute("data-target-name") === source.name
+    ) {
+      return el;
+    }
+  }
+  return null;
+}
+
 /** Create an imperative drag-feedback controller bound to one drag gesture. */
 export function createBranchDragFeedback(
   source: BranchDragRef,
   sourceEl: Element | null,
 ): BranchDragFeedback {
-  let mounted = false;
+  const sourceSurface = sourceEl?.closest(`[${DRAG_SURFACE_ATTR}]`) ?? null;
+  let mounted: MountedFeedback | null = null;
   let destroyed = false;
-  let activeHost: Element | null = null;
-  let ghost: HTMLDivElement | null = null;
-  let destEl: HTMLSpanElement | null = null;
-  let targetEl: HTMLSpanElement | null = null;
-  let lastTargetKey: string | null = null;
 
-  const positionGhost = (x: number, y: number) => {
-    if (!ghost) return;
-    const rect = ghost.getBoundingClientRect();
-    const width = rect.width || ghost.offsetWidth || 0;
-    const height = rect.height || ghost.offsetHeight || 0;
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
+  const syncSource = (state: MountedFeedback) => {
+    if (state.sourceEl?.isConnected) return;
+    if (!state.sourceSurface || !state.sourceSurface.isConnected) return;
+    const remounted = findSourceInSurface(state.sourceSurface, source);
+    if (!remounted) return;
+    state.sourceEl = remounted;
+    remounted.setAttribute(DRAG_SOURCE_ATTR, "true");
+  };
+
+  const measureGhost = (state: MountedFeedback) => {
+    const rect = state.ghost.getBoundingClientRect();
+    state.width = rect.width || state.ghost.offsetWidth || 0;
+    state.height = rect.height || state.ghost.offsetHeight || 0;
+    state.viewportWidth = window.innerWidth;
+    state.viewportHeight = window.innerHeight;
+  };
+
+  const applyTarget = (state: MountedFeedback, activeMatch: BranchDropTargetMatch | null): boolean => {
+    const nextHost = activeMatch?.host ?? null;
+    if (state.activeHost !== nextHost) {
+      state.activeHost?.removeAttribute(DROP_TARGET_ACTIVE_ATTR);
+      state.activeHost = nextHost;
+      state.activeHost?.setAttribute(DROP_TARGET_ACTIVE_ATTR, "true");
+    }
+
+    const info = activeMatch ? targetChipInfo(activeMatch.target) : null;
+    const nextKey = info?.key ?? null;
+    if (nextKey === state.targetKey) return false;
+
+    state.targetKey = nextKey;
+    if (info) {
+      state.target.textContent = info.label;
+      state.target.setAttribute("data-target-kind", info.kind);
+      if (!state.destination.isConnected) state.ghost.appendChild(state.destination);
+    } else {
+      state.destination.remove();
+      state.target.textContent = "";
+      state.target.removeAttribute("data-target-kind");
+    }
+    return true;
+  };
+
+  const positionGhost = (state: MountedFeedback, x: number, y: number, forceMeasure: boolean) => {
+    if (
+      forceMeasure ||
+      state.width === 0 ||
+      state.height === 0 ||
+      state.viewportWidth !== window.innerWidth ||
+      state.viewportHeight !== window.innerHeight
+    ) {
+      measureGhost(state);
+    }
 
     let left = x + GHOST_OFFSET_X;
     let top = y + GHOST_OFFSET_Y;
-    if (vw > 0) {
-      const maxLeft = Math.max(VIEWPORT_PADDING, vw - width - VIEWPORT_PADDING);
+    if (state.viewportWidth > 0) {
+      const maxLeft = Math.max(VIEWPORT_PADDING, state.viewportWidth - state.width - VIEWPORT_PADDING);
       left = Math.min(Math.max(VIEWPORT_PADDING, left), maxLeft);
     }
-    if (vh > 0) {
-      const maxTop = Math.max(VIEWPORT_PADDING, vh - height - VIEWPORT_PADDING);
+    if (state.viewportHeight > 0) {
+      const maxTop = Math.max(VIEWPORT_PADDING, state.viewportHeight - state.height - VIEWPORT_PADDING);
       top = Math.min(Math.max(VIEWPORT_PADDING, top), maxTop);
     }
-    ghost.style.transform = `translate3d(${Math.round(left)}px, ${Math.round(top)}px, 0)`;
+    state.ghost.style.transform = `translate3d(${Math.round(left)}px, ${Math.round(top)}px, 0)`;
   };
 
   return {
-    mount(x: number, y: number) {
+    mount(x: number, y: number, activeMatch: BranchDropTargetMatch | null = null) {
       if (destroyed || mounted) return;
-      mounted = true;
 
-      sourceEl?.setAttribute(DRAG_SOURCE_ATTR, "true");
-
-      const root = document.createElement("div");
-      root.className = GHOST_ROOT_CLASS;
-      root.setAttribute("aria-hidden", "true");
-      root.setAttribute("data-source-kind", source.kind);
+      const ghost = document.createElement("div");
+      ghost.className = GHOST_ROOT_CLASS;
+      ghost.setAttribute("aria-hidden", "true");
+      ghost.setAttribute("data-source-kind", source.kind);
 
       const sourceSpan = document.createElement("span");
       sourceSpan.className = GHOST_SOURCE_CLASS;
       sourceSpan.textContent = source.name;
-      root.appendChild(sourceSpan);
+      ghost.appendChild(sourceSpan);
 
-      const destSpan = document.createElement("span");
-      destSpan.className = GHOST_DEST_CLASS;
+      const destination = document.createElement("span");
+      destination.className = GHOST_DEST_CLASS;
 
-      const arrowSpan = document.createElement("span");
-      arrowSpan.className = GHOST_ARROW_CLASS;
-      arrowSpan.textContent = " → ";
+      const arrow = document.createElement("span");
+      arrow.className = GHOST_ARROW_CLASS;
+      arrow.textContent = " → ";
 
-      const targetSpan = document.createElement("span");
-      targetSpan.className = GHOST_TARGET_CLASS;
+      const target = document.createElement("span");
+      target.className = GHOST_TARGET_CLASS;
 
-      destSpan.appendChild(arrowSpan);
-      destSpan.appendChild(targetSpan);
+      destination.appendChild(arrow);
+      destination.appendChild(target);
 
       const container = document.querySelector(".gp-root") ?? document.body;
-      container.appendChild(root);
+      container.appendChild(ghost);
 
-      ghost = root;
-      destEl = destSpan;
-      targetEl = targetSpan;
-      positionGhost(x, y);
+      const state: MountedFeedback = {
+        ghost,
+        destination,
+        target,
+        sourceEl,
+        sourceSurface,
+        activeHost: null,
+        targetKey: null,
+        width: 0,
+        height: 0,
+        viewportWidth: 0,
+        viewportHeight: 0,
+      };
+      mounted = state;
+
+      if (sourceEl?.isConnected) {
+        sourceEl.setAttribute(DRAG_SOURCE_ATTR, "true");
+      } else {
+        syncSource(state);
+      }
+
+      applyTarget(state, activeMatch);
+      positionGhost(state, x, y, true);
     },
 
     update(x: number, y: number, activeMatch: BranchDropTargetMatch | null) {
-      if (destroyed || !mounted || !ghost || !destEl || !targetEl) return;
+      if (!mounted) return;
+      const contentChanged = applyTarget(mounted, activeMatch);
+      positionGhost(mounted, x, y, contentChanged);
+    },
 
-      const nextHost = activeMatch?.host ?? null;
-      if (activeHost !== nextHost) {
-        activeHost?.removeAttribute(DROP_TARGET_ACTIVE_ATTR);
-        activeHost = nextHost;
-        activeHost?.setAttribute(DROP_TARGET_ACTIVE_ATTR, "true");
-      }
-
-      const info = activeMatch ? targetChipInfo(activeMatch.target) : null;
-      const nextKey = info?.key ?? null;
-      if (nextKey !== lastTargetKey) {
-        lastTargetKey = nextKey;
-        if (info) {
-          targetEl.textContent = info.label;
-          targetEl.setAttribute("data-target-kind", info.kind);
-          if (!destEl.isConnected) ghost.appendChild(destEl);
-        } else {
-          destEl.remove();
-          targetEl.textContent = "";
-          targetEl.removeAttribute("data-target-kind");
-        }
-      }
-
-      positionGhost(x, y);
+    syncSource() {
+      if (!mounted) return;
+      syncSource(mounted);
     },
 
     destroy() {
       if (destroyed) return;
       destroyed = true;
+      if (!mounted) return;
 
-      activeHost?.removeAttribute(DROP_TARGET_ACTIVE_ATTR);
-      activeHost = null;
-      if (mounted) sourceEl?.removeAttribute(DRAG_SOURCE_ATTR);
-      ghost?.remove();
-      ghost = null;
-      destEl = null;
-      targetEl = null;
-      lastTargetKey = null;
+      mounted.activeHost?.removeAttribute(DROP_TARGET_ACTIVE_ATTR);
+      mounted.sourceEl?.removeAttribute(DRAG_SOURCE_ATTR);
+      mounted.ghost.remove();
+      mounted = null;
     },
   };
 }
