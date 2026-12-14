@@ -25,10 +25,15 @@ While a pointer-driven branch drag is active, GitLane MUST highlight only the si
 - **WHEN** the pointer moves over a bare commit row (which only accepts local branches)
 - **THEN** the commit row does not receive the active drop highlight
 
-#### Scenario: Hovering the dragged ref over itself
-- **GIVEN** the user is dragging local branch `feature/token-refresh`
-- **WHEN** the pointer remains over `feature/token-refresh`
-- **THEN** `feature/token-refresh` does not receive the active drop highlight
+#### Scenario: Hovering an invalid nested ref never falls through to its enclosing commit row
+- **GIVEN** the user is dragging local branch `feature/token-refresh` (or remote-tracking ref `origin/develop`)
+- **WHEN** the pointer hovers over an invalid nested ref pill inside a commit row (such as `feature/token-refresh` itself, or `origin/main` while dragging `origin/develop`)
+- **THEN** neither the invalid ref pill nor its enclosing commit row receives the active drop highlight, and releasing opens no action menu
+
+#### Scenario: Scrolling during drag updates the active target and ghost without pointer movement
+- **GIVEN** the user is dragging local branch `feature/token-refresh` and holds the pointer stationary over commit `a4e2c19`
+- **WHEN** the graph container scrolls so commit `c3f91a2` moves under the stationary pointer
+- **THEN** commit `a4e2c19` loses its active drop highlight, commit `c3f91a2` becomes the active drop highlight, and the ghost updates to `feature/token-refresh → c3f91a2` without additional pointer movement
 
 ### Requirement: Dragged source affordance dims in place during drag
 
@@ -46,17 +51,22 @@ While a branch drag is active, the source element from which the drag started MU
 
 ### Requirement: Target-aware floating drag ghost follows the pointer
 
-While a branch drag is active, GitLane MUST render a non-interactive floating drag ghost near the pointer showing the dragged ref name. When the pointer is over a valid drop target, the ghost MUST also display the target's identifier (short SHA for a commit row, or ref name for a branch/remote target). When the pointer is not over a valid target, the ghost MUST show only the dragged ref name. The ghost MUST remain clamped inside the visible viewport and MUST NOT intercept pointer hit-testing.
+While a branch drag is active, GitLane MUST render a non-interactive floating drag ghost near the pointer showing the dragged ref name and, over a valid drop target, that target's identifier (short SHA or ref name). The ghost target MUST always match the destination opened on release. Both labels MUST truncate with ellipsis within a viewport-bounded max width so long branch names stay contained in narrow windows, and the ghost MUST NOT intercept pointer hit-testing.
 
 #### Scenario: Ghost updates live as the pointer enters and leaves valid targets
 - **GIVEN** the user is dragging local branch `feature/token-refresh`
 - **WHEN** the pointer moves over bare commit `a4e2c19`, then over branch pill `fix/race-cleanup`, then over empty chrome outside any target
 - **THEN** the floating ghost displays `feature/token-refresh → a4e2c19`, then `feature/token-refresh → fix/race-cleanup`, and then `feature/token-refresh` without a target chip
 
-#### Scenario: Ghost does not block drop hit-testing
-- **GIVEN** the floating ghost is visible while dragging `feature/token-refresh` over commit `a4e2c19`
+#### Scenario: Long branch names remain contained in narrow windows
+- **GIVEN** the user is dragging a branch with a very long name onto another long-named branch inside a narrow viewport
+- **WHEN** the floating ghost renders near any viewport edge
+- **THEN** the ghost stays within the viewport width and truncates the source and/or target labels with ellipsis instead of overflowing
+
+#### Scenario: Ghost target matches the action menu destination on release
+- **GIVEN** the floating ghost displays `feature/token-refresh → a4e2c19`
 - **WHEN** the user releases the pointer
-- **THEN** hit-testing resolves the underlying commit row `a4e2c19` and opens the drop action menu normally
+- **THEN** coordinate hit-testing resolves the same commit `a4e2c19` and opens the drop action menu targeting `a4e2c19`
 
 ### Requirement: All drag feedback cleans up on every drag termination path
 

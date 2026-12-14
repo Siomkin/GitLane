@@ -14,7 +14,7 @@ Branch dragging is handled entirely in the frontend by `src/hooks/branchPointerD
 
 **Goals:**
 - Deliver Variant B visual feedback (dashed inset frame on hovered commit rows, active border/glow on hovered ref targets, dimmed source pill, and target-aware floating ghost `source → target`) in both Light and Dark themes.
-- Preserve zero React re-renders per `pointermove` and keep `CommitRow` completely unsubscribed from Zustand drag state.
+- Preserve zero React re-renders per `pointermove` **and** on drag start/end across both `CommitRow` and ref pills (`RefPill`, `CombinedRefPill`, `BranchRow`).
 - Keep `branchPointerDrag.ts` lean and well below the size ceiling by isolating DOM feedback mechanics in a dedicated helper module.
 - Guarantee zero leaked DOM nodes or stale attributes across all drag exit paths and virtualized row unmounts.
 
@@ -40,16 +40,24 @@ Branch dragging is handled entirely in the frontend by `src/hooks/branchPointerD
 - **Rationale:** Keeps `branchPointerDrag.ts` focused on pointer gesture state, threshold, repo-switch/Escape guards, and click suppression (~220 lines max), while `branchDragFeedback.ts` owns the ghost DOM node creation, viewport clamping, `data-branch-drop-active` / `data-branch-drag-source` toggling, and safe teardown.
 - **CSP & theming:** Mount the ghost inside `.gp-root` (falling back to `document.body` in unit tests) so it inherits `.gp-root` CSS variables (`--accent`, `--accent-soft`, `--elev`, `--border`, `--textBright`, dark/light mode). All visual rules live in `src/App.css` under `.branch-drag-ghost*` classes; JS writes only `style.transform = \`translate3d(${x}px, ${y}px, 0)\`` (allowed by `style-src-attr`).
 
-### 4. Quiet non-hovered ref pills (Variant B)
-- **Decision:** Remove the blanket passive `DROP_TARGET_RING` class from `RefPill`, `CombinedRefPill`, and `BranchRow` (keep `useBranchRefDrag` returning `isDropTarget` if tests still assert eligibility, or keep `DROP_TARGET_RING` clean — specifically, stop applying `DROP_TARGET_RING` on every non-hovered pill so only `[data-branch-drop-target="ref"][data-branch-drop-active="true"]` lights up on hover).
-- **Rationale:** Matches the approved Variant B design: when dragging across a dense graph, lighting up only the hovered target avoids visual noise while making the active landing spot unmistakable.
+### 4. Remove passive `DROP_TARGET_RING` and `useUi` drag subscription from `useBranchRefDrag` (Variant B)
+- **Decision:** Remove the `useUi((s) => s.draggingFrom)` subscription, `isDropTarget` return field, and redundant eligibility computation from `useBranchRefDrag`, remove `DROP_TARGET_RING` from `src/lib/ui.ts`, and drop the passive ring class from `RefPill`, `CombinedRefPill`, and `BranchRow`.
+- **Rationale:** Matches Variant B (only the actively hovered valid target highlights via `[data-branch-drop-target="ref"][data-branch-drop-active="true"]`) and eliminates unnecessary React re-renders across every rendered ref pill and navigator row when a drag starts or ends.
 
-### 5. Hit-testing during `pointermove`
-- **Decision:** Use `e.target instanceof Element ? findBranchDropTargetMatch(e.target) : null` in `onMove` (matching `onUp`). Because the ghost has `pointer-events: none`, `e.target` always resolves the underlying graph row or ref pill without needing extra `document.elementsFromPoint` layout thrashing.
-- **Note:** If a virtualized row scrolls out of the DOM while marked active, `activeHost.removeAttribute(...)` is still safe on a detached `Element`, and `isConnected` checks prevent stale references from leaking.
+### 5. Shared coordinate-based hit-testing (`elementFromPoint`) and scroll re-evaluation
+- **Decision:** Share one hit-testing helper `resolveTargetAtPoint(x, y, fallbackTarget)` across `onMove`, capture-phase `onScroll`, and `onUp`:
+  1. Call `document.elementFromPoint?.(x, y)` (since the ghost has `pointer-events: none`, it resolves the element visually under the pointer even when implicit pointer capture retargets `e.target` to the drag source).
+  2. When `elementFromPoint` is unavailable or returns `null` / `document.documentElement` / `document.body` without a drop target (e.g. in happy-dom unit tests where layout geometry is zero), fall back to `fallbackTarget instanceof Element ? fallbackTarget : null`.
+  3. Pass the resolved element to `findBranchDropTargetMatch(el)`. Because `closest("[data-branch-drop-target]")` stops at the innermost target, an invalid nested ref pill returns that ref descriptor, fails `branchDropAllows`, and **never** falls through to its enclosing commit row.
+- **Scroll handling:** Track `(lastX, lastY)` on every `pointermove` and register `window.addEventListener("scroll", onScroll, true)` (capture phase catches scrolling inside the virtualized `.graph-scroll` container and `BranchNavigator` list). On `scroll`, re-run `resolveTargetAtPoint(lastX, lastY, null)` and update the active highlight + ghost immediately; remove the listener in `cleanup()`.
+- **Rationale:** Guarantees the ghost target always agrees with the `pointerup` action-menu destination, eliminates stale targets when scrolling under a stationary cursor, and avoids implicit pointer-capture bugs.
+
+### 6. Bounded ghost width and ellipsis truncation for long branch names
+- **Decision:** Constrain `.branch-drag-ghost` with `max-width: min(360px, calc(100vw - 24px))` and apply `min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap` to both `.branch-drag-ghost-source` and `.branch-drag-ghost-target` (with `flex-shrink: 1` on source and a bounded `max-width` on target so neither label can starve the other). Clamp the ghost's `(x + 14, y + 14)` position against `window.innerWidth` / `window.innerHeight` using its measured width/height.
+- **Rationale:** Position clamping alone cannot keep a wide pill inside a narrow window; combining bounded max-width + ellipsis with viewport clamping guarantees readability at any window width.
 
 ## Risks / Trade-offs
 
 - **CommitRow `::after` pseudo-element for dashed frame** → `CommitRow` already renders a left accent bar as a child `<div className="absolute bottom-0 left-0 top-0 w-[3px]" />` (not `::after`), so using `::after` on `[data-branch-drop-target="commit"][data-branch-drop-active="true"]` with `pointer-events: none; inset: 2px 6px; border: 1.5px dashed var(--accent); border-radius: 6px;` avoids any conflict and causes zero layout shift.
-- **Ghost overflowing right/bottom viewport edges** → Clamp `(x + 14, y + 14)` against `window.innerWidth` / `window.innerHeight` using cached/measured ghost dimensions so the target chip stays readable near window edges.
-- **Existing tests asserting `isDropTarget` in `useBranchRefDrag.test.ts`** → Keep `isDropTarget` returned by `useBranchRefDrag` (or update only if unused) so existing eligibility unit tests continue passing without churn; add dedicated tests for `branchDragFeedback` and `branchPointerDrag` active-target / ghost lifecycle.
+- **Virtualized row unmount during scroll** → `activeHost.removeAttribute(...)` is safe even on a detached `Element`, and capture-phase `onScroll` immediately replaces or clears `activeHost` when the row scrolls away from `(lastX, lastY)`.
+- **Existing tests asserting `isDropTarget` in `useBranchRefDrag.test.ts`** → Update `useBranchRefDrag.test.ts` to assert the simplified `dndProps`-only contract (no `useUi` subscription, zero re-renders on `startDrag`/`clearDrag`) and cover eligibility + hover highlight in `branchPointerDrag.test.ts` and `branchDragFeedback.test.ts`.
