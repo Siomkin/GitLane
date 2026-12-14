@@ -1,0 +1,17 @@
+# Tasks
+
+## 1. Drop-Target Match & Imperative Feedback Controller
+
+- [ ] 1.1 Add `findBranchDropTargetMatch(element)` (returning `{ host, target }`) and `DROP_TARGET_ACTIVE_ATTR` / `DRAG_SOURCE_ATTR` constants in `src/lib/branchDragTargets.ts`, having `findBranchDropTarget` delegate to it; verify with unit tests in `src/lib/branchDragTargets.test.ts` (or existing drag target tests) covering nested ref-pill-in-commit-row resolution.
+- [ ] 1.2 Create `src/hooks/branchDragFeedback.ts` (`createBranchDragFeedback(source, sourceEl)`) managing `data-branch-drag-source="true"` on the source element, single-host `data-branch-drop-active="true"` toggling, and a `pointer-events: none` floating ghost pill mounted inside `.gp-root` (falling back to `document.body`) that displays the dragged ref name plus `→ <shortSha>` / `→ <refName>` when hovering a valid target, clamped within viewport bounds; verify with unit tests in `src/hooks/branchDragFeedback.test.ts`.
+- [ ] 1.3 Wire `createBranchDragFeedback` into `src/hooks/branchPointerDrag.ts` (`event.currentTarget` captured at `pointerdown`, `mount` when crossing threshold, `update` on `pointermove` using `findBranchDropTargetMatch` + `branchDropAllows`, and `destroy` inside `cleanup`); verify with unit tests in `src/hooks/branchPointerDrag.test.ts` covering hover transitions across commit rows, ref pills, invalid targets (remote over bare commit, self-hover), and cleanup on release, `Escape`, `pointercancel`, `blur`, repo switch, and external `draggingFrom` clear.
+
+## 2. CSS Styling & Quiet Non-Hovered Ref Targets (Variant B)
+
+- [ ] 2.1 Add CSP-safe Light and Dark theme styles in `src/App.css` for `[data-branch-drop-target="commit"][data-branch-drop-active="true"]` (subtle accent wash + `1.5px` dashed rounded inset border via `::after` with zero text shift), `[data-branch-drop-target="ref"][data-branch-drop-active="true"]` (solid accent border + `accent-soft` wash + subtle accent glow), `[data-branch-drag-source="true"]` (dimmed opacity + dashed outline), and `.branch-drag-ghost*` classes (elevated surface, branch glyph, arrow, and accent-tinted target chip); verify selectors compile cleanly via `bun run build`.
+- [ ] 2.2 Remove the blanket passive `DROP_TARGET_RING` class application on non-hovered pills/rows in `src/features/graph/commit-row/RefPill.tsx`, `src/features/graph/commit-row/CombinedRefPill.tsx`, and `src/components/navigation/branch-navigator/rows/BranchRow.tsx` (retaining `isDropTarget` in `useBranchRefDrag` or removing unused `DROP_TARGET_RING` if no callers remain) so only the actively hovered valid target highlights; verify with `bun run test` (`RefPill.test.tsx`, `CommitRow.test.tsx`, `rows.test.tsx`, `useBranchRefDrag.test.ts`).
+
+## 3. Verification & Quality Gates
+
+- [ ] 3.1 Run full frontend verification gates inside `GitLane/`: `bun check`, `bun run lint`, `bun run test`, `bun run build`, `bun run sizes`, and `bun run cycles`, confirming zero errors and that `branchPointerDrag.ts` and `branchDragFeedback.ts` stay under the size ceiling.
+- [ ] 3.2 Manually verify in `bun run tauri dev` (Light and Dark themes) that dragging a local branch onto bare commit rows shows the dashed inset frame and `branch → shortSha` ghost, dragging onto another branch pill highlights that pill with `branch → targetBranch`, dragging a remote ref onto a bare commit row does not highlight it, and `Escape` / drop cleans up completely.
