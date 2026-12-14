@@ -96,7 +96,7 @@ flate2 = "1"
 # (remote-ssh-repos D7). Already in the lockfile through the updater plugin.
 minisign-verify = { version = "0.3", optional = true }
 # Reads ~/.ssh/config (Include included) for the open-remote dialog's host list.
-ssh2-config = { version = "0.9", optional = true }
+ssh2-config = { version = "0.10", optional = true }
 notify = "9.0.0"
 # Pseudo-terminal for the in-app integrated terminal (xterm.js frontend).
 portable-pty = { version = "0.9", optional = true }
