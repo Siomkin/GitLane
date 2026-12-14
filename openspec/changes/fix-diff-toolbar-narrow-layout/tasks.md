@@ -2,7 +2,7 @@
 
 ## 1. Width-tier model and i18n strings
 
-- [x] 1.1 Create `src/features/review/reviewHeaderLayout.ts` with typed `ReviewHeaderTier` (`"full" | "compact" | "overflow"`) `as const` constants, pure `deriveReviewHeaderTier(width, { showLayoutToggle, markdown })` thresholds, and `useReviewHeaderTier(ref, options)` (`ResizeObserver` hook mirroring `BranchSidebar.tsx`), plus unit tests in `src/features/review/reviewHeaderLayout.test.ts` covering `width === 0` fallback, standard text diffs, Markdown diffs, and binary/inline-edit modes; verify with `bunx vitest run src/features/review/reviewHeaderLayout.test.ts`.
+- [x] 1.1 Create `src/features/review/reviewHeaderLayout.ts` with typed `REVIEW_HEADER_TIER` (`"full" | "compact" | "overflow"`) and `REVIEW_HEADER_PROFILE` `as const` constants, pure `deriveReviewHeaderTier` / `deriveReviewHeaderMetadata` / `updateLayoutMeasurements`, and `src/features/review/useReviewHeaderLayout.ts` (`ResizeObserver` hook mirroring `BranchSidebar.tsx`), plus unit tests in `src/features/review/reviewHeaderLayout.test.ts` covering `width === 0` fallback, standard text diffs, Markdown diffs/preview, binary, and inline-edit modes; verify with `bunx vitest run src/features/review/reviewHeaderLayout.test.ts`.
 - [x] 1.2 Add overflow-menu i18n keys (`header.moreViewOptions`, section labels for layout/context/whitespace/markdown if needed) to all six locale files (`src/lib/i18n/locales/{en,zh-CN,de,es,fr,ru}/review.json`); verify locale parity tests pass with `bunx vitest run src/lib/i18n`.
 
 ## 2. Overflow menu and responsive `ReviewHeader`
