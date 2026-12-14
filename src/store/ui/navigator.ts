@@ -11,12 +11,36 @@ export const NavViewMode = {
 } as const;
 export type NavViewMode = (typeof NavViewMode)[keyof typeof NavViewMode];
 
+const NAV_SECTION_KEYS = [
+  "branches",
+  "remotes",
+  "worktrees",
+  "tags",
+  "stashes",
+] as const;
+export type NavSectionKey = (typeof NAV_SECTION_KEYS)[number];
+
 export function sanitizeNavViewMode(value: unknown): NavViewMode {
   return value === NavViewMode.Flat ? NavViewMode.Flat : NavViewMode.Tree;
 }
 
 export function sanitizeNavPinned(value: unknown): boolean {
   return value === true;
+}
+
+/** Restored top-level section collapse map: unknown keys, non-boolean values,
+ * or non-object payloads degrade safely to all sections expanded. */
+export function sanitizeCollapsedNavSections(
+  value: unknown,
+): Partial<Record<NavSectionKey, true>> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const result: Partial<Record<NavSectionKey, true>> = {};
+  for (const key of NAV_SECTION_KEYS) {
+    if (Object.prototype.hasOwnProperty.call(value, key) && Reflect.get(value, key) === true) {
+      result[key] = true;
+    }
+  }
+  return result;
 }
 
 /** Restored collapse maps are user-editable JSON on disk: a corrupt or
@@ -59,6 +83,10 @@ export interface NavigatorSlice {
    * `${rowKind}|${groupPath}` (e.g. `"local|feature"`) → true. Unseen groups
    * default to expanded. Persisted. */
   collapsedNavGroupsByRepo: Record<string, Record<string, true>>;
+  /** Collapsed top-level sections in the branch navigator's All view
+   * (`branches`, `remotes`, `worktrees`, `tags`, `stashes`) → true. Global,
+   * persisted across repositories and restarts. */
+  collapsedNavSections: Partial<Record<NavSectionKey, true>>;
 
   openNav: () => void;
   closeNav: () => void;
@@ -73,14 +101,22 @@ export interface NavigatorSlice {
   /** Collapse/expand a navigator prefix group (key = `${rowKind}|${groupPath}`)
    * in the open repo. No-ops when no repo is open. */
   toggleNavGroup: (groupKey: string) => void;
+  /** Collapse/expand a top-level navigator section globally. */
+  toggleNavSection: (section: NavSectionKey) => void;
 }
 
 /** The branch navigator. Its pinned state, view mode, pins, and collapsed
- * groups persist; only the transient overlay itself closes. */
+ * groups/sections persist; only the transient overlay itself closes. */
 export const resetNavigator = () => ({ navOpen: false }) satisfies Pick<NavigatorSlice, "navOpen">;
 
 export const persistedNavigator = (s: NavigatorSlice) =>
-  persistedKeys(s, ["navPinned", "pinnedNavRefsByRepo", "navViewMode", "collapsedNavGroupsByRepo"]);
+  persistedKeys(s, [
+    "navPinned",
+    "pinnedNavRefsByRepo",
+    "navViewMode",
+    "collapsedNavGroupsByRepo",
+    "collapsedNavSections",
+  ]);
 
 /** The branch-navigator floating overlay owns the keyboard whenever it is up —
  * even if `navPinned` is true (e.g. raised from Pull Requests or Conflict view
@@ -96,6 +132,7 @@ export function createNavigatorSlice(set: SliceSet<NavigatorSlice>): NavigatorSl
     navViewMode: NavViewMode.Tree,
     pinnedNavRefsByRepo: {},
     collapsedNavGroupsByRepo: {},
+    collapsedNavSections: {},
 
     openNav: () => set({ navOpen: true }),
     closeNav: () => set((s) => (s.navOpen ? { navOpen: false } : s)),
@@ -123,6 +160,13 @@ export function createNavigatorSlice(set: SliceSet<NavigatorSlice>): NavigatorSl
         return {
           collapsedNavGroupsByRepo: { ...s.collapsedNavGroupsByRepo, [repoPath]: collapsed },
         };
+      }),
+    toggleNavSection: (section) =>
+      set((s) => {
+        const next = { ...s.collapsedNavSections };
+        if (next[section]) delete next[section];
+        else next[section] = true;
+        return { collapsedNavSections: next };
       }),
   };
 }

@@ -87,6 +87,8 @@ export function BranchNavigator({
     repoPath ? (s.collapsedNavGroupsByRepo[repoPath] ?? NO_COLLAPSED) : NO_COLLAPSED,
   );
   const toggleNavGroup = useUi((s) => s.toggleNavGroup);
+  const collapsedSections = useUi((s) => s.collapsedNavSections);
+  const toggleNavSection = useUi((s) => s.toggleNavSection);
   const [category, setCategory] = useState<NavCategory>(NavCategory.All);
   const sections = useNavigatorSections(filter);
   const { detachedRemovable, filtering, isEmpty } = sections;
@@ -150,6 +152,7 @@ export function BranchNavigator({
     showSweep,
     viewMode: navViewMode,
     collapsedGroups,
+    collapsedSections,
   });
 
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -168,7 +171,14 @@ export function BranchNavigator({
     switch (item.kind) {
       case NavItemKind.Header:
         return (
-          <SectionHeader label={item.label} count={item.count} action={item.sweep ? sweepAction : undefined} />
+          <SectionHeader
+            label={item.label}
+            count={item.count}
+            expanded={item.expanded}
+            disabled={filtering}
+            onToggle={() => toggleNavSection(item.section)}
+            action={item.sweep ? sweepAction : undefined}
+          />
         );
       case NavItemKind.Sweep:
         return <div className="flex h-7 items-center justify-end px-2">{sweepAction}</div>;

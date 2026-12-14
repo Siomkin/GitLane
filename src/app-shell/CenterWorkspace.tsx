@@ -12,7 +12,7 @@ import { StackedReview } from "@/features/review/StackedReview";
 import { returnToGraphGuarded } from "@/store/guardedExits";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
-import { useCenterView } from "./useCenterView";
+import { useCenterView } from "@/hooks/useCenterView";
 import type { CenterViewKey } from "@/store/centerView";
 
 // The full route transition, not a bare tab switch: a comparison, file history,

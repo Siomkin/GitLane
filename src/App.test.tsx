@@ -413,6 +413,37 @@ describe("App branch sidebar and navigator overlay", () => {
     );
   });
 
+  it("yields the docked sidebar on non-history views, allows opening the floating overlay, and auto-closes it when returning to history", () => {
+    useUi.setState({ navPinned: true, navOpen: false, leftWidth: 340, rightWidth: 440, navSidebarWidth: 300 });
+    shellMock.view = "changes";
+    const { container, rerender } = render(<App />);
+
+    // Docked sidebar yields in changes view while preserving navPinned.
+    expect(useUi.getState().navPinned).toBe(true);
+    expect(screen.queryByRole("complementary", { name: "Branch sidebar" })).not.toBeInTheDocument();
+    const grid = container.querySelector(".grid.min-h-0.flex-1") as HTMLElement;
+    expect(grid.style.gridTemplateColumns).toBe(
+      shellLayoutColumns("inspect", { leftWidth: 340, rightWidth: 440, navSidebarWidth: 300 }),
+    );
+
+    // Clicking the branch trigger opens the floating overlay without squeezing grid columns.
+    fireEvent.click(screen.getByText("Branch trigger"));
+    expect(useUi.getState().navOpen).toBe(true);
+    expect(container.querySelector("[data-nav-overlay]")).not.toBeNull();
+    expect(screen.queryByRole("complementary", { name: "Branch sidebar" })).not.toBeInTheDocument();
+
+    // Returning to history auto-closes the floating overlay and restores the docked sidebar.
+    shellMock.view = "history";
+    rerender(<App />);
+    expect(useUi.getState().navOpen).toBe(false);
+    expect(useUi.getState().navPinned).toBe(true);
+    expect(container.querySelector("[data-nav-overlay]")).toBeNull();
+    expect(screen.getByRole("complementary", { name: "Branch sidebar" })).toBeInTheDocument();
+    expect(grid.style.gridTemplateColumns).toBe(
+      shellLayoutColumns("inspect-pinned", { leftWidth: 340, rightWidth: 440, navSidebarWidth: 300 }),
+    );
+  });
+
   it("keeps overlay and docked sidebar mutually exclusive when returning from PRs and does not replay stale focusNavSearch", () => {
     useUi.setState({ navPinned: true, navOpen: false, navFocusSeq: 2 });
     shellMock.view = "pulls";

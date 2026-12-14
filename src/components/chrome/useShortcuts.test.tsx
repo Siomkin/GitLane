@@ -24,6 +24,7 @@ import { FileListView } from "@/features/changes/file-list/types";
 import { CommitRow } from "@/features/graph/commit-row/CommitRow";
 import { ActionBar } from "./action-bar/ActionBar";
 import { TitleBar } from "./TitleBar";
+import { YIELDED_NAV_VIEW_CASES } from "@/test/yieldedViewFixtures";
 
 const SUMMARY: RepoSummary = {
   path: "/repo",
@@ -574,32 +575,27 @@ describe("OpenNavigator shortcut (pinned vs overlay)", () => {
     expect(useUi.getState().navOpen).toBe(false);
   });
 
-  it("opens the floating overlay when unpinned or while pulls/conflict owns the left pane", () => {
+  it("opens the floating overlay when unpinned", () => {
     useUi.setState({ navPinned: false, navOpen: false, navFocusSeq: 0, leftTab: "history" });
     render(<Chrome />);
 
-    // Unpinned: opens overlay without bumping navFocusSeq.
-    expect(press(document, { code: "KeyF", altKey: true })).toBe(false);
-    expect(useUi.getState().navOpen).toBe(true);
-    expect(useUi.getState().navFocusSeq).toBe(0);
-
-    // Pinned in pulls mode: sidebar yields to PR list, so OpenNavigator opens overlay.
-    act(() => useUi.setState({ navPinned: true, navOpen: false, leftTab: "pulls" }));
-    expect(press(document, { code: "KeyF", altKey: true })).toBe(false);
-    expect(useUi.getState().navOpen).toBe(true);
-    expect(useUi.getState().navFocusSeq).toBe(0);
-
-    // Pinned in conflict mode: sidebar yields to conflict view, so OpenNavigator opens overlay.
-    act(() => {
-      useUi.setState({ navOpen: false, leftTab: "history" });
-      useRepo.setState({
-        operation: { kind: "merge", canSkip: false, files: [] },
-      });
-    });
     expect(press(document, { code: "KeyF", altKey: true })).toBe(false);
     expect(useUi.getState().navOpen).toBe(true);
     expect(useUi.getState().navFocusSeq).toBe(0);
   });
+
+  it.each(YIELDED_NAV_VIEW_CASES)(
+    "opens the floating overlay when pinned in yielded $name view",
+    ({ setup }) => {
+      useUi.setState({ navPinned: true, navOpen: false, navFocusSeq: 0 });
+      setup();
+      render(<Chrome />);
+
+      expect(press(document, { code: "KeyF", altKey: true })).toBe(false);
+      expect(useUi.getState().navOpen).toBe(true);
+      expect(useUi.getState().navFocusSeq).toBe(0);
+    },
+  );
 });
 
 describe("custom shortcut overrides dispatch", () => {

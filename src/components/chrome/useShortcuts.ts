@@ -23,7 +23,7 @@ import {
   keysFor,
   matchesEvent,
 } from "@/lib/shortcuts";
-import { centerViewInputOf, deriveCenterView } from "@/store/centerView";
+import { centerViewInputOf, deriveCenterView, isNavSidebarDocked } from "@/store/centerView";
 import { loadRepoGuarded, openCompareGuarded, returnToGraphGuarded } from "@/store/guardedExits";
 import { useRepo } from "@/store/repo";
 import { visualTabOrder } from "@/store/repoTab/tabOrder";
@@ -269,7 +269,7 @@ export function useShortcuts(model: ActionBarModel): void {
         run: () => {
           const state = ui();
           const view = centerView();
-          if (state.navPinned && view !== "pulls" && view !== "conflict") {
+          if (isNavSidebarDocked(view, state.navPinned)) {
             state.focusNavSearch();
           } else {
             state.toggleNav();

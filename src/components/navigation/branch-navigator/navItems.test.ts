@@ -428,3 +428,104 @@ describe("buildNavItems — tree view mode", () => {
     expect(new Set(allKeys).size).toBe(allKeys.length);
   });
 });
+
+describe("buildNavItems — collapsible top-level sections", () => {
+  it("hides all rows of collapsed sections in All while preserving count, section key, and following sections", () => {
+    const items = buildNavItems(
+      NavCategory.All,
+      sections({
+        tags: section([ref("v2.0.0"), ref("prod/2026-04"), ref("v1.0.0")]),
+      }),
+      {
+        showSweep: true,
+        viewMode: NavViewMode.Tree,
+        collapsedSections: { tags: true, worktrees: true },
+      },
+    );
+
+    expect(labels(items)).toEqual([
+      "#Branches", "main", "separator", "feature",
+      "#Remotes", "group", "origin/main",
+      "#Worktrees",
+      "#Tags",
+      "#Stashes", "stash",
+    ]);
+
+    const tagsHeader = items.find((i) => i.kind === NavItemKind.Header && i.section === "tags");
+    expect(tagsHeader).toMatchObject({
+      kind: NavItemKind.Header,
+      section: "tags",
+      count: 3,
+      expanded: false,
+    });
+    expect(navItemKey(tagsHeader!, 0)).toBe("header:tags");
+
+    const worktreesHeader = items.find((i) => i.kind === NavItemKind.Header && i.section === "worktrees");
+    expect(worktreesHeader).toMatchObject({
+      kind: NavItemKind.Header,
+      section: "worktrees",
+      count: 1,
+      expanded: false,
+      sweep: true,
+    });
+  });
+
+  it("force-expands collapsed sections during active search without mutating collapsedSections", () => {
+    const collapsedSections = Object.freeze({ tags: true as const });
+    const items = buildNavItems(
+      NavCategory.All,
+      sections({
+        locals: section([]),
+        remotes: section([]),
+        worktrees: section([]),
+        tags: section([ref("v2.10.0")]),
+        stashes: section([]),
+        filtering: true,
+      }),
+      { showSweep: false, viewMode: NavViewMode.Tree, collapsedSections },
+    );
+
+    expect(labels(items)).toEqual(["#Tags", "v2.10.0"]);
+    expect(items[0]).toMatchObject({
+      kind: NavItemKind.Header,
+      section: "tags",
+      count: 1,
+      expanded: true,
+    });
+    expect(collapsedSections).toEqual({ tags: true });
+  });
+
+  it("leaves dedicated category tabs unaffected by All-view section collapse", () => {
+    const items = buildNavItems(NavCategory.Tags, sections({ tags: section([ref("v1.0.0"), ref("v2.0.0")]) }), {
+      showSweep: false,
+      viewMode: NavViewMode.Tree,
+      collapsedSections: { tags: true },
+    });
+
+    expect(labels(items)).toEqual(["v1.0.0", "v2.0.0"]);
+  });
+
+  it("keeps unavailable-only collapsed sections visible as collapsed headers and reveals their notice when expanded", () => {
+    const unavailableOnly = sections({
+      stashes: section([]),
+      unavailable: { worktrees: null, stashes: "boom" },
+    });
+    const collapsed = buildNavItems(NavCategory.All, unavailableOnly, {
+      showSweep: false,
+      collapsedSections: { stashes: true },
+    });
+    expect(collapsed[collapsed.length - 1]).toMatchObject({
+      kind: NavItemKind.Header,
+      section: "stashes",
+      count: 0,
+      expanded: false,
+    });
+    expect(kinds(collapsed)).not.toContain(NavItemKind.Unavailable);
+
+    const expanded = buildNavItems(NavCategory.All, unavailableOnly, {
+      showSweep: false,
+      collapsedSections: {},
+    });
+    expect(labels(expanded).slice(-2)).toEqual(["#Stashes", "unavailable"]);
+  });
+});

@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { BranchInfo, CommitNode, RepoGraph, StashEntry } from "@/lib/api";
 import { useRepo } from "@/store/repo";
 import { MenuKind, NavViewMode, useUi, contextMenuOf, worktreeMenuOf } from "@/store/ui";
@@ -69,6 +70,7 @@ beforeEach(() => {
     navSidebarWidth: 300,
     navViewMode: NavViewMode.Tree,
     collapsedNavGroupsByRepo: {},
+    collapsedNavSections: {},
     stackedReview: null,
     pinnedNavRefsByRepo: {},
     createBranchOpen: false,
@@ -735,6 +737,142 @@ describe("BranchSidebar", () => {
     expect(useRepo.getState().revealTarget).toBe("stash-oid");
     expect(useUi.getState().navPinned).toBe(true);
     expect(screen.getByRole("complementary", { name: "Branch sidebar" })).toBeInTheDocument();
+  });
+});
+
+describe("BranchNavigator collapsible top-level sections", () => {
+  it("collapses a long Tags section via click while preserving its count and moving Stashes up", () => {
+    const tagRefs = [
+      ...Array.from({ length: 18 }, (_, i) => ({ name: `v1.0.${i}`, kind: "tag" as const })),
+      { name: "prod/2026-04", kind: "tag" as const },
+      { name: "prod/2026-03", kind: "tag" as const },
+    ];
+    useRepo.setState({
+      branches: [branch("main", "local", { isHead: true })],
+      graph: { ...graph, commits: [{ ...tagged, refs: tagRefs }] },
+      stashes: [
+        { ...stash, index: 0, oid: "s0", message: "WIP stash 0" },
+        { ...stash, index: 1, oid: "s1", message: "WIP stash 1" },
+        { ...stash, index: 2, oid: "s2", message: "WIP stash 2" },
+      ],
+    });
+
+    render(<BranchNavigator />);
+
+    const tagsHeader = screen.getByRole("button", { name: "Collapse Tags (20)" });
+    expect(tagsHeader).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: "Collapse prod (2)" })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /^Reveal tag / }).length).toBeGreaterThan(0);
+
+    // Collapsing Tags hides all tag rows and tag prefix folders while keeping the header + count of 20.
+    fireEvent.click(tagsHeader);
+    expect(useUi.getState().collapsedNavSections).toEqual({ tags: true });
+
+    const collapsedHeader = screen.getByRole("button", { name: "Expand Tags (20)" });
+    expect(collapsedHeader).toHaveAttribute("aria-expanded", "false");
+    expect(collapsedHeader).toHaveTextContent("20");
+    expect(screen.queryByRole("button", { name: /^Reveal tag / })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Collapse prod (2)" })).not.toBeInTheDocument();
+
+    // Stashes below moves up into the visible window immediately without scrolling past 20 tags.
+    expect(screen.getByRole("button", { name: "Collapse Stashes (3)" })).toBeInTheDocument();
+    expect(screen.getByText("WIP stash 0")).toBeInTheDocument();
+
+    // Expanding restores the tag rows.
+    fireEvent.click(collapsedHeader);
+    expect(useUi.getState().collapsedNavSections).toEqual({});
+    expect(screen.getByRole("button", { name: "Collapse Tags (20)" })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: "Collapse prod (2)" })).toBeInTheDocument();
+  });
+
+  it("toggles section collapse via Enter and Space keyboard activation", async () => {
+    const user = userEvent.setup();
+    render(<BranchNavigator />);
+
+    const tagsHeader = screen.getByRole("button", { name: "Collapse Tags (1)" });
+    tagsHeader.focus();
+    expect(tagsHeader).toHaveFocus();
+
+    await user.keyboard("{Enter}");
+    expect(useUi.getState().collapsedNavSections).toEqual({ tags: true });
+    expect(screen.queryByRole("button", { name: "Reveal tag v1.0.0" })).not.toBeInTheDocument();
+
+    const expandHeader = screen.getByRole("button", { name: "Expand Tags (1)" });
+    expect(expandHeader).toHaveAttribute("aria-expanded", "false");
+    expandHeader.focus();
+
+    await user.keyboard(" ");
+    expect(useUi.getState().collapsedNavSections).toEqual({});
+    expect(screen.getByRole("button", { name: "Collapse Tags (1)" })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: "Reveal tag v1.0.0" })).toBeInTheDocument();
+  });
+
+  it("keeps the Worktrees 'Remove detached' header action independent of section collapse, including in narrow docked mode", () => {
+    useRepo.setState({
+      branches: [branch("main", "local", { isHead: true })],
+      worktrees: [
+        { name: "r", path: "/r", branch: "main", head: "c1", isMain: true, bare: false, prunable: false, locked: false },
+        { name: "detached-1", path: "/wt/d1", branch: null, head: "c1", isMain: false, bare: false, prunable: false, locked: false },
+      ],
+    });
+
+    render(<BranchNavigator mode={NavMode.Docked} compact />);
+
+    const worktreesToggle = screen.getByRole("button", { name: "Collapse Worktrees (2)" });
+    const removeDetachedBtn = screen.getByRole("button", { name: "Remove all detached worktrees" });
+
+    // Sibling buttons — never nested; toggle truncates while action stays shrink-0.
+    expect(worktreesToggle.contains(removeDetachedBtn)).toBe(false);
+    expect(removeDetachedBtn.contains(worktreesToggle)).toBe(false);
+    expect(worktreesToggle.className).toContain("min-w-0");
+    expect(worktreesToggle.className).toContain("flex-1");
+    expect(removeDetachedBtn.className).toContain("shrink-0");
+
+    fireEvent.click(removeDetachedBtn);
+    expect(useUi.getState().removeDetached?.targets).toHaveLength(1);
+    expect(useUi.getState().collapsedNavSections).toEqual({});
+    expect(worktreesToggle).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("temporarily expands collapsed sections during search with disabled toggle and restores on clear", () => {
+    useRepo.setState({
+      branches: [branch("main", "local", { isHead: true })],
+      graph: { ...graph, commits: [{ ...tagged, refs: [{ name: "v2.10.0", kind: "tag" }] }] },
+    });
+    useUi.setState({ collapsedNavSections: { tags: true } });
+
+    render(<BranchNavigator />);
+    expect(screen.getByRole("button", { name: "Expand Tags (1)" })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText("v2.10.0")).not.toBeInTheDocument();
+
+    // Typing a query temporarily expands Tags to show the match and disables the toggle.
+    const search = screen.getByPlaceholderText("Search all refs");
+    fireEvent.change(search, { target: { value: "v2.10" } });
+    const expandedDuringSearch = screen.getByRole("button", { name: "Tags (1)" });
+    expect(expandedDuringSearch).toBeDisabled();
+    expect(expandedDuringSearch).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: "Reveal tag v2.10.0" })).toBeInTheDocument();
+
+    // Clicking the disabled header while searching must not mutate persisted collapse state.
+    fireEvent.click(expandedDuringSearch);
+    expect(useUi.getState().collapsedNavSections).toEqual({ tags: true });
+
+    // Clearing the search re-enables the toggle and restores the persisted collapsed state.
+    fireEvent.click(screen.getByRole("button", { name: "Clear branch search" }));
+    const restoredHeader = screen.getByRole("button", { name: "Expand Tags (1)" });
+    expect(restoredHeader).toBeEnabled();
+    expect(restoredHeader).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("button", { name: "Reveal tag v2.10.0" })).not.toBeInTheDocument();
+  });
+
+  it("leaves dedicated category tabs unaffected when a section is collapsed in All", () => {
+    useUi.setState({ collapsedNavSections: { tags: true } });
+    render(<BranchNavigator />);
+
+    expect(screen.queryByText("v1.0.0")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /^Tags/ }));
+    expect(screen.getByText("v1.0.0")).toBeInTheDocument();
   });
 });
 

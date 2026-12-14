@@ -1,9 +1,10 @@
 import { useTranslation } from "react-i18next";
+import { useCenterView } from "@/hooks/useCenterView";
 import { useIsRemoteRepo } from "@/hooks/useIsRemoteRepo";
 import { remotePullRequestsUnavailable } from "@/lib/forgeHelp";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
-import { useRepo } from "@/store/repo";
+import { isNavSidebarDocked } from "@/store/centerView";
 import { useUi } from "@/store/ui";
 import {
   BranchIcon,
@@ -34,7 +35,7 @@ export const ActionBar = () => {
   const remote = useIsRemoteRepo();
   const navPinned = useUi((state) => state.navPinned);
   const focusNavSearch = useUi((state) => state.focusNavSearch);
-  const inConflict = useRepo((state) => state.operation !== null);
+  const centerView = useCenterView();
   // App-wide keyboard shortcuts (GL-346) — mounted here so they reuse the same
   // commands the buttons call, including `runPush`'s publish-prompt flow.
   useShortcuts(m);
@@ -56,7 +57,7 @@ export const ActionBar = () => {
   // Over SSH, PRs run as the server's gh/glab login — except for forges that
   // need this computer (remote/ssh-repos).
   const remotePrsOff = remote ? remotePullRequestsUnavailable(forge) : null;
-  const sidebarDocked = navPinned && !showPulls && !inConflict;
+  const sidebarDocked = isNavSidebarDocked(centerView, navPinned);
 
   return (
     <div className="relative z-40 flex-none">

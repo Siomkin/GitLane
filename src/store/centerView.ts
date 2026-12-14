@@ -77,3 +77,10 @@ export function centerViewInputOf(
     selectedFileSource: repo.selectedFile?.source ?? null,
   };
 }
+
+/** Whether the pinned branch navigator is currently docked as a persistent left
+ * sidebar. Docked only on the commit history graph; yields on every other
+ * workspace so diffs, reviews, conflicts, PRs, and file views reclaim full width. */
+export function isNavSidebarDocked(view: CenterViewKey, navPinned: boolean): boolean {
+  return navPinned && view === "history";
+}
