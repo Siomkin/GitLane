@@ -433,13 +433,21 @@
     "dirtyDotTitle": "Cambios sin confirmar en este worktree",
     "worktreeDetachedTitle": "Worktree (detached): {{path}}",
     "worktreeDetachedDirtyTitle": "Worktree (detached): {{path}} — cambios sin confirmar",
-    "checkedOutInWorktree": "Con checkout en el worktree: {{worktree}}",
-    "checkedOutInWorktreeDirty": "Con checkout en el worktree: {{worktree}} — cambios sin confirmar",
+    "checkedOutInWorktree": "{{branch}} — con checkout en el worktree: {{worktree}}",
+    "checkedOutInWorktreeDirty": "{{branch}} — con checkout en el worktree: {{worktree}} — cambios sin confirmar",
     "remoteCount_one": "{{count}} remoto",
     "remoteCount_other": "{{count}} remotos",
     "combinedPillTitle": "{{local}} — local + {{remoteLabel}} sincronizados (clic para separar)",
     "combinedPillTitleWithWorktree": "{{local}} — local + {{remoteLabel}} sincronizados (clic para separar), con checkout en el worktree: {{worktree}}",
-    "combinedPillTitleWithWorktreeDirty": "{{local}} — local + {{remoteLabel}} sincronizados (clic para separar), con checkout en el worktree: {{worktree}} — cambios sin confirmar"
+    "combinedPillTitleWithWorktreeDirty": "{{local}} — local + {{remoteLabel}} sincronizados (clic para separar), con checkout en el worktree: {{worktree}} — cambios sin confirmar",
+    "refOverflow": {
+      "allRefs": "Todas las refs",
+      "branches": "Ramas",
+      "tags": "Etiquetas",
+      "worktrees": "Worktrees",
+      "triggerAriaLabel_one": "Mostrar {{count}} ref más",
+      "triggerAriaLabel_other": "Mostrar {{count}} refs más"
+    }
   },
   "recovery": {
     "title": "Recuperación del reflog",

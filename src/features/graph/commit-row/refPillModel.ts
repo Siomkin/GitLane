@@ -27,7 +27,7 @@ export interface RefPillModel {
 }
 
 const PILL_BASE =
-  "flex items-center gap-1 h-[22px] rounded-md text-[11px] font-medium whitespace-nowrap shrink-0 select-none max-w-[220px]";
+  "flex items-center gap-1 h-[22px] rounded-md text-[11px] font-medium whitespace-nowrap shrink-0 select-none overflow-hidden max-w-[220px]";
 
 /** Tone precedence mirrors the render: current wins, then tag, remote, local.
  * `worktreeDirty` only means anything alongside a `worktreeName` — it is that
@@ -78,7 +78,7 @@ export function refPillModel(
     title: inOtherWorktree
       ? i18n.t(
           dirty ? "graph:rows.checkedOutInWorktreeDirty" : "graph:rows.checkedOutInWorktree",
-          { worktree: worktreeName },
+          { branch: refLabel.name, worktree: worktreeName },
         )
       : undefined,
   };
@@ -96,7 +96,7 @@ export interface CombinedRefPillModel {
 }
 
 const COMBINED_BASE =
-  "flex items-center gap-1 h-[22px] rounded-md text-[11px] font-medium whitespace-nowrap shrink-0 select-none max-w-[240px] cursor-grab active:cursor-grabbing";
+  "flex items-center gap-1 h-[22px] rounded-md text-[11px] font-medium whitespace-nowrap shrink-0 select-none overflow-hidden max-w-[240px] cursor-grab active:cursor-grabbing";
 
 /** The collapsed local+remote(s) pill: acts as the local branch, so its glyph
  * follows the local branch's state (current / other-worktree / plain). */

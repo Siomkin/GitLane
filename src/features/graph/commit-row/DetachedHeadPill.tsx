@@ -14,11 +14,11 @@ export function DetachedHeadPill() {
   const { t } = useTranslation("graph");
   return (
     <span
-      className="flex h-[22px] shrink-0 select-none items-center gap-1 whitespace-nowrap rounded-md bg-[var(--accent)] pl-1 pr-2 text-[11px] font-medium text-white shadow-sm"
+      className="flex h-[22px] shrink-0 select-none items-center gap-1 overflow-hidden whitespace-nowrap rounded-md bg-[var(--accent)] pl-1 pr-2 text-[11px] font-medium text-white shadow-sm"
       title={t("rows.detachedHeadTitle")}
     >
       <PillGlyph icon="current" />
-      <span>{t("rows.detachedHeadBadge")}</span>
+      <span className="min-w-0 truncate">{t("rows.detachedHeadBadge")}</span>
     </span>
   );
 }

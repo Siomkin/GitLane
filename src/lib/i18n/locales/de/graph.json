@@ -433,13 +433,21 @@
     "dirtyDotTitle": "Uncommittete Änderungen in diesem Worktree",
     "worktreeDetachedTitle": "Worktree (detached): {{path}}",
     "worktreeDetachedDirtyTitle": "Worktree (detached): {{path}} — uncommittete Änderungen",
-    "checkedOutInWorktree": "Ausgecheckt in Worktree: {{worktree}}",
-    "checkedOutInWorktreeDirty": "Ausgecheckt in Worktree: {{worktree}} — uncommittete Änderungen",
+    "checkedOutInWorktree": "{{branch}} — ausgecheckt in Worktree: {{worktree}}",
+    "checkedOutInWorktreeDirty": "{{branch}} — ausgecheckt in Worktree: {{worktree}} — uncommittete Änderungen",
     "remoteCount_one": "{{count}} Remote",
     "remoteCount_other": "{{count}} Remotes",
     "combinedPillTitle": "{{local}} — lokal + {{remoteLabel}} synchron (klicken zum Trennen)",
     "combinedPillTitleWithWorktree": "{{local}} — lokal + {{remoteLabel}} synchron (klicken zum Trennen), ausgecheckt in Worktree: {{worktree}}",
-    "combinedPillTitleWithWorktreeDirty": "{{local}} — lokal + {{remoteLabel}} synchron (klicken zum Trennen), ausgecheckt in Worktree: {{worktree}} — uncommittete Änderungen"
+    "combinedPillTitleWithWorktreeDirty": "{{local}} — lokal + {{remoteLabel}} synchron (klicken zum Trennen), ausgecheckt in Worktree: {{worktree}} — uncommittete Änderungen",
+    "refOverflow": {
+      "allRefs": "Alle Refs",
+      "branches": "Branches",
+      "tags": "Tags",
+      "worktrees": "Worktrees",
+      "triggerAriaLabel_one": "{{count}} weitere Ref anzeigen",
+      "triggerAriaLabel_other": "{{count}} weitere Refs anzeigen"
+    }
   },
   "recovery": {
     "title": "Reflog-Wiederherstellung",

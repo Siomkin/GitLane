@@ -4,8 +4,10 @@ import {
   DEFAULT_GRAPH_COLUMNS,
   DEFAULT_GRAPH_COLUMN_WIDTHS,
   GraphColumnId,
+  MIN_MESSAGE_COL_WIDTH,
   canToggleGraphColumn,
   computeColumnLayout,
+  computeMessageColumnWidth,
   isDefaultGraphColumns,
 } from "./columnLayout";
 
@@ -94,5 +96,23 @@ describe("columnLayout", () => {
     expect(layout.minSurfaceWidth).toBe(
       120 + 240 + DEFAULT_GRAPH_COLUMN_WIDTHS.author + DEFAULT_GRAPH_COLUMN_WIDTHS.date,
     );
+  });
+
+  it("computes live Commit message column width and guards hidden or unmeasured viewports", () => {
+    const layout = computeColumnLayout(DEFAULT_GRAPH_COLUMNS, DEFAULT_GRAPH_COLUMN_WIDTHS, 120);
+    // Unmeasured viewport returns undefined so callers fall back to default cap.
+    expect(computeMessageColumnWidth(layout, 0)).toBeUndefined();
+    expect(computeMessageColumnWidth(layout, -10)).toBeUndefined();
+    // Narrow viewport floors at MIN_MESSAGE_COL_WIDTH (240px).
+    expect(computeMessageColumnWidth(layout, 400)).toBe(MIN_MESSAGE_COL_WIDTH);
+    // Wide viewport expands message column beyond minimum: 800 - (120 + 128) = 552.
+    expect(computeMessageColumnWidth(layout, 800)).toBe(800 - 120 - DEFAULT_GRAPH_COLUMN_WIDTHS.date);
+    // Hidden message column returns undefined.
+    const hiddenMessage = computeColumnLayout(
+      { ...DEFAULT_GRAPH_COLUMNS, message: false },
+      DEFAULT_GRAPH_COLUMN_WIDTHS,
+      120,
+    );
+    expect(computeMessageColumnWidth(hiddenMessage, 800)).toBeUndefined();
   });
 });

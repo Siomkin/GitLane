@@ -433,13 +433,21 @@
     "dirtyDotTitle": "此工作树中有未提交的更改",
     "worktreeDetachedTitle": "工作树（分离 HEAD）：{{path}}",
     "worktreeDetachedDirtyTitle": "工作树（分离 HEAD）：{{path}} — 有未提交的更改",
-    "checkedOutInWorktree": "已在工作树中检出：{{worktree}}",
-    "checkedOutInWorktreeDirty": "已在工作树中检出：{{worktree}} — 有未提交的更改",
+    "checkedOutInWorktree": "{{branch}} — 已在工作树中检出：{{worktree}}",
+    "checkedOutInWorktreeDirty": "{{branch}} — 已在工作树中检出：{{worktree}} — 有未提交的更改",
     "remoteCount_one": "{{count}} 个远程",
     "remoteCount_other": "{{count}} 个远程",
     "combinedPillTitle": "{{local}} — 本地与 {{remoteLabel}} 同步（点击拆分）",
     "combinedPillTitleWithWorktree": "{{local}} — 本地与 {{remoteLabel}} 同步（点击拆分），已在工作树中检出：{{worktree}}",
-    "combinedPillTitleWithWorktreeDirty": "{{local}} — 本地与 {{remoteLabel}} 同步（点击拆分），已在工作树中检出：{{worktree}} — 有未提交的更改"
+    "combinedPillTitleWithWorktreeDirty": "{{local}} — 本地与 {{remoteLabel}} 同步（点击拆分），已在工作树中检出：{{worktree}} — 有未提交的更改",
+    "refOverflow": {
+      "allRefs": "所有引用",
+      "branches": "分支",
+      "tags": "标签",
+      "worktrees": "工作树",
+      "triggerAriaLabel_one": "显示另外 {{count}} 个引用",
+      "triggerAriaLabel_other": "显示另外 {{count}} 个引用"
+    }
   },
   "recovery": {
     "title": "引用日志恢复",

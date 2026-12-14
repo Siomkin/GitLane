@@ -128,7 +128,7 @@ export function CombinedRefPill({
       }}
     >
       {pending ? <InlineSpinner className="h-3 w-3 shrink-0" /> : <PillGlyph icon={model.icon} />}
-      <span className="truncate">{base}</span>
+      <span className="min-w-0 truncate">{base}</span>
       {/* The dot sits between the name and the remote chip: closer to the name
           (gap-1) than to the chip (gap-1 + the chip's ml-0.5), so it reads as
           part of the branch rather than as part of the remote count. Both it and

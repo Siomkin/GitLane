@@ -911,4 +911,60 @@ describe("HistoryWorkspace customizable columns", () => {
 
     expect(screen.getByRole("button", { name: "WIP" })).toHaveTextContent("WIP");
   });
+
+  it("updates the inline ref cap when the scroll viewport resizes horizontally", () => {
+    const callbacks: ResizeObserverCallback[] = [];
+    const OriginalResizeObserver = globalThis.ResizeObserver;
+    class MockResizeObserver {
+      constructor(cb: ResizeObserverCallback) {
+        callbacks.push(cb);
+      }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+    globalThis.ResizeObserver = MockResizeObserver as unknown as typeof ResizeObserver;
+
+    try {
+      useUi.getState().resetGraphColumns();
+      const taggedCommit = commit({
+        id: "c1",
+        shortId: "c1",
+        summary: "release",
+        row: 0,
+        refs: [
+          { name: "main", kind: "branch" },
+          { name: "v1.0.0", kind: "tag" },
+          { name: "v1.1.0", kind: "tag" },
+          { name: "v1.2.0", kind: "tag" },
+          { name: "v1.3.0", kind: "tag" },
+        ],
+      });
+      useRepo.setState({
+        graph: { commits: [taggedCommit], edges: [], laneCount: 1, wipLane: null, head: "c1", truncated: false },
+      });
+
+      render(<HistoryWorkspace />);
+      const scroll = screen.getByTestId("history-scroll");
+      // Initial 800px viewport -> wide message column -> cap 3 (main, v1.0.0, +3).
+      expect(screen.getByTestId("ref-overflow-trigger")).toHaveTextContent("+3");
+
+      // Shrink viewport horizontally so message column drops below 320px -> cap 2 (main, +4).
+      let liveWidth = 420;
+      Object.defineProperty(scroll, "clientWidth", { configurable: true, get: () => liveWidth });
+      act(() => {
+        for (const cb of callbacks) cb([], {} as ResizeObserver);
+      });
+      expect(screen.getByTestId("ref-overflow-trigger")).toHaveTextContent("+4");
+
+      // Widen back to 800px -> cap returns to 3 (main, v1.0.0, +3).
+      liveWidth = 800;
+      act(() => {
+        for (const cb of callbacks) cb([], {} as ResizeObserver);
+      });
+      expect(screen.getByTestId("ref-overflow-trigger")).toHaveTextContent("+3");
+    } finally {
+      globalThis.ResizeObserver = OriginalResizeObserver;
+    }
+  });
 });

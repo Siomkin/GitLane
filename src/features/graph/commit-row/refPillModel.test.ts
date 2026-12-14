@@ -28,7 +28,7 @@ describe("refPillModel", () => {
 
   it("carries the worktree tooltip only when the branch lives elsewhere", () => {
     expect(refPillModel(ref("branch"), false, "repo-feature").title).toBe(
-      "Checked out in worktree: repo-feature",
+      "feature — checked out in worktree: repo-feature",
     );
     expect(refPillModel(ref("branch"), false, null).title).toBeUndefined();
   });
@@ -36,7 +36,7 @@ describe("refPillModel", () => {
   it("dots a branch whose other worktree is dirty, and says so in the tooltip", () => {
     const dirty = refPillModel(ref("branch"), false, "repo-feature", true);
     expect(dirty.dirty).toBe(true);
-    expect(dirty.title).toBe("Checked out in worktree: repo-feature — uncommitted changes");
+    expect(dirty.title).toBe("feature — checked out in worktree: repo-feature — uncommitted changes");
     expect(refPillModel(ref("branch"), false, "repo-feature", false).dirty).toBe(false);
   });
 
@@ -69,10 +69,13 @@ describe("refPillModel", () => {
     expect(refPillModel(ref("branch"), false, null).className).toContain("bg-white");
   });
 
-  it("only draggable pills get the grab cursor", () => {
+  it("only draggable pills get the grab cursor, and all pills clip internal overflow", () => {
     expect(refPillModel(ref("tag", "v1"), false, null).className).not.toContain("cursor-grab");
+    expect(refPillModel(ref("tag", "v1"), false, null).className).toContain("overflow-hidden");
     expect(refPillModel(ref("branch"), false, null).className).toContain("cursor-grab");
+    expect(refPillModel(ref("branch"), false, null).className).toContain("overflow-hidden");
     expect(refPillModel(ref("remote", "origin/x"), false, null).className).toContain("cursor-grab");
+    expect(refPillModel(ref("remote", "origin/x"), false, null).className).toContain("overflow-hidden");
   });
 });
 
@@ -115,8 +118,10 @@ describe("combinedRefPillModel", () => {
     const current = combinedRefPillModel("main", 1, true, null).className;
     const other = combinedRefPillModel("feature", 1, false, null).className;
     expect(current).toContain("bg-[var(--accent)]");
+    expect(current).toContain("overflow-hidden");
     expect(current).not.toContain("bg-white");
     expect(other).toContain("bg-white");
+    expect(other).toContain("overflow-hidden");
     expect(other).not.toContain("bg-[var(--accent)]");
   });
 });

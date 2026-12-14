@@ -433,13 +433,21 @@
     "dirtyDotTitle": "Uncommitted changes in this worktree",
     "worktreeDetachedTitle": "Worktree (detached): {{path}}",
     "worktreeDetachedDirtyTitle": "Worktree (detached): {{path}} — uncommitted changes",
-    "checkedOutInWorktree": "Checked out in worktree: {{worktree}}",
-    "checkedOutInWorktreeDirty": "Checked out in worktree: {{worktree}} — uncommitted changes",
+    "checkedOutInWorktree": "{{branch}} — checked out in worktree: {{worktree}}",
+    "checkedOutInWorktreeDirty": "{{branch}} — checked out in worktree: {{worktree}} — uncommitted changes",
     "remoteCount_one": "{{count}} remote",
     "remoteCount_other": "{{count}} remotes",
     "combinedPillTitle": "{{local}} — local + {{remoteLabel}} in sync (click to split)",
     "combinedPillTitleWithWorktree": "{{local}} — local + {{remoteLabel}} in sync (click to split), checked out in worktree: {{worktree}}",
-    "combinedPillTitleWithWorktreeDirty": "{{local}} — local + {{remoteLabel}} in sync (click to split), checked out in worktree: {{worktree}} — uncommitted changes"
+    "combinedPillTitleWithWorktreeDirty": "{{local}} — local + {{remoteLabel}} in sync (click to split), checked out in worktree: {{worktree}} — uncommitted changes",
+    "refOverflow": {
+      "allRefs": "All Refs",
+      "branches": "Branches",
+      "tags": "Tags",
+      "worktrees": "Worktrees",
+      "triggerAriaLabel_one": "Show {{count}} more ref",
+      "triggerAriaLabel_other": "Show {{count}} more refs"
+    }
   },
   "recovery": {
     "title": "Reflog recovery",
