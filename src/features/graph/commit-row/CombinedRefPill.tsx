@@ -105,6 +105,7 @@ export function CombinedRefPill({
   return (
     <span
       {...dndProps}
+      data-branch-current={current ? "true" : undefined}
       ref={focusReplacement}
       role="button"
       tabIndex={0}

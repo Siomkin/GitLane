@@ -31,7 +31,7 @@ const GHOST_SOURCE_CLASS = "branch-drag-ghost-source min-w-0 shrink truncate";
 const GHOST_DEST_CLASS = "branch-drag-ghost-dest inline-flex min-w-0 shrink items-center gap-1.5";
 const GHOST_ARROW_CLASS = "branch-drag-ghost-arrow shrink-0 font-semibold text-[var(--accent)]";
 const GHOST_TARGET_CLASS =
-  "branch-drag-ghost-target min-w-0 shrink max-w-[min(170px,45vw)] truncate rounded-[5px] bg-[var(--accent-soft)] px-1.5 py-px font-semibold text-[var(--accent)] data-[target-kind=commit]:font-mono data-[target-kind=commit]:text-[11px]";
+  "branch-drag-ghost-target min-w-0 shrink max-w-[min(170px,45vw)] truncate rounded-[5px] bg-[var(--accent-soft)] px-1.5 py-px font-semibold text-[var(--accent)] data-[target-kind=commit]:shrink-0 data-[target-kind=commit]:font-mono data-[target-kind=commit]:text-[11px]";
 
 const GHOST_OFFSET_X = 14;
 const GHOST_OFFSET_Y = 14;

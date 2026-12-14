@@ -39,8 +39,7 @@ import { createBranchDragFeedback } from "./branchDragFeedback";
 export const BRANCH_DRAG_THRESHOLD_PX = 6;
 
 /** Set on `<body>` while a pointer drag is live — kills text selection and
- * shows the move cursor, matching what the browser did for HTML5 drags.
- * Defined in App.css. */
+ * shows the grabbing cursor. Defined in App.css. */
 export const BRANCH_DRAG_BODY_CLASS = "branch-pointer-drag-active";
 
 interface BeginArgs {

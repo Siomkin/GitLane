@@ -375,21 +375,38 @@ textarea {
 }
 
 /* A live pointer-driven branch drag (hooks/branchPointerDrag): suppress text
-   selection under the gesture and show the move cursor, the way the browser
-   used to for the HTML5 drag this replaced. */
+   selection under the gesture and show the neutral grabbing hand (matching
+   RefPill's `cursor-grab active:cursor-grabbing` and `dndFeedback.css`). */
 .branch-pointer-drag-active,
 .branch-pointer-drag-active * {
-  cursor: move !important;
+  cursor: grabbing !important;
   user-select: none !important;
 }
 
 /* Live branch drag-and-drop target & source states (#745), toggled imperatively
-   via data attributes with zero React re-renders. Transitions are scoped to
-   `.branch-pointer-drag-active` so idle rows carry zero extra cost. */
+   via data attributes with zero React re-renders. Hovered commit rows get a
+   calm neutral wash plus a smooth-fading 1.5px dotted inset frame (distinct
+   from the accent-tinted selected row), while non-droppable rows stay quiet. */
 .branch-pointer-drag-active [data-branch-drop-target="commit"] {
   transition:
-    background-color 140ms ease-out,
-    opacity 140ms ease-out;
+    background-color 120ms ease-out,
+    opacity 120ms ease-out;
+}
+
+.branch-pointer-drag-active [data-branch-drop-target="commit"]::after {
+  content: "";
+  position: absolute;
+  inset: 2px 6px;
+  border: 1.5px dotted var(--accent);
+  border-radius: 6px;
+  pointer-events: none;
+  z-index: 20;
+  opacity: 0;
+  transition: opacity 120ms ease-out;
+}
+
+.branch-pointer-drag-active [data-branch-drop-target="commit"][data-branch-drop-active="true"]::after {
+  opacity: 1;
 }
 
 .branch-pointer-drag-active [data-branch-drop-target="ref"] {
@@ -397,25 +414,53 @@ textarea {
     opacity 140ms ease-out,
     border-color 140ms ease-out,
     box-shadow 140ms ease-out,
-    outline-color 140ms ease-out;
+    filter 140ms ease-out;
 }
 
 [data-branch-drop-target="commit"][data-branch-drop-active="true"] {
-  --row-tint: color-mix(in srgb, var(--accent) 12%, transparent);
-  @apply opacity-100 bg-[var(--row-tint)];
+  --row-tint: rgba(255, 255, 255, 0.06);
+  background-color: var(--row-tint);
+  opacity: 1;
 }
 
 .gp-root:not(.dark) [data-branch-drop-target="commit"][data-branch-drop-active="true"] {
-  --row-tint: color-mix(in srgb, var(--accent) 10%, transparent);
+  --row-tint: rgba(0, 0, 0, 0.05);
 }
 
 [data-branch-drop-target="ref"][data-branch-drop-active="true"] {
   background-image: linear-gradient(var(--accent-soft), var(--accent-soft));
-  @apply outline-[1px] outline-solid -outline-offset-[1px] outline-[var(--accent)] shadow-[0_0_0_1.5px_color-mix(in_srgb,var(--accent)_22%,transparent)];
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--accent) 22%, transparent);
 }
 
 .gp-root:not(.dark) [data-branch-drop-target="ref"][data-branch-drop-active="true"] {
-  @apply shadow-[0_0_0_1.5px_color-mix(in_srgb,var(--accent)_18%,transparent)];
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+/* Navigator BranchRows have no default border, so add a crisp 1px inset ring. */
+div[data-branch-drop-target="ref"][data-branch-drop-active="true"] {
+  box-shadow:
+    inset 0 0 0 1px var(--accent),
+    0 0 0 1.5px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.gp-root:not(.dark) div[data-branch-drop-target="ref"][data-branch-drop-active="true"] {
+  box-shadow:
+    inset 0 0 0 1px var(--accent),
+    0 0 0 1.5px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+/* Solid-accent current-branch pills (`bg-[var(--accent)] text-white`) would
+   hide an accent-on-accent outline; lift them with a crisp surface-cutout
+   double ring so the active drop target reads clearly in both themes and
+   against a selected row tint. */
+[data-branch-drop-target="ref"][data-branch-current="true"][data-branch-drop-active="true"] {
+  background-image: none;
+  filter: brightness(1.07);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.35),
+    0 0 0 1.5px var(--bg),
+    0 0 0 3px var(--accent);
 }
 
 [data-branch-drag-source="true"] {
@@ -438,6 +483,7 @@ textarea {
 
 @media (prefers-reduced-motion: reduce) {
   .branch-pointer-drag-active [data-branch-drop-target="commit"],
+  .branch-pointer-drag-active [data-branch-drop-target="commit"]::after,
   .branch-pointer-drag-active [data-branch-drop-target="ref"] {
     transition: none;
   }

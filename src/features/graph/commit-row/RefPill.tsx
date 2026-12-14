@@ -44,6 +44,7 @@ export function RefPill({ refLabel, current, targetSha }: { refLabel: RefLabel; 
   return (
     <span
       {...dndProps}
+      data-branch-current={current ? "true" : undefined}
       className={model.className}
       title={model.title}
       aria-busy={pending || undefined}
