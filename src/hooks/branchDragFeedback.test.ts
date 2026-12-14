@@ -126,7 +126,7 @@ describe("branchDragFeedback", () => {
     feedback.destroy();
   });
 
-  it("clamps ghost position inside viewport bounds including narrow viewports with long branch names", () => {
+  it("flips ghost away from right/bottom edges and clamps in narrow viewports with truncation classes", () => {
     setViewport(320, 200);
     const longSource = "feature/very-long-branch-name-that-would-otherwise-overflow-a-narrow-window";
     const longTarget = "release/another-extremely-long-target-branch-name-for-clamping-test";
@@ -142,14 +142,47 @@ describe("branchDragFeedback", () => {
       host: targetHost,
       target: { kind: "ref", refKind: BranchKind.Local, name: longTarget },
     });
-    // maxLeft = 320 - 296 - 12 = 12, maxTop = 200 - 30 - 12 = 158
-    expect(ghost.style.transform).toBe("translate3d(12px, 158px, 0)");
-    expect(ghost.querySelector(".branch-drag-ghost-source")?.textContent).toBe(longSource);
-    expect(ghost.querySelector(".branch-drag-ghost-target")?.textContent).toBe(longTarget);
+    // Horizontal cannot fit on the left (310 - 14 - 296 = 0 < 12) so clamps to 12;
+    // vertical flips above the cursor (190 - 14 - 30 = 146) so it does not cover the target.
+    expect(ghost.style.transform).toBe("translate3d(12px, 146px, 0)");
+    expect(ghost.className).toContain("max-w-[min(360px,calc(100vw-24px))]");
+    const sourceSpan = ghost.querySelector(".branch-drag-ghost-source")!;
+    const targetSpan = ghost.querySelector(".branch-drag-ghost-target")!;
+    expect(sourceSpan.textContent).toBe(longSource);
+    expect(sourceSpan.className).toContain("truncate");
+    expect(targetSpan.textContent).toBe(longTarget);
+    expect(targetSpan.className).toContain("truncate");
+    expect(targetSpan.className).toContain("data-[target-kind=commit]:shrink-0");
 
     // Near top-left corner clamps to VIEWPORT_PADDING (12px).
     feedback.update(-50, -50, null);
     expect(ghost.style.transform).toBe("translate3d(12px, 12px, 0)");
+
+    feedback.destroy();
+  });
+
+  it("positions ghost cleanly at all four viewport corners without obscuring the pointer", () => {
+    setViewport(800, 600);
+    const feedback = createBranchDragFeedback({ name: "feature", kind: BranchKind.Local }, null);
+    feedback.mount(20, 20);
+    const ghost = document.querySelector(`.${BRANCH_DRAG_GHOST_CLASS}`) as HTMLDivElement;
+    mockRect(ghost, 140, 28);
+
+    // Top-left: stays bottom-right of pointer.
+    feedback.update(20, 20, null);
+    expect(ghost.style.transform).toBe("translate3d(34px, 34px, 0)");
+
+    // Top-right: flips left of pointer (760 - 14 - 140 = 606).
+    feedback.update(760, 20, null);
+    expect(ghost.style.transform).toBe("translate3d(606px, 34px, 0)");
+
+    // Bottom-left: flips above pointer (580 - 14 - 28 = 538).
+    feedback.update(20, 580, null);
+    expect(ghost.style.transform).toBe("translate3d(34px, 538px, 0)");
+
+    // Bottom-right: flips both left and above pointer.
+    feedback.update(760, 580, null);
+    expect(ghost.style.transform).toBe("translate3d(606px, 538px, 0)");
 
     feedback.destroy();
   });

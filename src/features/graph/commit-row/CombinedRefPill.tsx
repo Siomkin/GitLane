@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 import { isMac } from "@/lib/platform";
 import { ShortcutId, matchesContextualEvent, shortcutById } from "@/lib/shortcuts";
 import { useUi, MenuKind } from "@/store/ui";
-import { useBranchRefDrag } from "@/hooks/useBranchRefDrag";
+import { branchRefDragProps } from "@/hooks/branchRefDragProps";
 import { RefPill } from "./RefPill";
 import { useBranchWorktree } from "./useBranchWorktree";
 import { combinedRefPillModel } from "./refPillModel";
@@ -44,7 +44,7 @@ export function CombinedRefPill({
   const pending = useRefPending([local, ...remotes]);
   // Collapsed, the pill stands in for the local branch (the usual drag/menu
   // target); the remote ref is reachable by splitting.
-  const { dndProps } = useBranchRefDrag(local.name, {
+  const dndProps = branchRefDragProps(local.name, {
     draggable: true,
     kind: BranchKind.Local,
     stopPropagation: true,

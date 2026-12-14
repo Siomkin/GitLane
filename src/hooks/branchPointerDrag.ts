@@ -56,6 +56,56 @@ interface BeginArgs {
  * any previous one cleanly instead of leaking duplicate window listeners. */
 let activeAbort: (() => void) | null = null;
 
+/** Observe capture-phase scroll, window resize, and child-list mutations inside
+ * declared drag surfaces, coalescing all triggers into one post-render rAF
+ * callback. Returns a cleanup function that removes listeners, disconnects the
+ * observer, and cancels any pending animation frame. */
+function observeDragRefresh(onFrame: (sourceMutated: boolean) => void): () => void {
+  let rafId: number | null = null;
+  let sourceMutated = false;
+  let active = true;
+
+  const schedule = () => {
+    if (!active || rafId !== null) return;
+    rafId = window.requestAnimationFrame(() => {
+      rafId = null;
+      if (!active) return;
+      const mutated = sourceMutated;
+      sourceMutated = false;
+      onFrame(mutated);
+    });
+  };
+
+  window.addEventListener("scroll", schedule, true);
+  window.addEventListener("resize", schedule);
+
+  let observer: MutationObserver | null = null;
+  if (typeof MutationObserver === "function") {
+    const surfaces = document.querySelectorAll(`[${DRAG_SURFACE_ATTR}]`);
+    if (surfaces.length > 0) {
+      observer = new MutationObserver(() => {
+        sourceMutated = true;
+        schedule();
+      });
+      for (const surface of surfaces) {
+        observer.observe(surface, { childList: true, subtree: true });
+      }
+    }
+  }
+
+  return () => {
+    active = false;
+    if (rafId !== null) {
+      window.cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    window.removeEventListener("scroll", schedule, true);
+    window.removeEventListener("resize", schedule);
+    observer?.disconnect();
+    observer = null;
+  };
+}
+
 /** Arm a drag gesture from a drag source's `onPointerDown`. Registers
  * window-level listeners for the gesture's lifetime; all of them are removed
  * on release, cancel, or Escape. */
@@ -76,9 +126,7 @@ export function beginBranchPointerDrag({ source, event, stopPropagation }: Begin
   let ended = false;
   let lastX = startX;
   let lastY = startY;
-  let refreshRafId: number | null = null;
-  let sourceSyncPending = false;
-  let surfaceObserver: MutationObserver | null = null;
+  let stopObservingLayout: (() => void) | null = null;
 
   const repoSwitched = () => (useRepo.getState().summary?.path ?? null) !== startRepoPath;
 
@@ -90,48 +138,13 @@ export function beginBranchPointerDrag({ source, event, stopPropagation }: Begin
     return match && branchDropAllows(source, match.target) ? match : null;
   };
 
-  const scheduleRefresh = () => {
-    if (!started || ended || refreshRafId !== null) return;
-    refreshRafId = window.requestAnimationFrame(() => {
-      refreshRafId = null;
-      if (ended || !started) return;
-      if (repoSwitched()) {
-        abort();
-        return;
-      }
-      if (sourceSyncPending) {
-        sourceSyncPending = false;
-        feedback.syncSource();
-      }
-      feedback.update(lastX, lastY, resolveAllowedMatch(lastX, lastY, null));
-    });
-  };
-
-  const startObservingSurfaces = () => {
-    if (typeof MutationObserver !== "function" || surfaceObserver) return;
-    const surfaces = document.querySelectorAll(`[${DRAG_SURFACE_ATTR}]`);
-    if (surfaces.length === 0) return;
-    surfaceObserver = new MutationObserver(() => {
-      sourceSyncPending = true;
-      scheduleRefresh();
-    });
-    for (const surface of surfaces) {
-      surfaceObserver.observe(surface, { childList: true, subtree: true });
-    }
-  };
-
   let unsubRepo: (() => void) | null = null;
   let unsubUi: (() => void) | null = null;
 
   const cleanup = () => {
     ended = true;
-    if (refreshRafId !== null) {
-      window.cancelAnimationFrame(refreshRafId);
-      refreshRafId = null;
-    }
-    sourceSyncPending = false;
-    surfaceObserver?.disconnect();
-    surfaceObserver = null;
+    stopObservingLayout?.();
+    stopObservingLayout = null;
     feedback.destroy();
     unsubRepo?.();
     unsubRepo = null;
@@ -140,7 +153,6 @@ export function beginBranchPointerDrag({ source, event, stopPropagation }: Begin
     window.removeEventListener("pointermove", onMove);
     window.removeEventListener("pointerup", onUp);
     window.removeEventListener("pointercancel", onCancel);
-    window.removeEventListener("scroll", onScroll, true);
     window.removeEventListener("keydown", onKeyDown, true);
     window.removeEventListener("blur", abort);
     document.body.classList.remove(BRANCH_DRAG_BODY_CLASS);
@@ -194,21 +206,20 @@ export function beginBranchPointerDrag({ source, event, stopPropagation }: Begin
       started = true;
       useUi.getState().startDrag(source);
       document.body.classList.add(BRANCH_DRAG_BODY_CLASS);
-      startObservingSurfaces();
+      stopObservingLayout = observeDragRefresh((sourceMutated) => {
+        if (repoSwitched()) {
+          abort();
+          return;
+        }
+        if (sourceMutated) feedback.syncSource();
+        feedback.update(lastX, lastY, resolveAllowedMatch(lastX, lastY, null));
+      });
       feedback.mount(lastX, lastY, resolveAllowedMatch(lastX, lastY, e.target));
     } else {
       feedback.update(lastX, lastY, resolveAllowedMatch(lastX, lastY, e.target));
     }
     // Keep the in-flight gesture from selecting text or scrolling the page.
     e.preventDefault();
-  };
-
-  // Capture-phase scroll listener catches scrolling inside virtualized lists
-  // (HistoryWorkspace, BranchNavigator). Combined with `surfaceObserver`, this
-  // handles both same-frame updates and deferred `useFlushSync: false` React
-  // commits after the initial animation frame.
-  const onScroll = () => {
-    scheduleRefresh();
   };
 
   const onUp = (e: PointerEvent) => {
@@ -267,7 +278,6 @@ export function beginBranchPointerDrag({ source, event, stopPropagation }: Begin
   window.addEventListener("pointermove", onMove);
   window.addEventListener("pointerup", onUp);
   window.addEventListener("pointercancel", onCancel);
-  window.addEventListener("scroll", onScroll, true);
   window.addEventListener("keydown", onKeyDown, true);
   window.addEventListener("blur", abort);
 }

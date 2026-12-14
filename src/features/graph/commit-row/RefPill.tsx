@@ -5,7 +5,7 @@ import { remoteTrackingCheckoutCandidate } from "@/lib/remoteBranches";
 import { useRepo } from "@/store/repo";
 import { InlineSpinner } from "@/components/ui/Loading";
 import { useUi, MenuKind } from "@/store/ui";
-import { useBranchRefDrag } from "@/hooks/useBranchRefDrag";
+import { branchRefDragProps } from "@/hooks/branchRefDragProps";
 import { useBranchWorktree } from "./useBranchWorktree";
 import { refPillModel } from "./refPillModel";
 import { PillGlyph } from "./PillGlyph";
@@ -30,7 +30,7 @@ export function RefPill({ refLabel, current, targetSha }: { refLabel: RefLabel; 
   const name = refLabel.name;
   const pending = useRefPending([refLabel]);
   // The pill is nested in a droppable commit row, so stop drag events bubbling.
-  const { dndProps } = useBranchRefDrag(
+  const dndProps = branchRefDragProps(
     name,
     model.dragKind
       ? {

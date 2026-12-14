@@ -17,7 +17,7 @@ const DOM_TEST_TS = [
   "src/features/terminal/panes/paneController.test.ts",
   "src/hooks/branchDragFeedback.test.ts",
   "src/hooks/branchPointerDrag.test.ts",
-  "src/hooks/useBranchRefDrag.test.ts",
+  "src/hooks/branchRefDragProps.test.ts",
   "src/hooks/useOsFolderDrop.test.ts",
   "src/hooks/useLazyDiffs.test.ts",
   "src/hooks/useRepoWatcher.test.ts",

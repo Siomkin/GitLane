@@ -9,7 +9,7 @@ import { useTruncatedTooltip } from "@/components/chrome/overlays";
 import { HighlightMatch } from "@/components/ui/HighlightMatch";
 import { PinFilledIcon, PinIcon, TreeIcon } from "@/components/ui/icons";
 import { pinKey, RowKind } from "@/components/navigation/branch-navigator/refs";
-import { useBranchRefDrag } from "@/hooks/useBranchRefDrag";
+import { branchRefDragProps } from "@/hooks/branchRefDragProps";
 import { useRevealNavigate } from "@/components/navigation/branch-navigator/useRowActions";
 import { RowGlyph } from "./RowGlyph";
 import { IndentGuides, treeIndentPx } from "./treeIndent";
@@ -135,7 +135,7 @@ export function BranchRow({
   const shownName = displayName ?? name;
   const draggable = kind !== RowKind.Tag;
   const syncLabel = kind === RowKind.Local ? syncBadgeLabel(sync) : null;
-  const { dndProps } = useBranchRefDrag(
+  const dndProps = branchRefDragProps(
     name,
     draggable
       ? { draggable: true, kind }

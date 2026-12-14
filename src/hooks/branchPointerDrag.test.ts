@@ -601,4 +601,39 @@ describe("branchPointerDrag live feedback", () => {
     await Promise.resolve();
     expect(rafSpy.mock.calls.length).toBe(callsAfterCleanup);
   });
+
+  it("refreshes hovered target and ghost on window resize with a stationary pointer and detaches listener on cleanup", () => {
+    const rowA = commitTarget("a4e2c19000", "a4e2c19");
+    const rowB = commitTarget("c3f91a2000", "c3f91a2");
+    let hitEl: Element | null = rowA;
+    mockElementFromPoint(() => hitEl);
+
+    const { rafSpy, flush } = mockAnimationFrames();
+
+    const sourceEl = refTarget("feature/token-refresh", "local");
+    beginBranchPointerDrag({
+      source: { name: "feature/token-refresh", kind: "local" },
+      event: stubPointerDown({ currentTarget: sourceEl }),
+    });
+    window.dispatchEvent(new PointerEvent("pointermove", { clientX: 80, clientY: 90, bubbles: true }));
+    expect(rowA.getAttribute(DROP_TARGET_ACTIVE_ATTR)).toBe("true");
+    expect(ghostEl()?.textContent).toBe("feature/token-refresh → a4e2c19");
+
+    // Window resize shifts rowB under the stationary pointer without pointermove or DOM mutation.
+    hitEl = rowB;
+    window.dispatchEvent(new Event("resize"));
+    window.dispatchEvent(new Event("resize")); // coalesced to one rAF
+    expect(rafSpy).toHaveBeenCalledTimes(1);
+    flush();
+
+    expect(rowA.hasAttribute(DROP_TARGET_ACTIVE_ATTR)).toBe(false);
+    expect(rowB.getAttribute(DROP_TARGET_ACTIVE_ATTR)).toBe("true");
+    expect(ghostEl()?.textContent).toBe("feature/token-refresh → c3f91a2");
+
+    // Cleanup detaches the resize listener.
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    const callsAfterCleanup = rafSpy.mock.calls.length;
+    window.dispatchEvent(new Event("resize"));
+    expect(rafSpy.mock.calls.length).toBe(callsAfterCleanup);
+  });
 });

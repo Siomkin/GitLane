@@ -417,41 +417,37 @@ textarea {
     filter 140ms ease-out;
 }
 
-[data-branch-drop-target="commit"][data-branch-drop-active="true"] {
-  --row-tint: rgba(255, 255, 255, 0.06);
-  background-color: var(--row-tint);
-  opacity: 1;
+.gp-root {
+  --branch-drop-halo: color-mix(in srgb, var(--accent) 22%, transparent);
+  --branch-commit-drop-tint: rgba(255, 255, 255, 0.06);
 }
 
-.gp-root:not(.dark) [data-branch-drop-target="commit"][data-branch-drop-active="true"] {
-  --row-tint: rgba(0, 0, 0, 0.05);
+.gp-root:not(.dark) {
+  --branch-drop-halo: color-mix(in srgb, var(--accent) 18%, transparent);
+  --branch-commit-drop-tint: rgba(0, 0, 0, 0.05);
+}
+
+[data-branch-drop-target="commit"][data-branch-drop-active="true"] {
+  --row-tint: var(--branch-commit-drop-tint);
+  background-color: var(--row-tint);
+  opacity: 1;
 }
 
 [data-branch-drop-target="ref"][data-branch-drop-active="true"] {
   background-image: linear-gradient(var(--accent-soft), var(--accent-soft));
   border-color: var(--accent);
-  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--accent) 22%, transparent);
+  box-shadow: 0 0 0 1.5px var(--branch-drop-halo);
 }
 
-.gp-root:not(.dark) [data-branch-drop-target="ref"][data-branch-drop-active="true"] {
-  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--accent) 18%, transparent);
-}
-
-/* Navigator BranchRows have no default border, so add a crisp 1px inset ring. */
-div[data-branch-drop-target="ref"][data-branch-drop-active="true"] {
+/* Navigator rows have no default border, so add a crisp 1px inset ring. */
+[data-branch-drag-surface="navigator"] [data-branch-drop-target="ref"][data-branch-drop-active="true"] {
   box-shadow:
     inset 0 0 0 1px var(--accent),
-    0 0 0 1.5px color-mix(in srgb, var(--accent) 22%, transparent);
-}
-
-.gp-root:not(.dark) div[data-branch-drop-target="ref"][data-branch-drop-active="true"] {
-  box-shadow:
-    inset 0 0 0 1px var(--accent),
-    0 0 0 1.5px color-mix(in srgb, var(--accent) 18%, transparent);
+    0 0 0 1.5px var(--branch-drop-halo);
 }
 
 /* Solid-accent current-branch pills (`bg-[var(--accent)] text-white`) would
-   hide an accent-on-accent outline; lift them with a crisp surface-cutout
+   hide an accent-on-accent border; lift them with a crisp surface-cutout
    double ring so the active drop target reads clearly in both themes and
    against a selected row tint. */
 [data-branch-drop-target="ref"][data-branch-current="true"][data-branch-drop-active="true"] {

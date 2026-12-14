@@ -19,7 +19,6 @@ import {
   DRAG_SURFACE_ATTR,
   DROP_TARGET_ACTIVE_ATTR,
   DROP_TARGET_ATTR,
-  type BranchDropDescriptor,
   type BranchDropTargetMatch,
 } from "@/lib/branchDragTargets";
 
@@ -37,6 +36,16 @@ const GHOST_OFFSET_X = 14;
 const GHOST_OFFSET_Y = 14;
 const VIEWPORT_PADDING = 12;
 
+function positionAxis(pointer: number, size: number, viewport: number, offset: number): number {
+  const preferred = pointer + offset;
+  if (viewport <= 0) return preferred;
+
+  const max = Math.max(VIEWPORT_PADDING, viewport - size - VIEWPORT_PADDING);
+  const opposite = pointer - offset - size;
+  const pos = preferred > max && opposite >= VIEWPORT_PADDING ? opposite : preferred;
+  return Math.min(Math.max(VIEWPORT_PADDING, pos), max);
+}
+
 export interface BranchDragFeedback {
   mount(x: number, y: number, activeMatch?: BranchDropTargetMatch | null): void;
   update(x: number, y: number, activeMatch: BranchDropTargetMatch | null): void;
@@ -51,26 +60,12 @@ interface MountedFeedback {
   sourceEl: Element | null;
   sourceSurface: Element | null;
   activeHost: Element | null;
-  targetKey: string | null;
+  targetKind: "commit" | "ref" | null;
+  targetLabel: string | null;
   width: number;
   height: number;
   viewportWidth: number;
   viewportHeight: number;
-}
-
-function targetChipInfo(target: BranchDropDescriptor): { key: string; label: string; kind: "commit" | "ref" } {
-  if (target.kind === "commit") {
-    return {
-      key: `commit:${target.sha}:${target.shortSha}`,
-      label: target.shortSha,
-      kind: "commit",
-    };
-  }
-  return {
-    key: `ref:${target.refKind}:${target.name}`,
-    label: target.name,
-    kind: "ref",
-  };
 }
 
 /** Locate a remounted drag source inside its originating virtualized surface
@@ -122,14 +117,19 @@ export function createBranchDragFeedback(
       state.activeHost?.setAttribute(DROP_TARGET_ACTIVE_ATTR, "true");
     }
 
-    const info = activeMatch ? targetChipInfo(activeMatch.target) : null;
-    const nextKey = info?.key ?? null;
-    if (nextKey === state.targetKey) return false;
+    const nextKind = activeMatch ? activeMatch.target.kind : null;
+    const nextLabel = activeMatch
+      ? activeMatch.target.kind === "commit"
+        ? activeMatch.target.shortSha
+        : activeMatch.target.name
+      : null;
+    if (nextKind === state.targetKind && nextLabel === state.targetLabel) return false;
 
-    state.targetKey = nextKey;
-    if (info) {
-      state.target.textContent = info.label;
-      state.target.setAttribute("data-target-kind", info.kind);
+    state.targetKind = nextKind;
+    state.targetLabel = nextLabel;
+    if (nextKind && nextLabel) {
+      state.target.textContent = nextLabel;
+      state.target.setAttribute("data-target-kind", nextKind);
       if (!state.destination.isConnected) state.ghost.appendChild(state.destination);
     } else {
       state.destination.remove();
@@ -150,16 +150,8 @@ export function createBranchDragFeedback(
       measureGhost(state);
     }
 
-    let left = x + GHOST_OFFSET_X;
-    let top = y + GHOST_OFFSET_Y;
-    if (state.viewportWidth > 0) {
-      const maxLeft = Math.max(VIEWPORT_PADDING, state.viewportWidth - state.width - VIEWPORT_PADDING);
-      left = Math.min(Math.max(VIEWPORT_PADDING, left), maxLeft);
-    }
-    if (state.viewportHeight > 0) {
-      const maxTop = Math.max(VIEWPORT_PADDING, state.viewportHeight - state.height - VIEWPORT_PADDING);
-      top = Math.min(Math.max(VIEWPORT_PADDING, top), maxTop);
-    }
+    const left = positionAxis(x, state.width, state.viewportWidth, GHOST_OFFSET_X);
+    const top = positionAxis(y, state.height, state.viewportHeight, GHOST_OFFSET_Y);
     state.ghost.style.transform = `translate3d(${Math.round(left)}px, ${Math.round(top)}px, 0)`;
   };
 
@@ -200,7 +192,8 @@ export function createBranchDragFeedback(
         sourceEl,
         sourceSurface,
         activeHost: null,
-        targetKey: null,
+        targetKind: null,
+        targetLabel: null,
         width: 0,
         height: 0,
         viewportWidth: 0,

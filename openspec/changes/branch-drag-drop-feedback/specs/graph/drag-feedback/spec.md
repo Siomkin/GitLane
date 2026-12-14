@@ -8,12 +8,12 @@ Defines the live visual feedback shown while dragging a branch ref across commit
 
 ### Requirement: Hovered valid drop target highlights distinctly during drag
 
-While a pointer-driven branch drag is active, GitLane MUST highlight only the single valid drop target currently under the pointer with smooth transitions and clear it when the pointer leaves. Hovered bare commit rows MUST show a subtle accent wash with no text shift. Hovered valid ref targets MUST show an active accent border and tint, while non-hovered and invalid targets MUST stay quiet.
+While a pointer-driven branch drag is active, GitLane MUST highlight only the single valid drop target currently under the pointer with smooth transitions and clear it when the pointer leaves. Hovered bare commit rows MUST show a neutral wash and a smooth-fading dotted accent inset border distinct from selected rows with no text shift. Hovered valid ref targets MUST show a crisp active accent border and tint (with a high-contrast surface-cutout ring on solid-accent current branch pills), while non-hovered and invalid targets MUST stay quiet.
 
 #### Scenario: Dragging a local branch across bare commit rows
 - **GIVEN** the user starts dragging local branch `feature/token-refresh` past the drag threshold
 - **WHEN** the pointer moves onto bare commit row `a4e2c19` and then moves onto bare commit row `c3f91a2`
-- **THEN** commit row `a4e2c19` shows the active accent tint while hovered, smoothly clears when the pointer leaves, and commit row `c3f91a2` becomes the sole highlighted commit row
+- **THEN** commit row `a4e2c19` shows the neutral wash and dotted inset drop highlight while hovered, smoothly clears when the pointer leaves, and commit row `c3f91a2` becomes the sole highlighted commit row
 
 #### Scenario: Dragging a local branch over another branch pill
 - **GIVEN** the user is dragging local branch `feature/token-refresh`
