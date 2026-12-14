@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useVirtualizer, type Rect, type Virtualizer } from "@tanstack/react-virtual";
+import { dragSurfaceAttrs } from "@/lib/branchDragTargets";
 import { useRepo } from "@/store/repo";
 import { sanitizeNavViewMode, useUi } from "@/store/ui";
 import { NAV_CATEGORIES, NavCategory, type NavCategoryDef } from "./refs";
@@ -297,7 +298,7 @@ export function BranchNavigator({
 
       <div className="flex min-h-0 flex-1">
         <CategorySidebar active={category} counts={counts} onSelect={selectCategory} compact={compact} />
-        <div ref={scrollRef} className="min-w-0 flex-1 overflow-auto p-1.5">
+        <div ref={scrollRef} {...dragSurfaceAttrs("navigator")} className="min-w-0 flex-1 overflow-auto p-1.5">
           {list}
         </div>
       </div>

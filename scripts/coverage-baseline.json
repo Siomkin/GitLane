@@ -579,7 +579,7 @@
   "src/hooks/repoWatcher.ts": 100,
   "src/hooks/useAutoFetch.ts": 100,
   "src/hooks/useBackdropDismiss.ts": 100,
-  "src/hooks/useBranchRefDrag.ts": 96,
+  "src/hooks/branchRefDragProps.ts": 96,
   "src/hooks/useCopyFeedback.ts": 100,
   "src/hooks/useDismiss.ts": 100,
   "src/hooks/useDraftPersist.ts": 80.6,

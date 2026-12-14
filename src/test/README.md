@@ -36,7 +36,7 @@ gaps already handled: `navigator.clipboard` is getter-only (shimmed centrally in
 (shadow it with an own property instead); a plain-object `dataTransfer` passed to
 `fireEvent.dragStart` is merged onto happy-dom's real `DataTransfer`, so its
 `effectAllowed` value doesn't round-trip to the stub (assert drag payloads by
-driving the handler directly, as `useBranchRefDrag.test.ts` does).
+driving the handler directly, as `branchRefDragProps.test.ts` does).
 
 ## Coverage
 

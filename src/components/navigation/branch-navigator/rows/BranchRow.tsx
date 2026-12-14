@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
-import { DROP_TARGET_RING, focusRing } from "@/lib/ui";
+import { focusRing } from "@/lib/ui";
 import type { BranchSyncState } from "@/lib/api";
 import { syncBadgeLabel, syncTitle } from "@/lib/branchSync";
 import { useUi, MenuKind } from "@/store/ui";
@@ -9,7 +9,7 @@ import { useTruncatedTooltip } from "@/components/chrome/overlays";
 import { HighlightMatch } from "@/components/ui/HighlightMatch";
 import { PinFilledIcon, PinIcon, TreeIcon } from "@/components/ui/icons";
 import { pinKey, RowKind } from "@/components/navigation/branch-navigator/refs";
-import { useBranchRefDrag } from "@/hooks/useBranchRefDrag";
+import { branchRefDragProps } from "@/hooks/branchRefDragProps";
 import { useRevealNavigate } from "@/components/navigation/branch-navigator/useRowActions";
 import { RowGlyph } from "./RowGlyph";
 import { IndentGuides, treeIndentPx } from "./treeIndent";
@@ -135,10 +135,10 @@ export function BranchRow({
   const shownName = displayName ?? name;
   const draggable = kind !== RowKind.Tag;
   const syncLabel = kind === RowKind.Local ? syncBadgeLabel(sync) : null;
-  const { isDropTarget, dndProps } = useBranchRefDrag(
+  const dndProps = branchRefDragProps(
     name,
     draggable
-      ? { draggable: true, kind, droppable: true }
+      ? { draggable: true, kind }
       : { draggable: false },
   );
 
@@ -155,7 +155,6 @@ export function BranchRow({
         isCurrent
           ? "bg-[var(--accent-soft)]"
           : "hover:bg-black/5 dark:hover:bg-white/5",
-        isDropTarget && DROP_TARGET_RING,
       )}
     >
       <IndentGuides depth={depth} />

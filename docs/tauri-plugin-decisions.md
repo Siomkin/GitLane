@@ -406,7 +406,7 @@ time; A guards the runtime shape); it is not required now.
   Tauri plugin, capability permission, or CSP entry is required.
 - **Internal DnD coexistence:** Enabling native drag-and-drop disables HTML5 `dataTransfer`
   drag-and-drop inside the webview on Windows and Linux. `RepoTabStrip` already uses
-  `@dnd-kit/react` pointer sensors; branch ref drag-and-drop (`src/hooks/useBranchRefDrag.ts`
+  `@dnd-kit/react` pointer sensors; branch ref drag-and-drop (`src/hooks/branchRefDragProps.ts`
   + `src/hooks/branchPointerDrag.ts` + `src/lib/branchDragTargets.ts`) uses pointer events
   and declarative `[data-branch-drop-target]` attributes instead of HTML5 DnD so both
   OS drops and in-app drags work identically across platforms.

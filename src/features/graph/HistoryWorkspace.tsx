@@ -1,6 +1,7 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useVirtualizer } from "@tanstack/react-virtual";
+import { dragSurfaceAttrs } from "@/lib/branchDragTargets";
 import { GEOMETRY, graphLaneX } from "./palette";
 import { GraphLayer } from "./GraphLayer";
 import { HistorySearchBar } from "./HistorySearchBar";
@@ -229,6 +230,7 @@ export const HistoryWorkspace = () => {
       <div
         ref={scrollRef}
         data-testid="history-scroll"
+        {...dragSurfaceAttrs("graph")}
         // Focusable so arrow navigation survives rows unmounting as the virtual
         // window scrolls; -1 keeps it out of the tab order. Claiming focus on
         // mousedown (as the changed-file lists do) means a click anywhere in the

@@ -1,13 +1,11 @@
 import { useTranslation } from "react-i18next";
 import { RefKind, type RefLabel } from "@/lib/api";
-import { cn } from "@/lib/cn";
 import { CheckoutBusyError, pendingMatchesLabel } from "@/lib/checkoutPending";
 import { remoteTrackingCheckoutCandidate } from "@/lib/remoteBranches";
-import { DROP_TARGET_RING } from "@/lib/ui";
 import { useRepo } from "@/store/repo";
 import { InlineSpinner } from "@/components/ui/Loading";
 import { useUi, MenuKind } from "@/store/ui";
-import { useBranchRefDrag } from "@/hooks/useBranchRefDrag";
+import { branchRefDragProps } from "@/hooks/branchRefDragProps";
 import { useBranchWorktree } from "./useBranchWorktree";
 import { refPillModel } from "./refPillModel";
 import { PillGlyph } from "./PillGlyph";
@@ -32,16 +30,12 @@ export function RefPill({ refLabel, current, targetSha }: { refLabel: RefLabel; 
   const name = refLabel.name;
   const pending = useRefPending([refLabel]);
   // The pill is nested in a droppable commit row, so stop drag events bubbling.
-  const { isDropTarget, dndProps } = useBranchRefDrag(
+  const dndProps = branchRefDragProps(
     name,
     model.dragKind
       ? {
           draggable: true,
           kind: model.dragKind,
-          // Local branches and remote-tracking refs are both drop targets:
-          // dropping onto a remote ref moves the dragged local branch onto it
-          // (e.g. fast-forward develop → origin/develop).
-          droppable: true,
           stopPropagation: true,
         }
       : { draggable: false, stopPropagation: true },
@@ -50,7 +44,8 @@ export function RefPill({ refLabel, current, targetSha }: { refLabel: RefLabel; 
   return (
     <span
       {...dndProps}
-      className={cn(model.className, isDropTarget && DROP_TARGET_RING)}
+      data-branch-current={current ? "true" : undefined}
+      className={model.className}
       title={model.title}
       aria-busy={pending || undefined}
       onClick={(e) => e.stopPropagation()}

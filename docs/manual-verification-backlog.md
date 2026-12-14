@@ -57,6 +57,13 @@ Setup: `git init` a scratch repo with a few commits, a second branch, a symlink,
   it is promoted to the direct `Open in <Name>` item next time; break a configured command and
   confirm the launch error toast offers "Open Settings" routing to External Editors.
   *(archive/2026-12-09-open-in-external-editor 6.3, local remainder)*
+- [ ] In both Light and Dark themes, drag a local branch onto bare commit rows (dotted inset
+  frame + `branch → shortSha` ghost), onto another branch pill and the checked-out current
+  branch pill (active ref ring / surface-cutout double ring + `branch → targetBranch`), across
+  viewport edges (ghost flips instead of obscuring the target), while scrolling past overscan
+  with a stationary pointer, drag a remote ref over a bare commit row (no highlight), and
+  verify `Escape` / drop cleans up completely.
+  *(archive/2026-12-14-branch-drag-drop-feedback 3.2)*
 
 ## Sitting B: GitHub, two `gh` accounts (about 30 min)
 

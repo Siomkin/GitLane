@@ -227,3 +227,39 @@ describe("RefPill double-click", () => {
     expect(useRepo.getState().checkoutPending).toEqual({});
   });
 });
+
+describe("current-branch drag target attribute", () => {
+  it("stamps data-branch-current only on checked-out RefPill and CombinedRefPill", () => {
+    const { rerender } = render(<RefPill refLabel={local} current={true} targetSha="abc" />);
+    expect(pill("develop")).toHaveAttribute("data-branch-current", "true");
+
+    rerender(<RefPill refLabel={local} current={false} targetSha="abc" />);
+    expect(pill("develop")).not.toHaveAttribute("data-branch-current");
+
+    rerender(
+      <CombinedRefPill
+        base="develop"
+        local={local}
+        remotes={[remote]}
+        current={true}
+        expanded={false}
+        onToggle={() => {}}
+        targetSha="abc"
+      />,
+    );
+    expect(screen.getByRole("button")).toHaveAttribute("data-branch-current", "true");
+
+    rerender(
+      <CombinedRefPill
+        base="develop"
+        local={local}
+        remotes={[remote]}
+        current={false}
+        expanded={false}
+        onToggle={() => {}}
+        targetSha="abc"
+      />,
+    );
+    expect(screen.getByRole("button")).not.toHaveAttribute("data-branch-current");
+  });
+});

@@ -12,9 +12,10 @@
 // The gesture protocol mirrors what the browser did for free:
 // - a press that moves less than the threshold stays a click (the element's
 //   own onClick still fires; no drag state is ever written);
-// - crossing the threshold writes `draggingFrom` (which lights the drop-ring
-//   highlight on every valid target, exactly as before) and adds the
-//   body-drag class (no text selection, move cursor);
+// - crossing the threshold writes `draggingFrom`, adds the body-drag class (no
+//   text selection, move cursor), dims the drag source in place, and mounts the
+//   floating drag ghost while toggling `data-branch-drop-active="true"` on the
+//   single hovered valid target (zero React re-renders);
 // - releasing over a valid target opens the action menu at the pointer (the
 //   store clears the drag itself); releasing anywhere else — Escape, window
 //   blur, pointercancel — clears it;
@@ -26,18 +27,19 @@ import { useRepo } from "@/store/repo";
 import { MenuKind, useUi } from "@/store/ui";
 import type { BranchDragRef } from "@/lib/graphActions";
 import {
+  DRAG_SURFACE_ATTR,
   branchDropAllows,
   branchDropMenuTarget,
-  findBranchDropTarget,
+  resolveBranchDropTargetAtPoint,
 } from "@/lib/branchDragTargets";
+import { createBranchDragFeedback } from "./branchDragFeedback";
 
 /** Pointer movement past this many pixels turns a press into a drag; below it
  * the gesture stays a click. */
 export const BRANCH_DRAG_THRESHOLD_PX = 6;
 
 /** Set on `<body>` while a pointer drag is live — kills text selection and
- * shows the move cursor, matching what the browser did for HTML5 drags.
- * Defined in App.css. */
+ * shows the grabbing cursor. Defined in App.css. */
 export const BRANCH_DRAG_BODY_CLASS = "branch-pointer-drag-active";
 
 interface BeginArgs {
@@ -54,6 +56,56 @@ interface BeginArgs {
  * any previous one cleanly instead of leaking duplicate window listeners. */
 let activeAbort: (() => void) | null = null;
 
+/** Observe capture-phase scroll, window resize, and child-list mutations inside
+ * declared drag surfaces, coalescing all triggers into one post-render rAF
+ * callback. Returns a cleanup function that removes listeners, disconnects the
+ * observer, and cancels any pending animation frame. */
+function observeDragRefresh(onFrame: (sourceMutated: boolean) => void): () => void {
+  let rafId: number | null = null;
+  let sourceMutated = false;
+  let active = true;
+
+  const schedule = () => {
+    if (!active || rafId !== null) return;
+    rafId = window.requestAnimationFrame(() => {
+      rafId = null;
+      if (!active) return;
+      const mutated = sourceMutated;
+      sourceMutated = false;
+      onFrame(mutated);
+    });
+  };
+
+  window.addEventListener("scroll", schedule, true);
+  window.addEventListener("resize", schedule);
+
+  let observer: MutationObserver | null = null;
+  if (typeof MutationObserver === "function") {
+    const surfaces = document.querySelectorAll(`[${DRAG_SURFACE_ATTR}]`);
+    if (surfaces.length > 0) {
+      observer = new MutationObserver(() => {
+        sourceMutated = true;
+        schedule();
+      });
+      for (const surface of surfaces) {
+        observer.observe(surface, { childList: true, subtree: true });
+      }
+    }
+  }
+
+  return () => {
+    active = false;
+    if (rafId !== null) {
+      window.cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    window.removeEventListener("scroll", schedule, true);
+    window.removeEventListener("resize", schedule);
+    observer?.disconnect();
+    observer = null;
+  };
+}
+
 /** Arm a drag gesture from a drag source's `onPointerDown`. Registers
  * window-level listeners for the gesture's lifetime; all of them are removed
  * on release, cancel, or Escape. */
@@ -64,23 +116,36 @@ export function beginBranchPointerDrag({ source, event, stopPropagation }: Begin
   const startX = event.clientX;
   const startY = event.clientY;
   const pointerId = event.pointerId;
+  const sourceEl = event.currentTarget instanceof Element ? event.currentTarget : null;
+  const feedback = createBranchDragFeedback(source, sourceEl);
   // Bind the gesture to the repository active at pointerdown so switching tabs
   // mid-drag (e.g. via keyboard shortcut) can never apply repo A's branch onto
   // a target in repo B.
   const startRepoPath = useRepo.getState().summary?.path ?? null;
   let started = false;
   let ended = false;
+  let lastX = startX;
+  let lastY = startY;
+  let stopObservingLayout: (() => void) | null = null;
 
   const repoSwitched = () => (useRepo.getState().summary?.path ?? null) !== startRepoPath;
 
   const isForeignPointer = (e: PointerEvent) =>
     pointerId !== undefined && e.pointerId !== undefined && e.pointerId !== pointerId;
 
+  const resolveAllowedMatch = (x: number, y: number, fallbackTarget: EventTarget | null) => {
+    const match = resolveBranchDropTargetAtPoint(x, y, fallbackTarget);
+    return match && branchDropAllows(source, match.target) ? match : null;
+  };
+
   let unsubRepo: (() => void) | null = null;
   let unsubUi: (() => void) | null = null;
 
   const cleanup = () => {
     ended = true;
+    stopObservingLayout?.();
+    stopObservingLayout = null;
+    feedback.destroy();
     unsubRepo?.();
     unsubRepo = null;
     unsubUi?.();
@@ -134,11 +199,24 @@ export function beginBranchPointerDrag({ source, event, stopPropagation }: Begin
       abort();
       return;
     }
+    lastX = e.clientX;
+    lastY = e.clientY;
     if (!started) {
-      if (Math.hypot(e.clientX - startX, e.clientY - startY) < BRANCH_DRAG_THRESHOLD_PX) return;
+      if (Math.hypot(lastX - startX, lastY - startY) < BRANCH_DRAG_THRESHOLD_PX) return;
       started = true;
       useUi.getState().startDrag(source);
       document.body.classList.add(BRANCH_DRAG_BODY_CLASS);
+      stopObservingLayout = observeDragRefresh((sourceMutated) => {
+        if (repoSwitched()) {
+          abort();
+          return;
+        }
+        if (sourceMutated) feedback.syncSource();
+        feedback.update(lastX, lastY, resolveAllowedMatch(lastX, lastY, null));
+      });
+      feedback.mount(lastX, lastY, resolveAllowedMatch(lastX, lastY, e.target));
+    } else {
+      feedback.update(lastX, lastY, resolveAllowedMatch(lastX, lastY, e.target));
     }
     // Keep the in-flight gesture from selecting text or scrolling the page.
     e.preventDefault();
@@ -151,11 +229,11 @@ export function beginBranchPointerDrag({ source, event, stopPropagation }: Begin
       return;
     }
     const wasStarted = started;
-    const hit = e.target instanceof Element ? findBranchDropTarget(e.target) : null;
+    const allowed = wasStarted ? resolveAllowedMatch(e.clientX, e.clientY, e.target) : null;
     cleanup();
     if (!wasStarted) return;
     suppressClick();
-    if (hit && branchDropAllows(source, hit)) {
+    if (allowed) {
       // `openMenu` clears `draggingFrom` in the same store write — no
       // additional clearDrag, exactly like the HTML5 onDrop did.
       useUi.getState().openMenu({
@@ -164,7 +242,7 @@ export function beginBranchPointerDrag({ source, event, stopPropagation }: Begin
           x: e.clientX,
           y: e.clientY,
           from: source,
-          to: branchDropMenuTarget(hit),
+          to: branchDropMenuTarget(allowed.target),
         },
       });
     } else {
