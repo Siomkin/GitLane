@@ -14,11 +14,11 @@ When dragging a branch ref onto another commit in the history graph, there is no
 
 ## What Changes
 
-Adopt **Variant B (Dashed Frame + Target-Aware Ghost)** driven imperatively from `branchPointerDrag.ts` during `pointermove` with zero React re-renders:
+Adopt refined **Variant B (Smooth Tint + Target-Aware Ghost)** driven imperatively from `branchPointerDrag.ts` during `pointermove` with zero React re-renders:
 
-- **Active hovered commit-row feedback:** Hit-test pointer coordinates on `pointermove` and capture-phase `scroll` using a shared `document.elementFromPoint(x, y)` helper + `findBranchDropTargetMatch` + `branchDropAllows` (the same path used on `pointerup`), toggling `data-branch-drop-active="true"` on the single currently hovered valid drop target host. Style hovered bare commit rows with a subtle accent wash and a `1.5px` dashed rounded inset accent border — clearly distinct from a selected commit row's solid left bar and wash, with zero layout shift.
-- **Active hovered ref-pill / navigator-row feedback & zero ref-pill re-renders:** Style hovered ref targets (`[data-branch-drop-target="ref"][data-branch-drop-active="true"]`) with a solid accent border, `accent-soft` fill, and subtle accent glow ring. Remove the blanket passive `DROP_TARGET_RING` and the `useUi((s) => s.draggingFrom)` subscription from `useBranchRefDrag` so neither commit rows nor ref pills re-render on drag start or end.
-- **Dimmed drag source:** Mark the dragged source element with `data-branch-drag-source="true"` while a drag is active (reduced opacity + dashed border) so the user can see which ref was picked up.
+- **Active hovered commit-row feedback:** Hit-test pointer coordinates on `pointermove`, capture-phase `scroll`, and scoped virtualized DOM mutations using a shared `document.elementFromPoint(x, y)` helper + `findBranchDropTargetMatch` + `branchDropAllows` (the same path used on `pointerup`), toggling `data-branch-drop-active="true"` on the single currently hovered valid drop target host. Style hovered commit rows with a smooth `140ms ease-out` subtle accent wash (no dashed row border) with zero layout shift.
+- **Active hovered ref-pill / navigator-row feedback & zero ref-pill re-renders:** Style hovered ref targets (`[data-branch-drop-target="ref"][data-branch-drop-active="true"]`) with a slim `1px` accent outline, `accent-soft` fill, and subtle `1.5px` accent halo with smooth transitions. Remove the blanket passive `DROP_TARGET_RING`, redundant `droppable` option, and `useUi((s) => s.draggingFrom)` subscription from `useBranchRefDrag` so neither commit rows nor ref pills re-render on drag start or end.
+- **Dimmed drag source:** Mark the dragged source element with `data-branch-drag-source="true"` while a drag is active (reduced opacity + `1px` dashed accent outline) and restore dimming if the source row unmounts and remounts within its originating virtualized surface.
 - **Target-aware floating drag ghost:** Mount a lightweight `pointer-events: none` fixed ghost pill following the pointer (`transform: translate3d(...)`, clamped inside viewport bounds with bounded `max-width` and ellipsis truncation on both source and target labels) showing the dragged ref name and, whenever hovering a valid drop target, an inline `→ <target>` chip (`→ a4e2c19` for a commit row, `→ fix/race-cleanup` for a ref pill).
 - **Clean lifecycle teardown:** Remove the ghost element, `data-branch-drop-active`, and `data-branch-drag-source` on `pointerup`, `pointercancel`, `Escape`, window `blur`, repo switch, or external `draggingFrom` clear.
 
@@ -43,7 +43,7 @@ _(None — existing drop eligibility rules and ActionMenu opening behavior remai
 ## Secrets, Auth & IPC Risk
 
 - **None:** Pure frontend DOM/CSS gesture feedback. No Tauri commands, Rust changes, network calls, or secrets/tokens are involved.
-- **CSP compliance:** All static styling lives in `src/App.css` (covered by `style-src 'self'`); only the ghost's live `transform` coordinate is written as an inline `style` attribute (permitted by `style-src-attr`, matching `dndFeedback.css`).
+- **CSP compliance:** All static styling uses Tailwind v4 utilities and `@apply` rules compiled into `src/App.css` (covered by `style-src 'self'`); only the ghost's live `transform` coordinate is written as an inline `style` attribute (permitted by `style-src-attr`, matching `dndFeedback.css`).
 
 ## Existing Patterns to Copy
 
@@ -53,4 +53,4 @@ _(None — existing drop eligibility rules and ActionMenu opening behavior remai
 
 ## Impact
 
-- **Frontend:** `src/hooks/branchPointerDrag.ts`, new cohesive helper `src/hooks/branchDragFeedback.ts` (ghost + active/source DOM attribute controller), `src/lib/branchDragTargets.ts` (return host element alongside decoded descriptor), `src/lib/ui.ts` (remove unused `DROP_TARGET_RING`), `src/App.css`, `src/features/graph/commit-row/RefPill.tsx`, `src/features/graph/commit-row/CombinedRefPill.tsx`, `src/components/navigation/branch-navigator/rows/BranchRow.tsx`, `src/hooks/useBranchRefDrag.ts`, and unit tests.
+- **Frontend:** `src/hooks/branchPointerDrag.ts`, new cohesive helper `src/hooks/branchDragFeedback.ts` (ghost + active/source DOM attribute controller), `src/lib/branchDragTargets.ts` (host match, coordinate hit-testing, and drag surface markers), `src/lib/ui.ts` (remove unused `DROP_TARGET_RING`), `src/App.css`, `src/features/graph/HistoryWorkspace.tsx`, `src/features/graph/commit-row/RefPill.tsx`, `src/features/graph/commit-row/CombinedRefPill.tsx`, `src/components/navigation/branch-navigator/BranchNavigator.tsx`, `src/components/navigation/branch-navigator/rows/BranchRow.tsx`, `src/hooks/useBranchRefDrag.ts`, and unit tests.

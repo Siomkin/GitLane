@@ -2,21 +2,21 @@
 
 ## Context
 
-See `proposal.md` for motivation and GitHub issue #745 for the approved Variant B visual design.
+See `proposal.md` for motivation and GitHub issue #745 for the refined Variant B visual design.
 
-Branch dragging is handled entirely in the frontend by `src/hooks/branchPointerDrag.ts` and `src/lib/branchDragTargets.ts`:
+Branch dragging is handled entirely in the frontend by `src/hooks/branchPointerDrag.ts`, `src/hooks/branchDragFeedback.ts`, and `src/lib/branchDragTargets.ts`:
 - `CommitRow` stamps `data-branch-drop-target="commit"` (`commitDropTargetAttrs`) and intentionally does **not** subscribe to `useUi((s) => s.draggingFrom)` so starting a drag never re-renders virtualized graph rows.
-- `RefPill`, `CombinedRefPill`, and `BranchRow` wire `useBranchRefDrag`, which stamps `data-branch-drop-target="ref"` (`refDropTargetAttrs`) and currently subscribes to `draggingFrom` to apply `DROP_TARGET_RING` to every valid ref at once.
-- `branchPointerDrag.ts` is currently 205 lines (just inside the 201–400 look band under `bun run sizes`).
+- `RefPill`, `CombinedRefPill`, and `BranchRow` wire `useBranchRefDrag`, which stamps `data-branch-drop-target="ref"` (`refDropTargetAttrs`) and no longer subscribes to `draggingFrom`.
+- `HistoryWorkspace` and `BranchNavigator` stamp `data-branch-drag-surface` (`dragSurfaceAttrs("graph" | "navigator")`) on their persistent virtualized scroll containers.
 - GitLane's CSP enforces `style-src 'self'` (no runtime `<style>` injection) while permitting inline `style` attributes (`style-src-attr`), and dark mode is class-based (`.gp-root.dark` vs `.gp-root:not(.dark)`).
 
 ## Goals / Non-Goals
 
 **Goals:**
-- Deliver Variant B visual feedback (dashed inset frame on hovered commit rows, active border/glow on hovered ref targets, dimmed source pill, and target-aware floating ghost `source → target`) in both Light and Dark themes.
+- Deliver refined Variant B visual feedback in both Light and Dark themes: subtle accent wash on hovered commit rows (no dashed inset border), crisp `1px` active outline/tint/subtle halo on hovered ref targets, `1px` dashed dimmed source pill, smooth `140ms ease-out` drag-scoped transitions (`prefers-reduced-motion` aware), and a target-aware floating ghost `source → target` with `120ms` opacity fade-in.
 - Preserve zero React re-renders per `pointermove` **and** on drag start/end across both `CommitRow` and ref pills (`RefPill`, `CombinedRefPill`, `BranchRow`).
-- Keep `branchPointerDrag.ts` lean and well below the size ceiling by isolating DOM feedback mechanics in a dedicated helper module.
-- Guarantee zero leaked DOM nodes or stale attributes across all drag exit paths and virtualized row unmounts.
+- Keep `branchPointerDrag.ts` lean and well below the size ceiling by isolating DOM feedback mechanics in `branchDragFeedback.ts`.
+- Guarantee zero leaked DOM nodes, observers, or stale attributes across all drag exit paths and virtualized row unmounts/remounts.
 
 **Non-Goals:**
 - No Rust/backend engine or Tauri IPC changes (`libgit2`, `git` CLI, and `forge` are untouched).
@@ -26,38 +26,38 @@ Branch dragging is handled entirely in the frontend by `src/hooks/branchPointerD
 
 ## Decisions
 
-### 1. Imperative DOM attributes + CSS instead of Zustand/React hover state
-- **Decision:** Track the currently hovered valid target host element imperatively inside `branchPointerDrag.ts` during `pointermove`, toggling `data-branch-drop-active="true"` on at most one element at a time and `data-branch-drag-source="true"` on the drag source element (`event.currentTarget` captured at `pointerdown`). Style both in `src/App.css` using GitLane's existing CSS tokens (`--accent`, `--accent-soft`, `--panel`, `--border`, `--textBright`, `--shadow-pop`).
-- **Rationale:** Zero React re-renders on `pointermove`, works identically on virtualized `CommitRow`s and `BranchRow`s, and automatically covers future drag sources (such as worktree pills in `drag-worktree-rebase`).
+### 1. Imperative DOM attributes + Tailwind v4 (`@apply` + utilities) instead of Zustand/React hover state
+- **Decision:** Track the currently hovered valid target host element imperatively inside `branchPointerDrag.ts`, toggling `data-branch-drop-active="true"` on at most one element at a time and `data-branch-drag-source="true"` on the drag source element (`event.currentTarget` captured at `pointerdown`). Style those three cross-component attribute states in `src/App.css` using concise Tailwind v4 `@apply` rules with GitLane's CSS tokens (`--accent`, `--accent-soft`, `--row-tint`), scoping `140ms ease-out` transitions to `.branch-pointer-drag-active` (zero idle cost, disabled under `prefers-reduced-motion: reduce`). Style the floating ghost pill directly with Tailwind v4 utilities in `src/hooks/branchDragFeedback.ts`.
+- **Rationale:** Zero React re-renders on `pointermove`, keeps `App.css` concise without duplicating `data-[branch-drop-active=true]:` prefixes across components, and automatically covers future drag sources (such as worktree pills in `drag-worktree-rebase`).
 - **Alternatives considered:** Storing `hoveredDropTarget` in `useUi` Zustand store — rejected because every `CommitRow` would have to subscribe or re-render on hover transitions across large histories.
 
-### 2. Extend `branchDragTargets.ts` to return the matched host element
-- **Decision:** Add `findBranchDropTargetMatch(element: Element | null): { host: Element; target: BranchDropDescriptor } | null` in `src/lib/branchDragTargets.ts` (and have `findBranchDropTarget` delegate to it).
+### 2. Extend `branchDragTargets.ts` with host matching, coordinate hit-testing, and surface markers
+- **Decision:** Export `findBranchDropTargetMatch(element: Element | null): BranchDropTargetMatch | null`, `resolveBranchDropTargetAtPoint(x, y, fallbackTarget)`, `DROP_TARGET_ACTIVE_ATTR`, `DRAG_SOURCE_ATTR`, `DRAG_SURFACE_ATTR`, and `dragSurfaceAttrs("graph" | "navigator")` in `src/lib/branchDragTargets.ts`; remove the unused `findBranchDropTarget` wrapper.
 - **Rationale:** `branchPointerDrag.ts` needs both the decoded `BranchDropDescriptor` (for `branchDropAllows` and ghost target label) and the exact DOM `host` element (to set/remove `data-branch-drop-active`). Using `closest('[data-branch-drop-target]')` naturally resolves nested targets: hovering a `RefPill` inside a `CommitRow` matches the pill, so only the pill highlights and the enclosing row does not.
 
 ### 3. Dedicated cohesive helper `src/hooks/branchDragFeedback.ts`
-- **Decision:** Create a small, self-contained imperative controller `createBranchDragFeedback(source, sourceEl)` in `src/hooks/branchDragFeedback.ts` with three methods: `mount(x, y)`, `update(x, y, activeMatch)`, and `destroy()`.
-- **Rationale:** Keeps `branchPointerDrag.ts` focused on pointer gesture state, threshold, repo-switch/Escape guards, and click suppression (~220 lines max), while `branchDragFeedback.ts` owns the ghost DOM node creation, viewport clamping, `data-branch-drop-active` / `data-branch-drag-source` toggling, and safe teardown.
-- **CSP & theming:** Mount the ghost inside `.gp-root` (falling back to `document.body` in unit tests) so it inherits `.gp-root` CSS variables (`--accent`, `--accent-soft`, `--elev`, `--border`, `--textBright`, dark/light mode). All visual rules live in `src/App.css` under `.branch-drag-ghost*` classes; JS writes only `style.transform = \`translate3d(${x}px, ${y}px, 0)\`` (allowed by `style-src-attr`).
+- **Decision:** Create a self-contained imperative controller `createBranchDragFeedback(source, sourceEl)` in `src/hooks/branchDragFeedback.ts` backed by a single `MountedFeedback | null` state object and four methods: `mount(x, y, activeMatch?)`, `update(x, y, activeMatch)`, `syncSource()`, and `destroy()`.
+- **Rationale:** Keeps `branchPointerDrag.ts` focused on pointer gesture state, threshold, repo-switch/Escape guards, and click suppression, while `branchDragFeedback.ts` owns ghost DOM creation, single-pass threshold mounting, cached ghost dimensions (`width`/`height`/`viewportWidth`/`viewportHeight`, remeasured only when target content or viewport size changes so steady `pointermove` does zero layout reads), `data-branch-drop-active` / `data-branch-drag-source` toggling, scoped source remount recovery (`syncSource()`), and safe teardown.
+- **CSP & theming:** Mount the ghost inside `.gp-root` (falling back to `document.body` in unit tests) so it inherits `.gp-root` CSS variables (`--accent`, `--accent-soft`, `--elev`, `--bg`, `--textBright`, `--shadow-pop`, dark/light mode). All visual styling uses compiled Tailwind v4 utilities; JS writes only `style.transform = \`translate3d(${x}px, ${y}px, 0)\`` (allowed by `style-src-attr`).
 
-### 4. Remove passive `DROP_TARGET_RING` and `useUi` drag subscription from `useBranchRefDrag` (Variant B)
-- **Decision:** Remove the `useUi((s) => s.draggingFrom)` subscription, `isDropTarget` return field, and redundant eligibility computation from `useBranchRefDrag`, remove `DROP_TARGET_RING` from `src/lib/ui.ts`, and drop the passive ring class from `RefPill`, `CombinedRefPill`, and `BranchRow`.
-- **Rationale:** Matches Variant B (only the actively hovered valid target highlights via `[data-branch-drop-target="ref"][data-branch-drop-active="true"]`) and eliminates unnecessary React re-renders across every rendered ref pill and navigator row when a drag starts or ends.
+### 4. Remove passive `DROP_TARGET_RING`, `useUi` drag subscription, and redundant `droppable` option from `useBranchRefDrag`
+- **Decision:** Remove the `useUi((s) => s.draggingFrom)` subscription, `isDropTarget` return field, redundant `droppable` option, and eligibility computation from `useBranchRefDrag`, remove `DROP_TARGET_RING` from `src/lib/ui.ts`, and drop the passive ring class from `RefPill`, `CombinedRefPill`, and `BranchRow`.
+- **Rationale:** Matches refined Variant B (only the actively hovered valid target highlights via `[data-branch-drop-target="ref"][data-branch-drop-active="true"]`) and eliminates unnecessary React re-renders across every rendered ref pill and navigator row when a drag starts or ends.
 
-### 5. Shared coordinate-based hit-testing (`elementFromPoint`) and scroll re-evaluation
-- **Decision:** Share one hit-testing helper `resolveTargetAtPoint(x, y, fallbackTarget)` across `onMove`, capture-phase `onScroll`, and `onUp`:
+### 5. Shared coordinate hit-testing (`elementFromPoint`), capture-phase scroll, and scoped `MutationObserver`
+- **Decision:** Share one hit-testing helper `resolveBranchDropTargetAtPoint(x, y, fallbackTarget)` across `onMove`, scroll/mutation refresh, and `onUp`:
   1. Call `document.elementFromPoint?.(x, y)` (since the ghost has `pointer-events: none`, it resolves the element visually under the pointer even when implicit pointer capture retargets `e.target` to the drag source).
   2. When `elementFromPoint` is unavailable or returns `null` / `document.documentElement` / `document.body` without a drop target (e.g. in happy-dom unit tests where layout geometry is zero), fall back to `fallbackTarget instanceof Element ? fallbackTarget : null`.
   3. Pass the resolved element to `findBranchDropTargetMatch(el)`. Because `closest("[data-branch-drop-target]")` stops at the innermost target, an invalid nested ref pill returns that ref descriptor, fails `branchDropAllows`, and **never** falls through to its enclosing commit row.
-- **Scroll handling:** Track `(lastX, lastY)` on every `pointermove` and register `window.addEventListener("scroll", onScroll, true)` (capture phase catches scrolling inside the virtualized `.graph-scroll` container and `BranchNavigator` list). Because `HistoryWorkspace` configures TanStack Virtual with `useFlushSync: false`, rows scrolled in beyond overscan may not be mounted synchronously during the `scroll` event; therefore `onScroll` schedules a **coalesced `requestAnimationFrame`** (at most one pending callback) that runs `resolveTargetAtPoint(lastX, lastY, null)` post-render to update the active highlight and ghost. `cleanup()` removes the `scroll` listener and cancels any pending `scrollRafId` via `cancelAnimationFrame`.
-- **Rationale:** Guarantees the ghost target always agrees with the `pointerup` action-menu destination, eliminates stale targets when scrolling under a stationary cursor, and avoids implicit pointer-capture bugs.
+- **Scroll & virtualized DOM observation:** Track `(lastX, lastY)` on every `pointermove`, register capture-phase `window.addEventListener("scroll", onScroll, true)`, and attach a `MutationObserver` (`{ childList: true, subtree: true }`) strictly to `[data-branch-drag-surface]` containers (`HistoryWorkspace` and `BranchNavigator`) while a drag is active. Both feed one coalesced `requestAnimationFrame` refresh so rows committed after the initial `scroll` frame under TanStack Virtual's `useFlushSync: false` still update the active target and ghost without pointer movement. Only `MutationObserver` sets `sourceSyncPending` so `feedback.syncSource()` runs exclusively after DOM mutations (zero DOM scans on `pointermove`). `cleanup()` removes the `scroll` listener, disconnects `surfaceObserver`, and cancels any pending rAF.
+- **Rationale:** Guarantees the ghost target always agrees with the `pointerup` action-menu destination, eliminates stale targets after deferred virtualized renders, restores source dimming on scroll-away/scroll-back remounts within the originating surface only, and avoids implicit pointer-capture bugs.
 
 ### 6. Bounded ghost width and ellipsis truncation for long branch names
-- **Decision:** Constrain `.branch-drag-ghost` with `max-width: min(360px, calc(100vw - 24px))` and apply `min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap` to both `.branch-drag-ghost-source` and `.branch-drag-ghost-target` (with `flex-shrink: 1` on source and a bounded `max-width` on target so neither label can starve the other). Clamp the ghost's `(x + 14, y + 14)` position against `window.innerWidth` / `window.innerHeight` using its measured width/height.
+- **Decision:** Constrain the ghost with `max-w-[min(360px,calc(100vw-24px))]` and apply `min-w-0 shrink truncate` to both source and target spans (with `max-w-[min(170px,45vw)]` on the target chip so neither label can starve the other). Clamp `(x + 14, y + 14)` against cached `viewportWidth` / `viewportHeight` using cached ghost dimensions.
 - **Rationale:** Position clamping alone cannot keep a wide pill inside a narrow window; combining bounded max-width + ellipsis with viewport clamping guarantees readability at any window width.
 
 ## Risks / Trade-offs
 
-- **CommitRow `::after` pseudo-element for dashed frame** → `CommitRow` already renders a left accent bar as a child `<div className="absolute bottom-0 left-0 top-0 w-[3px]" />` (not `::after`), so using `::after` on `[data-branch-drop-target="commit"][data-branch-drop-active="true"]` with `pointer-events: none; inset: 2px 6px; border: 1.5px dashed var(--accent); border-radius: 6px;` avoids any conflict and causes zero layout shift.
-- **Virtualized row unmount during scroll** → `activeHost.removeAttribute(...)` is safe even on a detached `Element`, and capture-phase `onScroll` immediately replaces or clears `activeHost` when the row scrolls away from `(lastX, lastY)`.
-- **Existing tests asserting `isDropTarget` in `useBranchRefDrag.test.ts`** → Update `useBranchRefDrag.test.ts` to assert the simplified `dndProps`-only contract (no `useUi` subscription, zero re-renders on `startDrag`/`clearDrag`) and cover eligibility + hover highlight in `branchPointerDrag.test.ts` and `branchDragFeedback.test.ts`.
+- **Drag-scoped CSS transitions** → Transitions on commit rows and ref targets are scoped to `.branch-pointer-drag-active` so idle rows pay zero style/transition cost, and `@media (prefers-reduced-motion: reduce)` disables all drag transitions and fade-in animations.
+- **Virtualized row unmount/remount during scroll** → `activeHost.removeAttribute(...)` is safe on detached elements; `MutationObserver` on `[data-branch-drag-surface]` handles deferred `useFlushSync: false` commits and triggers `syncSource()` scoped to the originating surface so a remounted source pill regains dimming without affecting sibling surfaces.
+- **Existing tests asserting `isDropTarget` in `useBranchRefDrag.test.ts`** → Updated `useBranchRefDrag.test.ts` to assert the simplified `dndProps`-only contract (zero re-renders on `startDrag`/`clearDrag`) and covered eligibility, hover highlights, virtualization, and remount recovery in `branchPointerDrag.test.ts`, `branchDragFeedback.test.ts`, and `branchDragTargets.test.ts`.

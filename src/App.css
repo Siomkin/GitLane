@@ -384,26 +384,66 @@ textarea {
 }
 
 /* Live branch drag-and-drop target & source states (#745), toggled imperatively
-   via data attributes with zero React re-renders. Unlayered so they cleanly
-   override row/pill utility classes without `!` modifiers. */
+   via data attributes with zero React re-renders. Transitions are scoped to
+   `.branch-pointer-drag-active` so idle rows carry zero extra cost. */
+.branch-pointer-drag-active [data-branch-drop-target="commit"] {
+  transition:
+    background-color 140ms ease-out,
+    opacity 140ms ease-out;
+}
+
+.branch-pointer-drag-active [data-branch-drop-target="ref"] {
+  transition:
+    opacity 140ms ease-out,
+    border-color 140ms ease-out,
+    box-shadow 140ms ease-out,
+    outline-color 140ms ease-out;
+}
+
 [data-branch-drop-target="commit"][data-branch-drop-active="true"] {
-  --row-tint: color-mix(in srgb, var(--accent) 10%, transparent);
-  @apply opacity-100 bg-[var(--row-tint)] after:pointer-events-none after:absolute after:inset-x-1.5 after:inset-y-0.5 after:z-20 after:rounded-md after:border-[1.5px] after:border-dashed after:border-[var(--accent)] after:content-[''];
+  --row-tint: color-mix(in srgb, var(--accent) 12%, transparent);
+  @apply opacity-100 bg-[var(--row-tint)];
 }
 
 .gp-root:not(.dark) [data-branch-drop-target="commit"][data-branch-drop-active="true"] {
-  --row-tint: color-mix(in srgb, var(--accent) 8%, transparent);
+  --row-tint: color-mix(in srgb, var(--accent) 10%, transparent);
 }
 
 [data-branch-drop-target="ref"][data-branch-drop-active="true"] {
   background-image: linear-gradient(var(--accent-soft), var(--accent-soft));
-  @apply border-[var(--accent)] shadow-[inset_0_0_0_1.5px_var(--accent),0_0_0_2.5px_color-mix(in_srgb,var(--accent)_26%,transparent)];
+  @apply outline-[1px] outline-solid -outline-offset-[1px] outline-[var(--accent)] shadow-[0_0_0_1.5px_color-mix(in_srgb,var(--accent)_22%,transparent)];
 }
 
 .gp-root:not(.dark) [data-branch-drop-target="ref"][data-branch-drop-active="true"] {
-  @apply shadow-[inset_0_0_0_1.5px_var(--accent),0_0_0_2.5px_color-mix(in_srgb,var(--accent)_22%,transparent)];
+  @apply shadow-[0_0_0_1.5px_color-mix(in_srgb,var(--accent)_18%,transparent)];
 }
 
 [data-branch-drag-source="true"] {
-  @apply opacity-45 outline-[1.5px] outline-dashed -outline-offset-[1.5px] outline-[var(--accent)];
+  @apply opacity-45 outline-[1px] outline-dashed -outline-offset-[1px] outline-[var(--accent)];
+}
+
+@keyframes branch-drag-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.branch-drag-ghost,
+.branch-drag-ghost-dest {
+  animation: branch-drag-fade-in 120ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .branch-pointer-drag-active [data-branch-drop-target="commit"],
+  .branch-pointer-drag-active [data-branch-drop-target="ref"] {
+    transition: none;
+  }
+
+  .branch-drag-ghost,
+  .branch-drag-ghost-dest {
+    animation: none;
+  }
 }

@@ -8,12 +8,12 @@ Defines the live visual feedback shown while dragging a branch ref across commit
 
 ### Requirement: Hovered valid drop target highlights distinctly during drag
 
-While a pointer-driven branch drag is active, GitLane MUST highlight only the single valid drop target currently under the pointer and clear it when the pointer leaves. Hovered bare commit rows MUST show a dashed inset drop-zone frame distinct from selected rows with no text shift. Hovered valid ref targets MUST show an active accent border and tint, while non-hovered and invalid targets MUST stay quiet.
+While a pointer-driven branch drag is active, GitLane MUST highlight only the single valid drop target currently under the pointer with smooth transitions and clear it when the pointer leaves. Hovered bare commit rows MUST show a subtle accent wash with no text shift. Hovered valid ref targets MUST show an active accent border and tint, while non-hovered and invalid targets MUST stay quiet.
 
 #### Scenario: Dragging a local branch across bare commit rows
 - **GIVEN** the user starts dragging local branch `feature/token-refresh` past the drag threshold
 - **WHEN** the pointer moves onto bare commit row `a4e2c19` and then moves onto bare commit row `c3f91a2`
-- **THEN** commit row `a4e2c19` shows the active dashed inset drop highlight while hovered, loses it when the pointer leaves, and commit row `c3f91a2` becomes the sole highlighted commit row
+- **THEN** commit row `a4e2c19` shows the active accent tint while hovered, smoothly clears when the pointer leaves, and commit row `c3f91a2` becomes the sole highlighted commit row
 
 #### Scenario: Dragging a local branch over another branch pill
 - **GIVEN** the user is dragging local branch `feature/token-refresh`
@@ -73,7 +73,7 @@ While a branch drag is active, GitLane MUST render a non-interactive floating dr
 When a drag ends by drop, release outside a target, `Escape`, `pointercancel`, window `blur`, repository switch, or external drag-state reset, GitLane MUST immediately remove the floating ghost and clear all active-target and drag-source visual attributes so no stale highlights or orphaned elements remain.
 
 #### Scenario: Pressing Escape mid-drag over a commit row
-- **GIVEN** the user is dragging `feature/token-refresh` over commit `a4e2c19` with both the active dashed highlight and floating ghost visible
+- **GIVEN** the user is dragging `feature/token-refresh` over commit `a4e2c19` with both the active row highlight and floating ghost visible
 - **WHEN** the user presses `Escape`
 - **THEN** the floating ghost is removed from the DOM, commit `a4e2c19` loses its active drop highlight, and `feature/token-refresh` restores its normal appearance
 
