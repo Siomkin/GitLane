@@ -143,7 +143,13 @@
       "eol": "Ignore EOL whitespace",
       "change": "Ignore whitespace changes",
       "all": "Ignore all whitespace"
-    }
+    },
+    "moreViewOptions": "More diff view options",
+    "moreActions": "More actions",
+    "overflowView": "View",
+    "overflowLayout": "Layout",
+    "overflowContext": "Context",
+    "overflowWhitespace": "Whitespace"
   },
   "workspace": {
     "loadingDiff": "Loading diff",

@@ -143,7 +143,13 @@
       "eol": "Leerzeichen am Zeilenende ignorieren",
       "change": "Leerzeichenänderungen ignorieren",
       "all": "Alle Leerzeichen ignorieren"
-    }
+    },
+    "moreViewOptions": "Weitere Diff-Ansichtsoptionen",
+    "moreActions": "Weitere Aktionen",
+    "overflowView": "Ansicht",
+    "overflowLayout": "Layout",
+    "overflowContext": "Kontext",
+    "overflowWhitespace": "Leerzeichen"
   },
   "workspace": {
     "loadingDiff": "Diff wird geladen",

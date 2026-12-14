@@ -9,20 +9,16 @@ import { api, type FileChange } from "@/lib/api";
 import { summarizeFiles } from "@/lib/changeSummary";
 import { useLazyDiffs } from "@/hooks/useLazyDiffs";
 import { useWorkspaceEscape } from "@/hooks/useWorkspaceEscape";
-import { cn } from "@/lib/cn";
 import { returnToGraphGuarded } from "@/store/guardedExits";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
-import { FileListView, focusRing } from "@/lib/ui";
-import { SparkleIcon } from "@/components/ui/icons";
-import { ShortcutHint } from "@/components/ui/ShortcutHint";
-import { ChangeTypeCounts } from "@/features/changes/ChangeTypeCounts";
+import { FileListView } from "@/lib/ui";
 import { treeOrderedFiles } from "@/features/changes/commitTree";
 import { AiActionId, scopeFromStackedReview } from "@/features/agents/ai-actions";
 import { ErrorState } from "@/features/history-inspect/file-history/ErrorState";
 import { HandToAgentBar } from "./comments";
-import { DiffWhitespaceSelect } from "./DiffWhitespaceSelect";
 import { commitSurface, rangeSurface, selectionSurface } from "./reviewSurface";
+import { StackedReviewHeader } from "./StackedReviewHeader";
 import { StackedReviewList } from "./StackedReviewList";
 import {
   buildStackedReviewModel,
@@ -292,40 +288,14 @@ export function StackedReview() {
 
   return (
     <main className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-black/5 dark:border-white/5 bg-white dark:bg-neutral-800 shadow-sm">
-      <div className="flex h-12 flex-none items-center gap-3 border-b border-black/5 dark:border-white/5 px-4">
-        <span className="truncate text-[14px] font-semibold text-neutral-800 dark:text-neutral-100">{review.title}</span>
-        <ChangeTypeCounts summary={summarizeFiles(files)} className="flex-none" />
-        <div className="ml-auto flex flex-none items-center gap-2">
-          <DiffWhitespaceSelect size="md" />
-          <button
-            type="button"
-            className="flex h-8 items-center gap-1.5 rounded-lg border border-black/10 px-2.5 text-[12px] font-medium text-neutral-600 hover:bg-black/5 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/5"
-            onClick={() =>
-              openAiActions({ ...scopeFromStackedReview(review), action: AiActionId.Short })
-            }
-          >
-            <SparkleIcon className="h-3.5 w-3.5 text-[color:var(--accent)]" />
-            {t("stacked.aiActions")}
-          </button>
-          <button type="button"
-            className={cn(
-              "flex h-8 items-center gap-1.5 rounded-lg border border-black/10 px-2.5 text-[12px] font-medium text-neutral-600 hover:bg-black/5 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/5",
-              focusRing,
-            )}
-            title={t("header.graphTitle")}
-            // Back to the commit graph from wherever the review was raised —
-            // over a file view, the Changes tab or a committed file's review.
-            // The commit itself stays selected.
-            onClick={() => void returnToGraphGuarded()}
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-3 h-3">
-              <path d="m15 18-6-6 6-6" />
-            </svg>
-            {t("header.graph")}
-            <ShortcutHint keys={["Esc"]} />
-          </button>
-        </div>
-      </div>
+      <StackedReviewHeader
+        title={review.title}
+        summary={summarizeFiles(files)}
+        onAiActions={() =>
+          openAiActions({ ...scopeFromStackedReview(review), action: AiActionId.Short })
+        }
+        onBack={() => void returnToGraphGuarded()}
+      />
 
       {loading ? (
         <div className="grid min-h-0 flex-1 place-content-center text-sm text-neutral-400">

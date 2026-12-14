@@ -14,6 +14,7 @@ import { DiffWhitespace } from "@/lib/ui";
 import { useRepo } from "@/store/repo";
 import { useUi, fileMenuOf, FileMenuKind } from "@/store/ui";
 import { emptyChanges } from "@/store/repoTypes";
+import { installMockResizeObserver } from "@/test/mockResizeObserver";
 import { ChangesWorkspace } from "./ChangesWorkspace";
 
 const file = (path: string, add = 1, del = 0): FileChange => ({
@@ -340,5 +341,63 @@ describe("ChangesWorkspace — file context menu (GL-337)", () => {
     useUi.setState({ settingsOpen: false });
     fireEvent.keyDown(window, { key: "Escape" });
     expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("unmounts overflow on widen so Escape navigates back and re-narrowing stays closed", () => {
+    const observer = installMockResizeObserver();
+    const onBack = vi.fn();
+
+    try {
+      const { container, getByRole, queryByRole } = render(<ChangesWorkspace onBack={onBack} />);
+      const header = container.querySelector("main")!.firstElementChild!;
+
+      observer.resize(header, 500);
+      fireEvent.click(getByRole("button", { name: "More actions" }));
+      expect(getByRole("dialog", { name: "More actions" })).toBeInTheDocument();
+
+      // Widen past 760px -> overflow unmounts; Escape navigates back.
+      observer.resize(header, 900);
+      expect(queryByRole("dialog", { name: "More actions" })).toBeNull();
+      fireEvent.keyDown(window, { key: "Escape" });
+      expect(onBack).toHaveBeenCalledTimes(1);
+
+      // Re-narrowing must keep the overflow menu closed.
+      observer.resize(header, 500);
+      expect(queryByRole("dialog", { name: "More actions" })).toBeNull();
+    } finally {
+      observer.restore();
+    }
+  });
+
+  it("keeps staging write guards effective inside the overflow menu", () => {
+    const observer = installMockResizeObserver();
+    const stageAll = vi.fn();
+    useRepo.setState({
+      changes: {
+        ...emptyChanges,
+        unstaged: [
+          {
+            ...file("sub"),
+            advanced: { kind: "submodule", message: "Manage submodules from the terminal." },
+          },
+        ],
+      },
+      stageAll,
+    });
+
+    try {
+      const { container, getByRole } = render(<ChangesWorkspace onBack={() => {}} />);
+      const header = container.querySelector("main")!.firstElementChild!;
+      observer.resize(header, 500);
+
+      fireEvent.click(getByRole("button", { name: "More actions" }));
+      const stageAllBtn = getByRole("button", { name: "Stage all" });
+      expect(stageAllBtn).toBeDisabled();
+      expect(stageAllBtn).toHaveAttribute("title");
+      fireEvent.click(stageAllBtn);
+      expect(stageAll).not.toHaveBeenCalled();
+    } finally {
+      observer.restore();
+    }
   });
 });

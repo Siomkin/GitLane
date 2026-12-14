@@ -151,7 +151,13 @@
       "eol": "Игнорировать пробелы в конце строк",
       "change": "Игнорировать изменения числа пробелов",
       "all": "Игнорировать все пробелы"
-    }
+    },
+    "moreViewOptions": "Другие параметры просмотра diff",
+    "moreActions": "Другие действия",
+    "overflowView": "Вид",
+    "overflowLayout": "Макет",
+    "overflowContext": "Контекст",
+    "overflowWhitespace": "Пробелы"
   },
   "workspace": {
     "loadingDiff": "Загрузка diff",

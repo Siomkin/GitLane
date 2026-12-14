@@ -1,6 +1,9 @@
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { FileIcon } from "@/components/ui/FileIcon";
 import { CheckIcon, CloseIcon, EditIcon } from "@/components/ui/icons";
+import { InlineSpinner } from "@/components/ui/Loading";
+import { useElementWidth } from "@/hooks/useElementWidth";
 import { cn } from "@/lib/cn";
 import { formatNumber } from "@/lib/i18n/format";
 import { isMac } from "@/lib/platform";
@@ -11,7 +14,7 @@ import { FileViewMode } from "./mode";
 
 const segBtn = (active: boolean) =>
   cn(
-    "h-6 rounded-md px-2.5",
+    "h-6 shrink-0 whitespace-nowrap rounded-md px-2.5",
     focusRing,
     active
       ? "bg-white font-medium text-neutral-800 shadow-sm dark:bg-neutral-700 dark:text-neutral-100"
@@ -26,7 +29,7 @@ function ModeToggle({ mode, onMode }: { mode: FileViewMode; onMode: (m: FileView
     <div
       role="group"
       aria-label={t("repoFiles.modeGroupAria")}
-      className="flex rounded-lg bg-black/[0.06] p-0.5 text-[12px] dark:bg-white/[0.06]"
+      className="flex shrink-0 rounded-lg bg-black/[0.06] p-0.5 text-[12px] dark:bg-white/[0.06]"
     >
       <button
         type="button"
@@ -73,41 +76,85 @@ export interface FileViewHeaderProps {
   onClose: () => void;
 }
 
-export function FileEditControls({ dirty, saving, onRevert, onSave, onDoneEdit }: Pick<
-  FileViewHeaderProps, "dirty" | "saving" | "onRevert" | "onSave" | "onDoneEdit"
->) {
+export function FileEditControls({
+  dirty,
+  saving,
+  compact = false,
+  onRevert,
+  onSave,
+  onDoneEdit,
+}: Pick<FileViewHeaderProps, "dirty" | "saving" | "onRevert" | "onSave" | "onDoneEdit"> & {
+  compact?: boolean;
+}) {
   const { t } = useTranslation("changes");
+  const saveLabel = saving ? t("repoFiles.saving") : t("repoFiles.save");
+  const saveTitle = t("repoFiles.saveTitle", { shortcut: formatShortcut(ShortcutId.EditorSave, isMac) });
   return (
     <>
       <button
         type="button"
         onClick={onRevert}
         disabled={!dirty || saving}
-        className={cn(focusRing, "h-7 rounded-lg px-2.5 text-[12px] font-medium text-neutral-600 hover:bg-black/5 disabled:opacity-40 dark:text-neutral-300 dark:hover:bg-white/5")}
+        title={t("repoFiles.revert")}
+        aria-label={t("repoFiles.revert")}
+        className={cn(
+          focusRing,
+          "flex h-7 shrink-0 items-center whitespace-nowrap rounded-lg text-[12px] font-medium text-neutral-600 hover:bg-black/5 disabled:opacity-40 dark:text-neutral-300 dark:hover:bg-white/5",
+          compact ? "w-7 justify-center px-0" : "px-2.5",
+        )}
       >
-        {t("repoFiles.revert")}
+        {compact ? (
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5 shrink-0" aria-hidden="true">
+            <path d="M9 14 4 9l5-5" />
+            <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+          </svg>
+        ) : (
+          t("repoFiles.revert")
+        )}
       </button>
       <button
         type="button"
         onClick={onSave}
         disabled={!dirty || saving}
-        title={t("repoFiles.saveTitle", { shortcut: formatShortcut(ShortcutId.EditorSave, isMac) })}
-        className={cn(focusRing, "flex h-7 items-center gap-1 rounded-lg bg-[color:var(--accent)] px-2.5 text-[12px] font-semibold text-white hover:brightness-110 disabled:opacity-40")}
+        aria-busy={saving}
+        aria-label={saveLabel}
+        title={saveTitle}
+        className={cn(
+          focusRing,
+          "flex h-7 shrink-0 items-center whitespace-nowrap rounded-lg bg-[color:var(--accent)] text-[12px] font-semibold text-white hover:brightness-110 disabled:opacity-40",
+          compact ? "w-7 justify-center px-0" : "gap-1 px-2.5",
+        )}
       >
-        <CheckIcon width={11} height={11} />
-        {saving ? t("repoFiles.saving") : t("repoFiles.save")}
+        {saving && compact ? (
+          <InlineSpinner className="h-3.5 w-3.5 shrink-0" />
+        ) : (
+          <CheckIcon width={compact ? 12 : 11} height={compact ? 12 : 11} className="shrink-0" />
+        )}
+        {!compact && saveLabel}
       </button>
       <button
         type="button"
         onClick={onDoneEdit}
         disabled={saving}
-        className={cn(focusRing, "h-7 rounded-lg px-2.5 text-[12px] font-medium text-neutral-600 hover:bg-black/5 disabled:opacity-40 dark:text-neutral-300 dark:hover:bg-white/5")}
+        title={t("repoFiles.done")}
+        aria-label={t("repoFiles.done")}
+        className={cn(
+          focusRing,
+          "flex h-7 shrink-0 items-center whitespace-nowrap rounded-lg text-[12px] font-medium text-neutral-600 hover:bg-black/5 disabled:opacity-40 dark:text-neutral-300 dark:hover:bg-white/5",
+          compact ? "w-7 justify-center px-0" : "px-2.5",
+        )}
       >
-        {t("repoFiles.done")}
+        {compact ? <CloseIcon className="h-3.5 w-3.5 shrink-0" /> : t("repoFiles.done")}
       </button>
     </>
   );
 }
+
+/** Width thresholds (px) for progressively compacting the file viewer header. */
+const FILE_VIEW_HEADER_BREAKPOINTS = {
+  hideStats: 540,
+  compactActions: 440,
+} as const;
 
 /** The viewer's single header line: file identity + stats on the left, the
  * view/edit controls and close on the right. */
@@ -131,10 +178,17 @@ export function FileViewHeader({
   onClose,
 }: FileViewHeaderProps) {
   const { t } = useTranslation("changes");
+  const headerRef = useRef<HTMLElement>(null);
+  const headerWidth = useElementWidth(headerRef);
+  const showStats = headerWidth === 0 || headerWidth >= FILE_VIEW_HEADER_BREAKPOINTS.hideStats;
+  const compactActions = headerWidth > 0 && headerWidth < FILE_VIEW_HEADER_BREAKPOINTS.compactActions;
   return (
-    <header className="flex h-12 shrink-0 items-center gap-2 border-b border-black/5 px-3 dark:border-white/5">
+    <header
+      ref={headerRef}
+      className="flex h-12 shrink-0 items-center gap-2 border-b border-black/5 px-3 dark:border-white/5"
+    >
       <FileIcon path={path} size={16} />
-      <span className="min-w-0 truncate font-mono text-[12.5px] text-neutral-700 dark:text-neutral-200">
+      <span title={path} className="min-w-0 truncate font-mono text-[12.5px] text-neutral-700 dark:text-neutral-200">
         {path}
       </span>
       {commitContext && (
@@ -152,8 +206,8 @@ export function FileViewHeader({
           className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500"
         />
       )}
-      {totalLines != null && size != null && (
-        <span className="shrink-0 text-[11px] text-neutral-400">
+      {showStats && totalLines != null && size != null && (
+        <span className="shrink-0 whitespace-nowrap text-[11px] text-neutral-400">
           {t("repoFiles.stats", { lines: formatNumber(totalLines), size: formatBytes(size) })}
         </span>
       )}
@@ -162,7 +216,14 @@ export function FileViewHeader({
         {showPreview && !editing && <ModeToggle mode={mode} onMode={onMode} />}
 
         {editing ? (
-          <FileEditControls dirty={dirty} saving={saving} onRevert={onRevert} onSave={onSave} onDoneEdit={onDoneEdit} />
+          <FileEditControls
+            dirty={dirty}
+            saving={saving}
+            compact={compactActions}
+            onRevert={onRevert}
+            onSave={onSave}
+            onDoneEdit={onDoneEdit}
+          />
         ) : (
           (editable || editBlockedReason) &&
           mode === FileViewMode.Source && (
@@ -170,11 +231,16 @@ export function FileViewHeader({
               type="button"
               onClick={editable ? onEdit : undefined}
               disabled={!editable}
-              title={editBlockedReason ?? undefined}
-              className="flex h-7 items-center gap-1 rounded-lg px-2.5 text-[12px] font-medium text-neutral-600 hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-40 dark:text-neutral-300 dark:hover:bg-white/5"
+              aria-label={t("repoFiles.edit")}
+              title={editBlockedReason ?? t("repoFiles.edit")}
+              className={cn(
+                "flex h-7 shrink-0 items-center whitespace-nowrap rounded-lg text-[12px] font-medium text-neutral-600 hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-40 dark:text-neutral-300 dark:hover:bg-white/5",
+                compactActions ? "w-7 justify-center px-0" : "gap-1 px-2.5",
+                focusRing,
+              )}
             >
-              <EditIcon width={12} height={12} />
-              {t("repoFiles.edit")}
+              <EditIcon width={12} height={12} className="shrink-0" />
+              {!compactActions && t("repoFiles.edit")}
             </button>
           )
         )}
@@ -187,7 +253,7 @@ export function FileViewHeader({
           disabled={saving}
           aria-label={t("repoFiles.closeFile")}
           title={editing ? t("repoFiles.closeFile") : t("repoFiles.closeFileTitle")}
-          className="grid h-7 w-7 place-items-center rounded-md text-neutral-400 hover:bg-black/5 hover:text-neutral-600 disabled:opacity-40 dark:hover:bg-white/5 dark:hover:text-neutral-200"
+          className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-neutral-400 hover:bg-black/5 hover:text-neutral-600 disabled:opacity-40 dark:hover:bg-white/5 dark:hover:text-neutral-200"
         >
           <CloseIcon className="h-3.5 w-3.5" />
         </button>

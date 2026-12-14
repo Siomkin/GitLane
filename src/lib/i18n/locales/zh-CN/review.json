@@ -143,7 +143,13 @@
       "eol": "忽略行尾空白",
       "change": "忽略空白数量变化",
       "all": "忽略所有空白"
-    }
+    },
+    "moreViewOptions": "更多差异视图选项",
+    "moreActions": "更多操作",
+    "overflowView": "视图",
+    "overflowLayout": "布局",
+    "overflowContext": "上下文",
+    "overflowWhitespace": "空白字符"
   },
   "workspace": {
     "loadingDiff": "正在加载差异",
