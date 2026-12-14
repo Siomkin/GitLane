@@ -3,6 +3,8 @@ import type { PointerEvent as ReactPointerEvent } from "react";
 import type { RepoSummary } from "@/lib/api";
 import { useRepo } from "@/store/repo";
 import { MenuKind, useUi } from "@/store/ui";
+import { DRAG_SOURCE_ATTR, DROP_TARGET_ACTIVE_ATTR } from "@/lib/branchDragTargets";
+import { BRANCH_DRAG_GHOST_CLASS } from "./branchDragFeedback";
 import { beginBranchPointerDrag } from "./branchPointerDrag";
 
 // The pointer gesture controller (the HTML5 dnd replacement — issue #717):
@@ -74,7 +76,37 @@ beforeEach(() => {
   document.body.innerHTML = "";
 });
 
+const originalElementFromPoint = Object.getOwnPropertyDescriptor(document, "elementFromPoint");
+
+const mockElementFromPoint = (impl: (x: number, y: number) => Element | null) => {
+  const spy = vi.fn(impl);
+  Object.defineProperty(document, "elementFromPoint", {
+    configurable: true,
+    writable: true,
+    value: spy,
+  });
+  return spy;
+};
+
+const commitTarget = (sha: string, shortSha: string, parent?: HTMLElement) =>
+  makeTarget(
+    {
+      "data-branch-drop-target": "commit",
+      "data-target-sha": sha,
+      "data-target-short-sha": shortSha,
+    },
+    parent,
+  );
+
+const ghostEl = () => document.querySelector(`.${BRANCH_DRAG_GHOST_CLASS}`);
+
 afterEach(() => {
+  if (originalElementFromPoint) {
+    Object.defineProperty(document, "elementFromPoint", originalElementFromPoint);
+  } else {
+    delete (document as Partial<Document>).elementFromPoint;
+  }
+  vi.restoreAllMocks();
   useUi.setState(realUiSlice);
   useRepo.setState({ summary: realRepoSummary });
   document.body.innerHTML = "";
@@ -274,5 +306,208 @@ describe("branchPointerDrag", () => {
     window.dispatchEvent(new PointerEvent("pointermove", { clientX: 40, clientY: 40, bubbles: true }));
     window.dispatchEvent(new PointerEvent("pointerup", { clientX: 40, clientY: 40, bubbles: true }));
     expect(useUi.getState().draggingFrom).toBeNull();
+  });
+});
+
+describe("branchPointerDrag live feedback", () => {
+  it("transitions active highlight and ghost text across commit rows, ref pills, and empty chrome", () => {
+    const sourceEl = refTarget("feature/token-refresh", "local");
+    const rowA = commitTarget("a4e2c19000", "a4e2c19");
+    const rowB = commitTarget("c3f91a2000", "c3f91a2");
+    const pillB = refTarget("fix/race-cleanup", "local", rowB);
+    const chrome = document.createElement("div");
+    document.body.appendChild(chrome);
+
+    beginBranchPointerDrag({
+      source: { name: "feature/token-refresh", kind: "local" },
+      event: stubPointerDown({ currentTarget: sourceEl }),
+    });
+    // Below threshold: no source dimming, no ghost.
+    window.dispatchEvent(new PointerEvent("pointermove", { clientX: 7, clientY: 6, bubbles: true }));
+    expect(sourceEl.hasAttribute(DRAG_SOURCE_ATTR)).toBe(false);
+    expect(ghostEl()).toBeNull();
+
+    // Hover bare commit row A.
+    rowA.dispatchEvent(new PointerEvent("pointermove", { clientX: 40, clientY: 40, bubbles: true }));
+    expect(sourceEl.getAttribute(DRAG_SOURCE_ATTR)).toBe("true");
+    expect(rowA.getAttribute(DROP_TARGET_ACTIVE_ATTR)).toBe("true");
+    expect(rowB.hasAttribute(DROP_TARGET_ACTIVE_ATTR)).toBe(false);
+    expect(ghostEl()?.textContent).toBe("feature/token-refresh → a4e2c19");
+
+    // Move to bare commit row B.
+    rowB.dispatchEvent(new PointerEvent("pointermove", { clientX: 40, clientY: 70, bubbles: true }));
+    expect(rowA.hasAttribute(DROP_TARGET_ACTIVE_ATTR)).toBe(false);
+    expect(rowB.getAttribute(DROP_TARGET_ACTIVE_ATTR)).toBe("true");
+    expect(ghostEl()?.textContent).toBe("feature/token-refresh → c3f91a2");
+
+    // Move onto ref pill inside row B: only pill highlights, row B clears.
+    pillB.dispatchEvent(new PointerEvent("pointermove", { clientX: 45, clientY: 70, bubbles: true }));
+    expect(rowB.hasAttribute(DROP_TARGET_ACTIVE_ATTR)).toBe(false);
+    expect(pillB.getAttribute(DROP_TARGET_ACTIVE_ATTR)).toBe("true");
+    expect(ghostEl()?.textContent).toBe("feature/token-refresh → fix/race-cleanup");
+
+    // Move over empty chrome: clears highlight and target chip.
+    chrome.dispatchEvent(new PointerEvent("pointermove", { clientX: 10, clientY: 10, bubbles: true }));
+    expect(pillB.hasAttribute(DROP_TARGET_ACTIVE_ATTR)).toBe(false);
+    expect(ghostEl()?.textContent).toBe("feature/token-refresh");
+
+    // Release outside any target cleans up everything.
+    chrome.dispatchEvent(new PointerEvent("pointerup", { clientX: 10, clientY: 10, bubbles: true }));
+    expect(ghostEl()).toBeNull();
+    expect(sourceEl.hasAttribute(DRAG_SOURCE_ATTR)).toBe(false);
+  });
+
+  it("never highlights bare commits when dragging a remote ref or invalid nested ref pills", () => {
+    const row = commitTarget("a4e2c19000", "a4e2c19");
+    const remotePill = refTarget("origin/main", "remote", row);
+    const selfPill = refTarget("feature/token-refresh", "local", row);
+
+    // Remote ref over bare commit row and remote pill.
+    armDrag({ name: "origin/develop", kind: "remote" });
+    row.dispatchEvent(new PointerEvent("pointermove", { clientX: 50, clientY: 50, bubbles: true }));
+    expect(row.hasAttribute(DROP_TARGET_ACTIVE_ATTR)).toBe(false);
+    expect(ghostEl()?.textContent).toBe("origin/develop");
+
+    remotePill.dispatchEvent(new PointerEvent("pointermove", { clientX: 55, clientY: 50, bubbles: true }));
+    expect(remotePill.hasAttribute(DROP_TARGET_ACTIVE_ATTR)).toBe(false);
+    expect(row.hasAttribute(DROP_TARGET_ACTIVE_ATTR)).toBe(false);
+    releaseOn(remotePill, 55, 50);
+    expect(actionMenuOf()).toBeNull();
+
+    // Local ref over its own nested pill must not fall through to the enclosing commit row.
+    armDrag({ name: "feature/token-refresh", kind: "local" });
+    selfPill.dispatchEvent(new PointerEvent("pointermove", { clientX: 60, clientY: 50, bubbles: true }));
+    expect(selfPill.hasAttribute(DROP_TARGET_ACTIVE_ATTR)).toBe(false);
+    expect(row.hasAttribute(DROP_TARGET_ACTIVE_ATTR)).toBe(false);
+    expect(ghostEl()?.textContent).toBe("feature/token-refresh");
+    releaseOn(selfPill, 60, 50);
+    expect(actionMenuOf()).toBeNull();
+  });
+
+  it("agrees between ghost target and ActionMenu destination under pointer capture via elementFromPoint", () => {
+    const sourceEl = refTarget("feature/token-refresh", "local");
+    const commitRow = commitTarget("a4e2c19000", "a4e2c19");
+    mockElementFromPoint(() => commitRow);
+
+    beginBranchPointerDrag({
+      source: { name: "feature/token-refresh", kind: "local" },
+      event: stubPointerDown({ currentTarget: sourceEl }),
+    });
+    // Under pointer capture, event.target stays on sourceEl while coordinates sit over commitRow.
+    sourceEl.dispatchEvent(new PointerEvent("pointermove", { clientX: 120, clientY: 180, bubbles: true }));
+    expect(commitRow.getAttribute(DROP_TARGET_ACTIVE_ATTR)).toBe("true");
+    expect(ghostEl()?.textContent).toBe("feature/token-refresh → a4e2c19");
+
+    sourceEl.dispatchEvent(new PointerEvent("pointerup", { clientX: 120, clientY: 180, bubbles: true }));
+    expect(actionMenuOf()).toMatchObject({
+      from: { name: "feature/token-refresh", kind: "local" },
+      to: { kind: "commit", sha: "a4e2c19000", shortSha: "a4e2c19" },
+    });
+    expect(commitRow.hasAttribute(DROP_TARGET_ACTIVE_ATTR)).toBe(false);
+    expect(sourceEl.hasAttribute(DRAG_SOURCE_ATTR)).toBe(false);
+    expect(ghostEl()).toBeNull();
+  });
+
+  it("re-evaluates hovered target via coalesced rAF after capture-phase scroll and cancels pending rAF on cleanup", () => {
+    const scrollContainer = document.createElement("div");
+    document.body.appendChild(scrollContainer);
+    const rowA = commitTarget("a4e2c19000", "a4e2c19", scrollContainer);
+    let hitEl: Element | null = rowA;
+    mockElementFromPoint(() => hitEl);
+
+    const rafQueue = new Map<number, FrameRequestCallback>();
+    let nextRafId = 1;
+    const rafSpy = vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
+      const id = nextRafId++;
+      rafQueue.set(id, cb);
+      return id;
+    });
+    const cafSpy = vi.spyOn(window, "cancelAnimationFrame").mockImplementation((id) => {
+      rafQueue.delete(id);
+    });
+
+    const sourceEl = refTarget("feature/token-refresh", "local");
+    beginBranchPointerDrag({
+      source: { name: "feature/token-refresh", kind: "local" },
+      event: stubPointerDown({ currentTarget: sourceEl }),
+    });
+    window.dispatchEvent(new PointerEvent("pointermove", { clientX: 80, clientY: 90, bubbles: true }));
+    expect(rowA.getAttribute(DROP_TARGET_ACTIVE_ATTR)).toBe("true");
+    expect(ghostEl()?.textContent).toBe("feature/token-refresh → a4e2c19");
+
+    // Scroll events on a child container do not bubble; capture-phase listener catches them and coalesces to 1 rAF.
+    scrollContainer.dispatchEvent(new Event("scroll", { bubbles: false }));
+    scrollContainer.dispatchEvent(new Event("scroll", { bubbles: false }));
+    expect(rafSpy).toHaveBeenCalledTimes(1);
+
+    // Simulate virtualizer mounting rowC after the scroll event but before rAF runs.
+    const rowC = commitTarget("c3f91a2000", "c3f91a2", scrollContainer);
+    hitEl = rowC;
+    const [firstId, firstCb] = Array.from(rafQueue.entries())[0]!;
+    rafQueue.delete(firstId);
+    firstCb(16);
+
+    expect(rowA.hasAttribute(DROP_TARGET_ACTIVE_ATTR)).toBe(false);
+    expect(rowC.getAttribute(DROP_TARGET_ACTIVE_ATTR)).toBe("true");
+    expect(ghostEl()?.textContent).toBe("feature/token-refresh → c3f91a2");
+
+    // A second scroll followed immediately by Escape cancels the pending rAF.
+    scrollContainer.dispatchEvent(new Event("scroll", { bubbles: false }));
+    expect(rafSpy).toHaveBeenCalledTimes(2);
+    const pendingId = Array.from(rafQueue.keys())[0]!;
+
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    expect(cafSpy).toHaveBeenCalledWith(pendingId);
+    expect(rafQueue.size).toBe(0);
+    expect(rowC.hasAttribute(DROP_TARGET_ACTIVE_ATTR)).toBe(false);
+    expect(sourceEl.hasAttribute(DRAG_SOURCE_ATTR)).toBe(false);
+    expect(ghostEl()).toBeNull();
+  });
+
+  it("cleans up ghost, active target, and source marker on every abort path", () => {
+    const paths: Array<{ name: string; trigger: () => void }> = [
+      {
+        name: "Escape",
+        trigger: () =>
+          document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })),
+      },
+      {
+        name: "pointercancel",
+        trigger: () => window.dispatchEvent(new PointerEvent("pointercancel", { bubbles: true })),
+      },
+      {
+        name: "window blur",
+        trigger: () => window.dispatchEvent(new Event("blur")),
+      },
+      {
+        name: "repo switch",
+        trigger: () => useRepo.setState({ summary: stubSummary("/repos/switched") }),
+      },
+      {
+        name: "external draggingFrom clear",
+        trigger: () => useUi.getState().clearDrag(),
+      },
+    ];
+
+    for (const { name, trigger } of paths) {
+      useRepo.setState({ summary: stubSummary(`/repos/${name}`) });
+      const sourceEl = refTarget("feature/token-refresh", "local");
+      const row = commitTarget("a4e2c19000", "a4e2c19");
+      beginBranchPointerDrag({
+        source: { name: "feature/token-refresh", kind: "local" },
+        event: stubPointerDown({ currentTarget: sourceEl }),
+      });
+      row.dispatchEvent(new PointerEvent("pointermove", { clientX: 40, clientY: 40, bubbles: true }));
+      expect(ghostEl(), `${name}: ghost mounted`).not.toBeNull();
+      expect(row.getAttribute(DROP_TARGET_ACTIVE_ATTR), `${name}: row active`).toBe("true");
+      expect(sourceEl.getAttribute(DRAG_SOURCE_ATTR), `${name}: source marked`).toBe("true");
+
+      trigger();
+
+      expect(ghostEl(), `${name}: ghost removed`).toBeNull();
+      expect(row.hasAttribute(DROP_TARGET_ACTIVE_ATTR), `${name}: row cleared`).toBe(false);
+      expect(sourceEl.hasAttribute(DRAG_SOURCE_ATTR), `${name}: source cleared`).toBe(false);
+      expect(useUi.getState().draggingFrom, `${name}: store cleared`).toBeNull();
+    }
   });
 });

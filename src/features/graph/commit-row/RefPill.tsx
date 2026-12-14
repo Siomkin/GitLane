@@ -3,7 +3,7 @@ import { RefKind, type RefLabel } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { CheckoutBusyError, pendingMatchesLabel } from "@/lib/checkoutPending";
 import { remoteTrackingCheckoutCandidate } from "@/lib/remoteBranches";
-import { DROP_TARGET_RING } from "@/lib/ui";
+import { BRANCH_REF_DRAG_FEEDBACK } from "@/lib/ui";
 import { useRepo } from "@/store/repo";
 import { InlineSpinner } from "@/components/ui/Loading";
 import { useUi, MenuKind } from "@/store/ui";
@@ -32,7 +32,7 @@ export function RefPill({ refLabel, current, targetSha }: { refLabel: RefLabel; 
   const name = refLabel.name;
   const pending = useRefPending([refLabel]);
   // The pill is nested in a droppable commit row, so stop drag events bubbling.
-  const { isDropTarget, dndProps } = useBranchRefDrag(
+  const { dndProps } = useBranchRefDrag(
     name,
     model.dragKind
       ? {
@@ -50,7 +50,7 @@ export function RefPill({ refLabel, current, targetSha }: { refLabel: RefLabel; 
   return (
     <span
       {...dndProps}
-      className={cn(model.className, isDropTarget && DROP_TARGET_RING)}
+      className={cn(model.className, BRANCH_REF_DRAG_FEEDBACK)}
       title={model.title}
       aria-busy={pending || undefined}
       onClick={(e) => e.stopPropagation()}

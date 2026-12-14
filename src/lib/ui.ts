@@ -73,10 +73,18 @@ export const TERMINAL_FONT_SIZE = 13;
 export const focusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--accent)]";
 
-/** The outline a branch/ref row or pill shows while a dragged ref hovers it as a
- * drop target. Accent-derived, and an inset ring so it composes with the pill's
- * own shadow and the focus ring. */
-export const DROP_TARGET_RING = "inset-ring-[1.5px] inset-ring-[color:var(--accent)]/75";
+/** Imperative hover feedback for a commit-row drop target (`data-branch-drop-active="true"`),
+ * driven by `hooks/branchDragFeedback` with zero React re-renders. Uses `::after` for the
+ * dashed inset frame so row text never shifts. */
+export const COMMIT_DROP_ACTIVE =
+  "data-[branch-drop-active=true]:opacity-100! data-[branch-drop-active=true]:[--row-tint:color-mix(in_srgb,var(--accent)_8%,transparent)]! dark:data-[branch-drop-active=true]:[--row-tint:color-mix(in_srgb,var(--accent)_10%,transparent)]! data-[branch-drop-active=true]:after:pointer-events-none data-[branch-drop-active=true]:after:absolute data-[branch-drop-active=true]:after:inset-x-1.5 data-[branch-drop-active=true]:after:inset-y-0.5 data-[branch-drop-active=true]:after:z-20 data-[branch-drop-active=true]:after:rounded-md data-[branch-drop-active=true]:after:border-[1.5px] data-[branch-drop-active=true]:after:border-dashed data-[branch-drop-active=true]:after:border-[var(--accent)] data-[branch-drop-active=true]:after:content-['']";
+
+/** Imperative drag-source dimming (`data-branch-drag-source="true"`) and active hover
+ * highlight (`data-branch-drop-active="true"`) for branch ref pills and navigator rows.
+ * Uses a gradient overlay so current-branch pills keep white-on-accent contrast and an
+ * inset shadow so elements without a default border never shift. */
+export const BRANCH_REF_DRAG_FEEDBACK =
+  "data-[branch-drag-source=true]:opacity-45 data-[branch-drag-source=true]:outline-[1.5px] data-[branch-drag-source=true]:outline-dashed data-[branch-drag-source=true]:-outline-offset-[1.5px] data-[branch-drag-source=true]:outline-[var(--accent)] data-[branch-drop-active=true]:border-[var(--accent)]! data-[branch-drop-active=true]:[background-image:linear-gradient(var(--accent-soft),var(--accent-soft))] data-[branch-drop-active=true]:shadow-[inset_0_0_0_1.5px_var(--accent),0_0_0_2.5px_color-mix(in_srgb,var(--accent)_22%,transparent)]! dark:data-[branch-drop-active=true]:shadow-[inset_0_0_0_1.5px_var(--accent),0_0_0_2.5px_color-mix(in_srgb,var(--accent)_26%,transparent)]!";
 
 export const control =
   "min-h-8 cursor-pointer rounded-lg border border-black/10 px-3 text-[13px] font-medium text-neutral-700 transition hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-45 dark:border-white/10 dark:text-neutral-200 dark:hover:bg-white/5";

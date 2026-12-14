@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import type { PointerEvent as ReactPointerEvent } from "react";
-import { renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { MenuKind, useUi } from "@/store/ui";
 import type { BranchDragRef } from "@/lib/graphActions";
 import { useBranchRefDrag } from "./useBranchRefDrag";
@@ -53,9 +53,9 @@ function draggableProps(
       stopPropagation: opts?.stopPropagation,
     }),
   );
-  const { dndProps, isDropTarget } = result.current;
+  const { dndProps } = result.current;
   if (!("onPointerDown" in dndProps)) throw new Error("expected draggable dndProps");
-  return { dndProps, isDropTarget };
+  return { dndProps };
 }
 
 afterEach(() => {
@@ -69,22 +69,30 @@ beforeEach(() => {
 });
 
 describe("useBranchRefDrag", () => {
-  it("is inert when not draggable (no handlers, never a drop target)", () => {
+  it("is inert when not draggable (no handlers, no drop-target attributes)", () => {
     seed({ name: "feature", kind: "local" });
     const { result } = renderHook(() => useBranchRefDrag("main", { draggable: false }));
-    expect(result.current.dndProps).toEqual({ draggable: false });
-    expect(result.current.isDropTarget).toBe(false);
+    expect(result.current).toEqual({ dndProps: { draggable: false } });
   });
 
-  it("marks a drop target only for a different in-flight ref", () => {
-    seed({ name: "feature", kind: "local" });
-    expect(draggableProps("main").isDropTarget).toBe(true);
+  it("does not subscribe to draggingFrom or re-render when drags start and end", () => {
+    useUi.setState(realUiSlice);
+    let renders = 0;
+    renderHook(() => {
+      renders += 1;
+      return useBranchRefDrag("main", { draggable: true, kind: "local", droppable: true });
+    });
+    expect(renders).toBe(1);
 
-    seed({ name: "main", kind: "local" }); // dragging onto itself
-    expect(draggableProps("main").isDropTarget).toBe(false);
+    act(() => {
+      useUi.getState().startDrag({ name: "feature", kind: "local" });
+    });
+    expect(renders).toBe(1);
 
-    seed(null); // nothing in flight
-    expect(draggableProps("main").isDropTarget).toBe(false);
+    act(() => {
+      useUi.getState().clearDrag();
+    });
+    expect(renders).toBe(1);
   });
 
   it("declares itself a drop target with data attributes instead of HTML5 dnd", () => {
@@ -234,8 +242,7 @@ describe("useBranchRefDrag", () => {
 
   it("omits drop-target attributes when draggable is true but droppable is false", () => {
     seed(null);
-    const { dndProps, isDropTarget } = draggableProps("feature", { droppable: false });
-    expect(isDropTarget).toBe(false);
+    const { dndProps } = draggableProps("feature", { droppable: false });
     expect("data-branch-drop-target" in dndProps).toBe(false);
   });
 });

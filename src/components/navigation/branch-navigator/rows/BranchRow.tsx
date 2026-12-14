@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
-import { DROP_TARGET_RING, focusRing } from "@/lib/ui";
+import { BRANCH_REF_DRAG_FEEDBACK, focusRing } from "@/lib/ui";
 import type { BranchSyncState } from "@/lib/api";
 import { syncBadgeLabel, syncTitle } from "@/lib/branchSync";
 import { useUi, MenuKind } from "@/store/ui";
@@ -135,7 +135,7 @@ export function BranchRow({
   const shownName = displayName ?? name;
   const draggable = kind !== RowKind.Tag;
   const syncLabel = kind === RowKind.Local ? syncBadgeLabel(sync) : null;
-  const { isDropTarget, dndProps } = useBranchRefDrag(
+  const { dndProps } = useBranchRefDrag(
     name,
     draggable
       ? { draggable: true, kind, droppable: true }
@@ -155,7 +155,6 @@ export function BranchRow({
         isCurrent
           ? "bg-[var(--accent-soft)]"
           : "hover:bg-black/5 dark:hover:bg-white/5",
-        isDropTarget && DROP_TARGET_RING,
       )}
     >
       <IndentGuides depth={depth} />
@@ -173,6 +172,7 @@ export function BranchRow({
         className={cn(
           "flex h-8 cursor-pointer items-center gap-2 rounded-lg px-2 text-[13px]",
           focusRing,
+          BRANCH_REF_DRAG_FEEDBACK,
           isCurrent
             ? "font-medium text-[color:var(--accent)]"
             : kind === RowKind.Remote

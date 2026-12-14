@@ -16,12 +16,24 @@ import { GraphTargetKind, type BranchDragRef, type GraphDropTarget } from "@/lib
 /** The marker attribute naming a drop target; the value names the shape. */
 export const DROP_TARGET_ATTR = "data-branch-drop-target";
 
+/** Applied to the single valid drop target currently hovered during a drag. */
+export const DROP_TARGET_ACTIVE_ATTR = "data-branch-drop-active";
+
+/** Applied to the drag source element while a pointer drag is live. */
+export const DRAG_SOURCE_ATTR = "data-branch-drag-source";
+
 /** What a drop target is: a branch ref row/pill (local or remote-tracking) or
  * a bare commit node. Same vocabulary as the action menu's `GraphDropTarget`,
  * plus the raw source-vs-target policy input. */
 export type BranchDropDescriptor =
   | { kind: "ref"; refKind: BranchKind; name: string }
   | { kind: "commit"; sha: string; shortSha: string };
+
+/** Matched drop-target host element alongside its decoded descriptor. */
+export interface BranchDropTargetMatch {
+  host: Element;
+  target: BranchDropDescriptor;
+}
 
 /** Data attributes for a ref drop target (a ref pill or a navigator row). */
 export function refDropTargetAttrs(name: string, refKind: BranchKind) {
@@ -41,13 +53,49 @@ export function commitDropTargetAttrs(sha: string, shortSha: string) {
   };
 }
 
-/** The innermost drop target containing `element` (the element itself may be
- * one), or null when the pointer is over nothing droppable. Nested targets
- * resolve to the descendant — a drop on a ref pill inside a commit row belongs
- * to the pill, which is what the old pill `stopPropagation` achieved. */
-export function findBranchDropTarget(element: Element | null): BranchDropDescriptor | null {
+/** The innermost drop target host and descriptor containing `element` (the
+ * element itself may be one), or null when the pointer is over nothing
+ * droppable. Nested targets resolve to the descendant — a drop on a ref pill
+ * inside a commit row belongs to the pill, which is what the old pill
+ * `stopPropagation` achieved. */
+export function findBranchDropTargetMatch(element: Element | null): BranchDropTargetMatch | null {
   const host = element?.closest(`[${DROP_TARGET_ATTR}]`);
-  return host ? decodeBranchDropTarget(host) : null;
+  if (!host) return null;
+  const target = decodeBranchDropTarget(host);
+  return target ? { host, target } : null;
+}
+
+/** The innermost drop target descriptor containing `element`, or null. */
+export function findBranchDropTarget(element: Element | null): BranchDropDescriptor | null {
+  return findBranchDropTargetMatch(element)?.target ?? null;
+}
+
+/** Resolve the drop target visually under viewport coordinates `(x, y)` using
+ * `document.elementFromPoint`, falling back to `fallbackTarget` only when
+ * `elementFromPoint` is unavailable or returns a root/null hit (e.g. synthetic
+ * DOM tests with zero layout geometry). Shared across `pointermove`, scroll
+ * re-evaluation, and `pointerup` so the live feedback and release destination
+ * always agree even under implicit pointer capture. */
+export function resolveBranchDropTargetAtPoint(
+  x: number,
+  y: number,
+  fallbackTarget: EventTarget | null = null,
+): BranchDropTargetMatch | null {
+  const pointEl =
+    typeof document !== "undefined" && typeof document.elementFromPoint === "function"
+      ? document.elementFromPoint(x, y)
+      : null;
+  if (pointEl) {
+    const match = findBranchDropTargetMatch(pointEl);
+    if (match) return match;
+    // A concrete non-root/non-body element hit by elementFromPoint is
+    // authoritative (e.g. empty chrome) — never fall back to a
+    // pointer-captured event.target.
+    if (pointEl !== document.documentElement && pointEl !== document.body) {
+      return null;
+    }
+  }
+  return fallbackTarget instanceof Element ? findBranchDropTargetMatch(fallbackTarget) : null;
 }
 
 /** Decode one target host element's attributes into a descriptor. Malformed

@@ -4,7 +4,7 @@ import { BranchKind, type RefLabel } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { isMac } from "@/lib/platform";
 import { ShortcutId, matchesContextualEvent, shortcutById } from "@/lib/shortcuts";
-import { DROP_TARGET_RING } from "@/lib/ui";
+import { BRANCH_REF_DRAG_FEEDBACK } from "@/lib/ui";
 import { useUi, MenuKind } from "@/store/ui";
 import { useBranchRefDrag } from "@/hooks/useBranchRefDrag";
 import { RefPill } from "./RefPill";
@@ -45,7 +45,7 @@ export function CombinedRefPill({
   const pending = useRefPending([local, ...remotes]);
   // Collapsed, the pill stands in for the local branch (the usual drag/menu
   // target); the remote ref is reachable by splitting.
-  const { isDropTarget, dndProps } = useBranchRefDrag(local.name, {
+  const { dndProps } = useBranchRefDrag(local.name, {
     draggable: true,
     kind: BranchKind.Local,
     droppable: true,
@@ -114,7 +114,7 @@ export function CombinedRefPill({
       className={cn(
         model.className,
         "outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]",
-        isDropTarget && DROP_TARGET_RING,
+        BRANCH_REF_DRAG_FEEDBACK,
       )}
       title={model.title}
       aria-busy={pending || undefined}
