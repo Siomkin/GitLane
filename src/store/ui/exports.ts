@@ -6,7 +6,12 @@ export type { Density, LanguagePreference, SupportedLocale, Theme } from "./appe
 export type { HistFilter } from "./historySearch";
 export { overlayOpenDialogs } from "./dialogs";
 export { friendlyRepoError } from "./toasts";
-export { NavViewMode, sanitizeNavViewMode } from "./navigator";
+export {
+  NavViewMode,
+  sanitizeCollapsedNavSections,
+  sanitizeNavViewMode,
+  type NavSectionKey,
+} from "./navigator";
 export { GRAPH_COL_WIDTH_LIMITS } from "./panels";
 export {
   AUTO_FETCH_MINUTES,

@@ -1,5 +1,5 @@
 import { i18n } from "@/lib/i18n";
-import { NavViewMode } from "@/store/ui";
+import { NavViewMode, type NavSectionKey } from "@/store/ui";
 import { NavCategory, RowKind } from "./refs";
 import { buildRefTree, flattenRefTree, splitRefPrefix } from "./refTree";
 import type { NavRefItem, NavigatorSections, StashItem, WorktreeItem } from "./useNavigatorSections";
@@ -29,7 +29,14 @@ export const NavItemKind = {
 export type NavItemKind = (typeof NavItemKind)[keyof typeof NavItemKind];
 
 export type NavListItem =
-  | { kind: typeof NavItemKind.Header; label: string; count: number; sweep: boolean }
+  | {
+      kind: typeof NavItemKind.Header;
+      section: NavSectionKey;
+      label: string;
+      count: number;
+      expanded: boolean;
+      sweep: boolean;
+    }
   | { kind: typeof NavItemKind.Sweep }
   | { kind: typeof NavItemKind.Separator; section: string }
   | {
@@ -87,7 +94,7 @@ export function navItemKey(item: NavListItem, index: number): string {
     case NavItemKind.Stash:
       return `${item.kind}:${item.item.stash.index}`;
     case NavItemKind.Header:
-      return `${item.kind}:${item.label}`;
+      return `${item.kind}:${item.section}`;
     case NavItemKind.Unavailable:
       return `${item.kind}:${item.noun}`;
     // Separators repeat per section; the section name disambiguates them.
@@ -106,6 +113,7 @@ interface RefTreeOptions {
 }
 
 const NO_COLLAPSED: Readonly<Record<string, true>> = {};
+const NO_COLLAPSED_SECTIONS: Readonly<Partial<Record<NavSectionKey, true>>> = {};
 
 const refItems = (
   section: NavigatorSections["locals"],
@@ -222,6 +230,7 @@ export interface BuildNavItemsOptions {
   showSweep: boolean;
   viewMode?: NavViewMode;
   collapsedGroups?: Readonly<Record<string, true>>;
+  collapsedSections?: Readonly<Partial<Record<NavSectionKey, true>>>;
 }
 
 /** Flatten the active category into the sequence the list pane renders. "All"
@@ -235,6 +244,7 @@ export function buildNavItems(
     showSweep,
     viewMode = NavViewMode.Flat,
     collapsedGroups = NO_COLLAPSED,
+    collapsedSections = NO_COLLAPSED_SECTIONS,
   }: BuildNavItemsOptions,
 ): NavListItem[] {
   const { locals, remotes, tags } = sections;
@@ -244,50 +254,72 @@ export function buildNavItems(
     filtering: sections.filtering,
   };
   if (category === NavCategory.All) {
-    const groups: { label: string; rows: NavListItem[]; count: number; sweep?: boolean }[] = [
+    const groups: {
+      section: NavSectionKey;
+      label: string;
+      hasRows: boolean;
+      buildRows: () => NavListItem[];
+      count: number;
+      sweep?: boolean;
+    }[] = [
       {
+        section: "branches",
         label: i18n.t("navigation:navigator.categories.branches"),
-        rows: refItems(locals, RowKind.Local, "Branches", refOpts),
+        hasRows: locals.items.length > 0,
+        buildRows: () => refItems(locals, RowKind.Local, "Branches", refOpts),
         count: locals.items.length,
       },
       {
+        section: "remotes",
         label: i18n.t("navigation:navigator.categories.remotes"),
-        rows: refItems(remotes, RowKind.Remote, "Remotes", refOpts),
+        hasRows: remotes.items.length > 0,
+        buildRows: () => refItems(remotes, RowKind.Remote, "Remotes", refOpts),
         count: remotes.items.length,
       },
       {
+        section: "worktrees",
         label: i18n.t("navigation:navigator.categories.worktrees"),
-        rows: worktreeItems(sections),
+        hasRows:
+          sections.worktrees.items.length > 0 ||
+          (!sections.filtering && sections.unavailable.worktrees !== null),
+        buildRows: () => worktreeItems(sections),
         count: sections.worktrees.items.length,
         sweep: showSweep,
       },
       {
+        section: "tags",
         label: i18n.t("navigation:navigator.categories.tags"),
-        rows: refItems(tags, RowKind.Tag, "Tags", refOpts),
+        hasRows: tags.items.length > 0,
+        buildRows: () => refItems(tags, RowKind.Tag, "Tags", refOpts),
         count: tags.items.length,
       },
       {
+        section: "stashes",
         label: i18n.t("navigation:navigator.categories.stashes"),
-        rows: stashItems(sections),
+        hasRows:
+          sections.stashes.items.length > 0 ||
+          (!sections.filtering &&
+            (sections.unavailable.stashes !== null || sections.stashesTruncated)),
+        buildRows: () => stashItems(sections),
         count: sections.stashes.items.length,
       },
     ];
-    return groups.flatMap((group) =>
-      group.rows.length === 0
-        ? []
-        : [
-            {
-              kind: NavItemKind.Header,
-              label: group.label,
-              // Counts actual section items — separators, group headers,
-              // unavailable rows, and notices never inflate it, and collapsing
-              // a tree folder never undercounts the section's refs.
-              count: group.count,
-              sweep: !!group.sweep,
-            } as NavListItem,
-            ...group.rows,
-          ],
-    );
+    return groups.flatMap((group) => {
+      if (!group.hasRows) return [];
+      const expanded = sections.filtering || !collapsedSections[group.section];
+      const header: NavListItem = {
+        kind: NavItemKind.Header,
+        section: group.section,
+        label: group.label,
+        // Counts actual section items — separators, group headers,
+        // unavailable rows, and notices never inflate it, and collapsing
+        // a tree folder or section never undercounts the section's refs.
+        count: group.count,
+        expanded,
+        sweep: !!group.sweep,
+      };
+      return expanded ? [header, ...group.buildRows()] : [header];
+    });
   }
   switch (category) {
     case NavCategory.Branches:

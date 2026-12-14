@@ -539,6 +539,7 @@ describe("persisted UI preferences", () => {
       "betaUpdates",
       "changesView",
       "collapsedNavGroupsByRepo",
+      "collapsedNavSections",
       "collapsedRepoGroups",
       "commitComposerMode",
       "commitDraftAgent",

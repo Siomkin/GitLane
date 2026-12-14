@@ -7,7 +7,7 @@
 // onboarding overlay may cover) is not here: `shellView.ts` owns it, and a
 // second copy would be dead the moment the two disagreed.
 
-import type { CenterViewKey } from "@/store/centerView";
+import { isNavSidebarDocked, type CenterViewKey } from "@/store/centerView";
 import { NAV_SIDEBAR_DEFAULT_WIDTH, NAV_SIDEBAR_MIN_WIDTH } from "@/store/ui/panels";
 
 export type ShellLayout = "conflict" | "pulls" | "inspect" | "inspect-pinned";
@@ -21,11 +21,11 @@ export interface ShellLayoutInput {
 
 /** Conflict resolution takes over the whole center; the PR view is two-pane
  * (docked list + detail); everything else is center workspace + right
- * inspector, optionally flanked on the left by the pinned branch sidebar. */
+ * inspector, flanked on the left by the pinned branch sidebar only on history. */
 export function deriveShellLayout(input: ShellLayoutInput): ShellLayout {
   if (input.view === "conflict") return "conflict";
   if (input.view === "pulls") return "pulls";
-  return input.navPinned === true ? "inspect-pinned" : "inspect";
+  return isNavSidebarDocked(input.view, input.navPinned === true) ? "inspect-pinned" : "inspect";
 }
 
 export interface ShellLayoutColumnsInput {

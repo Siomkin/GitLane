@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from "vitest";
 
-import { overlayOpen, persistedUiState, useUi } from "@/store/ui";
+import { overlayOpen, persistedUiState, sanitizeCollapsedNavSections, useUi } from "@/store/ui";
 import { overlayOpenNavigator, sanitizeNavPinned } from "./navigator";
 import {
   NAV_SIDEBAR_DEFAULT_WIDTH,
@@ -138,5 +138,59 @@ describe("pinned branch sidebar preferences", () => {
     expect(merge?.({ navSidebarWidth: Number.NaN }, current).navSidebarWidth).toBe(NAV_SIDEBAR_DEFAULT_WIDTH);
     expect(merge?.({ navSidebarWidth: "wide" as never }, current).navSidebarWidth).toBe(NAV_SIDEBAR_DEFAULT_WIDTH);
     expect(merge?.({}, current).navSidebarWidth).toBe(NAV_SIDEBAR_DEFAULT_WIDTH);
+  });
+});
+
+describe("collapsed top-level navigator sections", () => {
+  afterEach(() => {
+    useUi.setState({ collapsedNavSections: {} });
+  });
+
+  it("defaults to all expanded, toggles globally, and persists across repo switches", () => {
+    expect(useUi.getInitialState().collapsedNavSections).toEqual({});
+    expect(useUi.getState().collapsedNavSections).toEqual({});
+
+    useUi.getState().toggleNavSection("tags");
+    useUi.getState().toggleNavSection("remotes");
+    expect(useUi.getState().collapsedNavSections).toEqual({ tags: true, remotes: true });
+
+    const { partialize } = useUi.persist.getOptions();
+    expect(partialize?.(useUi.getState())).toMatchObject({
+      collapsedNavSections: { tags: true, remotes: true },
+    });
+
+    // Global preference survives repository switches.
+    useUi.getState().onRepoSwitched();
+    expect(useUi.getState().collapsedNavSections).toEqual({ tags: true, remotes: true });
+
+    // Toggling again removes the key so the section returns to expanded.
+    useUi.getState().toggleNavSection("tags");
+    expect(useUi.getState().collapsedNavSections).toEqual({ remotes: true });
+  });
+
+  it("sanitizes corrupt or unknown collapsedNavSections values during persist merge", () => {
+    const { merge } = useUi.persist.getOptions();
+    const current = useUi.getState();
+
+    expect(sanitizeCollapsedNavSections(null)).toEqual({});
+    expect(sanitizeCollapsedNavSections(undefined)).toEqual({});
+    expect(sanitizeCollapsedNavSections("tags")).toEqual({});
+    expect(sanitizeCollapsedNavSections(["tags"])).toEqual({});
+    expect(
+      sanitizeCollapsedNavSections({
+        tags: true,
+        remotes: false,
+        branches: "yes",
+        stashes: 1,
+        unknownSection: true,
+        worktrees: true,
+      }),
+    ).toEqual({ tags: true, worktrees: true });
+
+    expect(merge?.({ collapsedNavSections: { tags: true, bogus: true } as never }, current).collapsedNavSections).toEqual({
+      tags: true,
+    });
+    expect(merge?.({ collapsedNavSections: ["tags"] as never }, current).collapsedNavSections).toEqual({});
+    expect(merge?.({}, current).collapsedNavSections).toEqual({});
   });
 });

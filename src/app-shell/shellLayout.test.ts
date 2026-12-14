@@ -29,11 +29,11 @@ describe("deriveShellLayout", () => {
     expect(deriveShellLayout({ view: "pulls" })).not.toBe("conflict");
   });
 
-  it("uses the 3-pane inspect-pinned arm when navPinned is true in inspect views", () => {
+  it("uses the 3-pane inspect-pinned arm only on history and yields on all other inspect views", () => {
     expect(deriveShellLayout({ view: "history", navPinned: false })).toBe("inspect");
     expect(deriveShellLayout({ view: "history", navPinned: true })).toBe("inspect-pinned");
     for (const view of ["inspect", "stacked", "file", "changes", "review", "review-commit"] as const) {
-      expect(deriveShellLayout({ view, navPinned: true })).toBe("inspect-pinned");
+      expect(deriveShellLayout({ view, navPinned: true })).toBe("inspect");
     }
   });
 });
