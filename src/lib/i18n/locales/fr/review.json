@@ -143,7 +143,13 @@
       "eol": "Ignorer les espaces en fin de ligne",
       "change": "Ignorer les changements d’espaces",
       "all": "Ignorer tous les espaces"
-    }
+    },
+    "moreViewOptions": "Plus d’options d’affichage du diff",
+    "moreActions": "Plus d’actions",
+    "overflowView": "Affichage",
+    "overflowLayout": "Disposition",
+    "overflowContext": "Contexte",
+    "overflowWhitespace": "Espaces"
   },
   "workspace": {
     "loadingDiff": "Chargement du diff",

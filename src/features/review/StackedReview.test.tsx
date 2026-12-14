@@ -13,6 +13,7 @@ import { centerViewInputOf, deriveCenterView } from "@/store/centerView";
 import { useUi, type ReviewNote } from "@/store/ui";
 import { AiActionScopeKind } from "@/features/agents/ai-actions";
 import { DiffWhitespace, FileListView } from "@/lib/ui";
+import { installMockResizeObserver } from "@/test/mockResizeObserver";
 import { MAX_CACHED_STACKED_DIFFS, StackedReview } from "./StackedReview";
 
 // Virtualizer navigation goes selection → setTimeout(0) → scrollToIndex →
@@ -832,5 +833,65 @@ describe("StackedReview — diffWhitespace invalidation", () => {
       "commit_file_diff",
       expect.objectContaining({ file: "src/small.ts", whitespace: "all" }),
     );
+  });
+
+  it("compacts Graph and moves whitespace and AI actions into overflow at 340px", async () => {
+    const observer = installMockResizeObserver();
+    invokeMock.mockImplementation((command: string, args: Record<string, unknown>) => {
+      if (command === "commit_files") return Promise.resolve([file("src/small.ts", 10, 2)]);
+      if (command === "commit_file_diff") return Promise.resolve(diffFor(args.file as string));
+      return Promise.resolve([]);
+    });
+
+    try {
+      const { container } = render(<StackedReview />);
+      await screen.findByText("small.ts");
+
+      const header = container.querySelector("main")!.firstElementChild!;
+      observer.resize(header, 340);
+
+      expect(screen.queryByRole("combobox")).toBeNull();
+      expect(screen.queryByRole("button", { name: "AI actions" })).toBeNull();
+      expect(screen.getByRole("button", { name: "Back to commit graph (Esc)" })).toHaveTextContent("");
+
+      const overflowTrigger = screen.getByRole("button", { name: "More actions" });
+      fireEvent.click(overflowTrigger);
+      expect(screen.getByRole("combobox")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "AI actions" })).toBeInTheDocument();
+
+      // Escape restores focus to the trigger.
+      screen.getByRole("button", { name: "AI actions" }).focus();
+      fireEvent.keyDown(document, { key: "Escape" });
+      expect(screen.queryByRole("dialog", { name: "More actions" })).toBeNull();
+      expect(document.activeElement).toBe(overflowTrigger);
+
+      // Activating AI actions from inside overflow closes the popover and moves focus
+      // to the persistent trigger before opening the modal so focus-trap restoration
+      // and Escape work cleanly.
+      fireEvent.click(overflowTrigger);
+      const aiBtn = screen.getByRole("button", { name: "AI actions" });
+      aiBtn.focus();
+      fireEvent.click(aiBtn);
+      expect(screen.queryByRole("dialog", { name: "More actions" })).toBeNull();
+      expect(document.activeElement).toBe(overflowTrigger);
+      expect(useUi.getState().aiActions).not.toBeNull();
+
+      const modalEscape = vi.fn();
+      window.addEventListener("keydown", modalEscape);
+      try {
+        fireEvent.keyDown(document, { key: "Escape" });
+        expect(modalEscape).toHaveBeenCalledTimes(1);
+      } finally {
+        window.removeEventListener("keydown", modalEscape);
+      }
+
+      // Widening restores inline controls.
+      observer.resize(header, 800);
+      expect(screen.queryByRole("button", { name: "More actions" })).toBeNull();
+      expect(screen.getByRole("combobox")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "AI actions" })).toBeInTheDocument();
+    } finally {
+      observer.restore();
+    }
   });
 });

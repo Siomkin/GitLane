@@ -17,8 +17,8 @@ import { ReviewWorkspace } from "@/features/review/ReviewWorkspace";
 // rows a height, as ReviewWorkspace.test.tsx does.
 beforeAll(() => {
   const isScroll = (el: HTMLElement) => /review-(unified|split)-scroll/.test(el.getAttribute("data-testid") ?? "");
-  const rect = (height: number) =>
-    ({ height, width: 600, top: 0, left: 0, right: 600, bottom: height, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
+  const rect = (height: number, width = 600) =>
+    ({ height, width, top: 0, left: 0, right: width, bottom: height, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
   Object.defineProperty(HTMLElement.prototype, "offsetHeight", {
     configurable: true,
     get() {
@@ -43,7 +43,7 @@ beforeAll(() => {
     configurable: true,
     value(this: HTMLElement) {
       if (this.hasAttribute("data-index")) return rect(19);
-      return rect(isScroll(this) ? 400 : 0);
+      return isScroll(this) ? rect(400) : rect(0, 0);
     },
   });
 });

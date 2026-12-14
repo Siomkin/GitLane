@@ -28,12 +28,14 @@ export function DiffWhitespaceSelect({
   onChange,
   size = "sm",
   className,
+  wrapperClassName,
 }: {
   value?: DiffWhitespace;
   onChange?: (mode: DiffWhitespace) => void;
   /** `sm` (`h-7`) fits ReviewHeader / InspectHeader; `md` (`h-8`) fits ChangesWorkspace / StackedReview. */
   size?: "sm" | "md";
   className?: string;
+  wrapperClassName?: string;
 }) {
   const { t } = useTranslation("review");
   const storeValue = useUi((s) => s.diffWhitespace);
@@ -48,7 +50,7 @@ export function DiffWhitespaceSelect({
       title={t("header.whitespaceTitle")}
       value={current}
       onChange={(e) => handleChange(e.target.value as DiffWhitespace)}
-      wrapperClassName="flex-none"
+      wrapperClassName={wrapperClassName ?? "flex-none"}
       className={cn(
         "cursor-pointer rounded-lg border pl-2.5 text-[12px] font-medium transition",
         size === "sm" ? "h-7" : "h-8",

@@ -16,13 +16,13 @@ beforeAll(() => {
   const isScroll = (el: HTMLElement) =>
     el.getAttribute("data-testid") === "review-unified-scroll" ||
     el.getAttribute("data-testid") === "review-split-scroll";
-  const rect = (height: number): DOMRect =>
+  const rect = (height: number, width = 600): DOMRect =>
     ({
       height,
-      width: 600,
+      width,
       top: 0,
       left: 0,
-      right: 600,
+      right: width,
       bottom: height,
       x: 0,
       y: 0,
@@ -59,7 +59,7 @@ beforeAll(() => {
     value(this: HTMLElement) {
       if (this.hasAttribute("data-index")) return rect(19);
       if (isScroll(this)) return rect(400);
-      return rect(0);
+      return rect(0, 0);
     },
   });
 });
