@@ -1,0 +1,54 @@
+# Design
+
+## Context
+
+See [proposal.md](./proposal.md) for motivation and affected files. Currently:
+- `src/features/graph/refCluster.ts` (`buildClusterItems`) already sorts refs in priority order: `DetachedHeadPill` (in `RefCluster.tsx`) → current branch → local branches/groups → remotes → tags, followed by `detachedWorktrees` (`WorktreePill`).
+- `src/features/graph/commit-row/CommitRow.tsx` (211 lines) renders `<RefCluster>` either inside `commit-branch-cell` (`visibility.branchTag`, with `group-hover/branch:w-max` and `group-focus-within/branch:w-max` causing unbounded expansion over sibling columns) or inside the inline message cell (`!visibility.branchTag`, lacking `overflow-hidden`, so `shrink-0` pills push the summary off-screen and slide under `Date` `z-10`).
+- `src/features/graph/commit-row/NodeHoverCard.tsx` already establishes the local portal + `useLayoutEffect` viewport-clamping pattern inside `.gp-root ?? document.body`.
+
+## Goals / Non-Goals
+
+**Goals:**
+- Prevent commit-row ref pills from colliding with `Date` / `SHA`, pushing the commit summary off-screen, or spilling across sibling columns in `Branch / Tag` mode.
+- Keep `RefCluster` pure sorting/grouping shared between inline mode, dedicated column mode, and the `+N` overflow popover.
+- Reuse `RefPill`, `CombinedRefPill`, `DetachedHeadPill`, and `WorktreePill` inside the popover so all drag, checkout, expand, and context-menu behaviors stay identical without duplicating logic.
+- Keep all touched files comfortably under the 400-line ceiling (specifically avoiding growth in `CommitRow.tsx`, currently 211 lines).
+
+**Non-Goals:**
+- Backend / Rust changes (`git/graph.rs` layout stays untouched).
+- New Zustand store state for popover open/close (local component state inside `RefCluster` / `RefOverflowPopover` suffices, matching `expandedBase` in `RefCluster.tsx` and keeping one popover per trigger).
+- Adding new NPM/Tauri dependencies (`docs/tauri-plugin-decisions.md` unaffected).
+
+## Decisions
+
+### 1. Engine & State Ownership
+- **Engine:** Frontend-only React/TypeScript (`src/features/graph/commit-row/` + `src/features/graph/refCluster.ts`). No Rust `git2` reads, `git` CLI writes, or `forge::context()` providers are involved, and no Tauri IPC commands change.
+- **Zustand store:** None added. `RefCluster` continues reading `useRepo` (`headStateOf(s.summary)`) and `WorktreePill` / `RefPill` continue calling `useUi` (`openMenu`) and `useRepo` (`checkoutBranch` / `checkoutRemoteBranch`). Popover open state + anchor rect live locally in `RefCluster.tsx` / `RefOverflowPopover.tsx`, closing on `Escape`, outside `pointerdown`, or unmount when the virtualized row scrolls out of view.
+
+### 2. Priority Capping Strategy (Fixed Priority Cap + Cell Clipping Guard)
+- **Decision:** Add a pure helper (e.g., `partitionClusterDisplay` in `src/features/graph/refCluster.ts`) that partitions the prioritized display items (`hasDetachedHead`, `items`, `detachedWorktrees`) into `visible` (capped at `MAX_INLINE_PILLS = 2` in dedicated `Branch / Tag` mode or `MAX_INLINE_PILLS = 3` in inline mode — or `maxVisible` prop passed by `CommitRow`, keeping `DetachedHeadPill` + current branch visible first) and `overflowCount` (exact count of remaining items not shown on the row).
+  - Wait on edge case: when `items.length + worktreeCount + detachedCount <= maxVisible`, `overflowCount === 0` and no `+N` pill renders; when it exceeds `maxVisible`, `visible` keeps `maxVisible - 1` priority items (always at least 1 if `maxVisible >= 1`, e.g., `Detached HEAD` or current branch + top priority pill) plus the `+N` button, or keeps up to `2` priority items + `+N` badge (so `+N` represents `total - visibleCount`, matching the Doop spec: e.g. `main`, `v2.10.0`, `+12` for 14 total items).
+- **Why over ResizeObserver per-row measurement:** Virtualized `HistoryWorkspace` renders dozens of rows while scrolling at 60fps; per-row DOM measurement (`ResizeObserver` / `getBoundingClientRect` loops) adds layout thrashing. A deterministic priority cap in pure TypeScript combined with `overflow-hidden` on the inline message cell (`CommitRow.tsx`) and bounded `overflow-hidden` on `commit-branch-cell` guarantees zero overlap at any window width with O(1) cost per row.
+- **Dedicated `Branch / Tag` column (`visibility.branchTag`):** Remove `has-[>*]:group-hover/branch:w-max`, `has-[>*]:group-hover/branch:overflow-visible`, and `has-[>*]:group-focus-within/branch:w-max` from `CommitRow.tsx` so hovering/focusing never bleeds across `Graph`, `Commit`, `Author`, `Date`, or `SHA`. Pass a tighter `maxVisible` (e.g. `1` or `2` depending on `cssWidths.branchTag`, or a small width-aware tier from `cssWidths.branchTag`) so `+N` remains clickable inside narrow `Branch / Tag` widths without getting clipped behind the right-edge mask.
+
+### 3. `+N` Overflow Trigger & Portaled Popover (`RefOverflowPopover.tsx`)
+- **Decision:** Extract a focused component `src/features/graph/commit-row/RefOverflowPopover.tsx` (keeping `RefCluster.tsx` and `CommitRow.tsx` small and modular, avoiding pushing `CommitRow.tsx` past 211 lines).
+- **Portal & Clamping:** Copy `NodeHoverCard.tsx`'s portal pattern (`createPortal(..., document.querySelector<HTMLElement>(".gp-root") ?? document.body)` + `useLayoutEffect` viewport clamping with `8px` margin). Unlike `NodeHoverCard`, `RefOverflowPopover` is interactive (`pointer-events-auto`, `role="dialog"` / `aria-label`), closes on `Escape` or outside `pointerdown` (ignoring clicks on the trigger button itself and ignoring pointer events inside open context menus in `useUi` so right-clicking a pill inside the popover doesn't prematurely unmount the pill/menu anchor if needed, or letting `useUi.openMenu` open cleanly at `(clientX, clientY)`).
+- **Grouping:** Inside the popover, group all refs on the commit into:
+  - **Branches** (detached HEAD if present, local branches / `CombinedRefPill`s, remote-tracking refs)
+  - **Tags** (all `Tag` refs)
+  - **Worktrees** (all `DetachedWorktreeAt` pills)
+  Omit empty sections. Bound the popover body with `max-h-[260px] overflow-y-auto` so commits with 30+ refs stay usable without overflowing the viewport.
+- **i18n & Styling:** Add any section/button labels to `src/lib/i18n/locales/{en,zh-CN,...}/graph.json` (`rows.*`), using standard GitLane tokens (`bg-white dark:bg-neutral-900`, `border-black/10 dark:border-white/10`, `rounded-xl`, `shadow-[0_18px_44px_-8px_rgba(0,0,0,0.28)]`, `focus-visible:ring-2 focus-visible:ring-[var(--accent)]`).
+
+### 4. Inline Cell & Dedicated Column CSS Guard
+- In `CommitRow.tsx`:
+  - Inline message cell (`!visibility.branchTag`): add `overflow-hidden` to `"z-10 flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden px-3.5"` so even a very long single branch pill + `+N` + summary can never overflow under `Date` (`z-10`).
+  - Dedicated column (`visibility.branchTag`): keep `overflow-hidden` on the inner flex strip and drop the `group-hover/branch:w-max` / `group-focus-within/branch:w-max` / `before:` pseudo-background expansion rules, keeping the column strictly bounded.
+
+## Risks / Trade-offs
+
+- **[Risk] Right-clicking a pill inside the popover opens a global `useUi` context menu outside the popover DOM tree; a naive `pointerdown` outside-click handler could close the popover before or during context-menu interaction** → Mitigation: check `useUi.getState().menu !== null` (or skip dismissing on right-click / when a context menu is active) and close the popover cleanly once the action finishes or on `Escape` / left-click outside when no context menu is open.
+- **[Risk] Narrow `Branch / Tag` column widths (user-resized down to min width) might clip the second pill or `+N` badge** → Mitigation: derive `maxVisible` from mode (`inline` vs `branchTag` width) and render `+N` with `shrink-0` while letting preceding branch pill `min-w-0` truncate if needed so `+N` stays visible and clickable.
+- **[Risk] Existing test `"relocates refs into the Branch / Tag column..."` or drag/click tests in `CommitRow.test.tsx`** → Mitigation: keep `maxVisible >= 2` in inline mode for small ref counts so single-ref and 2-ref rows behave identically to today, and add explicit unit tests for 12+ tag overflow, `overflow-hidden`, bounded dedicated column, popover grouping, and `Escape` / outside-click dismissal.
