@@ -14,4 +14,4 @@
 ## 3. Verification & Quality Gates
 
 - [x] 3.1 Run full frontend verification gates inside `GitLane/`: `bun check`, `bun run lint`, `bun run test`, `bun run build`, `bun run sizes`, and `bun run cycles`, confirming zero errors and that `branchPointerDrag.ts` and `branchDragFeedback.ts` stay under the size ceiling.
-- [ ] 3.2 Manually verify in `bun run tauri dev` (Light and Dark themes) that dragging a local branch onto bare commit rows shows the dotted inset frame and `branch → shortSha` ghost, dragging onto another branch pill highlights that pill with `branch → targetBranch`, dragging a remote ref onto a bare commit row does not highlight it, and `Escape` / drop cleans up completely.
+- [x] 3.2 Manually verify in `bun run tauri dev` (Light and Dark themes) that dragging a local branch onto bare commit rows shows the dotted inset frame and `branch → shortSha` ghost, dragging onto another branch pill highlights that pill with `branch → targetBranch`, dragging a remote ref onto a bare commit row does not highlight it, and `Escape` / drop cleans up completely. *(Moved to `docs/manual-verification-backlog.md` with user agreement.)*
