@@ -52,7 +52,31 @@
       "section": "COMMIT-KNOTEN",
       "title": "Commit-Symbole",
       "description": "Zeigt Autoren-Avatare, Co-Autoren-Badges und mitgelieferte KI-Co-Worker-Symbole. Ausschalten für klassische farbige Punkte.",
-      "ariaLabel": "Commit-Symbole anzeigen"
+      "ariaLabel": "Commit-Symbole anzeigen",
+      "avatarStyle": "Avatar-Stil",
+      "avatarStyleDescription": "Lokal und offline erzeugt, ganz ohne Netzwerkanfragen.",
+      "avatarStyleAria": "Commit-Avatar-Stil",
+      "avatarSeed": "Globaler Avatar-Seed",
+      "avatarSeedAria": "Globaler Avatar-Seed",
+      "avatarSeedPlaceholder": "Optionaler eigener Seed",
+      "randomizeSeed": "Zufällig",
+      "randomizeSeedAria": "Zufälligen Avatar-Seed erzeugen",
+      "clearSeed": "Leeren",
+      "clearSeedAria": "Avatar-Seed leeren",
+      "globalSeedHintBefore": "Optionaler Zusatz, kombiniert mit jeder Autoren-E-Mail. Einzelne E-Mails überschreiben unter",
+      "identitiesLink": "Einstellungen → Identitäten",
+      "initialsSeedHint": "Globaler Seed und Zufällig sind deaktiviert, solange Initialen aktiv ist.",
+      "disabledIconsHint": "Gespeicherter Stil und Seed bleiben erhalten, solange Commit-Symbole aus ist; der Graph zeigt klassische Punkte.",
+      "styles": {
+        "initials": "Initialen",
+        "thumbs": "Thumbs",
+        "pixel-art": "Pixel Art",
+        "identicon": "Identicon",
+        "shapes": "Formen",
+        "rings": "Ringe",
+        "glass": "Glas",
+        "lorelei": "Lorelei"
+      }
     },
     "navigator": {
       "section": "BRANCH- & TAG-NAVIGATOR",
@@ -246,6 +270,20 @@
       "useColorAria": "{{color}} verwenden",
       "customColor": "Eigene Farbe",
       "resetToDefault": "Auf Standard zurücksetzen"
+    },
+    "avatarSeed": {
+      "title": "Avatar-Seed",
+      "button": "Seed",
+      "inputAria": "Eigener Avatar-Seed",
+      "placeholder": "Standard aus E-Mail",
+      "randomize": "Zufällig",
+      "randomizeAria": "Zufälligen Avatar-Seed erzeugen",
+      "resetToDefault": "Auf Standard zurücksetzen",
+      "customActive": "Eigener Seed aktiv",
+      "inheritingGlobal": "Erbt globalen Seed",
+      "usingEmailDefault": "E-Mail-Standard",
+      "styleLabel": "Stil: {{style}}",
+      "initialsNote": "Wirkt, wenn unter Allgemein → Commit-Knoten ein prozeduraler Avatar-Stil gewählt ist."
     }
   },
   "repoIdentity": {

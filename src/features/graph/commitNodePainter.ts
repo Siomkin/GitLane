@@ -27,6 +27,9 @@ export interface CommitNodeBadge {
   initials: string;
   color: string;
   image: HTMLImageElement | null;
+  /** When true, clip the badge image full-bleed to the badge disc (human
+   * procedural avatars) instead of inset like an AI agent glyph. */
+  fullBleed?: boolean;
 }
 
 interface DrawCommitNodeOptions {
@@ -48,6 +51,7 @@ interface DrawCommitNodeOptions {
   head: boolean;
   identity: CommitNodeIdentity | null;
   agentImage: HTMLImageElement | null;
+  humanImage?: HTMLImageElement | null;
   badge: CommitNodeBadge | null;
 }
 
@@ -80,6 +84,7 @@ export function drawCommitNode({
   head,
   identity,
   agentImage,
+  humanImage = null,
   badge,
 }: DrawCommitNodeOptions) {
   // Merges always paint as a hollow junction ring regardless of the icons
@@ -142,7 +147,15 @@ export function drawCommitNode({
   ctx.fill();
 
   if (iconIdentity.kind === "human") {
-    drawHumanAvatar(ctx, x, y, paintedRadius, iconIdentity.color, iconIdentity.initials);
+    drawHumanAvatar(
+      ctx,
+      x,
+      y,
+      paintedRadius,
+      iconIdentity.color,
+      iconIdentity.initials,
+      humanImage,
+    );
   } else if (agentImage) {
     drawAgentIcon(ctx, x, y, paintedRadius, iconIdentity.agent.color, agentImage);
   }
@@ -208,11 +221,22 @@ function drawHumanAvatar(
   radius: number,
   color: string,
   initials: string,
+  image: HTMLImageElement | null,
 ) {
   ctx.beginPath();
   ctx.arc(x, y, radius, 0, Math.PI * 2);
   ctx.fillStyle = color;
   ctx.fill();
+
+  if (image) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.drawImage(image, x - radius, y - radius, radius * 2, radius * 2);
+    ctx.restore();
+    return;
+  }
 
   ctx.save();
   ctx.fillStyle = "#ffffff";
@@ -283,17 +307,18 @@ function drawCoAuthorBadge(
   ctx.fill();
 
   if (single && badge.image) {
-    const iconRadius = badgeRadius * 0.8;
+    const imgRadius = badge.fullBleed ? badgeRadius : badgeRadius * 0.8;
+    const clipRadius = badge.fullBleed ? badgeRadius : imgRadius + 0.3;
     ctx.save();
     ctx.beginPath();
-    ctx.arc(bx, by, iconRadius + 0.3, 0, Math.PI * 2);
+    ctx.arc(bx, by, clipRadius, 0, Math.PI * 2);
     ctx.clip();
     ctx.drawImage(
       badge.image,
-      bx - iconRadius,
-      by - iconRadius,
-      iconRadius * 2,
-      iconRadius * 2,
+      bx - imgRadius,
+      by - imgRadius,
+      imgRadius * 2,
+      imgRadius * 2,
     );
     ctx.restore();
     return;

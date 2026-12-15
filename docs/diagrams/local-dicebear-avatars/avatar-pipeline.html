@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Local DiceBear Commit Avatar Pipeline</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-accent:  #bf4520;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+    .frame { max-width: 1120px; width: 100%; padding: 24px; background: var(--color-paper); }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.45rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.25rem;
+    }
+    svg { width: 100%; display: block; }
+    .footnote {
+      margin-top: 0.85rem;
+      font-size: 0.76rem;
+      line-height: 1.45;
+      color: var(--color-muted);
+    }
+    .legend {
+      margin-top: 0.75rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.25rem;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--color-muted);
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 0.45rem; }
+    .swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+  </style>
+</head>
+<body>
+  <figure class="frame" data-export>
+    <p class="eyebrow">#747 · Architecture</p>
+    <h1>Local zero-network DiceBear avatar pipeline</h1>
+    <svg viewBox="0 0 1040 450" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="pipe-title pipe-desc">
+      <title id="pipe-title">Local DiceBear commit avatar pipeline</title>
+      <desc id="pipe-desc">Data flow from persisted UI preferences in useUi through pure seed resolution in commitAvatars.ts and lazy CC0 style loading in dicebearAvatar.ts into DOM surfaces via useCommitAvatarUri and the commit graph canvas via commitAvatarImages.ts and commitNodePainter.ts.</desc>
+      <defs>
+        <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+          <circle cx="1" cy="1" r="0.9" fill="rgba(45,49,66,0.10)"/>
+        </pattern>
+        <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/>
+        </marker>
+        <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#bf4520"/>
+        </marker>
+      </defs>
+      <rect width="100%" height="100%" fill="#f5f5f5"/>
+      <rect width="100%" height="100%" fill="url(#dots)" opacity="0.55"/>
+      <!-- COLUMN 1: Settings UI & Persisted Store -->
+      <g font-family="Geist, system-ui, sans-serif">
+        <rect x="24" y="34" width="210" height="96" rx="8" fill="#ffffff" stroke="#8b95a5" stroke-width="1.3" stroke-dasharray="5 3"/>
+        <text x="40" y="59" font-size="13" font-weight="600" fill="#2d3142">Settings UI</text>
+        <rect x="184" y="45" width="36" height="16" rx="4" fill="#eef1f5"/>
+        <text x="202" y="56" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" font-weight="600" fill="#4f5d75">NEW</text>
+        <text x="40" y="79" font-family="Geist Mono, monospace" font-size="10.5" fill="#4f5d75">CommitNodesSection</text>
+        <text x="40" y="96" font-family="Geist Mono, monospace" font-size="10.5" fill="#4f5d75">AvatarSeedPicker</text>
+        <text x="40" y="114" font-size="10.5" fill="#4f5d75">Style, global &amp; per-email seed</text>
+
+        <rect x="24" y="210" width="210" height="122" rx="8" fill="#ffffff" stroke="#d0d5dd" stroke-width="1.2"/>
+        <text x="40" y="236" font-size="13" font-weight="600" fill="#2d3142">useUi (AppearanceSlice)</text>
+        <text x="40" y="254" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">appearance.ts · gitlane.ui</text>
+        <text x="40" y="278" font-family="Geist Mono, monospace" font-size="10.5" fill="#2d3142">commitAvatarStyle</text>
+        <text x="40" y="296" font-family="Geist Mono, monospace" font-size="10.5" fill="#2d3142">commitAvatarSeed</text>
+        <text x="40" y="314" font-family="Geist Mono, monospace" font-size="10.5" fill="#2d3142">identityAvatarSeeds</text>
+
+        <!-- COLUMN 2: Pure Seed Math & Lazy DiceBear Engine -->
+        <rect x="292" y="34" width="218" height="104" rx="8" fill="#ffffff" stroke="#8b95a5" stroke-width="1.3" stroke-dasharray="5 3"/>
+        <text x="308" y="59" font-size="13" font-weight="600" fill="#2d3142">commitAvatars.ts</text>
+        <rect x="460" y="45" width="36" height="16" rx="4" fill="#eef1f5"/>
+        <text x="478" y="56" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" font-weight="600" fill="#4f5d75">NEW</text>
+        <text x="308" y="79" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">zero external deps</text>
+        <text x="308" y="99" font-size="11" fill="#2d3142">Sanitizers &amp; seed resolution</text>
+        <text x="308" y="118" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">per-email &gt; global &gt; email</text>
+
+        <rect x="292" y="198" width="218" height="148" rx="8" fill="#fff7f5" stroke="#bf4520" stroke-width="1.8"/>
+        <text x="308" y="224" font-size="13.5" font-weight="600" fill="#2d3142">dicebearAvatar.ts</text>
+        <rect x="460" y="210" width="36" height="16" rx="4" fill="#f9e2da"/>
+        <text x="478" y="221" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" font-weight="600" fill="#bf4520">NEW</text>
+        <text x="308" y="244" font-family="Geist Mono, monospace" font-size="10" fill="#bf4520">@dicebear/core/lite (lazy)</text>
+        <text x="308" y="266" font-size="11" fill="#2d3142">7 closed CC0 style chunks</text>
+        <text x="308" y="285" font-size="11" fill="#2d3142">512-entry SVG URI LRU</text>
+        <text x="308" y="304" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">data:image/svg+xml (96px)</text>
+        <text x="308" y="324" font-size="10.5" fill="#4f5d75">Zero bytes loaded for Initials</text>
+
+        <!-- COLUMN 3: DOM Hook & Canvas Bitmap Cache -->
+        <rect x="572" y="38" width="212" height="114" rx="8" fill="#ffffff" stroke="#8b95a5" stroke-width="1.3" stroke-dasharray="5 3"/>
+        <text x="588" y="63" font-size="13" font-weight="600" fill="#2d3142">useCommitAvatarUri</text>
+        <rect x="734" y="49" width="36" height="16" rx="4" fill="#eef1f5"/>
+        <text x="752" y="60" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" font-weight="600" fill="#4f5d75">NEW</text>
+        <text x="588" y="83" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">hooks/useCommitAvatarUri.ts</text>
+        <text x="588" y="105" font-size="11" fill="#2d3142">Subscribes to style loader</text>
+        <text x="588" y="124" font-size="11" fill="#2d3142">Returns SVG data URI or null</text>
+
+        <rect x="572" y="204" width="212" height="136" rx="8" fill="#ffffff" stroke="#8b95a5" stroke-width="1.3" stroke-dasharray="5 3"/>
+        <text x="588" y="229" font-size="13" font-weight="600" fill="#2d3142">commitAvatarImages.ts</text>
+        <rect x="734" y="215" width="36" height="16" rx="4" fill="#eef1f5"/>
+        <text x="752" y="226" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" font-weight="600" fill="#4f5d75">NEW</text>
+        <text x="588" y="249" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">useCommitAvatarImages.ts</text>
+        <text x="588" y="271" font-size="11" fill="#2d3142">256-entry HTMLImageElement</text>
+        <text x="588" y="290" font-size="11" fill="#2d3142">LRU cache + rAF/microtask</text>
+        <text x="588" y="309" font-size="11" fill="#2d3142">coalesced repaint trigger</text>
+
+        <!-- COLUMN 4: Render Surfaces -->
+        <rect x="836" y="38" width="180" height="122" rx="8" fill="#ffffff" stroke="#d0d5dd" stroke-width="1.2"/>
+        <text x="852" y="63" font-size="13" font-weight="600" fill="#2d3142">DOM Surfaces</text>
+        <text x="852" y="83" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">&lt;img src={uri}&gt; only</text>
+        <text x="852" y="105" font-size="11" fill="#2d3142">PersonAvatar · Inspector</text>
+        <text x="852" y="124" font-size="11" fill="#2d3142">NodeHoverCard · Blame</text>
+        <text x="852" y="143" font-size="11" fill="#2d3142">Identities previews</text>
+
+        <rect x="836" y="204" width="180" height="136" rx="8" fill="#ffffff" stroke="#d0d5dd" stroke-width="1.2"/>
+        <text x="852" y="229" font-size="13" font-weight="600" fill="#2d3142">Graph Canvas</text>
+        <text x="852" y="249" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">GraphLayer · NodePainter</text>
+        <text x="852" y="271" font-size="11" fill="#2d3142">Circular clipped bitmap</text>
+        <text x="852" y="290" font-size="11" fill="#2d3142">Single co-author badge</text>
+        <text x="852" y="309" font-size="11" fill="#4f5d75">Fallback: initials on disc</text>
+      </g>
+      <!-- CONNECTORS -->
+      <g fill="none" stroke-width="1.5" stroke-linejoin="round">
+        <!-- Settings UI -> useUi -->
+        <path d="M 129 130 L 129 208" stroke="#4f5d75" marker-end="url(#arrow)"/>
+        <!-- useUi -> commitAvatars.ts -->
+        <path d="M 234 244 L 263 244 L 263 86 L 290 86" stroke="#4f5d75" marker-end="url(#arrow)"/>
+        <!-- commitAvatars.ts -> dicebearAvatar.ts -->
+        <path d="M 401 138 L 401 196" stroke="#bf4520" stroke-width="1.7" marker-end="url(#arrow-accent)"/>
+        <!-- useUi -> dicebearAvatar.ts -->
+        <path d="M 234 274 L 290 274" stroke="#bf4520" stroke-width="1.7" marker-end="url(#arrow-accent)"/>
+        <!-- dicebearAvatar.ts -> commitAvatarImages.ts (main) & useCommitAvatarUri (branch) -->
+        <path d="M 510 272 L 570 272" stroke="#bf4520" stroke-width="1.7" marker-end="url(#arrow-accent)"/>
+        <path d="M 541 272 L 541 96 L 570 96" stroke="#bf4520" stroke-width="1.7" marker-end="url(#arrow-accent)"/>
+        <!-- useCommitAvatarUri -> DOM Surfaces -->
+        <path d="M 784 96 L 834 96" stroke="#4f5d75" marker-end="url(#arrow)"/>
+        <!-- commitAvatarImages.ts -> Graph Canvas -->
+        <path d="M 784 272 L 834 272" stroke="#bf4520" stroke-width="1.7" marker-end="url(#arrow-accent)"/>
+      </g>
+
+      <!-- ARROW LABELS WITH HALOS -->
+      <g font-family="Geist Mono, monospace" font-size="10" text-anchor="middle">
+        <rect x="88" y="159" width="82" height="17" rx="3" fill="#f5f5f5"/>
+        <text x="129" y="171" fill="#4f5d75">write prefs</text>
+
+        <rect x="352" y="159" width="98" height="17" rx="3" fill="#f5f5f5"/>
+        <text x="401" y="171" fill="#bf4520">effectiveSeed</text>
+
+        <rect x="514" y="174" width="54" height="17" rx="3" fill="#f5f5f5"/>
+        <text x="541" y="186" fill="#bf4520">SVG URI</text>
+
+        <rect x="787" y="246" width="46" height="16" rx="3" fill="#f5f5f5"/>
+        <text x="810" y="258" fill="#bf4520">bitmap</text>
+      </g>
+
+      <!-- INVARIANTS STRIP -->
+      <g font-family="Geist, system-ui, sans-serif">
+        <rect x="24" y="378" width="992" height="46" rx="8" fill="#ffffff" stroke="#d0d5dd" stroke-width="1.1"/>
+        <text x="40" y="405" font-size="11.5" font-weight="600" fill="#2d3142">Unchanged invariants:</text>
+        <text x="180" y="405" font-size="11.5" fill="#4f5d75">Known AI agents · [bot] fallback dots · +N multi co-authors · Merge hollow rings · Zero network &amp; zero disk cache · No CSP / IPC changes</text>
+      </g>
+    </svg>
+
+    <p class="footnote">
+      Default <strong>Initials</strong> style loads zero DiceBear chunks. Only the selected CC0 style JSON loads on demand; opening the 4×2 live preview grid loads the remaining 6 styles. All generated SVGs render strictly via <code>&lt;img src&gt;</code> / <code>HTMLImageElement</code> (never raw HTML injection).
+    </p>
+    <div class="legend">
+      <span class="legend-item"><span class="swatch" style="background:#fff7f5;border:1.5px solid #bf4520;"></span>Focal new engine</span>
+      <span class="legend-item"><span class="swatch" style="background:#ffffff;border:1.3px dashed #8b95a5;"></span>New supporting module</span>
+      <span class="legend-item"><span class="swatch" style="background:#ffffff;border:1.2px solid #d0d5dd;"></span>Existing store / surface</span>
+    </div>
+  </figure>
+</body>
+</html>

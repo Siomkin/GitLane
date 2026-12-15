@@ -17,6 +17,9 @@ import { sanitizeShortcutOverrides } from "@/lib/shortcuts";
 import {
   createAppearanceSlice,
   persistedAppearance,
+  sanitizeAvatarSeed,
+  sanitizeCommitAvatarStyle,
+  sanitizeIdentityAvatarSeeds,
   type AppearanceSlice,
   type Density,
 } from "./ui/appearance";
@@ -325,6 +328,9 @@ export const useUi = create<UiState>()(
           ...current,
           ...saved,
           language: sanitizeLanguagePreference(saved.language),
+          commitAvatarStyle: sanitizeCommitAvatarStyle(saved.commitAvatarStyle),
+          commitAvatarSeed: sanitizeAvatarSeed(saved.commitAvatarSeed),
+          identityAvatarSeeds: sanitizeIdentityAvatarSeeds(saved.identityAvatarSeeds),
           graphColumns: sanitizeGraphColumns(saved.graphColumns),
           graphColumnWidths,
           graphDateShowTime: sanitizeGraphDateShowTime(saved.graphDateShowTime),

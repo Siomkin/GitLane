@@ -52,7 +52,31 @@
       "section": "NŒUDS DE COMMIT",
       "title": "Icônes de commit",
       "description": "Afficher les avatars d’auteur, les badges de co-auteur et les icônes des assistants IA intégrés. Désactivez pour revenir aux points colorés classiques.",
-      "ariaLabel": "Afficher les icônes de commit"
+      "ariaLabel": "Afficher les icônes de commit",
+      "avatarStyle": "Style d’avatar",
+      "avatarStyleDescription": "Généré localement hors ligne, sans aucune requête réseau.",
+      "avatarStyleAria": "Style d’avatar de commit",
+      "avatarSeed": "Graine d’avatar globale",
+      "avatarSeedAria": "Graine d’avatar globale",
+      "avatarSeedPlaceholder": "Graine personnalisée facultative",
+      "randomizeSeed": "Aléatoire",
+      "randomizeSeedAria": "Générer une graine d’avatar aléatoire",
+      "clearSeed": "Effacer",
+      "clearSeedAria": "Effacer la graine d’avatar",
+      "globalSeedHintBefore": "Sel facultatif combiné à l’e-mail de chaque auteur. Surchargez un e-mail dans",
+      "identitiesLink": "Paramètres → Identités",
+      "initialsSeedHint": "La graine globale et Aléatoire sont désactivés lorsque Initiales est actif.",
+      "disabledIconsHint": "Le style et la graine enregistrés sont conservés lorsque les icônes de commit sont désactivées ; le graphe affiche des points classiques.",
+      "styles": {
+        "initials": "Initiales",
+        "thumbs": "Thumbs",
+        "pixel-art": "Pixel Art",
+        "identicon": "Identicon",
+        "shapes": "Formes",
+        "rings": "Anneaux",
+        "glass": "Verre",
+        "lorelei": "Lorelei"
+      }
     },
     "navigator": {
       "section": "NAVIGATEUR DE BRANCHES ET TAGS",
@@ -246,6 +270,20 @@
       "useColorAria": "Utiliser {{color}}",
       "customColor": "Couleur personnalisée",
       "resetToDefault": "Réinitialiser par défaut"
+    },
+    "avatarSeed": {
+      "title": "Graine d’avatar",
+      "button": "Graine",
+      "inputAria": "Graine d’avatar personnalisée",
+      "placeholder": "Utilise l’e-mail par défaut",
+      "randomize": "Aléatoire",
+      "randomizeAria": "Générer une graine d’avatar aléatoire",
+      "resetToDefault": "Réinitialiser par défaut",
+      "customActive": "Graine personnalisée active",
+      "inheritingGlobal": "Hérite de la graine globale",
+      "usingEmailDefault": "E-mail par défaut",
+      "styleLabel": "Style : {{style}}",
+      "initialsNote": "S’applique lorsqu’un style d’avatar procédural est sélectionné dans Général → Nœuds de commit."
     }
   },
   "repoIdentity": {

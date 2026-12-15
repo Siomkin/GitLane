@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { CommitNode } from "@/lib/api";
 import { applyLocale, resetToDefaultLocale } from "@/lib/i18n/instance";
 import { useUi } from "@/store/ui";
@@ -16,7 +16,12 @@ function hover() {
 const WIDE_COL = 210;
 
 afterEach(() => {
-  useUi.setState({ identityColors: {} });
+  useUi.setState({
+    identityColors: {},
+    commitAvatarStyle: "initials",
+    commitAvatarSeed: "",
+    identityAvatarSeeds: {},
+  });
   resetToDefaultLocale();
 });
 
@@ -128,5 +133,30 @@ describe("NodeHoverCard", () => {
     render(<NodeHoverCard commit={commit({ lane: 0 })} graphColW={100} branchOffset={140} />);
     const target = screen.getByTestId("node-hover-target");
     expect(target.style.left).toBe(`${140 + graphLaneX(0)}px`);
+  });
+
+  it("renders procedural avatars for human author and co-author while keeping agent marks", async () => {
+    useUi.setState({ commitAvatarStyle: "thumbs" });
+    render(
+      <NodeHoverCard
+        commit={commit({
+          body: [
+            "Co-authored-by: Jonas Deri <jonas@example.com>",
+            "Co-authored-by: Claude <noreply@anthropic.com>",
+          ].join("\n"),
+        })}
+        graphColW={WIDE_COL}
+      />,
+    );
+    hover();
+
+    await waitFor(() => {
+      const imgs = screen.getByRole("tooltip").querySelectorAll("img");
+      expect(imgs).toHaveLength(3);
+      expect(imgs[0].getAttribute("src")?.startsWith("data:image/svg+xml")).toBe(true);
+      expect(imgs[1].getAttribute("src")?.startsWith("data:image/svg+xml")).toBe(true);
+      // Claude keeps its bundled mark (not a DiceBear data URI).
+      expect(imgs[2].className).toContain("h-4 w-4");
+    });
   });
 });

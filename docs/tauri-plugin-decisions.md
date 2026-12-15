@@ -180,7 +180,7 @@ identity), **account refs** (frontend-safe provider bindings, never tokens), and
 
 | Stored item | Location | Category | Contents | Sensitivity |
 | --- | --- | --- | --- | --- |
-| `gitlane.ui` | `localStorage` (Zustand persist) | UI preference | theme/accent, density, language, panel widths, collapsed groups, PR filter/tab | none |
+| `gitlane.ui` | `localStorage` (Zustand persist) | UI preference | theme/accent, density, language, panel widths, collapsed groups, PR filter/tab, commit avatar style/seed & per-identity avatar seeds | none |
 | `gitlane.openPaths`, `gitlane.lastPath` | `localStorage` | repo metadata | absolute paths of opened repos + last repo | low — reveals local filesystem paths on a shared machine |
 | `gitlane.repoAccounts` | `localStorage` | account refs | per-repo `{ provider, host, accountId, login }` | low — metadata only, no token |
 | `gitlane.repoIdentity` | `localStorage` | repo metadata | cached commit identity (name/email), reconciled against repo-local git config | low — git config is the source of truth; this is a cache |
@@ -410,6 +410,28 @@ time; A guards the runtime shape); it is not required now.
   + `src/hooks/branchPointerDrag.ts` + `src/lib/branchDragTargets.ts`) uses pointer events
   and declarative `[data-branch-drop-target]` attributes instead of HTML5 DnD so both
   OS drops and in-app drags work identically across platforms.
+
+## Local procedural commit avatars (GitHub #747)
+
+- **New dependencies:** `@dicebear/core` (MIT; imported exclusively via `@dicebear/core/lite`)
+  and `@dicebear/styles` (only the curated CC0 1.0 Public Domain subset: `thumbs`,
+  `pixel-art`, `identicon`, `shapes`, `rings`, `glass`, `lorelei`). Pure JS/TS SVG
+  generators: no Rust crate, no Tauri plugin, no capability/permission grant, no
+  subprocess, no network requests, and no disk cache.
+- **Closed-registry safety invariant for `/lite`:** `@dicebear/core/lite` omits runtime
+  JSON-schema validation to stay lightweight. Style definitions MUST remain strictly
+  restricted to the 7 build-time-bundled static `@dicebear/styles/*.json` imports in
+  `src/lib/dicebearAvatar.ts` — never user-supplied or fetched JSON. Generated SVG
+  `data:image/svg+xml` URIs are rendered exclusively via `<img src>` and
+  `HTMLImageElement.src` (never `dangerouslySetInnerHTML`).
+- **No CSP change:** `src-tauri/tauri.conf.json` already allows `img-src 'self' data:`.
+  Both `@dicebear/core/lite` (`vendor-dicebear`) and each individual CC0 style JSON
+  split into lazy async chunks so startup pays zero DiceBear cost under the default
+  `"initials"` style.
+- **Persistence:** `commitAvatarStyle` (`"initials"` default), `commitAvatarSeed` (`""`
+  default), and `identityAvatarSeeds` (`Record<string, string>`, keyed by normalized
+  email, `{}` default) are stored inside the existing `gitlane.ui` Zustand persisted UI
+  preferences in `localStorage` (UI preference, zero sensitivity — never a secret).
 
 ## Follow-up work
 

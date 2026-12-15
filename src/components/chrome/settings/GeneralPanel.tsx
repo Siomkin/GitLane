@@ -23,6 +23,7 @@ import { LOCALE_METADATA, sanitizeLanguagePreference } from "@/lib/i18n";
 import { Select } from "@/components/ui/Select";
 import { SegmentedControl, type SegmentedOption } from "@/components/ui/SegmentedControl";
 import { SectionLabel, SettingsSwitch } from "./controls";
+import { CommitNodesSection } from "./commit-nodes";
 
 const THEME_VALUES: readonly Theme[] = ["dark", "light", "system"];
 const DENSITY_VALUES: readonly Density[] = ["Comfortable", "Compact"];
@@ -81,8 +82,6 @@ export function GeneralPanel() {
   const setDensity = useUi((s) => s.setDensity);
   const language = useUi((s) => sanitizeLanguagePreference(s.language));
   const setLanguage = useUi((s) => s.setLanguage);
-  const showCommitNodeIcons = useUi((s) => s.showCommitNodeIcons);
-  const setShowCommitNodeIcons = useUi((s) => s.setShowCommitNodeIcons);
   const navViewMode = useUi((s) => sanitizeNavViewMode(s.navViewMode));
   const setNavViewMode = useUi((s) => s.setNavViewMode);
   const autoFetchEnabled = useUi((s) => s.autoFetchEnabled);
@@ -165,24 +164,7 @@ export function GeneralPanel() {
           </div>
         </div>
       </div>
-      <div className="mb-6">
-        <SectionLabel>{t("general.commitNodes.section")}</SectionLabel>
-        <div className="flex max-w-[420px] items-center justify-between gap-4 rounded-xl border border-black/10 p-3 dark:border-white/10">
-          <div>
-            <div className="text-[13px] font-semibold text-neutral-800 dark:text-neutral-100">
-              {t("general.commitNodes.title")}
-            </div>
-            <div className="mt-0.5 text-[11.5px] text-neutral-400">
-              {t("general.commitNodes.description")}
-            </div>
-          </div>
-          <SettingsSwitch
-            checked={showCommitNodeIcons}
-            ariaLabel={t("general.commitNodes.ariaLabel")}
-            onChange={setShowCommitNodeIcons}
-          />
-        </div>
-      </div>
+      <CommitNodesSection />
       <div className="mb-6">
         <SectionLabel>{t("general.navigator.section")}</SectionLabel>
         <SegmentedControl

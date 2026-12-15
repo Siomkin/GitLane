@@ -43,6 +43,20 @@ export default defineConfig(async () => ({
               priority: 20,
             },
             {
+              name: "vendor-dicebear",
+              test: /node_modules[\\/]@dicebear[\\/]core[\\/]/,
+              priority: 20,
+            },
+            {
+              debugName: "dicebear-styles",
+              name(moduleId) {
+                const match = /@dicebear[\\/]styles[\\/]dist[\\/]([^.]+)\.min\.json$/.exec(moduleId);
+                return match ? `dicebear-style-${match[1]}` : undefined;
+              },
+              test: /node_modules[\\/]@dicebear[\\/]styles[\\/]/,
+              priority: 25,
+            },
+            {
               name: "vendor",
               test: /node_modules[\\/]/,
               priority: 10,

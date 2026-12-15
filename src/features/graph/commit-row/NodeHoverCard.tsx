@@ -6,6 +6,7 @@ import { commitNodeIdentity, type CommitCoAuthor } from "@/lib/commitAgents";
 import { ClockIcon } from "@/components/ui/icons";
 import { formatFullDate } from "@/features/graph/historyRowShared";
 import { graphLaneX } from "@/features/graph/palette";
+import { useCommitAvatarUri } from "@/hooks/useCommitAvatarUri";
 import { useUi } from "@/store/ui";
 
 /** Hover target sitting on the painted commit node; the author card drops in
@@ -115,7 +116,14 @@ function HoverCard({
       style={{ left: pos.left, top: pos.top }}
     >
       <div className="flex items-center gap-2.5">
-        <PersonBadge initials={initials} color={color} iconUrl={iconUrl} size="lg" />
+        <PersonBadge
+          name={name}
+          email={email}
+          initials={initials}
+          color={color}
+          iconUrl={iconUrl}
+          size="lg"
+        />
         <div className="min-w-0 leading-tight">
           <div className="truncate text-[13px] font-semibold text-neutral-800 dark:text-neutral-100">
             {name}
@@ -141,6 +149,8 @@ function HoverCard({
           {coAuthors.map((coAuthor) => (
             <div key={coAuthor.email} className="flex items-center gap-2">
               <PersonBadge
+                name={coAuthor.name}
+                email={coAuthor.email}
                 initials={coAuthor.initials}
                 color={coAuthor.color}
                 iconUrl={coAuthor.agent?.iconUrl ?? null}
@@ -164,16 +174,21 @@ function HoverCard({
 }
 
 function PersonBadge({
+  name,
+  email,
   initials,
   color,
   iconUrl,
   size,
 }: {
+  name: string;
+  email: string;
   initials: string;
   color: string;
   iconUrl: string | null;
   size: "sm" | "lg";
 }) {
+  const avatarUrl = useCommitAvatarUri(email, name, { enabled: !iconUrl });
   const box = size === "lg" ? "h-9 w-9 text-[12px]" : "h-6 w-6 text-[9px]";
   return (
     <div
@@ -182,6 +197,8 @@ function PersonBadge({
     >
       {iconUrl ? (
         <img src={iconUrl} alt="" className={size === "lg" ? "h-5 w-5" : "h-4 w-4"} />
+      ) : avatarUrl ? (
+        <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
       ) : (
         initials
       )}
