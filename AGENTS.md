@@ -60,6 +60,10 @@ Releases are tag-driven (`vX.Y.Z` stable, `vX.Y.Z-beta.N` beta) — see
 - **Tauri plugins:** Kept intentionally narrow (`dialog`, `opener`, `window-state`, `updater`,
   `process:allow-restart`). Check [`docs/tauri-plugin-decisions.md`](docs/tauri-plugin-decisions.md)
   before adding plugins, capabilities, or CSP entries.
+- **Pre-PR coverage ratchet:** Before pushing or opening a PR that touches frontend files
+  (`src/`), always run `bun run test:coverage && bun run coverage` alongside `bun check`,
+  `bun run lint`, `bun run sizes`, and `bun run cycles`. Every new `src/` file must meet the
+  60% line-coverage floor (and moved files must rename their baseline key in the same change).
 
 ## Routing map
 
