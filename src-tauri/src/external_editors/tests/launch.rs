@@ -4,8 +4,11 @@ use super::super::launch::{
 use super::super::probe::ResolveOutcome;
 use super::super::template;
 use super::TempDir;
+#[cfg(unix)]
 use std::ffi::OsStr;
-use std::path::{Path, PathBuf};
+#[cfg(unix)]
+use std::path::Path;
+use std::path::PathBuf;
 
 #[test]
 fn missing_binary_returns_actionable_error() {
