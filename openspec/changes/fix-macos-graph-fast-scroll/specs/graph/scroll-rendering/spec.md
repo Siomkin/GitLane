@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines virtualized scroll buffering, frame-synchronized swimlane canvas painting, stable canvas backing-store sizing, and low-overhead commit row rendering so fast scrolling on large repositories stays visually continuous without blanking or stale frames.
+Defines virtualized scroll buffering, overscan-independent auto-pagination timing, frame-synchronized swimlane canvas painting, stable canvas backing-store sizing, and low-overhead commit row rendering so fast scrolling on large repositories stays visually continuous without blanking, stale frames, or ref-rail/localization regressions.
 
 ## ADDED Requirements
 
@@ -19,6 +19,20 @@ The commit history list MUST remain bounded to a virtualized window on large rep
 - **GIVEN** a repository whose total history has fewer rows than the visible viewport plus overscan
 - **WHEN** the commit history renders
 - **THEN** every row in the history mounts once without duplicate or placeholder rows
+
+### Requirement: Automatic history pagination triggers from the visible viewport rather than overscan
+
+Automatic prefetching of older truncated history MUST evaluate proximity to the trailing boundary using the visible viewport's bottom row and visible viewport height rather than overscan rows, so increasing rendering overscan does not cause premature history page requests or misclassify scrollable lists as fully fitting on screen.
+
+#### Scenario: Scrolling stops outside one visible viewport of the end of truncated history
+- **GIVEN** a truncated repository with 300 loaded commits open in a 10-row viewport with 24 overscan rows
+- **WHEN** the user scrolls so the visible bottom row is more than one visible viewport above the trailing row (even though overscan rows reach the trailing row)
+- **THEN** GitLane does not dispatch an automatic history page request until the visible bottom row enters the visible-viewport prefetch threshold
+
+#### Scenario: Visible bottom row enters the prefetch threshold
+- **GIVEN** a truncated repository with 300 loaded commits open in a 10-row viewport
+- **WHEN** the user scrolls so the visible bottom row is within one visible viewport of the trailing row
+- **THEN** GitLane dispatches the next history page request
 
 ### Requirement: Swimlane canvas stays stably sized across the full scroll range
 
@@ -48,16 +62,21 @@ Whenever the swimlane canvas moves to a new vertical offset during scroll, its b
 - **WHEN** the virtualized window shifts to a new vertical offset during scroll
 - **THEN** the canvas container position and the repainted swimlane bitmap match the new vertical offset before the browser paints the frame
 
-### Requirement: Bare commit rows avoid unnecessary ref-rail work and isolate layout and paint
+### Requirement: Bare commit rows isolate layout and paint while ref-bearing rows preserve stacking and live localization
 
-Commit rows with no refs, no detached worktrees, and no detached HEAD MUST preserve identical layout and column alignment while omitting ref-cluster rendering and branch-cell overflow mask/expansion styling, and commit rows MUST isolate layout and paint containment so mounting rows during scroll minimizes full-surface recalculation.
+Bare commit rows (no refs, detached worktrees, or detached HEAD) MUST omit ref-cluster rendering and branch-cell mask/expansion styling while isolating layout and paint. Ref-bearing rows MUST omit layout/paint containment so expanded branch pills stay above column resize handles without clipping. Mounted commit dates and tooltips MUST update live on UI language changes.
 
-#### Scenario: Commit with refs or detached worktrees keeps full branch-rail presentation
-- **GIVEN** a commit row that carries a branch, tag, detached HEAD, or detached worktree pill with the Branch / Tag column visible
-- **WHEN** the row renders and is hovered or focused
-- **THEN** the branch rail renders the pills with right-edge fade masking at rest and expands to full width on hover or focus-within
+#### Scenario: Commit with refs or detached worktrees keeps full stacking and overflow
+- **GIVEN** a commit row with long or multiple branch, tag, detached HEAD, or detached worktree pills and the Branch / Tag column visible
+- **WHEN** the row is hovered, focused via keyboard, or a branch pill is dragged across a column boundary
+- **THEN** the row omits layout/paint containment, expanded pills paint above column resize handles without clipping or pointer interception, and drag initiation works normally
 
 #### Scenario: Bare commit without refs renders cleanly without ref-cluster or mask overhead
 - **GIVEN** a commit row that has no refs, no detached worktrees, and is not a detached HEAD
 - **WHEN** the row renders during scrolling
 - **THEN** it aligns identically across all visible columns, omits ref-cluster pills and branch-rail fade/expansion mask rules, and isolates layout and paint within the row
+
+#### Scenario: Switching UI language updates mounted commit dates and tooltips immediately
+- **GIVEN** commit rows are already mounted in the commit history with the Date / Time column visible
+- **WHEN** the user changes the application language without scrolling or remounting the list
+- **THEN** the displayed commit date labels and full-timestamp tooltips update to the newly selected locale immediately
