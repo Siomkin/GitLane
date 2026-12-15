@@ -538,21 +538,21 @@ describe("HistoryWorkspace — virtualized history", () => {
     );
   });
 
-  it("does not auto-page prematurely when only overscan rows reach the trailing boundary", async () => {
+  it("auto-pages one viewport plus the runway ahead of the trailing row, from the visible bottom", async () => {
     useRepo.setState({ graph: truncatedHistory(300), graphLimit: 2_000 });
     invokeMock.mockResolvedValueOnce({ ...truncatedHistory(300), truncated: false });
 
     render(<HistoryWorkspace />);
-    // In a 10-row viewport (340px) with 24 overscan rows and 301 total rows,
-    // scrolling to row 275 puts the visible bottom at row 284 (>10 rows from 300)
-    // while overscan already mounts the trailing LoadMoreRow at index 300.
-    scrollNearBottom(275);
+    // In a 10-row viewport (340px) with 301 total rows the lead is 10 + 24 = 34
+    // rows, so the trigger is a visible bottom at row 266. Scrolling to row 255
+    // puts the visible bottom at row 264, while 24 overscan rows already mount
+    // rows through 288 — overscan alone must not page.
+    scrollNearBottom(255);
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(screen.getByRole("button", { name: "Load more commits" })).toBeInTheDocument();
     expect(graphCalls()).toHaveLength(0);
 
-    // Moving the visible bottom inside the 10-row prefetch threshold triggers the page load.
-    scrollNearBottom(282);
+    // Moving the visible bottom inside the threshold triggers the page load.
+    scrollNearBottom(258);
     await waitFor(() =>
       expect(invokeMock).toHaveBeenCalledWith("commit_graph", { path: "/r", limit: 4_000 }),
     );

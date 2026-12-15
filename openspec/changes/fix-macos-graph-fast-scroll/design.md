@@ -41,7 +41,7 @@ Architectural constraints shaping this design:
   - `visibleRange = virtualizer.range`
   - `lastVisibleRowIndex = visibleRange?.endIndex ?? -1`
   - `visibleRowCount = visibleRange ? visibleRange.endIndex - visibleRange.startIndex + 1 : 0`
-  - Update `useAutoLoadHistory` inputs to consume `lastVisibleRowIndex`, `visibleRowCount`, and `scrollViewportHeight` so `autoLoadAheadRows = Math.max(AUTO_LOAD_AHEAD_ROWS, Math.ceil(scrollViewportHeight / rowHeight))` and the "fits without scrolling" guard checks `visibleRowCount >= rowCount` rather than `mountedRowCount >= rowCount`.
+  - Update `useAutoLoadHistory` inputs to consume `lastVisibleRowIndex`, `visibleRowCount`, and `scrollViewportHeight` so `autoLoadAheadRows = Math.max(AUTO_LOAD_AHEAD_ROWS, Math.ceil(scrollViewportHeight / rowHeight)) + AUTO_LOAD_RUNWAY_ROWS` (24 rows, keeping the pre-change trigger point of viewport + 3 × the old 8-row overscan so fast flings don't outrun the next page) and the "fits without scrolling" guard checks `visibleRowCount >= rowCount` rather than `mountedRowCount >= rowCount`.
 - **Rationale:** Previously `useAutoLoadHistory` received `lastVirtualItem.index` (which includes `+overscan`) and overscanned `viewportHeight` (which includes `+2 * overscan`). Increasing overscan from 8 to 24 would have shifted prefetch ~48 rows earlier on a 10-row viewport and caused any truncated list shorter than `visible + overscan` to trip `mountedRowCount >= rowCount`. Verified in `@tanstack/virtual-core` that `virtualizer.range` is calculated before `rangeExtractor` applies `overscan`, so using `range` + `scrollRect.height` decouples pagination cleanly from overscan.
 
 ### 3. Pure stable canvas-window calculation (`src/features/graph/graphCanvasWindow.ts`)

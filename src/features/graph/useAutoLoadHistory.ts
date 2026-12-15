@@ -2,10 +2,14 @@ import { useEffect } from "react";
 
 // GL-23: minimum rows ahead of the trailing load-more row at which a near-bottom
 // scroll starts paging in older history. The live threshold derives one visible
-// viewport's worth of rows (see `autoLoadAheadRows`) so the prefetch lead tracks
+// viewport's worth of rows plus a fixed runway (see `autoLoadAheadRows`) so the prefetch lead tracks
 // density and viewport height instead of a fixed compact-density guess; this
 // floor only covers the not-yet-measured first window.
 const AUTO_LOAD_AHEAD_ROWS = 8;
+// Extra rows of lead beyond one viewport so a macOS momentum fling doesn't reach
+// the trailing row before the next page lands (matches the pre-#749 trigger
+// point: viewport + 3 × the old 8-row overscan).
+const AUTO_LOAD_RUNWAY_ROWS = 24;
 
 interface UseAutoLoadHistoryArgs {
   truncated: boolean | undefined;
@@ -42,14 +46,13 @@ export function useAutoLoadHistory({
   rowHeight,
   loadMoreHistory,
 }: UseAutoLoadHistoryArgs) {
-  // Prefetch about one visible viewport of rows ahead of the trailing boundary,
-  // derived from the live scroll viewport height so raising rendering overscan
-  // never triggers premature page loads. The floor covers the first render
-  // before the scroll viewport is measured (scrollViewportHeight starts at one row).
-  const autoLoadAheadRows = Math.max(
-    AUTO_LOAD_AHEAD_ROWS,
-    Math.ceil(scrollViewportHeight / rowHeight),
-  );
+  // Prefetch one visible viewport plus a fixed runway ahead of the trailing
+  // boundary, derived from the live scroll viewport height so raising rendering
+  // overscan never moves the trigger. The floor covers the first render before
+  // the scroll viewport is measured (scrollViewportHeight starts at one row).
+  const autoLoadAheadRows =
+    Math.max(AUTO_LOAD_AHEAD_ROWS, Math.ceil(scrollViewportHeight / rowHeight)) +
+    AUTO_LOAD_RUNWAY_ROWS;
   useEffect(() => {
     if (!truncated || filtering) return;
     // Every row already fits inside the visible viewport without scrolling —

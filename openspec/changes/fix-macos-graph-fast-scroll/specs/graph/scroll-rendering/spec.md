@@ -24,14 +24,14 @@ The commit history list MUST remain bounded to a virtualized window on large rep
 
 Automatic prefetching of older truncated history MUST evaluate proximity to the trailing boundary using the visible viewport's bottom row and visible viewport height rather than overscan rows, so increasing rendering overscan does not cause premature history page requests or misclassify scrollable lists as fully fitting on screen.
 
-#### Scenario: Scrolling stops outside one visible viewport of the end of truncated history
+#### Scenario: Scrolling stops outside the prefetch lead of the end of truncated history
 - **GIVEN** a truncated repository with 300 loaded commits open in a 10-row viewport with 24 overscan rows
-- **WHEN** the user scrolls so the visible bottom row is more than one visible viewport above the trailing row (even though overscan rows reach the trailing row)
-- **THEN** GitLane does not dispatch an automatic history page request until the visible bottom row enters the visible-viewport prefetch threshold
+- **WHEN** the user scrolls so the visible bottom row is more than one visible viewport plus a fixed 24-row runway above the trailing row (even though overscan rows are mounted past it)
+- **THEN** GitLane does not dispatch an automatic history page request until the visible bottom row enters that prefetch lead
 
 #### Scenario: Visible bottom row enters the prefetch threshold
 - **GIVEN** a truncated repository with 300 loaded commits open in a 10-row viewport
-- **WHEN** the user scrolls so the visible bottom row is within one visible viewport of the trailing row
+- **WHEN** the user scrolls so the visible bottom row is within one visible viewport plus the 24-row runway of the trailing row
 - **THEN** GitLane dispatches the next history page request
 
 ### Requirement: Swimlane canvas stays stably sized across the full scroll range
