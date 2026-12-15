@@ -1,7 +1,12 @@
 import type { VirtualItem } from "@tanstack/react-virtual";
 import type { ChangeSummary } from "@/lib/changeSummary";
+import type { SupportedLocale } from "@/lib/i18n/locales";
 import { WIP_SELECTION_ID } from "@/store/selection";
 import { CommitRow } from "./commit-row";
+import {
+  EMPTY_DETACHED_WORKTREES,
+  type DetachedWorktreeAt,
+} from "./commit-row/useDetachedWorktrees";
 import type { GraphColumnLayout } from "./columns";
 import type { HistoryRow } from "./historyRows";
 import { LoadMoreRow } from "./LoadMoreRow";
@@ -16,6 +21,11 @@ export function HistoryRowItem({
   scrollMargin,
   columnLayout,
   dateShowTime,
+  locale,
+  showCommitNodeIcons,
+  identityColors,
+  detachedHeadOid,
+  detachedWorktreesByOid,
   currentBranch,
   selectedSet,
   selectedCommit,
@@ -36,6 +46,11 @@ export function HistoryRowItem({
   scrollMargin: number;
   columnLayout: GraphColumnLayout;
   dateShowTime?: boolean;
+  locale: SupportedLocale;
+  showCommitNodeIcons: boolean;
+  identityColors: Record<string, string>;
+  detachedHeadOid: string | null;
+  detachedWorktreesByOid: ReadonlyMap<string, readonly DetachedWorktreeAt[]>;
   currentBranch: string | null;
   selectedSet: Set<string>;
   selectedCommit: string | null;
@@ -120,6 +135,11 @@ export function HistoryRowItem({
         graphColW={columnLayout.graphColW}
         columnLayout={columnLayout}
         dateShowTime={dateShowTime}
+        locale={locale}
+        showCommitNodeIcons={showCommitNodeIcons}
+        identityColors={identityColors}
+        isDetachedHead={detachedHeadOid === row.commit.id}
+        detachedWorktrees={detachedWorktreesByOid.get(row.commit.id) ?? EMPTY_DETACHED_WORKTREES}
         onSelect={onSelectCommit}
       />
     );

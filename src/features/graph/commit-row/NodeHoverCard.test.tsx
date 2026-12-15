@@ -123,6 +123,19 @@ describe("NodeHoverCard", () => {
     expect(identityColor("marta@example.com", useUi.getState().identityColors)).toBe("#abcdef");
   });
 
+  it("uses a hoisted identityColors prop without reading the store", () => {
+    render(
+      <NodeHoverCard
+        commit={commit({ authorEmail: "marta@example.com" })}
+        graphColW={WIDE_COL}
+        identityColors={{ "marta@example.com": "#123456" }}
+      />,
+    );
+    hover();
+    const badge = screen.getByText("MK");
+    expect(badge.style.background).toBe("#123456");
+  });
+
   it("does not render a hover target when the node sits beyond a narrowed graph column", () => {
     // lane 1 → graphLaneX ≈ 51px; a very narrow column clips the node.
     render(<NodeHoverCard commit={commit()} graphColW={20} />);

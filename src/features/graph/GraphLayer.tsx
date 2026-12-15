@@ -1,5 +1,5 @@
 import { columnWidthCssValue } from "./columns/useColumnDrag";
-import { useEffect, useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
 import { useResolvedTheme } from "@/hooks/useResolvedTheme";
@@ -104,7 +104,7 @@ export function GraphLayer({
     [paintIndex, viewportTop, canvasHeight, rowHeight],
   );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !graph || !paintCandidates) return;
 

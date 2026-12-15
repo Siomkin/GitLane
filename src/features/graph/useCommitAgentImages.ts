@@ -1,4 +1,4 @@
-import { useEffect, useReducer } from "react";
+import { useLayoutEffect, useReducer } from "react";
 import {
   preloadCommitAgentImages,
   subscribeCommitAgentImages,
@@ -9,7 +9,9 @@ import {
 export function useCommitAgentImages(enabled: boolean): number {
   const [revision, bumpRevision] = useReducer((value: number) => value + 1, 0);
 
-  useEffect(() => {
+  // Subscribe in layout phase so the listener is active before `GraphLayer`'s
+  // `useLayoutEffect` paint reads ready agent bitmaps.
+  useLayoutEffect(() => {
     if (!enabled) return;
     const unsubscribe = subscribeCommitAgentImages(bumpRevision);
     preloadCommitAgentImages();

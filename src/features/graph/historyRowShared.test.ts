@@ -94,6 +94,22 @@ describe("formatDate", () => {
     );
   });
 
+  it("forwards an explicit locale option without mutating the global active locale", () => {
+    const now = new Date(2026, 5, 22, 12, 0, 0);
+    const sameYearTs = Math.floor(new Date(2026, 5, 22, 9, 0, 0).getTime() / 1000);
+    const prevYearTs = Math.floor(new Date(2024, 5, 22, 9, 0, 0).getTime() / 1000);
+
+    expect(formatDate(sameYearTs, { locale: "zh-CN" }, now)).toBe(
+      getDateTimeFormatter("shortMonthDay", "zh-CN").format(sameYearTs * 1000),
+    );
+    expect(formatDate(prevYearTs, { showTime: true, locale: "fr" }, now)).toBe(
+      getDateTimeFormatter("dateTime", "fr").format(prevYearTs * 1000),
+    );
+    expect(formatDate(sameYearTs, { locale: "en" }, now)).toBe(
+      getDateTimeFormatter("shortMonthDay", "en").format(sameYearTs * 1000),
+    );
+  });
+
   it("formats ECMAScript Date boundary timestamps without throwing", () => {
     expect(formatDate(8.64e12)).not.toBe("Invalid Date");
     expect(formatDate(-8.64e12)).not.toBe("Invalid Date");
@@ -122,6 +138,16 @@ describe("formatFullDate", () => {
       getDateTimeFormatter("dateTime", "en").format(sampleTs * 1000),
     );
     expect(formatFullDate(0)).toBe(getDateTimeFormatter("dateTime", "en").format(0));
+  });
+
+  it("forwards an explicit locale argument when formatting full timestamps", () => {
+    const sampleTs = Math.floor(new Date(2024, 5, 22, 14, 35, 0).getTime() / 1000);
+    expect(formatFullDate(sampleTs, "zh-CN")).toBe(
+      getDateTimeFormatter("dateTime", "zh-CN").format(sampleTs * 1000),
+    );
+    expect(formatFullDate(sampleTs, "de")).toBe(
+      getDateTimeFormatter("dateTime", "de").format(sampleTs * 1000),
+    );
   });
 
   it("returns undefined for out-of-range or non-finite timestamps", () => {

@@ -1,8 +1,11 @@
-import { render } from "@testing-library/react";
+import { useEffect } from "react";
+import { render, waitFor } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CommitNode, RepoGraph } from "@/lib/api";
+import { ensureDiceBearStyleLoaded } from "@/lib/dicebearAvatar";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
+import { clearCommitAvatarImageCache } from "./commitAvatarImages";
 import { GraphLayer } from "./GraphLayer";
 import { graphLaneX } from "./palette";
 
@@ -20,6 +23,16 @@ vi.mock("./commitNodePainter", async (importOriginal) => {
     drawCommitNode: (...args: Parameters<typeof actual.drawCommitNode>) => {
       paintEvents.push("node");
       drawCommitNodeMock(...args);
+    },
+  };
+});
+vi.mock("./commitAvatarImages", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./commitAvatarImages")>();
+  return {
+    ...actual,
+    subscribeCommitAvatarImages: (listener: () => void) => {
+      paintEvents.push("avatar-subscribe");
+      return actual.subscribeCommitAvatarImages(listener);
     },
   };
 });
@@ -510,5 +523,128 @@ describe("GraphLayer paint candidates", () => {
     expect(wrapper?.style.width).toBe("var(--gl-col-graph, 210px)");
     expect(wrapper?.style.top).toBe("16px");
     expect(wrapper?.style.height).toBe("340px");
+  });
+
+  it("repaints synchronously in layout phase before passive effects without resizing backing store on scroll", () => {
+    const order: string[] = [];
+    vi.mocked(context.clearRect).mockImplementation(() => {
+      order.push("paint");
+    });
+
+    function PrecedingPassiveProbe({ viewportTop }: { viewportTop: number }) {
+      useEffect(() => {
+        order.push(`passive:${viewportTop}`);
+      }, [viewportTop]);
+      return null;
+    }
+
+    const tree = (viewportTop: number) => (
+      <section>
+        <div className="gp-root">
+          <PrecedingPassiveProbe viewportTop={viewportTop} />
+          <GraphLayer
+            viewportTop={viewportTop}
+            viewportHeight={340}
+            hasWip={false}
+            rowHeight={34}
+            graphWidth={210}
+            branchOffset={0}
+            visualRowByGraphRow={[]}
+            stashConnectors={[]}
+          />
+        </div>
+      </section>
+    );
+
+    const { rerender } = render(tree(0));
+    expect(order).toEqual(["paint", "passive:0"]);
+
+    order.length = 0;
+    dimensionWrites = 0;
+    rerender(tree(680));
+    expect(order).toEqual(["paint", "passive:680"]);
+    expect(dimensionWrites).toBe(0);
+
+    vi.mocked(context.clearRect).mockReset();
+  });
+
+  it("subscribes to avatar readiness before the initial layout paint starts decoding", async () => {
+    await ensureDiceBearStyleLoaded("thumbs");
+    clearCommitAvatarImageCache();
+
+    // Simulate an image that finishes decoding immediately (synchronously during
+    // `src` assignment / before passive effects run), which would lose its
+    // readiness notification if `useCommitAvatarImages` subscribed in `useEffect`.
+    const instances: ImmediateDecodeImage[] = [];
+    class ImmediateDecodeImage {
+      decoding = "";
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      #src = "";
+      constructor() {
+        instances.push(this);
+      }
+      get src() {
+        return this.#src;
+      }
+      set src(value: string) {
+        this.#src = value;
+        queueMicrotask(() => this.onload?.());
+      }
+    }
+    vi.stubGlobal("Image", ImmediateDecodeImage);
+
+    try {
+      const humanCommit = commit("visible", 100, 1);
+      humanCommit.authorName = "Alice Example";
+      humanCommit.authorEmail = "alice@example.com";
+      useRepo.setState({
+        graph: {
+          commits: [humanCommit],
+          edges: [],
+          laneCount: 2,
+          wipLane: null,
+          head: "visible",
+          truncated: false,
+        },
+      });
+      useUi.setState({
+        showCommitNodeIcons: true,
+        commitAvatarStyle: "thumbs",
+      });
+
+      render(
+        <section>
+          <div className="gp-root">
+            <GraphLayer
+              viewportTop={3_400}
+              viewportHeight={340}
+              hasWip={false}
+              rowHeight={34}
+              graphWidth={210}
+              branchOffset={0}
+              visualRowByGraphRow={[]}
+              stashConnectors={[]}
+            />
+          </div>
+        </section>,
+      );
+
+      await waitFor(() => {
+        expect(drawCommitNodeMock.mock.calls.length).toBeGreaterThanOrEqual(2);
+        expect(drawCommitNodeMock.mock.calls[0]?.[0].humanImage).toBeNull();
+        expect(drawCommitNodeMock.mock.lastCall?.[0].humanImage).toBeInstanceOf(
+          ImmediateDecodeImage,
+        );
+      });
+      const subscribeIdx = paintEvents.indexOf("avatar-subscribe");
+      const firstNodePaintIdx = paintEvents.indexOf("node");
+      expect(subscribeIdx).toBeGreaterThanOrEqual(0);
+      expect(subscribeIdx).toBeLessThan(firstNodePaintIdx);
+    } finally {
+      clearCommitAvatarImageCache();
+      vi.unstubAllGlobals();
+      useUi.setState({ showCommitNodeIcons: false, commitAvatarStyle: "initials" });
+    }
   });
 });

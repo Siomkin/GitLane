@@ -5,8 +5,18 @@ import { buildClusterItems, isCurrentRef } from "@/features/graph/refCluster";
 import { CombinedRefPill } from "./CombinedRefPill";
 import { DetachedHeadPill } from "./DetachedHeadPill";
 import { RefPill } from "./RefPill";
-import { useDetachedWorktreesAt } from "./useDetachedWorktrees";
+import { useDetachedWorktreesAt, type DetachedWorktreeAt } from "./useDetachedWorktrees";
 import { WorktreePill } from "./WorktreePill";
+
+interface RefClusterProps {
+  refs: RefLabel[];
+  currentBranch: string | null;
+  /** The commit this row renders — i.e. the oid every ref here points to, used
+   * as a tag's checkout/branch target. */
+  commitId: string;
+  detachedWorktrees?: readonly DetachedWorktreeAt[];
+  isDetachedHead?: boolean;
+}
 
 /** A commit's refs rendered inline as pills before the message. A local branch
  * and the remote-tracking ref(s) of the same name collapse into one pill (saved
@@ -20,20 +30,69 @@ export function RefCluster({
   refs,
   currentBranch,
   commitId,
-}: {
-  refs: RefLabel[];
-  currentBranch: string | null;
-  /** The commit this row renders — i.e. the oid every ref here points to, used
-   * as a tag's checkout/branch target. */
-  commitId: string;
-}) {
-  const [expandedBase, setExpandedBase] = useState<string | null>(null);
-  const items = useMemo(() => buildClusterItems(refs, currentBranch), [refs, currentBranch]);
-  const detachedWorktrees = useDetachedWorktreesAt(commitId);
-  const isDetachedHead = useRepo((s) => {
+  detachedWorktrees,
+  isDetachedHead,
+}: RefClusterProps) {
+  if (detachedWorktrees !== undefined && isDetachedHead !== undefined) {
+    return (
+      <RefClusterView
+        refs={refs}
+        currentBranch={currentBranch}
+        commitId={commitId}
+        detachedWorktrees={detachedWorktrees}
+        isDetachedHead={isDetachedHead}
+      />
+    );
+  }
+  return (
+    <RefClusterFromStore
+      refs={refs}
+      currentBranch={currentBranch}
+      commitId={commitId}
+      detachedWorktrees={detachedWorktrees}
+      isDetachedHead={isDetachedHead}
+    />
+  );
+}
+
+function RefClusterFromStore({
+  refs,
+  currentBranch,
+  commitId,
+  detachedWorktrees,
+  isDetachedHead,
+}: RefClusterProps) {
+  const storeDetachedWorktrees = useDetachedWorktreesAt(commitId);
+  const storeIsDetachedHead = useRepo((s) => {
     const head = headStateOf(s.summary);
     return head.kind === "detached" && head.oid === commitId;
   });
+  return (
+    <RefClusterView
+      refs={refs}
+      currentBranch={currentBranch}
+      commitId={commitId}
+      detachedWorktrees={detachedWorktrees ?? storeDetachedWorktrees}
+      isDetachedHead={isDetachedHead ?? storeIsDetachedHead}
+    />
+  );
+}
+
+function RefClusterView({
+  refs,
+  currentBranch,
+  commitId,
+  detachedWorktrees,
+  isDetachedHead,
+}: {
+  refs: RefLabel[];
+  currentBranch: string | null;
+  commitId: string;
+  detachedWorktrees: readonly DetachedWorktreeAt[];
+  isDetachedHead: boolean;
+}) {
+  const [expandedBase, setExpandedBase] = useState<string | null>(null);
+  const items = useMemo(() => buildClusterItems(refs, currentBranch), [refs, currentBranch]);
   if (items.length === 0 && detachedWorktrees.length === 0 && !isDetachedHead) return null;
   return (
     <>

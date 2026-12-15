@@ -1,4 +1,5 @@
 import { getDateTimeFormatter } from "@/lib/i18n/format";
+import type { SupportedLocale } from "@/lib/i18n/locales";
 
 const MAX_DATE_MS = 8.64e15;
 
@@ -9,6 +10,7 @@ function toValidDateMs(timestamp: number): number | null {
 
 export interface FormatDateOptions {
   showTime?: boolean;
+  locale?: SupportedLocale;
 }
 
 /** Date label shared by commit and stash-context rows: compact "Jun 22" / "6月22日"
@@ -30,13 +32,13 @@ export function formatDate(
     : sameYear
       ? "shortMonthDay"
       : "mediumDate";
-  return getDateTimeFormatter(preset).format(ms);
+  return getDateTimeFormatter(preset, options?.locale).format(ms);
 }
 
 /** Full localized commit timestamp (date + HH:MM) for hover cards and native
  * date-cell tooltips. Returns `undefined` for out-of-range or non-finite values. */
-export function formatFullDate(timestamp: number): string | undefined {
+export function formatFullDate(timestamp: number, locale?: SupportedLocale): string | undefined {
   const ms = toValidDateMs(timestamp);
   if (ms === null) return undefined;
-  return getDateTimeFormatter("dateTime").format(ms);
+  return getDateTimeFormatter("dateTime", locale).format(ms);
 }
