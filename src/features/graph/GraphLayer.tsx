@@ -6,9 +6,11 @@ import { useResolvedTheme } from "@/hooks/useResolvedTheme";
 import { GEOMETRY, graphLaneX, laneColor, rowY } from "./palette";
 import { commitNodeIdentity } from "@/lib/commitAgents";
 import { readyCommitAgentImage } from "./commitAgentImages";
-import { drawCommitNode, type CommitNodeBadge } from "./commitNodePainter";
+import { resolveCommitNodeBitmaps } from "./commitAvatarImages";
+import { drawCommitNode } from "./commitNodePainter";
 import { buildGraphPaintIndex, queryGraphPaintIndex } from "./graphPaintIndex";
 import { useCommitAgentImages } from "./useCommitAgentImages";
+import { useCommitAvatarImages } from "./useCommitAvatarImages";
 import type { StashConnector } from "./historyRows";
 
 /** Opacity for de-emphasised graph elements (the lane skeleton + non-matching
@@ -63,8 +65,15 @@ export function GraphLayer({
   const graph = useRepo((state) => state.graph);
   const selectedCommits = useRepo((state) => state.selectedCommits);
   const showCommitNodeIcons = useUi((state) => state.showCommitNodeIcons);
+  const commitAvatarStyle = useUi((state) => state.commitAvatarStyle);
+  const commitAvatarSeed = useUi((state) => state.commitAvatarSeed);
+  const identityAvatarSeeds = useUi((state) => state.identityAvatarSeeds);
   const identityColors = useUi((state) => state.identityColors);
   const commitAgentImageRevision = useCommitAgentImages(showCommitNodeIcons);
+  const commitAvatarImageRevision = useCommitAvatarImages(
+    showCommitNodeIcons,
+    commitAvatarStyle,
+  );
   // Subscribe to the theme so a light/dark toggle re-runs the paint: the effect
   // samples theme-dependent colors (--nodeStroke, --headRing, and the section
   // background for hollow merge rings and avatar gaps) that would otherwise stay
@@ -306,16 +315,14 @@ export function GraphLayer({
         showCommitNodeIcons && !isMerge ? commitNodeIdentity(commit, identityColors) : null;
       const agentImage =
         identity?.kind === "agent" ? readyCommitAgentImage(identity.agent) : null;
-      const coAuthors = identity && identity.kind !== "fallback" ? identity.coAuthors : [];
-      const badge: CommitNodeBadge | null =
-        coAuthors.length === 0
-          ? null
-          : {
-              count: coAuthors.length,
-              initials: coAuthors[0].initials,
-              color: coAuthors[0].color,
-              image: coAuthors[0].agent ? readyCommitAgentImage(coAuthors[0].agent) : null,
-            };
+      const { humanImage, badge } = resolveCommitNodeBitmaps(
+        identity,
+        commit.authorEmail,
+        commit.authorName,
+        commitAvatarStyle,
+        commitAvatarSeed,
+        identityAvatarSeeds,
+      );
       drawCommitNode({
         ctx,
         x,
@@ -333,6 +340,7 @@ export function GraphLayer({
         head: commit.id === head,
         identity,
         agentImage,
+        humanImage,
         badge,
       });
     }
@@ -348,8 +356,12 @@ export function GraphLayer({
     accent,
     matchedIds,
     showCommitNodeIcons,
+    commitAvatarStyle,
+    commitAvatarSeed,
+    identityAvatarSeeds,
     identityColors,
     commitAgentImageRevision,
+    commitAvatarImageRevision,
   ]);
 
   return (

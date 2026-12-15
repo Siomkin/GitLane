@@ -7,8 +7,10 @@ import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import { identityColor } from "@/lib/identityColor";
+import { useCommitAvatarUri } from "@/hooks/useCommitAvatarUri";
 import { useUi } from "@/store/ui";
 import { profileInitials, type GitProfile } from "@/lib/profiles";
+import { AvatarSeedPicker } from "./AvatarSeedPicker";
 import { GraphColorPicker } from "./GraphColorPicker";
 
 export function ProfileRow({ profile, onEdit }: { profile: GitProfile; onEdit: () => void }) {
@@ -19,13 +21,20 @@ export function ProfileRow({ profile, onEdit }: { profile: GitProfile; onEdit: (
   // The avatar previews the graph colour for this identity (override or hash),
   // so it matches the node/hover card and the row's own colour picker.
   const avatarColor = profile.email ? identityColor(profile.email, overrides) : profile.color;
+  const avatarUrl = useCommitAvatarUri(profile.email, profile.name, {
+    enabled: Boolean(profile.email),
+  });
   return (
     <div className="flex items-center gap-3 rounded-xl border border-black/10 bg-black/[0.02] p-3 dark:border-white/10 dark:bg-white/[0.03]">
       <span
-        className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-[11px] text-[12px] font-bold text-white"
+        className="grid h-[38px] w-[38px] shrink-0 place-items-center overflow-hidden rounded-[11px] text-[12px] font-bold text-white"
         style={{ background: avatarColor }}
       >
-        {profileInitials(profile.label)}
+        {avatarUrl ? (
+          <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
+        ) : (
+          profileInitials(profile.label)
+        )}
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
@@ -59,6 +68,7 @@ export function ProfileRow({ profile, onEdit }: { profile: GitProfile; onEdit: (
         </div>
       </div>
       {profile.email && <GraphColorPicker email={profile.email} />}
+      {profile.email && <AvatarSeedPicker email={profile.email} name={profile.name} />}
       <button type="button"
         onClick={onEdit}
         aria-label={t("identities.row.editAria", { label: profile.label })}

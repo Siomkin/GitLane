@@ -5,6 +5,7 @@ const invokeMock = vi.hoisted(() => vi.fn());
 vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
 
 import { useLanguageSync } from "@/hooks/useResolvedLanguage";
+import { useIdentities } from "@/store/identities";
 import { useUi } from "@/store/ui";
 import { useRepo } from "@/store/repo";
 import { SettingsModal } from "./SettingsModal";
@@ -230,5 +231,60 @@ describe("SettingsModal", () => {
 
     fireEvent.keyDown(dialog, { key: "Escape" });
     expect(useUi.getState().settingsOpen).toBe(false);
+  });
+
+  it("includes the portaled identity AvatarSeedPicker in modal Tab navigation and restores trigger focus on close", async () => {
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "default_git_identity") {
+        return Promise.resolve({ name: "Alice", email: "alice@example.com" });
+      }
+      return Promise.resolve([]);
+    });
+    useIdentities.setState({
+      defaultIdentity: { name: "Alice", email: "alice@example.com" },
+    });
+    useUi.setState({
+      settingsOpen: true,
+      settingsTab: "identities",
+      commitAvatarStyle: "thumbs",
+      identityAvatarSeeds: {},
+    });
+
+    render(<SettingsModal />);
+
+    const trigger = await screen.findByRole("button", { name: "Seed" });
+    trigger.focus();
+    fireEvent.click(trigger);
+
+    const seedInput = screen.getByRole("textbox", { name: "Custom avatar seed" });
+    const randomBtn = screen.getByRole("button", { name: "Randomize avatar seed" });
+
+    // Tab from trigger enters the portaled seed input rather than skipping it.
+    fireEvent.keyDown(document, { key: "Tab" });
+    expect(document.activeElement).toBe(seedInput);
+
+    // Tab inside the portaled popover advances to Random instead of bouncing to the modal.
+    fireEvent.keyDown(document, { key: "Tab" });
+    expect(document.activeElement).toBe(randomBtn);
+
+    // Shift+Tab returns to the seed input.
+    fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(seedInput);
+
+    // Escape closes only the popover and restores focus to the trigger.
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("textbox", { name: "Custom avatar seed" })).toBeNull();
+    expect(useUi.getState().settingsOpen).toBe(true);
+    expect(document.activeElement).toBe(trigger);
+
+    // Reset to default also closes the popover and restores focus to the trigger.
+    fireEvent.click(trigger);
+    const reopenedInput = screen.getByRole("textbox", { name: "Custom avatar seed" });
+    fireEvent.change(reopenedInput, { target: { value: "custom-seed" } });
+    const resetBtn = screen.getByRole("button", { name: "Reset to default" });
+    resetBtn.focus();
+    fireEvent.click(resetBtn);
+    expect(screen.queryByRole("textbox", { name: "Custom avatar seed" })).toBeNull();
+    expect(document.activeElement).toBe(trigger);
   });
 });

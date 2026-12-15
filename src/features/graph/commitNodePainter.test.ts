@@ -277,4 +277,46 @@ describe("drawCommitNode", () => {
     expect(arcs.map((call) => call.args[2])).toEqual([4.5]);
     expect(stroke?.lineWidth).toBe(2);
   });
+
+  it("clips and draws a ready human procedural avatar over the identity disc without initials", () => {
+    const { ctx, calls } = fakeContext();
+    const image = {} as HTMLImageElement;
+    drawCommitNode({
+      ...baseOptions,
+      ctx,
+      identity: human,
+      agentImage: null,
+      humanImage: image,
+    });
+
+    expect(calls.some((call) => call.name === "clip")).toBe(true);
+    const drawCall = calls.find((call) => call.name === "drawImage");
+    expect(drawCall?.args).toEqual([image, 1, 11, 18, 18]);
+    expect(calls.some((call) => call.name === "fillText")).toBe(false);
+  });
+
+  it("clips a single full-bleed human co-author badge to the full badge radius", () => {
+    const { ctx, calls } = fakeContext();
+    const badgeImg = {} as HTMLImageElement;
+    const badge: CommitNodeBadge = {
+      count: 1,
+      initials: "JD",
+      color: "#e0843b",
+      image: badgeImg,
+      fullBleed: true,
+    };
+    drawCommitNode({
+      ...baseOptions,
+      ctx,
+      identity: human,
+      agentImage: null,
+      badge,
+    });
+
+    const drawCall = calls.find((call) => call.name === "drawImage");
+    expect(drawCall?.args[0]).toBe(badgeImg);
+    // avatarRadius = 9 → badgeRadius = 5.4 → full-bleed width/height = 10.8
+    expect(Number((drawCall?.args[3] as number).toFixed(2))).toBe(10.8);
+    expect(calls.filter((call) => call.name === "fillText").map((c) => c.args[0])).toEqual(["AS"]);
+  });
 });

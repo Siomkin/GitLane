@@ -52,7 +52,31 @@
       "section": "提交节点",
       "title": "提交图标",
       "description": "显示作者头像、共同作者徽章和内置 AI 协作者图标。关闭以恢复经典彩色圆点。",
-      "ariaLabel": "显示提交图标"
+      "ariaLabel": "显示提交图标",
+      "avatarStyle": "头像风格",
+      "avatarStyleDescription": "纯本地离线生成，零网络请求。",
+      "avatarStyleAria": "提交头像风格",
+      "avatarSeed": "全局头像种子",
+      "avatarSeedAria": "全局头像种子",
+      "avatarSeedPlaceholder": "可选自定义种子",
+      "randomizeSeed": "随机",
+      "randomizeSeedAria": "随机生成头像种子",
+      "clearSeed": "清除",
+      "clearSeedAria": "清除头像种子",
+      "globalSeedHintBefore": "与每位作者邮箱组合的可选盐值。可在以下位置覆盖单个邮箱：",
+      "identitiesLink": "设置 → 身份",
+      "initialsSeedHint": "使用「首字母」时全局种子和随机按钮不可用。",
+      "disabledIconsHint": "关闭提交图标后仍会保留已保存的风格与种子；提交图将绘制经典泳道圆点。",
+      "styles": {
+        "initials": "首字母",
+        "thumbs": "Thumbs",
+        "pixel-art": "像素风",
+        "identicon": "几何识别图",
+        "shapes": "图形",
+        "rings": "圆环",
+        "glass": "玻璃",
+        "lorelei": "Lorelei"
+      }
     },
     "navigator": {
       "section": "分支与标签导航",
@@ -246,6 +270,20 @@
       "useColorAria": "使用 {{color}}",
       "customColor": "自定义颜色",
       "resetToDefault": "恢复默认"
+    },
+    "avatarSeed": {
+      "title": "头像种子",
+      "button": "种子",
+      "inputAria": "自定义头像种子",
+      "placeholder": "使用默认邮箱",
+      "randomize": "随机",
+      "randomizeAria": "随机生成头像种子",
+      "resetToDefault": "恢复默认",
+      "customActive": "自定义种子已启用",
+      "inheritingGlobal": "继承全局种子",
+      "usingEmailDefault": "使用邮箱默认",
+      "styleLabel": "风格：{{style}}",
+      "initialsNote": "在「外观 → 提交节点」中选择程序化头像风格后生效。"
     }
   },
   "repoIdentity": {

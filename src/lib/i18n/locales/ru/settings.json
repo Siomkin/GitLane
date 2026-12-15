@@ -52,7 +52,31 @@
       "section": "УЗЛЫ КОММИТОВ",
       "title": "Иконки коммитов",
       "description": "Показывать аватары авторов, значки соавторов и встроенные иконки ИИ-помощников. Отключите для классических цветных точек.",
-      "ariaLabel": "Показывать иконки коммитов"
+      "ariaLabel": "Показывать иконки коммитов",
+      "avatarStyle": "Стиль аватаров",
+      "avatarStyleDescription": "Генерируется локально и офлайн, без сетевых запросов.",
+      "avatarStyleAria": "Стиль аватаров коммитов",
+      "avatarSeed": "Глобальный сид аватаров",
+      "avatarSeedAria": "Глобальный сид аватаров",
+      "avatarSeedPlaceholder": "Необязательный сид",
+      "randomizeSeed": "Случайно",
+      "randomizeSeedAria": "Случайный сид аватаров",
+      "clearSeed": "Очистить",
+      "clearSeedAria": "Очистить сид аватаров",
+      "globalSeedHintBefore": "Необязательное значение, добавляемое к email каждого автора. Для отдельного адреса можно задать свой сид в",
+      "identitiesLink": "Настройки → Профили",
+      "initialsSeedHint": "Глобальный сид и кнопка «Случайно» недоступны, пока выбран стиль «Инициалы».",
+      "disabledIconsHint": "Выбранные стиль и сид сохраняются при отключении иконок; на графе рисуются классические точки.",
+      "styles": {
+        "initials": "Инициалы",
+        "thumbs": "Thumbs",
+        "pixel-art": "Пиксель-арт",
+        "identicon": "Идентикон",
+        "shapes": "Фигуры",
+        "rings": "Кольца",
+        "glass": "Стекло",
+        "lorelei": "Lorelei"
+      }
     },
     "navigator": {
       "section": "НАВИГАТОР ВЕТОК И ТЕГОВ",
@@ -248,6 +272,20 @@
       "useColorAria": "Использовать {{color}}",
       "customColor": "Свой цвет",
       "resetToDefault": "Сбросить по умолчанию"
+    },
+    "avatarSeed": {
+      "title": "Сид аватара",
+      "button": "Сид",
+      "inputAria": "Свой сид аватара",
+      "placeholder": "По умолчанию из email",
+      "randomize": "Случайно",
+      "randomizeAria": "Случайный сид аватара",
+      "resetToDefault": "Сбросить по умолчанию",
+      "customActive": "Задан свой сид",
+      "inheritingGlobal": "Используется глобальный сид",
+      "usingEmailDefault": "По умолчанию из email",
+      "styleLabel": "Стиль: {{style}}",
+      "initialsNote": "Действует, когда в «Общие → Узлы коммитов» выбран процедурный стиль аватаров."
     }
   },
   "repoIdentity": {

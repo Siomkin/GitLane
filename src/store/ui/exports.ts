@@ -2,7 +2,17 @@
 // keep one import site while every concern lives in its own slice under `ui/`.
 
 export type { AccentColor } from "@/lib/accent";
-export type { Density, LanguagePreference, SupportedLocale, Theme } from "./appearance";
+export {
+  DEFAULT_COMMIT_AVATAR_STYLE,
+  sanitizeAvatarSeed,
+  sanitizeCommitAvatarStyle,
+  sanitizeIdentityAvatarSeeds,
+  type CommitAvatarStyle,
+  type Density,
+  type LanguagePreference,
+  type SupportedLocale,
+  type Theme,
+} from "./appearance";
 export type { HistFilter } from "./historySearch";
 export { overlayOpenDialogs } from "./dialogs";
 export { friendlyRepoError } from "./toasts";

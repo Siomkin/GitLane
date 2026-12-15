@@ -22,7 +22,9 @@
 // stays viewport-correct while the theme context is preserved.
 
 import {
+  useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -30,6 +32,10 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+import { registerFocusTrapPopover } from "@/hooks/useFocusTrap";
+
+const VIEWPORT_MARGIN = 8;
+const POPOVER_GAP = 6;
 
 export function useFixedPopover({
   align = "right",
@@ -41,10 +47,93 @@ export function useFixedPopover({
   const [position, setPosition] = useState<CSSProperties | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const triggerElRef = useRef<HTMLElement | null>(null);
+  const anchorRectRef = useRef<DOMRect | null>(null);
   const open = position !== null;
+
+  const restoreTriggerFocus = useCallback(() => {
+    const trigger = triggerElRef.current;
+    if (trigger && trigger.isConnected) {
+      trigger.focus();
+    }
+  }, []);
+
+  const close = useCallback(() => {
+    const hadFocusInMenu =
+      document.activeElement instanceof Node &&
+      Boolean(menuRef.current?.contains(document.activeElement));
+    setPosition(null);
+    if (hadFocusInMenu) {
+      restoreTriggerFocus();
+    }
+  }, [restoreTriggerFocus]);
+
+  // Measure the rendered popover before paint — and re-measure on resize — so a
+  // trigger near any viewport edge flips when there is more room on the opposite
+  // side, preserves `bottom` anchoring for upward-opening menus, and stays
+  // clamped inside the viewport even when async content expands the menu.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const menu = menuRef.current;
+    if (!menu) return;
+
+    const reposition = () => {
+      const anchor = anchorRectRef.current;
+      if (!anchor) return;
+
+      const menuRect = menu.getBoundingClientRect();
+      const width = menuRect.width || menu.offsetWidth;
+      const height = menuRect.height || menu.offsetHeight;
+      if (width === 0 && height === 0) return;
+
+      const spaceBelow = window.innerHeight - anchor.bottom - POPOVER_GAP - VIEWPORT_MARGIN;
+      const spaceAbove = anchor.top - POPOVER_GAP - VIEWPORT_MARGIN;
+      const openDown =
+        placement === "down"
+          ? spaceBelow >= height || spaceBelow >= spaceAbove
+          : spaceAbove < height && spaceBelow > spaceAbove;
+
+      const rawLeft = align === "right" ? anchor.right - width : anchor.left;
+      const maxLeft = Math.max(VIEWPORT_MARGIN, window.innerWidth - width - VIEWPORT_MARGIN);
+      const left = Math.min(Math.max(VIEWPORT_MARGIN, rawLeft), maxLeft);
+
+      if (openDown) {
+        const rawTop = anchor.bottom + POPOVER_GAP;
+        const maxTop = Math.max(VIEWPORT_MARGIN, window.innerHeight - height - VIEWPORT_MARGIN);
+        const top = Math.min(Math.max(VIEWPORT_MARGIN, rawTop), maxTop);
+        setPosition((prev) =>
+          prev && prev.top === top && prev.left === left && prev.bottom === undefined && prev.right === undefined
+            ? prev
+            : { top, left },
+        );
+      } else {
+        const rawBottom = window.innerHeight - anchor.top + POPOVER_GAP;
+        const maxBottom = Math.max(VIEWPORT_MARGIN, window.innerHeight - height - VIEWPORT_MARGIN);
+        const bottom = Math.min(Math.max(VIEWPORT_MARGIN, rawBottom), maxBottom);
+        setPosition((prev) =>
+          prev && prev.bottom === bottom && prev.left === left && prev.top === undefined && prev.right === undefined
+            ? prev
+            : { bottom, left },
+        );
+      }
+    };
+
+    reposition();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(reposition);
+    observer.observe(menu);
+    return () => observer.disconnect();
+  }, [open, align, placement]);
 
   useEffect(() => {
     if (!open) return;
+
+    const ownerDialog = ref.current?.closest<HTMLElement>('[role="dialog"]') ?? null;
+    const unregisterFocusScope =
+      ownerDialog && ref.current && menuRef.current
+        ? registerFocusTrapPopover(ownerDialog, ref.current, menuRef.current)
+        : null;
+
     // Treat the trigger wrapper and the portaled menu as one logical surface:
     // the menu lives outside `ref` in the DOM, so both must be consulted before
     // deciding a pointer/scroll event is "outside". Read `.current` at event
@@ -59,6 +148,7 @@ export function useFixedPopover({
       if (event.key === "Escape") {
         event.stopPropagation();
         setPosition(null);
+        restoreTriggerFocus();
       }
     };
     const onScroll = (event: Event) => {
@@ -71,20 +161,23 @@ export function useFixedPopover({
     window.addEventListener("scroll", onScroll, true);
     window.addEventListener("resize", onResize);
     return () => {
+      unregisterFocusScope?.();
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("keydown", onKey, true);
       window.removeEventListener("scroll", onScroll, true);
       window.removeEventListener("resize", onResize);
     };
-  }, [open]);
+  }, [open, restoreTriggerFocus]);
 
   const toggle = (event: ReactMouseEvent<HTMLElement>) => {
+    triggerElRef.current = event.currentTarget;
     const rect = event.currentTarget.getBoundingClientRect();
+    anchorRectRef.current = rect;
     setPosition((previous) => {
       if (previous) return null;
       const vertical = placement === "up"
-        ? { bottom: window.innerHeight - rect.top + 6 }
-        : { top: rect.bottom + 6 };
+        ? { bottom: window.innerHeight - rect.top + POPOVER_GAP }
+        : { top: rect.bottom + POPOVER_GAP };
       const horizontal = align === "right"
         ? { right: window.innerWidth - rect.right }
         : { left: rect.left };
@@ -111,7 +204,7 @@ export function useFixedPopover({
     open,
     menuStyle: position ?? undefined,
     toggle,
-    close: () => setPosition(null),
+    close,
     portal,
   };
 }

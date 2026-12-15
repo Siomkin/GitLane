@@ -10,6 +10,7 @@ import type { IdentityColorOverrides } from "@/lib/identityColor";
 import { cn } from "@/lib/cn";
 import { useUi } from "@/store/ui";
 import { personVisual } from "@/lib/commitAgents";
+import { useCommitAvatarUri } from "@/hooks/useCommitAvatarUri";
 import { ChevronDownIcon } from "@/components/ui/icons";
 
 /** Person trailers (Co-authored-by, Signed-off-by, Reviewed-by, …) rendered
@@ -132,6 +133,9 @@ export function PersonAvatar({
   iconClassName?: string;
 }) {
   const visual = personVisual(person, overrides);
+  const avatarUrl = useCommitAvatarUri(person.email, person.name, {
+    enabled: !visual.iconUrl,
+  });
   return (
     <span
       className={cn(
@@ -140,7 +144,13 @@ export function PersonAvatar({
       )}
       style={{ background: visual.color }}
     >
-      {visual.iconUrl ? <img src={visual.iconUrl} alt="" className={iconClassName} /> : visual.initials}
+      {visual.iconUrl ? (
+        <img src={visual.iconUrl} alt="" className={iconClassName} />
+      ) : avatarUrl ? (
+        <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
+      ) : (
+        visual.initials
+      )}
     </span>
   );
 }

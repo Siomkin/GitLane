@@ -10,8 +10,7 @@ import { selectFileGuarded } from "@/store/guardedExits";
 import { useRepo } from "@/store/repo";
 import { useUi, fileMenuOf, FileMenuKind, MenuKind } from "@/store/ui";
 import { CommitBody } from "./CommitBody";
-import { personVisual } from "@/lib/commitAgents";
-import { CommitPeople } from "./CommitPeople";
+import { CommitPeople, PersonAvatar } from "./CommitPeople";
 import { ChangeTypeCounts } from "./ChangeTypeCounts";
 import { ChangedFileList, FileFilterField, FileViewToggle, useFileFilter } from "./file-list";
 import { SearchIcon } from "@/components/ui/icons";
@@ -220,20 +219,17 @@ function CommitMeta({ commit }: { commit: CommitNode }) {
   const { t } = useTranslation("changes");
   const date = formatUnixDate(commit.timestamp, "dateTime");
   const overrides = useUi((state) => state.identityColors);
-  // Same resolver as the graph node / hover card / trailer rows, so a known
-  // agent author shows its branded glyph here too (not generic initials).
-  const author = personVisual({ name: commit.authorName, email: commit.authorEmail }, overrides);
   const mergeParents = commit.parents.length > 1;
 
   return (
     <div className="rounded-xl bg-black/[0.03] p-3 dark:bg-white/[0.04]">
       <div className="flex items-start gap-3">
-        <div
-          className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full text-xs font-semibold text-white"
-          style={{ background: author.color }}
-        >
-          {author.iconUrl ? <img src={author.iconUrl} alt="" className="h-5 w-5" /> : author.initials}
-        </div>
+        <PersonAvatar
+          person={{ name: commit.authorName, email: commit.authorEmail }}
+          overrides={overrides}
+          className="h-9 w-9 text-xs"
+          iconClassName="h-5 w-5"
+        />
         <div className="min-w-0">
           <div className="text-[13px] font-semibold text-neutral-800 dark:text-neutral-100">
             {commit.authorName}

@@ -8,7 +8,9 @@ import { useTranslation } from "react-i18next";
 import type { RepoIdentity } from "@/store/accounts";
 import { GitBranchIcon } from "@/components/ui/icons";
 import { identityColor } from "@/lib/identityColor";
+import { useCommitAvatarUri } from "@/hooks/useCommitAvatarUri";
 import { useUi } from "@/store/ui";
+import { AvatarSeedPicker } from "./AvatarSeedPicker";
 import { GraphColorPicker } from "./GraphColorPicker";
 
 export function ThisComputerRow({ identity }: { identity: RepoIdentity | null }) {
@@ -17,17 +19,24 @@ export function ThisComputerRow({ identity }: { identity: RepoIdentity | null })
   // Preview this identity's graph colour once it has an email; with none set,
   // stay neutral (nothing to colour).
   const graphColor = identity?.email ? identityColor(identity.email, overrides) : null;
+  const avatarUrl = useCommitAvatarUri(identity?.email, identity?.name, {
+    enabled: Boolean(identity?.email),
+  });
   return (
     <div className="flex items-center gap-3 rounded-xl border border-black/10 bg-black/[0.02] p-3 dark:border-white/10 dark:bg-white/[0.03]">
       <span
         className={
           graphColor
-            ? "grid h-[38px] w-[38px] shrink-0 place-items-center rounded-[11px] text-white"
-            : "grid h-[38px] w-[38px] shrink-0 place-items-center rounded-[11px] bg-black/[0.06] text-neutral-500 dark:bg-white/[0.08] dark:text-neutral-300"
+            ? "grid h-[38px] w-[38px] shrink-0 place-items-center overflow-hidden rounded-[11px] text-white"
+            : "grid h-[38px] w-[38px] shrink-0 place-items-center overflow-hidden rounded-[11px] bg-black/[0.06] text-neutral-500 dark:bg-white/[0.08] dark:text-neutral-300"
         }
         style={graphColor ? { background: graphColor } : undefined}
       >
-        <GitBranchIcon className="h-[18px] w-[18px]" />
+        {avatarUrl ? (
+          <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
+        ) : (
+          <GitBranchIcon className="h-[18px] w-[18px]" />
+        )}
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
@@ -45,6 +54,7 @@ export function ThisComputerRow({ identity }: { identity: RepoIdentity | null })
         </div>
       </div>
       {identity?.email && <GraphColorPicker email={identity.email} />}
+      {identity?.email && <AvatarSeedPicker email={identity.email} name={identity.name} />}
       <span
         className="shrink-0 px-2.5 text-[11.5px] text-neutral-400 dark:text-neutral-500"
         title={t("identities.defaultIdentity.managedByGitTitle")}

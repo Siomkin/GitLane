@@ -52,7 +52,31 @@
       "section": "COMMIT NODES",
       "title": "Commit icons",
       "description": "Show author avatars, co-author badges, and bundled AI co-worker icons. Turn off for classic coloured dots.",
-      "ariaLabel": "Show commit icons"
+      "ariaLabel": "Show commit icons",
+      "avatarStyle": "Avatar style",
+      "avatarStyleDescription": "Generated locally offline with zero network requests.",
+      "avatarStyleAria": "Commit avatar style",
+      "avatarSeed": "Global avatar seed",
+      "avatarSeedAria": "Global avatar seed",
+      "avatarSeedPlaceholder": "Optional custom seed",
+      "randomizeSeed": "Random",
+      "randomizeSeedAria": "Randomize avatar seed",
+      "clearSeed": "Clear",
+      "clearSeedAria": "Clear avatar seed",
+      "globalSeedHintBefore": "Optional salt combined with each author's email. Override individual emails in",
+      "identitiesLink": "Settings → Identities",
+      "initialsSeedHint": "Global seed and Random are disabled while Initials is active.",
+      "disabledIconsHint": "Saved style and seed stay preserved while Commit icons is off; graph paints classic lane dots.",
+      "styles": {
+        "initials": "Initials",
+        "thumbs": "Thumbs",
+        "pixel-art": "Pixel Art",
+        "identicon": "Identicon",
+        "shapes": "Shapes",
+        "rings": "Rings",
+        "glass": "Glass",
+        "lorelei": "Lorelei"
+      }
     },
     "navigator": {
       "section": "BRANCH & TAG NAVIGATOR",
@@ -246,6 +270,20 @@
       "useColorAria": "Use {{color}}",
       "customColor": "Custom colour",
       "resetToDefault": "Reset to default"
+    },
+    "avatarSeed": {
+      "title": "Avatar seed",
+      "button": "Seed",
+      "inputAria": "Custom avatar seed",
+      "placeholder": "Uses email default",
+      "randomize": "Random",
+      "randomizeAria": "Randomize avatar seed",
+      "resetToDefault": "Reset to default",
+      "customActive": "Custom seed active",
+      "inheritingGlobal": "Inheriting global seed",
+      "usingEmailDefault": "Using email default",
+      "styleLabel": "Style: {{style}}",
+      "initialsNote": "Takes effect when a procedural avatar style is selected in General → Commit nodes."
     }
   },
   "repoIdentity": {

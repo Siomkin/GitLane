@@ -52,7 +52,31 @@
       "section": "NODOS DE COMMIT",
       "title": "Iconos de commit",
       "description": "Muestra avatares de autores, insignias de coautores e iconos integrados de asistentes de IA. Desactívalo para ver puntos de colores clásicos.",
-      "ariaLabel": "Mostrar iconos de commit"
+      "ariaLabel": "Mostrar iconos de commit",
+      "avatarStyle": "Estilo de avatar",
+      "avatarStyleDescription": "Generado localmente sin conexión y sin solicitudes de red.",
+      "avatarStyleAria": "Estilo de avatar de commit",
+      "avatarSeed": "Semilla global de avatar",
+      "avatarSeedAria": "Semilla global de avatar",
+      "avatarSeedPlaceholder": "Semilla personalizada opcional",
+      "randomizeSeed": "Aleatorio",
+      "randomizeSeedAria": "Aleatorizar semilla de avatar",
+      "clearSeed": "Borrar",
+      "clearSeedAria": "Borrar semilla de avatar",
+      "globalSeedHintBefore": "Sal opcional combinada con el correo de cada autor. Anula correos individuales en",
+      "identitiesLink": "Ajustes → Identidades",
+      "initialsSeedHint": "La semilla global y Aleatorio están desactivados mientras Iniciales esté activo.",
+      "disabledIconsHint": "El estilo y la semilla guardados se conservan al desactivar Iconos de commit; el grafo muestra puntos clásicos.",
+      "styles": {
+        "initials": "Iniciales",
+        "thumbs": "Thumbs",
+        "pixel-art": "Pixel Art",
+        "identicon": "Identicon",
+        "shapes": "Formas",
+        "rings": "Anillos",
+        "glass": "Cristal",
+        "lorelei": "Lorelei"
+      }
     },
     "navigator": {
       "section": "NAVEGADOR DE RAMAS Y ETIQUETAS",
@@ -246,6 +270,20 @@
       "useColorAria": "Usar {{color}}",
       "customColor": "Color personalizado",
       "resetToDefault": "Restablecer predeterminado"
+    },
+    "avatarSeed": {
+      "title": "Semilla de avatar",
+      "button": "Semilla",
+      "inputAria": "Semilla de avatar personalizada",
+      "placeholder": "Usa el correo predeterminado",
+      "randomize": "Aleatorio",
+      "randomizeAria": "Aleatorizar semilla de avatar",
+      "resetToDefault": "Restablecer predeterminado",
+      "customActive": "Semilla personalizada activa",
+      "inheritingGlobal": "Heredando semilla global",
+      "usingEmailDefault": "Usando correo predeterminado",
+      "styleLabel": "Estilo: {{style}}",
+      "initialsNote": "Se aplica cuando se elige un estilo de avatar procedimental en General → Nodos de commit."
     }
   },
   "repoIdentity": {
