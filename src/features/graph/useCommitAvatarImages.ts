@@ -1,4 +1,4 @@
-import { useEffect, useReducer } from "react";
+import { useLayoutEffect, useReducer } from "react";
 import { isDiceBearStyle, type CommitAvatarStyle } from "@/lib/commitAvatars";
 import {
   ensureDiceBearStyleLoaded,
@@ -15,7 +15,9 @@ export function useCommitAvatarImages(
 ): number {
   const [revision, bumpRevision] = useReducer((value: number) => value + 1, 0);
 
-  useEffect(() => {
+  // Subscribe in layout phase so the listener is active before `GraphLayer`'s
+  // `useLayoutEffect` paint kicks off initial avatar image decodes.
+  useLayoutEffect(() => {
     if (!enabled || !isDiceBearStyle(style)) return;
     const unsubStyles = subscribeDiceBearStyles(bumpRevision);
     const unsubImages = subscribeCommitAvatarImages(bumpRevision);
