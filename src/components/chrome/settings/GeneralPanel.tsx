@@ -23,7 +23,7 @@ import { LOCALE_METADATA, sanitizeLanguagePreference } from "@/lib/i18n";
 import { Select } from "@/components/ui/Select";
 import { SegmentedControl, type SegmentedOption } from "@/components/ui/SegmentedControl";
 import { SectionLabel, SettingsSwitch } from "./controls";
-import { CommitNodesSection } from "./CommitNodesSection";
+import { CommitNodesSection } from "./commit-nodes";
 
 const THEME_VALUES: readonly Theme[] = ["dark", "light", "system"];
 const DENSITY_VALUES: readonly Density[] = ["Comfortable", "Compact"];
