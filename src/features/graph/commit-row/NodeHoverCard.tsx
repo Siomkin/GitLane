@@ -21,12 +21,63 @@ export function NodeHoverCard({
   commit,
   graphColW,
   branchOffset = 0,
+  identityColors,
 }: {
   commit: CommitNode;
   graphColW: number;
   branchOffset?: number;
+  identityColors?: Record<string, string>;
+}) {
+  if (identityColors !== undefined) {
+    return (
+      <NodeHoverCardView
+        commit={commit}
+        graphColW={graphColW}
+        branchOffset={branchOffset}
+        identityColors={identityColors}
+      />
+    );
+  }
+  return (
+    <NodeHoverCardFromStore
+      commit={commit}
+      graphColW={graphColW}
+      branchOffset={branchOffset}
+    />
+  );
+}
+
+function NodeHoverCardFromStore({
+  commit,
+  graphColW,
+  branchOffset,
+}: {
+  commit: CommitNode;
+  graphColW: number;
+  branchOffset: number;
 }) {
   const identityColors = useUi((state) => state.identityColors);
+  return (
+    <NodeHoverCardView
+      commit={commit}
+      graphColW={graphColW}
+      branchOffset={branchOffset}
+      identityColors={identityColors}
+    />
+  );
+}
+
+function NodeHoverCardView({
+  commit,
+  graphColW,
+  branchOffset,
+  identityColors,
+}: {
+  commit: CommitNode;
+  graphColW: number;
+  branchOffset: number;
+  identityColors: Record<string, string>;
+}) {
   const identity = commitNodeIdentity(commit, identityColors);
   const targetRef = useRef<HTMLDivElement>(null);
   const [anchor, setAnchor] = useState<{ x: number; y: number } | null>(null);

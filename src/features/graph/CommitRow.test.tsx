@@ -744,4 +744,88 @@ describe("CommitRow row behavior", () => {
       formatDate(oldTs, { showTime: true }),
     );
   });
+
+  it("isolates bare rows with containment and omits branch-cell mask/expansion rules", () => {
+    const layout = computeColumnLayout(
+      { ...DEFAULT_GRAPH_COLUMNS, branchTag: true },
+      DEFAULT_GRAPH_COLUMN_WIDTHS,
+      90,
+    );
+    render(
+      <CommitRow
+        {...baseProps}
+        columnLayout={layout}
+        commit={commit({ refs: [] })}
+        detachedWorktrees={[]}
+        isDetachedHead={false}
+        showCommitNodeIcons={false}
+      />,
+    );
+
+    const row = screen.getByRole("button");
+    expect(row.className).toContain("[contain:layout_style_paint]");
+    const branchCell = screen.getByTestId("commit-branch-cell");
+    expect(branchCell.className).toBe("shrink-0");
+    expect(branchCell).toBeEmptyDOMElement();
+  });
+
+  it("omits containment and keeps hover/focus expansion classes on ref-bearing rows", () => {
+    const layout = computeColumnLayout(
+      { ...DEFAULT_GRAPH_COLUMNS, branchTag: true },
+      DEFAULT_GRAPH_COLUMN_WIDTHS,
+      90,
+    );
+    render(
+      <CommitRow
+        {...baseProps}
+        columnLayout={layout}
+        commit={commit({
+          refs: [
+            { name: "feature/very-long-branch-name-that-overflows-column", kind: "branch" },
+            { name: "v1.2.3", kind: "tag" },
+          ],
+        })}
+        detachedWorktrees={[]}
+        isDetachedHead={false}
+        showCommitNodeIcons
+        identityColors={{}}
+      />,
+    );
+
+    const row = screen.getByRole("button");
+    expect(row.className).not.toContain("[contain:layout_style_paint]");
+    const branchCell = screen.getByTestId("commit-branch-cell");
+    expect(branchCell.className).toContain("hover:z-30");
+    expect(branchCell.className).toContain("focus-within:z-30");
+    expect(branchCell.className).toContain("[mask-image:");
+    const inner = branchCell.firstElementChild;
+    expect(inner?.className).toContain("has-[>*]:group-hover/branch:overflow-visible");
+    expect(inner?.className).toContain("has-[>*]:group-focus-within/branch:overflow-visible");
+    expect(screen.getByTestId("node-hover-target")).toBeInTheDocument();
+  });
+
+  it("keeps RefCluster store fallback active when hoisted ref props are omitted", () => {
+    useRepo.setState({
+      worktrees: [
+        { name: "wt-fallback", path: "/work/wt-fallback", branch: null, head: "c1", isMain: false, bare: false, prunable: false, locked: false },
+      ],
+    });
+    render(<CommitRow {...baseProps} commit={commit({ refs: [] })} />);
+    expect(screen.getByTitle("Worktree (detached): /work/wt-fallback")).toBeInTheDocument();
+    expect(screen.getByRole("button").className).not.toContain("[contain:layout_style_paint]");
+  });
+
+  it("updates mounted commit date text and tooltip immediately when locale prop changes", () => {
+    const oldTs = Math.floor(new Date(2024, 5, 22, 14, 35, 0).getTime() / 1000);
+    const { rerender } = render(
+      <CommitRow {...baseProps} locale="en" commit={commit({ timestamp: oldTs })} />,
+    );
+    const dateCell = screen.getByTestId("commit-date-cell");
+    expect(dateCell).toHaveTextContent(formatDate(oldTs, { locale: "en" }));
+    expect(dateCell).toHaveAttribute("title", formatFullDate(oldTs, "en"));
+
+    rerender(<CommitRow {...baseProps} locale="zh-CN" commit={commit({ timestamp: oldTs })} />);
+    expect(dateCell).toHaveTextContent(formatDate(oldTs, { locale: "zh-CN" }));
+    expect(dateCell).toHaveAttribute("title", formatFullDate(oldTs, "zh-CN"));
+  });
 });

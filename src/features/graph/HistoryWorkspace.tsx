@@ -1,9 +1,13 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useVirtualizer } from "@tanstack/react-virtual";
+import { headStateOf } from "@/lib/api";
 import { dragSurfaceAttrs } from "@/lib/branchDragTargets";
+import { getActiveLocale } from "@/lib/i18n/instance";
 import { GEOMETRY, graphLaneX } from "./palette";
 import { GraphLayer } from "./GraphLayer";
+import { computeGraphCanvasWindow } from "./graphCanvasWindow";
+import { buildDetachedWorktreesByOid } from "./commit-row/useDetachedWorktrees";
 import { HistorySearchBar } from "./HistorySearchBar";
 import { isFiltering, matchingIds } from "./historyFilter";
 import { buildHistoryRows } from "./historyRows";
@@ -31,11 +35,14 @@ import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import { changeTotal, summarizeChanges } from "@/lib/changeSummary";
 import { repoIdentityKey } from "@/lib/worktrees";
 
-const HISTORY_OVERSCAN_ROWS = 8;
+const HISTORY_OVERSCAN_ROWS = 24;
 
 export const HistoryWorkspace = () => {
   const { t } = useTranslation("graph");
+  const locale = getActiveLocale();
   const summary = useRepo((state) => state.summary);
+  const worktrees = useRepo((state) => state.worktrees);
+  const dirtyWorktrees = useRepo((state) => state.dirtyWorktrees);
   const graph = useRepo((state) => state.graph);
   const graphLoading = useRepo((state) => state.graphLoading);
   const error = useRepo((state) => state.error);
@@ -64,6 +71,14 @@ export const HistoryWorkspace = () => {
   const graphDateShowTime = useUi((state) => state.graphDateShowTime);
   const graphDateWidthCustomized = useUi((state) => state.graphDateWidthCustomized);
   const setGraphColumnWidth = useUi((state) => state.setGraphColumnWidth);
+  const showCommitNodeIcons = useUi((state) => state.showCommitNodeIcons);
+  const identityColors = useUi((state) => state.identityColors);
+  const headState = headStateOf(summary);
+  const detachedHeadOid = headState.kind === "detached" ? headState.oid : null;
+  const detachedWorktreesByOid = useMemo(
+    () => buildDetachedWorktreesByOid(worktrees, summary, dirtyWorktrees),
+    [worktrees, summary, dirtyWorktrees],
+  );
   // The header (HistorySearchBar) owns the rest of the search/filter state; the
   // workspace only needs the query + kind to decide which commits to highlight.
   const histQuery = useUi((state) => state.histQuery);
@@ -188,12 +203,17 @@ export const HistoryWorkspace = () => {
   const virtualItems = virtualizer.getVirtualItems();
   const firstVirtualItem = virtualItems[0];
   const lastVirtualItem = virtualItems[virtualItems.length - 1];
-  const viewportTop = Math.max(0, (firstVirtualItem?.start ?? scrollMargin) - scrollMargin);
-  const viewportHeight = Math.max(
-    rowHeight,
-    (lastVirtualItem ? lastVirtualItem.end - scrollMargin : rowHeight) - viewportTop,
-  );
   const surfaceHeight = Math.max(virtualizer.getTotalSize(), rowHeight);
+  const scrollViewportHeight = virtualizer.scrollRect?.height ?? rowHeight;
+  const canvasWindow = computeGraphCanvasWindow({
+    firstItemStart: firstVirtualItem?.start ?? scrollMargin,
+    lastItemEnd: lastVirtualItem?.end ?? scrollMargin + rowHeight,
+    scrollMargin,
+    scrollViewportHeight,
+    surfaceHeight,
+    rowHeight,
+    overscanRows: HISTORY_OVERSCAN_ROWS,
+  });
 
   // The navigator's reveal request uses TanStack Virtual's index scrolling,
   // then pulses the landed commit once its virtual row mounts.
@@ -206,15 +226,18 @@ export const HistoryWorkspace = () => {
     ready: virtualItems.length > 0,
   });
 
-  const lastRowIndex = lastVirtualItem?.index ?? -1;
-  const mountedRowCount = virtualItems.length;
+  const visibleRange = virtualizer.range;
+  const lastVisibleRowIndex = visibleRange?.endIndex ?? -1;
+  const visibleRowCount = visibleRange
+    ? visibleRange.endIndex - visibleRange.startIndex + 1
+    : 0;
   useAutoLoadHistory({
     truncated: graph?.truncated,
     filtering,
-    lastRowIndex,
-    mountedRowCount,
+    lastVisibleRowIndex,
+    visibleRowCount,
     rowCount,
-    viewportHeight,
+    scrollViewportHeight,
     rowHeight,
     loadMoreHistory,
   });
@@ -278,8 +301,8 @@ export const HistoryWorkspace = () => {
               )}
             >
               <GraphLayer
-                viewportTop={viewportTop}
-                viewportHeight={viewportHeight}
+                viewportTop={canvasWindow.top}
+                viewportHeight={canvasWindow.height}
                 hasWip={hasWip}
                 rowHeight={rowHeight}
                 graphWidth={columnLayout.graphColW}
@@ -320,6 +343,11 @@ export const HistoryWorkspace = () => {
                 scrollMargin={scrollMargin}
                 columnLayout={columnLayout}
                 dateShowTime={graphDateShowTime}
+                locale={locale}
+                showCommitNodeIcons={showCommitNodeIcons}
+                identityColors={identityColors}
+                detachedHeadOid={detachedHeadOid}
+                detachedWorktreesByOid={detachedWorktreesByOid}
                 currentBranch={summary?.headBranch ?? null}
                 selectedSet={selectedSet}
                 selectedCommit={selectedCommit}

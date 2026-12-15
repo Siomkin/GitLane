@@ -1,11 +1,13 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import type { CommitNode, FileChange, RepoGraph, StashEntry } from "@/lib/api";
 import { beginBranchPointerDrag } from "@/hooks/branchPointerDrag";
 import { emptyAdvancedState } from "@/lib/advancedRepoState";
+import { applyLocale, resetToDefaultLocale } from "@/lib/i18n/instance";
 import { useRepo } from "@/store/repo";
 import { rowHeightFor, useUi, actionMenuOf, commitMenuOf, stashMenuOf } from "@/store/ui";
+import { formatDate, formatFullDate } from "./historyRowShared";
 import { HistoryWorkspace } from "./HistoryWorkspace";
 
 const invokeMock = vi.hoisted(() => vi.fn());
@@ -169,6 +171,10 @@ beforeEach(() => {
     menu: null,
     stackedReview: null,
   });
+});
+
+afterEach(() => {
+  resetToDefaultLocale();
 });
 
 describe("HistoryWorkspace — graph density", () => {
@@ -390,9 +396,31 @@ describe("HistoryWorkspace — virtualized history", () => {
     });
 
     const { container } = render(<HistoryWorkspace />);
-    expect(screen.getAllByRole("button", { name: /commit \d+/ })).toHaveLength(18);
+    const expectedCanvasHeight = `${(10 + 1 + 2 * 24) * compactRowHeight}px`;
+    expect(screen.getAllByRole("button", { name: /commit \d+/ })).toHaveLength(34);
     expect(screen.queryByText("commit 500")).not.toBeInTheDocument();
-    expect(container.querySelector("canvas")?.style.height).toBe("612px");
+    const canvas = container.querySelector("canvas")!;
+    expect(canvas.style.height).toBe(expectedCanvasHeight);
+
+    let backingStoreWrites = 0;
+    let widthVal = canvas.width;
+    let heightVal = canvas.height;
+    Object.defineProperty(canvas, "width", {
+      configurable: true,
+      get: () => widthVal,
+      set: (value: number) => {
+        backingStoreWrites += 1;
+        widthVal = value;
+      },
+    });
+    Object.defineProperty(canvas, "height", {
+      configurable: true,
+      get: () => heightVal,
+      set: (value: number) => {
+        backingStoreWrites += 1;
+        heightVal = value;
+      },
+    });
 
     const scroller = screen.getByTestId("history-scroll");
     Object.defineProperty(scroller, "scrollTop", {
@@ -404,9 +432,27 @@ describe("HistoryWorkspace — virtualized history", () => {
     fireEvent(scroller, new Event("scrollend"));
 
     await waitFor(() => expect(screen.getByText("commit 500")).toBeInTheDocument());
-    expect(screen.getAllByRole("button", { name: /commit \d+/ }).length).toBeLessThanOrEqual(26);
+    expect(screen.getAllByRole("button", { name: /commit \d+/ }).length).toBeLessThanOrEqual(59);
     expect(screen.queryByText("commit 0")).not.toBeInTheDocument();
-    expect(container.querySelector("canvas")?.style.height).toBe("884px");
+    expect(canvas.style.height).toBe(expectedCanvasHeight);
+    expect(backingStoreWrites).toBe(0);
+
+    // Scrolling all the way to the bottom edge keeps the exact same canvas height
+    // with zero backing-store resizes.
+    scroller.scrollTop = 9_990 * compactRowHeight;
+    fireEvent.scroll(scroller);
+    fireEvent(scroller, new Event("scrollend"));
+    await waitFor(() => expect(screen.getByText("commit 9999")).toBeInTheDocument());
+    expect(canvas.style.height).toBe(expectedCanvasHeight);
+    expect(backingStoreWrites).toBe(0);
+
+    // Return to row 500 for interaction assertions below.
+    scroller.scrollTop = 500 * compactRowHeight;
+    fireEvent.scroll(scroller);
+    fireEvent(scroller, new Event("scrollend"));
+    await waitFor(() => expect(screen.getByText("commit 500")).toBeInTheDocument());
+    expect(canvas.style.height).toBe(expectedCanvasHeight);
+    expect(backingStoreWrites).toBe(0);
 
     const row = rowFor("commit 500");
     fireEvent.click(row);
@@ -490,6 +536,51 @@ describe("HistoryWorkspace — virtualized history", () => {
     await waitFor(() =>
       expect(invokeMock).toHaveBeenCalledWith("commit_graph", { path: "/r", limit: 4_000 }),
     );
+  });
+
+  it("does not auto-page prematurely when only overscan rows reach the trailing boundary", async () => {
+    useRepo.setState({ graph: truncatedHistory(300), graphLimit: 2_000 });
+    invokeMock.mockResolvedValueOnce({ ...truncatedHistory(300), truncated: false });
+
+    render(<HistoryWorkspace />);
+    // In a 10-row viewport (340px) with 24 overscan rows and 301 total rows,
+    // scrolling to row 275 puts the visible bottom at row 284 (>10 rows from 300)
+    // while overscan already mounts the trailing LoadMoreRow at index 300.
+    scrollNearBottom(275);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.getByRole("button", { name: "Load more commits" })).toBeInTheDocument();
+    expect(graphCalls()).toHaveLength(0);
+
+    // Moving the visible bottom inside the 10-row prefetch threshold triggers the page load.
+    scrollNearBottom(282);
+    await waitFor(() =>
+      expect(invokeMock).toHaveBeenCalledWith("commit_graph", { path: "/r", limit: 4_000 }),
+    );
+  });
+
+  it("updates mounted commit row dates and tooltips immediately when UI language changes", async () => {
+    const sampleTs = Math.floor(new Date(2024, 5, 22, 14, 35, 0).getTime() / 1000);
+    useRepo.setState({
+      graph: {
+        commits: [commit({ id: "c1", shortId: "c1", summary: "dated commit", row: 0, timestamp: sampleTs })],
+        edges: [],
+        laneCount: 1,
+        wipLane: null,
+        head: "c1",
+        truncated: false,
+      },
+    });
+
+    render(<HistoryWorkspace />);
+    const dateCell = screen.getByTestId("commit-date-cell");
+    expect(dateCell).toHaveTextContent(formatDate(sampleTs, { locale: "en" }));
+    expect(dateCell).toHaveAttribute("title", formatFullDate(sampleTs, "en"));
+
+    await act(async () => {
+      await applyLocale("zh-CN");
+    });
+    expect(dateCell).toHaveTextContent(formatDate(sampleTs, { locale: "zh-CN" }));
+    expect(dateCell).toHaveAttribute("title", formatFullDate(sampleTs, "zh-CN"));
   });
 
   it("never dispatches a duplicate page request while one is already in flight", async () => {

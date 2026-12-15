@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { render } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CommitNode, RepoGraph } from "@/lib/api";
@@ -510,5 +511,48 @@ describe("GraphLayer paint candidates", () => {
     expect(wrapper?.style.width).toBe("var(--gl-col-graph, 210px)");
     expect(wrapper?.style.top).toBe("16px");
     expect(wrapper?.style.height).toBe("340px");
+  });
+
+  it("repaints synchronously in layout phase before passive effects without resizing backing store on scroll", () => {
+    const order: string[] = [];
+    vi.mocked(context.clearRect).mockImplementation(() => {
+      order.push("paint");
+    });
+
+    function PrecedingPassiveProbe({ viewportTop }: { viewportTop: number }) {
+      useEffect(() => {
+        order.push(`passive:${viewportTop}`);
+      }, [viewportTop]);
+      return null;
+    }
+
+    const tree = (viewportTop: number) => (
+      <section>
+        <div className="gp-root">
+          <PrecedingPassiveProbe viewportTop={viewportTop} />
+          <GraphLayer
+            viewportTop={viewportTop}
+            viewportHeight={340}
+            hasWip={false}
+            rowHeight={34}
+            graphWidth={210}
+            branchOffset={0}
+            visualRowByGraphRow={[]}
+            stashConnectors={[]}
+          />
+        </div>
+      </section>
+    );
+
+    const { rerender } = render(tree(0));
+    expect(order).toEqual(["paint", "passive:0"]);
+
+    order.length = 0;
+    dimensionWrites = 0;
+    rerender(tree(680));
+    expect(order).toEqual(["paint", "passive:680"]);
+    expect(dimensionWrites).toBe(0);
+
+    vi.mocked(context.clearRect).mockReset();
   });
 });
