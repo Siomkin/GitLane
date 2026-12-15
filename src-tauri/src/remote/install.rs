@@ -15,7 +15,7 @@ use fetch::verified_unpack;
 #[cfg(test)]
 use fetch::verify;
 pub use fetch::{download, release_public_key};
-#[cfg(test)]
+#[cfg(all(test, unix))]
 use scripts::SCRIPT_ERROR;
 use scripts::{PROBE_MARK, SCRIPT_RAN, VERSION};
 pub use scripts::{install_script, probe_script};
