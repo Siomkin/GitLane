@@ -112,11 +112,12 @@ describe("clusterItemKey", () => {
 describe("columnMaxVisibleForWidth", () => {
   it.each([
     [88, 1],
-    [129, 1],
-    [130, DEFAULT_COLUMN_MAX_VISIBLE],
-    [140, DEFAULT_COLUMN_MAX_VISIBLE],
-    [219, DEFAULT_COLUMN_MAX_VISIBLE],
-    [220, DEFAULT_INLINE_MAX_VISIBLE],
+    [140, 1],
+    [179, 1],
+    [180, DEFAULT_COLUMN_MAX_VISIBLE],
+    [220, DEFAULT_COLUMN_MAX_VISIBLE],
+    [279, DEFAULT_COLUMN_MAX_VISIBLE],
+    [280, DEFAULT_INLINE_MAX_VISIBLE],
     [320, DEFAULT_INLINE_MAX_VISIBLE],
   ])("maps width %ipx to cap %i", (width, expected) => {
     expect(columnMaxVisibleForWidth(width)).toBe(expected);

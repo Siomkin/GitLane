@@ -13,13 +13,14 @@ import { WorktreeDirtyDot } from "./WorktreeDirtyDot";
 export function WorktreePill({ wt }: { wt: DetachedWorktreeAt }) {
   const { t } = useTranslation("graph");
   const openMenu = useUi((s) => s.openMenu);
+  const title = t(
+    wt.dirty ? "rows.worktreeDetachedDirtyTitle" : "rows.worktreeDetachedTitle",
+    { path: wt.path },
+  );
   return (
     <span
       className="flex h-[22px] max-w-[220px] shrink-0 select-none items-center gap-1 overflow-hidden whitespace-nowrap rounded-md border border-dashed border-black/20 bg-[var(--pill)] pl-1.5 pr-2 text-[11px] font-medium text-neutral-500 dark:border-white/20 dark:text-neutral-400"
-      title={t(
-        wt.dirty ? "rows.worktreeDetachedDirtyTitle" : "rows.worktreeDetachedTitle",
-        { path: wt.path },
-      )}
+      title={title}
       onContextMenu={(e) => {
         e.preventDefault();
         e.stopPropagation();

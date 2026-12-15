@@ -181,18 +181,36 @@ export const CommitRow = memo(function CommitRow({
         (hasRefs ? (
           <div
             data-testid="commit-branch-cell"
-            className="relative z-10 flex shrink-0 items-center overflow-hidden px-2"
+            className={cn(
+              "group/branch relative z-10 shrink-0 hover:z-30 focus-within:z-30",
+              // Fade only the strip's right padding so refs that fit stay sharp.
+              "[mask-image:linear-gradient(to_right,black_calc(100%-0.5rem),transparent)] hover:mask-none focus-within:mask-none",
+            )}
             style={{ width: cssWidths.branchTag }}
           >
-            <RefCluster
-              refs={commit.refs}
-              currentBranch={currentBranch}
-              commitId={commit.id}
-              detachedWorktrees={detachedWorktrees}
-              isDetachedHead={isDetachedHead}
-              mode={RefClusterMode.Column}
-              maxVisible={columnMaxVisibleForWidth(layout.widths.branchTag)}
-            />
+            <div
+              data-testid="commit-branch-strip"
+              className={cn(
+                "absolute inset-y-0 left-0 right-0 flex items-center gap-1.5 overflow-hidden px-2",
+                "has-[>*]:group-hover/branch:right-auto has-[>*]:group-hover/branch:w-max has-[>*]:group-hover/branch:max-w-[min(520px,65vw)]",
+                "has-[>*]:group-focus-within/branch:right-auto has-[>*]:group-focus-within/branch:w-max has-[>*]:group-focus-within/branch:max-w-[min(520px,65vw)]",
+                // Paint the row tint over an opaque surface only behind the 22px pills.
+                // Keep the full row as the hover target and the lanes visible above and below.
+                "before:pointer-events-none before:absolute before:inset-x-2 before:-z-10 before:hidden before:h-[22px] before:rounded-md",
+                "before:bg-white dark:before:bg-neutral-800 before:bg-[linear-gradient(var(--row-tint),var(--row-tint))]",
+                "has-[>*]:group-hover/branch:before:block has-[>*]:group-focus-within/branch:before:block",
+              )}
+            >
+              <RefCluster
+                refs={commit.refs}
+                currentBranch={currentBranch}
+                commitId={commit.id}
+                detachedWorktrees={detachedWorktrees}
+                isDetachedHead={isDetachedHead}
+                mode={RefClusterMode.Column}
+                maxVisible={columnMaxVisibleForWidth(layout.widths.branchTag)}
+              />
+            </div>
           </div>
         ) : (
           <div

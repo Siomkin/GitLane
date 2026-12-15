@@ -37,6 +37,9 @@ describe("Popover", () => {
     fireEvent.click(trigger);
     const dialog = await screen.findByRole("dialog", { name: "Details" });
     expect(dialog).toHaveAttribute("data-slot", "popover-content");
+    expect(dialog).toHaveClass("z-40");
+    expect(dialog.parentElement).toHaveAttribute("data-slot", "popover-positioner");
+    expect(dialog.parentElement).toHaveClass("z-40");
     expect(dialog.closest(".gp-root")).not.toBeNull();
     expect(screen.getByText("Extra context")).toBeInTheDocument();
 

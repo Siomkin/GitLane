@@ -5,7 +5,11 @@ import { useRepo } from "@/store/repo";
 import { MenuKind, useUi } from "@/store/ui";
 import { DRAG_SOURCE_ATTR, DRAG_SURFACE_ATTR, DROP_TARGET_ACTIVE_ATTR } from "@/lib/branchDragTargets";
 import { BRANCH_DRAG_GHOST_CLASS } from "./branchDragFeedback";
-import { beginBranchPointerDrag } from "./branchPointerDrag";
+import {
+  beginBranchPointerDrag,
+  getActiveBranchDrag,
+  subscribeBranchDrag,
+} from "./branchPointerDrag";
 
 // The pointer gesture controller (the HTML5 dnd replacement — issue #717):
 // arms from a pointerdown, starts the drag past a movement threshold, hit-tests
@@ -635,5 +639,58 @@ describe("branchPointerDrag live feedback", () => {
     const callsAfterCleanup = rafSpy.mock.calls.length;
     window.dispatchEvent(new Event("resize"));
     expect(rafSpy.mock.calls.length).toBe(callsAfterCleanup);
+  });
+
+  it("publishes active drag state via getActiveBranchDrag and subscribeBranchDrag across all lifecycles", () => {
+    const listener = vi.fn();
+    const unsub = subscribeBranchDrag(listener);
+    try {
+      expect(getActiveBranchDrag()).toBeNull();
+
+      // Below-threshold press + Escape never activates activeDrag or notifies listeners.
+      const elA = refTarget("alpha", "local");
+      beginBranchPointerDrag({
+        source: { name: "alpha", kind: "local" },
+        event: stubPointerDown({ currentTarget: elA }),
+      });
+      expect(getActiveBranchDrag()).toBeNull();
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+      expect(getActiveBranchDrag()).toBeNull();
+      expect(listener).not.toHaveBeenCalled();
+
+      // Crossing the threshold publishes { source, sourceEl, x, y } once (subsequent
+      // moves do not re-notify listeners), and pointerup clears it.
+      beginBranchPointerDrag({
+        source: { name: "alpha", kind: "local" },
+        event: stubPointerDown({ currentTarget: elA }),
+      });
+      window.dispatchEvent(new PointerEvent("pointermove", { clientX: 40, clientY: 40, bubbles: true }));
+      expect(getActiveBranchDrag()).toEqual({
+        source: { name: "alpha", kind: "local" },
+        sourceEl: elA,
+        x: 40,
+        y: 40,
+      });
+      expect(listener).toHaveBeenCalledTimes(1);
+      window.dispatchEvent(new PointerEvent("pointermove", { clientX: 90, clientY: 120, bubbles: true }));
+      expect(listener).toHaveBeenCalledTimes(1);
+
+      releaseOn(document.body);
+      expect(getActiveBranchDrag()).toBeNull();
+      expect(listener).toHaveBeenCalledTimes(2);
+
+      // Escape and blur both clear an active drag cleanly.
+      armDrag({ name: "beta", kind: "local" }, { currentTarget: elA });
+      expect(getActiveBranchDrag()?.source.name).toBe("beta");
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+      expect(getActiveBranchDrag()).toBeNull();
+
+      armDrag({ name: "gamma", kind: "local" }, { currentTarget: elA });
+      expect(getActiveBranchDrag()?.source.name).toBe("gamma");
+      window.dispatchEvent(new Event("blur"));
+      expect(getActiveBranchDrag()).toBeNull();
+    } finally {
+      unsub();
+    }
   });
 });

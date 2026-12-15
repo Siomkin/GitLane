@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode, type RefObject } from "react";
+import { useMemo, useRef, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { useUi } from "@/store/ui";
@@ -18,44 +18,54 @@ import {
 import { ClusterItemPill } from "./ClusterItemPill";
 import { DetachedHeadPill } from "./DetachedHeadPill";
 import type { DetachedWorktreeAt } from "./useDetachedWorktrees";
+import { useOverflowDrag } from "./useOverflowDrag";
 import { WorktreePill } from "./WorktreePill";
 
 const DISMISS_GUARD_REASONS = new Set<string>(["outside-press", "escape-key", "focus-out"]);
 
-/** Clickable `+N` overflow trigger paired with a shadcn/ui (Base UI) popover
- * listing every ref and detached worktree on a commit, grouped into Branches,
- * Tags, and Worktrees. Also opens programmatically (anchored to `anchorRef`)
- * when a combined branch with too many remotes is split on a row with no `+N`
- * trigger. */
-export function RefOverflowPopover({
-  open,
-  onOpenChange,
-  expandedBase,
-  onExpandedBaseChange,
-  overflowCount,
-  totalCount,
-  anchorRef,
-  isDetachedHead,
-  items,
-  detachedWorktrees,
-  currentBranch,
-  commitId,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  expandedBase: string | null;
-  onExpandedBaseChange: (base: string | null) => void;
-  overflowCount: number;
-  totalCount: number;
-  anchorRef: RefObject<HTMLElement | null>;
+function asElement(target: EventTarget | null): Element | null {
+  if (target instanceof Element) return target;
+  if (target instanceof Node) return target.parentElement;
+  return null;
+}
+
+function isSameRowCombinedPill(target: EventTarget | null, anchor: HTMLElement | null): boolean {
+  const el = asElement(target);
+  return Boolean(el && anchor?.contains(el) && el.closest("[data-combined-ref-base]"));
+}
+
+export interface OverflowClusterModel {
+  commitId: string;
+  currentBranch: string | null;
   isDetachedHead: boolean;
   items: readonly ClusterItem[];
   detachedWorktrees: readonly DetachedWorktreeAt[];
-  currentBranch: string | null;
-  commitId: string;
+  overflowCount: number;
+  totalCount: number;
+}
+
+/** Clickable `+N` overflow trigger paired with a shadcn/ui (Base UI) popover
+ * listing every ref and detached worktree on a commit, grouped into Branches,
+ * Tags, and Worktrees. Delegates drag-specific presentation to `useOverflowDrag`. */
+export function RefOverflowPopover({
+  cluster,
+  open,
+  expandedBase,
+  anchorRef,
+  onOpenChange,
+  onToggleGroup,
+}: {
+  cluster: OverflowClusterModel;
+  open: boolean;
+  expandedBase: string | null;
+  anchorRef: RefObject<HTMLElement | null>;
+  onOpenChange: (open: boolean) => void;
+  onToggleGroup: (base: string) => void;
 }) {
   const { t } = useTranslation("graph");
-  const triggerLabel = t("rows.refOverflow.triggerAriaLabel", { count: overflowCount });
+  const popupRef = useRef<HTMLDivElement>(null);
+  const triggerLabel = t("rows.refOverflow.triggerAriaLabel", { count: cluster.overflowCount });
+  const drag = useOverflowDrag({ open, popupRef, anchorRef, onOpenChange });
 
   const handleOpenChange = (nextOpen: boolean, eventDetails: PopoverChangeEventDetails) => {
     // Right-clicking a pill inside the popover opens a global context menu
@@ -65,12 +75,32 @@ export function RefOverflowPopover({
       eventDetails.cancel();
       return;
     }
+    // Pressing or moving focus to a collapsed combined pill on the same row is
+    // handled by CombinedRefPill's onClick (`toggleRowGroup`); cancel Base UI's
+    // outside-press and focus-out so pointerdown/mousedown focus shifts don't
+    // close the popover right before click reopens it.
+    if (!nextOpen && eventDetails.reason === "outside-press") {
+      const target = eventDetails.event instanceof Event ? eventDetails.event.target : null;
+      if (isSameRowCombinedPill(target, anchorRef.current)) {
+        eventDetails.cancel();
+        return;
+      }
+    }
+    if (!nextOpen && eventDetails.reason === "focus-out") {
+      const related =
+        eventDetails.event instanceof FocusEvent ? eventDetails.event.relatedTarget : null;
+      if (isSameRowCombinedPill(related ?? document.activeElement, anchorRef.current)) {
+        eventDetails.cancel();
+        return;
+      }
+    }
+    if (!nextOpen) drag.onPopoverClose();
     onOpenChange(nextOpen);
   };
 
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
-      {overflowCount > 0 && (
+      {cluster.overflowCount > 0 && (
         <PopoverTrigger
           render={
             <button
@@ -84,6 +114,8 @@ export function RefOverflowPopover({
                 "focus-visible:ring-2 focus-visible:ring-[var(--accent)]",
                 "data-popup-open:border-[var(--accent)]/40 data-popup-open:bg-[var(--accent-soft)] data-popup-open:text-[var(--accent)]",
               )}
+              onPointerEnter={drag.onTriggerPointerEnter}
+              onPointerLeave={drag.onTriggerPointerLeave}
               onClick={(e) => e.stopPropagation()}
               onDoubleClick={(e) => e.stopPropagation()}
               onKeyDown={(e) => {
@@ -92,13 +124,20 @@ export function RefOverflowPopover({
             />
           }
         >
-          +{overflowCount}
+          +{cluster.overflowCount}
         </PopoverTrigger>
       )}
       <PopoverContent
+        ref={popupRef}
         data-testid="ref-overflow-popover"
-        anchor={overflowCount === 0 ? anchorRef : undefined}
-        className="w-[304px] max-w-[calc(100vw-16px)] p-2.5"
+        anchor={cluster.overflowCount === 0 ? anchorRef : undefined}
+        positionerClassName={drag.isPassThrough ? "pointer-events-none" : undefined}
+        className={cn(
+          "w-[304px] max-w-[calc(100vw-16px)] p-2.5",
+          drag.isPassThrough && "pointer-events-none opacity-0",
+        )}
+        onPointerEnter={drag.onContentPointerEnter}
+        onPointerLeave={drag.onContentPointerLeave}
         // Portals bubble synthetic events through the React tree to CommitRow;
         // isolate clicks, double-clicks, context menus, and keystrokes here so
         // interacting with the popover never selects the underlying row.
@@ -108,14 +147,9 @@ export function RefOverflowPopover({
         onKeyDown={(e) => e.stopPropagation()}
       >
         <RefOverflowPopoverBody
-          totalCount={totalCount}
-          isDetachedHead={isDetachedHead}
-          items={items}
-          detachedWorktrees={detachedWorktrees}
-          currentBranch={currentBranch}
-          commitId={commitId}
+          cluster={cluster}
           expandedBase={expandedBase}
-          onToggleGroup={(base) => onExpandedBaseChange(expandedBase === base ? null : base)}
+          onToggleGroup={onToggleGroup}
         />
       </PopoverContent>
     </Popover>
@@ -126,25 +160,16 @@ export function RefOverflowPopover({
  * open (and during its closing transition), so closed rows perform zero section
  * grouping and allocate no popover pill elements. */
 function RefOverflowPopoverBody({
-  totalCount,
-  isDetachedHead,
-  items,
-  detachedWorktrees,
-  currentBranch,
-  commitId,
+  cluster,
   expandedBase,
   onToggleGroup,
 }: {
-  totalCount: number;
-  isDetachedHead: boolean;
-  items: readonly ClusterItem[];
-  detachedWorktrees: readonly DetachedWorktreeAt[];
-  currentBranch: string | null;
-  commitId: string;
+  cluster: OverflowClusterModel;
   expandedBase: string | null;
   onToggleGroup: (base: string) => void;
 }) {
   const { t } = useTranslation("graph");
+  const { isDetachedHead, items, detachedWorktrees, currentBranch, commitId, totalCount } = cluster;
   const sections = useMemo(
     () => groupClusterSections({ isDetachedHead, items, detachedWorktrees }),
     [isDetachedHead, items, detachedWorktrees],
@@ -177,7 +202,7 @@ function RefOverflowPopoverBody({
       </PopoverHeader>
       <div
         data-testid="ref-overflow-popover-body"
-        className="flex max-h-[260px] flex-col gap-3 overflow-y-auto pr-0.5"
+        className="-m-1 flex max-h-[260px] flex-col gap-3 overflow-y-auto p-1"
       >
         {hasBranches && (
           <PopoverSection heading={t("rows.refOverflow.branches")}>
@@ -208,7 +233,7 @@ function PopoverSection({ heading, children }: { heading: string; children: Reac
       <h3 className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text3)]">
         {heading}
       </h3>
-      <div className="flex flex-wrap items-center gap-1.5">{children}</div>
+      <div className="flex flex-wrap items-center gap-1.5 [&>span]:max-w-full">{children}</div>
     </section>
   );
 }

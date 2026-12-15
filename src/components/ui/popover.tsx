@@ -22,6 +22,7 @@ function PopoverTrigger(props: PopoverPrimitive.Trigger.Props) {
 
 function PopoverContent({
   className,
+  positionerClassName,
   align = "start",
   alignOffset = 0,
   side = "bottom",
@@ -36,7 +37,9 @@ function PopoverContent({
     PopoverPrimitive.Positioner.Props,
     "align" | "alignOffset" | "side" | "sideOffset" | "collisionPadding" | "anchor"
   > &
-  Pick<PopoverPrimitive.Portal.Props, "container" | "keepMounted">) {
+  Pick<PopoverPrimitive.Portal.Props, "container" | "keepMounted"> & {
+    positionerClassName?: string;
+  }) {
   const defaultContainerRef = useRef<HTMLElement | null>(null);
   if (
     container === undefined &&
@@ -64,13 +67,13 @@ function PopoverContent({
         sideOffset={sideOffset}
         collisionPadding={collisionPadding}
         anchor={anchor}
-        className="isolate z-50 outline-none"
+        className={cn("isolate z-40 outline-none", positionerClassName)}
       >
         <PopoverPrimitive.Popup
           data-slot="popover-content"
           className={mergeClassName(
             cn(
-              "z-50 w-72 origin-(--transform-origin) rounded-xl border border-[var(--border2)] bg-[var(--bg)] p-3 text-[var(--text)] shadow-[var(--shadow-pop)] outline-none dark:bg-[var(--elev)]",
+              "z-40 w-72 origin-(--transform-origin) rounded-xl border border-[var(--border2)] bg-[var(--bg)] p-3 text-[var(--text)] shadow-[var(--shadow-pop)] outline-none dark:bg-[var(--elev)]",
               "transition-[opacity,transform] duration-150 ease-out data-starting-style:scale-[0.97] data-starting-style:opacity-0 data-ending-style:scale-[0.97] data-ending-style:opacity-0",
             ),
             className,

@@ -105,16 +105,17 @@ export function CombinedRefPill({
   return (
     <span
       {...dndProps}
+      data-combined-ref-base={base}
       data-branch-current={current ? "true" : undefined}
       ref={focusReplacement}
       role="button"
       tabIndex={0}
       aria-label={model.title}
+      title={model.title}
       className={cn(
         model.className,
         "outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]",
       )}
-      title={model.title}
       aria-busy={pending || undefined}
       onClick={(e) => {
         e.stopPropagation();

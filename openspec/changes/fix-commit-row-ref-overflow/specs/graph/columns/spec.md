@@ -2,19 +2,19 @@
 
 ### Requirement: Branch / Tag column relocates ref pills into a dedicated left rail
 
-When the Branch / Tag column is disabled, priority ref pills and any `+N` overflow badge MUST render inline inside an overflow-protected message cell so the commit summary remains visible and pills never cross into Date / Time or SHA. When enabled, those pills MUST render strictly within the Branch / Tag column without expanding across sibling columns on hover or focus.
+When the Branch / Tag column is disabled, priority ref pills and any trailing `+N` overflow badge MUST render inline inside an overflow-protected message cell so the commit summary remains visible and pills never cross into Date / Time or SHA. When enabled, the column MUST cap visible pills by width (`< 180px` → 1, `180–279px` → 2, `>= 280px` → 3) with `+N` anchored at the leading (left) edge so it stays stationary while hovering or focusing the cell expands the capped pill(s) rightward within a bounded overlay (`max-w-[min(520px,65vw)]`, per-pill `max-w-[min(460px,55vw)]` over an opaque pill backdrop), with native `title` fallback alongside the bounded hover-expand and `+N` popover.
 
 #### Scenario: Enabling Branch / Tag moves pills into the left column
 - **WHEN** the user enables the Branch / Tag column
 - **THEN** branch, tag, detached HEAD, worktree, and any `+N` overflow pill render in the leftmost Branch / Tag column, the Graph column shifts right of it, and Commit message renders only the commit summary
 
 #### Scenario: Hovering a truncated pill in Branch / Tag reveals the full badge
-- **WHEN** a single branch or tag pill is wider than the Branch / Tag column and the user hovers over or focuses it
-- **THEN** the full ref name remains accessible via its tooltip (and via the `+N` overflow popover when collapsed) without expanding across adjacent columns
+- **WHEN** a branch or tag pill is wider than the Branch / Tag column and the user hovers over or focuses the cell
+- **THEN** `+N` remains stationary at the leading (left) edge while the capped visible pill(s) expand rightward within a bounded overlay (`max-w-[min(520px,65vw)]`, per-pill `max-w-[min(460px,55vw)]`) over an opaque pill backdrop to reveal their full name(s) (with native `title` fallback alongside the bounded hover-expand and `+N` popover)
 
 #### Scenario: Dedicated Branch / Tag column stays bounded on hover or focus
-- **WHEN** a commit carries more refs than fit in the Branch / Tag column and the user hovers over or focuses the cell
-- **THEN** the ref strip remains clipped within the Branch / Tag column bounds and does not expand across Graph, Commit message, Author, Date / Time, or SHA
+- **WHEN** a commit carries many refs (such as 12+ tags) in the Branch / Tag column and the user hovers over or focuses the cell
+- **THEN** `+N` stays anchored at the leading edge and clickable, only the width-capped priority pill(s) expand within the bounded `min(520px, 65vw)` strip, and uncapped ref lists never spill across Commit message, Author, Date / Time, or SHA
 
 #### Scenario: Inline mode protects commit summary and Date / Time from ref overflow
 - **WHEN** the Branch / Tag column is disabled and a commit carries many refs (such as 10+ tags and a worktree badge)

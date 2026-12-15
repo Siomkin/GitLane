@@ -93,8 +93,8 @@ export const NARROW_INLINE_MAX_VISIBLE = 2;
 /** Default badge slot cap inside the dedicated Branch / Tag column (2 slots: up to 2 pills, or 1 + `+N`). */
 export const DEFAULT_COLUMN_MAX_VISIBLE = 2;
 
-const NARROW_COLUMN_MAX_PX = 130;
-const WIDE_COLUMN_MIN_PX = 220;
+const NARROW_COLUMN_MAX_PX = 180;
+const WIDE_COLUMN_MIN_PX = 280;
 const NARROW_INLINE_MAX_PX = 320;
 
 /** Width-aware badge cap for the dedicated Branch / Tag column. */
