@@ -62,8 +62,8 @@ Releases are tag-driven (`vX.Y.Z` stable, `vX.Y.Z-beta.N` beta) — see
   before adding plugins, capabilities, or CSP entries.
 - **Pre-PR coverage ratchet:** Before pushing or opening a PR that touches frontend files
   (`src/`), always run `bun run test:coverage && bun run coverage` alongside `bun check`,
-  `bun run lint`, `bun run sizes`, and `bun run cycles`. Every new `src/` file must meet the
-  60% line-coverage floor (and moved files must rename their baseline key in the same change).
+  `bun run lint`, `bun run sizes`, and `bun run cycles` (thresholds live in
+  `scripts/check-coverage.mjs`; renamed/moved files must update their baseline key).
 
 ## Routing map
 
