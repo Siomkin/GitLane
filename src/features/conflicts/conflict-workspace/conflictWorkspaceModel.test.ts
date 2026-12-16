@@ -80,6 +80,13 @@ describe("sideLabels", () => {
     });
   });
 
+  it("labels unmerged conflicts with the head branch and incoming changes", () => {
+    expect(sideLabels("unmerged", "main")).toEqual({
+      oursSub: "main (ours)",
+      theirsSub: "incoming (theirs)",
+    });
+  });
+
   it("labels a handoff carry's replayed changes", () => {
     expect(sideLabels("carry", "feat").theirsSub).toBe("carried changes (theirs)");
   });

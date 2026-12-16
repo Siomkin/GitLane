@@ -20,6 +20,10 @@
     "carry": {
       "label": "携带",
       "lower": "携带"
+    },
+    "unmerged": {
+      "label": "冲突",
+      "lower": "冲突"
     }
   },
   "abort": {
@@ -31,10 +35,12 @@
   },
   "banner": {
     "inProgress": "正在{{operation}}",
+    "unmergedHeading": "未解决的冲突",
     "abort": "中止{{operation}}",
     "skipCommit": "跳过此提交",
     "stageToContinue": "暂存已解决的文件以继续",
     "allResolved": "所有冲突已解决并暂存 — 准备{{action}}",
+    "allResolvedUnmerged": "所有冲突已解决并暂存",
     "unresolvedSingleFile": "{{total}} 个文件中有 {{unresolved}} 个存在未解决的冲突",
     "unresolvedOneOfMany": "{{total}} 个文件中有 {{unresolved}} 个存在未解决的冲突",
     "unresolvedMany": "{{total}} 个文件中有 {{unresolved}} 个存在未解决的冲突",

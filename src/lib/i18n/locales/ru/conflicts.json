@@ -20,6 +20,10 @@
     "carry": {
       "label": "Перенос",
       "lower": "перенос"
+    },
+    "unmerged": {
+      "label": "Конфликты",
+      "lower": "конфликты"
     }
   },
   "abort": {
@@ -31,10 +35,12 @@
   },
   "banner": {
     "inProgress": "Выполняется: {{operation}}",
+    "unmergedHeading": "Неразрешённые конфликты",
     "abort": "Прервать ({{operation}})",
     "skipCommit": "Пропустить коммит",
     "stageToContinue": "Добавьте разрешённые файлы в индекс для продолжения",
     "allResolved": "Все конфликты разрешены и в индексе — можно {{action}}",
+    "allResolvedUnmerged": "Все конфликты разрешены и в индексе",
     "unresolvedSingleFile": "В {{unresolved}} из {{total}} файла есть неразрешённые конфликты",
     "unresolvedOneOfMany": "В {{unresolved}} из {{total}} файлов есть неразрешённые конфликты",
     "unresolvedMany": "В {{unresolved}} из {{total}} файлов есть неразрешённые конфликты",

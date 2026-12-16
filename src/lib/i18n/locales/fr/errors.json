@@ -117,6 +117,7 @@
     "cherryPick": "Cherry-pick",
     "revert": "Revert",
     "carry": "Transfert",
+    "unmerged": "Conflits",
     "noneInProgress": "Aucune opération en cours",
     "continued": "{{label}} poursuivi — résolvez les conflits suivants",
     "complete": "{{label}} terminé",

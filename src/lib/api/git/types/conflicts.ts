@@ -4,7 +4,7 @@
 /** The active in-progress operation that can stop on conflicts. "none" when the
  * repo is clean / no operation is underway. "carry" is GitLane's worktree-handoff
  * carry (GL-74) — a stash re-apply left conflicts with no git sequencer state. */
-export type OperationKind = "merge" | "rebase" | "cherry-pick" | "revert" | "carry" | "none";
+export type OperationKind = "merge" | "rebase" | "cherry-pick" | "revert" | "carry" | "unmerged" | "none";
 
 /** Non-drivable in-progress git state surfaced as a read-only banner (GitLane
  * can't continue/abort these in-app): `git am` or bisect. "" when the repo is

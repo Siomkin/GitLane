@@ -151,10 +151,11 @@ fn abort_operation_restores_pre_merge_state() {
 
 #[test]
 fn skip_operation_rejects_merge() {
-    // Merge has no `--skip`; only sequencer ops do. The path is never touched.
+    // Merge, carry, unmerged, and none have no `--skip`; only sequencer ops do.
     for kind in [
         OperationKind::Merge,
         OperationKind::Carry,
+        OperationKind::Unmerged,
         OperationKind::None,
     ] {
         assert!(
@@ -168,4 +169,20 @@ fn skip_operation_rejects_merge() {
             .is_err()
         );
     }
+}
+
+#[test]
+fn unmerged_rejects_continue_and_abort() {
+    let repo = TempRepo::new("unmerged-no-seq");
+    assert!(
+        continue_operation(
+            repo.path(),
+            OperationKind::Unmerged,
+            None,
+            None,
+            &crate::git::types::CapturedIdentity::NotCaptured
+        )
+        .is_err()
+    );
+    assert!(abort_operation(repo.path(), OperationKind::Unmerged).is_err());
 }

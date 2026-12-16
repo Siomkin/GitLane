@@ -18,6 +18,9 @@ pub enum OperationKind {
     CherryPick,
     Revert,
     Carry,
+    /// Unmerged index entries without a git sequencer state or carry marker
+    /// (e.g. `git stash apply`/`pop`, `git apply -3`, `git checkout -m`).
+    Unmerged,
     None,
 }
 
@@ -30,16 +33,17 @@ impl OperationKind {
             Self::CherryPick => "cherry-pick",
             Self::Revert => "revert",
             Self::Carry => "carry",
+            Self::Unmerged => "unmerged",
             Self::None => "none",
         }
     }
 
     /// The git subcommand that drives this operation (`git <sub> --continue`),
-    /// or `None` for GitLane's own worktree-handoff carry and the idle state.
+    /// or `None` for non-sequencer states (`Carry`, `Unmerged`) and idle.
     pub fn subcommand(self) -> Option<&'static str> {
         match self {
             Self::Merge | Self::Rebase | Self::CherryPick | Self::Revert => Some(self.as_str()),
-            Self::Carry | Self::None => Option::None,
+            Self::Carry | Self::Unmerged | Self::None => Option::None,
         }
     }
 }

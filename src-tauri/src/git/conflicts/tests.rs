@@ -262,3 +262,89 @@ fn conflict_stage_maps_the_optional_resolved_flag() {
         ConflictStage::Resolved
     );
 }
+
+#[test]
+fn operation_status_reports_unmerged_for_stash_apply_conflicts() {
+    let repo = TempRepo::new("op-stash-unmerged");
+    repo.init();
+    std::fs::write(repo.0.join("doc.txt"), b"top\nbase\nbottom\n").unwrap();
+    std::fs::write(repo.0.join("notes.txt"), b"v1\n").unwrap();
+    repo.git(&["add", "."]);
+    repo.git(&["commit", "-qm", "base"]);
+
+    // Stash edits to both files.
+    std::fs::write(repo.0.join("doc.txt"), b"top\nstashed\nbottom\n").unwrap();
+    std::fs::write(repo.0.join("notes.txt"), b"stashed-notes\n").unwrap();
+    let stashed = repo.git(&["stash", "push", "-m", "wip"]);
+    assert!(stashed.status.success(), "stash push should succeed");
+
+    // Advance HEAD so applying the stash creates both UU (doc.txt) and DU (notes.txt).
+    std::fs::write(repo.0.join("doc.txt"), b"top\nhead\nbottom\n").unwrap();
+    repo.git(&["rm", "-q", "notes.txt"]);
+    repo.git(&["commit", "-qam", "diverge"]);
+
+    let applied = repo.git(&["stash", "apply"]);
+    assert!(!applied.status.success(), "stash apply should conflict");
+
+    let status = operation_status(repo.path()).unwrap();
+    assert_eq!(status.kind, OperationKind::Unmerged);
+    assert!(!status.can_skip);
+    assert_eq!(status.advisory, crate::git::types::OperationAdvisory::None);
+    assert_eq!(status.conflicts.len(), 2);
+
+    let doc = status
+        .conflicts
+        .iter()
+        .find(|c| c.path == "doc.txt")
+        .expect("doc.txt conflicted");
+    assert_eq!(doc.kind, ConflictKind::Text);
+
+    let notes = status
+        .conflicts
+        .iter()
+        .find(|c| c.path == "notes.txt")
+        .expect("notes.txt conflicted");
+    assert_eq!(notes.kind, ConflictKind::Deleted);
+    assert_eq!(notes.deleted_side, "ours");
+
+    // Staging both resolutions clears index conflicts and returns to None.
+    std::fs::write(repo.0.join("doc.txt"), b"top\nresolved\nbottom\n").unwrap();
+    repo.git(&["add", "doc.txt"]);
+    repo.git(&["rm", "-f", "notes.txt"]);
+    let after = operation_status(repo.path()).unwrap();
+    assert_eq!(after.kind, OperationKind::None);
+    assert!(after.conflicts.is_empty());
+}
+
+#[test]
+fn operation_status_keeps_git_am_advisory_read_only_when_conflicted() {
+    let repo = TempRepo::new("op-am-advisory");
+    repo.init();
+    std::fs::write(repo.0.join("a.txt"), b"line1\nbase\nline3\n").unwrap();
+    repo.git(&["add", "a.txt"]);
+    repo.git(&["commit", "-qm", "base"]);
+
+    // Create a patch on a side branch, then diverge main so `git am -3` conflicts.
+    repo.git(&["checkout", "-q", "-b", "patch-branch"]);
+    std::fs::write(repo.0.join("a.txt"), b"line1\npatch\nline3\n").unwrap();
+    repo.git(&["commit", "-qam", "patch"]);
+    let patch_out = repo.git(&["format-patch", "-1", "--stdout", "HEAD"]);
+    assert!(patch_out.status.success());
+    let patch_path = repo.0.join("0001.patch");
+    std::fs::write(&patch_path, &patch_out.stdout).unwrap();
+
+    repo.git(&["checkout", "-q", "main"]);
+    std::fs::write(repo.0.join("a.txt"), b"line1\nmain\nline3\n").unwrap();
+    repo.git(&["commit", "-qam", "main"]);
+
+    let am = repo.git(&["am", "-3", patch_path.to_str().unwrap()]);
+    assert!(!am.status.success(), "git am -3 should stop on conflict");
+
+    let status = operation_status(repo.path()).unwrap();
+    assert_eq!(status.kind, OperationKind::None);
+    assert_eq!(
+        status.advisory,
+        crate::git::types::OperationAdvisory::ApplyMailbox
+    );
+    assert!(status.conflicts.is_empty());
+}

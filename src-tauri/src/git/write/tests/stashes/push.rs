@@ -53,17 +53,23 @@ fn stale_handoff_marker_is_swept_when_its_stashes_are_gone() {
     );
 
     // The carry's recovery stash disappears (finished/aborted/dropped outside the
-    // app), leaving only the marker. A stale marker must self-heal to "none" and
-    // not keep claiming (or later mislabel) the worktree as a carry.
+    // app), leaving only the marker and the still-unmerged index entries. A stale
+    // marker must self-heal (be swept) and stop claiming the worktree as a carry;
+    // the remaining unmerged index entries surface as `Unmerged` until resolved.
     repo.git(&["stash", "clear"]);
     assert_eq!(
         crate::git::conflicts::operation_status(repo.path())
             .unwrap()
             .kind,
-        OperationKind::None,
+        OperationKind::Unmerged,
         "a marker whose stashes are gone must not report a carry"
     );
-    // The marker file was swept, so a subsequent read is also clean.
+    assert!(
+        crate::git::handoff::read_marker(&repo.0.join(".git")).is_empty(),
+        "stale marker file must be swept"
+    );
+    // Once the unmerged entries are cleared, operation status returns to clean.
+    repo.git(&["reset", "--hard", "HEAD"]);
     assert_eq!(
         crate::git::conflicts::operation_status(repo.path())
             .unwrap()

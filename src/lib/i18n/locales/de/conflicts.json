@@ -20,6 +20,10 @@
     "carry": {
       "label": "Übernahme",
       "lower": "Übernahme"
+    },
+    "unmerged": {
+      "label": "Konflikte",
+      "lower": "Konflikte"
     }
   },
   "abort": {
@@ -31,10 +35,12 @@
   },
   "banner": {
     "inProgress": "{{operation}} läuft",
+    "unmergedHeading": "Ungelöste Konflikte",
     "abort": "{{operation}} abbrechen",
     "skipCommit": "Commit überspringen",
     "stageToContinue": "Stage deine aufgelösten Dateien, um fortzufahren",
     "allResolved": "Alle Konflikte gelöst und gestagt — bereit für: {{action}}",
+    "allResolvedUnmerged": "Alle Konflikte gelöst und gestagt",
     "unresolvedSingleFile": "{{unresolved}} von {{total}} Datei hat ungelöste Konflikte",
     "unresolvedOneOfMany": "{{unresolved}} von {{total}} Dateien hat ungelöste Konflikte",
     "unresolvedMany": "{{unresolved}} von {{total}} Dateien haben ungelöste Konflikte",

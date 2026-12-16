@@ -123,6 +123,7 @@
     "cherryPick": "Черри-пик",
     "revert": "Revert",
     "carry": "Перенос",
+    "unmerged": "Конфликты",
     "noneInProgress": "Нет активной операции",
     "continued": "{{label}} продолжено — разрешите следующие конфликты",
     "complete": "{{label}} завершено",

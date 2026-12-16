@@ -11,7 +11,7 @@ import type {
 } from "@/lib/api/git/types/conflicts";
 import { assertEqual } from "./assertEqual";
 
-const operationKindSchema = z.enum(["merge", "rebase", "cherry-pick", "revert", "carry", "none"]);
+const operationKindSchema = z.enum(["merge", "rebase", "cherry-pick", "revert", "carry", "unmerged", "none"]);
 
 const operationAdvisorySchema = z.enum(["apply-mailbox", "bisect", ""]);
 

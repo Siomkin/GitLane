@@ -15,6 +15,7 @@ const ACTIVE_OPERATION_KINDS = {
   "cherry-pick": true,
   revert: true,
   carry: true,
+  unmerged: true,
 } as const satisfies Record<ActiveOperationKind, true>;
 
 function isActiveOperationKind(kind: unknown): kind is ActiveOperationKind {
@@ -83,5 +84,7 @@ export function operationLabel(kind: OperationState["kind"]): string {
       return t("errors:operation.revert");
     case "carry":
       return t("errors:operation.carry");
+    case "unmerged":
+      return t("errors:operation.unmerged");
   }
 }

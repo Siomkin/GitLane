@@ -169,6 +169,12 @@ fn ensure_no_operation_in_progress(repo: &str) -> Result<(), String> {
             .and_then(|v| v.as_str().map(str::to_string))
             .unwrap_or_default()
     }
+    if status.kind == OperationKind::Unmerged {
+        return Err(
+            "Cannot check out a remote branch while unresolved conflicts remain. Resolve them first."
+                .to_string(),
+        );
+    }
     let active = if status.kind != OperationKind::None {
         Some(wire_word(&status.kind))
     } else if status.advisory != crate::git::types::OperationAdvisory::None {
