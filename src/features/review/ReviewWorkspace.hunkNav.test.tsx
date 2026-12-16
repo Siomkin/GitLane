@@ -166,4 +166,40 @@ describe("ReviewWorkspace hunk navigation", () => {
     await waitFor(() => expect(container.textContent).toContain("hunk1line0"));
     expect(scroller.scrollTop).toBeGreaterThan(0);
   });
+
+  it("steps between changed blocks in whole-file mode instead of always jumping to line 1", async () => {
+    const lines: DiffLine[] = Array.from({ length: 240 }, (_, i) => {
+      if (i === 5) {
+        return { kind: "add", oldNo: null, newNo: i + 1, content: "wholeChangeFirst" };
+      }
+      if (i === 180) {
+        return { kind: "add", oldNo: null, newNo: i + 1, content: "wholeChangeSecond" };
+      }
+      return { kind: "ctx", oldNo: i + 1, newNo: i + 1, content: `ctxLine${i}` };
+    });
+    useRepo.setState({
+      fileDiff: {
+        path: "src/whole.ts",
+        status: "M",
+        add: 2,
+        del: 0,
+        binary: false,
+        truncated: false,
+        wholeFile: true,
+        hunks: [{ header: "@@ -1,240 +1,240 @@", lines }],
+      },
+    });
+    useUi.setState({ diffWholeFile: true });
+
+    const { container } = render(<ReviewWorkspace />);
+    const scroller = screen.getByTestId("review-unified-scroll");
+    expect(container.textContent).not.toContain("wholeChangeSecond");
+
+    fireEvent.click(screen.getByRole("button", { name: "Next difference" }));
+    expect(container.textContent).toContain("wholeChangeFirst");
+
+    fireEvent.click(screen.getByRole("button", { name: "Next difference" }));
+    await waitFor(() => expect(container.textContent).toContain("wholeChangeSecond"));
+    expect(scroller.scrollTop).toBeGreaterThan(0);
+  });
 });

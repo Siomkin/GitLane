@@ -14,6 +14,7 @@ import { useUi } from "@/store/ui";
 import { TriStateCheckbox } from "@/components/ui/TriStateCheckbox";
 import { includeRows } from "@/features/changes/includeList";
 import { BinaryDiff } from "@/features/review/BinaryDiff";
+import { ownsArrowKeys } from "@/features/review/diff-hunk-nav";
 import { emptyDiffNotice } from "@/features/review/diffRows";
 import { EmptyDiff } from "@/features/review/EmptyDiff";
 import { ReviewHeader, type DiffMode } from "@/features/review/ReviewHeader";
@@ -41,11 +42,6 @@ type Nav = {
 
 const DIFFERENCE_NAV = SHORTCUTS.find((s) => s.id === ShortcutId.DifferenceNav);
 const FILE_NAV = SHORTCUTS.find((s) => s.id === ShortcutId.DiffFileNav);
-
-/** Text fields and the terminal keep their own arrow keys. */
-const ownsArrows = (target: EventTarget | null) =>
-  target instanceof HTMLElement &&
-  target.closest("input, textarea, select, [contenteditable], [data-terminal-host]") !== null;
 
 /** The Include view of one working-tree file: its HEAD-to-working-tree diff with
  * a checkbox per difference (stage / unstage exactly those lines) and a revert
@@ -124,7 +120,7 @@ export function IncludeReview({
   });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || ownsArrows(e.target)) return;
+      if (e.defaultPrevented || ownsArrowKeys(e.target)) return;
       if (DIFFERENCE_NAV && matchesEvent(DIFFERENCE_NAV, e, isMac)) {
         e.preventDefault();
         navRef.current.onDifference(e.code === "ArrowUp" ? -1 : 1);

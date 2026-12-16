@@ -77,6 +77,7 @@ export function ReviewHeader({
     locale: i18n.language,
     profile,
     showEdit: showEdit && !view,
+    showDifferenceNav: Boolean(onStepDifference),
     dirty,
     saving,
     status: file?.status ?? "",

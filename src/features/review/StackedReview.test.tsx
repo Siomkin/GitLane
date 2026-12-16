@@ -964,4 +964,29 @@ describe("StackedReview — hunk navigation", { timeout: 60_000 }, () => {
     fireEvent.keyDown(window, { code: "ArrowUp", altKey: true });
     await waitFor(() => expect(container.textContent).toContain("src/b.ts hunk1 line0"));
   });
+
+  it("loads an unloaded offscreen file when stepping into it and lands on its last hunk", async () => {
+    const manyFiles = Array.from({ length: 30 }, (_, i) =>
+      file(`src/f${String(i).padStart(2, "0")}.ts`, 121, 0),
+    );
+    invokeMock.mockImplementation((command: string, args: Record<string, unknown>) => {
+      if (command === "commit_files") return Promise.resolve(manyFiles);
+      if (command === "commit_file_diff") return Promise.resolve(hunkedDiff(args.file as string));
+      return Promise.resolve([]);
+    });
+
+    const { container } = render(<StackedReview />);
+    await screen.findByText("f00.ts");
+    await waitFor(() => expect(container.textContent).toContain("src/f00.ts hunk0 line0"));
+    // src/f29.ts sits far beyond the virtual overscan window and has not been fetched yet.
+    expect(invokeMock).not.toHaveBeenCalledWith(
+      "commit_file_diff",
+      expect.objectContaining({ file: "src/f29.ts" }),
+    );
+
+    // Stepping backward from the start jumps to the last file (unloaded),
+    // triggers its fetch, and settles on its last hunk.
+    fireEvent.click(screen.getByRole("button", { name: "Previous difference" }));
+    await waitFor(() => expect(container.textContent).toContain("src/f29.ts hunk1 line0"));
+  });
 });

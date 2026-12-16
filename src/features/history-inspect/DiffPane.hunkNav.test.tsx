@@ -105,5 +105,45 @@ describe("DiffPane hunk navigation", () => {
     fireEvent.click(screen.getByRole("button", { name: "Previous difference" }));
     fireEvent.click(screen.getByRole("button", { name: "Previous difference" }));
     await waitFor(() => expect(container.textContent).toContain("pane hunk2 line0"));
+    expect(screen.getByText("3 / 3")).toBeInTheDocument();
+  });
+
+  it("steps between changed blocks in whole-file mode and hides the toolbar when empty", async () => {
+    const lines: DiffLine[] = Array.from({ length: 240 }, (_, i) => {
+      if (i === 5) return { kind: "add", oldNo: null, newNo: i + 1, content: "whole pane change A" };
+      if (i === 180) return { kind: "add", oldNo: null, newNo: i + 1, content: "whole pane change B" };
+      return { kind: "ctx", oldNo: i + 1, newNo: i + 1, content: `pane ctx ${i}` };
+    });
+    const wholeDiff: FileDiff = {
+      path: "src/pane.ts",
+      status: "M",
+      add: 2,
+      del: 0,
+      binary: false,
+      truncated: false,
+      wholeFile: true,
+      hunks: [{ header: "@@ -1,240 +1,240 @@", lines }],
+    };
+
+    const { container, rerender } = render(
+      <DiffPane loading={false} diff={wholeDiff} error={null} emptyLabel="Select a file." />,
+    );
+    expect(screen.getByText("– / 2")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Next difference" }));
+    expect(screen.getByText("1 / 2")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Next difference" }));
+    await waitFor(() => expect(container.textContent).toContain("whole pane change B"));
+    expect(screen.getByText("2 / 2")).toBeInTheDocument();
+
+    rerender(
+      <DiffPane
+        loading={false}
+        diff={{ ...wholeDiff, truncated: true, wholeFile: false, hunks: [] }}
+        error={null}
+        emptyLabel="Select a file."
+      />,
+    );
+    expect(screen.queryByRole("toolbar", { name: "Difference navigation" })).not.toBeInTheDocument();
   });
 });

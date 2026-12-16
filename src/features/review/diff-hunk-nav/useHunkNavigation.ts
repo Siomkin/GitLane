@@ -10,6 +10,29 @@ export const ownsArrowKeys = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   target.closest("input, textarea, select, [contenteditable], [data-terminal-host]") !== null;
 
+/** Listen for the contextual `DifferenceNav` shortcut (Alt+↑ / Alt+↓) while
+ * `enabled`, ignoring events from text inputs and the terminal. */
+export function useDifferenceNavShortcut(
+  onStep: (direction: 1 | -1) => void,
+  enabled: boolean,
+): void {
+  const stepRef = useRef(onStep);
+  stepRef.current = onStep;
+
+  useEffect(() => {
+    if (!enabled) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || ownsArrowKeys(e.target)) return;
+      if (DIFFERENCE_NAV && matchesEvent(DIFFERENCE_NAV, e, isMac)) {
+        e.preventDefault();
+        stepRef.current(e.code === "ArrowUp" ? -1 : 1);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [enabled]);
+}
+
 interface NavState {
   key: unknown;
   index: number | null;
@@ -45,21 +68,7 @@ export function useHunkNavigation(key: unknown, count: number, enabled = true): 
     [count, key],
   );
 
-  const stepRef = useRef(step);
-  stepRef.current = step;
-
-  useEffect(() => {
-    if (!enabled) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || ownsArrowKeys(e.target)) return;
-      if (DIFFERENCE_NAV && matchesEvent(DIFFERENCE_NAV, e, isMac)) {
-        e.preventDefault();
-        stepRef.current(e.code === "ArrowUp" ? -1 : 1);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [enabled]);
+  useDifferenceNavShortcut(step, enabled);
 
   const focus =
     current != null ? { hunkIndex: current, requestId: state.requestId } : null;

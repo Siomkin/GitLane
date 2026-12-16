@@ -115,5 +115,30 @@ describe("PrDiffTab hunk navigation", () => {
       const last = scrollToSpy.mock.calls.at(-1)?.[0] as ScrollToOptions | undefined;
       expect(last?.top).toBeLessThanOrEqual(0);
     });
+    expect(screen.getByText("1 / 6")).toBeInTheDocument();
+  });
+
+  it("resets position when PR diffs refresh and hides the toolbar when there are no hunks", async () => {
+    render(<PrDiffTab pr={makePr()} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Next difference" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next difference" }));
+    expect(screen.getByText("2 / 6")).toBeInTheDocument();
+
+    // Refreshing the same PR replaces the diffs array reference.
+    seedPrResource(PR_RESOURCE.Diff, {
+      data: { 42: [fileDiff("src/a.ts"), fileDiff("src/b.ts")] },
+      errors: {},
+    });
+    await waitFor(() => expect(screen.getByText("– / 6")).toBeInTheDocument());
+
+    // Binary-only PR diff has zero hunk rows, so the toolbar stays hidden.
+    seedPrResource(PR_RESOURCE.Diff, {
+      data: { 42: [{ ...fileDiff("logo.png"), binary: true, hunks: [] }] },
+      errors: {},
+    });
+    await waitFor(() =>
+      expect(screen.queryByRole("toolbar", { name: "Difference navigation" })).not.toBeInTheDocument(),
+    );
   });
 });

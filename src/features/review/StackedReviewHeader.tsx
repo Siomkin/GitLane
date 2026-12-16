@@ -13,7 +13,7 @@ import { DiffHunkNavButtons } from "./diff-hunk-nav";
 
 /** Width thresholds (px) for progressively compacting the stacked review header. */
 const STACKED_HEADER_BREAKPOINTS = {
-  compactToolbar: 680,
+  compactToolbar: 720,
   hideCounts: 480,
 } as const;
 

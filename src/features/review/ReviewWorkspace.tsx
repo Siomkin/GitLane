@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { DiffLine } from "@/lib/api";
 import { fileWriteGuard } from "@/lib/advancedRepoState";
@@ -20,7 +20,11 @@ import { type HunkActionApi } from "./hunkActions";
 import { emptyDiffNotice } from "./diffRows";
 import { EmptyDiff } from "./EmptyDiff";
 import { ReviewHeader, type MdView } from "./ReviewHeader";
-import { useHunkNavigation } from "./diff-hunk-nav";
+import {
+  diffNavigationTargets,
+  resolveFocusTarget,
+  useHunkNavigation,
+} from "./diff-hunk-nav";
 import { SplitDiff } from "./SplitDiff";
 import { UnifiedDiff } from "./UnifiedDiff";
 import type { ContextSource } from "./useContextExpand";
@@ -138,19 +142,15 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
     needsDiskProbe,
   );
 
+  const navTargets = useMemo(() => diffNavigationTargets(fileDiff), [fileDiff]);
   const showHunkNav =
     !editing &&
     !isIncludeView &&
     !diffLoading &&
-    !!fileDiff &&
-    !fileDiff.binary &&
-    fileDiff.hunks.length > 0 &&
+    navTargets.length > 0 &&
     !(markdown && mdView === "preview");
-  const hunkNav = useHunkNavigation(
-    fileDiff,
-    fileDiff && !fileDiff.binary ? fileDiff.hunks.length : 0,
-    showHunkNav,
-  );
+  const hunkNav = useHunkNavigation(fileDiff, navTargets.length, showHunkNav);
+  const hunkFocus = resolveFocusTarget(navTargets, hunkNav.index, hunkNav.focus?.requestId);
 
   // Changes tab, Include view: a working-tree file shows its HEAD-to-working-tree
   // diff with per-difference include controls instead of one bucket's diff.
@@ -307,7 +307,7 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
           file={fileDiff}
           hunkAction={effectiveHunkAction}
           surface={surface}
-          focus={hunkNav.focus}
+          focus={hunkFocus}
           hideHunkHeaders={showingWhole}
           dimContext={showingWhole}
           repoPath={repoPath}
@@ -318,7 +318,7 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
           file={fileDiff}
           hunkAction={effectiveHunkAction}
           surface={surface}
-          focus={hunkNav.focus}
+          focus={hunkFocus}
           hideHunkHeaders={showingWhole}
           dimContext={showingWhole}
           repoPath={repoPath}

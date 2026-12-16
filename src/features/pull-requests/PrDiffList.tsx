@@ -38,7 +38,7 @@ export function PrDiffList({
   const scrollRef = useRef<HTMLDivElement>(null);
   const model = useMemo(() => buildPrDiffModel(diffs), [diffs]);
   const hunkRows = useMemo(() => hunkRowIndices(model.rows), [model.rows]);
-  const hunkNav = useHunkNavigation(surface, hunkRows.length);
+  const hunkNav = useHunkNavigation(diffs, hunkRows.length, hunkRows.length > 0);
   const noteFileForKey = useCallback(
     (key: string) => model.noteFileByKey.get(key) ?? key,
     [model.noteFileByKey],
@@ -89,13 +89,18 @@ export function PrDiffList({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div
-        role="toolbar"
-        aria-label={tReview("differenceNav.aria")}
-        className="flex h-9 flex-none items-center gap-1 border-b border-black/5 px-3 text-[12px] text-neutral-500 dark:border-white/5 dark:text-neutral-400"
-      >
-        <DiffHunkNavButtons onStep={hunkNav.step} disabled={hunkRows.length === 0} />
-      </div>
+      {hunkRows.length > 0 && (
+        <div
+          role="toolbar"
+          aria-label={tReview("differenceNav.aria")}
+          className="flex h-9 flex-none items-center gap-1 border-b border-black/5 px-3 text-[12px] text-neutral-500 dark:border-white/5 dark:text-neutral-400"
+        >
+          <DiffHunkNavButtons
+            onStep={hunkNav.step}
+            position={{ current: hunkNav.index, total: hunkRows.length }}
+          />
+        </div>
+      )}
       <div
         ref={scrollRef}
         data-testid="pr-diff-scroll"
