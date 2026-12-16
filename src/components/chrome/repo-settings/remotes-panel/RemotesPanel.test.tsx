@@ -244,4 +244,299 @@ describe("RemotesPanel — connect an account from a remote", () => {
       settingsReturn: { repoPath: "/repo", repoName: "GitLane", remote: "origin", accountIdsBefore: [ghes.id] },
     });
   });
+
+  it("hands the clicked secondary Gitea remote's authority, webRoot, and username into onboarding prefill", async () => {
+    const primary: RemoteInfo = {
+      name: "origin",
+      fetchUrl: "https://alice@git1.example.com:3000/alice/repo.git",
+      pushUrl: "https://alice@git1.example.com:3000/alice/repo.git",
+      isDefault: true,
+      forgeOverride: ForgeKind.Gitea,
+    };
+    const secondary: RemoteInfo = {
+      name: "backup",
+      fetchUrl: "https://bob@git2.example.com:3001/git/bob/repo.git",
+      pushUrl: "https://bob@git2.example.com:3001/git/bob/repo.git",
+      isDefault: false,
+      forgeOverride: ForgeKind.Gitea,
+      webUrlOverride: "https://git2.example.com:3001/git",
+    };
+    invokeMock.mockImplementation((cmd: string) =>
+      Promise.resolve(cmd === "list_remotes" ? [primary, secondary] : []),
+    );
+    useAccounts.setState({ accounts: [], providerTokens: {}, repoRemoteAccountIds: {}, forgeAuth: [] });
+    useRepo.setState({ forge: null });
+    useUi.setState({
+      repoSettingsOpen: true,
+      settingsOpen: false,
+      settingsReturn: null,
+      accountsConnectPrefill: null,
+    });
+
+    render(<RemotesPanel />);
+    const buttons = await screen.findAllByRole("button", { name: "Connect Gitea account…" });
+    expect(buttons).toHaveLength(2);
+    fireEvent.click(buttons[1]);
+
+    expect(useUi.getState()).toMatchObject({
+      repoSettingsOpen: false,
+      settingsOpen: true,
+      settingsTab: "accounts",
+      accountsConnectIntent: ForgeKind.Gitea,
+      accountsConnectPrefill: {
+        host: "git2.example.com:3001",
+        username: "bob",
+        webRoot: "https://git2.example.com:3001/git",
+        replaceToken: false,
+      },
+      settingsReturn: { repoPath: "/repo", repoName: "GitLane", remote: "backup", accountIdsBefore: [] },
+    });
+  });
+
+  it("keeps provider, host, username, and webRoot aligned for a split-provider fetch/push remote", async () => {
+    const split: RemoteInfo = {
+      name: "origin",
+      fetchUrl: "https://alice@github.com/alice/repo.git",
+      pushUrl: "https://bob@git.example.com:3000/git/bob/repo.git",
+      isDefault: true,
+      forgeOverride: ForgeKind.Gitea,
+    };
+    invokeMock.mockImplementation((cmd: string) =>
+      Promise.resolve(cmd === "list_remotes" ? [split] : []),
+    );
+    useAccounts.setState({ accounts: [], providerTokens: {}, repoRemoteAccountIds: {}, forgeAuth: [] });
+    useRepo.setState({ forge: null });
+    useUi.setState({
+      repoSettingsOpen: true,
+      settingsOpen: false,
+      settingsReturn: null,
+      accountsConnectPrefill: null,
+    });
+
+    render(<RemotesPanel />);
+    fireEvent.click(await screen.findByRole("button", { name: "Connect Gitea account…" }));
+
+    expect(useUi.getState()).toMatchObject({
+      repoSettingsOpen: false,
+      settingsOpen: true,
+      settingsTab: "accounts",
+      accountsConnectIntent: ForgeKind.Gitea,
+      accountsConnectPrefill: {
+        host: "git.example.com:3000",
+        username: "bob",
+        webRoot: "https://git.example.com:3000/git",
+        replaceToken: false,
+      },
+      settingsReturn: { repoPath: "/repo", repoName: "GitLane", remote: "origin", accountIdsBefore: [] },
+    });
+  });
+});
+
+describe("RemotesPanel — self-hosted Gitea override & Detect", () => {
+  const CUSTOM_ORIGIN: RemoteInfo = {
+    name: "origin",
+    fetchUrl: "https://git.example.com:3000/alice/acme-api.git",
+    pushUrl: "https://git.example.com:3000/alice/acme-api.git",
+    isDefault: true,
+  };
+
+  it("shows Set forge… on unrecognized custom-port remotes, probes via Detect, and saves forge config without rewriting remote URL", async () => {
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "list_remotes") return Promise.resolve([CUSTOM_ORIGIN]);
+      if (cmd === "probe_remote_forge") {
+        return Promise.resolve({ kind: ForgeKind.Gitea, version: "1.22.3", webUrl: "https://git.example.com:3000" });
+      }
+      if (cmd === "set_remote_forge_config") return Promise.resolve(null);
+      return Promise.resolve([]);
+    });
+
+    render(<RemotesPanel />);
+
+    // Host pill and summary card both preserve the custom port.
+    expect(await screen.findAllByText("git.example.com:3000")).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: "Set forge…" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Detect" }));
+    await waitFor(() =>
+      expect(invokeMock).toHaveBeenCalledWith("probe_remote_forge", {
+        webUrl: "https://git.example.com:3000",
+      }),
+    );
+    expect(await screen.findByText("Detected Gitea 1.22.3")).toBeInTheDocument();
+    expect(screen.getByLabelText("Forge type for origin")).toHaveValue(ForgeKind.Gitea);
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(invokeMock).toHaveBeenCalledWith("set_remote_forge_config", {
+        path: "/repo",
+        name: "origin",
+        forge: ForgeKind.Gitea,
+        webUrl: null,
+      }),
+    );
+    expect(invokeMock).not.toHaveBeenCalledWith("set_remote_url", expect.anything());
+  });
+
+  it("blocks Save on an invalid Web & API Base URL override", async () => {
+    invokeMock.mockImplementation((cmd: string) =>
+      Promise.resolve(cmd === "list_remotes" ? [CUSTOM_ORIGIN] : []),
+    );
+    render(<RemotesPanel />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Set forge…" }));
+    fireEvent.change(screen.getByLabelText("Web and API base URL for origin"), {
+      target: { value: "https://user:pass@git.example.com:3000" },
+    });
+
+    expect(screen.getByText(/cannot include embedded username or password/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+  });
+
+  it("surfaces Gitea keychain account label in RemoteSummaryCard for overridden custom-port remote", async () => {
+    const giteaOrigin: RemoteInfo = {
+      ...CUSTOM_ORIGIN,
+      forgeOverride: ForgeKind.Gitea,
+    };
+    const giteaToken: StoredProviderToken = {
+      provider: "gitea",
+      credentialHost: "git.example.com:3000",
+      accountId: "tok-gitea",
+      login: "alice",
+      savedAt: 1,
+    };
+    invokeMock.mockImplementation((cmd: string) =>
+      Promise.resolve(cmd === "list_remotes" ? [giteaOrigin] : []),
+    );
+    useRepo.setState({
+      remotes: [giteaOrigin],
+      forge: {
+        hasRemote: true,
+        kind: ForgeKind.Gitea,
+        forge: "Gitea",
+        host: "git.example.com:3000",
+        webUrl: "https://git.example.com:3000/alice/acme-api",
+      },
+    });
+    useAccounts.setState({
+      loadForgeAuth: vi.fn(),
+      accounts: [],
+      repoRemoteAccountIds: {},
+      forgeAuth: [],
+      providerTokens: { "git.example.com:3000\0alice": giteaToken },
+    });
+
+    render(<RemotesPanel />);
+    expect(await screen.findByText("Pull requests enabled")).toBeInTheDocument();
+    expect(screen.getByText("@alice")).toBeInTheDocument();
+  });
+
+  it("ignores delayed Detect results after editing the URL and probing another server", async () => {
+    const deferred = <T,>() => {
+      let resolve!: (value: T) => void;
+      let reject!: (reason?: unknown) => void;
+      const promise = new Promise<T>((res, rej) => {
+        resolve = res;
+        reject = rej;
+      });
+      return { promise, resolve, reject };
+    };
+    const firstProbe = deferred<{ kind: string; version: string; webUrl: string }>();
+    const secondProbe = deferred<{ kind: string; version: string; webUrl: string }>();
+    let probeCalls = 0;
+
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "list_remotes") return Promise.resolve([CUSTOM_ORIGIN]);
+      if (cmd === "probe_remote_forge") {
+        probeCalls += 1;
+        return probeCalls === 1 ? firstProbe.promise : secondProbe.promise;
+      }
+      return Promise.resolve([]);
+    });
+
+    render(<RemotesPanel />);
+    fireEvent.click(await screen.findByRole("button", { name: "Set forge…" }));
+
+    // Start probing server A.
+    fireEvent.click(screen.getByRole("button", { name: "Detect" }));
+    expect(screen.getByText(/Probing server/i)).toBeInTheDocument();
+
+    // Edit URL to server B and start probing server B.
+    fireEvent.change(screen.getByLabelText("URL for origin"), {
+      target: { value: "https://forge.example.org:8443/alice/acme-api.git" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Detect" }));
+
+    // Server B resolves first with Forgejo.
+    secondProbe.resolve({
+      kind: ForgeKind.Forgejo,
+      version: "9.0.1",
+      webUrl: "https://forge.example.org:8443",
+    });
+    expect(await screen.findByText("Detected Forgejo 9.0.1")).toBeInTheDocument();
+    expect(screen.getByLabelText("Forge type for origin")).toHaveValue(ForgeKind.Forgejo);
+
+    // Delayed response from server A arrives later and must NOT overwrite server B's result.
+    firstProbe.resolve({
+      kind: ForgeKind.Gitea,
+      version: "1.22.3",
+      webUrl: "https://git.example.com:3000",
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(screen.getByText("Detected Forgejo 9.0.1")).toBeInTheDocument();
+    expect(screen.getByLabelText("Forge type for origin")).toHaveValue(ForgeKind.Forgejo);
+  });
+
+  it("ignores delayed Detect completions and errors after manual selection or cancel/reopen", async () => {
+    const deferred = <T,>() => {
+      let resolve!: (value: T) => void;
+      let reject!: (reason?: unknown) => void;
+      const promise = new Promise<T>((res, rej) => {
+        resolve = res;
+        reject = rej;
+      });
+      return { promise, resolve, reject };
+    };
+    const manualRace = deferred<{ kind: string; version: string; webUrl: string }>();
+    const cancelRace = deferred<{ kind: string; version: string; webUrl: string }>();
+    let probeCalls = 0;
+
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "list_remotes") return Promise.resolve([CUSTOM_ORIGIN]);
+      if (cmd === "probe_remote_forge") {
+        probeCalls += 1;
+        return probeCalls === 1 ? manualRace.promise : cancelRace.promise;
+      }
+      return Promise.resolve([]);
+    });
+
+    render(<RemotesPanel />);
+    fireEvent.click(await screen.findByRole("button", { name: "Set forge…" }));
+
+    // Manual selection invalidates an in-flight probe.
+    fireEvent.click(screen.getByRole("button", { name: "Detect" }));
+    fireEvent.change(screen.getByLabelText("Forge type for origin"), {
+      target: { value: ForgeKind.GitLab },
+    });
+    manualRace.resolve({
+      kind: ForgeKind.Gitea,
+      version: "1.22.3",
+      webUrl: "https://git.example.com:3000",
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(screen.getByLabelText("Forge type for origin")).toHaveValue(ForgeKind.GitLab);
+    expect(screen.queryByText(/Detected Gitea/i)).toBeNull();
+
+    // Cancel + reopen invalidates a delayed probe failure.
+    fireEvent.click(screen.getByRole("button", { name: "Detect" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Set forge…" }));
+    cancelRace.reject(new Error("connection timed out"));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(screen.queryByText(/connection timed out/i)).toBeNull();
+    expect(screen.getByLabelText("Forge type for origin")).toHaveValue("");
+  });
 });

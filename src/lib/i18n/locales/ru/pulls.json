@@ -194,6 +194,8 @@
     "refresh": "Обновить",
     "refreshTitle": "Обновить пул-реквесты",
     "switchAccount": "Сменить аккаунт",
+    "addToken": "Добавить токен",
+    "configureRemote": "Настроить remote",
     "updateToken": "Обновить токен",
     "updatedAgo": "Обновлено {{age}} назад",
     "updating": "Обновление…"

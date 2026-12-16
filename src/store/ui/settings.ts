@@ -47,11 +47,17 @@ export type AccountsConnectIntent = "github" | ForgeAuthProvider;
  * token's Contents: Read and write setting. */
 export type AccountsConnectReason = "authFailure" | "permission";
 
-/** Non-secret host + username prefill when opening a provider's token form to
- * replace an existing keychain token in place. */
+/** Non-secret host + username + webRoot prefill when opening a provider's
+ * connect view for an explicitly chosen remote or to replace an existing
+ * keychain token in place. */
 export interface AccountsConnectPrefill {
   host: string;
-  username: string;
+  username?: string;
+  webRoot?: string | null;
+  /** When false (ordinary connect from a selected remote), keep the provider's
+   * default connect method rather than forcing the Access token tab. Defaults
+   * to true for "Update token" flows. */
+  replaceToken?: boolean;
 }
 
 /** Where App settings was opened from when a remote's "Connect account" handed

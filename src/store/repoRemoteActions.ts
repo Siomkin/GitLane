@@ -12,7 +12,7 @@ import { api, type RemoteInfo } from "@/lib/api";
 import { t } from "@/lib/i18n";
 import { useAccounts } from "./accounts";
 import { usePulls } from "./pulls";
-import { readRequestIsCurrent } from "./repoGuards";
+import { readRequestIsCurrent, repoSessionIsCurrent } from "./repoGuards";
 import {
   beginRemotesRequest,
   claimPrPrefetch,
@@ -26,7 +26,16 @@ import type { RepoGet, RepoSet, RepoState } from "./repoTypes";
 export function createRepoRemoteActions(
   set: RepoSet,
   get: RepoGet,
-): Pick<RepoState, "listRemotes" | "addRemote" | "setRemoteUrl" | "removeRemote"> {
+): Pick<
+  RepoState,
+  "listRemotes"
+  | "addRemote"
+  | "setRemoteUrl"
+  | "setRemoteForgeConfig"
+  | "saveRemoteConfig"
+  | "probeRemoteForge"
+  | "removeRemote"
+> {
   // Resolve the open repo's path or throw — the panel only calls these with a
   // repo open, mirroring the `No repository` guard the write actions use.
   const repoPath = (): string => {
@@ -72,6 +81,45 @@ export function createRepoRemoteActions(
     },
     addRemote: async (name, url) => api.addRemote(repoPath(), name, url),
     setRemoteUrl: async (name, url) => api.setRemoteUrl(repoPath(), name, url),
+    setRemoteForgeConfig: async (name, forge, webUrl) => {
+      await api.setRemoteForgeConfig(repoPath(), name, forge, webUrl);
+    },
+    saveRemoteConfig: async (name, changes) => {
+      const path = repoPath();
+      const session = publishedRepoSession.current();
+      let mayHaveMutated = false;
+      const refreshPersisted = async () => {
+        if (!mayHaveMutated || !repoSessionIsCurrent(get, path, session)) return;
+        await get()
+          .listRemotes()
+          .catch(() => undefined);
+        if (repoSessionIsCurrent(get, path, session)) {
+          void get().refresh();
+        }
+      };
+      try {
+        if (changes.url !== null) {
+          await api.setRemoteUrl(path, name, changes.url);
+          mayHaveMutated = true;
+        }
+        if (changes.forgeConfigChanged) {
+          // `set_remote_forge_config` runs two independent git config writes, so
+          // a failure inside it may still leave the first key persisted on disk.
+          mayHaveMutated = true;
+          await api.setRemoteForgeConfig(
+            path,
+            name,
+            changes.forgeOverride,
+            changes.webUrlOverride,
+          );
+        }
+      } catch (error) {
+        await refreshPersisted();
+        throw error;
+      }
+      await refreshPersisted();
+    },
+    probeRemoteForge: async (webUrl) => api.probeRemoteForge(webUrl),
     removeRemote: async (name) => api.removeRemote(repoPath(), name),
   };
 }

@@ -222,7 +222,9 @@ export function AccountsPanel() {
             accountLoading={forgeAccountsLoadingSet.has(view.provider)}
             reason={view.reason}
             prefill={view.prefill}
-            onBack={() => setView(view.prefill ? { k: "list" } : { k: "pick" })}
+            onBack={() =>
+              setView(view.prefill && view.prefill.replaceToken !== false ? { k: "list" } : { k: "pick" })
+            }
             onRefresh={refresh}
           />
         ) : (

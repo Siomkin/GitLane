@@ -379,6 +379,7 @@ mod tests {
                 owner: "acme".into(),
                 name: "app".into(),
             },
+            api_root: "https://origin.cursor.com".into(),
             account: None,
         };
         for failure in [

@@ -18,9 +18,8 @@ const ctx = (over: Partial<ProviderAuthCtx> = {}): ProviderAuthCtx => ({
   accountsError: null,
   accountsLoading: false,
   repoAccountRef: null,
-  gitlabReady: false,
-  bitbucketReady: false,
-  originReady: false,
+  prAuthReady: false,
+  awaitsForgeAuth: false,
   transportConfigured: false,
   forgeAuthSettled: true,
   ...over,
@@ -39,16 +38,16 @@ describe("deriveProviderState", () => {
 
   it("reports GitLab connected when MRs can be fetched, transport-auth when only git auth is configured, else needs-auth (GL-145)", () => {
     const gitlab = forge({ kind: ForgeKind.GitLab, forge: "GitLab", host: "gitlab.com" });
-    expect(deriveProviderState(gitlab, ctx({ gitlabReady: true }))).toBe("connected");
-    expect(deriveProviderState(gitlab, ctx({ gitlabReady: false, transportConfigured: true }))).toBe("transport-auth");
-    expect(deriveProviderState(gitlab, ctx({ gitlabReady: false }))).toBe("needs-auth");
+    expect(deriveProviderState(gitlab, ctx({ prAuthReady: true, awaitsForgeAuth: true }))).toBe("connected");
+    expect(deriveProviderState(gitlab, ctx({ prAuthReady: false, awaitsForgeAuth: true, transportConfigured: true }))).toBe("transport-auth");
+    expect(deriveProviderState(gitlab, ctx({ prAuthReady: false, awaitsForgeAuth: true }))).toBe("needs-auth");
   });
 
   it("reports Bitbucket connected when PRs can be fetched, transport-auth when only git auth is configured, else needs-auth (GL-141)", () => {
     const bitbucket = forge({ kind: ForgeKind.Bitbucket, forge: "Bitbucket", host: "bitbucket.org" });
-    expect(deriveProviderState(bitbucket, ctx({ bitbucketReady: true }))).toBe("connected");
-    expect(deriveProviderState(bitbucket, ctx({ bitbucketReady: false, transportConfigured: true }))).toBe("transport-auth");
-    expect(deriveProviderState(bitbucket, ctx({ bitbucketReady: false }))).toBe("needs-auth");
+    expect(deriveProviderState(bitbucket, ctx({ prAuthReady: true }))).toBe("connected");
+    expect(deriveProviderState(bitbucket, ctx({ prAuthReady: false, transportConfigured: true }))).toBe("transport-auth");
+    expect(deriveProviderState(bitbucket, ctx({ prAuthReady: false }))).toBe("needs-auth");
   });
 
   it("reports unsupported only for a remote on an unrecognised host", () => {
@@ -93,15 +92,33 @@ describe("deriveProviderState", () => {
 
   it("reports Origin connected when the CLI session is ready, transport-auth when only git auth is configured, else needs-auth", () => {
     const origin = forge({ kind: ForgeKind.CursorOrigin, forge: "Cursor Origin", host: "origin.cursor.com" });
-    expect(deriveProviderState(origin, ctx({ originReady: true }))).toBe("connected");
-    expect(deriveProviderState(origin, ctx({ originReady: false, transportConfigured: true }))).toBe("transport-auth");
-    expect(deriveProviderState(origin, ctx({ originReady: false }))).toBe("needs-auth");
+    expect(deriveProviderState(origin, ctx({ prAuthReady: true, awaitsForgeAuth: true }))).toBe("connected");
+    expect(deriveProviderState(origin, ctx({ prAuthReady: false, awaitsForgeAuth: true, transportConfigured: true }))).toBe("transport-auth");
+    expect(deriveProviderState(origin, ctx({ prAuthReady: false, awaitsForgeAuth: true }))).toBe("needs-auth");
   });
 
   it("stays optimistic for Origin and GitLab until the forge CLI probe has settled", () => {
     const origin = forge({ kind: ForgeKind.CursorOrigin, forge: "Cursor Origin", host: "origin.cursor.com" });
     const gitlab = forge({ kind: ForgeKind.GitLab, forge: "GitLab", host: "gitlab.com" });
-    expect(deriveProviderState(origin, ctx({ forgeAuthSettled: false }))).toBe("connected");
-    expect(deriveProviderState(gitlab, ctx({ forgeAuthSettled: false }))).toBe("connected");
+    expect(deriveProviderState(origin, ctx({ awaitsForgeAuth: true, forgeAuthSettled: false }))).toBe("connected");
+    expect(deriveProviderState(gitlab, ctx({ awaitsForgeAuth: true, forgeAuthSettled: false }))).toBe("connected");
+  });
+
+  it("reports Gitea and Forgejo connected when a keychain token is ready, transport-auth when only git auth exists, else needs-auth", () => {
+    const gitea = forge({ kind: ForgeKind.Gitea, forge: "Gitea", host: "git.example.com:3000" });
+    expect(deriveProviderState(gitea, ctx({ prAuthReady: true }))).toBe("connected");
+    expect(deriveProviderState(gitea, ctx({ prAuthReady: false, transportConfigured: true }))).toBe("transport-auth");
+    expect(deriveProviderState(gitea, ctx({ prAuthReady: false }))).toBe("needs-auth");
+
+    const forgejo = forge({ kind: ForgeKind.Forgejo, forge: "Forgejo", host: "codeberg.org" });
+    expect(deriveProviderState(forgejo, ctx({ prAuthReady: true }))).toBe("connected");
+    expect(deriveProviderState(forgejo, ctx({ prAuthReady: false, transportConfigured: true }))).toBe("transport-auth");
+    expect(deriveProviderState(forgejo, ctx({ prAuthReady: false }))).toBe("needs-auth");
+  });
+
+  it("matches portless gh accounts against ported GHES forge hosts", () => {
+    const ghes = forge({ host: "ghe.corp:8443", webUrl: "https://ghe.corp:8443/team/app" });
+    expect(deriveProviderState(ghes, ctx({ accounts: [{ host: "ghe.corp" }] }))).toBe("connected");
+    expect(deriveProviderState(ghes, ctx({ accounts: [{ host: "ghe.corp:9443" }] }))).toBe("needs-auth");
   });
 });

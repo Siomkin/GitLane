@@ -2,7 +2,8 @@ import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import type { RemoteInfo } from "@/lib/api";
 import { ForgeIcon } from "@/components/chrome/forges";
-import { detectRemoteUrl, forgeKindForRemoteProvider, providerSupportsPrs } from "@/lib/remotes";
+import { effectiveRemoteInfo } from "@/lib/remoteForge";
+import { forgeKindForRemoteProvider, providerSupportsPrs } from "@/lib/remotes";
 
 /** Headline card for the default (fetch/upstream) remote — its host, the remote name, PR
  * capability, and the account derived from that remote's auth context. For a
@@ -16,7 +17,7 @@ export const RemoteSummaryCard = ({
   accountLabel: string | null;
 }) => {
   const { t } = useTranslation("settings");
-  const info = detectRemoteUrl(remote.pushUrl || remote.fetchUrl);
+  const info = effectiveRemoteInfo(remote);
   const isGitlab = info.provider === "gitlab";
   const prs = providerSupportsPrs(info.provider);
   const prsReady = prs && Boolean(accountLabel);
@@ -54,7 +55,7 @@ export const RemoteSummaryCard = ({
       </span>
       <div className="min-w-0">
         <div className="text-[14px] font-semibold text-neutral-900 dark:text-white">
-          {info.host ?? t("repoSettings.remotes.unknownHostTitle")}
+          {info.displayHost ?? info.host ?? t("repoSettings.remotes.unknownHostTitle")}
         </div>
         <div className="text-[12.5px] text-neutral-500 dark:text-neutral-400">
           {t("repoSettings.remotes.summary.defaultRemotePrefix")}{" "}

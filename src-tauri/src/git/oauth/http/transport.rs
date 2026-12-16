@@ -67,6 +67,25 @@ pub trait HttpTransport: Send + Sync {
         enforce_response_limit(response, max_bytes)
     }
 
+    /// PATCH an `application/json` body (e.g. Gitea/Forgejo PR close/reopen).
+    fn patch_json(&self, url: &str, body: &str, headers: &[(&str, &str)]) -> HttpResult {
+        let _ = (url, body, headers);
+        Err(HttpError::Transport(
+            "JSON PATCH is not supported by this transport.".to_string(),
+        ))
+    }
+
+    fn patch_json_with_limit(
+        &self,
+        url: &str,
+        body: &str,
+        headers: &[(&str, &str)],
+        max_bytes: usize,
+    ) -> HttpResult {
+        let response = self.patch_json(url, body, headers)?;
+        enforce_response_limit(response, max_bytes)
+    }
+
     /// GET a resource (used for the post-token identity whoami).
     fn get(&self, url: &str, headers: &[(&str, &str)]) -> HttpResult;
 

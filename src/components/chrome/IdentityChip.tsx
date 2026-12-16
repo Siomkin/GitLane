@@ -17,8 +17,20 @@ import { appliedCommitSource, useIdentities } from "@/store/identities";
 import { selectCommitSource } from "@/lib/identities";
 import { profileInitials } from "@/lib/profiles";
 import { accountMatchesPrRemote } from "@/lib/prRemote";
-import { BitbucketIcon, CursorOriginIcon, GitBranchIcon, GitHubIcon, GitLabIcon } from "@/components/ui/icons";
+import { BitbucketIcon, CursorOriginIcon, ForgejoIcon, GitBranchIcon, GitHubIcon, GiteaIcon, GitLabIcon } from "@/components/ui/icons";
 import { repoLabel } from "@/lib/paths";
+
+type RemotePrIconKind = "github" | "gitlab" | "bitbucket" | "gitea" | "forgejo" | "origin" | "none";
+
+const NON_GITHUB_FORGE_DISPLAY: Partial<
+  Record<string, { defaultHost: string; iconKind: Exclude<RemotePrIconKind, "github" | "none">; isMr?: boolean }>
+> = {
+  [ForgeKind.CursorOrigin]: { defaultHost: CURSOR_ORIGIN_HOST, iconKind: "origin" },
+  [ForgeKind.GitLab]: { defaultHost: "gitlab.com", iconKind: "gitlab", isMr: true },
+  [ForgeKind.Bitbucket]: { defaultHost: "bitbucket.org", iconKind: "bitbucket" },
+  [ForgeKind.Gitea]: { defaultHost: "gitea.com", iconKind: "gitea" },
+  [ForgeKind.Forgejo]: { defaultHost: "codeberg.org", iconKind: "forgejo" },
+};
 
 export function IdentityChip() {
   const { t } = useTranslation("chrome");
@@ -27,15 +39,10 @@ export function IdentityChip() {
   const repoIdentity = useAccounts((s) => s.repoIdentity);
   const accounts = useAccounts((s) => s.accounts);
   const repoAccountId = useAccounts((s) => s.repoAccountId);
-  // GitLab authenticates via glab / a stored token, not a gh account (GL-146);
-  // select primitives so the object gitlabPr() returns doesn't force re-renders.
-  const gitlabReady = useAccounts((s) => s.gitlabPr().ready);
-  const gitlabLabel = useAccounts((s) => s.gitlabPr().label);
-  const bitbucketReady = useAccounts((s) => s.bitbucketPr().ready);
-  const bitbucketLabel = useAccounts((s) => s.bitbucketPr().label);
-  const originReady = useAccounts((s) => s.originPr().ready);
-  const originLabel = useAccounts((s) => s.originPr().label);
-  const githubTokenLabel = useAccounts((s) => s.githubTokenPr().label);
+  // Select primitives from the provider-aware PR auth selector so returning a
+  // fresh object never forces extra re-renders.
+  const forgePrReady = useAccounts((s) => s.prAuthFor(forge?.kind).ready);
+  const forgePrLabel = useAccounts((s) => s.prAuthFor(forge?.kind).label);
   const manuals = useIdentities((s) => s.manualIdentities);
   const defaultIdentity = useIdentities((s) => s.defaultIdentity);
   const loadIdentities = useIdentities((s) => s.loadIdentities);
@@ -61,51 +68,49 @@ export function IdentityChip() {
   // host matches the PR remote's. Unknown forge → assume fine (backend guards).
   const accountMismatch = account !== null && !accountMatchesPrRemote(account, forge);
 
-  // The "REMOTE & PR AS" row is provider-aware (GL-146/GL-141): GitHub reads the
-  // bound gh account; GitLab reads its glab/token PR account (`gitlabPr`) and
-  // Bitbucket its token PR account (`bitbucketPr`), so those repos show the real
-  // account + the right request noun instead of a false "PRs off".
-  const isGitlab = forge?.kind === ForgeKind.GitLab;
-  const isBitbucket = forge?.kind === ForgeKind.Bitbucket;
-  const isOrigin = forge?.kind === ForgeKind.CursorOrigin;
-  const remotePr: { title: string; subtitle: string; kind: "github" | "gitlab" | "bitbucket" | "origin" | "none" } =
-    isOrigin
-      ? originReady
-        ? {
-            title: originLabel ?? t("identityChip.signedIn"),
-            subtitle: t("identityChip.remotePullRequests", { host: forge?.host ?? CURSOR_ORIGIN_HOST }),
-            kind: "origin",
-          }
-        : { title: t("identityChip.noAccount"), subtitle: t("identityChip.systemCredsPullRequestsOff"), kind: "none" }
-      : isGitlab
-        ? gitlabReady
-          ? {
-              title: gitlabLabel ?? t("identityChip.signedIn"),
-              subtitle: t("identityChip.remoteMergeRequests", { host: forge?.host ?? "gitlab.com" }),
-              kind: "gitlab",
-            }
-          : { title: t("identityChip.noAccount"), subtitle: t("identityChip.systemCredsMergeRequestsOff"), kind: "none" }
-        : isBitbucket
-          ? bitbucketReady
-            ? {
-                title: bitbucketLabel ?? t("identityChip.signedIn"),
-                subtitle: t("identityChip.remotePullRequests", { host: forge?.host ?? "bitbucket.org" }),
-                kind: "bitbucket",
-              }
-            : { title: t("identityChip.noAccount"), subtitle: t("identityChip.systemCredsPullRequestsOff"), kind: "none" }
-          : account
-            ? {
-                title: `@${account.username}`,
-                subtitle: accountMismatch
-                  ? t("identityChip.remoteHostMismatch", { host: account.host })
-                  : account.healthy
-                    ? t("identityChip.remotePrs", { host: account.host })
-                    : t("identityChip.remoteNeedsReauth", { host: account.host }),
-                kind: "github",
-              }
-            : githubTokenLabel
-              ? { title: githubTokenLabel, subtitle: t("identityChip.remotePrs", { host: forge?.host ?? "github.com" }), kind: "github" }
-              : { title: t("identityChip.noAccount"), subtitle: t("identityChip.systemCredsPrsOff"), kind: "none" };
+  // The "REMOTE & PR AS" row is provider-aware: non-GitHub PR forges read their
+  // resolved provider PR status, while GitHub reads the bound gh account or
+  // keychain token.
+  const nonGithubForge = forge?.kind ? NON_GITHUB_FORGE_DISPLAY[forge.kind] : undefined;
+  let remotePr: { title: string; subtitle: string; kind: RemotePrIconKind };
+  if (nonGithubForge) {
+    remotePr = forgePrReady
+      ? {
+          title: forgePrLabel ?? t("identityChip.signedIn"),
+          subtitle: t(
+            nonGithubForge.isMr ? "identityChip.remoteMergeRequests" : "identityChip.remotePullRequests",
+            { host: forge?.host ?? nonGithubForge.defaultHost },
+          ),
+          kind: nonGithubForge.iconKind,
+        }
+      : {
+          title: t("identityChip.noAccount"),
+          subtitle: t(
+            nonGithubForge.isMr
+              ? "identityChip.systemCredsMergeRequestsOff"
+              : "identityChip.systemCredsPullRequestsOff",
+          ),
+          kind: "none",
+        };
+  } else if (account) {
+    remotePr = {
+      title: `@${account.username}`,
+      subtitle: accountMismatch
+        ? t("identityChip.remoteHostMismatch", { host: account.host })
+        : account.healthy
+          ? t("identityChip.remotePrs", { host: account.host })
+          : t("identityChip.remoteNeedsReauth", { host: account.host }),
+      kind: "github",
+    };
+  } else if (forgePrLabel) {
+    remotePr = {
+      title: forgePrLabel,
+      subtitle: t("identityChip.remotePrs", { host: forge?.host ?? "github.com" }),
+      kind: "github",
+    };
+  } else {
+    remotePr = { title: t("identityChip.noAccount"), subtitle: t("identityChip.systemCredsPrsOff"), kind: "none" };
+  }
 
   const label =
     activeManual?.label ??
@@ -213,6 +218,14 @@ export function IdentityChip() {
                 ) : remotePr.kind === "bitbucket" ? (
                   <span className="grid h-[26px] w-[26px] place-items-center rounded-md bg-black/[0.05] text-neutral-500 dark:bg-white/[0.06] dark:text-neutral-300">
                     <BitbucketIcon className="h-3.5 w-3.5" />
+                  </span>
+                ) : remotePr.kind === "gitea" ? (
+                  <span className="grid h-[26px] w-[26px] place-items-center rounded-md bg-black/[0.05] text-neutral-500 dark:bg-white/[0.06] dark:text-neutral-300">
+                    <GiteaIcon className="h-3.5 w-3.5" />
+                  </span>
+                ) : remotePr.kind === "forgejo" ? (
+                  <span className="grid h-[26px] w-[26px] place-items-center rounded-md bg-black/[0.05] text-neutral-500 dark:bg-white/[0.06] dark:text-neutral-300">
+                    <ForgejoIcon className="h-3.5 w-3.5" />
                   </span>
                 ) : remotePr.kind === "origin" ? (
                   <span className="grid h-[26px] w-[26px] place-items-center rounded-md bg-black/[0.05] text-neutral-500 dark:bg-white/[0.06] dark:text-neutral-300">

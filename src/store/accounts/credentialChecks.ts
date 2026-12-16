@@ -6,7 +6,9 @@
 import { api, isCommandError, type GitTransportAuthRef, type GitTransportProvider } from "@/lib/api";
 import { friendlyGitError } from "@/lib/gitError";
 import { isRemoteLocator } from "@/lib/paths";
+import { remoteProviderFromOverride } from "@/lib/remoteForge";
 import { detectRemoteUrl } from "@/lib/remotes";
+import { resolveOpenProviderHost } from "@/store/accounts/prRemoteHosts";
 import { storeLinks } from "@/store/links";
 
 /** One remote's answer to the post-save `ls-remote` check. */
@@ -85,10 +87,20 @@ function openHttpsRemotes(): OpenHttpsRemote[] {
         host: info.host,
         credentialHost: info.credentialHost,
         user: info.user ?? null,
-        provider: info.provider,
+        provider: remoteProviderFromOverride(remote.forgeOverride) ?? info.provider,
       },
     ];
   });
+}
+
+/** The open local repo's host/authority + web root for `provider`, honoring
+ * per-remote forge and Web URL overrides in default-first, fetch-before-push
+ * order matching backend PR resolution. Used to prefill Settings → Accounts
+ * host & help links when no explicit remote prefill is supplied. */
+export function openProviderHost(
+  provider: string,
+): { host: string; credentialHost: string; webRoot: string | null; user: string | null } | undefined {
+  return resolveOpenProviderHost(provider);
 }
 
 /** The open repo's HTTPS remotes whose fetch URL uses `credentialHost`. */

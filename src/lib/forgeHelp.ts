@@ -20,7 +20,13 @@ export const FORGE_NAMES: Record<ForgeKind, { label: string; noun: "pull request
   [ForgeKind.CursorOrigin]: { label: "Cursor Origin", noun: "pull request" },
 };
 
-export type PullRequestProvider = "github" | "gitlab" | "bitbucket" | typeof ForgeKind.CursorOrigin;
+export type PullRequestProvider =
+  | "github"
+  | "gitlab"
+  | "bitbucket"
+  | "gitea"
+  | "forgejo"
+  | typeof ForgeKind.CursorOrigin;
 
 /** Non-GitHub forge providers the backend can probe or remember credentials for. */
 export const FORGE_AUTH_PROVIDERS = new Set<ForgeAuthProvider>([
@@ -43,7 +49,14 @@ export const FORGE_CLI_SIGN_OUT_PROVIDERS = new Set<ForgeAuthProvider>(["gitlab"
  * for surfaces that know only a provider word (a remote URL, an account row).
  * An open repository gates on its `RepoForge.capabilities` instead, which the
  * backend adapters declare (see {@link prCapabilities}). */
-export const PULL_REQUEST_PROVIDERS = new Set<PullRequestProvider>(["github", "gitlab", "bitbucket", ForgeKind.CursorOrigin]);
+export const PULL_REQUEST_PROVIDERS = new Set<PullRequestProvider>([
+  "github",
+  "gitlab",
+  "bitbucket",
+  "gitea",
+  "forgejo",
+  ForgeKind.CursorOrigin,
+]);
 
 /** The capability set assumed while the open repo's forge is still being
  * detected (a null `RepoForge`): the gh default the PR surface renders under,
@@ -65,11 +78,18 @@ export function prCapabilities(forge: RepoForge | null | undefined): ForgeCapabi
 
 /** Why pull requests are off for a repository opened over SSH, or `null` when
  * they run there as the server's own gh/glab login (remote/ssh-repos).
- * Bitbucket needs a keychain token and Cursor Origin the user's own session,
- * neither of which the server has. */
+ * Bitbucket, Gitea, and Forgejo need a local OS keychain token and Cursor
+ * Origin needs the user's own session, none of which the server holds. */
 export function remotePullRequestsUnavailable(forge: RepoForge | null | undefined): string | null {
-  if (forge?.kind !== ForgeKind.Bitbucket && forge?.kind !== ForgeKind.CursorOrigin) return null;
-  const forgeName = forge.forge ?? (forge.kind === ForgeKind.Bitbucket ? "Bitbucket" : "Cursor Origin");
+  if (
+    forge?.kind !== ForgeKind.Bitbucket &&
+    forge?.kind !== ForgeKind.CursorOrigin &&
+    forge?.kind !== ForgeKind.Gitea &&
+    forge?.kind !== ForgeKind.Forgejo
+  ) {
+    return null;
+  }
+  const forgeName = forge.forge ?? FORGE_NAMES[forge.kind].label;
   return t("pulls:forge.remoteUnavailable", { forge: forgeName });
 }
 
@@ -85,13 +105,21 @@ export const FORGE_AUTH_PULL_REQUEST_PROVIDERS = new Set<ForgeAuthProvider>(["gi
 
 /** Non-GitHub providers whose tokens GitLane can store in its own keychain and
  * feed back to git through the credential bridge. */
-export const PROVIDER_TOKEN_AUTH_PROVIDERS = new Set<ForgeAuthProvider>(["gitlab", "bitbucket"]);
+export const PROVIDER_TOKEN_AUTH_PROVIDERS = new Set<ForgeAuthProvider>([
+  "gitlab",
+  "bitbucket",
+  "gitea",
+  "forgejo",
+]);
 
 /** Providers where a pasted HTTPS credential should default to also being saved
- * as a GitLane-owned PR/MR token. GitLab usually has `glab` as its primary PR
- * path; Bitbucket has no first-party CLI, so keychain-backed PR auth is the
- * useful default there. */
-export const DEFAULT_PROVIDER_TOKEN_PR_SAVE_PROVIDERS = new Set<ForgeAuthProvider>(["bitbucket"]);
+ * as a GitLane-owned PR/MR token. Bitbucket, Gitea, and Forgejo drive PRs via
+ * keychain-backed REST API tokens rather than a required CLI. */
+export const DEFAULT_PROVIDER_TOKEN_PR_SAVE_PROVIDERS = new Set<ForgeAuthProvider>([
+  "bitbucket",
+  "gitea",
+  "forgejo",
+]);
 
 export function supportsPullRequests(provider: string | null | undefined): provider is PullRequestProvider {
   return provider ? PULL_REQUEST_PROVIDERS.has(provider as PullRequestProvider) : false;
@@ -159,18 +187,48 @@ export interface SshKeyHelp {
   docsUrl: string | null;
 }
 
+/** Normalize a host, `host:port`, or full `http(s)://host:port[/subpath]` into
+ * an origin/base URL preserving scheme, explicit port, and subpath. */
+export function webOriginForHost(hostOrUrl: string, fallbackHost = ""): string | null {
+  const trimmed = hostOrUrl.trim().replace(/\/+$/, "");
+  if (!trimmed) {
+    const fb = fallbackHost.trim().replace(/\/+$/, "");
+    return fb ? `https://${fb}` : null;
+  }
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
+}
+
 /** Where to add an SSH key + how-to, per provider. SSH is a key-based transport
  * GitLane doesn't store — an `ssh://` remote authenticates via the key +
  * ssh-agent — so this is purely a link-out to set the key up on the forge. */
 export function sshKeyHelp(provider: string, host: string): SshKeyHelp {
   switch (provider) {
-    case "github":
+    case "github": {
+      const origin = webOriginForHost(host, "github.com")!;
       return {
-        addUrl: `https://${host.trim() || "github.com"}/settings/ssh/new`,
+        addUrl: `${origin}/settings/ssh/new`,
         docsUrl: "https://docs.github.com/authentication/connecting-to-github-with-ssh",
       };
-    case "gitlab":
-      return { addUrl: `https://${host}/-/user_settings/ssh_keys`, docsUrl: "https://docs.gitlab.com/user/ssh/" };
+    }
+    case "gitlab": {
+      const origin = webOriginForHost(host, "gitlab.com")!;
+      return { addUrl: `${origin}/-/user_settings/ssh_keys`, docsUrl: "https://docs.gitlab.com/user/ssh/" };
+    }
+    case "gitea": {
+      const origin = webOriginForHost(host);
+      return {
+        addUrl: origin ? `${origin}/user/settings/keys` : null,
+        docsUrl: "https://docs.gitea.com/usage/ssh-keys",
+      };
+    }
+    case "forgejo": {
+      const origin = webOriginForHost(host);
+      return {
+        addUrl: origin ? `${origin}/user/settings/keys` : null,
+        docsUrl: "https://forgejo.org/docs/latest/user/ssh-keys/",
+      };
+    }
     case "bitbucket":
       return {
         addUrl: "https://bitbucket.org/account/settings/ssh-keys/",
@@ -186,28 +244,33 @@ export function sshKeyHelp(provider: string, host: string): SshKeyHelp {
   }
 }
 
-/** Where to create a personal access token, per provider. GitHub has accepted
- * only tokens (not account passwords) for Git over HTTPS since 2021; a GitHub
- * Enterprise Server or self-managed GitLab host has the same page on its own
- * host. `null` where this module does not know a stable page (callers link the
- * provider's docs instead). `fineGrainedUrl` / `classicUrl` open GitHub's
- * new-token forms directly (the classic one with the `repo` scope ticked). */
+/** Where to create a personal access token, per provider. Preserves scheme,
+ * custom port, and optional subpath when `host` carries them. */
 export function tokenHelp(
   provider: string,
   host: string,
 ): { createUrl: string | null; fineGrainedUrl: string | null; classicUrl: string | null } {
   if (provider === "gitlab") {
+    const origin = webOriginForHost(host, "gitlab.com")!;
     return {
-      createUrl: `https://${host.trim() || "gitlab.com"}/-/user_settings/personal_access_tokens`,
+      createUrl: `${origin}/-/user_settings/personal_access_tokens`,
+      fineGrainedUrl: null,
+      classicUrl: null,
+    };
+  }
+  if (provider === "gitea" || provider === "forgejo") {
+    const origin = webOriginForHost(host);
+    return {
+      createUrl: origin ? `${origin}/user/settings/applications` : null,
       fineGrainedUrl: null,
       classicUrl: null,
     };
   }
   if (provider !== "github") return { createUrl: null, fineGrainedUrl: null, classicUrl: null };
-  const authority = host.trim() || "github.com";
+  const origin = webOriginForHost(host, "github.com")!;
   return {
-    createUrl: `https://${authority}/settings/tokens`,
-    fineGrainedUrl: `https://${authority}/settings/personal-access-tokens/new`,
-    classicUrl: `https://${authority}/settings/tokens/new?scopes=repo&description=GitLane`,
+    createUrl: `${origin}/settings/tokens`,
+    fineGrainedUrl: `${origin}/settings/personal-access-tokens/new`,
+    classicUrl: `${origin}/settings/tokens/new?scopes=repo&description=GitLane`,
   };
 }

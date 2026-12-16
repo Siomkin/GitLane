@@ -22,16 +22,21 @@ impl Default for UreqTransport {
 
 impl UreqTransport {
     pub fn new() -> Self {
+        Self::with_timeout(Duration::from_secs(30))
+    }
+
+    /// Construct a transport with a custom per-request global timeout (e.g.
+    /// short bounded server probes).
+    pub fn with_timeout(timeout: Duration) -> Self {
         // A bounded per-request timeout so a hung endpoint can't wedge the
-        // sign-in worker; the polling *interval* wait is separate (in device.rs).
-        // 4xx/5xx are part of the OAuth protocol (pending / slow-down / denied),
-        // so they must arrive as [`HttpResponse`] rather than `ureq::Error`.
+        // worker. 4xx/5xx are part of the HTTP API/OAuth protocol, so they
+        // arrive as [`HttpResponse`] rather than `ureq::Error`.
         let agent: ureq::Agent = ureq::Agent::config_builder()
-            .timeout_global(Some(Duration::from_secs(30)))
+            .timeout_global(Some(timeout))
             .user_agent("GitLane")
             .http_status_as_error(false)
-            // Bitbucket serves PR diff/diffstat via a same-host redirect; ureq's
-            // default (`Never`) dropped the token there. Never sent cross-host.
+            // Keep auth headers strictly on same-origin redirects (exact scheme,
+            // host, and port); never send cross-host or on scheme downgrade.
             .redirect_auth_headers(ureq::config::RedirectAuthHeaders::SameHost)
             .build()
             .into();
@@ -90,6 +95,27 @@ impl HttpTransport for UreqTransport {
         let mut req = self
             .agent
             .post(url)
+            .header("Content-Type", "application/json");
+        for (k, v) in headers {
+            req = req.header(*k, *v);
+        }
+        to_response(req.send(body), max_bytes)
+    }
+
+    fn patch_json(&self, url: &str, body: &str, headers: &[(&str, &str)]) -> HttpResult {
+        self.patch_json_with_limit(url, body, headers, DEFAULT_RESPONSE_LIMIT)
+    }
+
+    fn patch_json_with_limit(
+        &self,
+        url: &str,
+        body: &str,
+        headers: &[(&str, &str)],
+        max_bytes: usize,
+    ) -> HttpResult {
+        let mut req = self
+            .agent
+            .patch(url)
             .header("Content-Type", "application/json");
         for (k, v) in headers {
             req = req.header(*k, *v);

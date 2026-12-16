@@ -182,6 +182,8 @@
     "refresh": "Actualizar",
     "refreshTitle": "Actualizar pull requests",
     "switchAccount": "Cambiar cuenta",
+    "addToken": "Añadir token",
+    "configureRemote": "Configurar remoto",
     "updateToken": "Actualizar token",
     "updatedAgo": "Actualizado hace {{age}}",
     "updating": "Actualizando…"

@@ -136,6 +136,27 @@ impl HttpTransport for MockTransport {
         self.next("POST", url, &[], Some(body), headers, max_bytes)
     }
 
+    fn patch_json(&self, url: &str, body: &str, headers: &[(&str, &str)]) -> HttpResult {
+        self.next(
+            "PATCH",
+            url,
+            &[],
+            Some(body),
+            headers,
+            DEFAULT_RESPONSE_LIMIT,
+        )
+    }
+
+    fn patch_json_with_limit(
+        &self,
+        url: &str,
+        body: &str,
+        headers: &[(&str, &str)],
+        max_bytes: usize,
+    ) -> HttpResult {
+        self.next("PATCH", url, &[], Some(body), headers, max_bytes)
+    }
+
     fn get(&self, url: &str, headers: &[(&str, &str)]) -> HttpResult {
         self.get_with_limit(url, headers, DEFAULT_RESPONSE_LIMIT)
     }

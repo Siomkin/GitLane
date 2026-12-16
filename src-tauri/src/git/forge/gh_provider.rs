@@ -8,7 +8,9 @@ use crate::git::types::{
     PullRequestMergeOutcome, PullRequestSummary, ReviewThreadList,
 };
 
-use super::domain::{GH_PROVIDER, GithubContext, GithubError, GithubRepository, NATIVE_PROVIDER};
+use super::domain::{
+    GH_PROVIDER, GithubContext, GithubError, GithubRepository, NATIVE_PROVIDER, ResolvedRepository,
+};
 use super::service::{ALL_STATE_ACTIONS, ForgeIdentity, GithubProvider};
 use super::{cli, diff, prs, threads};
 use crate::git::types::ForgeCapabilities;
@@ -104,25 +106,31 @@ impl GithubProvider for GhProvider {
         &self,
         workdir: &str,
         _account: Option<&GithubAccountRef>,
-    ) -> Result<GithubRepository, GithubError> {
+    ) -> Result<ResolvedRepository, GithubError> {
         // Repository discovery is deliberately local and token-free. Calling
         // `gh repo view` here would resolve the selected account token before
         // the service had proved that the repository belongs to that account's
         // authority, allowing a wrong GHES host/port to receive the token.
-        let (host, project) =
-            forge::github_project(workdir).ok_or_else(|| GithubError::RepositoryNotFound {
+        let resolved = forge::github_resolved_project(workdir).ok_or_else(|| {
+            GithubError::RepositoryNotFound {
                 workdir: workdir.to_string(),
-            })?;
-        let (owner, name) = project
+            }
+        })?;
+        let (owner, name) = resolved
+            .project
             .split_once('/')
             .filter(|(owner, name)| !owner.is_empty() && !name.is_empty() && !name.contains('/'))
             .ok_or_else(|| GithubError::RepositoryNotFound {
                 workdir: workdir.to_string(),
             })?;
-        Ok(GithubRepository {
-            host: host.into(),
-            owner: owner.to_string(),
-            name: name.to_string(),
+        Ok(ResolvedRepository {
+            repository: GithubRepository {
+                host: resolved.authority.into(),
+                owner: owner.to_string(),
+                name: name.to_string(),
+            },
+            api_root: resolved.api_root,
+            remote_authority: Some(resolved.remote_authority),
         })
     }
 

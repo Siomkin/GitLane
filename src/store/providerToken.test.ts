@@ -496,7 +496,11 @@ describe("prAccountRef for a GitHub keychain token", () => {
       accountId: "octocat",
       login: "octocat",
     });
-    expect(useAccounts.getState().githubTokenPr()).toEqual({ ready: true, label: "@octocat" });
+    expect(useAccounts.getState().prAuthFor(ForgeKind.GitHub)).toEqual({
+      ready: true,
+      label: "@octocat",
+      awaitsForgeAuth: false,
+    });
   });
 
   it("picks the token saved for the remote URL's username, not the newest", () => {
@@ -522,7 +526,11 @@ describe("prAccountRef for a GitHub keychain token", () => {
     useRepo.setState({ forge: ghForge, remotes: [ghRemote] });
     useAccounts.setState({ repoAccountRef: null, providerTokens: {} });
     expect(useAccounts.getState().prAccountRef()).toBeNull();
-    expect(useAccounts.getState().githubTokenPr()).toEqual({ ready: false, label: null });
+    expect(useAccounts.getState().prAuthFor(ForgeKind.GitHub)).toEqual({
+      ready: false,
+      label: null,
+      awaitsForgeAuth: false,
+    });
   });
 });
 

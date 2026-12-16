@@ -174,6 +174,51 @@ function PullRequestsPanel() {
                 </button>
               </div>
             )}
+            {(forge?.kind === ForgeKind.Gitea || forge?.kind === ForgeKind.Forgejo) &&
+              prErrorKind === "auth" && (
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const host = prAccountHost ?? forge.host ?? undefined;
+                    const prefill = host
+                      ? { host, ...(prAccountLogin ? { username: prAccountLogin } : {}) }
+                      : undefined;
+                    openAccountsSettings(forge.kind as "gitea" | "forgejo", "authFailure", undefined, prefill);
+                  }}
+                  className={cn(
+                    "rounded-md border border-black/10 px-2 py-1 text-[11.5px] font-medium text-neutral-600 hover:bg-black/5 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/5",
+                    focusRing,
+                  )}
+                >
+                  {prAccountProvider === "native" ? t("list.updateToken") : t("list.addToken")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openRepoSettings("remotes")}
+                  className={cn(
+                    "rounded-md border border-black/10 px-2 py-1 text-[11.5px] font-medium text-neutral-600 hover:bg-black/5 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/5",
+                    focusRing,
+                  )}
+                >
+                  {t("list.configureRemote")}
+                </button>
+              </div>
+            )}
+            {prErrorCode === "unsupportedForge" && (
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => openRepoSettings("remotes")}
+                  className={cn(
+                    "rounded-md border border-black/10 px-2 py-1 text-[11.5px] font-medium text-neutral-600 hover:bg-black/5 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/5",
+                    focusRing,
+                  )}
+                >
+                  {t("list.configureRemote")}
+                </button>
+              </div>
+            )}
           </div>
         )}
         {!prsLoading && <ServerLoginHint />}

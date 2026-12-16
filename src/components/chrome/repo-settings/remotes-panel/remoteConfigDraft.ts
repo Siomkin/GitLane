@@ -1,0 +1,69 @@
+import type { RemoteInfo } from "@/lib/api";
+import {
+  effectiveRemoteInfo,
+  FORGE_OVERRIDE_KEYS,
+  validateWebUrlOverride,
+  type ForgeOverrideKey,
+  type WebUrlValidation,
+} from "@/lib/remoteForge";
+import { validateRemoteUrl, type RemoteValidity } from "@/lib/remotes";
+import type { RemoteConfigUpdate } from "@/store/repo";
+
+export interface RemoteConfigDraft {
+  url: string;
+  forge: string;
+  webUrl: string;
+}
+
+export interface EvaluatedRemoteConfigDraft {
+  validity: RemoteValidity;
+  webValidation: WebUrlValidation;
+  probeTarget: string | null;
+  inferredWebRoot: string | null;
+  hasChanges: boolean;
+  canSave: boolean;
+  payload: RemoteConfigUpdate;
+}
+
+export function isForgeOverrideKey(value: string | null | undefined): value is ForgeOverrideKey {
+  return Boolean(value && (FORGE_OVERRIDE_KEYS as readonly string[]).includes(value));
+}
+
+export function evaluateRemoteConfigDraft(
+  remote: RemoteInfo,
+  draft: RemoteConfigDraft,
+): EvaluatedRemoteConfigDraft {
+  const trimmedUrl = draft.url.trim();
+  const validity = validateRemoteUrl(draft.url);
+  const webValidation = validateWebUrlOverride(draft.webUrl);
+
+  const nextForge = draft.forge || null;
+  const nextWebUrl = webValidation.ok ? webValidation.normalized : null;
+  const draftEffective = effectiveRemoteInfo({
+    fetchUrl: trimmedUrl,
+    pushUrl: trimmedUrl,
+    forgeOverride: nextForge,
+    webUrlOverride: nextWebUrl,
+  });
+
+  const probeTarget = nextWebUrl ?? draftEffective.webRoot;
+  const urlChanged = trimmedUrl !== remote.fetchUrl;
+  const forgeConfigChanged =
+    nextForge !== (remote.forgeOverride ?? null) || nextWebUrl !== (remote.webUrlOverride ?? null);
+  const hasChanges = urlChanged || forgeConfigChanged;
+
+  return {
+    validity,
+    webValidation,
+    probeTarget,
+    inferredWebRoot: draftEffective.webRoot,
+    hasChanges,
+    canSave: validity.ok && webValidation.ok && hasChanges,
+    payload: {
+      url: urlChanged ? trimmedUrl : null,
+      forgeConfigChanged,
+      forgeOverride: nextForge,
+      webUrlOverride: nextWebUrl,
+    },
+  };
+}

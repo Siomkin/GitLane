@@ -8,8 +8,8 @@ import { useTranslation } from "react-i18next";
 import { openExternalUrl } from "@/lib/openExternal";
 import type { ForgeAuthStatus } from "@/lib/api";
 import type { AccountsConnectPrefill } from "@/store/ui";
-import { DEFAULT_CREDENTIAL_HOST, supportsProviderTokenAuth, tokenHelp } from "@/lib/forgeHelp";
-import { openProviderRemote } from "@/store/accounts/credentialChecks";
+import { supportsProviderTokenAuth, tokenHelp } from "@/lib/forgeHelp";
+import { openProviderHost } from "@/store/accounts/credentialChecks";
 import { KeychainTokenForm } from "@/components/chrome/settings/accounts-panel/provider-connect/KeychainTokenForm";
 import { CredentialEntryForm } from "@/components/chrome/settings/accounts-panel/provider-connect/credential-entry";
 import {
@@ -19,7 +19,7 @@ import {
   mutedTextCls,
   Setting,
 } from "@/components/chrome/settings/accounts-panel/provider-connect/methods";
-import { forgeCapabilities } from "./methods";
+import { forgeCapabilities, resolveForgePrefillTarget } from "./methods";
 
 function Needs({ status }: { status: ForgeAuthStatus }) {
   const { t } = useTranslation("settings");
@@ -54,6 +54,15 @@ function Needs({ status }: { status: ForgeAuthStatus }) {
       </>
     );
   }
+  if (status.provider === "gitea" || status.provider === "forgejo") {
+    return (
+      <>
+        <p className={mutedTextCls}>{suggestions}</p>
+        <Setting name={mono("repository")}>{t("accounts.connect.tokenMethod.giteaRepoScope")}</Setting>
+        <Setting name={mono("issue")}>{t("accounts.connect.tokenMethod.giteaIssueScope")}</Setting>
+      </>
+    );
+  }
   return (
     <p className={mutedTextCls}>
       {suggestions} {t("accounts.connect.tokenMethod.genericNeeds", { forge: status.forge })}
@@ -74,14 +83,14 @@ export function TokenMethod({
 }) {
   const { t } = useTranslation("settings");
   const keychainSupported = supportsProviderTokenAuth(status.provider);
-  const [host, setHost] = useState(
-    () =>
-      prefill?.host ??
-      openProviderRemote(status.provider)?.credentialHost ??
-      DEFAULT_CREDENTIAL_HOST[status.provider] ??
-      "",
-  );
-  const { createUrl } = tokenHelp(status.provider, host);
+  const [openHost] = useState(() => openProviderHost(status.provider));
+  const { initialHost, initialWebRoot } = resolveForgePrefillTarget(status.provider, prefill, openHost);
+  const [host, setHost] = useState(() => initialHost);
+  const helpTarget =
+    initialWebRoot && host.trim().toLowerCase() === initialHost.trim().toLowerCase()
+      ? initialWebRoot
+      : host;
+  const { createUrl } = tokenHelp(status.provider, helpTarget);
 
   return (
     <AccessTokenMethod
@@ -108,7 +117,7 @@ export function TokenMethod({
           <KeychainTokenForm
             provider={status.provider}
             autoFocus={autoFocus}
-            initialHost={prefill?.host}
+            initialHost={initialHost}
             initialUsername={prefill?.username}
             onHostChange={setHost}
           />

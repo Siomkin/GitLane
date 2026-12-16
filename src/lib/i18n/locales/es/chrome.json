@@ -196,6 +196,18 @@
         "needsAuthNote": "Es un remoto de Bitbucket, pero aún no hay autenticación de Git configurada. Añade un usuario HTTPS para GCM/asistente o usa SSH.",
         "needsAuthPrimary": "Configurar acceso de Bitbucket"
       },
+      "gitea": {
+        "transportNote": "Git fetch y push funcionan mediante SSH o credenciales HTTPS. Guarda un token de acceso de Gitea en Ajustes → Cuentas para habilitar pull requests en GitLane.",
+        "needsAuthChip": "Añadir token",
+        "needsAuthNote": "Guarda un token de acceso de Gitea para este servidor en Ajustes → Cuentas para habilitar pull requests en GitLane.",
+        "needsAuthPrimary": "Añadir token de Gitea"
+      },
+      "forgejo": {
+        "transportNote": "Git fetch y push funcionan mediante SSH o credenciales HTTPS. Guarda un token de acceso de Forgejo en Ajustes → Cuentas para habilitar pull requests en GitLane.",
+        "needsAuthChip": "Añadir token",
+        "needsAuthNote": "Guarda un token de acceso de Forgejo para este servidor en Ajustes → Cuentas para habilitar pull requests en GitLane.",
+        "needsAuthPrimary": "Añadir token de Forgejo"
+      },
       "cursorOrigin": {
         "transportNote": "Git fetch y push usan la URL HTTPS de este remoto con GCM/asistente, o SSH. Inicia sesión con origin para habilitar pull requests de Cursor Origin en GitLane.",
         "needsAuthChip": "Iniciar sesión",

@@ -218,4 +218,18 @@ export interface RemoteInfo {
   pushUrl: string;
   /** True for the repo's default (fetch/upstream) remote — not the push remote. */
   isDefault: boolean;
+  /** Explicit per-remote forge override from `remote.<name>.gitlaneForge`. */
+  forgeOverride?: string;
+  /** Explicit per-remote Web/API base URL override from `remote.<name>.gitlaneWebUrl`. */
+  webUrlOverride?: string;
+}
+
+/** Result of an explicit, unauthenticated server probe (`probe_remote_forge`). */
+export interface ForgeProbeResult {
+  /** Detected forge key (`"gitea"`, `"forgejo"`), or null when unrecognized. */
+  kind: string | null;
+  /** Server-reported version string (e.g. `"1.23.4"`), or null. */
+  version: string | null;
+  /** Canonicalized Web/API base URL that was probed. */
+  webUrl: string;
 }

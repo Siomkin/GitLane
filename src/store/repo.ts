@@ -26,6 +26,7 @@ export type {
   MissingRepoState,
   OperationFile,
   OperationState,
+  RemoteConfigUpdate,
   RepoState,
   SessionRestorePhase,
   SelectedFile,

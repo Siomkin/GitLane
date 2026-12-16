@@ -181,6 +181,26 @@ pub struct RemoteInfo {
     /// upstream remote, else "origin", else the first remote. Not the push
     /// remote — `pushRemote` / `remote.pushDefault` are not consulted.
     pub is_default: bool,
+    /// Explicit per-remote forge override from `remote.<name>.gitlaneForge`
+    /// (e.g. `"gitea"`, `"forgejo"`, `"gitlab"`), when configured.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub forge_override: Option<String>,
+    /// Explicit per-remote Web/API base URL override from
+    /// `remote.<name>.gitlaneWebUrl` (e.g. `"https://git.example.com:3000"`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub web_url_override: Option<String>,
+}
+
+/// Result of an explicit, unauthenticated server probe (`probe_remote_forge`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ForgeProbeResult {
+    /// Detected forge key (`"gitea"`, `"forgejo"`), or `None` when not recognized.
+    pub kind: Option<String>,
+    /// Server-reported version string (e.g. `"1.23.4"`), when available.
+    pub version: Option<String>,
+    /// Canonicalized Web/API base URL that was probed.
+    pub web_url: String,
 }
 
 /// The commit identity pinned in a repo's *local* git config (`user.name` /

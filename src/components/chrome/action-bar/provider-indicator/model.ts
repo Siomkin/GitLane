@@ -2,6 +2,7 @@ import { CURSOR_ORIGIN_HOST, ForgeKind } from "@/lib/api";
 import type { RepoForge } from "@/lib/api";
 import { FORGE_NAMES } from "@/lib/forgeHelp";
 import { i18n } from "@/lib/i18n";
+import { authorityFromHttpUrl } from "@/lib/remoteForge";
 import type { ProviderState } from "./state";
 import type { ProviderPopoverModel } from "./popoverTypes";
 
@@ -28,10 +29,16 @@ const slugOf = (webUrl: string | null, host: string | null): string => {
   return webUrl ? webUrlSlug(webUrl) || host || fallback : (host ?? fallback);
 };
 
-type PrForge = typeof ForgeKind.GitHub | typeof ForgeKind.GitLab | typeof ForgeKind.Bitbucket | typeof ForgeKind.CursorOrigin;
+type PrForge =
+  | typeof ForgeKind.GitHub
+  | typeof ForgeKind.GitLab
+  | typeof ForgeKind.Bitbucket
+  | typeof ForgeKind.Gitea
+  | typeof ForgeKind.Forgejo
+  | typeof ForgeKind.CursorOrigin;
 type PrVariant = "connected" | "transport-auth" | "needs-auth";
 type Links = Pick<ProviderPopoverModel, "hostEyebrow" | "hostLinks" | "settings">;
-type PrForgeI18nKey = "github" | "gitlab" | "bitbucket" | "cursorOrigin";
+type PrForgeI18nKey = "github" | "gitlab" | "bitbucket" | "gitea" | "forgejo" | "cursorOrigin";
 
 const NO_LINKS: Links = { hostEyebrow: null, hostLinks: [], settings: null };
 
@@ -99,6 +106,43 @@ const PR_FORGE_SPEC: Record<PrForge, PrForgeSpec> = {
     }),
     transportSignIn: false,
   },
+  // Gitea & Forgejo: `/pulls`, `/issues`, `/settings` built from port-preserving webUrl.
+  [ForgeKind.Gitea]: {
+    defaultHost: "gitea.com",
+    i18nKey: "gitea",
+    isMergeRequest: false,
+    links: (webUrl, host, prCount) => ({
+      hostEyebrow: i18n.t("chrome:provider.popover.onHost", { host }),
+      hostLinks: [
+        { icon: "pr", label: i18n.t("chrome:provider.popover.pullRequestsCount", { count: prCount }), href: `${webUrl}/pulls` },
+        { icon: "issue", label: i18n.t("chrome:provider.popover.issues"), href: `${webUrl}/issues` },
+      ],
+      settings: {
+        eyebrow: i18n.t("chrome:provider.popover.settingsOnHost", { host }),
+        mono: "/settings",
+        links: [{ icon: "gear", label: i18n.t("chrome:provider.popover.general"), href: `${webUrl}/settings` }],
+      },
+    }),
+    transportSignIn: true,
+  },
+  [ForgeKind.Forgejo]: {
+    defaultHost: "codeberg.org",
+    i18nKey: "forgejo",
+    isMergeRequest: false,
+    links: (webUrl, host, prCount) => ({
+      hostEyebrow: i18n.t("chrome:provider.popover.onHost", { host }),
+      hostLinks: [
+        { icon: "pr", label: i18n.t("chrome:provider.popover.pullRequestsCount", { count: prCount }), href: `${webUrl}/pulls` },
+        { icon: "issue", label: i18n.t("chrome:provider.popover.issues"), href: `${webUrl}/issues` },
+      ],
+      settings: {
+        eyebrow: i18n.t("chrome:provider.popover.settingsOnHost", { host }),
+        mono: "/settings",
+        links: [{ icon: "gear", label: i18n.t("chrome:provider.popover.general"), href: `${webUrl}/settings` }],
+      },
+    }),
+    transportSignIn: true,
+  },
   // Cursor Origin uses the Cursor brand mark; never falls through to GitHub
   // copy or the "No PRs" forge model.
   [ForgeKind.CursorOrigin]: {
@@ -116,6 +160,17 @@ const PR_FORGE_SPEC: Record<PrForge, PrForgeSpec> = {
 
 const isPrForgeKind = (kind: ForgeKind | null): kind is PrForge => kind != null && kind in PR_FORGE_SPEC;
 
+const displayAuthority = (forge: RepoForge, fallback: string): string => {
+  const webAuth = authorityFromHttpUrl(forge.webUrl);
+  if (forge.host) {
+    if (webAuth && !forge.host.includes(":") && webAuth.startsWith(`${forge.host.toLowerCase()}:`)) {
+      return webAuth;
+    }
+    return forge.host;
+  }
+  return webAuth ?? fallback;
+};
+
 /** A recognised PR-capable remote — signed in (`connected`), git auth only
  * (`transport-auth`), or not signed in (`needs-auth`). `kind` picks the spec;
  * a null kind is the GitHub default. */
@@ -127,7 +182,7 @@ const prForgeModel = (
 ): ProviderPopoverModel => {
   const spec = PR_FORGE_SPEC[kind];
   const { label } = FORGE_NAMES[kind];
-  const host = forge.host ?? spec.defaultHost;
+  const host = displayAuthority(forge, spec.defaultHost);
   const base = {
     headerForge: kind,
     headerIcon: "cloud" as const,
@@ -206,8 +261,8 @@ const prForgeModel = (
 /** A non-PR forge: recognised (Azure/Gitea/Forgejo) or an unrecognised host. The
  * repo link still works; pull requests do not. */
 const forgeModel = (forge: RepoForge): ProviderPopoverModel => {
-  const host = forge.host ?? i18n.t("chrome:provider.remoteFallback");
-  const label = forge.forge ?? forge.host ?? i18n.t("chrome:provider.thisRemoteFallback");
+  const host = displayAuthority(forge, i18n.t("chrome:provider.remoteFallback"));
+  const label = forge.forge ?? displayAuthority(forge, i18n.t("chrome:provider.thisRemoteFallback"));
   return {
     headerForge: forge.kind,
     headerIcon: "cloud",

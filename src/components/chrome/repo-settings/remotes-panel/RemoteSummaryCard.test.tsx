@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import type { RemoteInfo } from "@/lib/api";
+import { ForgeKind, type RemoteInfo } from "@/lib/api";
 import { RemoteSummaryCard } from "./RemoteSummaryCard";
 
 // The card's readiness follows the account label it's given (`prsReady = prs &&
@@ -49,5 +49,20 @@ describe("RemoteSummaryCard", () => {
   it("a non-PR forge → pull requests unavailable", () => {
     render(<RemoteSummaryCard remote={remote("https://dev.azure.com/org/proj/_git/repo")} accountLabel={null} />);
     expect(screen.getByText("Pull requests unavailable")).toBeInTheDocument();
+  });
+
+  it("self-hosted Gitea with forgeOverride and custom port preserves host:port and enables PRs", () => {
+    const giteaRemote: RemoteInfo = {
+      name: "origin",
+      fetchUrl: "ssh://git@git.example.com:2222/alice/acme-api.git",
+      pushUrl: "ssh://git@git.example.com:2222/alice/acme-api.git",
+      isDefault: true,
+      forgeOverride: ForgeKind.Gitea,
+      webUrlOverride: "https://git.example.com:3000",
+    };
+    render(<RemoteSummaryCard remote={giteaRemote} accountLabel="@alice" />);
+    expect(screen.getByText("git.example.com:3000")).toBeInTheDocument();
+    expect(screen.getByText("Pull requests enabled")).toBeInTheDocument();
+    expect(screen.getByText("@alice")).toBeInTheDocument();
   });
 });

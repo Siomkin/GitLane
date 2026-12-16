@@ -10,7 +10,8 @@
 
 import { ForgeKind, type ForgeAuthStatus } from "@/lib/api";
 import { i18n } from "@/lib/i18n";
-import { detectRemoteUrl, providerLabel, type RemoteProvider } from "@/lib/remotes";
+import { effectiveRemoteInfo } from "@/lib/remoteForge";
+import { providerLabel, type RemoteProvider } from "@/lib/remotes";
 import {
   accountMatchesRemoteHost,
   pickProviderTokenForHost,
@@ -18,6 +19,7 @@ import {
   TOKEN_ACCOUNT_PREFIX,
   type StoredProviderToken,
 } from "@/store/accounts";
+import type { AccountsConnectPrefill } from "@/store/ui";
 
 /** Option value for "no bound account" — the select needs a string. */
 export const SYSTEM_ACCOUNT = "";
@@ -46,6 +48,9 @@ export interface RemoteAccountPickerModel {
   /** Shown instead of the picker when no account matches: why this remote
    * uses system git credentials, and what (if anything) would enable one. */
   note: string | null;
+  /** Onboarding prefill derived from the exact same resolved target as
+   * `provider` so split-provider remotes never mix fetch host with push forge. */
+  connectPrefill?: AccountsConnectPrefill;
 }
 
 /** Whether glab authenticates a GitLab remote for us: the same gate `gitlabGlab`
@@ -64,19 +69,39 @@ function glabManages(provider: RemoteProvider, status: ForgeAuthStatus | undefin
 const FORGE_PROVIDER: Partial<Record<RemoteProvider, string>> = {
   gitlab: "gitlab",
   bitbucket: "bitbucket",
+  gitea: "gitea",
+  forgejo: "forgejo",
   azure: "azure-devops",
   [ForgeKind.CursorOrigin]: ForgeKind.CursorOrigin,
 };
 
 export function remoteAccountPickerModel(
-  remote: { fetchUrl: string; pushUrl: string },
+  remote: {
+    fetchUrl: string;
+    pushUrl: string;
+    forgeOverride?: string | null;
+    webUrlOverride?: string | null;
+  },
   accounts: PickerAccount[],
   forgeAuth: ForgeAuthStatus[] = [],
   tokens: Record<string, StoredProviderToken> = {},
   chosenTokenKey?: string,
 ): RemoteAccountPickerModel {
-  const url = remote.pushUrl || remote.fetchUrl;
-  const info = detectRemoteUrl(url);
+  const info = effectiveRemoteInfo({
+    fetchUrl: remote.fetchUrl,
+    pushUrl: remote.pushUrl,
+    forgeOverride: remote.forgeOverride ?? null,
+    webUrlOverride: remote.webUrlOverride ?? null,
+  });
+  const prefillHost = info.displayHost ?? info.credentialHost ?? info.host;
+  const connectPrefill: AccountsConnectPrefill | undefined = prefillHost
+    ? {
+        host: prefillHost,
+        ...(info.user ? { username: info.user } : {}),
+        webRoot: info.webRoot,
+        replaceToken: false,
+      }
+    : undefined;
   // SSH remotes carry no account username — the SSH key IS the account
   // (gitcredentials only governs http(s) contexts). Never offer a picker.
   if (info.ssh) {
@@ -90,6 +115,7 @@ export function remoteAccountPickerModel(
       options: [],
       selected: SYSTEM_ACCOUNT,
       note: i18n.t("settings:repoSettings.remotes.accountPicker.sshNote"),
+      connectPrefill,
     };
   }
   const matching = info.host ? accounts.filter((a) => accountMatchesRemoteHost(a, info)) : [];
@@ -140,6 +166,7 @@ export function remoteAccountPickerModel(
     ],
     selected: selectedValue(),
     note: noAccountNote(info.provider, info.host, info.user, false, forgeAuth),
+    connectPrefill,
   };
 }
 

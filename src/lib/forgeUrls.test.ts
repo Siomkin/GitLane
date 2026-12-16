@@ -45,6 +45,28 @@ describe("branchWebUrl", () => {
         "main",
       ),
     ).toBe("https://cursor.com/codebase/siomkin/lattice/tree/main");
+    expect(
+      branchWebUrl(
+        forge({
+          kind: ForgeKind.Gitea,
+          forge: "Gitea",
+          host: "git.example.com:3000",
+          webUrl: "https://git.example.com:3000/alice/acme",
+        }),
+        "feat/oauth",
+      ),
+    ).toBe("https://git.example.com:3000/alice/acme/src/branch/feat/oauth");
+    expect(
+      branchWebUrl(
+        forge({
+          kind: ForgeKind.Forgejo,
+          forge: "Forgejo",
+          host: "code.example.com:8443",
+          webUrl: "https://code.example.com:8443/alice/acme",
+        }),
+        "main",
+      ),
+    ).toBe("https://code.example.com:8443/alice/acme/src/branch/main");
   });
 
   it("preserves slashes in hierarchical branch names but escapes the rest", () => {

@@ -196,6 +196,18 @@
         "needsAuthNote": "这是一个 Bitbucket 远程仓库，但尚未配置 Git 认证。请添加用于 GCM/凭据助手的 HTTPS 用户名或使用 SSH。",
         "needsAuthPrimary": "设置 Bitbucket 认证"
       },
+      "gitea": {
+        "transportNote": "Git 获取和推送可通过 SSH 或 HTTPS 凭据正常工作。请在 设置 → 账户 中保存 Gitea 访问令牌，以在 GitLane 中启用 Pull Request。",
+        "needsAuthChip": "添加令牌",
+        "needsAuthNote": "请在 设置 → 账户 中为此服务器保存 Gitea 访问令牌，以在 GitLane 中启用 Pull Request。",
+        "needsAuthPrimary": "添加 Gitea 令牌"
+      },
+      "forgejo": {
+        "transportNote": "Git 获取和推送可通过 SSH 或 HTTPS 凭据正常工作。请在 设置 → 账户 中保存 Forgejo 访问令牌，以在 GitLane 中启用 Pull Request。",
+        "needsAuthChip": "添加令牌",
+        "needsAuthNote": "请在 设置 → 账户 中为此服务器保存 Forgejo 访问令牌，以在 GitLane 中启用 Pull Request。",
+        "needsAuthPrimary": "添加 Forgejo 令牌"
+      },
       "cursorOrigin": {
         "transportNote": "Git 获取和推送通过此远程仓库的 HTTPS URL（GCM/凭据助手）或 SSH 进行。使用 origin 登录即可在 GitLane 中启用 Cursor Origin Pull Request。",
         "needsAuthChip": "登录",

@@ -23,7 +23,7 @@ use crate::git::types::{
 };
 
 use super::ForgeKind;
-use super::domain::{GithubContext, GithubError, GithubRepository};
+use super::domain::{GithubContext, GithubError, GithubRepository, ResolvedRepository};
 use super::service::{ALL_STATE_ACTIONS, ForgeIdentity, GithubProvider, MERGE_OR_SQUASH};
 use crate::git::types::ForgeCapabilities;
 
@@ -49,23 +49,29 @@ impl GithubProvider for OriginProvider {
         &self,
         workdir: &str,
         _account: Option<&GithubAccountRef>,
-    ) -> Result<GithubRepository, GithubError> {
-        let (host, project) = forge::project_for(workdir, forge::ForgeKind::CursorOrigin).ok_or_else(|| {
-            GithubError::CommandFailed(format!(
-                "Could not resolve a Cursor Origin repository for {workdir}. Check that the repo has an {} remote.",
-                ForgeKind::CURSOR_ORIGIN_HOST
-            ))
-        })?;
-        let (owner, name) = project
+    ) -> Result<ResolvedRepository, GithubError> {
+        let resolved = forge::resolved_project_for(workdir, forge::ForgeKind::CursorOrigin)
+            .ok_or_else(|| {
+                GithubError::CommandFailed(format!(
+                    "Could not resolve a Cursor Origin repository for {workdir}. Check that the repo has an {} remote.",
+                    ForgeKind::CURSOR_ORIGIN_HOST
+                ))
+            })?;
+        let (owner, name) = resolved
+            .project
             .split_once('/')
             .filter(|(owner, name)| !owner.is_empty() && !name.is_empty() && !name.contains('/'))
             .ok_or_else(|| GithubError::RepositoryNotFound {
                 workdir: workdir.to_string(),
             })?;
-        Ok(GithubRepository {
-            host: host.into(),
-            owner: owner.to_string(),
-            name: name.to_string(),
+        Ok(ResolvedRepository {
+            repository: GithubRepository {
+                host: resolved.authority.into(),
+                owner: owner.to_string(),
+                name: name.to_string(),
+            },
+            api_root: resolved.api_root,
+            remote_authority: Some(resolved.remote_authority),
         })
     }
 

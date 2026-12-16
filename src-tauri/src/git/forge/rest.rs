@@ -126,7 +126,7 @@ impl<'a> RestClient<'a> {
         )
     }
 
-    /// POST a raw JSON body (nested-JSON APIs like Bitbucket's create/merge).
+    /// POST a raw JSON body (nested-JSON APIs like Bitbucket/Gitea create/merge).
     pub fn post_json(
         &self,
         operation: &'static str,
@@ -137,6 +137,25 @@ impl<'a> RestClient<'a> {
         self.finish(
             operation,
             self.http.post_json_with_limit(
+                &self.url(path),
+                body,
+                &headers,
+                PROVIDER_JSON_RESPONSE_LIMIT,
+            ),
+        )
+    }
+
+    /// PATCH a raw JSON body (e.g. Gitea/Forgejo PR close/reopen).
+    pub fn patch_json(
+        &self,
+        operation: &'static str,
+        path: &str,
+        body: &str,
+    ) -> Result<String, GithubError> {
+        let headers = self.headers("application/json");
+        self.finish(
+            operation,
+            self.http.patch_json_with_limit(
                 &self.url(path),
                 body,
                 &headers,

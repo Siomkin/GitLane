@@ -169,7 +169,7 @@ describe("AccountsPanel", () => {
     expect(screen.getByText("@alice")).toBeInTheDocument();
   });
 
-  it("offers GitHub, GitLab, Bitbucket, Cursor Origin, and Azure DevOps in the picker", () => {
+  it("offers GitHub, GitLab, Bitbucket, Gitea, Forgejo, Cursor Origin, and Azure DevOps in the picker", () => {
     useAccounts.setState({ forgeAuth: [gitlabMissing, bitbucketManual, azureMissing] });
     render(<AccountsPanel />);
     fireEvent.click(screen.getByRole("button", { name: "Add a provider" }));
@@ -177,10 +177,10 @@ describe("AccountsPanel", () => {
     expect(screen.getByRole("button", { name: /GitHub/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /GitLab/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Bitbucket/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Gitea/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Forgejo/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Cursor Origin/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Azure DevOps/ })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Gitea/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: /Forgejo/ })).toBeNull();
   });
 
   it("Add a provider → GitHub opens the device sign-in dialog", () => {
@@ -469,7 +469,7 @@ describe("AccountsPanel", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Access token" }));
     // Azure has no GitLane keychain token: the helper is the only storage.
     expect(screen.queryByRole("radio", { name: /GitLane, in your system keychain/ })).toBeNull();
-    expect(screen.getByText(/GitLane keeps its own tokens for GitHub, GitLab and Bitbucket only/)).toBeInTheDocument();
+    expect(screen.getByText(/GitLane keeps its own tokens for GitHub, GitLab, Bitbucket, Gitea and Forgejo only/)).toBeInTheDocument();
     expect(screen.getByText("Your helper")).toBeInTheDocument();
     fireEvent.change(screen.getByPlaceholderText("HTTPS username"), { target: { value: "alex" } });
     fireEvent.change(screen.getByPlaceholderText("Token / password"), { target: { value: "azure-secret" } });

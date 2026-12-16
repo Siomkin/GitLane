@@ -3,7 +3,7 @@ import { ForgeKind, type ForgeAuthStatus, type RepoSummary } from "@/lib/api";
 import { emptyIpcInvoke, emptyIpcPayload } from "@/test/ipcFixtures";
 import { useRepo } from "@/store/repo";
 import { useAccounts, type Account } from "@/store/accounts";
-import { readRemoteTokenChoice } from "@/store/accountsStorage";
+import { readRemoteTokenChoice, writeRemoteTokenChoice } from "@/store/accountsStorage";
 import { useNotifications } from "@/store/notifications";
 import { usePulls } from "@/store/pulls";
 
@@ -145,7 +145,7 @@ describe("per-remote accounts — choosing a keychain token", () => {
 
       expect(auth()).toMatchObject({ mode: "providerToken", providerAccountId: "Octocat-token" });
       expect(useAccounts.getState().prAccountRef()).toMatchObject({ accountId: "Octocat-token" });
-      expect(useAccounts.getState().githubTokenPr().label).toBe("@Octocat");
+      expect(useAccounts.getState().prAuthFor(ForgeKind.GitHub).label).toBe("@Octocat");
     });
 
     it("forgets the choice when the remote moves to gh", async () => {
@@ -783,5 +783,288 @@ describe("per-remote accounts — git-native (URL username, gitcredentials(7))",
       username: "ada",
     });
     expect(identityCmds(invokeMock.mock.calls)).toHaveLength(0);
+  });
+
+  it("giteaPr, forgejoPr, and prAccountRef resolve custom-port keychain tokens including SSH + webUrlOverride", () => {
+    useAccounts.setState({
+      accounts: [],
+      providerTokens: {
+        "git.example.com:3000\0alice": {
+          provider: "gitea",
+          credentialHost: "git.example.com:3000",
+          login: "alice",
+          accountId: "tok-gitea-1",
+          savedAt: 100,
+        },
+        "codeberg.example:3001\0bob": {
+          provider: "forgejo",
+          credentialHost: "codeberg.example:3001",
+          login: "bob",
+          accountId: "tok-forgejo-1",
+          savedAt: 100,
+        },
+      },
+    });
+    useRepo.setState({
+      summary,
+      forge: {
+        hasRemote: true,
+        kind: ForgeKind.Gitea,
+        forge: "Gitea",
+        host: "git.example.com:3000",
+        webUrl: "https://git.example.com:3000/alice/acme-api",
+      },
+      remotes: [
+        {
+          ...remoteInfo("origin", "ssh://git@git.example.com:2222/alice/acme-api.git"),
+          forgeOverride: "gitea",
+          webUrlOverride: "https://git.example.com:3000",
+        },
+      ],
+    });
+
+    expect(useAccounts.getState().prAuthFor(ForgeKind.Gitea)).toEqual({
+      ready: true,
+      label: "@alice",
+      awaitsForgeAuth: false,
+    });
+    expect(useAccounts.getState().prAccountRef()).toEqual({
+      provider: "native",
+      host: "git.example.com:3000",
+      accountId: "tok-gitea-1",
+      login: "alice",
+    });
+
+    useRepo.setState({
+      summary,
+      forge: {
+        hasRemote: true,
+        kind: ForgeKind.Forgejo,
+        forge: "Forgejo",
+        host: "codeberg.example:3001",
+        webUrl: "https://codeberg.example:3001/bob/app",
+      },
+      remotes: [
+        {
+          ...remoteInfo("origin", "https://codeberg.example:3001/bob/app.git"),
+          forgeOverride: "forgejo",
+        },
+      ],
+    });
+    expect(useAccounts.getState().prAuthFor(ForgeKind.Forgejo)).toEqual({
+      ready: true,
+      label: "@bob",
+      awaitsForgeAuth: false,
+    });
+    expect(useAccounts.getState().prAuthFor(null)).toEqual({
+      ready: false,
+      label: null,
+      awaitsForgeAuth: false,
+    });
+    expect(useAccounts.getState().prAccountRef()).toEqual({
+      provider: "native",
+      host: "codeberg.example:3001",
+      accountId: "tok-forgejo-1",
+      login: "bob",
+    });
+  });
+
+  it("giteaPr and prAccountRef use backend-resolved authority and matched secondary or split-host remote", () => {
+    writeRemoteTokenChoice(path, "gitea", "token:git.example.com:3000\0alice");
+    useAccounts.setState({
+      accounts: [],
+      repoBindingKey: path,
+      providerTokens: {
+        "git.example.com:3000\0alice": {
+          provider: "gitea",
+          credentialHost: "git.example.com:3000",
+          login: "alice",
+          accountId: "tok-alice",
+          savedAt: 100,
+        },
+        "git.example.com:3000\0newest": {
+          provider: "gitea",
+          credentialHost: "git.example.com:3000",
+          login: "newest",
+          accountId: "tok-newest",
+          savedAt: 200,
+        },
+      },
+    });
+
+    // Unrecognized default remote + recognized secondary Gitea remote:
+    // must select the backend-resolved authority and apply the secondary remote's token choice.
+    useRepo.setState({
+      summary,
+      forge: {
+        hasRemote: true,
+        kind: ForgeKind.Gitea,
+        forge: "Gitea",
+        host: "git.example.com:3000",
+        webUrl: "https://git.example.com:3000/alice/repo",
+      },
+      remotes: [
+        remoteInfo("origin", "https://unrecognized.example/a/b.git", true),
+        {
+          ...remoteInfo("gitea", "https://git.example.com:3000/alice/repo.git", false),
+          forgeOverride: "gitea",
+        },
+      ],
+    });
+
+    expect(useAccounts.getState().prAuthFor(ForgeKind.Gitea)).toEqual({
+      ready: true,
+      label: "@alice",
+      awaitsForgeAuth: false,
+    });
+    expect(useAccounts.getState().prAccountRef()).toEqual({
+      provider: "native",
+      host: "git.example.com:3000",
+      accountId: "tok-alice",
+      login: "alice",
+    });
+
+    // Split-host fetch/push default remote: backend resolved the fetch host (`git.example.com:3000`),
+    // so PR auth must not look up tokens under the unrelated push host (`mirror.example.net`).
+    useRepo.setState({
+      summary,
+      forge: {
+        hasRemote: true,
+        kind: ForgeKind.Gitea,
+        forge: "Gitea",
+        host: "git.example.com:3000",
+        webUrl: "https://git.example.com:3000/alice/repo",
+      },
+      remotes: [
+        {
+          name: "origin",
+          fetchUrl: "https://git.example.com:3000/alice/repo.git",
+          pushUrl: "https://mirror.example.net/alice/repo.git",
+          isDefault: true,
+          forgeOverride: "gitea",
+        },
+      ],
+    });
+
+    expect(useAccounts.getState().prAuthFor(ForgeKind.Gitea)).toEqual({
+      ready: true,
+      label: "@newest",
+      awaitsForgeAuth: false,
+    });
+    expect(useAccounts.getState().prAccountRef()).toEqual({
+      provider: "native",
+      host: "git.example.com:3000",
+      accountId: "tok-newest",
+      login: "newest",
+    });
+  });
+
+  it("gitlabPr and prAccountRef prefer REST keychain token over glab when webUrlOverride uses HTTP or a subpath", () => {
+    const glabStatus: ForgeAuthStatus = {
+      provider: "gitlab",
+      forge: "GitLab",
+      cli: "glab",
+      authMethod: "GitLab CLI",
+      available: true,
+      authenticated: true,
+      loginCommand: "glab auth login",
+      docsUrl: "x",
+      notes: "y",
+      account: { username: "glab-user" },
+    };
+    useAccounts.setState({
+      accounts: [],
+      forgeAuth: [glabStatus],
+      providerTokens: {
+        "gitlab.lan:8080\0ada": {
+          provider: "gitlab",
+          credentialHost: "gitlab.lan:8080",
+          login: "ada",
+          accountId: "tok-gl-1",
+          savedAt: 100,
+        },
+      },
+    });
+    useRepo.setState({
+      summary,
+      forge: {
+        hasRemote: true,
+        kind: ForgeKind.GitLab,
+        forge: "GitLab",
+        host: "gitlab.lan:8080",
+        webUrl: "http://gitlab.lan:8080/gitlab/org/app",
+      },
+      remotes: [
+        {
+          ...remoteInfo("origin", "http://gitlab.lan:8080/gitlab/org/app.git", true),
+          forgeOverride: "gitlab",
+          webUrlOverride: "http://gitlab.lan:8080/gitlab",
+        },
+      ],
+    });
+
+    // glab cannot target a reverse-proxy subpath / plain HTTP override, so REST token wins.
+    expect(useAccounts.getState().prAuthFor(ForgeKind.GitLab)).toEqual({
+      ready: true,
+      label: "@ada",
+      awaitsForgeAuth: true,
+    });
+    expect(useAccounts.getState().prAccountRef()).toEqual({
+      provider: "native",
+      host: "gitlab.lan:8080",
+      accountId: "tok-gl-1",
+      login: "ada",
+    });
+
+    // Without a matching keychain token, do not report glab as ready for that override.
+    useAccounts.setState({ providerTokens: {} });
+    expect(useAccounts.getState().prAuthFor(ForgeKind.GitLab)).toEqual({
+      ready: false,
+      label: null,
+      awaitsForgeAuth: true,
+    });
+    expect(useAccounts.getState().prAccountRef()).toBeNull();
+  });
+
+  it("prAuthFor resolves Cursor Origin readiness and labels via forgeAuth", () => {
+    useRepo.setState({
+      summary,
+      forge: {
+        hasRemote: true,
+        kind: ForgeKind.CursorOrigin,
+        forge: "Cursor Origin",
+        host: "origin.cursor.com",
+        webUrl: "https://origin.cursor.com/acme/app",
+      },
+      remotes: [remoteInfo("origin", "https://origin.cursor.com/acme/app.git", true)],
+    });
+    useAccounts.setState({ forgeAuth: [] });
+    expect(useAccounts.getState().prAuthFor(ForgeKind.CursorOrigin)).toEqual({
+      ready: false,
+      label: null,
+      awaitsForgeAuth: true,
+    });
+
+    useAccounts.setState({
+      forgeAuth: [
+        {
+          provider: ForgeKind.CursorOrigin,
+          forge: "Cursor Origin",
+          cli: "origin",
+          authMethod: "Origin CLI",
+          available: true,
+          authenticated: true,
+          loginCommand: "origin auth login",
+          docsUrl: "x",
+          notes: "y",
+          account: { username: "ada" },
+        },
+      ],
+    });
+    expect(useAccounts.getState().prAuthFor(ForgeKind.CursorOrigin)).toEqual({
+      ready: true,
+      label: "@ada",
+      awaitsForgeAuth: true,
+    });
   });
 });

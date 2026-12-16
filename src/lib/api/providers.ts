@@ -4,13 +4,14 @@ import {
   credentialSaveResultSchema,
   forgeAccountSchema,
   forgeAuthStatusSchema,
+  forgeProbeResultSchema,
   providerOauthResultSchema,
   providerTokenStatusSchema,
 } from "@/lib/api/schemas";
 import { parse } from "@/lib/api/validate";
 import { z } from "zod";
 
-import { ForgeKind } from "./git/types/repo";
+import { ForgeKind, type ForgeProbeResult } from "./git/types/repo";
 
 export type ForgeAuthProvider =
   | "gitlab"
@@ -175,6 +176,14 @@ export const providersApi = {
     ),
   /** Cancel an in-flight {@link providerOauthSignIn}, discarding any codes. */
   cancelProviderOauthSignIn: () => invoke<void>("cancel_provider_oauth_sign_in"),
+  /** Probe a self-hosted server's public version endpoint on user click to
+   * detect Gitea or Forgejo. Never sends credentials. */
+  probeRemoteForge: async (webUrl: string): Promise<ForgeProbeResult> =>
+    parse(
+      forgeProbeResultSchema,
+      await invoke("probe_remote_forge", { webUrl }),
+      "probe_remote_forge",
+    ),
   /** Drop the backend's cached external-tool probes (git version, gh / origin
    * capabilities, glab presence) so the next operation re-detects each tool —
    * how a CLI installed or upgraded mid-session is seen without a relaunch.

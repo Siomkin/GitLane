@@ -75,8 +75,12 @@ host's open repositories; `unwatch_repo` never connects.
   server and what to run there (`remote/server_auth.rs`, `lib/gitError.ts`). Rules:
   [architecture-rules.md §1](../rules/architecture-rules.md); design:
   `openspec/changes/archive/2026-10-30-remote-ssh-repos/`.
-- **Pull requests:** The PR commands (`commands/pulls.rs`) are remote-capable and run as
-  the server's own `gh`/`glab` login. `without_accounts` strips their `account`, and
+- **Pull requests & forge links:** The PR commands (`commands/pulls.rs`) are remote-capable
+  and run as the server's own `gh`/`glab` login. `without_accounts` strips their `account`, and
   `forge_server_login` reports that login (`useServerLogin`) for the SSH chip, the PR
-  panel's sign-in hint, and the "Runs on `<host>` as `<login>`" label on writes. Bitbucket
-  and Cursor Origin need this computer, so the agent refuses them with `unsupportedOnRemote`.
+  panel's sign-in hint, and the "Runs on `<host>` as `<login>`" label on writes. Per-remote
+  `.git/config` overrides (`remote.<name>.gitlaneForge` / `remote.<name>.gitlaneWebUrl`, written
+  via remote-capable `set_remote_forge_config`) work identically on SSH tabs so custom-domain /
+  custom-port web links stay accurate. Bitbucket, Cursor Origin, Gitea, and Forgejo rely on
+  credentials/tokens on this computer (never forwarded to the remote host), so the agent refuses
+  their PR calls with `unsupportedOnRemote`.

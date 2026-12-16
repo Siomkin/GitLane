@@ -360,10 +360,34 @@
       "prOtherTitle": "Ce fournisseur prend en charge les PR, mais les pull requests suivent le remote PR (par défaut).",
       "mrOtherTitle": "Ce fournisseur prend en charge les MR, mais les merge requests suivent le remote MR (par défaut).",
       "edit": "Modifier",
+      "setForge": "Définir la forge…",
       "removeTitle": "Supprimer {{name}}",
       "removeAria": "Supprimer le remote {{name}}",
       "fetch": "fetch",
       "push": "push",
+      "web": "web",
+      "forgeConfig": {
+        "forgeTypeLabel": "Type de forge",
+        "forgeTypeAria": "Type de forge pour {{name}}",
+        "autoDetect": "Détection automatique",
+        "detectButton": "Détecter",
+        "detectTitle": "Interroger le point de terminaison de version de l’API de ce serveur pour identifier Gitea ou Forgejo",
+        "probing": "Vérification du serveur…",
+        "detected": "{{forge}} {{version}} détecté",
+        "detectedNoVersion": "{{forge}} détecté",
+        "notFound": "Aucun serveur Gitea ou Forgejo n’a répondu — sélectionnez une forge manuellement.",
+        "probeError": "Impossible de vérifier le serveur : {{error}}",
+        "webUrlLabel": "URL de base Web et API",
+        "webUrlAria": "URL de base web et API pour {{name}}",
+        "webUrlPlaceholder": "Optionnel (ex. https://git.example.com:3000)",
+        "webUrlHint": "Optionnel pour les remotes SSH ou sous-chemins de reverse proxy. Préserve les ports personnalisés et HTTP(S).",
+        "webUrlErrors": {
+          "scheme": "L’URL web doit commencer par http:// ou https://.",
+          "credentials": "L’URL web ne peut pas contenir de nom d’utilisateur ni de mot de passe intégrés.",
+          "queryOrFragment": "L’URL web ne peut pas contenir de paramètres de requête ni de fragment.",
+          "invalid": "Saisissez une URL de base HTTP(S) valide."
+        }
+      },
       "summary": {
         "defaultRemotePrefix": "Remote par défaut ·",
         "mergeRequestsEnabled": "Merge requests activées",
@@ -523,7 +547,7 @@
         "keychainHint": "GitLane le transmet à Git pour cet hôte, avant tout identifiant enregistré par vos gestionnaires.",
         "helperLabel": "Mon gestionnaire d’identifiants Git",
         "helperHint": "Partagé avec Git dans votre terminal. GitLane le transmet une seule fois et ne stocke rien.",
-        "helperOnlyNote": "GitLane ne conserve ses propres jetons que pour GitHub, GitLab et Bitbucket ; votre gestionnaire d’identifiants Git stocke donc celui-ci.",
+        "helperOnlyNote": "GitLane ne conserve ses propres jetons que pour GitHub, GitLab, Bitbucket, Gitea et Forgejo ; votre gestionnaire d’identifiants Git stocke donc celui-ci.",
         "olderHelperHint": "Si votre gestionnaire renvoie un ancien identifiant enregistré, GitLane indique lequel et propose de l’oublier.",
         "gcmLink": "Git Credential Manager"
       },
@@ -565,6 +589,8 @@
         "bitbucketUsernameBefore": "Avec un jeton API, Git envoie",
         "bitbucketUsernameAfter": ", que GitLane remplit automatiquement.",
         "bitbucketGcmBefore": "Bitbucket recommande GCM comme alternative HTTPS à SSH. Utilisez une URL HTTPS telle que",
+        "giteaRepoScope": "Accès en lecture et écriture pour fetch, push, ainsi que lister, créer, approuver et fusionner des pull requests.",
+        "giteaIssueScope": "Accès en lecture pour afficher les commentaires de discussion des pull requests.",
         "genericNeeds": "Accès en lecture et écriture aux dépôts : lecture pour fetch et pull, écriture pour push. La documentation de {{forge}} indique les réglages exacts."
       },
       "githubCli": {

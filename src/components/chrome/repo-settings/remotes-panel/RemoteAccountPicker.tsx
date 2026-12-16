@@ -4,7 +4,7 @@ import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import { useIsRemoteRepo } from "@/hooks/useIsRemoteRepo";
 import { useAccounts } from "@/store/accounts";
-import type { AccountsConnectIntent } from "@/store/ui";
+import type { AccountsConnectIntent, AccountsConnectPrefill } from "@/store/ui";
 import { connectIntentFor, providerLabel } from "@/lib/remotes";
 import { PlusIcon } from "@/components/ui/icons";
 import { remoteAccountPickerModel, SYSTEM_ACCOUNT, type PickerAccount } from "./remoteAccountOptions";
@@ -24,7 +24,13 @@ export const RemoteAccountPicker = ({
   onPick,
   onConnect,
 }: {
-  remote: { name: string; fetchUrl: string; pushUrl: string };
+  remote: {
+    name: string;
+    fetchUrl: string;
+    pushUrl: string;
+    forgeOverride?: string | null;
+    webUrlOverride?: string | null;
+  };
   accounts: PickerAccount[];
   /** CLI auth probes for non-GitHub forges — keeps the note in step with the
    * Accounts page (a glab sign-in is acknowledged, not denied). */
@@ -32,7 +38,7 @@ export const RemoteAccountPicker = ({
   busy: boolean;
   onPick: (id: string | null) => void;
   /** Hand off to Settings → Accounts on this provider's connect view. */
-  onConnect: (intent: AccountsConnectIntent) => void;
+  onConnect: (intent: AccountsConnectIntent, prefill?: AccountsConnectPrefill) => void;
 }) => {
   const { t } = useTranslation("settings");
   const chosenTokenKey = useAccounts((s) => s.remoteTokenChoice(remote.name));
@@ -90,7 +96,7 @@ export const RemoteAccountPicker = ({
       {connectIntent &&
         (hasPicker ? (
           <button type="button"
-            onClick={() => onConnect(connectIntent)}
+            onClick={() => onConnect(connectIntent, model.connectPrefill)}
             className={cn(
               "h-8 rounded-lg px-2 text-[12.5px] font-medium text-neutral-500 hover:bg-black/[0.05] hover:text-neutral-700 dark:text-neutral-400 dark:hover:bg-white/[0.06] dark:hover:text-neutral-200",
               focusRing,
@@ -100,7 +106,7 @@ export const RemoteAccountPicker = ({
           </button>
         ) : (
           <button type="button"
-            onClick={() => onConnect(connectIntent)}
+            onClick={() => onConnect(connectIntent, model.connectPrefill)}
             className={cn(
               "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-black/10 px-3 text-[12.5px] font-semibold text-neutral-700 hover:bg-black/[0.04] dark:border-white/15 dark:text-neutral-200 dark:hover:bg-white/[0.06]",
               focusRing,

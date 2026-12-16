@@ -182,6 +182,8 @@
     "refresh": "Aktualisieren",
     "refreshTitle": "Pull Requests aktualisieren",
     "switchAccount": "Konto wechseln",
+    "addToken": "Token hinzufügen",
+    "configureRemote": "Remote konfigurieren",
     "updateToken": "Token aktualisieren",
     "updatedAgo": "Aktualisiert vor {{age}}",
     "updating": "Wird aktualisiert…"

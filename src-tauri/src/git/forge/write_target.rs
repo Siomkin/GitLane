@@ -67,7 +67,7 @@ pub fn check_then_write<T>(
 #[cfg(test)]
 mod tests {
     use super::super::ApiAuthority;
-    use super::super::domain::GithubRepository;
+    use super::super::domain::{GithubRepository, ResolvedRepository};
     use super::super::gh_provider::GhProvider;
     use super::super::service::ForgeIdentity;
     use super::*;
@@ -93,7 +93,7 @@ mod tests {
             &self,
             _: &str,
             _: Option<&GithubAccountRef>,
-        ) -> Result<GithubRepository, GithubError> {
+        ) -> Result<ResolvedRepository, GithubError> {
             unreachable!()
         }
         fn list_prs(&self, _: &GithubContext) -> Result<Vec<PullRequestSummary>, GithubError> {
@@ -139,6 +139,7 @@ mod tests {
                 owner: "acme".into(),
                 name: "app".into(),
             },
+            api_root: "https://github.com".into(),
             account: None,
         }
     }

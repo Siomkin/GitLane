@@ -55,11 +55,13 @@ mod diff;
 mod domain;
 mod dto;
 mod gh_provider;
+mod gitea;
 mod gitlab;
 mod modes;
 mod origin;
 mod pagination;
 mod parsing;
+mod probe;
 mod prs;
 mod resolution;
 mod rest;
@@ -101,11 +103,18 @@ pub(crate) use gitlab::probe_glab;
 pub(crate) use origin::OriginCapabilities;
 pub(crate) use origin::probe_origin;
 pub use parsing::{ApiAuthority, credential_host_for_url};
-pub use resolution::{
-    bitbucket_repo, default_push_remote, detect, github_project, project_for,
-    remote_credential_host_for, summary,
+pub use probe::probe_remote_forge;
+#[cfg(test)]
+pub use resolution::github_project;
+pub(crate) use resolution::overrides::{
+    FORGE_CONFIG_SUFFIX, WEB_URL_CONFIG_SUFFIX, parse_forge_override, read_remote_override,
 };
-pub(crate) use resolution::{default_remote_name, remote_api_authority_for_project};
+pub(crate) use resolution::web_url::{parse_web_url_override, web_root_with_authority};
+pub use resolution::{default_push_remote, detect, remote_credential_host_for, summary};
+pub(crate) use resolution::{default_remote_name, first_remote_host};
+pub(in crate::git::forge) use resolution::{
+    github_resolved_project, resolved_bitbucket_repo, resolved_project_for,
+};
 
 // Interactive `gh auth login --web` device flow (GL-106). Unlike the request/
 // response API above it drives a long-lived PTY child, so it manages its own

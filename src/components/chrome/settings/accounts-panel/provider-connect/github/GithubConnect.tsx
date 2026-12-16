@@ -26,8 +26,9 @@ export function GithubConnect({
   prefill?: AccountsConnectPrefill | null;
 }) {
   useTranslation("settings");
-  const [method, setMethod] = useState(() => (prefill ? "token" : initialMethod(reason)));
-  const fromFailure = reason !== null || prefill !== null;
+  const forceToken = Boolean(prefill && prefill.replaceToken !== false);
+  const [method, setMethod] = useState(() => (forceToken ? "token" : initialMethod(reason)));
+  const fromFailure = reason !== null || forceToken;
   return (
     <div className="flex flex-col gap-4">
       <MethodSwitch value={method} options={githubMethods()} onChange={setMethod} />

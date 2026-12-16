@@ -182,6 +182,8 @@
     "refresh": "刷新",
     "refreshTitle": "刷新 Pull Request 列表",
     "switchAccount": "切换账号",
+    "addToken": "添加令牌",
+    "configureRemote": "配置远程仓库",
     "updateToken": "更新令牌",
     "updatedAgo": "{{age}}前更新",
     "updating": "正在更新…"

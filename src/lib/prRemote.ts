@@ -6,17 +6,18 @@
 // HostMismatch check remains the enforcement layer.
 
 import type { RepoForge } from "./api";
+import { authoritiesMatch } from "./remoteForge";
 
-/** The PR remote's normalized host, or null while unknown. */
+/** The PR remote's normalized host (preserving explicit port), or null while unknown. */
 export function prRemoteHost(forge: RepoForge | null): string | null {
   return forge?.host?.toLowerCase() ?? null;
 }
 
-/** Whether an account can serve this repo's PR remote (same host). */
+/** Whether an account can serve this repo's PR remote (same authority). */
 export function accountMatchesPrRemote(
   account: { host: string },
   forge: RepoForge | null,
 ): boolean {
   const host = prRemoteHost(forge);
-  return host === null || account.host.toLowerCase() === host;
+  return host === null || authoritiesMatch(account.host, host);
 }
