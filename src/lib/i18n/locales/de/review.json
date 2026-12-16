@@ -119,6 +119,11 @@
     "hiddenLines_other": "{{count}} ausgeblendete Zeilen",
     "contextExpandUnavailable": "Datei ist zu groß, um Kontext inline zu erweitern."
   },
+  "differenceNav": {
+    "aria": "Unterschiedsnavigation",
+    "previous": "Vorheriger Unterschied",
+    "next": "Nächster Unterschied"
+  },
   "header": {
     "changes": "Änderungen",
     "fullFile": "Ganze Datei",
@@ -217,8 +222,6 @@
     "head": "HEAD",
     "workingTree": "Arbeitsverzeichnis",
     "toolbarAria": "Einbeziehen-Diff",
-    "previousDifference": "Vorheriger Unterschied",
-    "nextDifference": "Nächster Unterschied",
     "previousFile": "Vorherige Datei",
     "filePositionAria": "Dateiposition",
     "filePosition": "{{current}}/{{total}} Dateien",

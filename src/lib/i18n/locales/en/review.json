@@ -119,6 +119,11 @@
     "hiddenLines_other": "{{count}} hidden lines",
     "contextExpandUnavailable": "File is too large to expand context inline."
   },
+  "differenceNav": {
+    "aria": "Difference navigation",
+    "previous": "Previous difference",
+    "next": "Next difference"
+  },
   "header": {
     "changes": "Changes",
     "fullFile": "Full file",
@@ -217,8 +222,6 @@
     "head": "HEAD",
     "workingTree": "Working tree",
     "toolbarAria": "Include diff",
-    "previousDifference": "Previous difference",
-    "nextDifference": "Next difference",
     "previousFile": "Previous file",
     "filePositionAria": "File position",
     "filePosition": "{{current}}/{{total}} files",

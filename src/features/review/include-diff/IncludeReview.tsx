@@ -1,11 +1,16 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Difference } from "@/lib/api";
 import { fileWriteGuard } from "@/lib/advancedRepoState";
 import { cn } from "@/lib/cn";
 import { localized, t as i18nT } from "@/lib/i18n";
 import { isMac } from "@/lib/platform";
-import { matchesEvent, SHORTCUTS, ShortcutId } from "@/lib/shortcuts";
+import {
+  matchesEvent,
+  normalizePhysicalCode,
+  SHORTCUTS,
+  ShortcutId,
+} from "@/lib/shortcuts";
 import { focusRing } from "@/lib/ui";
 import { useIsRemoteRepo } from "@/hooks/useIsRemoteRepo";
 import { selectFileGuarded as selectFile } from "@/store/guardedExits";
@@ -14,6 +19,10 @@ import { useUi } from "@/store/ui";
 import { TriStateCheckbox } from "@/components/ui/TriStateCheckbox";
 import { includeRows } from "@/features/changes/includeList";
 import { BinaryDiff } from "@/features/review/BinaryDiff";
+import {
+  canHandleDifferenceShortcut,
+  useDifferenceNavShortcut,
+} from "@/features/review/diff-hunk-nav";
 import { emptyDiffNotice } from "@/features/review/diffRows";
 import { EmptyDiff } from "@/features/review/EmptyDiff";
 import { ReviewHeader, type DiffMode } from "@/features/review/ReviewHeader";
@@ -39,13 +48,7 @@ type Nav = {
   edge: "first" | "last" | null;
 };
 
-const DIFFERENCE_NAV = SHORTCUTS.find((s) => s.id === ShortcutId.DifferenceNav);
 const FILE_NAV = SHORTCUTS.find((s) => s.id === ShortcutId.DiffFileNav);
-
-/** Text fields and the terminal keep their own arrow keys. */
-const ownsArrows = (target: EventTarget | null) =>
-  target instanceof HTMLElement &&
-  target.closest("input, textarea, select, [contenteditable], [data-terminal-host]") !== null;
 
 /** The Include view of one working-tree file: its HEAD-to-working-tree diff with
  * a checkbox per difference (stage / unstage exactly those lines) and a revert
@@ -116,25 +119,18 @@ export function IncludeReview({
     if (target) openFile(target, next.edge);
   };
 
-  // Latest navigation handlers for the window listener, refreshed after each
-  // commit so the listener subscribes once (same idiom as FileEditor's save).
-  const navRef = useRef({ onDifference, onFile });
-  useEffect(() => {
-    navRef.current = { onDifference, onFile };
+  useDifferenceNavShortcut(onDifference, true);
+
+  const handleFileNavKey = useEffectEvent((e: KeyboardEvent) => {
+    if (!canHandleDifferenceShortcut(e)) return;
+    if (FILE_NAV && matchesEvent(FILE_NAV, e, isMac)) {
+      e.preventDefault();
+      onFile(normalizePhysicalCode(e) === "ArrowLeft" ? -1 : 1);
+    }
   });
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || ownsArrows(e.target)) return;
-      if (DIFFERENCE_NAV && matchesEvent(DIFFERENCE_NAV, e, isMac)) {
-        e.preventDefault();
-        navRef.current.onDifference(e.code === "ArrowUp" ? -1 : 1);
-      } else if (FILE_NAV && matchesEvent(FILE_NAV, e, isMac)) {
-        e.preventDefault();
-        navRef.current.onFile(e.code === "ArrowLeft" ? -1 : 1);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", handleFileNavKey);
+    return () => window.removeEventListener("keydown", handleFileNavKey);
   }, []);
 
   const toggle = (d: Difference) => {

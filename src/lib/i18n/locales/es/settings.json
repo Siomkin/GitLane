@@ -202,7 +202,7 @@
       "graphSelect": "Seleccionar el commit enfocado",
       "graphSelectAdditive": "Añadir o quitar el commit enfocado de la selección",
       "fileListNav": "Desplazarse por la lista de archivos modificados",
-      "differenceNav": "Diferencia anterior / siguiente en la vista Incluir (pasa al archivo vecino)",
+      "differenceNav": "Diferencia anterior / siguiente en las vistas de diferencias e Incluir (recorre el archivo o pasa al siguiente)",
       "diffFileNav": "Archivo modificado anterior / siguiente en la vista Incluir",
       "editorSave": "Guardar el archivo abierto",
       "submitForm": "Enviar el formulario enfocado — mensaje de commit, comentario o prompt",

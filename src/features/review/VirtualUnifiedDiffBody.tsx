@@ -17,6 +17,7 @@ import { ContextFoldRow } from "./ContextFoldRow";
 import { HunkCardHeader, UnifiedLine } from "./DiffBody";
 import { spliceUnifiedContextRows } from "./contextExpand";
 import { flattenUnified } from "./diffRows";
+import { findUnifiedFocusRow, focusScrollKey, type HunkFocusTarget } from "./diff-hunk-nav";
 import { useContextExpand, type ContextSource } from "./useContextExpand";
 import { VirtualDiffList } from "./VirtualDiffList";
 
@@ -36,6 +37,7 @@ export function VirtualUnifiedDiffBody({
   repoPath = null,
   contextSource,
   testId,
+  focus,
   hideHunkHeaders = false,
   dimContext = false,
 }: {
@@ -44,6 +46,7 @@ export function VirtualUnifiedDiffBody({
   repoPath?: string | null;
   contextSource?: ContextSource;
   testId?: string;
+  focus?: HunkFocusTarget | null;
   hideHunkHeaders?: boolean;
   dimContext?: boolean;
 }) {
@@ -61,11 +64,14 @@ export function VirtualUnifiedDiffBody({
     if (hideHunkHeaders) return all.filter((r) => r.kind !== "header");
     return spliceUnifiedContextRows(all, gaps, expansions, fileLines, loadingGapId, unavailable);
   }, [hunks, hideHunkHeaders, gaps, expansions, fileLines, loadingGapId, unavailable]);
+  const focusIndex = focus ? findUnifiedFocusRow(rows, focus) : null;
   return (
     <VirtualDiffList
       rows={rows}
       getKey={(row) => row.key}
       testId={testId}
+      scrollToIndex={focusIndex}
+      scrollToKey={focusScrollKey(focus)}
       scrollElementRef={scrollRef}
       renderRow={(row) =>
         row.kind === "fold" ? (

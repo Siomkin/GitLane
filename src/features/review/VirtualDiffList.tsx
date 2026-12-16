@@ -4,8 +4,9 @@
 // file changed. Rows are dynamically measured because a pinned review note grows
 // its row past the default line height.
 
-import { useEffect, useRef, type ReactNode, type RefObject } from "react";
+import { useRef, type ReactNode, type RefObject } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
+import { useVirtualScrollRequest } from "./useVirtualScrollRequest";
 
 /** Default line-row height (unified rows are 22px; split rows 19px). Hunk-card
  * headers and comment-bearing rows are taller and get measured up from here. */
@@ -45,17 +46,8 @@ export function VirtualDiffList<T>({
     getItemKey: (index) => getKey(rows[index], index),
   });
   const items = virtualizer.getVirtualItems();
-  const scrollToIndexRef = useRef(scrollToIndex);
-  scrollToIndexRef.current = scrollToIndex;
-  const virtualizerRef = useRef(virtualizer);
-  virtualizerRef.current = virtualizer;
   const targetKey = scrollToKey !== undefined ? scrollToKey : scrollToIndex;
-  useEffect(() => {
-    const idx = scrollToIndexRef.current;
-    if (targetKey != null && idx != null && idx >= 0) {
-      virtualizerRef.current.scrollToIndex(idx, { align: "center" });
-    }
-  }, [targetKey]);
+  useVirtualScrollRequest(virtualizer, scrollToIndex, targetKey);
 
   return (
     <div

@@ -10,6 +10,7 @@ import { flattenUnified } from "./diffRows";
 import { unifiedTones } from "./diffTones";
 import { hunkBody, hunkStaging, type HunkActionApi } from "./hunkActions";
 import { ChangeMinimap } from "./ChangeMinimap";
+import { findUnifiedFocusRow, focusScrollKey, type HunkFocusTarget } from "./diff-hunk-nav";
 import { FullDiffNotice } from "./FullDiffNotice";
 import { VirtualDiffList } from "./VirtualDiffList";
 import { GUTTER_WIDTH, type DiffGutter } from "./SplitDiff";
@@ -31,7 +32,7 @@ export function UnifiedDiff({
   hunkAction: HunkActionApi | null;
   surface: string;
   gutter?: DiffGutter;
-  focus?: { hunkIndex: number; lineIndex: number } | null;
+  focus?: HunkFocusTarget | null;
   /** Drop the `@@` cards — a whole-file diff is one hunk with nothing to label. */
   hideHunkHeaders?: boolean;
   /** Subtly dim unchanged context lines in full-file mode. */
@@ -56,11 +57,7 @@ export function UnifiedDiff({
     if (hideHunkHeaders) return all.filter((r) => r.kind !== "header");
     return spliceUnifiedContextRows(all, gaps, expansions, fileLines, loadingGapId, unavailable);
   }, [file.hunks, hideHunkHeaders, gaps, expansions, fileLines, loadingGapId, unavailable]);
-  const focusIndex = focus
-    ? rows.findIndex(
-        (r) => r.kind === "line" && r.hunkIndex === focus.hunkIndex && r.lineIndex === focus.lineIndex,
-      )
-    : null;
+  const focusIndex = focus ? findUnifiedFocusRow(rows, focus) : null;
   const diffWhitespace = useUi((s) => s.diffWhitespace);
   const tones = useMemo(() => unifiedTones(file.hunks), [file.hunks]);
   const marks = useMemo(() => wordMarks(file.hunks, diffWhitespace), [file.hunks, diffWhitespace]);
@@ -75,7 +72,7 @@ export function UnifiedDiff({
           getKey={(row) => row.key}
           testId="review-unified-scroll"
           scrollToIndex={focusIndex}
-          scrollToKey={focus ? `${focus.hunkIndex}:${focus.lineIndex}` : null}
+          scrollToKey={focusScrollKey(focus)}
           scrollElementRef={scrollRef}
           renderRow={(row) =>
             row.kind === "fold" ? (

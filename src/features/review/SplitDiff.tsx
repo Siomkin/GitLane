@@ -25,6 +25,7 @@ import { flattenSplit, type SplitRow } from "./diffRows";
 import { splitTones } from "./diffTones";
 import { hunkBody, hunkStaging, type HunkActionApi } from "./hunkActions";
 import { ChangeMinimap } from "./ChangeMinimap";
+import { findSplitFocusRow, focusScrollKey, type HunkFocusTarget } from "./diff-hunk-nav";
 import { FullDiffNotice } from "./FullDiffNotice";
 import { useContextExpand, type ContextSource } from "./useContextExpand";
 import { VirtualDiffList } from "./VirtualDiffList";
@@ -55,7 +56,7 @@ export function SplitDiff({
   surface: string;
   gutter?: DiffGutter;
   /** Scroll the row showing this hunk line into view. */
-  focus?: { hunkIndex: number; lineIndex: number } | null;
+  focus?: HunkFocusTarget | null;
   /** Drop the `@@` cards — a whole-file diff is one hunk with nothing to label. */
   hideHunkHeaders?: boolean;
   /** Subtly dim unchanged context lines in full-file mode. */
@@ -82,14 +83,7 @@ export function SplitDiff({
     if (hideHunkHeaders) return all.filter((r) => r.kind !== "header");
     return spliceSplitContextRows(all, gaps, expansions, fileLines, loadingGapId, unavailable);
   }, [file.hunks, hideHunkHeaders, gaps, expansions, fileLines, loadingGapId, unavailable]);
-  const focusIndex = focus
-    ? rows.findIndex(
-        (r) =>
-          r.kind === "row" &&
-          r.hunkIndex === focus.hunkIndex &&
-          (r.row.left?.lineIndex === focus.lineIndex || r.row.right?.lineIndex === focus.lineIndex),
-      )
-    : null;
+  const focusIndex = focus ? findSplitFocusRow(rows, focus) : null;
   const diffWhitespace = useUi((s) => s.diffWhitespace);
   const tones = useMemo(() => splitTones(file.hunks), [file.hunks]);
   const marks = useMemo(() => wordMarks(file.hunks, diffWhitespace), [file.hunks, diffWhitespace]);
@@ -114,7 +108,7 @@ export function SplitDiff({
           getKey={(row) => row.key}
           testId="review-split-scroll"
           scrollToIndex={focusIndex}
-          scrollToKey={focus ? `${focus.hunkIndex}:${focus.lineIndex}` : null}
+          scrollToKey={focusScrollKey(focus)}
           scrollElementRef={scrollRef}
           renderRow={(row) =>
             row.kind === "fold" ? (

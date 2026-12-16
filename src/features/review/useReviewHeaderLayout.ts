@@ -14,6 +14,7 @@ export interface UseReviewHeaderLayoutOptions {
   locale: string;
   profile: ReviewHeaderProfile;
   showEdit: boolean;
+  showDifferenceNav: boolean;
   dirty: boolean;
   saving: boolean;
   status: string;
@@ -29,6 +30,7 @@ export function useReviewHeaderLayout({
   locale,
   profile,
   showEdit,
+  showDifferenceNav,
   dirty,
   saving,
   status,
@@ -47,7 +49,7 @@ export function useReviewHeaderLayout({
   const statusPillRef = useRef<HTMLSpanElement>(null);
   const changeCountsRef = useRef<HTMLSpanElement>(null);
 
-  const controlKey = `${locale}|${profile}|${showEdit}|${dirty}|${saving}`;
+  const controlKey = `${locale}|${profile}|${showEdit}|${showDifferenceNav}|${dirty}|${saving}`;
   const metadataKey = `${locale}|${status}|${add}|${del}|${binary}`;
 
   const [measurements, setMeasurements] = useState<LayoutMeasurements>({

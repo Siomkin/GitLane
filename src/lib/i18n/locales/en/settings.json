@@ -202,7 +202,7 @@
       "graphSelect": "Select the focused commit",
       "graphSelectAdditive": "Add or remove focused commit from selection",
       "fileListNav": "Move through the changed-file list",
-      "differenceNav": "Previous / next difference in the Include view (wraps into the neighbouring file)",
+      "differenceNav": "Previous / next difference in diff and Include views (wraps within the file or across files)",
       "diffFileNav": "Previous / next changed file in the Include view",
       "editorSave": "Save the open file",
       "submitForm": "Submit the focused form — commit message, comment, or prompt",
