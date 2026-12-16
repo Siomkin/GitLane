@@ -202,7 +202,7 @@
       "graphSelect": "Fokussierten Commit auswählen",
       "graphSelectAdditive": "Fokussierten Commit zur Auswahl hinzufügen oder entfernen",
       "fileListNav": "Durch die Liste der geänderten Dateien bewegen",
-      "differenceNav": "Vorheriger / nächster Unterschied in der Einbeziehen-Ansicht (springt in benachbarte Datei)",
+      "differenceNav": "Vorheriger / nächster Unterschied in Diff- und Einbeziehen-Ansichten (springt innerhalb der Datei oder über Dateien hinweg)",
       "diffFileNav": "Vorherige / nächste geänderte Datei in der Einbeziehen-Ansicht",
       "editorSave": "Geöffnete Datei speichern",
       "submitForm": "Fokussiertes Formular absenden — Commit-Nachricht, Kommentar oder Prompt",

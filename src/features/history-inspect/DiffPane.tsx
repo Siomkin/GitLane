@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { FileDiff } from "@/lib/api";
 import { VirtualUnifiedDiffBody } from "@/features/review/VirtualUnifiedDiffBody";
+import { DiffHunkNavButtons, useHunkNavigation } from "@/features/review/diff-hunk-nav";
 import { BinaryDiff } from "@/features/review/BinaryDiff";
 import { DiffTruncatedNotice } from "@/features/review/DiffBody";
 import { emptyDiffNotice } from "@/features/review/diffRows";
@@ -35,6 +36,8 @@ export function DiffPane({
   const { t } = useTranslation("review");
   const diffWholeFile = useUi((s) => s.diffWholeFile);
   const repoPath = useRepo((s) => s.summary?.path ?? null);
+  const hunkCount = diff && !diff.binary ? diff.hunks.length : 0;
+  const hunkNav = useHunkNavigation(diff, hunkCount, hunkCount > 0);
   if (loading) {
     return (
       <div className="space-y-1.5 p-3.5">
@@ -65,6 +68,13 @@ export function DiffPane({
   // below it as a sibling rather than scrolling away at the end of the rows.
   return (
     <div className="flex h-full min-h-0 flex-col">
+      <div
+        role="toolbar"
+        aria-label={t("differenceNav.aria")}
+        className="flex h-8 flex-none items-center gap-1 border-b border-black/5 px-3 text-[12px] text-neutral-500 dark:border-white/5 dark:text-neutral-400"
+      >
+        <DiffHunkNavButtons onStep={hunkNav.step} disabled={hunkCount === 0} />
+      </div>
       {wholeFileTooLong && (
         <div className="flex h-8 flex-none items-center border-b border-black/5 px-4 text-[12px] text-neutral-500 dark:border-white/5 dark:text-neutral-400">
           {t("diff.wholeFileTooLargeNotice")}
@@ -80,6 +90,7 @@ export function DiffPane({
             repoPath={repoPath}
             contextSource={contextSource}
             testId="inspect-diff-scroll"
+            focus={hunkNav.focus}
             hideHunkHeaders={showingWhole}
             dimContext={showingWhole}
           />

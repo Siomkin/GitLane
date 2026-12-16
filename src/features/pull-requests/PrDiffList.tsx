@@ -1,10 +1,15 @@
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { observeElementRect, useVirtualizer } from "@tanstack/react-virtual";
 import type { FileDiff } from "@/lib/api/git";
 import { StatusPill } from "@/components/ui/StatusBadge";
 import { ChangeCounts } from "@/components/ui/ChangeCounts";
 import { BinaryDiff } from "@/features/review/BinaryDiff";
+import {
+  DiffHunkNavButtons,
+  hunkRowIndices,
+  useHunkNavigation,
+} from "@/features/review/diff-hunk-nav";
 import {
   DiffTruncatedNotice,
   HunkCardHeader,
@@ -29,8 +34,11 @@ export function PrDiffList({
   diffs: FileDiff[];
   surface: string;
 }) {
+  const { t: tReview } = useTranslation("review");
   const scrollRef = useRef<HTMLDivElement>(null);
   const model = useMemo(() => buildPrDiffModel(diffs), [diffs]);
+  const hunkRows = useMemo(() => hunkRowIndices(model.rows), [model.rows]);
+  const hunkNav = useHunkNavigation(surface, hunkRows.length);
   const noteFileForKey = useCallback(
     (key: string) => model.noteFileByKey.get(key) ?? key,
     [model.noteFileByKey],
@@ -60,6 +68,16 @@ export function PrDiffList({
     overscan: PR_DIFF_OVERSCAN,
     useFlushSync: false,
   });
+  const targetIndex = hunkNav.index != null ? (hunkRows[hunkNav.index] ?? null) : null;
+  const targetIndexRef = useRef(targetIndex);
+  targetIndexRef.current = targetIndex;
+  const scrollRequestId = hunkNav.focus?.requestId ?? null;
+  useEffect(() => {
+    if (scrollRequestId == null) return;
+    const index = targetIndexRef.current;
+    if (index == null) return;
+    virtualizer.scrollToIndex(index, { align: "center" });
+  }, [scrollRequestId, virtualizer]);
   const controllers = new Map<string, LineCommentsController>();
   const controllerFor = (file: string) => {
     const existing = controllers.get(file);
@@ -70,37 +88,46 @@ export function PrDiffList({
   };
 
   return (
-    <div
-      ref={scrollRef}
-      data-testid="pr-diff-scroll"
-      className="min-h-0 flex-1 overflow-auto"
-    >
+    <div className="flex min-h-0 flex-1 flex-col">
       <div
-        style={{
-          height: virtualizer.getTotalSize(),
-          position: "relative",
-          width: "100%",
-        }}
+        role="toolbar"
+        aria-label={tReview("differenceNav.aria")}
+        className="flex h-9 flex-none items-center gap-1 border-b border-black/5 px-3 text-[12px] text-neutral-500 dark:border-white/5 dark:text-neutral-400"
       >
-        {virtualizer.getVirtualItems().map((item) => {
-          const row = model.rows[item.index];
-          return (
-            <div
-              key={item.key}
-              data-index={item.index}
-              ref={virtualizer.measureElement}
-              style={{
-                position: "absolute",
-                top: 0,
-                left: 0,
-                width: "100%",
-                transform: `translateY(${item.start}px)`,
-              }}
-            >
-              <PrDiffVirtualRow row={row} controllerFor={controllerFor} />
-            </div>
-          );
-        })}
+        <DiffHunkNavButtons onStep={hunkNav.step} disabled={hunkRows.length === 0} />
+      </div>
+      <div
+        ref={scrollRef}
+        data-testid="pr-diff-scroll"
+        className="min-h-0 flex-1 overflow-auto"
+      >
+        <div
+          style={{
+            height: virtualizer.getTotalSize(),
+            position: "relative",
+            width: "100%",
+          }}
+        >
+          {virtualizer.getVirtualItems().map((item) => {
+            const row = model.rows[item.index];
+            return (
+              <div
+                key={item.key}
+                data-index={item.index}
+                ref={virtualizer.measureElement}
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  left: 0,
+                  width: "100%",
+                  transform: `translateY(${item.start}px)`,
+                }}
+              >
+                <PrDiffVirtualRow row={row} controllerFor={controllerFor} />
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

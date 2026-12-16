@@ -19,6 +19,7 @@ import { ErrorState } from "@/features/history-inspect/file-history/ErrorState";
 import { HandToAgentBar } from "./comments";
 import { commitSurface, rangeSurface, selectionSurface } from "./reviewSurface";
 import { StackedReviewHeader } from "./StackedReviewHeader";
+import { hunkRowIndices, useHunkNavigation } from "./diff-hunk-nav";
 import { StackedReviewList } from "./StackedReviewList";
 import {
   buildStackedReviewModel,
@@ -281,6 +282,9 @@ export function StackedReview() {
     [evict],
   );
 
+  const hunkRows = useMemo(() => hunkRowIndices(model.rows), [model.rows]);
+  const hunkNav = useHunkNavigation(surface, hunkRows.length, !!review);
+
   // Esc backs out the same way the header's Graph button does (issue #687).
   useWorkspaceEscape(() => void returnToGraphGuarded(), !!review);
 
@@ -295,6 +299,8 @@ export function StackedReview() {
           openAiActions({ ...scopeFromStackedReview(review), action: AiActionId.Short })
         }
         onBack={() => void returnToGraphGuarded()}
+        onStepDifference={hunkNav.step}
+        differenceNavDisabled={hunkRows.length === 0}
       />
 
       {loading ? (
@@ -322,6 +328,8 @@ export function StackedReview() {
           onToggle={toggleFile}
           onShowFull={showFullDiff}
           onVisibleFiles={requestVisibleFiles}
+          scrollToIndex={hunkNav.index != null ? (hunkRows[hunkNav.index] ?? null) : null}
+          scrollToKey={hunkNav.focus?.requestId ?? null}
         />
       )}
 

@@ -895,3 +895,73 @@ describe("StackedReview — diffWhitespace invalidation", () => {
     }
   });
 });
+
+describe("StackedReview — hunk navigation", { timeout: 60_000 }, () => {
+  const hunkedDiff = (path: string): FileDiff => ({
+    ...diffFor(path),
+    add: 121,
+    hunks: [
+      {
+        header: `@@ -1,120 +1,120 @@ ${path}`,
+        lines: Array.from({ length: 120 }, (_, i) => ({
+          kind: "add" as const,
+          oldNo: null,
+          newNo: i + 1,
+          content: `${path} hunk0 line${i}`,
+        })),
+      },
+      {
+        header: `@@ -200 +200 @@ ${path}`,
+        lines: [{ kind: "add" as const, oldNo: null, newNo: 200, content: `${path} hunk1 line0` }],
+      },
+    ],
+  });
+
+  it("steps through hunks in file order and wraps across files with buttons and keyboard", async () => {
+    invokeMock.mockImplementation((command: string, args: Record<string, unknown>) => {
+      if (command === "commit_files") {
+        return Promise.resolve([file("src/a.ts", 121, 0), file("src/b.ts", 121, 0)]);
+      }
+      if (command === "commit_file_diff") return Promise.resolve(hunkedDiff(args.file as string));
+      return Promise.resolve([]);
+    });
+
+    const { container } = render(<StackedReview />);
+    await screen.findByText("a.ts");
+    await waitFor(() => expect(container.textContent).toContain("src/a.ts hunk0 line0"));
+    const scroll = screen.getByTestId("stacked-review-scroll");
+
+    fireEvent.click(screen.getByRole("button", { name: "Next difference" }));
+    expect(container.textContent).toContain("src/a.ts hunk0 line0");
+
+    fireEvent.click(screen.getByRole("button", { name: "Next difference" }));
+    await waitFor(() => expect(container.textContent).toContain("src/a.ts hunk1 line0"));
+    expect(scroll.scrollTop).toBeGreaterThan(0);
+
+    // The last hunk sits at the end of the file, so the next file enters the
+    // viewport and loads; once loaded it becomes the next hunk target.
+    await waitFor(() =>
+      expect(invokeMock).toHaveBeenCalledWith("commit_file_diff", {
+        path: "/r",
+        oid: "c1",
+        file: "src/b.ts",
+        full: false,
+        whitespace: "none",
+        wholeFile: null,
+      }),
+    );
+    await waitFor(() => expect(container.textContent).toContain("src/b.ts hunk0 line0"));
+
+    fireEvent.click(screen.getByRole("button", { name: "Next difference" }));
+    await waitFor(() => expect(container.textContent).toContain("src/b.ts hunk0 line0"));
+
+    fireEvent.keyDown(window, { code: "ArrowDown", altKey: true });
+    await waitFor(() => expect(container.textContent).toContain("src/b.ts hunk1 line0"));
+
+    fireEvent.click(screen.getByRole("button", { name: "Next difference" }));
+    await waitFor(() => expect(container.textContent).toContain("src/a.ts hunk0 line0"));
+
+    fireEvent.keyDown(window, { code: "ArrowUp", altKey: true });
+    await waitFor(() => expect(container.textContent).toContain("src/b.ts hunk1 line0"));
+  });
+});

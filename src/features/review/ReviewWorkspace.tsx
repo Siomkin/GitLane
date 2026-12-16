@@ -20,6 +20,7 @@ import { type HunkActionApi } from "./hunkActions";
 import { emptyDiffNotice } from "./diffRows";
 import { EmptyDiff } from "./EmptyDiff";
 import { ReviewHeader, type MdView } from "./ReviewHeader";
+import { useHunkNavigation } from "./diff-hunk-nav";
 import { SplitDiff } from "./SplitDiff";
 import { UnifiedDiff } from "./UnifiedDiff";
 import type { ContextSource } from "./useContextExpand";
@@ -137,6 +138,20 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
     needsDiskProbe,
   );
 
+  const showHunkNav =
+    !editing &&
+    !isIncludeView &&
+    !diffLoading &&
+    !!fileDiff &&
+    !fileDiff.binary &&
+    fileDiff.hunks.length > 0 &&
+    !(markdown && mdView === "preview");
+  const hunkNav = useHunkNavigation(
+    fileDiff,
+    fileDiff && !fileDiff.binary ? fileDiff.hunks.length : 0,
+    showHunkNav,
+  );
+
   // Changes tab, Include view: a working-tree file shows its HEAD-to-working-tree
   // diff with per-difference include controls instead of one bucket's diff.
   if (editing) {
@@ -246,6 +261,7 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
         onEdit={openInEditor}
         editDisabled={!!editDisabledReason}
         editDisabledReason={editDisabledReason}
+        onStepDifference={showHunkNav ? hunkNav.step : undefined}
       />
 
       {wholeFileTooLong && (
@@ -291,6 +307,7 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
           file={fileDiff}
           hunkAction={effectiveHunkAction}
           surface={surface}
+          focus={hunkNav.focus}
           hideHunkHeaders={showingWhole}
           dimContext={showingWhole}
           repoPath={repoPath}
@@ -301,6 +318,7 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
           file={fileDiff}
           hunkAction={effectiveHunkAction}
           surface={surface}
+          focus={hunkNav.focus}
           hideHunkHeaders={showingWhole}
           dimContext={showingWhole}
           repoPath={repoPath}

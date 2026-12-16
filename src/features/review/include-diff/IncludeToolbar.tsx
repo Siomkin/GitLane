@@ -53,10 +53,10 @@ export function IncludeToolbar({
       aria-label={t("include.toolbarAria")}
       className="flex h-9 flex-none items-center gap-1 border-b border-black/5 px-3 text-[12px] text-neutral-500 dark:border-white/5 dark:text-neutral-400"
     >
-      <IconButton label={t("include.previousDifference")} onClick={() => onDifference(-1)}>
+      <IconButton label={t("differenceNav.previous")} onClick={() => onDifference(-1)}>
         <ChevronDownIcon className="h-3.5 w-3.5 rotate-180" />
       </IconButton>
-      <IconButton label={t("include.nextDifference")} onClick={() => onDifference(1)}>
+      <IconButton label={t("differenceNav.next")} onClick={() => onDifference(1)}>
         <ChevronDownIcon className="h-3.5 w-3.5" />
       </IconButton>
       <span aria-hidden className="mx-1 h-4 w-px bg-black/10 dark:bg-white/10" />

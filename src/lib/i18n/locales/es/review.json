@@ -119,6 +119,11 @@
     "hiddenLines_other": "{{count}} líneas ocultas",
     "contextExpandUnavailable": "El archivo es demasiado grande para expandir el contexto en línea."
   },
+  "differenceNav": {
+    "aria": "Navegación de diferencias",
+    "previous": "Diferencia anterior",
+    "next": "Siguiente diferencia"
+  },
   "header": {
     "changes": "Cambios",
     "fullFile": "Archivo completo",
@@ -217,8 +222,6 @@
     "head": "HEAD",
     "workingTree": "Árbol de trabajo",
     "toolbarAria": "Diff de inclusión",
-    "previousDifference": "Diferencia anterior",
-    "nextDifference": "Siguiente diferencia",
     "previousFile": "Archivo anterior",
     "filePositionAria": "Posición del archivo",
     "filePosition": "{{current}}/{{total}} archivos",

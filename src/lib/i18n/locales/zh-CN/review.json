@@ -119,6 +119,11 @@
     "hiddenLines_other": "隐藏了 {{count}} 行",
     "contextExpandUnavailable": "文件过大，无法内联展开上下文。"
   },
+  "differenceNav": {
+    "aria": "差异导航",
+    "previous": "上一处差异",
+    "next": "下一处差异"
+  },
   "header": {
     "changes": "更改",
     "fullFile": "完整文件",
@@ -217,8 +222,6 @@
     "head": "HEAD",
     "workingTree": "工作区",
     "toolbarAria": "包含差异",
-    "previousDifference": "上一处差异",
-    "nextDifference": "下一处差异",
     "previousFile": "上一个文件",
     "filePositionAria": "文件位置",
     "filePosition": "{{current}}/{{total}} 个文件",

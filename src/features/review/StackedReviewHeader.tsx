@@ -9,6 +9,7 @@ import type { ChangeSummary } from "@/lib/changeSummary";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import { DiffWhitespaceSelect } from "./DiffWhitespaceSelect";
+import { DiffHunkNavButtons } from "./diff-hunk-nav";
 
 /** Width thresholds (px) for progressively compacting the stacked review header. */
 const STACKED_HEADER_BREAKPOINTS = {
@@ -21,11 +22,15 @@ export function StackedReviewHeader({
   summary,
   onAiActions,
   onBack,
+  onStepDifference,
+  differenceNavDisabled,
 }: {
   title: string;
   summary: ChangeSummary;
   onAiActions: () => void;
   onBack: () => void;
+  onStepDifference?: (step: 1 | -1) => void;
+  differenceNavDisabled?: boolean;
 }) {
   const { t } = useTranslation("review");
   const headerRef = useRef<HTMLDivElement>(null);
@@ -59,6 +64,9 @@ export function StackedReviewHeader({
       </span>
       {showCounts && <ChangeTypeCounts summary={summary} className="flex-none" />}
       <div className="ml-auto flex flex-none items-center gap-2">
+        {onStepDifference && (
+          <DiffHunkNavButtons onStep={onStepDifference} disabled={differenceNavDisabled} />
+        )}
         {compactToolbar ? (
           <ToolbarOverflow label={t("header.moreActions")} size="md" className="space-y-2.5">
             {(close) => (

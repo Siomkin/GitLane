@@ -202,7 +202,7 @@
       "graphSelect": "Sélectionner le commit actif",
       "graphSelectAdditive": "Ajouter ou retirer le commit actif de la sélection",
       "fileListNav": "Parcourir la liste des fichiers modifiés",
-      "differenceNav": "Différence précédente / suivante dans la vue Inclure (passe au fichier voisin)",
+      "differenceNav": "Différence précédente / suivante dans les vues de diff et Inclure (boucle dans le fichier ou passe au fichier suivant)",
       "diffFileNav": "Fichier modifié précédent / suivant dans la vue Inclure",
       "editorSave": "Enregistrer le fichier ouvert",
       "submitForm": "Valider le formulaire actif — message de commit, commentaire ou prompt",

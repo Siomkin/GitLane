@@ -127,6 +127,11 @@
     "hiddenLines_other": "{{count}} скрытых строк",
     "contextExpandUnavailable": "Файл слишком большой для встроенного раскрытия контекста."
   },
+  "differenceNav": {
+    "aria": "Навигация по различиям",
+    "previous": "Предыдущее различие",
+    "next": "Следующее различие"
+  },
   "header": {
     "changes": "Изменения",
     "fullFile": "Весь файл",
@@ -229,8 +234,6 @@
     "head": "HEAD",
     "workingTree": "Рабочее дерево",
     "toolbarAria": "Включение diff",
-    "previousDifference": "Предыдущее различие",
-    "nextDifference": "Следующее различие",
     "previousFile": "Предыдущий файл",
     "filePositionAria": "Позиция файла",
     "filePosition": "{{current}}/{{total}} файлов",

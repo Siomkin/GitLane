@@ -19,6 +19,8 @@ export function StackedReviewList({
   onToggle,
   onShowFull,
   onVisibleFiles,
+  scrollToIndex = null,
+  scrollToKey = null,
 }: {
   model: StackedReviewModel;
   surface: string;
@@ -30,6 +32,8 @@ export function StackedReviewList({
     paths: string[],
     measureFileBody: (path: string) => number | null,
   ) => void;
+  scrollToIndex?: number | null;
+  scrollToKey?: number | string | null;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const lastNavigation = useRef<{ path: string; requestId: number } | null>(null);
@@ -44,6 +48,14 @@ export function StackedReviewList({
     // the resulting range update instead of forcing a nested synchronous flush.
     useFlushSync: false,
   });
+  const scrollToIndexRef = useRef(scrollToIndex);
+  scrollToIndexRef.current = scrollToIndex;
+  useEffect(() => {
+    if (scrollToKey == null) return;
+    const index = scrollToIndexRef.current;
+    if (index == null || index < 0) return;
+    virtualizer.scrollToIndex(index, { align: "center" });
+  }, [scrollToKey, virtualizer]);
   const items = virtualizer.getVirtualItems();
   const activeFile = stackedFileAtViewportTop(
     model,
