@@ -152,21 +152,27 @@ fn abort_operation_restores_pre_merge_state() {
 #[test]
 fn skip_operation_rejects_merge() {
     // Merge, carry, unmerged, and none have no `--skip`; only sequencer ops do.
+    // Use a real initialized repository so `lock_index_writes` succeeds and the
+    // `kind` match itself is exercised.
+    let repo = TempRepo::new("skip-rejects-non-sequencer");
+    repo.git_ok(&["init", "-q", "-b", "main"]);
     for kind in [
         OperationKind::Merge,
         OperationKind::Carry,
         OperationKind::Unmerged,
         OperationKind::None,
     ] {
+        let err = skip_operation(
+            repo.path(),
+            kind,
+            None,
+            None,
+            &crate::git::types::CapturedIdentity::NotCaptured,
+        )
+        .expect_err("non-sequencer kind must be rejected by skip_operation");
         assert!(
-            skip_operation(
-                "/tmp",
-                kind,
-                None,
-                None,
-                &crate::git::types::CapturedIdentity::NotCaptured
-            )
-            .is_err()
+            err.contains("cannot skip"),
+            "expected kind-rejection error for {kind:?}, got: {err}"
         );
     }
 }
@@ -174,15 +180,23 @@ fn skip_operation_rejects_merge() {
 #[test]
 fn unmerged_rejects_continue_and_abort() {
     let repo = TempRepo::new("unmerged-no-seq");
+    repo.git_ok(&["init", "-q", "-b", "main"]);
+    let continue_err = continue_operation(
+        repo.path(),
+        OperationKind::Unmerged,
+        None,
+        None,
+        &crate::git::types::CapturedIdentity::NotCaptured,
+    )
+    .expect_err("unmerged must be rejected by continue_operation");
     assert!(
-        continue_operation(
-            repo.path(),
-            OperationKind::Unmerged,
-            None,
-            None,
-            &crate::git::types::CapturedIdentity::NotCaptured
-        )
-        .is_err()
+        continue_err.contains("no active operation to continue (unmerged)"),
+        "unexpected continue error: {continue_err}"
     );
-    assert!(abort_operation(repo.path(), OperationKind::Unmerged).is_err());
+    let abort_err = abort_operation(repo.path(), OperationKind::Unmerged)
+        .expect_err("unmerged must be rejected by abort_operation");
+    assert!(
+        abort_err.contains("no active operation to abort (unmerged)"),
+        "unexpected abort error: {abort_err}"
+    );
 }

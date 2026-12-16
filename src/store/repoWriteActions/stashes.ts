@@ -36,6 +36,7 @@ export function createStashActions(
           return pop ? t("errors:stashes.popped") : t("errors:stashes.applied");
         },
         t("errors:operation.unmerged"),
+        { expectedKind: "unmerged" },
       ),
 
     branchFromStash: (oid, branch) =>
