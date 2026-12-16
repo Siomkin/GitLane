@@ -22,4 +22,4 @@
 
 - [x] 4.1 Run all Rust quality gates: `(cd src-tauri && cargo check && cargo fmt --all -- --check && cargo clippy --all-targets --all-features -- -D warnings && cargo clippy --all-targets --no-default-features --features agent -- -D warnings && cargo test)`.
 - [x] 4.2 Run all frontend quality gates: `bun check && bun run lint && bun run test:coverage && bun run coverage && bun run sizes && bun run cycles && bun run build`.
-- [ ] 4.3 Exercise end-to-end in `bun run tauri dev` on a repo with a conflicting `stash apply` (both text `UU` and modify/delete `DU` conflicts): confirm `ConflictWorkspace` opens without a raw error toast, `ConflictBanner` hides Abort/Skip/Continue, both files can be resolved and staged, and staging the last file automatically returns to the normal Changes view.
+- [x] 4.3 Exercise end-to-end in `bun run tauri dev` on a repo with a conflicting `stash apply` (both text `UU` and modify/delete `DU` conflicts): confirm `ConflictWorkspace` opens without a raw error toast, `ConflictBanner` hides Abort/Skip/Continue, both files can be resolved and staged, and staging the last file automatically returns to the normal Changes view.
