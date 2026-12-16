@@ -3,6 +3,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { useMultiFileLineComments, type LineCommentsController } from "./comments";
 import { StackedFileBreadcrumb } from "./StackedFileBreadcrumb";
 import { StackedReviewRow } from "./StackedReviewRow";
+import { useVirtualScrollRequest } from "./useVirtualScrollRequest";
 import {
   estimatedStackedRowSize,
   stackedFileAtViewportTop,
@@ -48,14 +49,7 @@ export function StackedReviewList({
     // the resulting range update instead of forcing a nested synchronous flush.
     useFlushSync: false,
   });
-  const scrollToIndexRef = useRef(scrollToIndex);
-  scrollToIndexRef.current = scrollToIndex;
-  useEffect(() => {
-    if (scrollToKey == null) return;
-    const index = scrollToIndexRef.current;
-    if (index == null || index < 0) return;
-    virtualizer.scrollToIndex(index, { align: "center" });
-  }, [scrollToKey, virtualizer]);
+  useVirtualScrollRequest(virtualizer, scrollToIndex, scrollToKey, { defer: true });
   const items = virtualizer.getVirtualItems();
   const activeFile = stackedFileAtViewportTop(
     model,

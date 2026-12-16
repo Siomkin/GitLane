@@ -19,7 +19,7 @@ import { ErrorState } from "@/features/history-inspect/file-history/ErrorState";
 import { HandToAgentBar } from "./comments";
 import { commitSurface, rangeSurface, selectionSurface } from "./reviewSurface";
 import { StackedReviewHeader } from "./StackedReviewHeader";
-import { useStackedHunkNavigation } from "./diff-hunk-nav";
+import { useStackedHunkNavigation } from "./stacked-review/navigation/useStackedHunkNavigation";
 import { StackedReviewList } from "./StackedReviewList";
 import {
   buildStackedReviewModel,
@@ -130,8 +130,34 @@ export function StackedReview() {
     };
   }, [review, path, reset, listAttempt]);
 
+  // Only the file list gates the view; each file's diff then streams into its
+  // own section, so the first files are reviewable before the slowest resolves.
+  const loading = listLoading;
+
+  // Order the sections to match the active file-list view: Path keeps the
+  // backend (diff) order; Tree groups by directory exactly like the Tree file
+  // list, so scrolling and file-to-file navigation stay in step across both.
+  const orderedFiles = useMemo(
+    () => (fileListView === FileListView.Tree ? treeOrderedFiles(files) : files),
+    [fileListView, files],
+  );
+  const model = useMemo(
+    () => buildStackedReviewModel(orderedFiles, collapsed, diffs, fullFiles, placeholderSizes),
+    // Re-derive localized row messages when the active UI language changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [collapsed, diffs, orderedFiles, fullFiles, placeholderSizes, i18n.language],
+  );
+  const hunkNav = useStackedHunkNavigation(
+    surface,
+    model,
+    !!review && !loading,
+    selectedFile?.source === "commit" ? selectedFile.path : null,
+    fileSelectionRequestId,
+  );
+  const pendingNavFile = hunkNav.pendingFilePath;
+
   // The last window the virtualizer reported, replayed by the effect below when
-  // a diff settles outside a scroll.
+  // a diff settles or a pending hunk-navigation target changes outside a scroll.
   const lastViewportRef = useRef<{
     visiblePaths: string[];
     measureFileBody?: (filePath: string) => number | null;
@@ -149,7 +175,11 @@ export function StackedReview() {
       // order differs from the backend `files` order, so map through it rather
       // than `files.filter`, which would re-impose the backend order.
       const byPath = new Map(files.map((file) => [file.path, file]));
-      const visibleFiles = visiblePaths
+      const requestedPaths =
+        pendingNavFile && !visiblePaths.includes(pendingNavFile)
+          ? [pendingNavFile, ...visiblePaths]
+          : visiblePaths;
+      const visibleFiles = requestedPaths
         .map((filePath) => byPath.get(filePath))
         .filter((file): file is FileChange => !!file && !collapsed[file.path]);
       const visibleKeys = new Set(
@@ -211,6 +241,7 @@ export function StackedReview() {
       evict,
       files,
       fullFiles,
+      pendingNavFile,
       review,
       path,
       retainQueued,
@@ -240,10 +271,6 @@ export function StackedReview() {
     requestVisibleFiles(last.visiblePaths, last.measureFileBody);
   }, [diffs, requestVisibleFiles]);
 
-  // Only the file list gates the view; each file's diff then streams into its
-  // own section, so the first files are reviewable before the slowest resolves.
-  const loading = listLoading;
-
   // Clicking a file in the right-panel changed-files list expands it. The
   // virtual list owns the corresponding scrollToIndex navigation.
   useEffect(() => {
@@ -253,19 +280,6 @@ export function StackedReview() {
     setCollapsed((c) => (c[target] ? { ...c, [target]: false } : c));
   }, [selectedFile?.path, selectedFile?.source, files]);
 
-  // Order the sections to match the active file-list view: Path keeps the
-  // backend (diff) order; Tree groups by directory exactly like the Tree file
-  // list, so scrolling and file-to-file navigation stay in step across both.
-  const orderedFiles = useMemo(
-    () => (fileListView === FileListView.Tree ? treeOrderedFiles(files) : files),
-    [fileListView, files],
-  );
-  const model = useMemo(
-    () => buildStackedReviewModel(orderedFiles, collapsed, diffs, fullFiles, placeholderSizes),
-    // Re-derive localized row messages when the active UI language changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [collapsed, diffs, orderedFiles, fullFiles, placeholderSizes, i18n.language],
-  );
   const toggleFile = useCallback(
     (filePath: string) =>
       setCollapsed((current) => ({ ...current, [filePath]: !current[filePath] })),
@@ -281,8 +295,6 @@ export function StackedReview() {
     },
     [evict],
   );
-
-  const hunkNav = useStackedHunkNavigation(surface, model, !!review && !loading);
 
   // Esc backs out the same way the header's Graph button does (issue #687).
   useWorkspaceEscape(() => void returnToGraphGuarded(), !!review);

@@ -1,5 +1,8 @@
-export { DiffHunkNavButtons } from "./DiffHunkNavButtons";
-export { findSplitFocusRow, findUnifiedFocusRow } from "./diffFocus";
+// Public API for shared diff-difference navigation. Internal helpers stay
+// private to their subfolders.
+
+export { DiffHunkNavButtons } from "./controls/DiffHunkNavButtons";
+export { findSplitFocusRow, findUnifiedFocusRow } from "./focus/diffFocus";
 export {
   diffNavigationTargets,
   focusScrollKey,
@@ -7,17 +10,7 @@ export {
   resolveFocusTarget,
   stepHunkIndex,
   type HunkFocusTarget,
-} from "./hunkNavModel";
-export {
-  findCurrentStopIndex,
-  nextStopAfterSettledEmpty,
-  stackedNavStops,
-  stepStackedStop,
-  type StackedNavStop,
-} from "./stackedHunkNav";
-export {
-  ownsArrowKeys,
-  useDifferenceNavShortcut,
-  useHunkNavigation,
-} from "./useHunkNavigation";
-export { useStackedHunkNavigation } from "./useStackedHunkNavigation";
+} from "./navigation/hunkNavModel";
+export { useHunkNavigation } from "./navigation/useHunkNavigation";
+export { canHandleDifferenceShortcut } from "./shortcuts/differenceShortcut";
+export { useDifferenceNavShortcut } from "./shortcuts/useDifferenceNavShortcut";

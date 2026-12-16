@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { observeElementRect, useVirtualizer } from "@tanstack/react-virtual";
 import type { FileDiff } from "@/lib/api/git";
@@ -10,6 +10,7 @@ import {
   hunkRowIndices,
   useHunkNavigation,
 } from "@/features/review/diff-hunk-nav";
+import { useVirtualScrollRequest } from "@/features/review/useVirtualScrollRequest";
 import {
   DiffTruncatedNotice,
   HunkCardHeader,
@@ -69,15 +70,7 @@ export function PrDiffList({
     useFlushSync: false,
   });
   const targetIndex = hunkNav.index != null ? (hunkRows[hunkNav.index] ?? null) : null;
-  const targetIndexRef = useRef(targetIndex);
-  targetIndexRef.current = targetIndex;
-  const scrollRequestId = hunkNav.focus?.requestId ?? null;
-  useEffect(() => {
-    if (scrollRequestId == null) return;
-    const index = targetIndexRef.current;
-    if (index == null) return;
-    virtualizer.scrollToIndex(index, { align: "center" });
-  }, [scrollRequestId, virtualizer]);
+  useVirtualScrollRequest(virtualizer, targetIndex, hunkNav.requestId);
   const controllers = new Map<string, LineCommentsController>();
   const controllerFor = (file: string) => {
     const existing = controllers.get(file);

@@ -13,6 +13,7 @@ import { centerViewInputOf, deriveCenterView } from "@/store/centerView";
 import { useUi, type ReviewNote } from "@/store/ui";
 import { AiActionScopeKind } from "@/features/agents/ai-actions";
 import { DiffWhitespace, FileListView } from "@/lib/ui";
+import { MAX_CONCURRENT_DIFFS } from "@/hooks/useLazyDiffs";
 import { installMockResizeObserver } from "@/test/mockResizeObserver";
 import { MAX_CACHED_STACKED_DIFFS, StackedReview } from "./StackedReview";
 
@@ -988,5 +989,208 @@ describe("StackedReview — hunk navigation", { timeout: 60_000 }, () => {
     // triggers its fetch, and settles on its last hunk.
     fireEvent.click(screen.getByRole("button", { name: "Previous difference" }));
     await waitFor(() => expect(container.textContent).toContain("src/f29.ts hunk1 line0"));
+  });
+
+  it("cancels a pending unloaded-file jump when the user selects another file in the sidebar", async () => {
+    const manyFiles = Array.from({ length: 30 }, (_, i) =>
+      file(`src/f${String(i).padStart(2, "0")}.ts`, 121, 0),
+    );
+    let resolveLastDiff: ((diff: FileDiff) => void) | null = null;
+    invokeMock.mockImplementation((command: string, args: Record<string, unknown>) => {
+      if (command === "commit_files") return Promise.resolve(manyFiles);
+      if (command === "commit_file_diff") {
+        const target = args.file as string;
+        if (target === "src/f29.ts") {
+          return new Promise<FileDiff>((resolve) => {
+            resolveLastDiff = resolve;
+          });
+        }
+        return Promise.resolve(hunkedDiff(target));
+      }
+      return Promise.resolve([]);
+    });
+
+    const { container } = render(<StackedReview />);
+    await screen.findByText("f00.ts");
+    await waitFor(() => expect(container.textContent).toContain("src/f00.ts hunk0 line0"));
+
+    // Start a pending jump to unloaded src/f29.ts; its fetch stays deferred.
+    fireEvent.click(screen.getByRole("button", { name: "Previous difference" }));
+    await waitFor(() => expect(resolveLastDiff).not.toBeNull());
+
+    // Before src/f29.ts settles, the user selects src/f00.ts in the sidebar.
+    act(() => {
+      useRepo.setState((s) => ({
+        selectedFile: { path: "src/f00.ts", source: "commit" },
+        fileSelectionRequestId: s.fileSelectionRequestId + 1,
+      }));
+    });
+    await waitFor(() => expect(container.textContent).toContain("src/f00.ts hunk0 line0"));
+
+    // Now the deferred fetch for src/f29.ts resolves — it must not yank the
+    // viewport back to src/f29.ts.
+    await act(async () => {
+      resolveLastDiff?.(hunkedDiff("src/f29.ts"));
+      await Promise.resolve();
+    });
+    expect(container.textContent).toContain("src/f00.ts hunk0 line0");
+    expect(container.textContent).not.toContain("src/f29.ts hunk1 line0");
+  });
+
+  it("re-anchors navigation to a sidebar-selected file after navigating in an earlier file", async () => {
+    invokeMock.mockImplementation((command: string, args: Record<string, unknown>) => {
+      if (command === "commit_files") {
+        return Promise.resolve([
+          file("src/a.ts", 121, 0),
+          file("src/b.ts", 121, 0),
+          file("src/c.ts", 121, 0),
+        ]);
+      }
+      if (command === "commit_file_diff") return Promise.resolve(hunkedDiff(args.file as string));
+      return Promise.resolve([]);
+    });
+
+    const { container } = render(<StackedReview />);
+    await screen.findByText("a.ts");
+    await waitFor(() => expect(container.textContent).toContain("src/a.ts hunk0 line0"));
+
+    // Navigate inside src/a.ts first.
+    fireEvent.click(screen.getByRole("button", { name: "Next difference" }));
+    expect(container.textContent).toContain("src/a.ts hunk0 line0");
+
+    // Select src/c.ts in the sidebar, then press Next: must advance into src/c.ts, not src/a.ts hunk1.
+    act(() => {
+      useRepo.setState((s) => ({
+        selectedFile: { path: "src/c.ts", source: "commit" },
+        fileSelectionRequestId: s.fileSelectionRequestId + 1,
+      }));
+    });
+    await waitFor(() => expect(container.textContent).toContain("src/c.ts hunk0 line0"));
+
+    fireEvent.click(screen.getByRole("button", { name: "Next difference" }));
+    await waitFor(() => expect(container.textContent).toContain("src/c.ts hunk0 line0"));
+    fireEvent.click(screen.getByRole("button", { name: "Next difference" }));
+    await waitFor(() => expect(container.textContent).toContain("src/c.ts hunk1 line0"));
+  });
+
+  it("queues rapid steps while an unloaded file is fetching so its hunks are not skipped", async () => {
+    const manyFiles = Array.from({ length: 30 }, (_, i) =>
+      file(`src/f${String(i).padStart(2, "0")}.ts`, 121, 0),
+    );
+    let resolveLastDiff: ((diff: FileDiff) => void) | null = null;
+    invokeMock.mockImplementation((command: string, args: Record<string, unknown>) => {
+      if (command === "commit_files") return Promise.resolve(manyFiles);
+      if (command === "commit_file_diff") {
+        const target = args.file as string;
+        if (target === "src/f29.ts") {
+          return new Promise<FileDiff>((resolve) => {
+            resolveLastDiff = resolve;
+          });
+        }
+        return Promise.resolve(hunkedDiff(target));
+      }
+      return Promise.resolve([]);
+    });
+
+    const { container } = render(<StackedReview />);
+    await screen.findByText("f00.ts");
+    await waitFor(() => expect(container.textContent).toContain("src/f00.ts hunk0 line0"));
+
+    // Press Previous twice rapidly while src/f29.ts (2 hunks) is still fetching:
+    // first Previous targets f29 hunk1, queued second Previous must land on f29 hunk0.
+    fireEvent.click(screen.getByRole("button", { name: "Previous difference" }));
+    await waitFor(() => expect(resolveLastDiff).not.toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: "Previous difference" }));
+
+    await act(async () => {
+      resolveLastDiff?.(hunkedDiff("src/f29.ts"));
+      await Promise.resolve();
+    });
+    await waitFor(() => expect(container.textContent).toContain("src/f29.ts hunk0 line0"));
+  });
+
+  it("anchors initial navigation when Review All opens with a file already selected", async () => {
+    invokeMock.mockImplementation((command: string, args: Record<string, unknown>) => {
+      if (command === "commit_files") {
+        return Promise.resolve([
+          file("src/a.ts", 121, 0),
+          file("src/b.ts", 121, 0),
+          file("src/c.ts", 121, 0),
+        ]);
+      }
+      if (command === "commit_file_diff") return Promise.resolve(hunkedDiff(args.file as string));
+      return Promise.resolve([]);
+    });
+    useRepo.setState({ selectedFile: { path: "src/c.ts", source: "commit" } });
+
+    const { container } = render(<StackedReview />);
+    await waitFor(() => expect(container.textContent).toContain("src/a.ts hunk0 line0"));
+
+    // First Next must jump into the initially selected src/c.ts, not stay on src/a.ts.
+    fireEvent.click(screen.getByRole("button", { name: "Next difference" }));
+    await waitFor(() => expect(container.textContent).toContain("src/c.ts hunk0 line0"));
+    fireEvent.click(screen.getByRole("button", { name: "Next difference" }));
+    await waitFor(() => expect(container.textContent).toContain("src/c.ts hunk1 line0"));
+  });
+
+  it("retains a queued pending navigation target across scroll-away when concurrency is saturated", async () => {
+    const manyFiles = Array.from({ length: 30 }, (_, i) =>
+      file(`src/f${String(i).padStart(2, "0")}.ts`, 121, 0),
+    );
+    const pendingInFlight: Array<() => void> = [];
+    invokeMock.mockImplementation((command: string, args: Record<string, unknown>) => {
+      if (command === "commit_files") return Promise.resolve(manyFiles);
+      if (command === "commit_file_diff") {
+        const target = args.file as string;
+        if (target !== "src/f29.ts" && pendingInFlight.length < MAX_CONCURRENT_DIFFS) {
+          return new Promise<FileDiff>((resolve) => {
+            pendingInFlight.push(() => resolve(hunkedDiff(target)));
+          });
+        }
+        return Promise.resolve(hunkedDiff(target));
+      }
+      return Promise.resolve([]);
+    });
+
+    const { container } = render(<StackedReview />);
+    await screen.findByText("f00.ts");
+    await waitFor(() => expect(pendingInFlight).toHaveLength(MAX_CONCURRENT_DIFFS));
+    const scroll = screen.getByTestId("stacked-review-scroll");
+
+    // Step backward while all concurrency slots are occupied so src/f29.ts stays queued.
+    fireEvent.click(screen.getByRole("button", { name: "Previous difference" }));
+    scroll.scrollTo({ top: 0 });
+    expect(invokeMock).not.toHaveBeenCalledWith("commit_file_diff", expect.objectContaining({ file: "src/f29.ts" }));
+    await act(async () => {
+      pendingInFlight.forEach((finish) => finish());
+      await Promise.resolve();
+    });
+    await waitFor(() => expect(container.textContent).toContain("src/f29.ts hunk1 line0"));
+  });
+
+  it("does not replay an old hunk scroll request when collapsing and re-expanding a file", async () => {
+    invokeMock.mockImplementation((command: string, args: Record<string, unknown>) => {
+      if (command === "commit_files") {
+        return Promise.resolve([file("src/a.ts", 121, 0), file("src/b.ts", 121, 0)]);
+      }
+      if (command === "commit_file_diff") return Promise.resolve(hunkedDiff(args.file as string));
+      return Promise.resolve([]);
+    });
+
+    const { container } = render(<StackedReview />);
+    await waitFor(() => expect(container.textContent).toContain("src/a.ts hunk0 line0"));
+    const scroll = screen.getByTestId("stacked-review-scroll");
+
+    fireEvent.click(screen.getByRole("button", { name: "Next difference" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next difference" }));
+    await waitFor(() => expect(container.textContent).toContain("src/a.ts hunk1 line0"));
+
+    // Scroll back to top, collapse and re-expand src/a.ts: must stay at top, not jump back to hunk1.
+    scroll.scrollTo({ top: 0 });
+    await waitFor(() => expect(container.textContent).toContain("src/a.ts hunk0 line0"));
+    fireEvent.click(screen.getByText("a.ts"));
+    fireEvent.click(screen.getByText("a.ts"));
+    await waitFor(() => expect(container.textContent).toContain("src/a.ts hunk0 line0"));
+    expect(scroll.scrollTop).toBe(0);
   });
 });

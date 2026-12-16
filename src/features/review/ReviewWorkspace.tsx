@@ -150,7 +150,7 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
     navTargets.length > 0 &&
     !(markdown && mdView === "preview");
   const hunkNav = useHunkNavigation(fileDiff, navTargets.length, showHunkNav);
-  const hunkFocus = resolveFocusTarget(navTargets, hunkNav.index, hunkNav.focus?.requestId);
+  const hunkFocus = resolveFocusTarget(navTargets, hunkNav.index, hunkNav.requestId);
 
   // Changes tab, Include view: a working-tree file shows its HEAD-to-working-tree
   // diff with per-difference include controls instead of one bucket's diff.

@@ -44,7 +44,7 @@ export function DiffPane({
   const repoPath = useRepo((s) => s.summary?.path ?? null);
   const navTargets = useMemo(() => diffNavigationTargets(diff), [diff]);
   const hunkNav = useHunkNavigation(diff, navTargets.length, !loading && navTargets.length > 0);
-  const hunkFocus = resolveFocusTarget(navTargets, hunkNav.index, hunkNav.focus?.requestId);
+  const hunkFocus = resolveFocusTarget(navTargets, hunkNav.index, hunkNav.requestId);
   if (loading) {
     return (
       <div className="space-y-1.5 p-3.5">

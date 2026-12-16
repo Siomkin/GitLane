@@ -42,7 +42,7 @@ export function diffNavigationTargets(
 export function resolveFocusTarget(
   targets: readonly HunkFocusTarget[],
   index: number | null,
-  requestId: number | undefined,
+  requestId: number | null | undefined,
 ): HunkFocusTarget | null {
   if (index == null) return null;
   const target = targets[index];

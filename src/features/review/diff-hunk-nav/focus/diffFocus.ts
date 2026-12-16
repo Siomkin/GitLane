@@ -1,5 +1,5 @@
 import type { SplitDisplayRow, UnifiedDisplayRow } from "@/features/review/contextExpand";
-import type { HunkFocusTarget } from "./hunkNavModel";
+import type { HunkFocusTarget } from "@/features/review/diff-hunk-nav/navigation/hunkNavModel";
 
 /** Row index to scroll to for a focus target in a unified diff body. A missing
  * `lineIndex` means the hunk's header row, falling back to its first line when

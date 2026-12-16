@@ -4,7 +4,9 @@ import { buildStackedReviewModel } from "@/features/review/stackedReviewRows";
 import {
   findCurrentStopIndex,
   nextStopAfterSettledEmpty,
+  resolveSettledPending,
   stackedNavStops,
+  StackedStopKind,
   stepStackedStop,
 } from "./stackedHunkNav";
 
@@ -116,5 +118,71 @@ describe("stackedHunkNav", () => {
     expect(nextStopAfterSettledEmpty(stops, emptyHeader, 1)?.filePath).toBe("c.ts");
     expect(nextStopAfterSettledEmpty(stops, emptyHeader, -1)?.filePath).toBe("a.ts");
     expect(nextStopAfterSettledEmpty([], emptyHeader, 1)).toBeNull();
+  });
+
+  it("anchors stepping to a sidebar-selected file header when activeKey is cleared", () => {
+    const files = [change("a.ts"), change("b.ts"), change("c.ts")];
+    const model = buildStackedReviewModel(
+      files,
+      {},
+      {
+        "a.ts": diffWithHunks("a.ts", 2),
+        "b.ts": diffWithHunks("b.ts", 1),
+        "c.ts": diffWithHunks("c.ts", 2),
+      },
+      new Set(),
+      {},
+    );
+    const stops = stackedNavStops(model);
+    const cHeader = model.headerIndexByPath.get("c.ts");
+
+    expect(stepStackedStop(stops, null, null, 1, cHeader)?.key).toBe(stops[3].key);
+    expect(stepStackedStop(stops, null, null, -1, cHeader)?.filePath).toBe("b.ts");
+  });
+
+  it("replays queued steps once an unloaded file settles without skipping its hunks", () => {
+    const files = [change("a.ts"), change("b.ts"), change("c.ts")];
+    const model = buildStackedReviewModel(
+      files,
+      {},
+      {
+        "a.ts": diffWithHunks("a.ts", 1),
+        "b.ts": diffWithHunks("b.ts", 2),
+      },
+      new Set(),
+      { "c.ts": 100 },
+    );
+    const stops = stackedNavStops(model);
+    const bHeader = model.headerIndexByPath.get("b.ts");
+
+    // 1 queued forward step lands on b.ts's second hunk instead of skipping b.ts.
+    const oneQueued = resolveSettledPending(
+      stops,
+      {
+        filePath: "b.ts",
+        direction: 1,
+        visitedFiles: ["b.ts"],
+        queuedSteps: [1],
+      },
+      bHeader,
+    );
+    expect(oneQueued.target?.key).toBe(stops[2].key);
+    expect(oneQueued.nextPending).toBeNull();
+
+    // 2 queued forward steps advance through b.ts h0 -> h1 -> unloaded c.ts.
+    const twoQueued = resolveSettledPending(
+      stops,
+      {
+        filePath: "b.ts",
+        direction: 1,
+        visitedFiles: ["b.ts"],
+        queuedSteps: [1, 1],
+      },
+      bHeader,
+    );
+    expect(twoQueued.target?.kind).toBe(StackedStopKind.Unloaded);
+    expect(twoQueued.target?.filePath).toBe("c.ts");
+    expect(twoQueued.nextPending?.filePath).toBe("c.ts");
+    expect(twoQueued.nextPending?.queuedSteps).toEqual([]);
   });
 });
