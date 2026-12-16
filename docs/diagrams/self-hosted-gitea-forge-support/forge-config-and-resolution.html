@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>#755 — Forge Override, Detect &amp; Classification Flow</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:  #f5f5f5;
+      --color-ink:    #2d3142;
+      --color-muted:  #4f5d75;
+      --color-accent: #bf4520;
+      --font-sans:    'Geist', system-ui, sans-serif;
+      --font-serif:   'Instrument Serif', serif;
+      --font-mono:    'Geist Mono', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+    .frame { max-width: 1120px; width: 100%; padding: 24px; background: var(--color-paper); }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.45rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.25rem;
+    }
+    svg { width: 100%; min-width: 1040px; display: block; }
+  </style>
+</head>
+<body>
+  <figure class="frame" data-export>
+    <p class="eyebrow">#755 · Decision Flow</p>
+    <h1>How GitLane classifies custom-domain remotes and resolves Web/API URLs</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1080 540" role="img" aria-labelledby="t1 d1" xmlns="http://www.w3.org/2000/svg">
+        <title id="t1">Per-remote forge configuration, on-demand Detect, and classification flow</title>
+        <desc id="d1">Shows how Repository settings Remotes writes gitlaneForge and gitlaneWebUrl via git config, how Detect probes /api/v1/version unauthenticated with subpath preserved, and how offline libgit2 resolution routes Gitea/Forgejo, known forges, and unrecognized hosts without falling back to gh.</desc>
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M1,2 L9,5 L1,8 Z" fill="#4f5d75" />
+          </marker>
+          <marker id="arr-acc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M1,2 L9,5 L1,8 Z" fill="#bf4520" />
+          </marker>
+        </defs>
+        <!-- Top panel: Write & On-demand Probe -->
+        <rect x="8" y="8" width="1064" height="184" rx="10" fill="#ffffff" stroke="#d5d9e2" stroke-width="1.2" />
+        <text x="24" y="30" font-family="Geist Mono, monospace" font-size="10.5" font-weight="600" letter-spacing="0.08em" fill="#4f5d75">CONFIGURATION &amp; ON-DEMAND PROBE</text>
+
+        <rect x="24" y="50" width="218" height="122" rx="8" fill="#f9fafb" stroke="#cbd2df" stroke-width="1.2" />
+        <text x="133" y="86" text-anchor="middle" font-family="Geist, sans-serif" font-size="13.5" font-weight="600" fill="#2d3142">RemotesPanel</text>
+        <text x="133" y="106" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" fill="#4f5d75">RemoteForgeConfigFields.tsx</text>
+        <text x="133" y="128" text-anchor="middle" font-family="Geist, sans-serif" font-size="11.5" fill="#4f5d75">Set forge… · Detect · Edit</text>
+        <text x="133" y="148" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">validateWebUrlOverride()</text>
+
+        <!-- Detect branch -->
+        <line x1="242" y1="76" x2="314" y2="76" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arr)" />
+        <rect x="256" y="58" width="44" height="14" rx="3" fill="#ffffff" />
+        <text x="278" y="69" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">Detect</text>
+
+        <rect x="320" y="46" width="286" height="58" rx="8" fill="#f9fafb" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5 3" />
+        <rect x="562" y="52" width="36" height="15" rx="3" fill="#ebeef3" />
+        <text x="580" y="63" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" font-weight="600" fill="#4f5d75">NEW</text>
+        <text x="454" y="69" text-anchor="middle" font-family="Geist, sans-serif" font-size="13" font-weight="600" fill="#2d3142">probe_remote_forge</text>
+        <text x="463" y="89" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" fill="#4f5d75">probe.rs · GET {root}/api/v1/version</text>
+
+        <line x1="606" y1="76" x2="672" y2="76" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arr)" />
+        <rect x="616" y="58" width="46" height="14" rx="3" fill="#ffffff" />
+        <text x="639" y="69" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">unauth</text>
+
+        <rect x="678" y="46" width="374" height="58" rx="8" fill="#f9fafb" stroke="#cbd2df" stroke-width="1.2" />
+        <text x="865" y="69" text-anchor="middle" font-family="Geist, sans-serif" font-size="13" font-weight="600" fill="#2d3142">Suggests Gitea / Forgejo version</text>
+        <text x="865" y="89" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" fill="#4f5d75">subpath preserved · no creds · stops on cross-origin</text>
+
+        <!-- Save branch -->
+        <line x1="242" y1="146" x2="314" y2="146" stroke="#bf4520" stroke-width="1.6" marker-end="url(#arr-acc)" />
+        <rect x="260" y="128" width="36" height="14" rx="3" fill="#ffffff" />
+        <text x="278" y="139" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" font-weight="600" fill="#bf4520">Save</text>
+
+        <rect x="320" y="118" width="286" height="58" rx="8" fill="#f9fafb" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5 3" />
+        <rect x="562" y="124" width="36" height="15" rx="3" fill="#ebeef3" />
+        <text x="580" y="135" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" font-weight="600" fill="#4f5d75">NEW</text>
+        <text x="454" y="141" text-anchor="middle" font-family="Geist, sans-serif" font-size="13" font-weight="600" fill="#2d3142">set_remote_forge_config</text>
+        <text x="463" y="161" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" fill="#4f5d75">write/remotes/config.rs · git config</text>
+
+        <line x1="606" y1="146" x2="672" y2="146" stroke="#bf4520" stroke-width="1.6" marker-end="url(#arr-acc)" />
+        <rect x="615" y="128" width="48" height="14" rx="3" fill="#ffffff" />
+        <text x="639" y="139" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" font-weight="600" fill="#bf4520">--local</text>
+
+        <rect x="678" y="118" width="374" height="58" rx="8" fill="#f9fafb" stroke="#cbd2df" stroke-width="1.2" />
+        <text x="865" y="141" text-anchor="middle" font-family="Geist, sans-serif" font-size="13" font-weight="600" fill="#2d3142">Repository .git/config</text>
+        <text x="865" y="161" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" fill="#4f5d75">remote.&lt;name&gt;.gitlaneForge &amp; gitlaneWebUrl</text>
+        <!-- Bottom panel: Offline Read & Classification -->
+        <rect x="8" y="208" width="1064" height="274" rx="10" fill="#ffffff" stroke="#d5d9e2" stroke-width="1.2" />
+        <text x="24" y="230" font-family="Geist Mono, monospace" font-size="10.5" font-weight="600" letter-spacing="0.08em" fill="#4f5d75">OFFLINE READ &amp; CLASSIFICATION (PURE LIBGIT2)</text>
+
+        <!-- Connector from .git/config down to resolution::summary() -->
+        <path d="M 730 176 L 730 200 L 463 200 L 463 294" fill="none" stroke="#bf4520" stroke-width="1.6" marker-end="url(#arr-acc)" />
+        <rect x="378" y="256" width="170" height="18" rx="3" fill="#ffffff" />
+        <text x="463" y="269" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" font-weight="600" fill="#bf4520">reads overrides via libgit2</text>
+
+        <!-- Trigger -->
+        <rect x="24" y="308" width="218" height="84" rx="8" fill="#f9fafb" stroke="#cbd2df" stroke-width="1.2" />
+        <text x="133" y="336" text-anchor="middle" font-family="Geist, sans-serif" font-size="13" font-weight="600" fill="#2d3142">Repo open / PR load</text>
+        <text x="133" y="356" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" fill="#4f5d75">repo_forge · list_remotes</text>
+        <text x="133" y="376" text-anchor="middle" font-family="Geist, sans-serif" font-size="11" fill="#4f5d75">Local checkout &amp; SSH agent</text>
+
+        <line x1="242" y1="350" x2="314" y2="350" stroke="#bf4520" stroke-width="1.6" marker-end="url(#arr-acc)" />
+
+        <!-- Focal node 1: resolution::summary() -->
+        <rect x="320" y="300" width="286" height="100" rx="8" fill="#fff7f5" stroke="#bf4520" stroke-width="1.8" />
+        <text x="463" y="328" text-anchor="middle" font-family="Geist, sans-serif" font-size="14" font-weight="600" fill="#bf4520">resolution::summary()</text>
+        <text x="463" y="348" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" fill="#4f5d75">overrides.rs · web_url.rs · service.rs</text>
+        <text x="463" y="370" text-anchor="middle" font-family="Geist, sans-serif" font-size="11.5" fill="#2d3142">1. Explicit override wins over hostname</text>
+        <text x="463" y="388" text-anchor="middle" font-family="Geist, sans-serif" font-size="11.5" fill="#2d3142">2. Preserves scheme, port &amp; subpath</text>
+
+        <!-- Branch spine to 3 outcomes -->
+        <path d="M 606 350 L 642 350 L 642 266 L 672 266" fill="none" stroke="#bf4520" stroke-width="1.6" marker-end="url(#arr-acc)" />
+        <line x1="642" y1="350" x2="672" y2="350" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arr)" />
+        <path d="M 642 350 L 642 434 L 672 434" fill="none" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arr)" />
+
+        <!-- Focal node 2: Gitea / Forgejo outcome -->
+        <rect x="678" y="230" width="374" height="72" rx="8" fill="#fff7f5" stroke="#bf4520" stroke-width="1.6" />
+        <text x="865" y="254" text-anchor="middle" font-family="Geist, sans-serif" font-size="13.5" font-weight="600" fill="#bf4520">Gitea / Forgejo</text>
+        <text x="865" y="274" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" fill="#2d3142">Local: REST API v1 PRs · /src/branch/&lt;ref&gt;</text>
+        <text x="865" y="292" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" fill="#4f5d75">SSH tab: port-safe links · PRs unsupportedOnRemote</text>
+
+        <!-- Known forges outcome -->
+        <rect x="678" y="314" width="374" height="72" rx="8" fill="#f9fafb" stroke="#cbd2df" stroke-width="1.2" />
+        <text x="865" y="338" text-anchor="middle" font-family="Geist, sans-serif" font-size="13" font-weight="600" fill="#2d3142">GitHub / GitLab / Bitbucket / Origin</text>
+        <text x="865" y="358" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" fill="#4f5d75">Existing provider adapters · port/subpath kept</text>
+        <text x="865" y="376" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" fill="#4f5d75">GitLab HTTP or subpath override uses REST token</text>
+
+        <!-- Unrecognized host outcome -->
+        <rect x="678" y="398" width="374" height="72" rx="8" fill="#f9fafb" stroke="#cbd2df" stroke-width="1.2" />
+        <text x="865" y="422" text-anchor="middle" font-family="Geist, sans-serif" font-size="13" font-weight="600" fill="#2d3142">Unrecognized host (no override)</text>
+        <text x="865" y="442" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" fill="#4f5d75">prErrorCode: unsupportedForge → Configure remote</text>
+        <text x="865" y="460" text-anchor="middle" font-family="Geist, sans-serif" font-size="11" fill="#4f5d75">Never falls back to gh CLI unless GitHub bound</text>
+
+        <!-- Footnote & Legend -->
+        <text x="12" y="502" font-family="Geist, sans-serif" font-size="11" fill="#4f5d75">Note: Clearing overrides (--unset-all) restores hostname inference. Remote SSH tabs can edit .git/config via gitlane-agent while keeping local keychain tokens off the server.</text>
+
+        <rect x="12" y="516" width="14" height="14" rx="3" fill="#fff7f5" stroke="#bf4520" stroke-width="1.6" />
+        <text x="32" y="527" font-family="Geist, sans-serif" font-size="11" fill="#4f5d75">Focal change / new Gitea path</text>
+        <rect x="228" y="516" width="14" height="14" rx="3" fill="#f9fafb" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="4 2" />
+        <text x="248" y="527" font-family="Geist, sans-serif" font-size="11" fill="#4f5d75">New IPC command</text>
+        <rect x="382" y="516" width="14" height="14" rx="3" fill="#f9fafb" stroke="#cbd2df" stroke-width="1.2" />
+        <text x="402" y="527" font-family="Geist, sans-serif" font-size="11" fill="#4f5d75">Existing layer / git storage</text>
+      </svg>
+    </div>
+  </figure>
+</body>
+</html>
