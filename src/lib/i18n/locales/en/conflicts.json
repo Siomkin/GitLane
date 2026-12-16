@@ -20,6 +20,10 @@
     "carry": {
       "label": "Carry",
       "lower": "carry"
+    },
+    "unmerged": {
+      "label": "Conflicts",
+      "lower": "conflicts"
     }
   },
   "abort": {
@@ -31,10 +35,12 @@
   },
   "banner": {
     "inProgress": "{{operation}} in progress",
+    "unmergedHeading": "Unresolved conflicts",
     "abort": "Abort {{operation}}",
     "skipCommit": "Skip commit",
     "stageToContinue": "Stage your resolved files to continue",
     "allResolved": "All conflicts resolved and staged — ready to {{action}}",
+    "allResolvedUnmerged": "All conflicts resolved and staged",
     "unresolvedSingleFile": "{{unresolved}} of {{total}} file has unresolved conflicts",
     "unresolvedOneOfMany": "{{unresolved}} of {{total}} files has unresolved conflicts",
     "unresolvedMany": "{{unresolved}} of {{total}} files have unresolved conflicts",

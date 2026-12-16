@@ -152,6 +152,54 @@ fn checkout_remote_branch_refuses_during_a_paused_rebase() {
 }
 
 #[test]
+fn checkout_remote_branch_refuses_with_unmerged_stash_conflicts() {
+    let repo = TempRepo::new("checkout-during-unmerged-stash");
+    repo.git_ok(&["init", "-q", "-b", "main"]);
+    repo.git_ok(&["config", "user.name", "GitLane Test"]);
+    repo.git_ok(&["config", "user.email", "gitlane@example.test"]);
+    repo.git_ok(&["config", "commit.gpgsign", "false"]);
+    std::fs::write(repo.0.join("doc.txt"), "top\nbase\nbottom\n").unwrap();
+    repo.git_ok(&["add", "doc.txt"]);
+    repo.git_ok(&["commit", "-q", "-m", "base"]);
+    let base = rev_parse(&repo, "HEAD");
+
+    // Set up a remote branch to attempt checking out.
+    repo.git_ok(&["remote", "add", "origin", "https://example.test/repo.git"]);
+    repo.git_ok(&["update-ref", "refs/remotes/origin/feature", &base]);
+
+    // Stash an edit, diverge HEAD, and apply the stash to leave unmerged index entries.
+    std::fs::write(repo.0.join("doc.txt"), "top\nstashed\nbottom\n").unwrap();
+    repo.git_ok(&["stash", "push", "-m", "wip"]);
+    std::fs::write(repo.0.join("doc.txt"), "top\nhead\nbottom\n").unwrap();
+    repo.git_ok(&["commit", "-q", "-a", "-m", "diverge"]);
+    let head_tip = rev_parse(&repo, "HEAD");
+    let applied = repo.git(&["stash", "apply"]);
+    assert!(!applied.status.success(), "stash apply should conflict");
+
+    let status = crate::git::conflicts::operation_status(repo.path()).expect("operation status");
+    assert_eq!(status.kind, OperationKind::Unmerged);
+
+    let error = checkout_remote_branch(repo.path(), "origin", "feature")
+        .expect_err("unmerged conflicts must block remote checkout")
+        .to_string();
+
+    assert!(
+        error.contains("unresolved conflicts remain"),
+        "unexpected: {error}"
+    );
+    assert_eq!(rev_parse(&repo, "HEAD"), head_tip);
+    assert!(
+        !repo
+            .git(&["rev-parse", "--verify", "refs/heads/feature"])
+            .status
+            .success(),
+        "local feature branch must not be created"
+    );
+    let after = crate::git::conflicts::operation_status(repo.path()).expect("operation status");
+    assert_eq!(after.kind, OperationKind::Unmerged);
+}
+
+#[test]
 fn checkout_remote_branch_refuses_diverged_existing_local_branch() {
     let repo = TempRepo::new("checkout-diverged-remote-branch");
     repo.git_ok(&["init", "-q", "-b", "main"]);

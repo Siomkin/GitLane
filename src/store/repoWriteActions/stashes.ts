@@ -9,6 +9,7 @@ import {
   captureOwner,
   guardedPathMessage,
   refreshIfCurrent,
+  runMaybeConflict,
   runOp,
   toastAdvancedGuard,
   toastStashOutcome,
@@ -23,15 +24,20 @@ export function createStashActions(
 > {
   return {
     applyStash: (oid, pop, withIndex) =>
-      runOp(get, async (summary) => {
-        if (pop) await api.stashPop(summary.path, summary.headBranch, summary.headOid, oid);
-        else if (withIndex) {
-          await api.stashApplyIndex(summary.path, summary.headBranch, summary.headOid, oid);
-        } else {
-          await api.stashApply(summary.path, summary.headBranch, summary.headOid, oid);
-        }
-        return pop ? t("errors:stashes.popped") : t("errors:stashes.applied");
-      }),
+      runMaybeConflict(
+        get,
+        async (summary) => {
+          if (pop) await api.stashPop(summary.path, summary.headBranch, summary.headOid, oid);
+          else if (withIndex) {
+            await api.stashApplyIndex(summary.path, summary.headBranch, summary.headOid, oid);
+          } else {
+            await api.stashApply(summary.path, summary.headBranch, summary.headOid, oid);
+          }
+          return pop ? t("errors:stashes.popped") : t("errors:stashes.applied");
+        },
+        t("errors:operation.unmerged"),
+        { expectedKind: "unmerged" },
+      ),
 
     branchFromStash: (oid, branch) =>
       runOp(get, async (summary) => {

@@ -86,6 +86,23 @@ describe("mergeOperationStatus", () => {
     expect(resolved?.kind).toBe("carry");
     expect(resolved?.files.find((f) => f.path === "a.ts")?.resolved).toBe(true);
   });
+
+  it("recognises the unmerged kind and clears once backend returns none", () => {
+    const fresh = mergeOperationStatus(
+      null,
+      status({ kind: "unmerged", conflicts: [conflict("a.ts"), conflict("b.ts")] }),
+    );
+    expect(fresh?.kind).toBe("unmerged");
+    expect(fresh?.canSkip).toBe(false);
+    expect(fresh?.files.map((f) => f.path)).toEqual(["a.ts", "b.ts"]);
+    const oneLeft = mergeOperationStatus(
+      fresh,
+      status({ kind: "unmerged", conflicts: [conflict("b.ts")] }),
+    );
+    expect(oneLeft?.files.find((f) => f.path === "a.ts")?.resolved).toBe(true);
+    expect(oneLeft?.files.find((f) => f.path === "b.ts")?.resolved).toBe(false);
+    expect(mergeOperationStatus(oneLeft, status({ kind: "none", conflicts: [] }))).toBeNull();
+  });
 });
 
 describe("operationLabel", () => {
@@ -95,5 +112,6 @@ describe("operationLabel", () => {
     expect(operationLabel("cherry-pick")).toBe("Cherry-pick");
     expect(operationLabel("revert")).toBe("Revert");
     expect(operationLabel("carry")).toBe("Carry");
+    expect(operationLabel("unmerged")).toBe("Conflicts");
   });
 });

@@ -70,12 +70,21 @@ pub fn operation_status(path: &str) -> Result<OperationStatus, git2::Error> {
             }
         }
     }
-    // Conflicts can exist only inside an operation; skip the index walk for a
-    // clean repo so the common case stays cheap.
-    let conflicts = if kind == OperationKind::None {
-        Vec::new()
-    } else {
+    // Non-sequencer commands (`git stash apply`/`pop`, `git apply -3`,
+    // `git checkout -m`) leave unmerged index entries while `repo.state()`
+    // stays `Clean`. Surface those as `OperationKind::Unmerged` so the
+    // conflict workspace opens — except while a read-only advisory (`git am`,
+    // bisect) owns the repo.
+    let conflicts = if kind != OperationKind::None {
         conflict_files(&repo)?
+    } else if advisory == OperationAdvisory::None {
+        let unmerged = conflict_files(&repo)?;
+        if !unmerged.is_empty() {
+            kind = OperationKind::Unmerged;
+        }
+        unmerged
+    } else {
+        Vec::new()
     };
     Ok(OperationStatus {
         kind,
@@ -174,6 +183,7 @@ mod tests {
             (OperationKind::CherryPick, "cherry-pick"),
             (OperationKind::Revert, "revert"),
             (OperationKind::Carry, "carry"),
+            (OperationKind::Unmerged, "unmerged"),
             (OperationKind::None, "none"),
         ] {
             let status = OperationStatus {

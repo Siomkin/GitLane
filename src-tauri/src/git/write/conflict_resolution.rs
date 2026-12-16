@@ -287,7 +287,10 @@ pub fn skip_operation(
     let _index_guard = super::index_lock::lock_index_writes(repo)?;
     let sub = match kind {
         OperationKind::Rebase | OperationKind::CherryPick | OperationKind::Revert => kind.as_str(),
-        OperationKind::Merge | OperationKind::Carry | OperationKind::None => {
+        OperationKind::Merge
+        | OperationKind::Carry
+        | OperationKind::Unmerged
+        | OperationKind::None => {
             return Err(format!("cannot skip a {} operation", kind.as_str()));
         }
     };
@@ -315,6 +318,7 @@ mod tests {
             ),
             ("revert", OperationKind::Revert, Some("revert")),
             ("carry", OperationKind::Carry, None),
+            ("unmerged", OperationKind::Unmerged, None),
             ("none", OperationKind::None, None),
         ] {
             assert_eq!(parse(word).unwrap(), kind);

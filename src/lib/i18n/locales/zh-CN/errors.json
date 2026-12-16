@@ -117,6 +117,7 @@
     "cherryPick": "拣选",
     "revert": "还原",
     "carry": "迁移",
+    "unmerged": "冲突",
     "noneInProgress": "当前没有进行中的操作",
     "continued": "已继续{{label}} — 请解决下一批冲突",
     "complete": "{{label}}已完成",

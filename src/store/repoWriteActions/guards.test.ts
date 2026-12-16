@@ -460,6 +460,105 @@ describe("repo store — captured write subjects", () => {
     });
   });
 
+  it("transitions into conflict resolution when applyStash stops on conflicts", async () => {
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "stash_apply") return Promise.reject(new Error("CONFLICT (content): Merge conflict in a.ts"));
+      if (cmd === "operation_status") {
+        return Promise.resolve({
+          kind: "unmerged",
+          canSkip: false,
+          conflicts: [{ path: "a.ts", kind: "text", deletedSide: "" }],
+          advisory: "",
+        });
+      }
+      if (cmd === "open_repo") return Promise.resolve(summary);
+      if (cmd === "commit_graph") return Promise.resolve(emptyGraph);
+      if (cmd === "working_changes") return Promise.resolve({ staged: [], unstaged: [] });
+      return defaultInvoke(cmd);
+    });
+
+    await expect(useRepo.getState().applyStash("abcdef1", false)).resolves.toMatch(/conflict/i);
+    expect(useRepo.getState().operation?.kind).toBe("unmerged");
+  });
+
+  it("still rejects when applyStash fails without leaving conflicts", async () => {
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "stash_apply") return Promise.reject(new Error("fatal: bad revision"));
+      if (cmd === "open_repo") return Promise.resolve(summary);
+      if (cmd === "commit_graph") return Promise.resolve(emptyGraph);
+      if (cmd === "working_changes") return Promise.resolve({ staged: [], unstaged: [] });
+      return defaultInvoke(cmd);
+    });
+
+    await expect(useRepo.getState().applyStash("abcdef1", false)).rejects.toThrow("fatal: bad revision");
+    expect(useRepo.getState().operation).toBeNull();
+  });
+
+  it("does not swallow a rejected applyStash when refresh discovers an unrelated merge", async () => {
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "stash_apply") return Promise.reject(new Error("fatal: cannot apply stash"));
+      if (cmd === "operation_status") {
+        return Promise.resolve({
+          kind: "merge",
+          canSkip: false,
+          conflicts: [{ path: "other.ts", kind: "text", deletedSide: "" }],
+          advisory: "",
+        });
+      }
+      if (cmd === "open_repo") return Promise.resolve(summary);
+      if (cmd === "commit_graph") return Promise.resolve(emptyGraph);
+      if (cmd === "working_changes") return Promise.resolve({ staged: [], unstaged: [] });
+      return defaultInvoke(cmd);
+    });
+
+    await expect(useRepo.getState().applyStash("abcdef1", false)).rejects.toThrow("fatal: cannot apply stash");
+  });
+
+  it("propagates staleLease errors from applyStash unconditionally even if refresh sees conflicts", async () => {
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "stash_apply") {
+        return Promise.reject({ kind: "staleLease", message: "HEAD changed before stash apply" });
+      }
+      if (cmd === "operation_status") {
+        return Promise.resolve({
+          kind: "unmerged",
+          canSkip: false,
+          conflicts: [{ path: "a.ts", kind: "text", deletedSide: "" }],
+          advisory: "",
+        });
+      }
+      if (cmd === "open_repo") return Promise.resolve(summary);
+      if (cmd === "commit_graph") return Promise.resolve(emptyGraph);
+      if (cmd === "working_changes") return Promise.resolve({ staged: [], unstaged: [] });
+      return defaultInvoke(cmd);
+    });
+
+    await expect(useRepo.getState().applyStash("abcdef1", false)).rejects.toMatchObject({
+      kind: "staleLease",
+      message: "HEAD changed before stash apply",
+    });
+  });
+
+  it("does not let an unrelated unmerged conflict mask a failed sequencer op", async () => {
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "cherry_pick_many") return Promise.reject(new Error("fatal: bad commit"));
+      if (cmd === "operation_status") {
+        return Promise.resolve({
+          kind: "unmerged",
+          canSkip: false,
+          conflicts: [{ path: "a.ts", kind: "text", deletedSide: "" }],
+          advisory: "",
+        });
+      }
+      if (cmd === "open_repo") return Promise.resolve(summary);
+      if (cmd === "commit_graph") return Promise.resolve(emptyGraph);
+      if (cmd === "working_changes") return Promise.resolve({ staged: [], unstaged: [] });
+      return defaultInvoke(cmd);
+    });
+
+    await expect(useRepo.getState().cherryPickCommit("deadbeef")).rejects.toThrow("fatal: bad commit");
+  });
+
   it("creates an implicit-HEAD tag at the captured oid", async () => {
     await useRepo.getState().createTagAt("v-next");
 

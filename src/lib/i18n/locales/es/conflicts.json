@@ -20,6 +20,10 @@
     "carry": {
       "label": "Traslado",
       "lower": "traslado"
+    },
+    "unmerged": {
+      "label": "Conflictos",
+      "lower": "conflictos"
     }
   },
   "abort": {
@@ -31,10 +35,12 @@
   },
   "banner": {
     "inProgress": "{{operation}} en curso",
+    "unmergedHeading": "Conflictos sin resolver",
     "abort": "Abortar {{operation}}",
     "skipCommit": "Omitir commit",
     "stageToContinue": "Prepara tus archivos resueltos para continuar",
     "allResolved": "Todos los conflictos resueltos y preparados — listo para {{action}}",
+    "allResolvedUnmerged": "Todos los conflictos resueltos y preparados",
     "unresolvedSingleFile": "{{unresolved}} de {{total}} archivo tiene conflictos sin resolver",
     "unresolvedOneOfMany": "{{unresolved}} de {{total}} archivos tiene conflictos sin resolver",
     "unresolvedMany": "{{unresolved}} de {{total}} archivos tienen conflictos sin resolver",

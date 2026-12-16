@@ -3,7 +3,7 @@
 // toast policies, and the ref-snapshot resolvers. Slices import from here; they
 // never import each other.
 
-import { api, BranchKind, type FileChange, type RepoSummary } from "@/lib/api";
+import { api, BranchKind, toCommandError, type FileChange, type RepoSummary } from "@/lib/api";
 import { fileWriteGuard } from "@/lib/advancedRepoState";
 import { findOtherBranchWorktree, type WorktreeRef } from "@/lib/graphActions";
 import { t } from "@/lib/i18n";
@@ -23,7 +23,7 @@ import {
 } from "@/store/repoRequests";
 import { probeDirtyWorktrees } from "@/store/repoWorktreeDirty";
 import { useUi } from "@/store/ui";
-import type { RepoGet, RepoSet, RepoState } from "@/store/repoTypes";
+import type { ActiveOperationKind, RepoGet, RepoSet, RepoState } from "@/store/repoTypes";
 
 // The old-side path of a rename ("R") entry for `path` in `bucket`, or null when
 // it isn't a rename. Only renames need both sides staged/unstaged together
@@ -195,6 +195,7 @@ export async function runMaybeConflict(
   get: RepoGet,
   body: (summary: RepoSummary) => Promise<string>,
   inProgressLabel: string,
+  opts?: { expectedKind?: ActiveOperationKind },
 ): Promise<string> {
   const { summary } = get();
   if (!summary) throw new Error(t("errors:repo.noRepository"));
@@ -214,15 +215,31 @@ export async function runMaybeConflict(
     // Switched repos mid-op: surface the raw error; never interpret it (or the
     // global operation) against the now-current, unrelated repo.
     if (!ownerIsCurrent(get, owner)) throw e;
+    // A stale-HEAD lease rejection means the backend refused before running the
+    // operation — never swallow it even if a subsequent refresh discovers a new
+    // operation started externally.
+    if (toCommandError(e).kind === "staleLease") {
+      await refreshSettled(get, owner);
+      throw e;
+    }
     // Only a refresh that actually ran says whether the op stopped on
     // conflicts; a stale `operation` would turn a conflict into git's raw error.
-    if ((await refreshSettled(get, owner)) && !hadOperation && get().operation) {
-      // Deliberately not toasted: `operation` outranks every other center view
-      // (deriveCenterView, store/centerView.ts), so the ConflictWorkspace
-      // swaps the whole pane — a louder confirmation than a sentence, and it
-      // shows even when the PRs tab is active. The string is for callers that
-      // want to log or label the outcome.
-      return t("errors:repo.resolveConflictsToContinue", { label: inProgressLabel });
+    if (await refreshSettled(get, owner)) {
+      const nextOp = get().operation;
+      // Non-sequencer `unmerged` conflicts are opt-in (stash callers pass
+      // `expectedKind: "unmerged"`) so an unrelated external stash conflict
+      // never masks a failed merge/rebase/cherry-pick/revert/pull.
+      const matchesKind = opts?.expectedKind
+        ? nextOp?.kind === opts.expectedKind
+        : nextOp?.kind !== "unmerged";
+      if (!hadOperation && nextOp && matchesKind) {
+        // Deliberately not toasted: `operation` outranks every other center view
+        // (deriveCenterView, store/centerView.ts), so the ConflictWorkspace
+        // swaps the whole pane — a louder confirmation than a sentence, and it
+        // shows even when the PRs tab is active. The string is for callers that
+        // want to log or label the outcome.
+        return t("errors:repo.resolveConflictsToContinue", { label: inProgressLabel });
+      }
     }
     throw e;
   }
