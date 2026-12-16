@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useUi, MenuKind } from "@/store/ui";
 import { TreeIcon } from "@/components/ui/icons";
-import type { DetachedWorktreeAt } from "./useDetachedWorktrees";
+import type { DetachedWorktreeAt } from "@/features/graph/commit-row/useDetachedWorktrees";
 import { WorktreeDirtyDot } from "./WorktreeDirtyDot";
 
 /** Marker for a detached worktree parked on this commit — the only visual trace

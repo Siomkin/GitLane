@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CommitNode } from "@/lib/api";
 import { useRepo } from "@/store/repo";
 import { actionMenuOf, useUi } from "@/store/ui";
-import { CommitRow } from "./CommitRow";
+import { CommitRow } from "@/features/graph/commit-row/CommitRow";
 
 const makeTags = (count: number) =>
   Array.from({ length: count }, (_, i) => ({

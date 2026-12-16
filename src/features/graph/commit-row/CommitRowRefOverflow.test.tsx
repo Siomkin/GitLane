@@ -3,8 +3,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CommitNode } from "@/lib/api";
 import { useRepo } from "@/store/repo";
 import { useUi, commitMenuOf, tagMenuOf } from "@/store/ui";
-import { CommitRow } from "./commit-row";
-import { DEFAULT_GRAPH_COLUMNS, DEFAULT_GRAPH_COLUMN_WIDTHS, computeColumnLayout } from "./columns";
+import { CommitRow } from ".";
+import {
+  DEFAULT_GRAPH_COLUMNS,
+  DEFAULT_GRAPH_COLUMN_WIDTHS,
+  computeColumnLayout,
+} from "@/features/graph/columns";
 
 const commit = (over: Partial<CommitNode> = {}): CommitNode => ({
   id: "c1",

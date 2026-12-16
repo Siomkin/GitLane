@@ -6,9 +6,9 @@ import {
   transitionPopoverOpen,
   transitionRowGroupToggle,
   type ClusterInteraction,
-} from "./useRefClusterInteraction";
+} from "./clusterInteraction";
 
-describe("useRefClusterInteraction transitions", () => {
+describe("clusterInteraction transitions", () => {
   it("extracts inlineExpandedBase from both inline-expanded and popover states", () => {
     expect(getInlineExpandedBase(COLLAPSED_INTERACTION)).toBeNull();
     expect(getInlineExpandedBase({ kind: "inline-expanded", base: "main" })).toBe("main");

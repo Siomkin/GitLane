@@ -13,16 +13,14 @@ import { HighlightMatch } from "@/components/ui/HighlightMatch";
 import {
   DEFAULT_GRAPH_COLUMNS,
   DEFAULT_GRAPH_COLUMN_WIDTHS,
+  DEFAULT_INLINE_MAX_VISIBLE,
+  columnMaxVisibleForWidth,
   computeColumnLayout,
   type GraphColumnLayout,
 } from "@/features/graph/columns";
 import { formatDate, formatFullDate } from "@/features/graph/historyRowShared";
-import {
-  DEFAULT_INLINE_MAX_VISIBLE,
-  columnMaxVisibleForWidth,
-} from "@/features/graph/refCluster";
 import { NodeHoverCard } from "./NodeHoverCard";
-import { RefCluster, RefClusterMode } from "./RefCluster";
+import { RefCluster, RefClusterMode } from "@/features/graph/commit-row/refs/RefCluster";
 import type { DetachedWorktreeAt } from "./useDetachedWorktrees";
 
 const GRAPH_SELECT = shortcutById(ShortcutId.GraphSelect);

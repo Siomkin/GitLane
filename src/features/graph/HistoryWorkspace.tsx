@@ -1,4 +1,4 @@
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { headStateOf } from "@/lib/api";
@@ -24,10 +24,9 @@ import {
   GraphColumnHeader,
   GraphColumnId,
   computeColumnLayout,
-  computeMessageColumnWidth,
   minSurfaceWidthCssValue,
 } from "./columns";
-import { DEFAULT_INLINE_MAX_VISIBLE, inlineMaxVisibleForWidth } from "./refCluster";
+import { useInlineRefCap } from "./useInlineRefCap";
 import { HistoryRowItem } from "./HistoryRowItem";
 import { historyKeyDownHandler } from "./historyKeyboardNav";
 import { useAutoLoadHistory } from "./useAutoLoadHistory";
@@ -170,6 +169,7 @@ export const HistoryWorkspace = () => {
   );
 
   const scrollRef = useRef<HTMLDivElement>(null);
+  const { inlineMaxVisible, observeScrollRect } = useInlineRefCap(columnLayout);
   const getItemKey = useCallback(
     (index: number) => {
       return rowModel.rows[index]?.key ?? index;
@@ -180,6 +180,7 @@ export const HistoryWorkspace = () => {
   const virtualizer = useVirtualizer({
     count: rowCount,
     getScrollElement: () => scrollRef.current,
+    observeElementRect: observeScrollRect,
     estimateSize: () => rowHeight,
     overscan: HISTORY_OVERSCAN_ROWS,
     getItemKey,
@@ -216,24 +217,6 @@ export const HistoryWorkspace = () => {
     rowHeight,
     overscanRows: HISTORY_OVERSCAN_ROWS,
   });
-  // Observe the scroll pane horizontally (TanStack Virtual only notifies on
-  // vertical scroll/size changes) and store only the discrete pill cap (2 vs 3)
-  // so memoized CommitRows skip re-renders during continuous window resizing.
-  const [inlineMaxVisible, setInlineMaxVisible] = useState(DEFAULT_INLINE_MAX_VISIBLE);
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const sync = () => {
-      setInlineMaxVisible(
-        inlineMaxVisibleForWidth(computeMessageColumnWidth(columnLayout, el.clientWidth)),
-      );
-    };
-    sync();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(sync);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [columnLayout]);
 
   // The navigator's reveal request uses TanStack Virtual's index scrolling,
   // then pulses the landed commit once its virtual row mounts.
@@ -280,7 +263,20 @@ export const HistoryWorkspace = () => {
         // list arms the arrows — including after Escape closes the search, which
         // otherwise leaves focus on the body.
         tabIndex={-1}
-        onMouseDown={() => scrollRef.current?.focus({ preventScroll: true })}
+        onMouseDown={(e) => {
+          const el =
+            e.target instanceof Element
+              ? e.target
+              : e.target instanceof Node
+                ? e.target.parentElement
+                : null;
+          // Don't steal focus from a combined ref pill or popover trigger: when
+          // an overflow popover is open, moving focus onto the scroll container
+          // on mousedown triggers Base UI's focus-out dismissal right before the
+          // pill's click handler toggles it back open.
+          if (el?.closest("[data-combined-ref-base], [data-slot='popover-trigger']")) return;
+          scrollRef.current?.focus({ preventScroll: true });
+        }}
         onKeyDown={onListKeyDown}
         className="min-h-0 flex-1 overflow-auto outline-none"
       >

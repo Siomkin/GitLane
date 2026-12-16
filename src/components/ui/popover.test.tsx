@@ -71,4 +71,19 @@ describe("Popover", () => {
     fireEvent.click(outside);
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Details" })).not.toBeInTheDocument());
   });
+
+  it("portals an initially open popover into .gp-root after commit", async () => {
+    render(
+      <div className="gp-root">
+        <Popover defaultOpen>
+          <PopoverTrigger>Open popover</PopoverTrigger>
+          <PopoverContent>
+            <PopoverTitle>Initial</PopoverTitle>
+          </PopoverContent>
+        </Popover>
+      </div>,
+    );
+    const dialog = await screen.findByRole("dialog", { name: "Initial" });
+    expect(dialog.closest(".gp-root")).not.toBeNull();
+  });
 });

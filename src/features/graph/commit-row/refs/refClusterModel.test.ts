@@ -1,19 +1,15 @@
 import { describe, it, expect } from "vitest";
 import { RefKind, type RefLabel } from "@/lib/api";
+import { DEFAULT_COLUMN_MAX_VISIBLE } from "@/features/graph/columns/refVisibility";
 import {
-  DEFAULT_COLUMN_MAX_VISIBLE,
-  DEFAULT_INLINE_MAX_VISIBLE,
-  NARROW_INLINE_MAX_VISIBLE,
   remoteBase,
   buildClusterItems,
   clusterItemKey,
   isCurrentRef,
-  columnMaxVisibleForWidth,
-  inlineMaxVisibleForWidth,
   canExpandGroupInline,
   partitionClusterDisplay,
   groupClusterSections,
-} from "./refCluster";
+} from "./refClusterModel";
 
 const r = (name: string, kind: RefLabel["kind"]): RefLabel => ({ name, kind });
 const wt = (name: string) => ({ name, path: `/work/${name}`, isMain: false, dirty: false });
@@ -106,33 +102,6 @@ describe("clusterItemKey", () => {
     [{ type: "single" as const, ref: r("v2.10.0", RefKind.Tag) }, "tag:v2.10.0"],
   ])("formats stable React key %s -> %s", (item, expected) => {
     expect(clusterItemKey(item)).toBe(expected);
-  });
-});
-
-describe("columnMaxVisibleForWidth", () => {
-  it.each([
-    [88, 1],
-    [140, 1],
-    [179, 1],
-    [180, DEFAULT_COLUMN_MAX_VISIBLE],
-    [220, DEFAULT_COLUMN_MAX_VISIBLE],
-    [279, DEFAULT_COLUMN_MAX_VISIBLE],
-    [280, DEFAULT_INLINE_MAX_VISIBLE],
-    [320, DEFAULT_INLINE_MAX_VISIBLE],
-  ])("maps width %ipx to cap %i", (width, expected) => {
-    expect(columnMaxVisibleForWidth(width)).toBe(expected);
-  });
-});
-
-describe("inlineMaxVisibleForWidth", () => {
-  it.each([
-    [240, NARROW_INLINE_MAX_VISIBLE],
-    [319, NARROW_INLINE_MAX_VISIBLE],
-    [320, DEFAULT_INLINE_MAX_VISIBLE],
-    [480, DEFAULT_INLINE_MAX_VISIBLE],
-    [undefined, DEFAULT_INLINE_MAX_VISIBLE],
-  ])("maps message width %s to inline cap %i", (width, expected) => {
-    expect(inlineMaxVisibleForWidth(width)).toBe(expected);
   });
 });
 
