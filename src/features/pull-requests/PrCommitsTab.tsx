@@ -110,7 +110,7 @@ function CommitRow({ commit }: { commit: PrCommitView }) {
           </span>
           {commit.verified && (
             <span
-              title={t("commits.verifiedTitle")}
+              title={t("commits.verifiedTitle", { forge: forgeName })}
               className="flex flex-none items-center gap-1 rounded-full bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400"
             >
               <CheckIcon strokeWidth="2.6" className="h-3 w-3" />

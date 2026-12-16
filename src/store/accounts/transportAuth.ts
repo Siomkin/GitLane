@@ -13,7 +13,7 @@ import {
   type GitlabGlabAuthRef,
 } from "@/lib/api";
 import { isRemoteLocator } from "@/lib/paths";
-import { defaultRemote } from "@/lib/remoteAccounts";
+import { remoteProviderFromOverride } from "@/lib/remoteForge";
 import {
   detectRemoteUrl,
   forgeAuthProviderFor,
@@ -22,6 +22,8 @@ import {
 } from "@/lib/remotes";
 import { accountMatchesRemoteHost } from "@/store/accountBindings";
 import type { Account } from "@/store/accounts/ghAccounts";
+import { remoteHostsFor } from "@/store/accounts/prRemoteHosts";
+import { selectPrProviderToken, type PrTokenProvider } from "@/store/accounts/prTokenSelection";
 import { captureRepoMutationTarget } from "@/store/accounts/repoMutation";
 import {
   pickProviderTokenForHost,
@@ -56,57 +58,20 @@ export function remoteUsernameForChoice(
   return clashes ? null : user;
 }
 
-/** Host + credential authority for the open repo's default remote when it is a
- * `kind` forge, else null. The one place PR-account host resolution lives. */
-function remoteHostsFor(
-  kind: ForgeKind,
-): { host: string; credentialHost: string; user: string | null; remote: string | null } | null {
-  const forge = storeLinks.openRepo().forge;
-  if (!forge || forge.kind !== kind) return null;
-  const remotes = storeLinks.openRepo().remotes ?? [];
-  const remote = defaultRemote(remotes);
-  const info = remote ? detectRemoteUrl(remote.pushUrl || remote.fetchUrl) : null;
-  const host = info?.host ?? forge.host ?? null;
-  const credentialHost = info?.credentialHost ?? host;
-  return host && credentialHost
-    ? { host, credentialHost, user: info?.user ?? null, remote: remote?.name ?? null }
-    : null;
+export interface PrAuthStatus {
+  ready: boolean;
+  label: string | null;
+  /** True when the provider's PR auth relies on an async CLI probe (`glab` / `origin`). */
+  awaitsForgeAuth: boolean;
 }
 
 export interface TransportAuthSlice {
   /** The keychain token `remote` chose in the open repo, as a `providerTokenKey`. */
   remoteTokenChoice: (remote: string) => string | undefined;
-  /** PR-auth readiness + display label from a GitLane keychain token for the
-   * open repo's default **GitHub** remote, used when no `gh` account is bound
-   * (a bound gh account wins and is labelled by the remote's own account).
-   * `{ ready: false, label: null }` for a non-GitHub repo or no stored token. */
-  githubTokenPr: () => { ready: boolean; label: string | null };
-  /** PR-auth readiness + display label for the open repo's default **GitLab**
-   * remote (GL-145): `ready` is true when glab is signed in for the host or a
-   * GitLane-owned keychain token exists; `label` is the account handle to show
-   * (`@login`, or `glab`), else null. `{ ready: false, label: null }` for a
-   * non-GitLab repo. Shared by the toolbar provider popover (connected vs
-   * needs-auth) and the remotes-settings card. Never carries token material. */
-  gitlabPr: () => { ready: boolean; label: string | null };
-  /** Whether Bitbucket pull requests can be fetched for the open repo — a stored
-   * Bitbucket token (OAuth or API token) exists for the host — plus its display
-   * label. Bitbucket has no CLI, so a token is the only path (GL-141). */
-  bitbucketPr: () => { ready: boolean; label: string | null };
-  /** PR-auth readiness + display label for the open repo's default **Cursor Origin**
-   * remote: `ready` when the Origin CLI is signed in; `label` is `@login` or
-   * `"origin"`. `{ ready: false, label: null }` for a non-Origin repo. Never
-   * carries token material. */
-  originPr: () => { ready: boolean; label: string | null };
-  /** The account ref the PR surface passes for the open repo. For a GitHub repo
-   * it's the gh-derived `repoAccountRef`, else a GitHub keychain-token account
-   * (`gh` then runs with that token instead of a gh login). For a GitLab repo (GL-140) it prefers
-   * glab's zero-config transport — returning `null` so the backend uses glab —
-   * else a GitLab keychain-token account (OAuth from GL-139 or a PAT from GL-132)
-   * so the backend's REST client can resolve the token by its non-secret locator;
-   * `null` when neither is available (the backend then reports how to sign in).
-   * Cursor Origin always returns `null` so the backend uses the Origin CLI session.
-   * A repository over SSH always returns `null`: the server's login applies.
-   * Never carries token material. */
+  /** Provider-aware PR/MR auth readiness + display label for the active forge. */
+  prAuthFor: (provider: string | null | undefined) => PrAuthStatus;
+  /** Non-secret account ref the PR surface passes for the open local repo, or
+   * null for SSH remotes (server login) or zero-config CLI sessions. */
   prAccountRef: () => GithubAccountRef | null;
   /** Provider-neutral git transport auth for the URL `remote` uses in
    * `direction`, or null for system git credentials / SSH without inline helper
@@ -173,50 +138,85 @@ export function createTransportAuthSlice(get: () => TransportAuthHost): Transpor
       : null;
   };
 
+  const pickPrToken = (
+    hosts: NonNullable<ReturnType<typeof remoteHostsFor>>,
+    provider: PrTokenProvider,
+  ): StoredProviderToken | undefined =>
+    selectPrProviderToken(
+      get().providerTokens,
+      hosts,
+      provider,
+      hosts.remote ? remoteTokenChoice(hosts.remote) : undefined,
+    );
+
+  const resolveTokenFor = (
+    kind: ForgeKind,
+    provider: "bitbucket" | "gitea" | "forgejo",
+  ) => {
+    const hosts = remoteHostsFor(kind);
+    if (!hosts) return null;
+    return pickPrToken(hosts, provider) ?? null;
+  };
+
+  const tokenAccountRefFor = (
+    kind: ForgeKind,
+    provider: "bitbucket" | "gitea" | "forgejo",
+  ): GithubAccountRef | null => {
+    const token = resolveTokenFor(kind, provider);
+    return token
+      ? {
+          provider: "native",
+          host: token.credentialHost,
+          accountId: token.accountId,
+          login: token.transportUsername ?? token.login,
+        }
+      : null;
+  };
+
+  const prAuthFor = (provider: string | null | undefined): PrAuthStatus => {
+    switch (provider) {
+      case ForgeKind.GitHub: {
+        const ref = githubTokenRef();
+        return { ready: ref !== null, label: ref ? `@${ref.login}` : null, awaitsForgeAuth: false };
+      }
+      case ForgeKind.GitLab: {
+        const hosts = remoteHostsFor(ForgeKind.GitLab);
+        if (!hosts) return { ready: false, label: null, awaitsForgeAuth: true };
+        // glab cannot target plain HTTP or reverse-proxy subpaths — require REST
+        // when the configured API root needs settings glab cannot represent.
+        if (!hosts.requiresRestApi && get().gitlabGlabAuth(hosts.host, hosts.credentialHost, "gitlab")) {
+          const glab = get().forgeAuth.find(
+            (f) => f.provider === "gitlab" && f.cli === "glab" && f.authenticated === true,
+          );
+          const username = glab?.account?.username;
+          return { ready: true, label: username ? `@${username}` : "glab", awaitsForgeAuth: true };
+        }
+        const token = pickPrToken(hosts, "gitlab");
+        return { ready: Boolean(token), label: token ? `@${token.login}` : null, awaitsForgeAuth: true };
+      }
+      case ForgeKind.Bitbucket:
+      case ForgeKind.Gitea:
+      case ForgeKind.Forgejo: {
+        const token = resolveTokenFor(provider, provider);
+        return { ready: Boolean(token), label: token ? `@${token.login}` : null, awaitsForgeAuth: false };
+      }
+      case ForgeKind.CursorOrigin: {
+        if (!remoteHostsFor(ForgeKind.CursorOrigin)) return { ready: false, label: null, awaitsForgeAuth: true };
+        const origin = get().forgeAuth.find(
+          (f) => f.provider === ForgeKind.CursorOrigin && f.authenticated === true,
+        );
+        if (!origin) return { ready: false, label: null, awaitsForgeAuth: true };
+        const username = origin.account?.username;
+        return { ready: true, label: username ? `@${username}` : "origin", awaitsForgeAuth: true };
+      }
+      default:
+        return { ready: false, label: null, awaitsForgeAuth: false };
+    }
+  };
+
   return {
     remoteTokenChoice,
-
-    githubTokenPr: () => {
-      const ref = githubTokenRef();
-      return ref ? { ready: true, label: `@${ref.login}` } : { ready: false, label: null };
-    },
-
-    gitlabPr: () => {
-      const hosts = remoteHostsFor(ForgeKind.GitLab);
-      if (!hosts) return { ready: false, label: null };
-      // glab (zero-config, single account per host) — label from its whoami if known.
-      if (get().gitlabGlabAuth(hosts.host, hosts.credentialHost, "gitlab")) {
-        const glab = get().forgeAuth.find(
-          (f) => f.provider === "gitlab" && f.cli === "glab" && f.authenticated === true,
-        );
-        const username = glab?.account?.username;
-        return { ready: true, label: username ? `@${username}` : "glab" };
-      }
-      // A stored OAuth/PAT token authenticates the REST client.
-      const token = pickProviderTokenForHost(get().providerTokens, hosts.credentialHost, "gitlab");
-      if (token) return { ready: true, label: `@${token.login}` };
-      return { ready: false, label: null };
-    },
-
-    bitbucketPr: () => {
-      const hosts = remoteHostsFor(ForgeKind.Bitbucket);
-      if (!hosts) return { ready: false, label: null };
-      // Bitbucket has no first-party CLI, so readiness depends solely on a stored
-      // Bitbucket token (OAuth from GL-139 or an API token) for the host (GL-141).
-      const token = pickProviderTokenForHost(get().providerTokens, hosts.credentialHost, "bitbucket");
-      if (token) return { ready: true, label: `@${token.login}` };
-      return { ready: false, label: null };
-    },
-
-    originPr: () => {
-      if (!remoteHostsFor(ForgeKind.CursorOrigin)) return { ready: false, label: null };
-      const origin = get().forgeAuth.find(
-        (f) => f.provider === ForgeKind.CursorOrigin && f.authenticated === true,
-      );
-      if (!origin) return { ready: false, label: null };
-      const username = origin.account?.username;
-      return { ready: true, label: username ? `@${username}` : "origin" };
-    },
+    prAuthFor,
 
     prAccountRef: () => {
       const { forge, summary } = storeLinks.openRepo();
@@ -230,38 +230,26 @@ export function createTransportAuthSlice(get: () => TransportAuthHost): Transpor
       // Cursor Origin owns its CLI session; never pass a GitHub/GitLab account
       // through, or host-mismatch / gh fallback would fire.
       if (forge.kind === ForgeKind.CursorOrigin) return null;
-      // Bitbucket (GL-141): a GitLane-owned keychain token is required (no CLI
-      // fallback). Pass the token's non-secret keychain locator — the `native`
-      // provider tag routes to the Bitbucket provider (dispatch is by the repo's
-      // forge, not this field); the token itself never leaves Rust.
-      if (forge.kind === ForgeKind.Bitbucket) {
-        const hosts = remoteHostsFor(ForgeKind.Bitbucket);
-        if (!hosts) return null;
-        const token = pickProviderTokenForHost(get().providerTokens, hosts.credentialHost, "bitbucket");
-        // `login` carries the token's git HTTPS username, shown as "Opening as".
-        // The backend sends every Bitbucket token (OAuth or API token) as Bearer,
-        // so the username never reaches the REST API. The token never leaves Rust.
-        return token
-          ? {
-              provider: "native",
-              host: token.credentialHost,
-              accountId: token.accountId,
-              login: token.transportUsername ?? token.login,
-            }
-          : null;
-      }
-      // Only GitLab has a native PR provider besides GitHub/Bitbucket today.
+      // Token-backed REST providers (Bitbucket, Gitea, Forgejo): pass the
+      // token's non-secret keychain locator; the token itself never leaves Rust.
+      if (forge.kind === ForgeKind.Bitbucket) return tokenAccountRefFor(ForgeKind.Bitbucket, "bitbucket");
+      if (forge.kind === ForgeKind.Gitea) return tokenAccountRefFor(ForgeKind.Gitea, "gitea");
+      if (forge.kind === ForgeKind.Forgejo) return tokenAccountRefFor(ForgeKind.Forgejo, "forgejo");
+      // Only GitLab remains among native PR providers.
       const hosts = remoteHostsFor(ForgeKind.GitLab);
       if (!hosts) return null;
-      // Prefer glab: a null ref makes the backend use glab's zero-config transport
-      // (it owns its own token + host). `gitlabGlabAuth` is non-null exactly when
-      // glab can serve this host, mirroring how git transport resolves for GitLab.
-      if (get().gitlabGlabAuth(hosts.host, hosts.credentialHost, "gitlab")) return null;
+      // Prefer glab when it can represent the configured API root: a null ref
+      // makes the backend use glab's zero-config transport. When a Web URL
+      // override sets plain HTTP or a reverse-proxy subpath, bypass glab and
+      // route through the REST client with a saved keychain token instead.
+      if (!hosts.requiresRestApi && get().gitlabGlabAuth(hosts.host, hosts.credentialHost, "gitlab")) {
+        return null;
+      }
       // Otherwise a GitLane-owned keychain token (OAuth/PAT) authenticates the
       // backend's REST client. Pass the token's non-secret keychain locator — the
       // `native` provider tag routes to the GitLab provider (dispatch is by the
       // repo's forge, not this field); the token itself never leaves Rust.
-      const token = pickProviderTokenForHost(get().providerTokens, hosts.credentialHost, "gitlab");
+      const token = pickPrToken(hosts, "gitlab");
       if (token) {
         return {
           provider: "native",
@@ -287,11 +275,8 @@ export function createTransportAuthSlice(get: () => TransportAuthHost): Transpor
       // non-null types (closures don't inherit the guard's narrowing).
       const host = info.host;
       const credentialHost = info.credentialHost;
-      // Map the remote's classified provider to the transport provider tag. Azure
-      // normalizes "azure" → "azure-devops"; github/gitlab/bitbucket/gitea/forgejo
-      // pass through (all valid transport providers now they classify); "other"
-      // stays "other".
-      const provider = transportProviderForRemoteProvider(info.provider);
+      const effectiveProvider = remoteProviderFromOverride(target.forgeOverride) ?? info.provider;
+      const provider = transportProviderForRemoteProvider(effectiveProvider);
 
       const glabAuth = get().gitlabGlabAuth(host, credentialHost, provider);
 
@@ -322,7 +307,7 @@ export function createTransportAuthSlice(get: () => TransportAuthHost): Transpor
       // exact Git-decoded path, authority, and (when the URL pins one) username so
       // one path-scoped credential never changes lookup semantics for a different
       // account or repository on the same host.
-      const markerProvider = forgeAuthProviderFor(info.provider);
+      const markerProvider = forgeAuthProviderFor(effectiveProvider);
       const savedCredential = markerProvider ? readForgeCredentials()[markerProvider] : undefined;
       const usesSavedCredentialPath =
         savedCredential?.path != null &&
@@ -330,7 +315,7 @@ export function createTransportAuthSlice(get: () => TransportAuthHost): Transpor
         info.credentialPath === savedCredential.path &&
         savedCredential.credentialHost.trim().toLowerCase() === credentialHost.trim().toLowerCase() &&
         (!info.user || savedCredential.username.toLowerCase() === info.user.toLowerCase());
-      const useHttpPath = info.provider === "azure" || usesSavedCredentialPath;
+      const useHttpPath = effectiveProvider === "azure" || usesSavedCredentialPath;
       const helperAuth = (): GitTransportAuthRef => ({
         mode: "credentialHelper",
         host,
@@ -342,7 +327,7 @@ export function createTransportAuthSlice(get: () => TransportAuthHost): Transpor
       // Origin HTTPS remotes stay on the system helper; never inject gh, glab,
       // or a GitLane-owned token (including a username that happens to match a
       // GitHub account).
-      if (info.provider === ForgeKind.CursorOrigin) {
+      if (effectiveProvider === ForgeKind.CursorOrigin) {
         return info.user || useHttpPath ? helperAuth() : null;
       }
 

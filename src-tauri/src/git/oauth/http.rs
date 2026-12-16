@@ -16,6 +16,7 @@
 //! `transport` (the [`HttpTransport`] trait), `ureq_client` (the production
 //! client), and the test-only `testing` double.
 
+mod redirect;
 mod transport;
 mod types;
 mod ureq_client;

@@ -2,27 +2,23 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
-import type { ForgeAuthStatus, RemoteInfo } from "@/lib/api";
+import type { ForgeAuthStatus, ForgeProbeResult, RemoteInfo } from "@/lib/api";
 import { TrashIcon } from "@/components/ui/icons";
 import { ForgeIcon } from "@/components/chrome/forges";
-import {
-  detectRemoteUrl,
-  forgeKindForRemoteProvider,
-  providerSupportsPrs,
-  validateRemoteUrl,
-} from "@/lib/remotes";
-import type { AccountsConnectIntent } from "@/store/ui";
+import { effectiveRemoteInfo } from "@/lib/remoteForge";
+import { forgeKindForRemoteProvider, providerSupportsPrs } from "@/lib/remotes";
+import type { RemoteConfigUpdate } from "@/store/repo";
+import type { AccountsConnectIntent, AccountsConnectPrefill } from "@/store/ui";
 import { RemoteAccountPicker } from "./RemoteAccountPicker";
+import { RemoteEditor } from "./RemoteEditor";
 import type { PickerAccount } from "./remoteAccountOptions";
-import { RemoteUrlField } from "./RemoteUrlField";
-import { RemoteValidityLine } from "./RemoteValidityLine";
 
 const URL_ROW = "flex items-center gap-2 text-[12.5px]";
 const URL_KEY = "w-12 shrink-0 text-neutral-400 dark:text-neutral-500";
 const URL_VAL = "truncate font-mono text-neutral-600 dark:text-neutral-300";
 
 /** One configured remote: a card showing its name, provider + PR capability, and
- * fetch/push URLs, with inline edit (repoint URL) and a remove button. */
+ * fetch/push URLs, with an on-demand inline editor and a remove button. */
 export const RemoteRow = ({
   remote,
   busy,
@@ -30,6 +26,7 @@ export const RemoteRow = ({
   forgeAuth,
   onPickAccount,
   onConnectAccount,
+  onProbeForge,
   onSave,
   onRemove,
 }: {
@@ -39,24 +36,22 @@ export const RemoteRow = ({
   accounts: PickerAccount[];
   forgeAuth: ForgeAuthStatus[];
   onPickAccount: (remote: string, id: string | null) => void;
-  onConnectAccount: (remote: string, intent: AccountsConnectIntent) => void;
-  /** Resolves true when the URL was saved; false keeps the row in edit mode. */
-  onSave: (name: string, url: string) => Promise<boolean>;
+  onConnectAccount: (
+    remote: string,
+    intent: AccountsConnectIntent,
+    prefill?: AccountsConnectPrefill,
+  ) => void;
+  onProbeForge: (webUrl: string) => Promise<ForgeProbeResult>;
+  /** Resolves true when the remote edits were saved; false keeps edit mode open. */
+  onSave: (name: string, payload: RemoteConfigUpdate) => Promise<boolean>;
   onRemove: (remote: RemoteInfo) => void;
 }) => {
   const { t } = useTranslation(["settings", "common"]);
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(remote.fetchUrl);
 
-  const info = detectRemoteUrl(remote.fetchUrl);
+  const info = effectiveRemoteInfo(remote);
   const isGitlab = info.provider === "gitlab";
   const prs = providerSupportsPrs(info.provider);
-  const validity = validateRemoteUrl(draft);
-
-  const startEdit = () => {
-    setDraft(remote.fetchUrl);
-    setEditing(true);
-  };
 
   return (
     <div className="rounded-xl border border-black/[0.07] bg-white p-4 dark:border-white/[0.08] dark:bg-neutral-800/50">
@@ -74,7 +69,7 @@ export const RemoteRow = ({
           )}
         >
           <ForgeIcon kind={forgeKindForRemoteProvider(info.provider)} className="h-3.5 w-3.5" />
-          {info.host ?? t("settings:repoSettings.remotes.unknownHost")}
+          {info.displayHost ?? info.host ?? t("settings:repoSettings.remotes.unknownHost")}
         </span>
         <span
           title={
@@ -104,11 +99,24 @@ export const RemoteRow = ({
             : t("settings:repoSettings.remotes.noPrs")}
         </span>
         <div className="ml-auto flex shrink-0 items-center gap-1">
+          {!editing && info.provider === "other" && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => setEditing(true)}
+              className={cn(
+                "h-8 rounded-lg border border-black/10 px-2.5 text-[12px] font-semibold text-neutral-700 hover:bg-black/5 disabled:opacity-40 dark:border-white/15 dark:text-neutral-200 dark:hover:bg-white/10",
+                focusRing,
+              )}
+            >
+              {t("settings:repoSettings.remotes.setForge")}
+            </button>
+          )}
           {!editing && (
             <button
               type="button"
               disabled={busy}
-              onClick={startEdit}
+              onClick={() => setEditing(true)}
               className={cn(
                 "h-8 rounded-lg px-3 text-[12.5px] font-medium text-neutral-600 hover:bg-black/5 disabled:opacity-40 dark:text-neutral-300 dark:hover:bg-white/10",
                 focusRing,
@@ -143,53 +151,29 @@ export const RemoteRow = ({
             <span className={URL_KEY}>{t("settings:repoSettings.remotes.push")}</span>
             <span className={URL_VAL}>{remote.pushUrl || "—"}</span>
           </div>
+          {remote.webUrlOverride && (
+            <div className={URL_ROW}>
+              <span className={URL_KEY}>{t("settings:repoSettings.remotes.web")}</span>
+              <span className={URL_VAL}>{remote.webUrlOverride}</span>
+            </div>
+          )}
           <RemoteAccountPicker
             remote={remote}
             accounts={accounts}
             forgeAuth={forgeAuth}
             busy={busy}
             onPick={(id) => onPickAccount(remote.name, id)}
-            onConnect={(intent) => onConnectAccount(remote.name, intent)}
+            onConnect={(intent, prefill) => onConnectAccount(remote.name, intent, prefill)}
           />
         </div>
       ) : (
-        <div className="mt-3">
-          <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.08em] text-neutral-400 dark:text-neutral-500">
-            {t("settings:repoSettings.remotes.remoteUrlLabel")}
-          </span>
-          <RemoteUrlField
-            value={draft}
-            onChange={setDraft}
-            invalid={validity.level === "bad"}
-            autoFocus
-            ariaLabel={t("settings:repoSettings.remotes.urlForAria", { name: remote.name })}
-          />
-          <div className="mt-2 flex items-center justify-between gap-3">
-            <RemoteValidityLine validity={validity} />
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setEditing(false)}
-                className="h-9 rounded-lg border border-black/10 px-3.5 text-[13px] font-semibold text-neutral-600 hover:bg-black/[0.04] dark:border-white/[0.14] dark:text-neutral-300 dark:hover:bg-white/[0.06]"
-              >
-                {t("common:actions.cancel")}
-              </button>
-              <button
-                type="button"
-                disabled={!validity.ok || busy || draft.trim() === remote.fetchUrl}
-                onClick={async () => {
-                  if (await onSave(remote.name, draft.trim())) setEditing(false);
-                }}
-                className={cn(
-                  "h-9 rounded-lg bg-[var(--accent)] px-4 text-[13px] font-semibold text-white shadow-sm transition hover:brightness-110 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40",
-                  focusRing,
-                )}
-              >
-                {t("common:actions.save")}
-              </button>
-            </div>
-          </div>
-        </div>
+        <RemoteEditor
+          remote={remote}
+          busy={busy}
+          onProbeForge={onProbeForge}
+          onSave={onSave}
+          onCancel={() => setEditing(false)}
+        />
       )}
     </div>
   );

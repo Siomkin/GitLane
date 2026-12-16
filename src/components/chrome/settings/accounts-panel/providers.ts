@@ -17,13 +17,13 @@ export interface ProviderMeta {
   prSupported: boolean;
 }
 
-/** Providers surfaced on the Accounts page and its picker today. Gitea/Forgejo
- * stay in the full catalog for labels and `prSupportedFor` lookups, but are not
- * shown until their auth story is more concrete. */
+/** Providers surfaced on the Accounts page and its picker. */
 export const VISIBLE_PROVIDER_KEYS: ProviderKey[] = [
   "github",
   "gitlab",
   "bitbucket",
+  "gitea",
+  "forgejo",
   ForgeKind.CursorOrigin,
   "azure-devops",
 ];

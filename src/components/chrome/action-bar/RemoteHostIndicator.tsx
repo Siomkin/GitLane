@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { openExternalUrl } from "@/lib/openExternal";
 import { isRemoteLocator, remoteHost, remoteOrigin } from "@/lib/paths";
+import { authorityFromHttpUrl } from "@/lib/remoteForge";
 import { focusRing } from "@/lib/ui";
 import { connectionFor, remoteSessionOf, useRemoteSessions } from "@/store/remoteSessions";
 import { useRepo } from "@/store/repo";
@@ -30,6 +31,8 @@ export const RemoteHostIndicator = ({ className }: { className?: string }) => {
   const connection = useRemoteSessions(connectionFor(remote ? remoteOrigin(path) : ""));
   const forge = useRepo((s) => s.forge);
   const webUrl = forge?.webUrl;
+  const forgeDisplayHost = authorityFromHttpUrl(webUrl) ?? forge?.host ?? null;
+  const forgeLabel = forge?.forge ?? forgeDisplayHost;
   const serverLogin = useServerLogin();
   const expandTerminal = useUi((s) => s.expandTerminal);
   if (!remote) return null;
@@ -76,11 +79,11 @@ export const RemoteHostIndicator = ({ className }: { className?: string }) => {
           title={
             serverLogin?.login
               ? t("remoteHost.openOnForgeSignedIn", {
-                  forge: forge.forge ?? forge.host,
+                  forge: forgeLabel ?? forge.host,
                   host,
                   login: serverLogin.login,
                 })
-              : t("remoteHost.openOnForge", { forge: forge.forge ?? forge.host })
+              : t("remoteHost.openOnForge", { forge: forgeLabel ?? forge.host })
           }
           className={cn(
             "-mr-1 ml-1 flex items-center gap-1 rounded-md border-l border-black/10 py-0.5 pl-2 pr-1 hover:bg-black/5 dark:border-white/10 dark:hover:bg-white/5",
@@ -88,7 +91,7 @@ export const RemoteHostIndicator = ({ className }: { className?: string }) => {
           )}
         >
           <ForgeIcon kind={forge.kind} className="h-3.5 w-3.5" />
-          <span>{forge.forge ?? forge.host}</span>
+          <span>{forgeLabel}</span>
           {serverLogin?.login && (
             <span className="max-w-32 truncate text-neutral-400 dark:text-neutral-500">
               {t("remoteHost.asLogin", { login: serverLogin.login })}

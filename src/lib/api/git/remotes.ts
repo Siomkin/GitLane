@@ -52,6 +52,25 @@ export const remotesApi = {
   removeRemote: async (path: string, name: string) =>
     parse(z.string(), await invoke("remove_remote", { path, name }), "remove_remote"),
 
+  /** Set or clear per-remote forge metadata (`remote.<name>.gitlaneForge` and
+   * `remote.<name>.gitlaneWebUrl`) in repository-local `.git/config`. */
+  setRemoteForgeConfig: async (
+    path: string,
+    name: string,
+    forge?: string | null,
+    webUrl?: string | null,
+  ) =>
+    parse(
+      z.null(),
+      await invoke("set_remote_forge_config", {
+        path,
+        name,
+        forge: forge ?? null,
+        webUrl: webUrl ?? null,
+      }),
+      "set_remote_forge_config",
+    ),
+
   /** Delete a tag on `remote` with an exact ref lease, defaulting to the repo's
    * default remote, optionally as that remote's bound auth. */
   deleteRemoteTag: async (

@@ -41,7 +41,11 @@ describe("sshKeyHelp", () => {
   it("degrades to docs-only or nothing where no stable page exists", () => {
     expect(sshKeyHelp("azure-devops", "dev.azure.com").addUrl).toBeNull();
     expect(sshKeyHelp("azure-devops", "dev.azure.com").docsUrl).not.toBeNull();
-    expect(sshKeyHelp("forgejo", "codeberg.org")).toEqual({ addUrl: null, docsUrl: null });
+    expect(sshKeyHelp("gitea", "git.example.com:3000").addUrl).toBe(
+      "https://git.example.com:3000/user/settings/keys",
+    );
+    expect(sshKeyHelp("forgejo", "codeberg.org").addUrl).toBe("https://codeberg.org/user/settings/keys");
+    expect(sshKeyHelp("gitea", "").addUrl).toBeNull();
   });
 });
 
@@ -68,6 +72,8 @@ describe("provider capabilities", () => {
     expect(supportsPullRequests("github")).toBe(true);
     expect(supportsPullRequests("gitlab")).toBe(true);
     expect(supportsPullRequests("bitbucket")).toBe(true);
+    expect(supportsPullRequests("gitea")).toBe(true);
+    expect(supportsPullRequests("forgejo")).toBe(true);
     expect(supportsPullRequests("cursor-origin")).toBe(true);
     expect(supportsPullRequests("azure-devops")).toBe(false);
   });
@@ -119,12 +125,16 @@ describe("provider capabilities", () => {
   it("centralizes which non-GitHub providers can use GitLane keychain tokens", () => {
     expect(supportsProviderTokenAuth("gitlab")).toBe(true);
     expect(supportsProviderTokenAuth("bitbucket")).toBe(true);
+    expect(supportsProviderTokenAuth("gitea")).toBe(true);
+    expect(supportsProviderTokenAuth("forgejo")).toBe(true);
     expect(supportsProviderTokenAuth("github")).toBe(false);
     expect(supportsProviderTokenAuth("azure-devops")).toBe(false);
   });
 
   it("centralizes which provider-token flows default to PR storage", () => {
     expect(defaultsToProviderTokenForPullRequests("bitbucket")).toBe(true);
+    expect(defaultsToProviderTokenForPullRequests("gitea")).toBe(true);
+    expect(defaultsToProviderTokenForPullRequests("forgejo")).toBe(true);
     expect(defaultsToProviderTokenForPullRequests("gitlab")).toBe(false);
     expect(defaultsToProviderTokenForPullRequests("github")).toBe(false);
   });
@@ -148,7 +158,13 @@ describe("provider capabilities", () => {
     expect(help.fineGrainedUrl).toBe("https://github.corp.example/settings/personal-access-tokens/new");
     expect(help.classicUrl).toBe("https://github.corp.example/settings/tokens/new?scopes=repo&description=GitLane");
     expect(tokenHelp("github", "").fineGrainedUrl).toBe("https://github.com/settings/personal-access-tokens/new");
-    expect(tokenHelp("gitea", "gitea.example")).toEqual({ createUrl: null, fineGrainedUrl: null, classicUrl: null });
+    expect(tokenHelp("gitea", "git.example.com:3000").createUrl).toBe(
+      "https://git.example.com:3000/user/settings/applications",
+    );
+    expect(tokenHelp("forgejo", "http://code.lan:3000/git").createUrl).toBe(
+      "http://code.lan:3000/git/user/settings/applications",
+    );
+    expect(tokenHelp("gitea", "")).toEqual({ createUrl: null, fineGrainedUrl: null, classicUrl: null });
     expect(sshKeyHelp("github", "github.corp.example").addUrl).toBe("https://github.corp.example/settings/ssh/new");
   });
 
@@ -163,6 +179,15 @@ describe("provider capabilities", () => {
     expect(remotePullRequestsUnavailable(bitbucketForge)).toBe(
       "Bitbucket pull requests are unavailable for remote repositories",
     );
+    expect(
+      remotePullRequestsUnavailable({
+        hasRemote: true,
+        kind: "gitea",
+        forge: "Gitea",
+        host: "git.example.com:3000",
+        webUrl: "https://git.example.com:3000/alice/acme",
+      }),
+    ).toBe("Gitea pull requests are unavailable for remote repositories");
 
     await applyLocale("zh-CN");
     expect(pullRequestLabel("gitlab")).toBe("Merge Request");

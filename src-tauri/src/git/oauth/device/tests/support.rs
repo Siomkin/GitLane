@@ -9,6 +9,7 @@ pub(super) use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 pub(super) fn resp(status: u16, body: &str) -> HttpResponse {
     HttpResponse {
         status,
+        headers: Vec::new(),
         body: body.to_string(),
     }
 }

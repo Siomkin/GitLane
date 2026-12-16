@@ -171,7 +171,11 @@ describe("RemoteAccountPicker connect action", () => {
     const onConnect = vi.fn();
     renderPicker("https://github.com/me/repo.git", onConnect);
     fireEvent.click(screen.getByRole("button", { name: "Connect GitHub account…" }));
-    expect(onConnect).toHaveBeenCalledWith("github");
+    expect(onConnect).toHaveBeenCalledWith("github", {
+      host: "github.com",
+      webRoot: "https://github.com",
+      replaceToken: false,
+    });
   });
 
   it("offers 'Connect another…' next to the account select", () => {
@@ -187,14 +191,22 @@ describe("RemoteAccountPicker connect action", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Connect another…" }));
-    expect(onConnect).toHaveBeenCalledWith("github");
+    expect(onConnect).toHaveBeenCalledWith("github", {
+      host: "github.com",
+      webRoot: "https://github.com",
+      replaceToken: false,
+    });
   });
 
   it("maps a GitLab remote to the GitLab connect view", () => {
     const onConnect = vi.fn();
     renderPicker("https://gitlab.com/me/repo.git", onConnect);
     fireEvent.click(screen.getByRole("button", { name: /Connect GitLab account/ }));
-    expect(onConnect).toHaveBeenCalledWith("gitlab");
+    expect(onConnect).toHaveBeenCalledWith("gitlab", {
+      host: "gitlab.com",
+      webRoot: "https://gitlab.com",
+      replaceToken: false,
+    });
   });
 
   it("offers no connect action for SSH remotes or unknown hosts", () => {

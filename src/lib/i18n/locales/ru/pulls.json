@@ -42,7 +42,7 @@
     "truncated_many": "Показаны первые {{count}} коммитов — часть коммитов не загружена.",
     "truncated_other": "Показаны первые {{count}} коммитов — часть коммитов не загружена.",
     "verified": "Подтверждено",
-    "verifiedTitle": "Подпись проверена GitHub"
+    "verifiedTitle": "Подпись проверена {{forge}}"
   },
   "conversation": {
     "approve": "Одобрить",
@@ -194,6 +194,8 @@
     "refresh": "Обновить",
     "refreshTitle": "Обновить пул-реквесты",
     "switchAccount": "Сменить аккаунт",
+    "addToken": "Добавить токен",
+    "configureRemote": "Настроить remote",
     "updateToken": "Обновить токен",
     "updatedAgo": "Обновлено {{age}} назад",
     "updating": "Обновление…"

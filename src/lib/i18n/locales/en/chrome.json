@@ -196,6 +196,18 @@
         "needsAuthNote": "A Bitbucket remote, but no git auth is configured yet. Add an HTTPS username for GCM/helper or use SSH.",
         "needsAuthPrimary": "Set up Bitbucket auth"
       },
+      "gitea": {
+        "transportNote": "Git fetch and push work via SSH or HTTPS credentials. Save a Gitea access token in Settings → Accounts to enable pull requests in GitLane.",
+        "needsAuthChip": "Add token",
+        "needsAuthNote": "Save a Gitea access token for this server in Settings → Accounts to enable pull requests in GitLane.",
+        "needsAuthPrimary": "Add Gitea token"
+      },
+      "forgejo": {
+        "transportNote": "Git fetch and push work via SSH or HTTPS credentials. Save a Forgejo access token in Settings → Accounts to enable pull requests in GitLane.",
+        "needsAuthChip": "Add token",
+        "needsAuthNote": "Save a Forgejo access token for this server in Settings → Accounts to enable pull requests in GitLane.",
+        "needsAuthPrimary": "Add Forgejo token"
+      },
       "cursorOrigin": {
         "transportNote": "Git fetch and push use this remote's HTTPS URL with GCM/helper, or SSH. Sign in with origin to enable Cursor Origin pull requests in GitLane.",
         "needsAuthChip": "Sign in",

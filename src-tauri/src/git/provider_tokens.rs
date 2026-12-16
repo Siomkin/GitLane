@@ -101,6 +101,28 @@ fn validate_provider(provider: &str) -> Result<(), String> {
 
 // ---- store-injectable cores (unit-tested against MemoryStore) ----
 
+/// Normalize and validate the keychain host authority (`host` or `host:port`,
+/// lowercase, no scheme/path/whitespace).
+fn normalize_token_host(host: &str) -> Result<String, String> {
+    let normalized = host.trim().to_ascii_lowercase();
+    if normalized.is_empty() {
+        return Err("Missing host for the stored token.".into());
+    }
+    if normalized.contains("://")
+        || normalized.contains('/')
+        || normalized.contains('\\')
+        || normalized
+            .chars()
+            .any(|c| c.is_whitespace() || c.is_control())
+    {
+        return Err(
+            "Enter a host name (for example git.example.com:3000) without https:// or a path."
+                .into(),
+        );
+    }
+    Ok(normalized)
+}
+
 // Same as `commands/`: `CommandError` crosses IPC once per call; boxing it
 // would only add an allocation on the failure path.
 #[expect(
@@ -116,7 +138,8 @@ fn save_provider_token_in(
     token: &str,
 ) -> Result<ProviderTokenStatus, CommandError> {
     validate_provider(provider)?;
-    let key = SecretKey::new(provider, host, account_id);
+    let host = normalize_token_host(host)?;
+    let key = SecretKey::new(provider, &host, account_id);
     // A malformed key is a validation error, not an unavailable keychain.
     key.validate().map_err(String::from)?;
     let login = login.trim();
@@ -350,5 +373,39 @@ mod tests {
             save_provider_token_in(&store, "azure-devops", "dev.azure.com", "1", "org", "tok")
                 .is_ok()
         );
+    }
+
+    #[test]
+    fn save_lowercases_host_and_rejects_full_urls_with_scheme_or_path() {
+        let store = MemoryStore::new();
+        let saved = save_provider_token_in(
+            &store,
+            "gitea",
+            "Git.Example.COM:3000",
+            "alice",
+            "alice",
+            "tok",
+        )
+        .unwrap();
+        assert_eq!(saved.host, "git.example.com:3000");
+        assert_eq!(
+            store
+                .get(&SecretKey::new("gitea", "git.example.com:3000", "alice"))
+                .unwrap()
+                .as_deref(),
+            Some("tok")
+        );
+
+        for bad in [
+            "https://git.example.com:3000",
+            "http://git.lan:3000/git",
+            "git.example.com/subpath",
+            "git example.com",
+        ] {
+            assert!(
+                save_provider_token_in(&store, "gitea", bad, "alice", "alice", "tok").is_err(),
+                "host {bad:?} should be rejected"
+            );
+        }
     }
 }

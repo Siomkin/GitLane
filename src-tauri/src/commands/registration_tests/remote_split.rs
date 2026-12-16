@@ -30,6 +30,7 @@ const LOCAL_ONLY: &[&str] = &[
     "github_sign_in",
     "github_sign_out",
     "oauth_client_status",
+    "probe_remote_forge",
     "provider_oauth_sign_in",
     "provider_token_status",
     "refresh_tool_probes",

@@ -59,7 +59,16 @@ GitLane can own a provider token (`providerToken` transport mode, GL-132):
   token never crosses IPC.
 - `provider_token_status` (run at launch) matches the keychain item by attributes on macOS and
   reads no secret, avoiding macOS keychain prompts on unsigned/updated builds.
-- In-app capture is currently a pasted PAT.
+- In-app capture is currently a pasted PAT. Keychain tokens drive git transport across
+  GitHub, GitLab, Bitbucket, Gitea, and Forgejo, `gh`-backed GitHub PRs, and REST PR calls for
+  GitLab, Bitbucket, Gitea, and Forgejo. Gitea and Forgejo share `GiteaProvider`
+  (`src-tauri/src/git/forge/gitea/`), calling `{webRoot}/api/v1` with `Authorization: token
+  <token>` (redacted in all errors, stripped on cross-origin or scheme-downgrade redirects) and
+  distinguishing missing tokens from HTTP 401/403 rejections. Per-remote overrides in local
+  `.git/config` (`remote.<name>.gitlaneForge` and `remote.<name>.gitlaneWebUrl`) classify
+  self-hosted instances on custom domains, ports, plain `http://`, or reverse-proxy subpaths
+  without mutating global config or performing background network probes (`probe_remote_forge`
+  runs only on explicit user action in Repository → Remotes).
 - **Native OAuth** (GL-139, `src-tauri/src/git/oauth/`): implements GitLab device flow
   (RFC 8628) and Bitbucket PKCE loopback (RFC 8252), storing tokens in the same keychain and
   authenticating git as a sentinel username (`oauth2` / `x-token-auth`). Its UI entry point is

@@ -970,4 +970,38 @@ describe("pulls PR list refresh coalescing", () => {
     prefetch.resolve([prSummary(7)]);
     await load;
   });
+
+  it("sets prErrorCode to unsupportedForge for an unrecognized remote without invoking IPC", async () => {
+    useRepo.setState({
+      forge: {
+        hasRemote: true,
+        kind: null,
+        forge: null,
+        host: "unrecognized.example.invalid",
+        webUrl: "https://unrecognized.example.invalid/alice/repo",
+      },
+    });
+
+    await usePulls.getState().loadPullRequests();
+
+    const s = usePulls.getState();
+    expect(invokeMock).not.toHaveBeenCalled();
+    expect(s.prErrorCode).toBe("unsupportedForge");
+    expect(s.prError).toContain("unrecognized.example.invalid");
+
+    // A repository with no remote at all keeps prErrorCode null.
+    useRepo.setState({
+      forge: {
+        hasRemote: false,
+        kind: null,
+        forge: null,
+        host: null,
+        webUrl: "",
+      },
+    });
+
+    await usePulls.getState().loadPullRequests();
+
+    expect(usePulls.getState().prErrorCode).toBeNull();
+  });
 });

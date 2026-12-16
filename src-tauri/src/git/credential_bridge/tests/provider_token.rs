@@ -101,12 +101,14 @@ fn provider_token_invocation_clears_helper_and_carries_no_secret() {
     )
     .unwrap();
 
-    // Only the helper-clearing -c line; no gh helper, no secret.
+    // Only the helper-clearing -c lines (both HTTPS and plain HTTP); no gh helper, no secret.
     assert_eq!(
         inv.config,
         vec![
             "-c".to_string(),
             "credential.https://gitlab.com.helper=".to_string(),
+            "-c".to_string(),
+            "credential.http://gitlab.com.helper=".to_string(),
         ]
     );
     // Env points GIT_ASKPASS at this binary and carries only a fresh broker

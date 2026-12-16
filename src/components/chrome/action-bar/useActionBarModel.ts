@@ -124,14 +124,8 @@ export function useActionBarModel(): ActionBarModel {
   const accountsError = useAccounts((state) => state.accountsError);
   const accountsLoading = useAccounts((state) => state.accountsLoading);
   const repoAccountRef = useAccounts((state) => state.repoAccountRef);
-  // Whether GitLab MRs can be fetched (glab / stored token) — drives the provider
-  // popover's connected-vs-needs-auth state for a GitLab repo (GL-145).
-  const gitlabReady = useAccounts((state) => state.gitlabPr().ready);
-  // Whether Bitbucket PRs can be fetched (stored token) — same connected-vs-
-  // needs-auth signal for a Bitbucket repo (GL-141).
-  const bitbucketReady = useAccounts((state) => state.bitbucketPr().ready);
-  const originReady = useAccounts((state) => state.originPr().ready);
-  const githubTokenReady = useAccounts((state) => state.githubTokenPr().ready);
+  const prAuthReady = useAccounts((state) => state.prAuthFor(forge?.kind).ready);
+  const awaitsForgeAuth = useAccounts((state) => state.prAuthFor(forge?.kind).awaitsForgeAuth);
   const forgeAuthSettled = useAccounts(
     (state) => !state.forgeAuthLoading && (state.forgeAuth.length > 0 || state.forgeAuthError !== null),
   );
@@ -190,10 +184,8 @@ export function useActionBarModel(): ActionBarModel {
         accountsError,
         accountsLoading,
         repoAccountRef,
-        gitlabReady,
-        bitbucketReady,
-        originReady,
-        githubTokenReady,
+        prAuthReady,
+        awaitsForgeAuth,
         transportConfigured: transportConfigured(remotes),
         forgeAuthSettled,
       })
@@ -217,9 +209,9 @@ export function useActionBarModel(): ActionBarModel {
   // deleting a provider token, glab auth flipping). Fold the resolved ref into
   // the same request key the pulls store computes, so any auth change re-arms
   // polling immediately instead of staying stale until the next tick (GL-184).
-  // `gitlabReady` must ALSO key the effect: the glab zero-config path resolves
-  // to a null account both before and after glab authenticates — only the
-  // backend transport changes — so the request key alone can't see that flip.
+  // `prAuthReady` must ALSO key the effect: zero-config CLI sessions (e.g. glab
+  // or origin) resolve to a null account both before and after authentication —
+  // only the backend transport changes — so the request key alone can't see that flip.
   const prPollKey = useAccounts((state) => prListRequestKey(repoPath ?? "", state.prAccountRef()));
   useEffect(() => {
     if (!repoPath || !prsSupported) return;
@@ -229,7 +221,7 @@ export function useActionBarModel(): ActionBarModel {
       void loadPullRequests(false, true);
     }, PR_BADGE_REFRESH_MS);
     return () => window.clearInterval(id);
-  }, [repoPath, forgeKind, prsSupported, prPollKey, gitlabReady, originReady, loadPullRequests]);
+  }, [repoPath, forgeKind, prsSupported, prPollKey, prAuthReady, loadPullRequests]);
 
   const selectTab = (tab: LeftTab) => {
     closeNav();

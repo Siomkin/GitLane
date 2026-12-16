@@ -6,6 +6,7 @@ import {
   ForgeKind,
   type DroppedPathProbe,
   type ForgeCapabilities,
+  type ForgeProbeResult,
   type RecentStatus,
   type RemoteInfo,
   type RepoForge,
@@ -82,6 +83,14 @@ export const remoteInfoSchema = z.object({
   fetchUrl: z.string(),
   pushUrl: z.string(),
   isDefault: z.boolean(),
+  forgeOverride: z.string().optional(),
+  webUrlOverride: z.string().optional(),
+});
+
+export const forgeProbeResultSchema = z.object({
+  kind: z.string().nullable(),
+  version: z.string().nullable(),
+  webUrl: z.string(),
 });
 
 assertEqual<z.infer<typeof repoSummarySchema>, RepoSummary>(true);
@@ -93,3 +102,4 @@ assertEqual<z.infer<typeof forgeKindSchema>, ForgeKind>(true);
 assertEqual<z.infer<typeof forgeCapabilitiesSchema>, ForgeCapabilities>(true);
 assertEqual<z.infer<typeof repoForgeSchema>, RepoForge>(true);
 assertEqual<z.infer<typeof remoteInfoSchema>, RemoteInfo>(true);
+assertEqual<z.infer<typeof forgeProbeResultSchema>, ForgeProbeResult>(true);

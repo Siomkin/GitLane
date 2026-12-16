@@ -145,7 +145,7 @@ describe("per-remote accounts — choosing a keychain token", () => {
 
       expect(auth()).toMatchObject({ mode: "providerToken", providerAccountId: "Octocat-token" });
       expect(useAccounts.getState().prAccountRef()).toMatchObject({ accountId: "Octocat-token" });
-      expect(useAccounts.getState().githubTokenPr().label).toBe("@Octocat");
+      expect(useAccounts.getState().prAuthFor(ForgeKind.GitHub).label).toBe("@Octocat");
     });
 
     it("forgets the choice when the remote moves to gh", async () => {

@@ -203,6 +203,8 @@ fn provider_token_invocation(
         config: vec![
             "-c".to_string(),
             format!("credential.https://{}.helper=", bridge.credential_host),
+            "-c".to_string(),
+            format!("credential.http://{}.helper=", bridge.credential_host),
         ],
         env: vec![
             ("GIT_ASKPASS".to_string(), exe.to_string()),

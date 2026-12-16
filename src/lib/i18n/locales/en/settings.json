@@ -360,10 +360,34 @@
       "prOtherTitle": "This provider supports PRs, but pull requests follow the PR remote (the default).",
       "mrOtherTitle": "This provider supports MRs, but merge requests follow the MR remote (the default).",
       "edit": "Edit",
+      "setForge": "Set forge…",
       "removeTitle": "Remove {{name}}",
       "removeAria": "Remove remote {{name}}",
       "fetch": "fetch",
       "push": "push",
+      "web": "web",
+      "forgeConfig": {
+        "forgeTypeLabel": "Forge type",
+        "forgeTypeAria": "Forge type for {{name}}",
+        "autoDetect": "Auto-detect",
+        "detectButton": "Detect",
+        "detectTitle": "Probe this server's API version endpoint to identify Gitea or Forgejo",
+        "probing": "Probing server…",
+        "detected": "Detected {{forge}} {{version}}",
+        "detectedNoVersion": "Detected {{forge}}",
+        "notFound": "No Gitea or Forgejo server responded — select a forge manually.",
+        "probeError": "Could not probe server: {{error}}",
+        "webUrlLabel": "Web & API Base URL",
+        "webUrlAria": "Web and API base URL for {{name}}",
+        "webUrlPlaceholder": "Optional (e.g. https://git.example.com:3000)",
+        "webUrlHint": "Optional for SSH remotes or reverse-proxy subpaths. Preserves custom ports and HTTP(S).",
+        "webUrlErrors": {
+          "scheme": "Web URL must start with http:// or https://.",
+          "credentials": "Web URL cannot include embedded username or password.",
+          "queryOrFragment": "Web URL cannot include a query string or fragment.",
+          "invalid": "Enter a valid HTTP(S) base URL."
+        }
+      },
       "summary": {
         "defaultRemotePrefix": "Default remote ·",
         "mergeRequestsEnabled": "Merge requests enabled",
@@ -523,7 +547,7 @@
         "keychainHint": "GitLane feeds it to Git for this host, ahead of any credential your helpers saved.",
         "helperLabel": "My Git credential helper",
         "helperHint": "Shared with Git in your terminal. GitLane hands it over once and stores nothing.",
-        "helperOnlyNote": "GitLane keeps its own tokens for GitHub, GitLab and Bitbucket only, so your Git credential helper stores this one.",
+        "helperOnlyNote": "GitLane keeps its own tokens for GitHub, GitLab, Bitbucket, Gitea and Forgejo only, so your Git credential helper stores this one.",
         "olderHelperHint": "If your helper answers with an older saved credential, GitLane says which one and offers to forget it.",
         "gcmLink": "Git Credential Manager"
       },
@@ -565,6 +589,8 @@
         "bitbucketUsernameBefore": "With an API token Git sends",
         "bitbucketUsernameAfter": ", which GitLane fills in.",
         "bitbucketGcmBefore": "Bitbucket documents GCM as an HTTPS alternative to SSH. Use an HTTPS URL such as",
+        "giteaRepoScope": "Read and write access for fetch, push, pull request listing, creation, approval, and merging.",
+        "giteaIssueScope": "Read access to display pull request discussion comments.",
         "genericNeeds": "Read and write access to repositories: read to fetch and pull, write to push. {{forge}}'s docs name the exact settings."
       },
       "githubCli": {

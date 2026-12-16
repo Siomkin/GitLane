@@ -8,7 +8,9 @@
 //! Bitbucket's transports are thin adapters over this client; a third REST
 //! forge gets the shell for free.
 
-use crate::git::oauth::http::{HttpError, HttpResult, HttpTransport, PROVIDER_JSON_RESPONSE_LIMIT};
+use crate::git::oauth::http::{
+    HttpError, HttpResponse, HttpResult, HttpTransport, PROVIDER_JSON_RESPONSE_LIMIT,
+};
 
 use super::bounded_output::CaptureError;
 use super::domain::GithubError;
@@ -96,6 +98,21 @@ impl<'a> RestClient<'a> {
         self.get_json_with_limit(operation, path, PROVIDER_JSON_RESPONSE_LIMIT)
     }
 
+    /// GET a JSON endpoint and return the full [`HttpResponse`] so callers can
+    /// inspect pagination headers (`Link`, `X-Total-Count`) alongside the body.
+    pub fn get_json_response(
+        &self,
+        operation: &'static str,
+        path: &str,
+    ) -> Result<HttpResponse, GithubError> {
+        let headers = self.headers("application/json");
+        self.finish_response(
+            operation,
+            self.http
+                .get_with_limit(&self.url(path), &headers, PROVIDER_JSON_RESPONSE_LIMIT),
+        )
+    }
+
     pub fn get_json_with_limit(
         &self,
         operation: &'static str,
@@ -126,7 +143,7 @@ impl<'a> RestClient<'a> {
         )
     }
 
-    /// POST a raw JSON body (nested-JSON APIs like Bitbucket's create/merge).
+    /// POST a raw JSON body (nested-JSON APIs like Bitbucket/Gitea create/merge).
     pub fn post_json(
         &self,
         operation: &'static str,
@@ -137,6 +154,25 @@ impl<'a> RestClient<'a> {
         self.finish(
             operation,
             self.http.post_json_with_limit(
+                &self.url(path),
+                body,
+                &headers,
+                PROVIDER_JSON_RESPONSE_LIMIT,
+            ),
+        )
+    }
+
+    /// PATCH a raw JSON body (e.g. Gitea/Forgejo PR close/reopen).
+    pub fn patch_json(
+        &self,
+        operation: &'static str,
+        path: &str,
+        body: &str,
+    ) -> Result<String, GithubError> {
+        let headers = self.headers("application/json");
+        self.finish(
+            operation,
+            self.http.patch_json_with_limit(
                 &self.url(path),
                 body,
                 &headers,
@@ -215,8 +251,17 @@ impl<'a> RestClient<'a> {
     }
 
     fn finish(&self, operation: &'static str, result: HttpResult) -> Result<String, GithubError> {
+        self.finish_response(operation, result)
+            .map(|resp| resp.body)
+    }
+
+    fn finish_response(
+        &self,
+        operation: &'static str,
+        result: HttpResult,
+    ) -> Result<HttpResponse, GithubError> {
         match result {
-            Ok(resp) if resp.is_success() => Ok(resp.body),
+            Ok(resp) if resp.is_success() => Ok(resp),
             Ok(resp) => {
                 let error = (self.map_error)(operation, &self.host, resp.status, &resp.body);
                 Err(self.redact_error(error))

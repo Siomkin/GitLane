@@ -16,6 +16,15 @@ import {
   CompareScope,
 } from "./views";
 
+export interface RemoteConfigUpdate {
+  /** New remote URL when changed, else null (skip `set_remote_url`). */
+  url: string | null;
+  /** Whether `forgeOverride` or `webUrlOverride` changed. */
+  forgeConfigChanged: boolean;
+  forgeOverride: string | null;
+  webUrlOverride: string | null;
+}
+
 export interface RepoActions {
   /** Open a repo through the native folder picker. Resolves to the picked path,
    * or null when the dialog was canceled. */
@@ -251,6 +260,14 @@ export interface RepoActions {
   addRemote: (name: string, url: string) => Promise<string>;
   /** Repoint remote `name` at `url` (`git remote set-url`). */
   setRemoteUrl: (name: string, url: string) => Promise<string>;
+  /** Set or clear per-remote forge override & Web/API URL in local `.git/config`. */
+  setRemoteForgeConfig: (name: string, forge: string | null, webUrl: string | null) => Promise<void>;
+  /** Apply URL and/or forge-override edits against the repository session
+   * active when saving started, refreshing persisted state on success or
+   * partial failure. */
+  saveRemoteConfig: (name: string, changes: RemoteConfigUpdate) => Promise<void>;
+  /** Probe a self-hosted server's public version endpoint on user click. */
+  probeRemoteForge: (webUrl: string) => Promise<import("@/lib/api").ForgeProbeResult>;
   /** Remove remote `name` (`git remote remove`). */
   removeRemote: (name: string) => Promise<string>;
   // ---- conflict resolution (active operation) ----

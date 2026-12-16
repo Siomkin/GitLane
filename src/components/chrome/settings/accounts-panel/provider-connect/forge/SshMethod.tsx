@@ -4,16 +4,25 @@
 import { useTranslation } from "react-i18next";
 import { openExternalUrl } from "@/lib/openExternal";
 import type { ForgeAuthStatus } from "@/lib/api";
-import { DEFAULT_CREDENTIAL_HOST, sshKeyHelp } from "@/lib/forgeHelp";
+import { sshKeyHelp } from "@/lib/forgeHelp";
+import { openProviderHost } from "@/store/accounts/credentialChecks";
+import type { AccountsConnectPrefill } from "@/store/ui";
 import { ExternalLinkIcon } from "@/components/ui/icons";
 import { linkCls } from "@/components/chrome/settings/accounts-panel/provider-connect/ui";
 import { MethodPanel } from "@/components/chrome/settings/accounts-panel/provider-connect/methods";
-import { forgeCapabilities } from "./methods";
+import { forgeCapabilities, resolveForgePrefillTarget } from "./methods";
 
-export function SshMethod({ status }: { status: ForgeAuthStatus }) {
+export function SshMethod({
+  status,
+  prefill = null,
+}: {
+  status: ForgeAuthStatus;
+  prefill?: AccountsConnectPrefill | null;
+}) {
   const { t } = useTranslation("settings");
-  const host = DEFAULT_CREDENTIAL_HOST[status.provider] ?? "";
-  const { addUrl, docsUrl } = sshKeyHelp(status.provider, host);
+  const openHost = openProviderHost(status.provider);
+  const { initialHost, initialWebRoot } = resolveForgePrefillTarget(status.provider, prefill, openHost);
+  const { addUrl, docsUrl } = sshKeyHelp(status.provider, initialWebRoot ?? initialHost);
   return (
     <MethodPanel
       capabilities={forgeCapabilities(status, "ssh")}

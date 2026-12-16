@@ -156,6 +156,7 @@ remote_commands! {
     remotes::repo_forge(path),
     remotes::add_remote(path, name, url),
     remotes::set_remote_url(path, name, url),
+    remotes::set_remote_forge_config(path, name, forge, web_url),
     remotes::remove_remote(path, name),
     repo::open_repo(path),
     repo::commit_graph(path, limit),

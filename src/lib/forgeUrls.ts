@@ -15,10 +15,11 @@ export function branchWebUrl(forge: RepoForge | null | undefined, branch: string
   const ref = branch.split("/").map(encodeURIComponent).join("/");
   switch (forge?.kind) {
     case ForgeKind.GitHub:
-    case ForgeKind.Gitea:
-    case ForgeKind.Forgejo:
     case ForgeKind.CursorOrigin:
       return `${root}/tree/${ref}`;
+    case ForgeKind.Gitea:
+    case ForgeKind.Forgejo:
+      return `${root}/src/branch/${ref}`;
     case ForgeKind.GitLab:
       return `${root}/-/tree/${ref}`;
     case ForgeKind.Bitbucket:

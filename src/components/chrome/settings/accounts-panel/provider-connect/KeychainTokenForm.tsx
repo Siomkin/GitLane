@@ -12,7 +12,7 @@ import { focusRing } from "@/lib/ui";
 import { DEFAULT_CREDENTIAL_HOST, defaultTransportUsername, FORGE_NAMES, isForgeAuthProvider } from "@/lib/forgeHelp";
 import type { ForgeKind, TokenProvider } from "@/lib/api";
 import { useAccounts } from "@/store/accounts";
-import { openProviderRemote } from "@/store/accounts/credentialChecks";
+import { openProviderHost } from "@/store/accounts/credentialChecks";
 import { inputCls } from "./ui";
 import {
   CredentialSaveError,
@@ -44,16 +44,25 @@ export function KeychainTokenForm({
   const github = provider === "github";
   const forge = FORGE_NAMES[provider as ForgeKind]?.label ?? provider;
   const defaultHost = DEFAULT_CREDENTIAL_HOST[provider] ?? "";
-  // The open repo's remote for this provider picks the host (a cloud host, an
-  // Enterprise or self-managed server) and the username its URL already carries.
-  const [target] = useState(() => openProviderRemote(provider));
-  const [host, setHost] = useState(() => initialHost ?? target?.credentialHost ?? defaultHost);
-  // A known host is shown as text with an Edit escape (Enterprise / self-hosted);
-  // only a forge with no default host asks for it up front.
-  const [hostEditable, setHostEditable] = useState(() => host === "");
-  const [username, setUsername] = useState(
-    () => initialUsername ?? target?.user ?? defaultTransportUsername(provider) ?? "",
+  // The open repo's matched remote for this provider supplies the default host
+  // and URL username when opening Accounts directly. When an explicit
+  // `initialHost` was handed in for another server (e.g. a secondary remote),
+  // never borrow a username from a different server's remote.
+  const [openHost] = useState(() => openProviderHost(provider));
+  const [host, setHost] = useState(() => initialHost ?? openHost?.credentialHost ?? defaultHost);
+  // Self-hosted-first forges (Gitea, Forgejo) and providers without a default
+  // host show the host field up front so users see and confirm host:port.
+  const [hostEditable, setHostEditable] = useState(
+    () => host === "" || provider === "gitea" || provider === "forgejo",
   );
+  const [username, setUsername] = useState(() => {
+    if (initialUsername !== undefined) return initialUsername;
+    const sameServerAsOpen =
+      initialHost === undefined ||
+      (openHost !== undefined &&
+        initialHost.trim().toLowerCase() === openHost.credentialHost.trim().toLowerCase());
+    return (sameServerAsOpen ? openHost?.user : null) ?? defaultTransportUsername(provider) ?? "";
+  });
   const [token, setToken] = useState("");
   // The last save went to the helper after the keychain refused: a missing
   // helper then means neither storage is available.

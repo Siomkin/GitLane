@@ -6,6 +6,7 @@
 use std::time::Duration;
 
 use super::domain::{GithubError, host_without_scheme};
+use super::parsing::authority_hostname;
 use super::{ForgeKind, detect};
 use crate::git::types::{ForgeServerLogin, GithubAccount};
 
@@ -25,7 +26,11 @@ pub fn server_login(workdir: &str) -> ForgeServerLogin {
             // Check the version first: account listing turns a too-old gh into
             // a generic failure, which would read as "not signed in".
             let accounts = super::cli::ensure_supported().and_then(|_| super::service::accounts());
-            from_gh(host, accounts)
+            // `gh` stores hostnames without ports (`gh auth login --hostname`
+            // rejects `host:port`), so strip any explicit API port before
+            // matching or building the sign-in fix command.
+            let gh_host = authority_hostname(&host).to_string();
+            from_gh(gh_host, accounts)
         }
         ForgeKind::GitLab => from_glab(host),
         _ => none(Some(host)),
@@ -139,6 +144,12 @@ mod tests {
         assert_eq!(out.provider.as_deref(), Some("gh"));
         assert_eq!(out.login.as_deref(), Some("octocat"));
         assert!(out.installed && out.supported);
+
+        let ghe_accounts = vec![account("ghe.example.test", "corp-user", true, true)];
+        let ghe_host = authority_hostname("ghe.example.test:8443").to_string();
+        let ghe_out = from_gh(ghe_host, Ok(ghe_accounts));
+        assert_eq!(ghe_out.login.as_deref(), Some("corp-user"));
+        assert_eq!(ghe_out.host.as_deref(), Some("ghe.example.test"));
     }
 
     #[test]

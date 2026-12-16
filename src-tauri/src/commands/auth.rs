@@ -124,6 +124,15 @@ pub async fn provider_token_status(
     .await
 }
 
+/// Probe a self-hosted server's public version endpoint (`GET {webUrl}/api/v1/version`)
+/// on explicit user request to detect Gitea or Forgejo. Sends no credentials.
+#[tauri::command]
+pub async fn probe_remote_forge(
+    web_url: String,
+) -> Result<crate::git::types::ForgeProbeResult, CommandError> {
+    blocking(move || git::forge::probe_remote_forge(&web_url)).await
+}
+
 /// Run a native OAuth sign-in for a non-GitHub provider (GL-139) — GitLab's
 /// device flow or Bitbucket's PKCE loopback. Streams `provider-oauth-progress`
 /// events; the flow is parked in [`OauthState`] so [`cancel_provider_oauth_sign_in`]

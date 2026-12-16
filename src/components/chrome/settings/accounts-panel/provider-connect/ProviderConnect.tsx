@@ -86,14 +86,14 @@ export function ProviderConnect({
       <div className="mt-3.5">
         {meta.key === "github" ? (
           <GithubConnect
-            key={`${reason ?? ""}:${prefill?.host ?? ""}:${prefill?.username ?? ""}`}
+            key={`${reason ?? ""}:${prefill?.host ?? ""}:${prefill?.username ?? ""}:${prefill?.webRoot ?? ""}:${prefill?.replaceToken ?? ""}`}
             refresh={refresh}
             reason={reason}
             prefill={prefill}
           />
         ) : status ? (
           <ForgeConnect
-            key={`${status.provider}:${reason ?? ""}:${prefill?.host ?? ""}:${prefill?.username ?? ""}`}
+            key={`${status.provider}:${reason ?? ""}:${prefill?.host ?? ""}:${prefill?.username ?? ""}:${prefill?.webRoot ?? ""}:${prefill?.replaceToken ?? ""}`}
             status={status}
             accountLoading={accountLoading}
             refresh={refresh}

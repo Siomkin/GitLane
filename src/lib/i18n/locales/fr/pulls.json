@@ -34,7 +34,7 @@
     "truncated_one": "Affichage du {{count}}er commit — certains commits n’ont pas été chargés.",
     "truncated_other": "Affichage des {{count}} premiers commits — certains commits n’ont pas été chargés.",
     "verified": "Vérifié",
-    "verifiedTitle": "Signature vérifiée par GitHub"
+    "verifiedTitle": "Signature vérifiée par {{forge}}"
   },
   "conversation": {
     "approve": "Approuver",
@@ -182,6 +182,8 @@
     "refresh": "Actualiser",
     "refreshTitle": "Actualiser les pull requests",
     "switchAccount": "Changer de compte",
+    "addToken": "Ajouter un jeton",
+    "configureRemote": "Configurer le remote",
     "updateToken": "Mettre à jour le jeton",
     "updatedAgo": "Mis à jour il y a {{age}}",
     "updating": "Actualisation…"

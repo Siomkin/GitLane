@@ -6,6 +6,7 @@
 // the keychain / helper, and only non-secret metadata comes back.
 
 import { api, type ForgeAuthProvider, type ForgeAuthStatus, type GitTransportAuthRef, type TokenProvider } from "@/lib/api";
+import { normalizeCredentialHost } from "@/lib/remoteForge";
 import { credentialScopePath, detectRemoteUrl, transportProviderForForgeAuth } from "@/lib/remotes";
 import {
   captureRepoMutationTarget,
@@ -170,7 +171,7 @@ export function createCredentialsSlice(
     providerTokens: readProviderTokens(),
 
     saveHttpsCredential: async (credentialHost, path, username, password, provider) => {
-      const cleanHost = credentialHost.trim();
+      const cleanHost = normalizeCredentialHost(credentialHost);
       if (!cleanHost) return failedOutcome(t("errors:accounts.missingHost"));
       if (!username.trim()) return failedOutcome(t("errors:accounts.enterHttpsUsernameProvider"));
       if (!password) return failedOutcome(t("errors:accounts.enterTokenOrPassword"));
@@ -225,8 +226,8 @@ export function createCredentialsSlice(
     saveGithubToken: (credentialHost, login, token) => get().saveTransportToken("github", credentialHost, login, token),
 
     saveTransportToken: async (provider, credentialHost, login, token) => {
-      // The bridge looks the keychain item up by the remote's lowercased host.
-      const host = credentialHost.trim().toLowerCase();
+      // The bridge looks the keychain item up by the remote's lowercased host[:port].
+      const host = normalizeCredentialHost(credentialHost);
       const user = login.trim();
       if (!host) return failedOutcome(t("errors:accounts.missingHost"));
       if (!user) return failedOutcome(t(provider === "github" ? "errors:accounts.enterGithubUsername" : "errors:accounts.enterHttpsUsername"));
@@ -277,7 +278,7 @@ export function createCredentialsSlice(
     },
 
     saveProviderToken: async (provider, credentialHost, login, token) => {
-      const host = credentialHost.trim().toLowerCase();
+      const host = normalizeCredentialHost(credentialHost);
       const user = login.trim();
       if (!host) {
         useUi.getState().showToast(t("errors:accounts.missingHost"), "error");

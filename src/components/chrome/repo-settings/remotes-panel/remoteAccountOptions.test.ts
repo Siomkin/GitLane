@@ -211,4 +211,21 @@ describe("remoteAccountPickerModel", () => {
       /SSH key|Git Credential Manager|credential helper/,
     );
   });
+
+  it("derives provider and connectPrefill from the same target on split-provider remotes", () => {
+    const model = remoteAccountPickerModel(
+      {
+        fetchUrl: "https://alice@github.com/alice/repo.git",
+        pushUrl: "https://bob@codeberg.org/bob/repo.git",
+      },
+      [github],
+    );
+    expect(model.provider).toBe("forgejo");
+    expect(model.connectPrefill).toEqual({
+      host: "codeberg.org",
+      username: "bob",
+      webRoot: "https://codeberg.org",
+      replaceToken: false,
+    });
+  });
 });

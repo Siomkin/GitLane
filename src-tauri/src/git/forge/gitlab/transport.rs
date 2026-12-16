@@ -237,13 +237,24 @@ pub struct RestClient<'a> {
 }
 
 impl<'a> RestClient<'a> {
+    #[cfg(test)]
     pub fn new(http: &'a dyn HttpTransport, host: &str, token: &str) -> Self {
+        Self::with_api_root(http, &format!("https://{host}"), host, token)
+    }
+
+    pub fn with_api_root(
+        http: &'a dyn HttpTransport,
+        api_root: &str,
+        host: &str,
+        token: &str,
+    ) -> Self {
+        let trimmed_root = api_root.trim_end_matches('/');
         Self {
             rest: rest::RestClient::new(
                 http,
                 rest::RestConfig {
                     provider: "GitLab",
-                    base_url: format!("https://{host}/api/v4"),
+                    base_url: format!("{trimmed_root}/api/v4"),
                     host,
                     auth: format!("Bearer {token}"),
                     token,

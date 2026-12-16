@@ -12,6 +12,7 @@ import { supportsPullRequests, supportsPullRequestsViaForgeAuth } from "@/lib/fo
 import { useAccounts } from "@/store/accounts";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
+import { remoteProviderFromOverride } from "@/lib/remoteForge";
 import { credentialScopePath, detectRemoteUrl, forgeAuthProviderFor, type RemoteProvider } from "@/lib/remotes";
 import { PROVIDERS, VISIBLE_PROVIDER_KEYS, type ProviderKey } from "./providers";
 import { ConnectedAccountCard } from "./ConnectedAccountCard";
@@ -43,9 +44,10 @@ function repoTransportCredentials(remotes: ReturnType<typeof useRepo.getState>["
   const credentials: TransportCredentialAccount[] = [];
   for (const remote of remotes) {
     const info = detectRemoteUrl(remote.pushUrl || remote.fetchUrl);
-    const provider = providerKeyForRemote(info.provider);
+    const effectiveProvider = remoteProviderFromOverride(remote.forgeOverride) ?? info.provider;
+    const provider = providerKeyForRemote(effectiveProvider);
     if (!provider || !info.user || !info.credentialHost) continue;
-    const credentialPath = credentialScopePath(info);
+    const credentialPath = credentialScopePath({ ...info, provider: effectiveProvider });
     // Azure helper entries are path-scoped, so two repos on dev.azure.com with
     // the same username remain independently updateable/forgettable.
     const key = `${provider}\u0000${info.credentialHost}\u0000${credentialPath ?? ""}\u0000${info.user}`;
@@ -222,7 +224,9 @@ export function AccountsPanel() {
             accountLoading={forgeAccountsLoadingSet.has(view.provider)}
             reason={view.reason}
             prefill={view.prefill}
-            onBack={() => setView(view.prefill ? { k: "list" } : { k: "pick" })}
+            onBack={() =>
+              setView(view.prefill && view.prefill.replaceToken !== false ? { k: "list" } : { k: "pick" })
+            }
             onRefresh={refresh}
           />
         ) : (

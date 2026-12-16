@@ -14,8 +14,11 @@ use super::super::ForgeKind;
 use super::super::parsing::{
     api_host_for, authority_port, remote_host, remote_path, unbracketed_hostname,
 };
+use super::overrides::read_remote_override;
+use super::web_url::{NormalizedWebUrl, normalize_web_root_for_id, parse_web_url_override};
 use super::{
-    bitbucket_repo_in, default_remote_name, github_project_in, ordered_remote_names, project_for_in,
+    ResolvedProject, default_remote_name, github_resolved_project_in, ordered_remote_names,
+    resolved_bitbucket_repo_in, resolved_project_for_in,
 };
 
 /// Every configured remote name (default remote first, then config order)
@@ -25,7 +28,7 @@ use super::{
 /// Empty when no configured remote pushes exclusively to that repository.
 pub(super) fn pr_remotes_for(
     repo: &Repository,
-    target_authority: &str,
+    target_api_root: &str,
     target_project: &str,
 ) -> Vec<String> {
     let Ok(cfg) = repo.config() else {
@@ -36,6 +39,7 @@ pub(super) fn pr_remotes_for(
         let Some((urls, is_explicit_pushurl)) = effective_push_urls(repo, &cfg, &name) else {
             continue;
         };
+        let web_override = read_remote_override(repo, &name).web_url;
         if !urls.is_empty()
             && urls.iter().all(|url| {
                 // Anonymous remotes apply libgit2's URL rewrites without touching config.
@@ -51,8 +55,9 @@ pub(super) fn pr_remotes_for(
                         .flatten()
                         .or_else(|| remote.url().ok())
                 };
-                effective
-                    .is_some_and(|url| url_matches_target(url, target_authority, target_project))
+                effective.is_some_and(|url| {
+                    url_matches_target(url, target_api_root, target_project, web_override.as_ref())
+                })
             })
         {
             matching.push(name);
@@ -100,42 +105,92 @@ fn configured_multivar(cfg: &git2::Config, key: &str) -> Option<Vec<String>> {
     Some(urls)
 }
 
+fn effective_port(authority: &str, scheme: &str) -> Option<u16> {
+    let default_port = if scheme == "http" { "80" } else { "443" };
+    authority_port(authority)
+        .unwrap_or(default_port)
+        .parse::<u16>()
+        .ok()
+}
+
+fn web_roots_match(left: &NormalizedWebUrl, right: &NormalizedWebUrl) -> bool {
+    left.scheme() == right.scheme()
+        && unbracketed_hostname(left.authority())
+            .eq_ignore_ascii_case(unbracketed_hostname(right.authority()))
+        && effective_port(left.authority(), left.scheme())
+            .is_some_and(|p| effective_port(right.authority(), right.scheme()) == Some(p))
+        && left.path_prefix() == right.path_prefix()
+}
+
+fn strip_subpath_prefix<'a>(path: &'a str, path_prefix: &str) -> Option<&'a str> {
+    let bare_prefix = path_prefix.trim_start_matches('/');
+    path.strip_prefix(bare_prefix)?.strip_prefix('/')
+}
+
 pub(in crate::git::forge) fn url_matches_target(
     url: &str,
-    target_authority: &str,
+    target_api_root: &str,
     target_project: &str,
+    remote_web_override: Option<&NormalizedWebUrl>,
 ) -> bool {
-    let Some(bare_host) = remote_host(url) else {
+    let Ok(target) = parse_web_url_override(target_api_root) else {
         return false;
     };
-    let Some(project) = remote_path(url) else {
-        return false;
-    };
-    if !project.eq_ignore_ascii_case(target_project) {
-        return false;
-    }
-    if !unbracketed_hostname(&bare_host)
-        .eq_ignore_ascii_case(unbracketed_hostname(target_authority))
+    if let Some(overridden) = remote_web_override
+        && !web_roots_match(overridden, &target)
     {
         return false;
     }
-    let Some(push_authority) = api_host_for(url) else {
-        // SSH and git transport ports do not identify the forge's HTTP API.
-        return true;
+    let Some(bare_host) = remote_host(url) else {
+        return false;
     };
-    if url.trim_start().starts_with("http://") {
+    if !unbracketed_hostname(&bare_host)
+        .eq_ignore_ascii_case(unbracketed_hostname(target.authority()))
+    {
         return false;
     }
-    let push_port = authority_port(&push_authority).unwrap_or("443");
-    let target_port = authority_port(target_authority).unwrap_or("443");
-    push_port
-        .parse::<u16>()
-        .is_ok_and(|port| target_port.parse::<u16>() == Ok(port))
+    let Some(raw_path) = remote_path(url) else {
+        return false;
+    };
+    let Some(push_authority) = api_host_for(url) else {
+        // SSH and git transport ports do not identify the forge's HTTP API.
+        // Reverse-proxied SSH remotes commonly omit the HTTP subpath prefix,
+        // while an SSH URL that carries the exact same subpath is also valid.
+        if raw_path.eq_ignore_ascii_case(target_project) {
+            return true;
+        }
+        return !target.path_prefix().is_empty()
+            && strip_subpath_prefix(&raw_path, target.path_prefix())
+                .is_some_and(|rest| rest.eq_ignore_ascii_case(target_project));
+    };
+    let push_scheme = if url
+        .trim_start()
+        .get(..7)
+        .is_some_and(|s| s.eq_ignore_ascii_case("http://"))
+    {
+        "http"
+    } else {
+        "https"
+    };
+    if push_scheme != target.scheme() {
+        return false;
+    }
+    if !effective_port(&push_authority, push_scheme)
+        .is_some_and(|port| effective_port(target.authority(), target.scheme()) == Some(port))
+    {
+        return false;
+    }
+    if target.path_prefix().is_empty() {
+        raw_path.eq_ignore_ascii_case(target_project)
+    } else {
+        strip_subpath_prefix(&raw_path, target.path_prefix())
+            .is_some_and(|rest| rest.eq_ignore_ascii_case(target_project))
+    }
 }
 
-pub(in crate::git::forge) fn repository_fingerprint(authority: &str, project: &str) -> String {
+pub(in crate::git::forge) fn repository_fingerprint(api_root: &str, project: &str) -> String {
     let mut digest = Sha256::new();
-    digest.update(authority.to_ascii_lowercase());
+    digest.update(normalize_web_root_for_id(api_root));
     digest.update([0]);
     digest.update(project);
     let bytes = digest.finalize();
@@ -146,18 +201,20 @@ pub(in crate::git::forge) fn repository_fingerprint(authority: &str, project: &s
     hex
 }
 
-pub(super) fn resolved_pr_project(repo: &Repository, kind: ForgeKind) -> Option<(String, String)> {
+pub(super) fn resolved_pr_project(repo: &Repository, kind: ForgeKind) -> Option<ResolvedProject> {
     match kind {
-        ForgeKind::GitHub => github_project_in(repo),
-        ForgeKind::GitLab | ForgeKind::CursorOrigin => project_for_in(repo, kind),
+        ForgeKind::GitHub => github_resolved_project_in(repo),
+        ForgeKind::GitLab | ForgeKind::Gitea | ForgeKind::Forgejo | ForgeKind::CursorOrigin => {
+            resolved_project_for_in(repo, kind)
+        }
         ForgeKind::Bitbucket => {
-            let (host, workspace, slug) = bitbucket_repo_in(repo)?;
-            if !host.eq_ignore_ascii_case("bitbucket.org") {
+            let (resolved, _, _) = resolved_bitbucket_repo_in(repo)?;
+            if !resolved.authority.eq_ignore_ascii_case("bitbucket.org") {
                 return None;
             }
-            Some((host, format!("{workspace}/{slug}")))
+            Some(resolved)
         }
-        ForgeKind::AzureDevOps | ForgeKind::Gitea | ForgeKind::Forgejo | ForgeKind::Other => None,
+        ForgeKind::AzureDevOps | ForgeKind::Other => None,
     }
 }
 
@@ -199,8 +256,9 @@ mod tests {
                 true,
             ),
         ] {
+            let target_root = format!("https://{target}");
             assert_eq!(
-                url_matches_target(url, target, "group/app"),
+                url_matches_target(url, &target_root, "group/app", None),
                 matches,
                 "{url} vs {target}"
             );
@@ -308,5 +366,149 @@ mod tests {
         .unwrap_err();
         assert_eq!(error.kind, crate::git::types::CommandErrorKind::Forge);
         assert!(error.message.contains("pull request repository changed"));
+    }
+
+    #[test]
+    fn pr_publish_accepts_valid_subpath_and_plain_http_gitea_remotes_and_rejects_mismatches() {
+        // 1. HTTPS reverse-proxy subpath remote with explicit web-root override.
+        let subpath_repo = TempRepo::init(
+            "pr-publish-subpath-override",
+            "https://git.example.com/git/alice/repo.git",
+        );
+        {
+            let opened = Repository::open(&subpath_repo.0).unwrap();
+            let mut cfg = opened.config().unwrap();
+            cfg.set_str("remote.origin.gitlaneForge", "gitea").unwrap();
+            cfg.set_str("remote.origin.gitlaneWebUrl", "https://git.example.com/git")
+                .unwrap();
+        }
+        let path = subpath_repo.0.to_str().unwrap();
+        let info = summary(path);
+        assert_eq!(info.pr_remote.as_deref(), Some("origin"));
+        let (_, ctx) = crate::git::forge::context(path, None).unwrap();
+        assert!(
+            ctx.check_pr_repository(info.pr_repository_id.as_deref().unwrap())
+                .is_ok()
+        );
+        assert!(
+            ctx.check_pr_push_urls(
+                "origin",
+                &["https://git.example.com/git/alice/repo.git".into()]
+            )
+            .is_ok()
+        );
+        for bad_dest in [
+            "https://git.example.com/other/alice/repo.git",
+            "https://git.example.com/Git/alice/repo.git",
+            "https://git.example.com/alice/repo.git",
+            "https://git.example.com/git/fork/repo.git",
+            "http://git.example.com/git/alice/repo.git",
+            "https://git.example.com:8443/git/alice/repo.git",
+        ] {
+            assert!(
+                ctx.check_pr_push_urls("origin", &[bad_dest.into()])
+                    .is_err(),
+                "{bad_dest} must be rejected"
+            );
+        }
+        // Hostnames stay case-insensitive while subpath prefixes match exactly.
+        assert!(
+            ctx.check_pr_push_urls(
+                "origin",
+                &["https://Git.Example.COM/git/alice/repo.git".into()]
+            )
+            .is_ok()
+        );
+        let wrong_case_override = parse_web_url_override("https://git.example.com/Git").unwrap();
+        assert!(!url_matches_target(
+            "https://git.example.com/git/alice/repo.git",
+            "https://git.example.com/git",
+            "alice/repo",
+            Some(&wrong_case_override),
+        ));
+
+        // 2. Plain HTTP remote with explicit HTTP override.
+        let http_override_repo = TempRepo::init(
+            "pr-publish-http-override",
+            "http://git.lan:3000/git/alice/repo.git",
+        );
+        {
+            let opened = Repository::open(&http_override_repo.0).unwrap();
+            let mut cfg = opened.config().unwrap();
+            cfg.set_str("remote.origin.gitlaneForge", "gitea").unwrap();
+            cfg.set_str("remote.origin.gitlaneWebUrl", "http://git.lan:3000/git")
+                .unwrap();
+        }
+        let http_path = http_override_repo.0.to_str().unwrap();
+        let http_info = summary(http_path);
+        assert_eq!(http_info.pr_remote.as_deref(), Some("origin"));
+        let (_, http_ctx) = crate::git::forge::context(http_path, None).unwrap();
+        assert!(
+            http_ctx
+                .check_pr_push_urls("origin", &["http://git.lan:3000/git/alice/repo.git".into()])
+                .is_ok()
+        );
+        assert!(
+            http_ctx
+                .check_pr_push_urls(
+                    "origin",
+                    &["https://git.lan:3000/git/alice/repo.git".into()]
+                )
+                .is_err()
+        );
+
+        // 3. Plain HTTP Gitea subpath remote with NO gitlaneWebUrl override.
+        let inferred_repo = TempRepo::init(
+            "pr-publish-inferred-subpath",
+            "http://git.lan:3000/git/alice/repo.git",
+        );
+        {
+            let opened = Repository::open(&inferred_repo.0).unwrap();
+            let mut cfg = opened.config().unwrap();
+            cfg.set_str("remote.origin.gitlaneForge", "gitea").unwrap();
+        }
+        let inferred_path = inferred_repo.0.to_str().unwrap();
+        let inferred_info = summary(inferred_path);
+        assert_eq!(inferred_info.pr_remote.as_deref(), Some("origin"));
+        let (_, inferred_ctx) = crate::git::forge::context(inferred_path, None).unwrap();
+        assert!(
+            inferred_ctx
+                .check_pr_push_urls("origin", &["http://git.lan:3000/git/alice/repo.git".into()])
+                .is_ok()
+        );
+        assert!(
+            inferred_ctx
+                .check_pr_push_urls(
+                    "origin",
+                    &["http://git.lan:3000/other/alice/repo.git".into()]
+                )
+                .is_err()
+        );
+
+        // 4. pushInsteadOf redirecting a subpath remote to another subpath is rejected by publish_branch.
+        {
+            let opened = Repository::open(&subpath_repo.0).unwrap();
+            let mut cfg = opened.config().unwrap();
+            cfg.set_str(
+                "url.https://git.example.com/other/.pushInsteadOf",
+                "https://git.example.com/git/",
+            )
+            .unwrap();
+        }
+        let err = block_on(crate::commands::remotes::publish_branch(
+            path.into(),
+            "feature".into(),
+            String::new(),
+            "origin/feature".into(),
+            Some("origin".into()),
+            info.pr_repository_id,
+            None,
+        ))
+        .unwrap_err();
+        assert_eq!(err.kind, crate::git::types::CommandErrorKind::Forge);
+        assert!(
+            err.message
+                .contains("pushes outside the pull request repository")
+        );
     }
 }

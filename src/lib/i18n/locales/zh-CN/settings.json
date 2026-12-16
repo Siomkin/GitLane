@@ -360,10 +360,34 @@
       "prOtherTitle": "此服务商支持 PR，但 Pull Request 始终跟随默认的 PR 远程仓库。",
       "mrOtherTitle": "此服务商支持 MR，但 Merge Request 始终跟随默认的 MR 远程仓库。",
       "edit": "编辑",
+      "setForge": "设置托管平台…",
       "removeTitle": "移除 {{name}}",
       "removeAria": "移除远程仓库 {{name}}",
       "fetch": "fetch",
       "push": "push",
+      "web": "web",
+      "forgeConfig": {
+        "forgeTypeLabel": "托管平台类型",
+        "forgeTypeAria": "{{name}} 的托管平台类型",
+        "autoDetect": "自动检测",
+        "detectButton": "检测",
+        "detectTitle": "探测此服务器的 API 版本接口以识别 Gitea 或 Forgejo",
+        "probing": "正在探测服务器…",
+        "detected": "已检测到 {{forge}} {{version}}",
+        "detectedNoVersion": "已检测到 {{forge}}",
+        "notFound": "未检测到 Gitea 或 Forgejo 服务器 — 请手动选择托管平台。",
+        "probeError": "无法探测服务器：{{error}}",
+        "webUrlLabel": "Web 与 API 基础 URL",
+        "webUrlAria": "{{name}} 的 Web 与 API 基础 URL",
+        "webUrlPlaceholder": "可选（例如 https://git.example.com:3000）",
+        "webUrlHint": "适用于 SSH 远程仓库或反向代理子路径，保留自定义端口与 HTTP(S)。",
+        "webUrlErrors": {
+          "scheme": "Web URL 必须以 http:// 或 https:// 开头。",
+          "credentials": "Web URL 不能包含嵌入的用户名或密码。",
+          "queryOrFragment": "Web URL 不能包含查询参数或锚点。",
+          "invalid": "请输入有效的 HTTP(S) 基础 URL。"
+        }
+      },
       "summary": {
         "defaultRemotePrefix": "默认远程仓库 ·",
         "mergeRequestsEnabled": "已启用 Merge Request",
@@ -523,7 +547,7 @@
         "keychainHint": "GitLane 会优先为此主机向 Git 提供此令牌，覆盖凭据助手中已保存的旧凭据。",
         "helperLabel": "我的 Git 凭据助手",
         "helperHint": "与终端中的 Git 共享。GitLane 仅移交一次，自身不保存。",
-        "helperOnlyNote": "GitLane 仅对 GitHub、GitLab 和 Bitbucket 管理自有令牌，因此此令牌将由你的 Git 凭据助手存储。",
+        "helperOnlyNote": "GitLane 仅对 GitHub、GitLab、Bitbucket、Gitea 和 Forgejo 管理自有令牌，因此此令牌将由你的 Git 凭据助手存储。",
         "olderHelperHint": "如果你的凭据助手返回了较旧的凭据，GitLane 会提示是哪一个并提供忘记选项。",
         "gcmLink": "Git Credential Manager"
       },
@@ -565,6 +589,8 @@
         "bitbucketUsernameBefore": "使用 API 令牌时 Git 会发送",
         "bitbucketUsernameAfter": "，GitLane 会自动为你填入。",
         "bitbucketGcmBefore": "Bitbucket 将 GCM 作为 SSH 的 HTTPS 替代方案。请使用类似如下的 HTTPS URL：",
+        "giteaRepoScope": "读写权限，用于获取、推送，以及查看、创建、批准和合并 Pull Request。",
+        "giteaIssueScope": "只读权限，用于显示 Pull Request 的讨论评论。",
         "genericNeeds": "仓库读写权限：读取用于获取和拉取，写入用于推送。具体选项名称请参考 {{forge}} 文档。"
       },
       "githubCli": {

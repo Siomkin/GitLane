@@ -192,6 +192,16 @@ export function moveRemoteTokenChoices(fromRepo: string, toRepo: string) {
   writeJson(LS_REMOTE_TOKEN_CHOICES, map);
 }
 
+/** Deterministically rank matching provider tokens: prefer an OAuth token
+ * (carries a sentinel `transportUsername`), then the most recently saved. */
+export function selectBestProviderToken(
+  candidates: readonly StoredProviderToken[],
+): StoredProviderToken | undefined {
+  return [...candidates].sort(
+    (a, b) => (b.transportUsername ? 1 : 0) - (a.transportUsername ? 1 : 0) || b.savedAt - a.savedAt,
+  )[0];
+}
+
 /** The keychain token to use for `credentialHost`, chosen deterministically when
  * several tokens share a host (an OAuth token + a PAT): prefer the OAuth token
  * (it carries a sentinel transport username), then the most recently saved.
@@ -212,6 +222,5 @@ export function pickProviderTokenForHost(
     .filter((t) => provider === undefined || t.provider === provider);
   const chosen = chosenKey ? tokens[chosenKey] : undefined;
   if (chosen && candidates.includes(chosen)) return chosen;
-  return candidates
-    .sort((a, b) => (b.transportUsername ? 1 : 0) - (a.transportUsername ? 1 : 0) || b.savedAt - a.savedAt)[0];
+  return selectBestProviderToken(candidates);
 }

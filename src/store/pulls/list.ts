@@ -93,7 +93,7 @@ export function createPrListActions(
               })
             : t("errors:pulls.noRemoteNoPrs"),
           prErrorKind: null,
-          prErrorCode: null,
+          prErrorCode: forge.hasRemote ? "unsupportedForge" : null,
         });
         return;
       }

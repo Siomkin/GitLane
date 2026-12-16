@@ -14,7 +14,9 @@ mod push;
 mod transport;
 
 pub use check::check_remote_access;
-pub use config::{add_remote, remove_remote, set_remote_url, set_remote_username};
+pub use config::{
+    add_remote, remove_remote, set_remote_forge_config, set_remote_url, set_remote_username,
+};
 pub use fetch::fetch;
 pub use force_push::{force_push, validate_force_push_route};
 pub use pull::{branch_pull_target, pull_branch};

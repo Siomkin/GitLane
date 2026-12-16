@@ -362,10 +362,34 @@
       "prOtherTitle": "Этот провайдер поддерживает PR, но пул-реквесты берутся из PR-репозитория по умолчанию.",
       "mrOtherTitle": "Этот провайдер поддерживает MR, но мердж-реквесты берутся из MR-репозитория по умолчанию.",
       "edit": "Изменить",
+      "setForge": "Указать хостинг…",
       "removeTitle": "Удалить {{name}}",
       "removeAria": "Удалить удалённый репозиторий {{name}}",
       "fetch": "fetch",
       "push": "push",
+      "web": "web",
+      "forgeConfig": {
+        "forgeTypeLabel": "Тип хостинга",
+        "forgeTypeAria": "Тип хостинга для {{name}}",
+        "autoDetect": "Определять автоматически",
+        "detectButton": "Определить",
+        "detectTitle": "Проверить эндпоинт версии API этого сервера для определения Gitea или Forgejo",
+        "probing": "Проверка сервера…",
+        "detected": "Обнаружен {{forge}} {{version}}",
+        "detectedNoVersion": "Обнаружен {{forge}}",
+        "notFound": "Сервер Gitea или Forgejo не ответил — выберите хостинг вручную.",
+        "probeError": "Не удалось проверить сервер: {{error}}",
+        "webUrlLabel": "Базовый URL веб и API",
+        "webUrlAria": "Базовый URL веб и API для {{name}}",
+        "webUrlPlaceholder": "Необязательно (напр., https://git.example.com:3000)",
+        "webUrlHint": "Необязательно для SSH-репозиториев или подпутей за обратным прокси. Сохраняет нестандартные порты и HTTP(S).",
+        "webUrlErrors": {
+          "scheme": "Веб-URL должен начинаться с http:// или https://.",
+          "credentials": "Веб-URL не может содержать встроенное имя пользователя или пароль.",
+          "queryOrFragment": "Веб-URL не может содержать строку запроса или фрагмент.",
+          "invalid": "Введите корректный базовый URL HTTP(S)."
+        }
+      },
       "summary": {
         "defaultRemotePrefix": "По умолчанию ·",
         "mergeRequestsEnabled": "Мердж-реквесты включены",
@@ -527,7 +551,7 @@
         "keychainHint": "GitLane передаёт его Git для этого хоста с приоритетом над учётными данными из helper.",
         "helperLabel": "Мой Git credential helper",
         "helperHint": "Общий с Git в вашем терминале. GitLane передаёт его один раз и ничего не хранит у себя.",
-        "helperOnlyNote": "GitLane хранит собственные токены только для GitHub, GitLab и Bitbucket, поэтому этот токен сохранит ваш Git credential helper.",
+        "helperOnlyNote": "GitLane хранит собственные токены только для GitHub, GitLab, Bitbucket, Gitea и Forgejo, поэтому этот токен сохранит ваш Git credential helper.",
         "olderHelperHint": "Если ваш helper вернёт более старые сохранённые учётные данные, GitLane покажет какие именно и предложит их забыть.",
         "gcmLink": "Git Credential Manager"
       },
@@ -569,6 +593,8 @@
         "bitbucketUsernameBefore": "С API-токеном Git отправляет",
         "bitbucketUsernameAfter": ", и GitLane подставляет это автоматически.",
         "bitbucketGcmBefore": "Bitbucket рекомендует GCM как HTTPS-альтернативу SSH. Используйте HTTPS URL вида",
+        "giteaRepoScope": "Доступ на чтение и запись для fetch, push, а также просмотра, создания, одобрения и слияния пул-реквестов.",
+        "giteaIssueScope": "Доступ на чтение для отображения комментариев обсуждения в пул-реквестах.",
         "genericNeeds": "Доступ на чтение и запись к репозиториям: чтение для fetch и pull, запись для push. Точные названия настроек указаны в документации {{forge}}."
       },
       "githubCli": {

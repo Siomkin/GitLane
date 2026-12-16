@@ -258,7 +258,7 @@ pub async fn publish_branch(
             let (_, ctx) = git::forge::context(&path, None)?;
             ctx.check_pr_repository(&expected)?;
             let endpoints = git::write::remotes::effective_push_endpoints(&path, &resolved_remote)?;
-            ctx.check_pr_push_urls(&endpoints)?;
+            ctx.check_pr_push_urls(&resolved_remote, &endpoints)?;
         }
         let cred = transport_cred(
             &path,
@@ -326,4 +326,24 @@ pub async fn set_remote_username(
 #[cfg_attr(feature = "desktop", tauri::command)]
 pub async fn remove_remote(path: String, name: String) -> Result<String, CommandError> {
     blocking(move || git::write::remotes::remove_remote(&path, &name)).await
+}
+
+/// Set or clear per-remote forge metadata (`remote.<name>.gitlaneForge` and
+/// `remote.<name>.gitlaneWebUrl`) in repository-local `.git/config`.
+#[cfg_attr(feature = "desktop", tauri::command)]
+pub async fn set_remote_forge_config(
+    path: String,
+    name: String,
+    forge: Option<String>,
+    web_url: Option<String>,
+) -> Result<(), CommandError> {
+    blocking(move || {
+        git::write::remotes::set_remote_forge_config(
+            &path,
+            &name,
+            forge.as_deref(),
+            web_url.as_deref(),
+        )
+    })
+    .await
 }

@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>#755 — Gitea / Forgejo PR Auth, Redirect Guard &amp; Pagination</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:  #f5f5f5;
+      --color-ink:    #2d3142;
+      --color-muted:  #4f5d75;
+      --color-accent: #bf4520;
+      --font-sans:    'Geist', system-ui, sans-serif;
+      --font-serif:   'Instrument Serif', serif;
+      --font-mono:    'Geist Mono', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+    .frame { max-width: 1120px; width: 100%; padding: 24px; background: var(--color-paper); }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.45rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.25rem;
+    }
+    svg { width: 100%; min-width: 1040px; display: block; }
+  </style>
+</head>
+<body>
+  <figure class="frame" data-export>
+    <p class="eyebrow">#755 · Sequence</p>
+    <h1>Gitea / Forgejo PR request: token binding, redirect guard, and review pagination</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1080 612" role="img" aria-labelledby="t2 d2" xmlns="http://www.w3.org/2000/svg">
+        <title id="t2">Sequence of a Gitea or Forgejo pull-request read with keychain auth and pagination</title>
+        <desc id="d2">Traces how Pulls Store selects an unambiguous token reference, GiteaProvider loads the secret from the OS keychain inside Rust, RestClient and UreqTransport paginate reviews and commits via Link and X-Total-Count while enforcing origin-checked redirects and secret redaction, and HTTP 401/403 responses surface Update token recovery.</desc>
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M1,2 L9,5 L1,8 Z" fill="#4f5d75" />
+          </marker>
+          <marker id="arr-acc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M1,2 L9,5 L1,8 Z" fill="#bf4520" />
+          </marker>
+        </defs>
+        <rect x="8" y="6" width="1064" height="538" rx="10" fill="#ffffff" stroke="#d5d9e2" stroke-width="1.2" />
+        <!-- Lifelines -->
+        <line x1="112" y1="74" x2="112" y2="532" stroke="#cbd2df" stroke-width="1.2" stroke-dasharray="4 4" />
+        <line x1="336" y1="74" x2="336" y2="532" stroke="#cbd2df" stroke-width="1.2" stroke-dasharray="4 4" />
+        <line x1="556" y1="74" x2="556" y2="532" stroke="#cbd2df" stroke-width="1.2" stroke-dasharray="4 4" />
+        <line x1="772" y1="74" x2="772" y2="532" stroke="#cbd2df" stroke-width="1.2" stroke-dasharray="4 4" />
+        <line x1="976" y1="74" x2="976" y2="532" stroke="#cbd2df" stroke-width="1.2" stroke-dasharray="4 4" />
+
+        <!-- Lifeline headers (2 accented focal nodes: GiteaProvider + RestClient) -->
+        <rect x="20" y="20" width="184" height="54" rx="8" fill="#f9fafb" stroke="#cbd2df" stroke-width="1.2" />
+        <text x="112" y="43" text-anchor="middle" font-family="Geist, sans-serif" font-size="13" font-weight="600" fill="#2d3142">Pulls Store</text>
+        <text x="112" y="61" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">prTokenSelection.ts</text>
+
+        <rect x="242" y="20" width="188" height="54" rx="8" fill="#fff7f5" stroke="#bf4520" stroke-width="1.7" />
+        <text x="336" y="43" text-anchor="middle" font-family="Geist, sans-serif" font-size="13" font-weight="600" fill="#bf4520">GiteaProvider</text>
+        <text x="336" y="61" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">gitea/mod.rs · ops.rs</text>
+
+        <rect x="466" y="20" width="180" height="54" rx="8" fill="#f9fafb" stroke="#cbd2df" stroke-width="1.2" />
+        <text x="556" y="43" text-anchor="middle" font-family="Geist, sans-serif" font-size="13" font-weight="600" fill="#2d3142">OS Keychain</text>
+        <text x="556" y="61" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">KeyringStore</text>
+
+        <rect x="676" y="20" width="192" height="54" rx="8" fill="#fff7f5" stroke="#bf4520" stroke-width="1.7" />
+        <text x="772" y="43" text-anchor="middle" font-family="Geist, sans-serif" font-size="13" font-weight="600" fill="#bf4520">RestClient &amp; HTTP</text>
+        <text x="772" y="61" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">pagination.rs · ureq_client.rs</text>
+
+        <rect x="892" y="20" width="168" height="54" rx="8" fill="#f9fafb" stroke="#cbd2df" stroke-width="1.2" />
+        <text x="976" y="43" text-anchor="middle" font-family="Geist, sans-serif" font-size="13" font-weight="600" fill="#2d3142">Gitea / Forgejo</text>
+        <text x="976" y="61" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">{webRoot}/api/v1</text>
+
+        <!-- Step 1: Pure token selection guard -->
+        <rect x="20" y="88" width="184" height="40" rx="6" fill="#f9fafb" stroke="#cbd2df" stroke-width="1.1" />
+        <text x="112" y="105" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" font-weight="600" fill="#2d3142">selectPrProviderToken()</text>
+        <text x="112" y="121" text-anchor="middle" font-family="Geist, sans-serif" font-size="10" fill="#4f5d75">exact host:port · 1 SSH authority</text>
+
+        <!-- Step 2: IPC call -->
+        <line x1="112" y1="152" x2="330" y2="152" stroke="#bf4520" stroke-width="1.6" marker-end="url(#arr-acc)" />
+        <rect x="132" y="135" width="184" height="14" rx="3" fill="#ffffff" />
+        <text x="224" y="146" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" font-weight="600" fill="#bf4520">pull_request_detail(ref)</text>
+
+        <!-- Step 3 & 4: Keychain lookup inside Rust -->
+        <line x1="336" y1="186" x2="550" y2="186" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arr)" />
+        <rect x="358" y="169" width="176" height="14" rx="3" fill="#ffffff" />
+        <text x="446" y="180" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" fill="#2d3142">get(forge, host, accountId)</text>
+
+        <line x1="556" y1="216" x2="342" y2="216" stroke="#4f5d75" stroke-width="1.4" stroke-dasharray="5 3" marker-end="url(#arr)" />
+        <rect x="374" y="199" width="144" height="14" rx="3" fill="#ffffff" />
+        <text x="446" y="210" text-anchor="middle" font-family="Geist, sans-serif" font-size="10.5" fill="#4f5d75">token (stays in Rust)</text>
+        <!-- LOOP: Paginated reviews & commits -->
+        <rect x="296" y="238" width="746" height="154" rx="8" fill="#fdfdfd" stroke="#bf4520" stroke-width="1.2" stroke-dasharray="5 3" />
+        <rect x="296" y="238" width="52" height="20" rx="4" fill="#bf4520" />
+        <text x="322" y="252" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" font-weight="600" fill="#ffffff">LOOP</text>
+        <rect x="354" y="241" width="490" height="15" rx="3" fill="#fdfdfd" />
+        <text x="358" y="252" font-family="Geist Mono, monospace" font-size="10.5" font-weight="600" fill="#2d3142">collect_review_pages / collect_commit_pages (page 1..=20, limit=50)</text>
+
+        <line x1="336" y1="286" x2="766" y2="286" stroke="#bf4520" stroke-width="1.6" marker-end="url(#arr-acc)" />
+        <rect x="424" y="269" width="260" height="14" rx="3" fill="#fdfdfd" />
+        <text x="554" y="280" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" font-weight="600" fill="#bf4520">get_page(".../reviews?page=p&amp;limit=50")</text>
+
+        <line x1="772" y1="316" x2="970" y2="316" stroke="#bf4520" stroke-width="1.6" marker-end="url(#arr-acc)" />
+        <rect x="786" y="299" width="176" height="14" rx="3" fill="#fdfdfd" />
+        <text x="874" y="310" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" fill="#2d3142">GET + Authorization: token</text>
+
+        <line x1="976" y1="346" x2="778" y2="346" stroke="#4f5d75" stroke-width="1.4" stroke-dasharray="5 3" marker-end="url(#arr)" />
+        <rect x="786" y="329" width="176" height="14" rx="3" fill="#fdfdfd" />
+        <text x="874" y="340" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" fill="#4f5d75">JSON + Link / X-Total-Count</text>
+
+        <rect x="308" y="362" width="722" height="22" rx="4" fill="#fff7f5" stroke="#f0d2c8" stroke-width="1" />
+        <text x="669" y="377" text-anchor="middle" font-family="Geist, sans-serif" font-size="10.5" fill="#2d3142">Continues across short/empty filtered review pages via Link &amp; X-Total-Count · strips Authorization on cross-origin/port redirect</text>
+
+        <!-- ALT: 200 OK vs 401/403 -->
+        <rect x="32" y="406" width="1010" height="122" rx="8" fill="#fdfdfd" stroke="#cbd2df" stroke-width="1.2" />
+        <rect x="32" y="406" width="44" height="20" rx="4" fill="#4f5d75" />
+        <text x="54" y="420" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" font-weight="600" fill="#ffffff">ALT</text>
+        <rect x="82" y="409" width="180" height="15" rx="3" fill="#fdfdfd" />
+        <text x="86" y="420" font-family="Geist Mono, monospace" font-size="10.5" font-weight="600" fill="#2d3142">[200 OK — detail assembled]</text>
+
+        <line x1="336" y1="448" x2="118" y2="448" stroke="#bf4520" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#arr-acc)" />
+        <rect x="130" y="431" width="190" height="14" rx="3" fill="#fdfdfd" />
+        <text x="225" y="442" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" font-weight="600" fill="#bf4520">PullRequestDetail (verdict)</text>
+
+        <line x1="32" y1="466" x2="1042" y2="466" stroke="#cbd2df" stroke-width="1.1" stroke-dasharray="4 3" />
+        <rect x="44" y="471" width="236" height="15" rx="3" fill="#fdfdfd" />
+        <text x="48" y="482" font-family="Geist Mono, monospace" font-size="10.5" font-weight="600" fill="#4f5d75">[401 Unauthorized or 403 Forbidden]</text>
+
+        <line x1="772" y1="504" x2="342" y2="504" stroke="#4f5d75" stroke-width="1.4" stroke-dasharray="5 3" marker-end="url(#arr)" />
+        <rect x="434" y="487" width="244" height="14" rx="3" fill="#fdfdfd" />
+        <text x="556" y="498" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" fill="#4f5d75">NotAuthenticated (token redacted)</text>
+
+        <line x1="336" y1="514" x2="118" y2="514" stroke="#4f5d75" stroke-width="1.4" stroke-dasharray="5 3" marker-end="url(#arr)" />
+        <rect x="128" y="497" width="194" height="14" rx="3" fill="#fdfdfd" />
+        <text x="225" y="508" text-anchor="middle" font-family="Geist, sans-serif" font-size="10.5" fill="#2d3142">Update token + Configure remote</text>
+
+        <!-- Footnote & Legend -->
+        <text x="12" y="564" font-family="Geist, sans-serif" font-size="11" fill="#4f5d75">Note: Mutating writes (POST/PATCH) fail explicitly on any HTTP redirect. Secondary reads surface auth/rate-limit errors; verified commits show "Signature verified by Gitea/Forgejo".</text>
+
+        <rect x="12" y="582" width="14" height="14" rx="3" fill="#fff7f5" stroke="#bf4520" stroke-width="1.6" />
+        <text x="32" y="593" font-family="Geist, sans-serif" font-size="11" fill="#4f5d75">New / changed Rust provider &amp; pagination path</text>
+        <rect x="314" y="582" width="14" height="14" rx="3" fill="#f9fafb" stroke="#cbd2df" stroke-width="1.2" />
+        <text x="334" y="593" font-family="Geist, sans-serif" font-size="11" fill="#4f5d75">Frontend store / OS keychain / remote API</text>
+      </svg>
+    </div>
+  </figure>
+</body>
+</html>

@@ -227,3 +227,70 @@ pub fn remove_remote(repo: &str, name: &str) -> Result<String, String> {
     ensure_operand(name)?;
     run_git(repo, &["remote", "remove", name])
 }
+
+/// Set or clear per-remote GitLane forge metadata (`remote.<name>.gitlaneForge`
+/// and `remote.<name>.gitlaneWebUrl`) in repository-local `.git/config`.
+///
+/// Validates the remote name (and that the remote exists), allowlists forge
+/// keys, rejects credentials or non-HTTP(S) schemes in `web_url`, and writes
+/// via real `git config --local` (never `libgit2`).
+pub fn set_remote_forge_config(
+    repo: &str,
+    name: &str,
+    forge: Option<&str>,
+    web_url: Option<&str>,
+) -> Result<(), String> {
+    ensure_operand(name)?;
+    validate_remote_config_name(name)?;
+    // Verify the remote actually exists before mutating its config section.
+    let _ = remote_get_url(repo, name)?;
+
+    let validated_forge = match forge.map(str::trim).filter(|s| !s.is_empty()) {
+        Some(raw) => Some(crate::git::forge::parse_forge_override(raw)?),
+        None => None,
+    };
+    let validated_web_url = match web_url.map(str::trim).filter(|s| !s.is_empty()) {
+        Some(raw) => Some(crate::git::forge::parse_web_url_override(raw)?),
+        None => None,
+    };
+
+    let forge_key = format!("remote.{name}.{}", crate::git::forge::FORGE_CONFIG_SUFFIX);
+    let web_key = format!("remote.{name}.{}", crate::git::forge::WEB_URL_CONFIG_SUFFIX);
+
+    write_or_unset_local_config(repo, &forge_key, validated_forge.map(|kind| kind.key()))?;
+    write_or_unset_local_config(
+        repo,
+        &web_key,
+        validated_web_url.as_ref().map(|u| u.as_str()),
+    )?;
+    Ok(())
+}
+
+fn validate_remote_config_name(name: &str) -> Result<(), String> {
+    if name.is_empty()
+        || name
+            .chars()
+            .any(|c| c.is_whitespace() || c.is_control() || c == '\n' || c == '\r')
+    {
+        return Err(format!("Remote name '{name}' is invalid."));
+    }
+    Ok(())
+}
+
+fn write_or_unset_local_config(repo: &str, key: &str, value: Option<&str>) -> Result<(), String> {
+    match value {
+        Some(val) => {
+            // `--replace-all` keeps writes idempotent even when manual edits left
+            // duplicate values in `.git/config`.
+            run_git(
+                repo,
+                &["config", "--local", "--replace-all", "--", key, val],
+            )?;
+        }
+        None => {
+            // Exit 5 means the key was already absent — idempotent clear.
+            run_git_allow_exit_codes(repo, &["config", "--local", "--unset-all", "--", key], &[5])?;
+        }
+    }
+    Ok(())
+}

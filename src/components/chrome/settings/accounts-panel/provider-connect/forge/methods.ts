@@ -3,8 +3,9 @@
 // first, and what each covers. Pure, so the rules are unit-tested.
 
 import type { ForgeAuthStatus } from "@/lib/api";
-import { supportsProviderTokenAuth } from "@/lib/forgeHelp";
+import { DEFAULT_CREDENTIAL_HOST, supportsProviderTokenAuth } from "@/lib/forgeHelp";
 import { i18n } from "@/lib/i18n";
+import type { AccountsConnectPrefill } from "@/store/ui";
 import { prSupportedFor } from "@/components/chrome/settings/accounts-panel/providers";
 import {
   capabilityRows,
@@ -14,16 +15,54 @@ import {
 
 export type ForgeMethod = "cli" | "token" | "ssh";
 
-export function forgeMethods(status: ForgeAuthStatus): { value: ForgeMethod; label: string }[] {
-  const rest: { value: ForgeMethod; label: string }[] = [
-    { value: "token", label: i18n.t("settings:accounts.connect.methods.accessToken") },
-    { value: "ssh", label: i18n.t("settings:accounts.connect.methods.sshKey") },
-  ];
-  return status.cli ? [{ value: "cli", label: status.authMethod }, ...rest] : rest;
+/** Providers whose pull-request integration is driven by a GitLane keychain
+ * token rather than an optional external CLI (e.g. `tea`). */
+const TOKEN_PRIMARY_PROVIDERS = new Set(["gitea", "forgejo"]);
+
+/** Resolve the initial authority and Web/API root for a provider connect form.
+ * Explicit `prefill.webRoot` always wins; when a caller supplies only `host`
+ * (e.g. PR auth recovery or "Update token"), recover the active repo's web root
+ * if the authorities match so scheme and reverse-proxy subpaths stay intact. */
+export function resolveForgePrefillTarget(
+  provider: string,
+  prefill: AccountsConnectPrefill | null | undefined,
+  openHost: { credentialHost: string; webRoot: string | null } | undefined,
+): { initialHost: string; initialWebRoot: string | null } {
+  const initialHost =
+    prefill?.host ?? openHost?.credentialHost ?? DEFAULT_CREDENTIAL_HOST[provider] ?? "";
+  const prefillHost = prefill?.host?.trim().toLowerCase() ?? "";
+  const openHostAuth = openHost?.credentialHost?.trim().toLowerCase() ?? "";
+  const matchesOpenHost = Boolean(
+    openHost?.webRoot && (!prefillHost || prefillHost === openHostAuth),
+  );
+  const initialWebRoot =
+    prefill?.webRoot !== undefined
+      ? prefill.webRoot
+      : matchesOpenHost
+        ? (openHost?.webRoot ?? null)
+        : null;
+  return { initialHost, initialWebRoot };
 }
 
-/** The provider's CLI when it has one, else Access token. */
+export function forgeMethods(status: ForgeAuthStatus): { value: ForgeMethod; label: string }[] {
+  const token: { value: ForgeMethod; label: string } = {
+    value: "token",
+    label: i18n.t("settings:accounts.connect.methods.accessToken"),
+  };
+  const ssh: { value: ForgeMethod; label: string } = {
+    value: "ssh",
+    label: i18n.t("settings:accounts.connect.methods.sshKey"),
+  };
+  if (TOKEN_PRIMARY_PROVIDERS.has(status.provider)) {
+    return status.cli ? [token, ssh, { value: "cli", label: status.authMethod }] : [token, ssh];
+  }
+  return status.cli ? [{ value: "cli", label: status.authMethod }, token, ssh] : [token, ssh];
+}
+
+/** Token-first for Gitea/Forgejo; otherwise the provider's CLI when it has one,
+ * else Access token. */
 export function initialForgeMethod(status: ForgeAuthStatus): ForgeMethod {
+  if (TOKEN_PRIMARY_PROVIDERS.has(status.provider)) return "token";
   return status.cli ? "cli" : "token";
 }
 
@@ -35,7 +74,9 @@ function prCapability(status: ForgeAuthStatus, method: ForgeMethod, storage: Tok
     return { label, value: i18n.t("settings:accounts.connect.tiles.notInGitLaneYet"), tone: "muted" };
   }
   if (method === "cli") {
-    return { label, value: i18n.t("settings:accounts.connect.tiles.yes"), tone: "yes" };
+    return TOKEN_PRIMARY_PROVIDERS.has(status.provider)
+      ? { label, value: i18n.t("settings:accounts.connect.tiles.needsApiCredential"), tone: "muted" }
+      : { label, value: i18n.t("settings:accounts.connect.tiles.yes"), tone: "yes" };
   }
   if (method === "token" && storage === "keychain" && supportsProviderTokenAuth(status.provider)) {
     return {
@@ -48,7 +89,7 @@ function prCapability(status: ForgeAuthStatus, method: ForgeMethod, storage: Tok
       tone: "yes",
     };
   }
-  if (status.cli) {
+  if (status.cli && !TOKEN_PRIMARY_PROVIDERS.has(status.provider)) {
     return {
       label,
       value: i18n.t("settings:accounts.connect.tiles.needsMethod", { method: status.authMethod }),

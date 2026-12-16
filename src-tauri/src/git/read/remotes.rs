@@ -38,11 +38,14 @@ pub fn list_remotes(path: &str) -> Result<Vec<RemoteInfo>, String> {
                 .or_else(|| remote.url().ok())
                 .unwrap_or(""),
         );
+        let overrides = forge::read_remote_override(&repo, name);
         out.push(RemoteInfo {
             name: name.to_string(),
             fetch_url,
             push_url,
             is_default: default.as_deref() == Some(name),
+            forge_override: overrides.forge.map(|kind| kind.key().to_string()),
+            web_url_override: overrides.web_url.map(|u| u.as_str().to_string()),
         });
     }
     Ok(out)

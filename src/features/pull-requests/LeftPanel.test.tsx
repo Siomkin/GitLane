@@ -272,4 +272,92 @@ describe("LeftPanel pull request list", () => {
     expect(screen.queryByRole("button", { name: "Update token" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Switch account" })).not.toBeInTheDocument();
   });
+
+  it("offers Add token and Configure remote for Gitea missing-token auth errors, and Update token when a token is stored", () => {
+    const openAccountsSettings = vi.fn();
+    const openRepoSettings = vi.fn();
+    useUi.setState({ openAccountsSettings, openRepoSettings });
+    useRepo.setState({
+      forge: {
+        hasRemote: true,
+        kind: ForgeKind.Gitea,
+        forge: "Gitea",
+        host: "git.example.com:3000",
+        webUrl: "https://git.example.com:3000/alice/acme-api",
+      },
+      remotes: [
+        {
+          name: "origin",
+          fetchUrl: "https://git.example.com:3000/alice/acme-api.git",
+          pushUrl: "https://git.example.com:3000/alice/acme-api.git",
+          isDefault: true,
+          forgeOverride: "gitea",
+        },
+      ],
+    });
+    useAccounts.setState({ repoAccountRef: null, providerTokens: {} });
+    usePulls.setState({
+      prError: "No Gitea token configured for git.example.com:3000.",
+      prErrorKind: "auth",
+      prErrorCode: "notAuthenticated",
+    });
+
+    const { rerender } = render(<LeftPanel />);
+    fireEvent.click(screen.getByRole("button", { name: "Add token" }));
+    expect(openAccountsSettings).toHaveBeenCalledWith("gitea", "authFailure", undefined, {
+      host: "git.example.com:3000",
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Configure remote" }));
+    expect(openRepoSettings).toHaveBeenCalledWith("remotes");
+
+    useAccounts.setState({
+      providerTokens: {
+        "git.example.com:3000\u0000alice": {
+          provider: "gitea",
+          credentialHost: "git.example.com:3000",
+          accountId: "tok-1",
+          login: "alice",
+          savedAt: 1,
+        },
+      },
+    });
+    rerender(<LeftPanel />);
+    fireEvent.click(screen.getByRole("button", { name: "Update token" }));
+    expect(openAccountsSettings).toHaveBeenLastCalledWith("gitea", "authFailure", undefined, {
+      host: "git.example.com:3000",
+      username: "alice",
+    });
+
+    // Ambiguous 403 permission errors on Gitea/Forgejo still keep Update token visible.
+    usePulls.setState({
+      prError: "Permission denied to list pull requests on git.example.com:3000.",
+      prErrorKind: "auth",
+      prErrorCode: "permissionDenied",
+    });
+    rerender(<LeftPanel />);
+    expect(screen.getByRole("button", { name: "Update token" })).toBeInTheDocument();
+  });
+
+  it("offers Configure remote when PR loading hits unsupportedForge", () => {
+    const openRepoSettings = vi.fn();
+    useUi.setState({ openRepoSettings });
+    useRepo.setState({
+      forge: {
+        hasRemote: true,
+        kind: null,
+        forge: null,
+        host: "git.example.com:3000",
+        webUrl: "https://git.example.com:3000/alice/acme-api",
+      },
+    });
+    usePulls.setState({
+      prError: "git.example.com:3000 isn't recognized as a supported forge.",
+      prErrorKind: "forge",
+      prErrorCode: "unsupportedForge",
+    });
+
+    render(<LeftPanel />);
+    fireEvent.click(screen.getByRole("button", { name: "Configure remote" }));
+    expect(openRepoSettings).toHaveBeenCalledWith("remotes");
+  });
 });

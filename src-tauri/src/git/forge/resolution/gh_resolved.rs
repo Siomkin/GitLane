@@ -4,7 +4,12 @@
 use git2::Repository;
 
 use super::super::ForgeKind;
-use super::super::parsing::{api_host_for, classify_host, remote_host, remote_path};
+use super::super::parsing::{classify_host, remote_host};
+use super::overrides::read_remote_override;
+use super::projects::ResolvedProject;
+use super::repository_path::{
+    api_root_for_kind, effective_authority, effective_repo_path_for_kind, remote_api_authority,
+};
 use super::{default_remote_name, ordered_remote_names};
 
 /// Whether `value` is exactly `OWNER/REPO` — two non-empty, non-dot-segment
@@ -27,7 +32,7 @@ fn is_owner_repo(value: &str) -> bool {
 /// (the base lives elsewhere — the fork-clone case). The API authority always
 /// comes from the annotated remote's own URL, so a self-hosted host and port
 /// survive either form.
-pub(super) fn gh_resolved_project(repo: &Repository) -> Option<(String, String)> {
+pub(super) fn gh_resolved_project(repo: &Repository) -> Option<ResolvedProject> {
     let config = repo.config().ok()?;
     for name in ordered_remote_names(repo, default_remote_name(repo).as_deref()) {
         let Ok(resolved) = config.get_string(&format!("remote.{name}.gh-resolved")) else {
@@ -48,18 +53,23 @@ pub(super) fn gh_resolved_project(repo: &Repository) -> Option<(String, String)>
         let Some(host) = remote_host(url) else {
             continue;
         };
+        let overrides = read_remote_override(repo, &name);
         // Only honour the annotation on a remote gh could plausibly own —
         // GitHub, or an unrecognised host that may be GitHub Enterprise (the
         // same fallback `github_project` itself uses). A `gh-resolved` key
         // planted on a GitLab/Bitbucket remote must not redirect PR targeting.
-        if !matches!(classify_host(&host), Some(ForgeKind::GitHub) | None) {
+        let effective_kind = overrides.forge.or_else(|| classify_host(&host));
+        if !matches!(effective_kind, Some(ForgeKind::GitHub) | None) {
             continue;
         }
-        let authority = api_host_for(url).unwrap_or(host);
+        let web_override = overrides.web_url.as_ref();
+        let authority = effective_authority(url, &host, web_override);
+        let api_root = api_root_for_kind(url, &host, ForgeKind::GitHub, web_override);
+        let remote_authority = remote_api_authority(url, &host, web_override);
         // `base` means this remote's own project; anything else is an explicit
         // `OWNER/REPO` pointing at a different repository on the same host.
         let project = if resolved.eq_ignore_ascii_case("base") {
-            match remote_path(url) {
+            match effective_repo_path_for_kind(url, Some(ForgeKind::GitHub), web_override) {
                 Some(path) => path,
                 None => continue,
             }
@@ -68,7 +78,12 @@ pub(super) fn gh_resolved_project(repo: &Repository) -> Option<(String, String)>
         } else {
             continue;
         };
-        return Some((authority, project));
+        return Some(ResolvedProject {
+            authority,
+            api_root,
+            project,
+            remote_authority,
+        });
     }
     None
 }

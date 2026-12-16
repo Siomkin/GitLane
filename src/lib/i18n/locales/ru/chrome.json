@@ -202,6 +202,18 @@
         "needsAuthNote": "Это удалённый репозиторий Bitbucket, но авторизация Git ещё не настроена. Добавьте имя пользователя HTTPS для GCM/helper или используйте SSH.",
         "needsAuthPrimary": "Настроить доступ к Bitbucket"
       },
+      "gitea": {
+        "transportNote": "Git fetch и push работают через SSH или учётные данные HTTPS. Сохраните токен доступа Gitea в Настройки → Аккаунты, чтобы включить пул-реквесты в GitLane.",
+        "needsAuthChip": "Добавить токен",
+        "needsAuthNote": "Сохраните токен доступа Gitea для этого сервера в Настройки → Аккаунты, чтобы включить пул-реквесты в GitLane.",
+        "needsAuthPrimary": "Добавить токен Gitea"
+      },
+      "forgejo": {
+        "transportNote": "Git fetch и push работают через SSH или учётные данные HTTPS. Сохраните токен доступа Forgejo в Настройки → Аккаунты, чтобы включить пул-реквесты в GitLane.",
+        "needsAuthChip": "Добавить токен",
+        "needsAuthNote": "Сохраните токен доступа Forgejo для этого сервера в Настройки → Аккаунты, чтобы включить пул-реквесты в GitLane.",
+        "needsAuthPrimary": "Добавить токен Forgejo"
+      },
       "cursorOrigin": {
         "transportNote": "Git fetch и push используют HTTPS URL этого удалённого репозитория с GCM/helper или SSH. Войдите через origin, чтобы включить пул-реквесты Cursor Origin в GitLane.",
         "needsAuthChip": "Войти",

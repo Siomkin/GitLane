@@ -8,6 +8,12 @@
 //! per-operation wrapper here, because a wrapper could only restate the trait
 //! (GL-352).
 
+mod authority;
+#[cfg(test)]
+mod tests;
+
+use authority::validate_repository_authority;
+
 use crate::git::forge::{BranchAfterMerge, ThreadResolution};
 use crate::git::types::{
     FileDiff, ForgeCapabilities, GithubAccount, GithubAccountRef, MergeMethod, PrCheck,
@@ -17,8 +23,12 @@ use crate::git::types::{
 use crate::git::{forge, forge::ForgeKind};
 
 use super::bitbucket::BitbucketProvider;
-use super::domain::{GithubContext, GithubError, GithubRepository, normalize_account_ref};
+use super::domain::{
+    GH_PROVIDER, GithubContext, GithubError, NATIVE_PROVIDER, ResolvedRepository,
+    normalize_account_ref,
+};
 use super::gh_provider::GhProvider;
+use super::gitea::GiteaProvider;
 use super::gitlab::GitLabProvider;
 use super::origin::OriginProvider;
 
@@ -78,7 +88,7 @@ pub trait GithubProvider {
         &self,
         workdir: &str,
         account: Option<&GithubAccountRef>,
-    ) -> Result<GithubRepository, GithubError>;
+    ) -> Result<ResolvedRepository, GithubError>;
     fn list_prs(&self, ctx: &GithubContext) -> Result<Vec<PullRequestSummary>, GithubError>;
     fn pr_detail(&self, ctx: &GithubContext, number: u64)
     -> Result<PullRequestDetail, GithubError>;
@@ -200,13 +210,15 @@ pub trait GithubProvider {
 static GH: GhProvider = GhProvider;
 static GITLAB: GitLabProvider = GitLabProvider;
 static BITBUCKET: BitbucketProvider = BitbucketProvider;
+static GITEA: GiteaProvider = GiteaProvider::gitea();
+static FORGEJO: GiteaProvider = GiteaProvider::forgejo();
 static ORIGIN: OriginProvider = OriginProvider;
 
 /// Every adapter [`provider_for`] routes to, in the order a message lists them.
 /// The unsupported-forge refusal reads its forge list from here, so a new
 /// adapter cannot be routed without also being named.
-fn pr_providers() -> [&'static dyn GithubProvider; 4] {
-    [&GH, &GITLAB, &BITBUCKET, &ORIGIN]
+fn pr_providers() -> [&'static dyn GithubProvider; 6] {
+    [&GH, &GITLAB, &BITBUCKET, &GITEA, &FORGEJO, &ORIGIN]
 }
 
 /// "GitHub pull requests, …, and Cursor Origin pull requests" — the forges
@@ -242,57 +254,78 @@ pub fn context(
     account: Option<&GithubAccountRef>,
 ) -> Result<(&'static dyn GithubProvider, GithubContext), GithubError> {
     let account = account.map(normalize_account_ref);
-    // Select the provider by the repo's detected forge (GL-140): GitHub
-    // (and an unrecognised host, which `gh` may still resolve as github.com)
-    // dispatch to the gh provider; a GitLab remote to the GitLab provider;
-    // Bitbucket to Bitbucket; Cursor Origin to Origin; any other recognised
-    // forge is unsupported. The account ref no longer
-    // drives selection — its token/keychain locator is used by the chosen
-    // provider, not to pick one.
+    // Select the provider from the repo's detected forge (including explicit
+    // per-remote overrides). An unclassified host dispatches to `gh` only when
+    // the caller supplied a bound account (e.g. GitHub Enterprise Server);
+    // otherwise it returns `UnsupportedForge`. The account ref never picks a
+    // non-GitHub provider — it is validated against the resolved authority below.
     let remote = forge::detect(workdir);
-    let provider = provider_for(remote.as_ref())?;
+    let provider = match remote.as_ref() {
+        Some(_) => provider_for(remote.as_ref())?,
+        None if account
+            .as_ref()
+            .is_some_and(|a| matches!(a.provider.as_str(), GH_PROVIDER | NATIVE_PROVIDER)) =>
+        {
+            &GH
+        }
+        None => {
+            return Err(GithubError::UnsupportedForge {
+                forge: "this host".to_string(),
+                host: forge::first_remote_host(workdir).unwrap_or_default(),
+            });
+        }
+    };
     // Repository resolution runs without the selected account. This keeps
     // its token/keychain locator out of every provider until the local
-    // remote authority has been proven compatible below.
-    let repository = provider.resolve_repository(workdir, None)?;
-    let project = repository.project();
+    // remote authority and API root have been proven compatible below.
+    let resolved = provider.resolve_repository(workdir, None)?;
+    let project = resolved.repository.project();
     let pr_repository_id =
-        super::resolution::pr_remote::repository_fingerprint(&repository.host, &project);
-    let repository = validate_repository_authority(workdir, repository, account.as_ref())?;
+        super::resolution::pr_remote::repository_fingerprint(&resolved.api_root, &project);
+    let (repository, api_root) = validate_repository_authority(resolved, account.as_ref())?;
     Ok((
         provider,
         GithubContext {
             workdir: workdir.to_string(),
             repository,
+            api_root,
             pr_repository_id,
             account,
         },
     ))
 }
 
-/// Choose the provider for the repo's detected remote forge. GitHub and an
-/// unrecognised/absent remote resolve to the gh provider (github.com is gh's
-/// default); GitLab to the GitLab provider; Bitbucket to the Bitbucket
-/// provider; Cursor Origin to the Origin provider; any other known forge is
-/// an explicit unsupported error.
+/// Choose the provider for the repo's detected remote forge. Recognised PR
+/// forges map to their adapters; Gitea/Forgejo/Bitbucket/Cursor Origin return
+/// `UnsupportedOnRemote` on the SSH agent build; unclassified or non-PR forges
+/// return an explicit `UnsupportedForge` error rather than falling back to `gh`.
 pub(in crate::git::forge) fn provider_for(
     remote: Option<&forge::RemoteForge>,
 ) -> Result<&'static dyn GithubProvider, GithubError> {
     match remote.map(|r| &r.kind) {
-        // On a remote repository's server: Bitbucket needs a keychain token and
-        // Origin the user's own session, neither of which the agent holds.
-        Some(kind @ (ForgeKind::Bitbucket | ForgeKind::CursorOrigin)) if on_agent() => {
-            Err(GithubError::UnsupportedOnRemote {
-                forge: kind.label().to_string(),
-            })
-        }
+        // On a remote repository's server: Bitbucket, Gitea, Forgejo (keychain
+        // tokens) and Origin (local CLI session) stay strictly local.
+        Some(
+            kind @ (ForgeKind::Bitbucket
+            | ForgeKind::CursorOrigin
+            | ForgeKind::Gitea
+            | ForgeKind::Forgejo),
+        ) if on_agent() => Err(GithubError::UnsupportedOnRemote {
+            forge: kind.label().to_string(),
+        }),
         Some(ForgeKind::GitLab) => Ok(&GITLAB),
         Some(ForgeKind::Bitbucket) => Ok(&BITBUCKET),
+        Some(ForgeKind::Gitea) => Ok(&GITEA),
+        Some(ForgeKind::Forgejo) => Ok(&FORGEJO),
         Some(ForgeKind::CursorOrigin) => Ok(&ORIGIN),
-        Some(ForgeKind::GitHub) | None => Ok(&GH),
+        Some(ForgeKind::GitHub) => Ok(&GH),
         Some(other) => Err(GithubError::UnsupportedForge {
             forge: other.label().to_string(),
             host: remote.map(|r| r.host.clone()).unwrap_or_default(),
+        }),
+        None => Err(GithubError::UnsupportedForge {
+            forge: "this host".to_string(),
+            host: String::new(),
         }),
     }
 }
@@ -312,459 +345,4 @@ thread_local! {
 #[cfg(test)]
 fn on_agent() -> bool {
     ON_AGENT.with(|c| c.get())
-}
-
-/// Validate and bind the API authority carried into provider operations.
-/// HTTP(S) remotes have an exact API authority, so an explicit port is part of
-/// the security boundary. SSH/scp remotes carry only a transport hostname; if
-/// that hostname matches the account hostname, the account's HTTPS authority
-/// (including its API port) becomes the context authority used by later calls.
-fn validate_repository_authority(
-    workdir: &str,
-    mut repository: GithubRepository,
-    account: Option<&GithubAccountRef>,
-) -> Result<GithubRepository, GithubError> {
-    let project = repository.project();
-    let remote = forge::remote_api_authority_for_project(workdir, &repository.host, &project);
-
-    let Some(account) = account else {
-        if let Some(remote) = remote {
-            repository.host = match remote {
-                forge::RemoteApiAuthority::Http(authority)
-                | forge::RemoteApiAuthority::TransportHost(authority) => {
-                    forge::ApiAuthority::new(authority)
-                }
-            };
-        }
-        return Ok(repository);
-    };
-
-    let repo_authority = match remote {
-        Some(forge::RemoteApiAuthority::Http(authority)) => {
-            let authority = forge::ApiAuthority::new(authority);
-            if !authority.matches(&account.host) {
-                return Err(GithubError::HostMismatch {
-                    repo_host: authority.into_inner(),
-                    account_host: account.host.clone(),
-                });
-            }
-            // An explicit port on the HTTPS remote *is* the API port, and the
-            // account ref may legitimately lack one (gh cannot express a port
-            // at all), so the remote's authority wins when it has one. A
-            // portless remote keeps the account's authority, which is where a
-            // self-hosted GitLab account ref carries its own port.
-            if authority.port().is_some() {
-                authority
-            } else {
-                forge::ApiAuthority::new(account.host.clone())
-            }
-        }
-        Some(forge::RemoteApiAuthority::TransportHost(host)) => {
-            let account_authority = forge::ApiAuthority::new(account.host.clone());
-            if !account_authority.matches_hostname(&host) {
-                return Err(GithubError::HostMismatch {
-                    repo_host: host,
-                    account_host: account.host.clone(),
-                });
-            }
-            account_authority
-        }
-        None => {
-            if !repository.host.matches(&account.host) {
-                return Err(GithubError::HostMismatch {
-                    repo_host: repository.host.into_inner(),
-                    account_host: account.host.clone(),
-                });
-            }
-            forge::ApiAuthority::new(account.host.clone())
-        }
-    };
-    repository.host = repo_authority;
-    Ok(repository)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::git::forge::{ForgeKind, RemoteForge};
-
-    fn remote(kind: ForgeKind, host: &str) -> RemoteForge {
-        RemoteForge {
-            kind,
-            host: host.to_string(),
-        }
-    }
-
-    fn account(host: &str) -> GithubAccountRef {
-        GithubAccountRef {
-            provider: "gh".into(),
-            host: host.into(),
-            account_id: "account-that-does-not-exist".into(),
-            login: "account-that-does-not-exist".into(),
-        }
-    }
-
-    /// A throwaway git repo with a single `origin` remote, so a service call runs
-    /// the real forge-detection + dispatch path against a concrete workdir.
-    struct TempRepo(std::path::PathBuf);
-    impl TempRepo {
-        fn init(tag: &str, remote_url: &str) -> Self {
-            use std::sync::atomic::{AtomicU32, Ordering};
-            static SEQ: AtomicU32 = AtomicU32::new(0);
-            let n = SEQ.fetch_add(1, Ordering::Relaxed);
-            let dir =
-                std::env::temp_dir().join(format!("gitlane-svc-{tag}-{}-{n}", std::process::id()));
-            let _ = std::fs::remove_dir_all(&dir);
-            std::fs::create_dir_all(&dir).unwrap();
-            let repo = git2::Repository::init(&dir).unwrap();
-            repo.remote("origin", remote_url).unwrap();
-            TempRepo(dir)
-        }
-        fn path(&self) -> &str {
-            self.0.to_str().unwrap()
-        }
-    }
-    impl Drop for TempRepo {
-        fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.0);
-        }
-    }
-
-    #[test]
-    fn list_prs_on_a_bitbucket_repo_dispatches_and_requires_a_token() {
-        // A Bitbucket remote with no bound account: dispatch resolves the
-        // Bitbucket provider and its repository, then fails at token resolution
-        // with Bitbucket-specific guidance — no network or keychain token needed.
-        let repo = TempRepo::init("bb", "https://bitbucket.org/team/app.git");
-        let err = context(repo.path(), None)
-            .and_then(|(provider, ctx)| provider.list_prs(&ctx))
-            .expect_err("no token → error");
-        let msg = err.to_ipc_string();
-        assert!(msg.contains("Bitbucket"), "{msg}");
-        assert!(msg.contains("keychain token"), "{msg}");
-        assert!(!msg.contains("gh auth"), "must not use gh wording: {msg}");
-    }
-
-    #[test]
-    fn list_prs_rejects_a_bitbucket_server_host() {
-        // A self-hosted Bitbucket (Server/Data Center) remote is detected as
-        // Bitbucket but must be refused with a clear message rather than
-        // misrouted to the cloud API (GL-141).
-        let repo = TempRepo::init("bbserver", "https://bitbucket.example.com/team/app.git");
-        let err = context(repo.path(), None)
-            .and_then(|(provider, ctx)| provider.list_prs(&ctx))
-            .expect_err("server host → error");
-        let msg = err.to_ipc_string();
-        assert!(msg.contains("Bitbucket Cloud"), "{msg}");
-        assert!(msg.contains("bitbucket.example.com"), "{msg}");
-    }
-
-    #[test]
-    fn a_declining_forge_names_itself_and_what_it_calls_a_pull_request() {
-        // The refusal wording lives on the trait now (GL-354). It has to stay
-        // forge-accurate, since it is what the user reads: GitLab does not have
-        // "pull requests", and no refusal may fall back to gh's vocabulary.
-        assert_eq!(
-            GitLabProvider.unsupported("Commenting").to_ipc_string(),
-            "Commenting isn't supported for GitLab merge requests in GitLane yet."
-        );
-        assert_eq!(
-            BitbucketProvider
-                .unsupported("Closing or reopening")
-                .to_ipc_string(),
-            "Closing or reopening isn't supported for Bitbucket pull requests in GitLane yet."
-        );
-        // Stacks read differently: a GitHub-only concept, not a gap to fill.
-        let stacks = GitLabProvider.no_stacks("merge").to_ipc_string();
-        assert!(stacks.contains("GitHub feature"), "{stacks}");
-        assert!(stacks.contains("GitLab merge requests"), "{stacks}");
-        for msg in [
-            GitLabProvider.unsupported("Commenting").to_ipc_string(),
-            BitbucketProvider.no_stacks("link").to_ipc_string(),
-        ] {
-            assert!(!msg.contains("gh auth"), "gh wording leaked: {msg}");
-        }
-    }
-
-    #[test]
-    fn provider_for_selects_by_forge() {
-        // GitHub and an unrecognised/absent remote → gh; GitLab → gitlab;
-        // Bitbucket → bitbucket; Cursor Origin → origin.
-        assert_eq!(
-            provider_for(Some(&remote(ForgeKind::GitHub, "github.com")))
-                .unwrap()
-                .identity()
-                .key,
-            "gh"
-        );
-        assert_eq!(provider_for(None).unwrap().identity().key, "gh");
-        assert_eq!(
-            provider_for(Some(&remote(ForgeKind::GitLab, "gitlab.com")))
-                .unwrap()
-                .identity()
-                .key,
-            "gitlab"
-        );
-        assert_eq!(
-            provider_for(Some(&remote(ForgeKind::Bitbucket, "bitbucket.org")))
-                .unwrap()
-                .identity()
-                .key,
-            "bitbucket"
-        );
-        assert_eq!(
-            provider_for(Some(&remote(
-                ForgeKind::CursorOrigin,
-                ForgeKind::CURSOR_ORIGIN_HOST,
-            )))
-            .unwrap()
-            .identity()
-            .key,
-            ForgeKind::CursorOrigin.key()
-        );
-    }
-
-    /// A capability a provider declares absent must be one its adapter refuses:
-    /// otherwise the frontend hides a feature that works, or (worse) the record
-    /// says "supported" while the write is a silent no-op. Only the refusals
-    /// that are trait defaults are exercised — they touch neither a CLI nor the
-    /// network. Rebase and delete-branch refusals are covered by each adapter's
-    /// own `merge_pr` tests.
-    #[test]
-    fn every_absent_capability_is_a_refusing_adapter_method() {
-        let ctx = GithubContext {
-            pr_repository_id: String::new(),
-            workdir: "/nonexistent".into(),
-            repository: GithubRepository {
-                host: forge::ApiAuthority::new("example.test".into()),
-                owner: "o".into(),
-                name: "r".into(),
-            },
-            account: None,
-        };
-        for provider in pr_providers() {
-            let identity = provider.identity();
-            let caps = identity.capabilities;
-            assert!(caps.create, "{} should create", identity.key);
-            assert!(caps.merge_methods.contains(&MergeMethod::Merge));
-            if !caps.stacks {
-                assert!(provider.merge_stack(&ctx, 1, MergeMethod::Merge).is_err());
-                assert!(provider.link_stack(&ctx, &[1, 2]).is_err());
-            }
-            if caps.state_actions.is_empty() {
-                for action in [
-                    PrStateAction::Close,
-                    PrStateAction::Reopen,
-                    PrStateAction::Ready,
-                ] {
-                    assert!(
-                        provider.set_pr_state(&ctx, 1, action).is_err(),
-                        "{} declares no state actions but accepted {action:?}",
-                        identity.key
-                    );
-                }
-            }
-        }
-        // Only GitHub has stacks and rebase-merge; only Origin cannot delete the
-        // source branch on merge.
-        let with = |f: fn(&ForgeCapabilities) -> bool| -> Vec<&str> {
-            pr_providers()
-                .iter()
-                .filter(|p| f(&p.identity().capabilities))
-                .map(|p| p.identity().key)
-                .collect()
-        };
-        assert_eq!(with(|c| c.stacks), ["gh"]);
-        assert_eq!(
-            with(|c| c.merge_methods.contains(&MergeMethod::Rebase)),
-            ["gh"]
-        );
-        assert_eq!(with(|c| !c.delete_branch), [ForgeKind::CursorOrigin.key()]);
-        assert_eq!(
-            with(|c| !c.state_actions.is_empty()),
-            ["gh", ForgeKind::CursorOrigin.key()]
-        );
-    }
-
-    #[test]
-    fn a_ghes_auth_failure_names_the_repository_host_and_bound_account() {
-        let ctx = GithubContext {
-            pr_repository_id: String::new(),
-            workdir: "/nonexistent".into(),
-            repository: GithubRepository {
-                host: forge::ApiAuthority::new("ghe.example.test:8443".into()),
-                owner: "o".into(),
-                name: "r".into(),
-            },
-            account: Some(account("ghe.example.test")),
-        };
-        let failure =
-            "HTTP 401: Bad credentials (https://ghe.example.test/api/graphql)".to_string();
-        let err = GithubError::from_command_in(&ctx, "list pull requests", failure.clone());
-        let msg = err.to_ipc_string();
-        // Writes share the mapper, so an approve names the same host and account.
-        let write = GithubError::from_command_in(&ctx, "approve pull request", failure);
-        assert_eq!(write.to_ipc_string(), msg);
-        assert!(msg.contains("--hostname ghe.example.test`"), "{msg}");
-        assert!(msg.contains("@account-that-does-not-exist"), "{msg}");
-        assert!(!msg.contains("github.com"), "{msg}");
-        assert_eq!(
-            crate::git::types::CommandError::from(err).kind,
-            crate::git::types::CommandErrorKind::Auth
-        );
-    }
-
-    #[test]
-    fn unsupported_forge_message_names_every_pr_forge() {
-        let message = GithubError::UnsupportedForge {
-            forge: "Gitea".into(),
-            host: "gitea.example.test".into(),
-        }
-        .to_ipc_string();
-        for noun in [
-            "GitHub pull requests",
-            "GitLab merge requests",
-            "Bitbucket pull requests",
-            "Cursor Origin pull requests",
-        ] {
-            assert!(message.contains(noun), "{message:?} should name {noun}");
-        }
-    }
-
-    #[test]
-    fn provider_for_rejects_other_forges() {
-        for kind in [ForgeKind::AzureDevOps, ForgeKind::Gitea, ForgeKind::Forgejo] {
-            // `&dyn GithubProvider` isn't Debug, so match rather than unwrap_err.
-            let result = provider_for(Some(&remote(kind, "example.test")));
-            assert!(
-                matches!(result, Err(GithubError::UnsupportedForge { .. })),
-                "{kind:?} should be unsupported"
-            );
-        }
-    }
-
-    #[test]
-    fn ported_remote_keeps_its_api_port_against_a_portless_account() {
-        let repo = TempRepo::init(
-            "ghes-port-portless-account",
-            "https://ghe.example.test:8443/octo/app.git",
-        );
-        let selected = account("ghe.example.test");
-
-        let (_, ctx) = context(repo.path(), Some(&selected))
-            .expect("a portless account ref must serve its ported remote");
-        assert_eq!(
-            ctx.repository.host, "ghe.example.test:8443",
-            "the remote's explicit HTTPS port is the API port and must survive validation",
-        );
-    }
-
-    #[test]
-    fn https_port_mismatch_is_rejected_before_account_secret_resolution() {
-        let repo = TempRepo::init(
-            "ghes-port-mismatch",
-            "https://ghe.example.test:8443/octo/app.git",
-        );
-        let selected = account("ghe.example.test:9443");
-
-        // `context` must return HostMismatch using only local remote metadata.
-        // The deliberately nonexistent account would fail first if repository
-        // resolution still attempted `gh auth token` or a keychain lookup.
-        let err = match context(repo.path(), Some(&selected)) {
-            Err(err) => err,
-            Ok(_) => panic!("different HTTPS ports must not share token authority"),
-        };
-        assert_eq!(
-            format!("{err:?}"),
-            format!(
-                "{:?}",
-                GithubError::HostMismatch {
-                    repo_host: "ghe.example.test:8443".into(),
-                    account_host: "ghe.example.test:9443".into(),
-                }
-            )
-        );
-    }
-
-    #[test]
-    fn exact_https_port_builds_context_without_resolving_account_secret() {
-        let repo = TempRepo::init(
-            "ghes-port-exact",
-            "https://ghe.example.test:8443/octo/app.git",
-        );
-        let selected = account("https://GHE.EXAMPLE.TEST:8443/");
-
-        let (_, ctx) =
-            context(repo.path(), Some(&selected)).expect("exact authority resolves locally");
-        assert_eq!(ctx.repository.host, "ghe.example.test:8443");
-        assert_eq!(ctx.repository.owner, "octo");
-        assert_eq!(ctx.repository.name, "app");
-        assert_eq!(ctx.account.unwrap().host, "ghe.example.test:8443");
-    }
-
-    #[test]
-    fn ssh_transport_host_maps_to_matching_account_api_authority() {
-        let selected = account("ghe.example.test:8443");
-        for (tag, url) in [
-            ("ghes-scp-map", "git@ghe.example.test:octo/app.git"),
-            (
-                "ghes-ssh-map",
-                "ssh://git@ghe.example.test:2222/octo/app.git",
-            ),
-        ] {
-            let repo = TempRepo::init(tag, url);
-            let (_, ctx) = context(repo.path(), Some(&selected))
-                .expect("same SSH hostname may use the account's HTTPS API port");
-            assert_eq!(ctx.repository.host, "ghe.example.test:8443");
-            assert_eq!(
-                super::super::cli::repo_selector(&ctx.repository),
-                "ghe.example.test:8443/octo/app",
-                "tokened gh commands must target the validated API authority, not the bare SSH host",
-            );
-        }
-    }
-
-    #[test]
-    fn ssh_transport_host_rejects_a_different_account_hostname() {
-        let repo = TempRepo::init("ghes-ssh-mismatch", "git@ghe.example.test:octo/app.git");
-        let selected = account("other.example.test:8443");
-
-        let err = match context(repo.path(), Some(&selected)) {
-            Err(err) => err,
-            Ok(_) => panic!("different SSH and account hostnames must not share a token"),
-        };
-        assert_eq!(
-            format!("{err:?}"),
-            format!(
-                "{:?}",
-                GithubError::HostMismatch {
-                    repo_host: "ghe.example.test".into(),
-                    account_host: "other.example.test:8443".into(),
-                }
-            )
-        );
-    }
-
-    #[test]
-    fn github_account_on_origin_remote_is_host_mismatch() {
-        let repo = TempRepo::init(
-            "origin-gh-mismatch",
-            &format!("https://{}/acme/app.git", ForgeKind::CURSOR_ORIGIN_HOST),
-        );
-        let selected = account("github.com");
-        let err = match context(repo.path(), Some(&selected)) {
-            Err(err) => err,
-            Ok(_) => panic!("a GitHub account must not authenticate an Origin remote"),
-        };
-        assert_eq!(
-            format!("{err:?}"),
-            format!(
-                "{:?}",
-                GithubError::HostMismatch {
-                    repo_host: ForgeKind::CURSOR_ORIGIN_HOST.into(),
-                    account_host: "github.com".into(),
-                }
-            )
-        );
-    }
 }

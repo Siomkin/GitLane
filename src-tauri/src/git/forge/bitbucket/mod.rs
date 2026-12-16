@@ -32,7 +32,7 @@ use crate::git::types::{
 };
 use crate::secrets::{KeyringStore, SecretKey, SecretStore};
 
-use super::domain::{GithubContext, GithubError, GithubRepository};
+use super::domain::{GithubContext, GithubError, GithubRepository, ResolvedRepository};
 use super::service::{ForgeIdentity, GithubProvider, MERGE_OR_SQUASH};
 use crate::git::types::ForgeCapabilities;
 
@@ -97,10 +97,10 @@ impl GithubProvider for BitbucketProvider {
         &self,
         workdir: &str,
         _account: Option<&GithubAccountRef>,
-    ) -> Result<GithubRepository, GithubError> {
+    ) -> Result<ResolvedRepository, GithubError> {
         // Pure libgit2 read of the remote URL — no token, no network. Bitbucket
         // Cloud repos are `workspace/repo_slug`, mapped to owner/name.
-        let (host, workspace, slug) = forge::bitbucket_repo(workdir).ok_or_else(|| {
+        let (resolved, workspace, slug) = forge::resolved_bitbucket_repo(workdir).ok_or_else(|| {
             GithubError::CommandFailed(format!(
                 "Could not resolve a Bitbucket repository for {workdir}. Check that the repo has a Bitbucket remote."
             ))
@@ -108,15 +108,20 @@ impl GithubProvider for BitbucketProvider {
         // Only Bitbucket Cloud (bitbucket.org) is supported — Server/Data Center
         // has a different REST API and auth. Reject a self-hosted host with a
         // clear message instead of misrouting it to the cloud API (GL-141).
-        if !host.eq_ignore_ascii_case("bitbucket.org") {
+        if !resolved.authority.eq_ignore_ascii_case("bitbucket.org") {
             return Err(GithubError::CommandFailed(format!(
-                "GitLane supports Bitbucket Cloud (bitbucket.org); the Bitbucket Server/Data Center host {host} isn't supported yet."
+                "GitLane supports Bitbucket Cloud (bitbucket.org); the Bitbucket Server/Data Center host {} isn't supported yet.",
+                resolved.authority
             )));
         }
-        Ok(GithubRepository {
-            host: host.into(),
-            owner: workspace,
-            name: slug,
+        Ok(ResolvedRepository {
+            repository: GithubRepository {
+                host: resolved.authority.into(),
+                owner: workspace,
+                name: slug,
+            },
+            api_root: resolved.api_root,
+            remote_authority: Some(resolved.remote_authority),
         })
     }
 

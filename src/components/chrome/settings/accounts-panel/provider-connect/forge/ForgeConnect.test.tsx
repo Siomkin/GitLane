@@ -178,7 +178,7 @@ describe("ForgeConnect", () => {
 
     expect(screen.queryByRole("radio", { name: /GitLane, in your system keychain/ })).toBeNull();
     expect(screen.queryByRole("radio", { name: /My Git credential helper/ })).toBeNull();
-    expect(screen.getByText(/GitLane keeps its own tokens for GitHub, GitLab and Bitbucket only/)).toBeInTheDocument();
+    expect(screen.getByText(/GitLane keeps its own tokens for GitHub, GitLab, Bitbucket, Gitea and Forgejo only/)).toBeInTheDocument();
     expect(screen.getByPlaceholderText("HTTPS username")).toBeInTheDocument();
     expect(screen.getByText("Your helper")).toBeInTheDocument();
     expect(screen.getByText(/Read and write access to repositories/)).toBeInTheDocument();
@@ -219,12 +219,275 @@ describe("ForgeConnect", () => {
   });
 
   it("words a signed-in provider without pull requests, or without a CLI", () => {
-    const { unmount } = show({ ...gitlab, provider: "gitea", forge: "Gitea", cli: "tea", authMethod: "tea CLI", authenticated: true });
-    expect(screen.getByText(/Pull requests aren’t available for Gitea in GitLane yet/)).toBeInTheDocument();
+    const { unmount } = show({ ...gitlab, provider: "azure-devops", forge: "Azure DevOps", cli: "az", authMethod: "Azure CLI", authenticated: true });
+    expect(screen.getByText(/Pull requests aren’t available for Azure DevOps in GitLane yet/)).toBeInTheDocument();
     unmount();
 
     show({ ...bitbucket, authenticated: true, account: { username: "ada" } });
     expect(screen.getByText(/Pull requests still need a provider API credential path/)).toBeInTheDocument();
+  });
+
+  it("opens Gitea on Access token with visible prefilled custom host:port, scope hints, and applications link", () => {
+    useRepo.setState({
+      summary: { path: "/repo", workdir: "/repo", headBranch: "main", headOid: "abc", detached: false, unborn: false, isWorktree: false },
+      remotes: [
+        {
+          name: "origin",
+          fetchUrl: "ssh://git@git.example.com:2222/alice/acme-api.git",
+          pushUrl: "ssh://git@git.example.com:2222/alice/acme-api.git",
+          isDefault: true,
+          forgeOverride: "gitea",
+          webUrlOverride: "https://git.example.com:3000",
+        },
+      ],
+    });
+    const giteaStatus: ForgeAuthStatus = {
+      ...gitlab,
+      provider: "gitea",
+      forge: "Gitea",
+      cli: "tea",
+      authMethod: "Access token (OS keychain) or tea CLI",
+      docsUrl: "https://docs.gitea.com/development/api-usage",
+    };
+
+    show(giteaStatus);
+
+    expect(screen.getByRole("radio", { name: "Access token" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByLabelText("Gitea host")).toHaveValue("git.example.com:3000");
+    expect(screen.getByText("repository")).toBeInTheDocument();
+    expect(screen.getByText("issue")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Personal access tokens/ }));
+    expect(opened()).toContain("https://git.example.com:3000/user/settings/applications");
+
+    fireEvent.click(screen.getByRole("radio", { name: "SSH key" }));
+    fireEvent.click(screen.getByRole("button", { name: /Add an SSH key on Gitea/ }));
+    expect(opened()).toContain("https://git.example.com:3000/user/settings/keys");
+  });
+
+  it("uses the Web URL override authority for both help links and saving tokens when HTTPS fetch host lacks the port", async () => {
+    useRepo.setState({
+      summary: { path: "/repo", workdir: "/repo", headBranch: "main", headOid: "abc", detached: false, unborn: false, isWorktree: false },
+      remotes: [
+        {
+          name: "origin",
+          fetchUrl: "https://git.example.com/alice/acme-api.git",
+          pushUrl: "https://git.example.com/alice/acme-api.git",
+          isDefault: true,
+          forgeOverride: "gitea",
+          webUrlOverride: "https://git.example.com:3000/git",
+        },
+      ],
+    });
+    const giteaStatus: ForgeAuthStatus = {
+      ...gitlab,
+      provider: "gitea",
+      forge: "Gitea",
+      cli: "tea",
+      authMethod: "Access token (OS keychain) or tea CLI",
+      docsUrl: "https://docs.gitea.com/development/api-usage",
+    };
+
+    show(giteaStatus);
+
+    expect(screen.getByLabelText("Gitea host")).toHaveValue("git.example.com:3000");
+    fireEvent.click(screen.getByRole("button", { name: /Personal access tokens/ }));
+    expect(opened()).toContain("https://git.example.com:3000/git/user/settings/applications");
+
+    fireEvent.change(screen.getByLabelText("Gitea username"), { target: { value: "alice" } });
+    fireEvent.change(screen.getByLabelText("Access token"), { target: { value: "gt-secret" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save token" }));
+
+    await waitFor(() =>
+      expect(invokeMock).toHaveBeenCalledWith(
+        "save_provider_token",
+        expect.objectContaining({ provider: "gitea", host: "git.example.com:3000", login: "alice" }),
+      ),
+    );
+  });
+
+  it("prefills the fetch authority (not a push mirror) for split-host Gitea remotes in onboarding", async () => {
+    useRepo.setState({
+      summary: { path: "/repo", workdir: "/repo", headBranch: "main", headOid: "abc", detached: false, unborn: false, isWorktree: false },
+      forge: {
+        hasRemote: true,
+        kind: "gitea",
+        forge: "Gitea",
+        host: "git.example.com:3000",
+        webUrl: "https://git.example.com:3000/alice/repo",
+      },
+      remotes: [
+        {
+          name: "origin",
+          fetchUrl: "https://git.example.com:3000/alice/repo.git",
+          pushUrl: "https://mirror.example.net/alice/repo.git",
+          isDefault: true,
+          forgeOverride: "gitea",
+        },
+      ],
+    });
+    const giteaStatus: ForgeAuthStatus = {
+      ...gitlab,
+      provider: "gitea",
+      forge: "Gitea",
+      cli: "tea",
+      authMethod: "Access token (OS keychain) or tea CLI",
+      docsUrl: "https://docs.gitea.com/development/api-usage",
+    };
+
+    show(giteaStatus);
+
+    expect(screen.getByLabelText("Gitea host")).toHaveValue("git.example.com:3000");
+    fireEvent.click(screen.getByRole("button", { name: /Personal access tokens/ }));
+    expect(opened()).toContain("https://git.example.com:3000/user/settings/applications");
+
+    fireEvent.change(screen.getByLabelText("Gitea username"), { target: { value: "alice" } });
+    fireEvent.change(screen.getByLabelText("Access token"), { target: { value: "gt-secret" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save token" }));
+
+    await waitFor(() =>
+      expect(invokeMock).toHaveBeenCalledWith(
+        "save_provider_token",
+        expect.objectContaining({ provider: "gitea", host: "git.example.com:3000", login: "alice" }),
+      ),
+    );
+  });
+
+  it("uses an explicit secondary remote prefill without leaking the primary remote's host, webRoot, or username", async () => {
+    useRepo.setState({
+      summary: { path: "/repo", workdir: "/repo", headBranch: "main", headOid: "abc", detached: false, unborn: false, isWorktree: false },
+      forge: {
+        hasRemote: true,
+        kind: "gitea",
+        forge: "Gitea",
+        host: "git1.example.com:3000",
+        webUrl: "https://git1.example.com:3000/alice/repo",
+      },
+      remotes: [
+        {
+          name: "origin",
+          fetchUrl: "https://alice@git1.example.com:3000/alice/repo.git",
+          pushUrl: "https://alice@git1.example.com:3000/alice/repo.git",
+          isDefault: true,
+          forgeOverride: "gitea",
+        },
+        {
+          name: "backup",
+          fetchUrl: "https://git2.example.com:3001/git/bob/repo.git",
+          pushUrl: "https://git2.example.com:3001/git/bob/repo.git",
+          isDefault: false,
+          forgeOverride: "gitea",
+          webUrlOverride: "https://git2.example.com:3001/git",
+        },
+      ],
+    });
+    const giteaStatus: ForgeAuthStatus = {
+      ...gitlab,
+      provider: "gitea",
+      forge: "Gitea",
+      cli: "tea",
+      authMethod: "Access token (OS keychain) or tea CLI",
+      docsUrl: "https://docs.gitea.com/development/api-usage",
+    };
+
+    render(
+      <ForgeConnect
+        status={giteaStatus}
+        accountLoading={false}
+        refresh={<button type="button">Refresh</button>}
+        prefill={{
+          host: "git2.example.com:3001",
+          webRoot: "https://git2.example.com:3001/git",
+          replaceToken: false,
+        }}
+      />,
+    );
+
+    expect(screen.getByLabelText("Gitea host")).toHaveValue("git2.example.com:3001");
+    expect(screen.getByLabelText("Gitea username")).toHaveValue("");
+    fireEvent.click(screen.getByRole("button", { name: /Personal access tokens/ }));
+    expect(opened()).toContain("https://git2.example.com:3001/git/user/settings/applications");
+
+    fireEvent.change(screen.getByLabelText("Gitea username"), { target: { value: "bob" } });
+    fireEvent.change(screen.getByLabelText("Access token"), { target: { value: "gt-secret-2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save token" }));
+
+    await waitFor(() =>
+      expect(invokeMock).toHaveBeenCalledWith(
+        "save_provider_token",
+        expect.objectContaining({ provider: "gitea", host: "git2.example.com:3001", login: "bob" }),
+      ),
+    );
+
+    fireEvent.click(screen.getByRole("radio", { name: "SSH key" }));
+    fireEvent.click(screen.getByRole("button", { name: /Add an SSH key on Gitea/ }));
+    expect(opened()).toContain("https://git2.example.com:3001/git/user/settings/keys");
+  });
+
+  it("recovers the active Web URL scheme and subpath during PR auth recovery when prefill supplies only host", () => {
+    useRepo.setState({
+      summary: { path: "/repo", workdir: "/repo", headBranch: "main", headOid: "abc", detached: false, unborn: false, isWorktree: false },
+      forge: {
+        hasRemote: true,
+        kind: "gitea",
+        forge: "Gitea",
+        host: "git.example.com:3000",
+        webUrl: "http://git.example.com:3000/git/alice/repo",
+      },
+      remotes: [
+        {
+          name: "origin",
+          fetchUrl: "http://git.example.com:3000/git/alice/repo.git",
+          pushUrl: "http://git.example.com:3000/git/alice/repo.git",
+          isDefault: true,
+          forgeOverride: "gitea",
+          webUrlOverride: "http://git.example.com:3000/git",
+        },
+      ],
+    });
+    const giteaStatus: ForgeAuthStatus = {
+      ...gitlab,
+      provider: "gitea",
+      forge: "Gitea",
+      cli: "tea",
+      authMethod: "Access token (OS keychain) or tea CLI",
+      docsUrl: "https://docs.gitea.com/development/api-usage",
+    };
+
+    const { unmount } = render(
+      <ForgeConnect
+        status={giteaStatus}
+        accountLoading={false}
+        reason="authFailure"
+        refresh={<button type="button">Refresh</button>}
+        prefill={{ host: "git.example.com:3000" }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Personal access tokens/ }));
+    expect(opened()).toContain("http://git.example.com:3000/git/user/settings/applications");
+
+    fireEvent.click(screen.getByRole("radio", { name: "SSH key" }));
+    fireEvent.click(screen.getByRole("button", { name: /Add an SSH key on Gitea/ }));
+    expect(opened()).toContain("http://git.example.com:3000/git/user/settings/keys");
+    unmount();
+
+    open.mockClear();
+    render(
+      <ForgeConnect
+        status={giteaStatus}
+        accountLoading={false}
+        reason="authFailure"
+        refresh={<button type="button">Refresh</button>}
+        prefill={{ host: "other.example.com:4000" }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Personal access tokens/ }));
+    expect(opened()).toContain("https://other.example.com:4000/user/settings/applications");
+
+    fireEvent.click(screen.getByRole("radio", { name: "SSH key" }));
+    fireEvent.click(screen.getByRole("button", { name: /Add an SSH key on Gitea/ }));
+    expect(opened()).toContain("https://other.example.com:4000/user/settings/keys");
   });
 
   it("leads with the most recent keychain token for this provider", () => {
@@ -240,5 +503,21 @@ describe("ForgeConnect", () => {
     expect(screen.getByText("Pull requests ready — @ada")).toBeInTheDocument();
     expect(screen.getByText("bitbucket.example")).toBeInTheDocument();
     expect(methodBadge()).toBeNull();
+  });
+
+  it("does not tell tea-only Gitea users that pull requests work through tea CLI", () => {
+    const teaSignedIn: ForgeAuthStatus = {
+      ...gitlab,
+      provider: "gitea",
+      forge: "Gitea",
+      cli: "tea",
+      authenticated: true,
+      authMethod: "Access token (OS keychain) or tea CLI",
+      docsUrl: "https://docs.gitea.com/development/api-usage",
+    };
+    show(teaSignedIn);
+
+    expect(screen.queryByText(/work through the/i)).toBeNull();
+    expect(screen.getByText(/Pull requests still need a provider API credential/i)).toBeInTheDocument();
   });
 });

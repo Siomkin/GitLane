@@ -30,7 +30,8 @@ export function ForgeConnect({
   prefill?: AccountsConnectPrefill | null;
 }) {
   const { t } = useTranslation("settings");
-  const initial = reason !== null || prefill !== null ? "token" : initialForgeMethod(status);
+  const forceToken = Boolean(prefill && prefill.replaceToken !== false);
+  const initial = reason !== null || forceToken ? "token" : initialForgeMethod(status);
   const [method, setMethod] = useState(initial);
   // Most-recent wins; the banner names the token's own host.
   const keychainToken =
@@ -49,11 +50,11 @@ export function ForgeConnect({
         <TokenMethod
           status={status}
           recommended={recommended("token")}
-          autoFocus={reason !== null || prefill !== null}
+          autoFocus={reason !== null || forceToken}
           prefill={prefill}
         />
       )}
-      {method === "ssh" && <SshMethod status={status} />}
+      {method === "ssh" && <SshMethod status={status} prefill={prefill} />}
       <div className="flex items-center gap-3">
         {refresh}
         <button type="button" onClick={() => openExternalUrl(status.docsUrl)} className={linkCls}>

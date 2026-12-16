@@ -211,4 +211,82 @@ describe("providerPopoverModel", () => {
   it("error: falls back to a generic subtitle when no detail is given", () => {
     expect(providerPopoverModel("error", forge(), 0).host).toBe("Provider unavailable");
   });
+
+  const gitea = () =>
+    forge({
+      kind: ForgeKind.Gitea,
+      forge: "Gitea",
+      host: "git.example.com:3000",
+      webUrl: "https://git.example.com:3000/alice/acme-api",
+    });
+
+  it("connected Gitea: preserves custom port in host, eyebrow, and /pulls /issues /settings links", () => {
+    const m = providerPopoverModel("connected", gitea(), 4);
+    expect(m.headerForge).toBe(ForgeKind.Gitea);
+    expect(m.title).toBe("alice/acme-api");
+    expect(m.host).toBe("git.example.com:3000");
+    expect(m.headHref).toBe("https://git.example.com:3000/alice/acme-api");
+    expect(m.capability).toEqual({ label: "PRs on", tone: expect.stringContaining("emerald") });
+    expect(m.primary).toMatchObject({ label: "View 4 pull requests", suffix: "→", action: { kind: "view-prs" } });
+    expect(m.hostEyebrow).toBe("On git.example.com:3000");
+    expect(m.hostLinks.map((l) => l.href)).toEqual([
+      "https://git.example.com:3000/alice/acme-api/pulls",
+      "https://git.example.com:3000/alice/acme-api/issues",
+    ]);
+    expect(m.settings?.links.map((l) => l.href)).toEqual([
+      "https://git.example.com:3000/alice/acme-api/settings",
+    ]);
+  });
+
+  it("needs-auth and transport-auth Gitea/Forgejo offer sign-in action", () => {
+    const needs = providerPopoverModel("needs-auth", gitea(), 0);
+    expect(needs.capability?.label).toBe("Add token");
+    expect(needs.primary).toMatchObject({ icon: "key", label: "Add Gitea token", action: { kind: "sign-in" } });
+
+    const transport = providerPopoverModel("transport-auth", gitea(), 0);
+    expect(transport.capability?.label).toBe("Git auth");
+    expect(transport.primary).toMatchObject({ icon: "key", action: { kind: "sign-in" } });
+
+    const forgejo = forge({
+      kind: ForgeKind.Forgejo,
+      forge: "Forgejo",
+      host: "codeberg.org",
+      webUrl: "https://codeberg.org/alice/acme-api",
+    });
+    expect(providerPopoverModel("needs-auth", forgejo, 0).primary).toMatchObject({
+      icon: "key",
+      label: "Add Forgejo token",
+      action: { kind: "sign-in" },
+    });
+    const forgejoPorted = providerPopoverModel(
+      "connected",
+      forge({
+        kind: ForgeKind.Forgejo,
+        forge: "Forgejo",
+        host: "git.example.com",
+        webUrl: "https://git.example.com:3001/alice/acme-api",
+      }),
+      1,
+    );
+    expect(forgejoPorted.host).toBe("git.example.com:3001");
+    expect(forgejoPorted.hostLinks.map((l) => l.href)).toEqual([
+      "https://git.example.com:3001/alice/acme-api/pulls",
+      "https://git.example.com:3001/alice/acme-api/issues",
+    ]);
+    expect(forgejoPorted.settings?.links.map((l) => l.href)).toEqual([
+      "https://git.example.com:3001/alice/acme-api/settings",
+    ]);
+
+    const noHostForge = providerPopoverModel(
+      "connected",
+      forge({
+        kind: ForgeKind.Gitea,
+        forge: "Gitea",
+        host: null,
+        webUrl: "https://git.example.com:3002/alice/acme-api",
+      }),
+      0,
+    );
+    expect(noHostForge.host).toBe("git.example.com:3002");
+  });
 });
