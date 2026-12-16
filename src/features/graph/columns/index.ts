@@ -20,6 +20,13 @@ export { GraphColumnHeader } from "./GraphColumnHeader";
 export { GraphColumnsChecklist } from "./GraphColumnsChecklist";
 export { GraphColumnsPopover } from "./GraphColumnsPopover";
 export {
+  DEFAULT_COLUMN_MAX_VISIBLE,
+  DEFAULT_INLINE_MAX_VISIBLE,
+  NARROW_INLINE_MAX_VISIBLE,
+  columnMaxVisibleForWidth,
+  inlineMaxVisibleForWidth,
+} from "./refVisibility";
+export {
   COLUMN_CSS_VAR,
   MIN_SURFACE_WIDTH_CSS_VAR,
   columnWidthCssValue,

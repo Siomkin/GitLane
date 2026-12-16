@@ -1,18 +1,17 @@
 import { useMemo, useRef } from "react";
-import { headStateOf, type RefLabel } from "@/lib/api";
+import type { RefLabel } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { useRepo } from "@/store/repo";
-import {
-  DEFAULT_INLINE_MAX_VISIBLE,
-  buildClusterItems,
-  clusterItemKey,
-} from "@/features/graph/refCluster";
-import { ClusterItemPill } from "./ClusterItemPill";
-import { DetachedHeadPill } from "./DetachedHeadPill";
-import { RefOverflowPopover, type OverflowClusterModel } from "./RefOverflowPopover";
-import { useDetachedWorktreesAt, type DetachedWorktreeAt } from "./useDetachedWorktrees";
+import { DEFAULT_INLINE_MAX_VISIBLE } from "@/features/graph/columns/refVisibility";
+import type { DetachedWorktreeAt } from "@/features/graph/commit-row/useDetachedWorktrees";
+import { buildClusterItems, clusterItemKey } from "./refClusterModel";
 import { useRefClusterInteraction } from "./useRefClusterInteraction";
-import { WorktreePill } from "./WorktreePill";
+import { ClusterItemPill } from "@/features/graph/commit-row/refs/pills/ClusterItemPill";
+import { DetachedHeadPill } from "@/features/graph/commit-row/refs/pills/DetachedHeadPill";
+import { WorktreePill } from "@/features/graph/commit-row/refs/pills/WorktreePill";
+import {
+  RefOverflowPopover,
+  type OverflowClusterModel,
+} from "@/features/graph/commit-row/refs/overflow/RefOverflowPopover";
 
 export const RefClusterMode = {
   Inline: "inline",
@@ -20,7 +19,7 @@ export const RefClusterMode = {
 } as const;
 export type RefClusterMode = (typeof RefClusterMode)[keyof typeof RefClusterMode];
 
-interface RefClusterProps {
+export interface RefClusterProps {
   refs: RefLabel[];
   currentBranch: string | null;
   /** The commit this row renders — used as a tag's checkout/branch target. */
@@ -33,74 +32,8 @@ interface RefClusterProps {
   /** Maximum badges shown directly on the row when no overflow occurs. */
   maxVisible?: number;
 }
-/** A commit's refs rendered as pills on the row. A local branch and the
- * remote-tracking ref(s) of the same name collapse into one pill; clicking it
- * splits them inline when they fit within `maxVisible`, or opens the overflow
- * popover pre-expanded when they would exceed the row cap. Detached worktrees
- * trail the refs, and a detached HEAD leads with the HEAD pill. */
-export function RefCluster({
-  refs,
-  currentBranch,
-  commitId,
-  detachedWorktrees,
-  isDetachedHead,
-  mode = RefClusterMode.Inline,
-  maxVisible = DEFAULT_INLINE_MAX_VISIBLE,
-}: RefClusterProps) {
-  if (detachedWorktrees !== undefined && isDetachedHead !== undefined) {
-    return (
-      <RefClusterView
-        refs={refs}
-        currentBranch={currentBranch}
-        commitId={commitId}
-        detachedWorktrees={detachedWorktrees}
-        isDetachedHead={isDetachedHead}
-        mode={mode}
-        maxVisible={maxVisible}
-      />
-    );
-  }
-  return (
-    <RefClusterFromStore
-      refs={refs}
-      currentBranch={currentBranch}
-      commitId={commitId}
-      detachedWorktrees={detachedWorktrees}
-      isDetachedHead={isDetachedHead}
-      mode={mode}
-      maxVisible={maxVisible}
-    />
-  );
-}
 
-function RefClusterFromStore({
-  refs,
-  currentBranch,
-  commitId,
-  detachedWorktrees,
-  isDetachedHead,
-  mode,
-  maxVisible,
-}: RefClusterProps) {
-  const storeDetachedWorktrees = useDetachedWorktreesAt(commitId);
-  const storeIsDetachedHead = useRepo((s) => {
-    const head = headStateOf(s.summary);
-    return head.kind === "detached" && head.oid === commitId;
-  });
-  return (
-    <RefClusterView
-      refs={refs}
-      currentBranch={currentBranch}
-      commitId={commitId}
-      detachedWorktrees={detachedWorktrees ?? storeDetachedWorktrees}
-      isDetachedHead={isDetachedHead ?? storeIsDetachedHead}
-      mode={mode}
-      maxVisible={maxVisible}
-    />
-  );
-}
-
-function RefClusterView({
+export function RefClusterView({
   refs,
   currentBranch,
   commitId,

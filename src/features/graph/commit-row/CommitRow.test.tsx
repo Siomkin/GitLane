@@ -6,13 +6,13 @@ import type { CommitNode } from "@/lib/api";
 import { beginBranchPointerDrag } from "@/hooks/branchPointerDrag";
 import { useRepo } from "@/store/repo";
 import { useUi, actionMenuOf, commitMenuOf, contextMenuOf, tagMenuOf, worktreeMenuOf } from "@/store/ui";
-import { CommitRow } from "./commit-row";
+import { CommitRow } from ".";
 import {
   DEFAULT_GRAPH_COLUMNS,
   DEFAULT_GRAPH_COLUMN_WIDTHS,
   computeColumnLayout,
-} from "./columns";
-import { formatDate, formatFullDate } from "./historyRowShared";
+} from "@/features/graph/columns";
+import { formatDate, formatFullDate } from "@/features/graph/historyRowShared";
 
 const commit = (over: Partial<CommitNode> = {}): CommitNode => ({
   id: "c1",

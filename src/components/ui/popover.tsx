@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type ComponentProps } from "react";
+import { useLayoutEffect, useState, type ComponentProps } from "react";
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { cn } from "@/lib/cn";
 
@@ -40,22 +40,13 @@ function PopoverContent({
   Pick<PopoverPrimitive.Portal.Props, "container" | "keepMounted"> & {
     positionerClassName?: string;
   }) {
-  const defaultContainerRef = useRef<HTMLElement | null>(null);
-  if (
-    container === undefined &&
-    typeof document !== "undefined" &&
-    !defaultContainerRef.current?.isConnected
-  ) {
-    defaultContainerRef.current = document.querySelector<HTMLElement>(".gp-root");
-  }
+  const [defaultContainer, setDefaultContainer] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => {
-    if (container === undefined) {
-      defaultContainerRef.current =
-        document.querySelector<HTMLElement>(".gp-root") ?? document.body;
-    }
+    if (container !== undefined) return;
+    setDefaultContainer(document.querySelector<HTMLElement>(".gp-root") ?? document.body);
   }, [container]);
 
-  const resolvedContainer = container !== undefined ? container : defaultContainerRef;
+  const resolvedContainer = container !== undefined ? container : defaultContainer;
 
   return (
     <PopoverPrimitive.Portal container={resolvedContainer} keepMounted={keepMounted}>

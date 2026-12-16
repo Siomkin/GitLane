@@ -967,4 +967,55 @@ describe("HistoryWorkspace customizable columns", () => {
       globalThis.ResizeObserver = OriginalResizeObserver;
     }
   });
+
+  it("closes the overflow popover on a second click of a combined pill without history-scroll stealing focus", async () => {
+    useUi.getState().resetGraphColumns();
+    const multiRemoteCommit = commit({
+      id: "c1",
+      shortId: "c1",
+      summary: "multi-remote",
+      row: 0,
+      refs: [
+        { name: "main", kind: "branch" },
+        { name: "origin/main", kind: "remote" },
+        { name: "upstream/main", kind: "remote" },
+        { name: "fork/main", kind: "remote" },
+      ],
+    });
+    useRepo.setState({
+      graph: { commits: [multiRemoteCommit], edges: [], laneCount: 1, wipLane: null, head: "c1", truncated: false },
+    });
+
+    render(
+      <div className="gp-root">
+        <HistoryWorkspace />
+      </div>,
+    );
+
+    const scroll = screen.getByTestId("history-scroll");
+    const pills = screen.getByTestId("ref-cluster-pills");
+    const combinedPill = within(pills).getByTitle("main — local + 3 remotes in sync (click to split)");
+
+    // First click opens the overflow popover pre-expanded for `main`.
+    fireEvent.click(combinedPill);
+    const dialog = await screen.findByRole("dialog", { name: "All Refs" });
+    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+
+    // Real pointer/mouse sequence inside HistoryWorkspace: pointerdown -> mousedown
+    // (which bubbles to history-scroll) -> microtask -> click. history-scroll must NOT
+    // steal focus on mousedown, otherwise Base UI's focus-out closes the popover before
+    // click reopens it.
+    fireEvent.pointerDown(combinedPill);
+    fireEvent.mouseDown(combinedPill);
+    await act(async () => {});
+    expect(document.activeElement).not.toBe(scroll);
+    expect(screen.getByRole("dialog", { name: "All Refs" })).toBeInTheDocument();
+
+    fireEvent.click(combinedPill);
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "All Refs" })).not.toBeInTheDocument());
+
+    // Clicking empty row space still focuses history-scroll for keyboard navigation.
+    fireEvent.mouseDown(screen.getByText("multi-remote"));
+    expect(document.activeElement).toBe(scroll);
+  });
 });

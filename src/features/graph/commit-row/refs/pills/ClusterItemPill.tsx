@@ -1,4 +1,4 @@
-import { isCurrentRef, type ClusterItem } from "@/features/graph/refCluster";
+import { isCurrentRef, type ClusterItem } from "@/features/graph/commit-row/refs/refClusterModel";
 import { CombinedRefPill } from "./CombinedRefPill";
 import { RefPill } from "./RefPill";
 

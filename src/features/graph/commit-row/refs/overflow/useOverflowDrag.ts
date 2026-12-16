@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { getActiveBranchDrag, subscribeBranchDrag } from "@/hooks/branchPointerDrag";
 
 export const SPRING_LOAD_OPEN_MS = 250;
@@ -42,6 +42,7 @@ export function useOverflowDrag({
   const originatedDuringDragRef = useRef(false);
   const originatedInRowDuringDragRef = useRef(false);
   const springLoadedRef = useRef(false);
+  const triggerHoveredRef = useRef(false);
   const wasDraggingRef = useRef(isDragging);
   const openTimerRef = useRef<number | null>(null);
   const closeTimerRef = useRef<number | null>(null);
@@ -50,49 +51,68 @@ export function useOverflowDrag({
     onOpenChangeRef.current = onOpenChange;
   });
 
+  const clearOpenTimer = useCallback(() => {
+    if (openTimerRef.current !== null) {
+      window.clearTimeout(openTimerRef.current);
+      openTimerRef.current = null;
+    }
+  }, []);
+  const clearCloseTimer = useCallback(() => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }, []);
+  const clearTimers = useCallback(() => {
+    clearOpenTimer();
+    clearCloseTimer();
+  }, [clearCloseTimer, clearOpenTimer]);
+
+  const scheduleSpringOpen = useCallback(() => {
+    clearCloseTimer();
+    if (open || openTimerRef.current !== null) return;
+    openTimerRef.current = window.setTimeout(() => {
+      openTimerRef.current = null;
+      if (getActiveBranchDrag() === null || originatedDuringDragRef.current) return;
+      springLoadedRef.current = true;
+      onOpenChangeRef.current(true);
+    }, SPRING_LOAD_OPEN_MS);
+  }, [clearCloseTimer, open]);
+
   // Track active drags involving this popover and reconcile fast initial pointer
-  // movement: if a drag starting inside the popover already exited its bounds
-  // before crossing the drag threshold, switch to pass-through immediately.
+  // movement:
+  // - if a drag starting inside the popover already exited its bounds before
+  //   crossing the drag threshold, switch to pass-through immediately;
+  // - if pointerenter on `+N` preceded the pointermove that crossed the drag
+  //   threshold, start the spring-load timer now without waiting for another enter.
   useLayoutEffect(() => {
     if (!activeDrag) return;
     if (open && originatedInRow) {
       originatedInRowDuringDragRef.current = true;
       return;
     }
-    if (!originatedHere) return;
-    originatedDuringDragRef.current = true;
-    const rect = popupRef.current?.getBoundingClientRect();
-    if (
-      rect &&
-      rect.width > 0 &&
-      rect.height > 0 &&
-      (activeDrag.x < rect.left ||
-        activeDrag.x > rect.right ||
-        activeDrag.y < rect.top ||
-        activeDrag.y > rect.bottom)
-    ) {
-      setPassedThrough(true);
+    if (originatedHere) {
+      originatedDuringDragRef.current = true;
+      const rect = popupRef.current?.getBoundingClientRect();
+      if (
+        rect &&
+        rect.width > 0 &&
+        rect.height > 0 &&
+        (activeDrag.x < rect.left ||
+          activeDrag.x > rect.right ||
+          activeDrag.y < rect.top ||
+          activeDrag.y > rect.bottom)
+      ) {
+        setPassedThrough(true);
+      }
+      return;
     }
-  }, [activeDrag, open, originatedHere, originatedInRow, popupRef]);
+    if (triggerHoveredRef.current && !originatedDuringDragRef.current) {
+      scheduleSpringOpen();
+    }
+  }, [activeDrag, open, originatedHere, originatedInRow, popupRef, scheduleSpringOpen]);
 
-  const clearOpenTimer = () => {
-    if (openTimerRef.current !== null) {
-      window.clearTimeout(openTimerRef.current);
-      openTimerRef.current = null;
-    }
-  };
-  const clearCloseTimer = () => {
-    if (closeTimerRef.current !== null) {
-      window.clearTimeout(closeTimerRef.current);
-      closeTimerRef.current = null;
-    }
-  };
-  const clearTimers = () => {
-    clearOpenTimer();
-    clearCloseTimer();
-  };
-
-  useEffect(() => clearTimers, []);
+  useEffect(() => clearTimers, [clearTimers]);
 
   // Synchronize external drag-end transitions: clear pending spring timers,
   // reset pass-through mode, and close popovers involved in the finished drag.
@@ -112,7 +132,7 @@ export function useOverflowDrag({
       springLoadedRef.current = false;
       onOpenChangeRef.current(false);
     }
-  }, [isDragging]);
+  }, [clearTimers, isDragging]);
 
   const scheduleSpringClose = () => {
     clearCloseTimer();
@@ -125,19 +145,13 @@ export function useOverflowDrag({
   };
 
   const onTriggerPointerEnter = () => {
+    triggerHoveredRef.current = true;
     if (!isDragging || originatedHere || originatedDuringDragRef.current) return;
-    clearCloseTimer();
-    if (open) return;
-    clearOpenTimer();
-    openTimerRef.current = window.setTimeout(() => {
-      openTimerRef.current = null;
-      if (getActiveBranchDrag() === null || originatedDuringDragRef.current) return;
-      springLoadedRef.current = true;
-      onOpenChangeRef.current(true);
-    }, SPRING_LOAD_OPEN_MS);
+    scheduleSpringOpen();
   };
 
   const onTriggerPointerLeave = () => {
+    triggerHoveredRef.current = false;
     clearOpenTimer();
     if (springLoadedRef.current && open) scheduleSpringClose();
   };
