@@ -46,7 +46,7 @@ export function RefPill({ refLabel, current, targetSha }: { refLabel: RefLabel; 
       {...dndProps}
       data-branch-current={current ? "true" : undefined}
       className={model.className}
-      title={model.title}
+      title={model.title ?? name}
       aria-busy={pending || undefined}
       onClick={(e) => e.stopPropagation()}
       onDoubleClick={(e) => {
@@ -82,7 +82,7 @@ export function RefPill({ refLabel, current, targetSha }: { refLabel: RefLabel; 
       }}
     >
       {pending ? <InlineSpinner className="h-3 w-3 shrink-0" /> : <PillGlyph icon={model.icon} />}
-      <span className="truncate">{name}</span>
+      <span className="min-w-0 truncate">{name}</span>
       {model.dirty && <WorktreeDirtyDot />}
     </span>
   );

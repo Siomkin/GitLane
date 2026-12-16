@@ -35,7 +35,7 @@ export const GRAPH_COLUMN_HEADER_HEIGHT = 28;
 export const DEFAULT_DATE_WITH_TIME_WIDTH = GRAPH_COLUMN_WIDTH_LIMITS.date.max;
 
 /** Minimum width reserved for the flexible Commit message column. */
-const MIN_MESSAGE_COL_WIDTH = 240;
+export const MIN_MESSAGE_COL_WIDTH = 240;
 
 export interface GraphColumnLayout {
   visibility: GraphColumnVisibility;
@@ -90,4 +90,18 @@ export function computeColumnLayout(
     graphColW: effectiveGraphW,
     minSurfaceWidth: Math.max(minSurfaceWidth, 240),
   };
+}
+
+/** Live pixel width of the flexible Commit message column for a given scroll
+ * viewport width, or `undefined` when the column is hidden or unmeasured.
+ * Note: in the default layout the date cell auto-sizes, so this width is an
+ * approximation (CSS containment protects adjacent columns). */
+export function computeMessageColumnWidth(
+  layout: GraphColumnLayout,
+  viewportWidth: number,
+): number | undefined {
+  if (!layout.visibility.message || viewportWidth <= 0) return undefined;
+  const surfaceW = Math.max(viewportWidth, layout.minSurfaceWidth);
+  const nonMessageW = layout.contentWidth - MIN_MESSAGE_COL_WIDTH;
+  return Math.max(MIN_MESSAGE_COL_WIDTH, surfaceW - nonMessageW);
 }

@@ -451,15 +451,25 @@
     "dirtyDotTitle": "Незакоммиченные изменения в этом worktree",
     "worktreeDetachedTitle": "Worktree (detached): {{path}}",
     "worktreeDetachedDirtyTitle": "Worktree (detached): {{path}} — незакоммиченные изменения",
-    "checkedOutInWorktree": "Открыта в worktree: {{worktree}}",
-    "checkedOutInWorktreeDirty": "Открыта в worktree: {{worktree}} — незакоммиченные изменения",
+    "checkedOutInWorktree": "{{branch}} — открыта в worktree: {{worktree}}",
+    "checkedOutInWorktreeDirty": "{{branch}} — открыта в worktree: {{worktree}} — незакоммиченные изменения",
     "remoteCount_one": "{{count}} удалённый",
     "remoteCount_few": "{{count}} удалённых",
     "remoteCount_many": "{{count}} удалённых",
     "remoteCount_other": "{{count}} удалённых",
     "combinedPillTitle": "{{local}} — локальная + {{remoteLabel}} синхронизированы (нажмите, чтобы разделить)",
     "combinedPillTitleWithWorktree": "{{local}} — локальная + {{remoteLabel}} синхронизированы (нажмите, чтобы разделить), открыта в worktree: {{worktree}}",
-    "combinedPillTitleWithWorktreeDirty": "{{local}} — локальная + {{remoteLabel}} синхронизированы (нажмите, чтобы разделить), открыта в worktree: {{worktree}} — незакоммиченные изменения"
+    "combinedPillTitleWithWorktreeDirty": "{{local}} — локальная + {{remoteLabel}} синхронизированы (нажмите, чтобы разделить), открыта в worktree: {{worktree}} — незакоммиченные изменения",
+    "refOverflow": {
+      "allRefs": "Все ссылки",
+      "branches": "Ветки",
+      "tags": "Теги",
+      "worktrees": "Worktree",
+      "triggerAriaLabel_one": "Показать ещё {{count}} ссылку",
+      "triggerAriaLabel_few": "Показать ещё {{count}} ссылки",
+      "triggerAriaLabel_many": "Показать ещё {{count}} ссылок",
+      "triggerAriaLabel_other": "Показать ещё {{count}} ссылок"
+    }
   },
   "recovery": {
     "title": "Восстановление из reflog",

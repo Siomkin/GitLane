@@ -52,9 +52,40 @@ interface BeginArgs {
   stopPropagation?: boolean;
 }
 
+/** Snapshot of the live pointer drag captured when crossing the movement
+ * threshold (`x`/`y` are the pointer coordinates at drag activation). */
+export interface ActiveBranchDrag {
+  source: BranchDragRef;
+  sourceEl: Element | null;
+  x: number;
+  y: number;
+}
+
 /** Only one pointer drag may be armed at a time; starting a new gesture aborts
  * any previous one cleanly instead of leaking duplicate window listeners. */
 let activeAbort: (() => void) | null = null;
+let activeDrag: ActiveBranchDrag | null = null;
+const dragListeners = new Set<() => void>();
+
+function setActiveDrag(next: ActiveBranchDrag | null): void {
+  if (activeDrag === next) return;
+  activeDrag = next;
+  for (const listener of dragListeners) listener();
+}
+
+/** Read the currently active branch pointer drag (or `null` when idle or still
+ * below the drag threshold). Compatible with `useSyncExternalStore`. */
+export function getActiveBranchDrag(): ActiveBranchDrag | null {
+  return activeDrag;
+}
+
+/** Subscribe to active branch pointer-drag start/end transitions. */
+export function subscribeBranchDrag(listener: () => void): () => void {
+  dragListeners.add(listener);
+  return () => {
+    dragListeners.delete(listener);
+  };
+}
 
 /** Observe capture-phase scroll, window resize, and child-list mutations inside
  * declared drag surfaces, coalescing all triggers into one post-render rAF
@@ -156,7 +187,10 @@ export function beginBranchPointerDrag({ source, event, stopPropagation }: Begin
     window.removeEventListener("keydown", onKeyDown, true);
     window.removeEventListener("blur", abort);
     document.body.classList.remove(BRANCH_DRAG_BODY_CLASS);
-    if (activeAbort === abort) activeAbort = null;
+    if (activeAbort === abort) {
+      activeAbort = null;
+      setActiveDrag(null);
+    }
   };
 
   /** End the gesture without a drop (Escape / blur / pointercancel / repo switch). */
@@ -204,6 +238,7 @@ export function beginBranchPointerDrag({ source, event, stopPropagation }: Begin
     if (!started) {
       if (Math.hypot(lastX - startX, lastY - startY) < BRANCH_DRAG_THRESHOLD_PX) return;
       started = true;
+      setActiveDrag({ source, sourceEl, x: lastX, y: lastY });
       useUi.getState().startDrag(source);
       document.body.classList.add(BRANCH_DRAG_BODY_CLASS);
       stopObservingLayout = observeDragRefresh((sourceMutated) => {

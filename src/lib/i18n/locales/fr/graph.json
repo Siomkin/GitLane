@@ -433,13 +433,21 @@
     "dirtyDotTitle": "Modifications non commitées dans ce worktree",
     "worktreeDetachedTitle": "Worktree (détaché) : {{path}}",
     "worktreeDetachedDirtyTitle": "Worktree (détaché) : {{path}} — modifications non commitées",
-    "checkedOutInWorktree": "Active dans le worktree : {{worktree}}",
-    "checkedOutInWorktreeDirty": "Active dans le worktree : {{worktree}} — modifications non commitées",
+    "checkedOutInWorktree": "{{branch}} — active dans le worktree : {{worktree}}",
+    "checkedOutInWorktreeDirty": "{{branch}} — active dans le worktree : {{worktree}} — modifications non commitées",
     "remoteCount_one": "{{count}} remote",
     "remoteCount_other": "{{count}} remotes",
     "combinedPillTitle": "{{local}} — local + {{remoteLabel}} synchronisés (cliquer pour séparer)",
     "combinedPillTitleWithWorktree": "{{local}} — local + {{remoteLabel}} synchronisés (cliquer pour séparer), active dans le worktree : {{worktree}}",
-    "combinedPillTitleWithWorktreeDirty": "{{local}} — local + {{remoteLabel}} synchronisés (cliquer pour séparer), active dans le worktree : {{worktree}} — modifications non commitées"
+    "combinedPillTitleWithWorktreeDirty": "{{local}} — local + {{remoteLabel}} synchronisés (cliquer pour séparer), active dans le worktree : {{worktree}} — modifications non commitées",
+    "refOverflow": {
+      "allRefs": "Toutes les refs",
+      "branches": "Branches",
+      "tags": "Tags",
+      "worktrees": "Worktrees",
+      "triggerAriaLabel_one": "Afficher {{count}} ref supplémentaire",
+      "triggerAriaLabel_other": "Afficher {{count}} refs supplémentaires"
+    }
   },
   "recovery": {
     "title": "Récupération via reflog",

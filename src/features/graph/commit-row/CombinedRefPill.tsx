@@ -105,16 +105,17 @@ export function CombinedRefPill({
   return (
     <span
       {...dndProps}
+      data-combined-ref-base={base}
       data-branch-current={current ? "true" : undefined}
       ref={focusReplacement}
       role="button"
       tabIndex={0}
       aria-label={model.title}
+      title={model.title}
       className={cn(
         model.className,
         "outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]",
       )}
-      title={model.title}
       aria-busy={pending || undefined}
       onClick={(e) => {
         e.stopPropagation();
@@ -128,7 +129,7 @@ export function CombinedRefPill({
       }}
     >
       {pending ? <InlineSpinner className="h-3 w-3 shrink-0" /> : <PillGlyph icon={model.icon} />}
-      <span className="truncate">{base}</span>
+      <span className="min-w-0 truncate">{base}</span>
       {/* The dot sits between the name and the remote chip: closer to the name
           (gap-1) than to the chip (gap-1 + the chip's ml-0.5), so it reads as
           part of the branch rather than as part of the remote count. Both it and

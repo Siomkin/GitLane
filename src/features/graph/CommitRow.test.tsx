@@ -87,7 +87,7 @@ describe("CommitRow ref pills", () => {
       worktrees: [{ name: "repo-feature", path: "/work/repo-feature", branch: "feature", isMain: false, bare: false, prunable: false, locked: false }],
     });
     render(<CommitRow {...baseProps} commit={commit({ refs: [{ name: "feature", kind: "branch" }] })} />);
-    expect(screen.getByTitle("Checked out in worktree: repo-feature")).toBeInTheDocument();
+    expect(screen.getByTitle("feature — checked out in worktree: repo-feature")).toBeInTheDocument();
   });
 
   it("disambiguates a colliding worktree leaf with its parent directory", () => {
@@ -100,24 +100,24 @@ describe("CommitRow ref pills", () => {
       ],
     });
     render(<CommitRow {...baseProps} commit={commit({ refs: [{ name: "feature", kind: "branch" }] })} />);
-    expect(screen.getByTitle("Checked out in worktree: 8867/GitLane")).toBeInTheDocument();
+    expect(screen.getByTitle("feature — checked out in worktree: 8867/GitLane")).toBeInTheDocument();
   });
 
   it("updates the worktree glyph live when the worktree binding changes", () => {
     render(<CommitRow {...baseProps} commit={commit({ refs: [{ name: "feature", kind: "branch" }] })} />);
-    expect(screen.queryByTitle(/Checked out in worktree/)).not.toBeInTheDocument();
+    expect(screen.queryByTitle(/checked out in worktree/i)).not.toBeInTheDocument();
 
     act(() => {
       useRepo.setState({
         worktrees: [{ name: "repo-feature", path: "/work/repo-feature", branch: "feature", isMain: false, bare: false, prunable: false, locked: false }],
       });
     });
-    expect(screen.getByTitle("Checked out in worktree: repo-feature")).toBeInTheDocument();
+    expect(screen.getByTitle("feature — checked out in worktree: repo-feature")).toBeInTheDocument();
 
     act(() => {
       useRepo.setState({ worktrees: [] });
     });
-    expect(screen.queryByTitle(/Checked out in worktree/)).not.toBeInTheDocument();
+    expect(screen.queryByTitle(/checked out in worktree/i)).not.toBeInTheDocument();
   });
 
   it("shows a worktree pill for a detached worktree parked on the commit", () => {
@@ -369,7 +369,7 @@ describe("CommitRow grouped refs", () => {
   it("keeps keyboard focus in a dimmed branch cell when splitting and recombining", () => {
     const columnLayout = computeColumnLayout(
       { ...DEFAULT_GRAPH_COLUMNS, branchTag: true },
-      DEFAULT_GRAPH_COLUMN_WIDTHS,
+      { ...DEFAULT_GRAPH_COLUMN_WIDTHS, branchTag: 200 },
       90,
     );
     const onSelect = vi.fn();
@@ -444,7 +444,7 @@ describe("CommitRow grouped refs", () => {
       <CommitRow {...baseProps} commit={commit({ refs: [{ name: "feature", kind: "branch" }] })} />,
     );
 
-    const pill = screen.getByTitle("Checked out in worktree: repo-feature — uncommitted changes");
+    const pill = screen.getByTitle("feature — checked out in worktree: repo-feature — uncommitted changes");
     expect(pill.querySelector("[data-dirty-dot]")).not.toBeNull();
   });
 
@@ -775,7 +775,7 @@ describe("CommitRow row behavior", () => {
       DEFAULT_GRAPH_COLUMN_WIDTHS,
       90,
     );
-    render(
+    const { container } = render(
       <CommitRow
         {...baseProps}
         columnLayout={layout}
@@ -792,15 +792,17 @@ describe("CommitRow row behavior", () => {
       />,
     );
 
-    const row = screen.getByRole("button");
+    const row = container.firstElementChild as HTMLElement;
     expect(row.className).not.toContain("[contain:layout_style_paint]");
     const branchCell = screen.getByTestId("commit-branch-cell");
     expect(branchCell.className).toContain("hover:z-30");
     expect(branchCell.className).toContain("focus-within:z-30");
     expect(branchCell.className).toContain("[mask-image:");
     const inner = branchCell.firstElementChild;
-    expect(inner?.className).toContain("has-[>*]:group-hover/branch:overflow-visible");
-    expect(inner?.className).toContain("has-[>*]:group-focus-within/branch:overflow-visible");
+    expect(inner?.className).toContain("has-[>*]:group-hover/branch:w-max");
+    expect(inner?.className).toContain("has-[>*]:group-hover/branch:max-w-[min(520px,65vw)]");
+    expect(inner?.className).toContain("has-[>*]:group-focus-within/branch:w-max");
+    expect(inner?.className).toContain("has-[>*]:group-focus-within/branch:max-w-[min(520px,65vw)]");
     expect(screen.getByTestId("node-hover-target")).toBeInTheDocument();
   });
 

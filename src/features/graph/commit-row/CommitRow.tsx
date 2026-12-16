@@ -17,8 +17,12 @@ import {
   type GraphColumnLayout,
 } from "@/features/graph/columns";
 import { formatDate, formatFullDate } from "@/features/graph/historyRowShared";
+import {
+  DEFAULT_INLINE_MAX_VISIBLE,
+  columnMaxVisibleForWidth,
+} from "@/features/graph/refCluster";
 import { NodeHoverCard } from "./NodeHoverCard";
-import { RefCluster } from "./RefCluster";
+import { RefCluster, RefClusterMode } from "./RefCluster";
 import type { DetachedWorktreeAt } from "./useDetachedWorktrees";
 
 const GRAPH_SELECT = shortcutById(ShortcutId.GraphSelect);
@@ -59,6 +63,7 @@ export const CommitRow = memo(function CommitRow({
   rowHeight,
   graphColW,
   columnLayout,
+  inlineMaxVisible = DEFAULT_INLINE_MAX_VISIBLE,
   dateShowTime = false,
   locale,
   showCommitNodeIcons,
@@ -82,6 +87,9 @@ export const CommitRow = memo(function CommitRow({
   rowHeight: number;
   graphColW: number;
   columnLayout?: GraphColumnLayout;
+  /** Discrete visible ref cap for inline mode, derived from the Commit message
+   * column width in HistoryWorkspace. */
+  inlineMaxVisible?: number;
   dateShowTime?: boolean;
   locale?: SupportedLocale;
   showCommitNodeIcons?: boolean;
@@ -181,10 +189,11 @@ export const CommitRow = memo(function CommitRow({
             style={{ width: cssWidths.branchTag }}
           >
             <div
+              data-testid="commit-branch-strip"
               className={cn(
-                "absolute inset-y-0 left-0 right-0 flex items-center gap-1.5 overflow-hidden px-2 [&>*]:min-w-0 [&>*]:max-w-full",
-                "has-[>*]:group-hover/branch:right-auto has-[>*]:group-hover/branch:w-max has-[>*]:group-hover/branch:overflow-visible has-[>*]:group-hover/branch:[&>*]:max-w-none has-[>*]:group-hover/branch:[&>*]:shadow-md",
-                "has-[>*]:group-focus-within/branch:right-auto has-[>*]:group-focus-within/branch:w-max has-[>*]:group-focus-within/branch:overflow-visible has-[>*]:group-focus-within/branch:[&>*]:max-w-none",
+                "absolute inset-y-0 left-0 right-0 flex items-center gap-1.5 overflow-hidden px-2",
+                "has-[>*]:group-hover/branch:right-auto has-[>*]:group-hover/branch:w-max has-[>*]:group-hover/branch:max-w-[min(520px,65vw)]",
+                "has-[>*]:group-focus-within/branch:right-auto has-[>*]:group-focus-within/branch:w-max has-[>*]:group-focus-within/branch:max-w-[min(520px,65vw)]",
                 // Paint the row tint over an opaque surface only behind the 22px pills.
                 // Keep the full row as the hover target and the lanes visible above and below.
                 "before:pointer-events-none before:absolute before:inset-x-2 before:-z-10 before:hidden before:h-[22px] before:rounded-md",
@@ -198,6 +207,8 @@ export const CommitRow = memo(function CommitRow({
                 commitId={commit.id}
                 detachedWorktrees={detachedWorktrees}
                 isDetachedHead={isDetachedHead}
+                mode={RefClusterMode.Column}
+                maxVisible={columnMaxVisibleForWidth(layout.widths.branchTag)}
               />
             </div>
           </div>
@@ -232,7 +243,10 @@ export const CommitRow = memo(function CommitRow({
         </>
       )}
       {visibility.message && (
-        <div className="z-10 flex min-w-0 flex-1 items-center gap-1.5 px-3.5">
+        <div
+          data-testid="commit-message-cell"
+          className="z-10 flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden px-3.5"
+        >
           {!visibility.branchTag && hasRefs && (
             <RefCluster
               refs={commit.refs}
@@ -240,9 +254,11 @@ export const CommitRow = memo(function CommitRow({
               commitId={commit.id}
               detachedWorktrees={detachedWorktrees}
               isDetachedHead={isDetachedHead}
+              mode={RefClusterMode.Inline}
+              maxVisible={inlineMaxVisible}
             />
           )}
-          <span className="min-w-0 truncate text-[13px] text-neutral-700 dark:text-neutral-200">
+          <span className="min-w-0 flex-1 truncate text-[13px] text-neutral-700 dark:text-neutral-200">
             <HighlightMatch text={commit.summary} query={query} />
           </span>
         </div>

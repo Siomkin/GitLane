@@ -1,4 +1,4 @@
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { headStateOf } from "@/lib/api";
@@ -24,8 +24,10 @@ import {
   GraphColumnHeader,
   GraphColumnId,
   computeColumnLayout,
+  computeMessageColumnWidth,
   minSurfaceWidthCssValue,
 } from "./columns";
+import { DEFAULT_INLINE_MAX_VISIBLE, inlineMaxVisibleForWidth } from "./refCluster";
 import { HistoryRowItem } from "./HistoryRowItem";
 import { historyKeyDownHandler } from "./historyKeyboardNav";
 import { useAutoLoadHistory } from "./useAutoLoadHistory";
@@ -214,6 +216,24 @@ export const HistoryWorkspace = () => {
     rowHeight,
     overscanRows: HISTORY_OVERSCAN_ROWS,
   });
+  // Observe the scroll pane horizontally (TanStack Virtual only notifies on
+  // vertical scroll/size changes) and store only the discrete pill cap (2 vs 3)
+  // so memoized CommitRows skip re-renders during continuous window resizing.
+  const [inlineMaxVisible, setInlineMaxVisible] = useState(DEFAULT_INLINE_MAX_VISIBLE);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const sync = () => {
+      setInlineMaxVisible(
+        inlineMaxVisibleForWidth(computeMessageColumnWidth(columnLayout, el.clientWidth)),
+      );
+    };
+    sync();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(sync);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [columnLayout]);
 
   // The navigator's reveal request uses TanStack Virtual's index scrolling,
   // then pulses the landed commit once its virtual row mounts.
@@ -342,6 +362,7 @@ export const HistoryWorkspace = () => {
                 row={row}
                 scrollMargin={scrollMargin}
                 columnLayout={columnLayout}
+                inlineMaxVisible={inlineMaxVisible}
                 dateShowTime={graphDateShowTime}
                 locale={locale}
                 showCommitNodeIcons={showCommitNodeIcons}

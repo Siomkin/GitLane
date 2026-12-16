@@ -20,6 +20,7 @@ export function HistoryRowItem({
   row,
   scrollMargin,
   columnLayout,
+  inlineMaxVisible,
   dateShowTime,
   locale,
   showCommitNodeIcons,
@@ -45,6 +46,7 @@ export function HistoryRowItem({
   row: HistoryRow;
   scrollMargin: number;
   columnLayout: GraphColumnLayout;
+  inlineMaxVisible?: number;
   dateShowTime?: boolean;
   locale: SupportedLocale;
   showCommitNodeIcons: boolean;
@@ -134,6 +136,7 @@ export function HistoryRowItem({
         rowHeight={item.size}
         graphColW={columnLayout.graphColW}
         columnLayout={columnLayout}
+        inlineMaxVisible={inlineMaxVisible}
         dateShowTime={dateShowTime}
         locale={locale}
         showCommitNodeIcons={showCommitNodeIcons}
