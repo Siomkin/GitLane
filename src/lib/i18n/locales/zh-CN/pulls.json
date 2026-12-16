@@ -34,7 +34,7 @@
     "truncated_one": "仅显示前 {{count}} 个提交 — 部分提交未加载。",
     "truncated_other": "仅显示前 {{count}} 个提交 — 部分提交未加载。",
     "verified": "已验证",
-    "verifiedTitle": "签名已通过 GitHub 验证"
+    "verifiedTitle": "签名已通过 {{forge}} 验证"
   },
   "conversation": {
     "approve": "批准",

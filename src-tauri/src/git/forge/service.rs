@@ -23,7 +23,10 @@ use crate::git::types::{
 use crate::git::{forge, forge::ForgeKind};
 
 use super::bitbucket::BitbucketProvider;
-use super::domain::{GithubContext, GithubError, ResolvedRepository, normalize_account_ref};
+use super::domain::{
+    GH_PROVIDER, GithubContext, GithubError, NATIVE_PROVIDER, ResolvedRepository,
+    normalize_account_ref,
+};
 use super::gh_provider::GhProvider;
 use super::gitea::GiteaProvider;
 use super::gitlab::GitLabProvider;
@@ -259,7 +262,12 @@ pub fn context(
     let remote = forge::detect(workdir);
     let provider = match remote.as_ref() {
         Some(_) => provider_for(remote.as_ref())?,
-        None if account.is_some() => &GH,
+        None if account
+            .as_ref()
+            .is_some_and(|a| matches!(a.provider.as_str(), GH_PROVIDER | NATIVE_PROVIDER)) =>
+        {
+            &GH
+        }
         None => {
             return Err(GithubError::UnsupportedForge {
                 forge: "this host".to_string(),

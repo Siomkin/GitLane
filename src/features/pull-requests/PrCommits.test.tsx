@@ -115,6 +115,25 @@ describe("Commits tab", () => {
     expect(screen.getByTitle("Signature verified by GitHub")).toBeInTheDocument();
   });
 
+  it("attributes verified commit signatures to the active forge", () => {
+    useRepo.setState({
+      forge: {
+        hasRemote: true,
+        kind: ForgeKind.Gitea,
+        forge: "Gitea",
+        host: "git.example.com:3000",
+        webUrl: "https://git.example.com:3000/alice/repo",
+      },
+    });
+    seed(
+      makePr({
+        commits: [commit({ oid: "v1", shortOid: "v1", headline: "signed commit", verified: true })],
+      }),
+    );
+    render(<PullRequestDetail />);
+    expect(screen.getByTitle("Signature verified by Gitea")).toBeInTheDocument();
+  });
+
   it("warns when the backend commit page cap omitted later commits", () => {
     seed(makePr({ commits: [commit()] }));
     seedCommits({}, { 42: true });

@@ -1,11 +1,9 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
-import { focusRing } from "@/lib/ui";
 import { selectVisiblePrs } from "@/lib/prs";
-import { ForgeKind, headStateOf } from "@/lib/api";
+import { headStateOf } from "@/lib/api";
 import { canCreatePullRequests } from "@/lib/forgeHelp";
-import { useAccounts } from "@/store/accounts";
 import { usePulls } from "@/store/pulls";
 import { useRepo } from "@/store/repo";
 import { useRemotePrWriter } from "@/hooks/useServerLogin";
@@ -15,6 +13,7 @@ import { PrListSkeleton } from "@/components/ui/Skeleton";
 import { PlusIcon, RefreshIcon } from "@/components/ui/icons";
 import { StackBadge } from "./pr-stack";
 import { stateView } from "./prState";
+import { PrErrorActions } from "./PrErrorActions";
 import { PrUpdatedStatus } from "./PrUpdatedStatus";
 import { ServerLoginHint } from "./ServerLoginHint";
 
@@ -39,18 +38,10 @@ function PullRequestsPanel() {
   const stackBadges = usePulls((state) => state.prStackBadges);
   const prsLoading = usePulls((state) => state.prsLoading);
   const prError = usePulls((state) => state.prError);
-  const prErrorKind = usePulls((state) => state.prErrorKind);
-  const prErrorCode = usePulls((state) => state.prErrorCode);
   const prsFetchedAt = usePulls((state) => state.prsFetchedAt);
   const refreshPullRequests = usePulls((state) => state.refreshPullRequests);
   const loadPullRequests = usePulls((state) => state.loadPullRequests);
   const openCreatePr = useUi((state) => state.openCreatePr);
-  const openAccountsSettings = useUi((state) => state.openAccountsSettings);
-  const openRepoSettings = useUi((state) => state.openRepoSettings);
-  const forge = useRepo((state) => state.forge);
-  const prAccountProvider = useAccounts((state) => state.prAccountRef()?.provider ?? null);
-  const prAccountHost = useAccounts((state) => state.prAccountRef()?.host ?? null);
-  const prAccountLogin = useAccounts((state) => state.prAccountRef()?.login ?? null);
   // Only a real (committed-to) branch can open a PR: detached or missing heads
   // resolve no branch name, and an unborn branch resolves a name but has no
   // commits, so there's nothing to open a PR from — keep "New PR" disabled even
@@ -137,88 +128,7 @@ function PullRequestsPanel() {
         {prError && !prsLoading && (
           <div className="space-y-2.5 px-2 py-3 text-[11.5px] leading-relaxed text-neutral-500 dark:text-neutral-400">
             <p>{prError}</p>
-            {forge?.kind === ForgeKind.GitHub &&
-              prAccountProvider === "native" &&
-              prErrorKind === "auth" && (
-              <div className="flex flex-wrap gap-1.5">
-                {prErrorCode === "notAuthenticated" && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      openAccountsSettings(
-                        "github",
-                        "authFailure",
-                        undefined,
-                        prAccountHost && prAccountLogin
-                          ? { host: prAccountHost, username: prAccountLogin }
-                          : undefined,
-                      )
-                    }
-                    className={cn(
-                      "rounded-md border border-black/10 px-2 py-1 text-[11.5px] font-medium text-neutral-600 hover:bg-black/5 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/5",
-                      focusRing,
-                    )}
-                  >
-                    {t("list.updateToken")}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => openRepoSettings("remotes")}
-                  className={cn(
-                    "rounded-md border border-black/10 px-2 py-1 text-[11.5px] font-medium text-neutral-600 hover:bg-black/5 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/5",
-                    focusRing,
-                  )}
-                >
-                  {t("list.switchAccount")}
-                </button>
-              </div>
-            )}
-            {(forge?.kind === ForgeKind.Gitea || forge?.kind === ForgeKind.Forgejo) &&
-              prErrorKind === "auth" && (
-              <div className="flex flex-wrap gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const host = prAccountHost ?? forge.host ?? undefined;
-                    const prefill = host
-                      ? { host, ...(prAccountLogin ? { username: prAccountLogin } : {}) }
-                      : undefined;
-                    openAccountsSettings(forge.kind as "gitea" | "forgejo", "authFailure", undefined, prefill);
-                  }}
-                  className={cn(
-                    "rounded-md border border-black/10 px-2 py-1 text-[11.5px] font-medium text-neutral-600 hover:bg-black/5 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/5",
-                    focusRing,
-                  )}
-                >
-                  {prAccountProvider === "native" ? t("list.updateToken") : t("list.addToken")}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openRepoSettings("remotes")}
-                  className={cn(
-                    "rounded-md border border-black/10 px-2 py-1 text-[11.5px] font-medium text-neutral-600 hover:bg-black/5 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/5",
-                    focusRing,
-                  )}
-                >
-                  {t("list.configureRemote")}
-                </button>
-              </div>
-            )}
-            {prErrorCode === "unsupportedForge" && (
-              <div className="flex flex-wrap gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => openRepoSettings("remotes")}
-                  className={cn(
-                    "rounded-md border border-black/10 px-2 py-1 text-[11.5px] font-medium text-neutral-600 hover:bg-black/5 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/5",
-                    focusRing,
-                  )}
-                >
-                  {t("list.configureRemote")}
-                </button>
-              </div>
-            )}
+            <PrErrorActions />
           </div>
         )}
         {!prsLoading && <ServerLoginHint />}

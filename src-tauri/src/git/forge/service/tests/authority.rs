@@ -144,3 +144,67 @@ fn ssh_gitea_remote_binds_validated_account_port_into_api_root() {
     assert_eq!(ctx.repository.host, "git.example.com:3000");
     assert_eq!(ctx.api_root, "https://git.example.com:3000");
 }
+
+#[test]
+fn portless_http_remote_rejects_ported_account_and_brackets_bare_ipv6_account() {
+    let repo = TempRepo::init(
+        "portless-http-reject-port",
+        "https://git.example.com/alice/acme.git",
+    );
+    {
+        let opened = git2::Repository::open(&repo.0).unwrap();
+        let mut cfg = opened.config().unwrap();
+        cfg.set_str("remote.origin.gitlaneForge", "gitea").unwrap();
+    }
+    let ported = GithubAccountRef {
+        provider: "native".into(),
+        host: "git.example.com:3000".into(),
+        account_id: "tok".into(),
+        login: "alice".into(),
+    };
+    let err = match context(repo.path(), Some(&ported)) {
+        Err(err) => err,
+        Ok(_) => panic!("ported account must not hijack a portless HTTP remote"),
+    };
+    assert!(
+        matches!(err, GithubError::HostMismatch { .. }),
+        "expected HostMismatch, got {err:?}"
+    );
+
+    let ipv6_repo = TempRepo::init("bare-ipv6-account", "git@[::1]:alice/acme.git");
+    {
+        let opened = git2::Repository::open(&ipv6_repo.0).unwrap();
+        let mut cfg = opened.config().unwrap();
+        cfg.set_str("remote.origin.gitlaneForge", "gitea").unwrap();
+    }
+    let bare_ipv6 = GithubAccountRef {
+        provider: "native".into(),
+        host: "::1".into(),
+        account_id: "tok".into(),
+        login: "alice".into(),
+    };
+    let (_, ctx) = context(ipv6_repo.path(), Some(&bare_ipv6)).unwrap();
+    assert_eq!(ctx.api_root, "https://[::1]");
+}
+
+#[test]
+fn unclassified_host_rejects_non_github_account_ref_instead_of_falling_back_to_gh() {
+    let repo = TempRepo::init(
+        "unclassified-non-gh-account",
+        "https://custom.example.test:3000/alice/acme.git",
+    );
+    let gitea_ref = GithubAccountRef {
+        provider: "gitea".into(),
+        host: "custom.example.test:3000".into(),
+        account_id: "tok".into(),
+        login: "alice".into(),
+    };
+    let err = match context(repo.path(), Some(&gitea_ref)) {
+        Err(err) => err,
+        Ok(_) => panic!("non-GitHub account on unclassified host must not dispatch to gh"),
+    };
+    assert!(
+        matches!(err, GithubError::UnsupportedForge { .. }),
+        "expected UnsupportedForge, got {err:?}"
+    );
+}

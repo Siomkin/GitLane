@@ -24,6 +24,9 @@ export interface ResolvedPrRemoteHosts {
   /** True when the matched remote's explicit Web URL override uses plain HTTP
    * or a reverse-proxy subpath that CLI transports (e.g. `glab`) cannot target. */
   requiresRestApi: boolean;
+  /** True for an SSH remote with no explicit Web URL override, where Rust
+   * `validate_repository_authority` allows binding a same-host ported token. */
+  allowPortFallback: boolean;
 }
 
 function providerKeyForForgeKind(kind: string): string {
@@ -125,6 +128,10 @@ export function remoteHostsFor(kind: ForgeKind): ResolvedPrRemoteHosts | null {
         remote: resolvedRemote?.name ?? null,
         webRoot: resolvedInfo?.webRoot ?? null,
         requiresRestApi: webUrlRequiresRestTransport(resolvedRemote?.webUrlOverride),
+        allowPortFallback:
+          splitAuthority(credentialHost).port === null &&
+          Boolean(resolvedInfo?.ssh) &&
+          !resolvedRemote?.webUrlOverride,
       }
     : null;
 }

@@ -4,10 +4,12 @@
 use git2::Repository;
 
 use super::super::ForgeKind;
-use super::super::parsing::{classify_host, remote_host, remote_path};
+use super::super::parsing::{classify_host, remote_host};
 use super::overrides::read_remote_override;
 use super::projects::ResolvedProject;
-use super::repository_path::{api_root_for_kind, effective_authority, remote_api_authority};
+use super::repository_path::{
+    api_root_for_kind, effective_authority, effective_repo_path_for_kind, remote_api_authority,
+};
 use super::{default_remote_name, ordered_remote_names};
 
 /// Whether `value` is exactly `OWNER/REPO` — two non-empty, non-dot-segment
@@ -67,7 +69,7 @@ pub(super) fn gh_resolved_project(repo: &Repository) -> Option<ResolvedProject> 
         // `base` means this remote's own project; anything else is an explicit
         // `OWNER/REPO` pointing at a different repository on the same host.
         let project = if resolved.eq_ignore_ascii_case("base") {
-            match remote_path(url) {
+            match effective_repo_path_for_kind(url, Some(ForgeKind::GitHub), web_override) {
                 Some(path) => path,
                 None => continue,
             }

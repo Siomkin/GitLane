@@ -29,16 +29,35 @@ impl From<HttpError> for String {
 
 pub type HttpResult = Result<HttpResponse, HttpError>;
 
-/// A completed HTTP exchange: the status code and the response body. Returned
+/// A completed HTTP exchange: status code, response headers, and body. Returned
 /// for any response the server actually sent, including 4xx/5xx.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HttpResponse {
     pub status: u16,
+    /// Response headers as `(lowercase_name, value)` pairs.
+    pub headers: Vec<(String, String)>,
     pub body: String,
 }
 
 impl HttpResponse {
     pub fn is_success(&self) -> bool {
         (200..300).contains(&self.status)
+    }
+
+    /// Return all response header values matching `name` (ASCII case-insensitive).
+    pub fn header_values<'a, 'b>(
+        &'a self,
+        name: &'b str,
+    ) -> impl Iterator<Item = &'a str> + use<'a, 'b> {
+        self.headers
+            .iter()
+            .filter(move |(k, _)| k.eq_ignore_ascii_case(name))
+            .map(|(_, v)| v.as_str())
+    }
+
+    /// Return the first response header value matching `name` (ASCII
+    /// case-insensitive).
+    pub fn header(&self, name: &str) -> Option<&str> {
+        self.header_values(name).next()
     }
 }

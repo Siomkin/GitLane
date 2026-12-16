@@ -35,8 +35,16 @@ impl MockTransport {
     }
 
     pub fn ok(status: u16, body: &str) -> HttpResult {
+        Self::ok_with_headers(status, body, &[])
+    }
+
+    pub fn ok_with_headers(status: u16, body: &str, headers: &[(&str, &str)]) -> HttpResult {
         Ok(HttpResponse {
             status,
+            headers: headers
+                .iter()
+                .map(|(k, v)| (k.to_ascii_lowercase(), (*v).to_string()))
+                .collect(),
             body: body.to_string(),
         })
     }

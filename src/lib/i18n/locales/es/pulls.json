@@ -34,7 +34,7 @@
     "truncated_one": "Mostrando el primer {{count}} commit — algunos commits no se cargaron.",
     "truncated_other": "Mostrando los primeros {{count}} commits — algunos commits no se cargaron.",
     "verified": "Verificado",
-    "verifiedTitle": "Firma verificada por GitHub"
+    "verifiedTitle": "Firma verificada por {{forge}}"
   },
   "conversation": {
     "approve": "Aprobar",

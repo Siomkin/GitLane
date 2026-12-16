@@ -2,6 +2,7 @@ import type { RemoteInfo } from "@/lib/api";
 import {
   effectiveRemoteInfo,
   FORGE_OVERRIDE_KEYS,
+  giteaProbeRoot,
   validateWebUrlOverride,
   type ForgeOverrideKey,
   type WebUrlValidation,
@@ -46,7 +47,10 @@ export function evaluateRemoteConfigDraft(
     webUrlOverride: nextWebUrl,
   });
 
-  const probeTarget = nextWebUrl ?? draftEffective.webRoot;
+  // Derive the candidate Gitea/Forgejo probe root (including any reverse-proxy
+  // subpath) independently of the current forge classification so Detect works
+  // out of the box on unclassified subpath URLs like `https://host/git/o/r.git`.
+  const probeTarget = nextWebUrl ?? giteaProbeRoot(trimmedUrl) ?? draftEffective.webRoot;
   const urlChanged = trimmedUrl !== remote.fetchUrl;
   const forgeConfigChanged =
     nextForge !== (remote.forgeOverride ?? null) || nextWebUrl !== (remote.webUrlOverride ?? null);

@@ -4,6 +4,8 @@ import {
   authoritiesMatch,
   authorityFromHttpUrl,
   effectiveRemoteInfo,
+  giteaProbeRoot,
+  normalizeCredentialHost,
   remoteProviderFromOverride,
   splitAuthority,
   validateWebUrlOverride,
@@ -57,8 +59,19 @@ describe("remoteForge", () => {
     expect(sshWithOverride.provider).toBe("gitea");
     expect(sshWithOverride.isForgeOverridden).toBe(true);
     expect(sshWithOverride.displayHost).toBe("git.example.com:3000");
-    expect(sshWithOverride.credentialHost).toBe("git.example.com:3000");
+    expect(sshWithOverride.credentialHost).toBe("git.example.com:2222");
     expect(sshWithOverride.webRoot).toBe("https://git.example.com:3000");
+
+    // HTTPS remote whose Web URL override uses a different host/port keeps the
+    // git transport URL's own credentialHost for account pickers and transport.
+    const splitHttps = effectiveRemoteInfo({
+      fetchUrl: "https://git.internal:8443/alice/acme.git",
+      pushUrl: "https://git.internal:8443/alice/acme.git",
+      forgeOverride: "gitea",
+      webUrlOverride: "https://git.example.com:3000",
+    });
+    expect(splitHttps.displayHost).toBe("git.example.com:3000");
+    expect(splitHttps.credentialHost).toBe("git.internal:8443");
 
     const httpsPort = effectiveRemoteInfo({
       fetchUrl: "https://git.example.com:3000/alice/acme.git",
@@ -90,7 +103,19 @@ describe("remoteForge", () => {
     expect(authorityFromHttpUrl("ssh://git@git.example.com:2222/a/b")).toBeNull();
     expect(webOriginForHost("git.example.com:3000")).toBe("https://git.example.com:3000");
     expect(webOriginForHost("http://git.lan:3000/git/")).toBe("http://git.lan:3000/git");
+    expect(webOriginForHost("https://")).toBeNull();
     expect(webOriginForHost("", "github.com")).toBe("https://github.com");
+
+    expect(normalizeCredentialHost("https://Git.Example.COM:3000/git")).toBe("git.example.com:3000");
+    expect(normalizeCredentialHost("http://git.lan:3000/")).toBe("git.lan:3000");
+    expect(normalizeCredentialHost("git.example.com:3000/sub")).toBe("git.example.com:3000");
+    expect(normalizeCredentialHost("https://")).toBe("");
+    expect(normalizeCredentialHost("[::1]:8443")).toBe("[::1]:8443");
+
+    expect(giteaProbeRoot("https://git.example.com/git/alice/repo.git")).toBe("https://git.example.com/git");
+    expect(giteaProbeRoot("http://git.lan:3000/sub/path/alice/repo.git")).toBe("http://git.lan:3000/sub/path");
+    expect(giteaProbeRoot("https://git.example.com:3000/alice/repo.git")).toBe("https://git.example.com:3000");
+    expect(giteaProbeRoot("ssh://git@git.example.com:2222/alice/repo.git")).toBe("https://git.example.com");
 
     expect(splitAuthority("[::1]:8443")).toEqual({ hostname: "::1", port: "8443" });
     expect(authoritiesMatch("ghe.corp:8443", "ghe.corp")).toBe(true);

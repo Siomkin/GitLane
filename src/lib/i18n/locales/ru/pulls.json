@@ -42,7 +42,7 @@
     "truncated_many": "Показаны первые {{count}} коммитов — часть коммитов не загружена.",
     "truncated_other": "Показаны первые {{count}} коммитов — часть коммитов не загружена.",
     "verified": "Подтверждено",
-    "verifiedTitle": "Подпись проверена GitHub"
+    "verifiedTitle": "Подпись проверена {{forge}}"
   },
   "conversation": {
     "approve": "Одобрить",

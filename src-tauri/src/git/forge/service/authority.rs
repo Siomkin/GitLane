@@ -44,11 +44,28 @@ pub(super) fn validate_repository_authority(
                     account_host: account.host.clone(),
                 });
             }
-            if authority.port().is_some() {
-                authority
-            } else {
-                forge::ApiAuthority::new(account.host.clone())
+            // An HTTP(S) remote without an explicit port pins the scheme's
+            // default port (80/443). Never let a ported account silently
+            // retarget it onto another port.
+            if authority.port().is_none()
+                && let Some(acct_port) = forge::ApiAuthority::new(account.host.clone()).port()
+            {
+                let default_port = if api_root
+                    .get(..7)
+                    .is_some_and(|s| s.eq_ignore_ascii_case("http://"))
+                {
+                    "80"
+                } else {
+                    "443"
+                };
+                if acct_port != default_port {
+                    return Err(GithubError::HostMismatch {
+                        repo_host: authority.into_inner(),
+                        account_host: account.host.clone(),
+                    });
+                }
             }
+            authority
         }
         Some(forge::RemoteApiAuthority::TransportHost(host)) => {
             let account_authority = forge::ApiAuthority::new(account.host.clone());

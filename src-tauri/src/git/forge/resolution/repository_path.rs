@@ -123,7 +123,12 @@ pub(crate) fn effective_repo_path_for_kind(
     let is_gitea_family = matches!(kind, Some(ForgeKind::Gitea | ForgeKind::Forgejo));
     if let Some(ov) = web_override {
         let prefix = ov.path_prefix();
-        let candidate = if !prefix.is_empty() {
+        // SSH/SCP remotes do not include an HTTP reverse-proxy prefix. Only
+        // strip the configured subpath on HTTP(S) remotes, or on Gitea/Forgejo
+        // where `is_two_segment_repo_path` guarantees a 2-segment `owner/repo`
+        // cannot lose its owner.
+        let may_carry_subpath = api_host_for(remote_url).is_some() || is_gitea_family;
+        let candidate = if !prefix.is_empty() && may_carry_subpath {
             let bare_prefix = prefix.trim_start_matches('/');
             let stripped = path
                 .strip_prefix(bare_prefix)
@@ -229,6 +234,27 @@ mod tests {
             )
             .as_deref(),
             Some("git/repo")
+        );
+        // Nested GitLab SSH path whose top-level group matches the HTTP subpath
+        // must keep the top-level group intact (SSH does not carry HTTP subpaths).
+        let gitlab_ov = parse_web_url_override("https://code.example.com/gitlab").unwrap();
+        assert_eq!(
+            effective_repo_path_for_kind(
+                "git@code.example.com:gitlab/platform/api.git",
+                Some(ForgeKind::GitLab),
+                Some(&gitlab_ov)
+            )
+            .as_deref(),
+            Some("gitlab/platform/api")
+        );
+        assert_eq!(
+            effective_repo_path_for_kind(
+                "https://code.example.com/gitlab/gitlab/platform/api.git",
+                Some(ForgeKind::GitLab),
+                Some(&gitlab_ov)
+            )
+            .as_deref(),
+            Some("gitlab/platform/api")
         );
     }
 }

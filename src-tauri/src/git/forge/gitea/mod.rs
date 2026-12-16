@@ -8,6 +8,7 @@
 
 mod dto;
 mod ops;
+mod pagination;
 mod transport;
 
 use crate::git::forge::{self, BranchAfterMerge, DraftState, ForgeKind};
@@ -188,11 +189,7 @@ impl GithubProvider for GiteaProvider {
                 &input.head,
                 &input.title,
                 &input.body,
-                if input.draft {
-                    DraftState::Draft
-                } else {
-                    DraftState::Ready
-                },
+                DraftState::from_draft(input.draft),
             )
         })
     }

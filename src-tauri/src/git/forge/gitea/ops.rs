@@ -1,12 +1,11 @@
 //! Gitea / Forgejo REST API v1 pull-request operations written once against
 //! [`GiteaApi`].
 
-use serde::de::DeserializeOwned;
 use serde_json::json;
 
 use crate::git::forge::{BranchAfterMerge, DraftState};
 use crate::git::types::{
-    FileDiff, MergeMethod, PrComment, PrCommit, PrCommitList, PrStateAction, PullRequestDetail,
+    FileDiff, MergeMethod, PrComment, PrCommitList, PrStateAction, PullRequestDetail,
     PullRequestMergeOutcome, PullRequestSummary,
 };
 use crate::num::u64_from_usize;
@@ -14,11 +13,9 @@ use crate::num::u64_from_usize;
 use super::super::diff::parse_unified_diff;
 use super::super::domain::GithubError;
 use super::super::pagination::PR_LIST_LIMIT;
-use super::dto::{GiteaComment, GiteaCommit, GiteaPullRequest, GiteaReview};
+use super::dto::{GiteaComment, GiteaCommit, GiteaPullRequest, GiteaReview, is_wip_title};
+use super::pagination::{collect_commit_pages, collect_review_pages, parse_json};
 use super::transport::GiteaApi;
-
-const COMMITS_PER_PAGE: usize = 50;
-const MAX_COMMIT_PAGES: usize = 20;
 
 /// Build `repos/{owner}/{repo}` with percent-encoded segments.
 pub fn repo_path(owner: &str, name: &str) -> String {
@@ -33,7 +30,7 @@ pub fn repo_path(owner: &str, name: &str) -> String {
 pub fn list_prs(api: &dyn GiteaApi, repo: &str) -> Result<Vec<PullRequestSummary>, GithubError> {
     let path = format!("{repo}/pulls?state=all&limit={PR_LIST_LIMIT}");
     let raw = api.get("list pull requests", &path)?;
-    let prs: Vec<GiteaPullRequest> = parse(&raw, "pull request list")?;
+    let prs: Vec<GiteaPullRequest> = parse_json(&raw, "pull request list")?;
     Ok(prs
         .into_iter()
         .map(GiteaPullRequest::into_summary)
@@ -43,7 +40,7 @@ pub fn list_prs(api: &dyn GiteaApi, repo: &str) -> Result<Vec<PullRequestSummary
 /// Resolve the pull request's canonical browser URL (read-back before writes).
 pub fn pr_url(api: &dyn GiteaApi, repo: &str, number: u64) -> Result<String, GithubError> {
     let raw = api.get("pull request detail", &format!("{repo}/pulls/{number}"))?;
-    let pr: GiteaPullRequest = parse(&raw, "pull request detail")?;
+    let pr: GiteaPullRequest = parse_json(&raw, "pull request detail")?;
     Ok(pr.html_url)
 }
 
@@ -55,43 +52,52 @@ pub fn pr_detail(
     number: u64,
 ) -> Result<PullRequestDetail, GithubError> {
     let raw = api.get("pull request detail", &format!("{repo}/pulls/{number}"))?;
-    let pr: GiteaPullRequest = parse(&raw, "pull request detail")?;
+    let pr: GiteaPullRequest = parse_json(&raw, "pull request detail")?;
 
     let diffs = pr_diff(api, repo, number)?;
     let files: Vec<String> = diffs.iter().map(|d| d.path.clone()).collect();
     let additions: u64 = diffs.iter().map(|d| u64_from_usize(d.add)).sum();
     let deletions: u64 = diffs.iter().map(|d| u64_from_usize(d.del)).sum();
 
-    let comment_list: Vec<PrComment> = api
-        .get(
-            "pull request comments",
-            &format!("{repo}/issues/{number}/comments"),
-        )
-        .ok()
-        .and_then(|body| serde_json::from_str::<Vec<GiteaComment>>(&body).ok())
-        .map(|items| items.into_iter().map(GiteaComment::into_comment).collect())
-        .unwrap_or_default();
+    let comment_list: Vec<PrComment> = optional_secondary(api.get(
+        "pull request comments",
+        &format!("{repo}/issues/{number}/comments?limit={PR_LIST_LIMIT}"),
+    ))?
+    .and_then(|body| serde_json::from_str::<Vec<GiteaComment>>(&body).ok())
+    .map(|items| items.into_iter().map(GiteaComment::into_comment).collect())
+    .unwrap_or_default();
 
-    let reviews = api
-        .get(
-            "pull request reviews",
-            &format!("{repo}/pulls/{number}/reviews"),
-        )
-        .ok()
-        .and_then(|body| serde_json::from_str::<Vec<GiteaReview>>(&body).ok())
-        .map(|items| {
-            items
-                .into_iter()
-                .filter_map(GiteaReview::into_review)
-                .collect()
-        })
-        .unwrap_or_default();
+    let reviews = optional_secondary(collect_review_pages::<GiteaReview>(
+        api,
+        "pull request reviews",
+        &format!("{repo}/pulls/{number}/reviews"),
+        "pull request reviews",
+    ))?
+    .map(|items| {
+        items
+            .into_iter()
+            .filter_map(GiteaReview::into_review)
+            .collect()
+    })
+    .unwrap_or_default();
 
-    let commits = pr_commits(api, repo, number)
+    let commits = optional_secondary(pr_commits(api, repo, number))?
         .map(|list| list.commits)
         .unwrap_or_default();
 
     Ok(pr.into_detail(files, additions, deletions, comment_list, reviews, commits))
+}
+
+/// Degrade non-fatal secondary detail reads (e.g. disabled reviews/comments)
+/// to `None` while still surfacing auth or rate-limit failures.
+fn optional_secondary<T>(res: Result<T, GithubError>) -> Result<Option<T>, GithubError> {
+    match res {
+        Ok(value) => Ok(Some(value)),
+        Err(err @ (GithubError::NotAuthenticated { .. } | GithubError::RateLimited { .. })) => {
+            Err(err)
+        }
+        Err(_) => Ok(None),
+    }
 }
 
 /// Paginated commits for a pull request.
@@ -100,23 +106,13 @@ pub fn pr_commits(
     repo: &str,
     number: u64,
 ) -> Result<PrCommitList, GithubError> {
-    let mut commits: Vec<PrCommit> = Vec::new();
-    let mut truncated = false;
-
-    for page in 1..=MAX_COMMIT_PAGES {
-        let path = format!("{repo}/pulls/{number}/commits?page={page}&limit={COMMITS_PER_PAGE}");
-        let raw = api.get("pull request commits", &path)?;
-        let batch: Vec<GiteaCommit> = parse(&raw, "pull request commits")?;
-        let count = batch.len();
-        commits.extend(batch.into_iter().map(GiteaCommit::into_commit));
-        if count < COMMITS_PER_PAGE {
-            break;
-        }
-        if page == MAX_COMMIT_PAGES {
-            truncated = true;
-        }
-    }
-
+    let (items, truncated) = collect_commit_pages::<GiteaCommit>(
+        api,
+        "pull request commits",
+        &format!("{repo}/pulls/{number}/commits"),
+        "pull request commits",
+    )?;
+    let commits = items.into_iter().map(GiteaCommit::into_commit).collect();
     Ok(PrCommitList { commits, truncated })
 }
 
@@ -136,13 +132,13 @@ pub fn create_pr(
     body: &str,
     draft: DraftState,
 ) -> Result<String, GithubError> {
+    if title.trim().is_empty() {
+        return Err(GithubError::CommandFailed(
+            "A title is required to open a pull request.".to_string(),
+        ));
+    }
     let effective_title = match draft {
-        DraftState::Draft
-            if !title.trim_start().starts_with("WIP:")
-                && !title.trim_start().starts_with("[WIP]") =>
-        {
-            format!("WIP: {title}")
-        }
+        DraftState::Draft if !is_wip_title(title) => format!("WIP: {title}"),
         _ => title.to_string(),
     };
     let payload = json!({
@@ -156,8 +152,12 @@ pub fn create_pr(
         &format!("{repo}/pulls"),
         &payload.to_string(),
     )?;
-    let created: GiteaPullRequest = parse(&raw, "created pull request")?;
-    Ok(created.html_url)
+    let created: GiteaPullRequest = parse_json(&raw, "created pull request")?;
+    Ok(if created.html_url.trim().is_empty() {
+        format!("Opened pull request #{}", created.number)
+    } else {
+        created.html_url
+    })
 }
 
 /// Submit a bodyless approval review (`POST /pulls/{number}/reviews`).
@@ -224,164 +224,5 @@ pub fn set_pr_state(
     Ok(format!("{verb} pull request #{number}."))
 }
 
-fn parse<T: DeserializeOwned>(raw: &str, what: &str) -> Result<T, GithubError> {
-    serde_json::from_str(raw)
-        .map_err(|err| GithubError::InvalidResponse(format!("Failed to parse {what}: {err}")))
-}
-
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::git::forge::gitea::transport::RestClient;
-    use crate::git::oauth::http::testing::MockTransport;
-    use crate::git::types::{Mergeable, PrState, ReviewState};
-
-    fn sample_pr_json(number: u64, state: &str, merged: bool) -> String {
-        json!({
-            "number": number,
-            "title": "Preserve custom port",
-            "body": "Keeps :3000 on links.",
-            "state": state,
-            "merged": merged,
-            "draft": false,
-            "mergeable": true,
-            "html_url": format!("https://git.example.com:3000/alice/acme/pulls/{number}"),
-            "created_at": "2026-12-16T09:00:00Z",
-            "comments": 1,
-            "user": { "login": "alice", "full_name": "Alice Example" },
-            "head": { "ref": "feat/ports" },
-            "base": { "ref": "main" }
-        })
-        .to_string()
-    }
-
-    #[test]
-    fn lists_and_maps_open_and_merged_pull_requests() {
-        let body = format!(
-            "[{},{}]",
-            sample_pr_json(42, "open", false),
-            sample_pr_json(41, "closed", true)
-        );
-        let http = MockTransport::new(vec![MockTransport::ok(200, &body)]);
-        let api = RestClient::new(
-            &http,
-            "Gitea",
-            "https://git.example.com:3000",
-            "git.example.com:3000",
-            "tok",
-        );
-
-        let prs = list_prs(&api, &repo_path("alice", "acme")).unwrap();
-        assert_eq!(prs.len(), 2);
-        assert_eq!(prs[0].number, 42);
-        assert_eq!(prs[0].state, PrState::Open);
-        assert_eq!(prs[0].mergeable, Mergeable::Yes);
-        assert_eq!(
-            prs[0].url,
-            "https://git.example.com:3000/alice/acme/pulls/42"
-        );
-        assert_eq!(prs[1].state, PrState::Merged);
-        assert_eq!(prs[1].mergeable, Mergeable::Unset);
-    }
-
-    #[test]
-    fn detail_loads_flat_comments_reviews_diff_and_commits() {
-        let diff = "diff --git a/src/a.rs b/src/a.rs\n--- a/src/a.rs\n+++ b/src/a.rs\n@@ -1 +1,2 @@\n fn a() {}\n+fn b() {}\n";
-        let comments = r#"[{"user":{"login":"bob","full_name":"Bob"},"body":"Looks good","created_at":"2026-12-16T09:10:00Z"}]"#;
-        let reviews = r#"[{"user":{"login":"bob","full_name":"Bob"},"state":"APPROVED"}]"#;
-        let commits = r#"[{"sha":"abc123","commit":{"message":"Fix port\n\ndetails","author":{"name":"Alice","date":"2026-12-16T08:00:00Z"},"verification":{"verified":true}},"author":{"login":"alice"}}]"#;
-
-        let http = MockTransport::new(vec![
-            MockTransport::ok(200, &sample_pr_json(42, "open", false)),
-            MockTransport::ok(200, diff),
-            MockTransport::ok(200, comments),
-            MockTransport::ok(200, reviews),
-            MockTransport::ok(200, commits),
-        ]);
-        let api = RestClient::new(
-            &http,
-            "Gitea",
-            "http://git.lan:3000/git",
-            "git.lan:3000",
-            "tok",
-        );
-
-        let detail = pr_detail(&api, &repo_path("alice", "acme"), 42).unwrap();
-        assert_eq!(detail.files, vec!["src/a.rs"]);
-        assert_eq!(detail.additions, 1);
-        assert_eq!(detail.comment_list.len(), 1);
-        assert_eq!(detail.comment_list[0].body, "Looks good");
-        assert_eq!(detail.reviews.len(), 1);
-        assert_eq!(detail.reviews[0].state, ReviewState::Approved);
-        assert_eq!(detail.commits.len(), 1);
-        assert_eq!(detail.commits[0].headline, "Fix port");
-        assert!(detail.commits[0].verified);
-    }
-
-    #[test]
-    fn create_merge_approve_and_close_send_expected_payloads() {
-        let http = MockTransport::new(vec![
-            MockTransport::ok(201, &sample_pr_json(50, "open", false)),
-            MockTransport::ok(200, r#"{"id":1}"#),
-            MockTransport::ok(200, ""),
-            MockTransport::ok(200, &sample_pr_json(50, "closed", false)),
-        ]);
-        let api = RestClient::new(
-            &http,
-            "Forgejo",
-            "https://code.example.com:8443",
-            "code.example.com:8443",
-            "tok",
-        );
-        let repo = repo_path("alice", "acme");
-
-        let url = create_pr(
-            &api,
-            &repo,
-            "main",
-            "feat/x",
-            "Add x",
-            "desc",
-            DraftState::Draft,
-        )
-        .unwrap();
-        assert_eq!(url, "https://git.example.com:3000/alice/acme/pulls/50");
-        approve_pr(&api, &repo, 50).unwrap();
-        merge_pr(
-            &api,
-            &repo,
-            50,
-            MergeMethod::Squash,
-            BranchAfterMerge::Delete,
-        )
-        .unwrap();
-        set_pr_state(&api, &repo, 50, PrStateAction::Close).unwrap();
-
-        let reqs = http.requests.lock().unwrap();
-        assert_eq!(reqs.len(), 4);
-        assert!(reqs[0].body.as_deref().unwrap().contains("WIP: Add x"));
-        assert!(reqs[1].body.as_deref().unwrap().contains("APPROVED"));
-        assert!(
-            reqs[2]
-                .body
-                .as_deref()
-                .unwrap()
-                .contains(r#""Do":"squash""#)
-        );
-        assert!(
-            reqs[2]
-                .body
-                .as_deref()
-                .unwrap()
-                .contains(r#""delete_branch_after_merge":true"#)
-        );
-        assert_eq!(reqs[3].method, "PATCH");
-        assert!(
-            reqs[3]
-                .body
-                .as_deref()
-                .unwrap()
-                .contains(r#""state":"closed""#)
-        );
-    }
-}
+mod tests;

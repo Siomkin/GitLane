@@ -164,6 +164,7 @@ export function createSettingsSlice(
               identitiesIntent: null,
               accountsConnectIntent: null,
               accountsConnectReason: null,
+              accountsConnectPrefill: null,
               settingsReturn: null,
               repoSettingsBindHint: s.settingsReturn,
               repoSettingsOpen: true,

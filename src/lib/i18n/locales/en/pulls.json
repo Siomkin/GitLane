@@ -34,7 +34,7 @@
     "truncated_one": "Showing the first {{count}} commit — some commits were not loaded.",
     "truncated_other": "Showing the first {{count}} commits — some commits were not loaded.",
     "verified": "Verified",
-    "verifiedTitle": "Signature verified by GitHub"
+    "verifiedTitle": "Signature verified by {{forge}}"
   },
   "conversation": {
     "approve": "Approve",

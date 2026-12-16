@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use serde::Deserialize;
 
-use crate::git::oauth::http::{HttpTransport, UreqTransport};
+use crate::git::oauth::http::{HttpError, HttpTransport, UreqTransport};
 use crate::git::types::ForgeProbeResult;
 
 use super::ForgeKind;
@@ -28,7 +28,9 @@ const PROBE_RESPONSE_LIMIT: usize = 16 * 1024;
 /// Returns an error if `web_url` is not a valid HTTP(S) base URL or if the
 /// server could not be contacted.
 pub fn probe_remote_forge(web_url: &str) -> Result<ForgeProbeResult, String> {
-    let http = UreqTransport::with_timeout(PROBE_TIMEOUT);
+    // Disallow cross-origin redirects so an arbitrary host cannot redirect the
+    // probe to another Gitea instance (or loopback) and claim its identity.
+    let http = UreqTransport::for_probe(PROBE_TIMEOUT);
     probe_with(&http, web_url)
 }
 
@@ -40,9 +42,19 @@ pub(crate) fn probe_with(
     let endpoint = format!("{}/api/v1/version", normalized.as_str());
     let headers = [("Accept", "application/json")];
 
-    let response = http
-        .get_with_limit(&endpoint, &headers, PROBE_RESPONSE_LIMIT)
-        .map_err(|err| format!("Could not reach {}: {err}", normalized.as_str()))?;
+    let response = match http.get_with_limit(&endpoint, &headers, PROBE_RESPONSE_LIMIT) {
+        Ok(resp) => resp,
+        // A large HTML 404/login page exceeds the 16 KiB probe cap; treat it as
+        // an unrecognized response rather than an unreachable host error.
+        Err(HttpError::ResponseTooLarge { .. }) => {
+            return Ok(ForgeProbeResult {
+                kind: None,
+                version: None,
+                web_url: normalized.as_str().to_string(),
+            });
+        }
+        Err(err) => return Err(format!("Could not reach {}: {err}", normalized.as_str())),
+    };
 
     if !response.is_success() {
         return Ok(ForgeProbeResult {
@@ -69,13 +81,17 @@ pub(crate) fn probe_with(
 }
 
 fn parse_gitea_version(body: &str) -> Option<String> {
+    // Gitea and Forgejo `ServerVersion` returns exclusively `{"version":"..."}`.
+    // Reject extra fields so unrelated APIs serving `{"version":...,"build":...}`
+    // at `/api/v1/version` are not misclassified as Gitea.
     #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
     struct VersionPayload {
         version: Option<String>,
     }
     let parsed: VersionPayload = serde_json::from_str(body).ok()?;
     let version = parsed.version?.trim().to_string();
-    if version.is_empty() || version.len() > 128 {
+    if version.is_empty() || version.len() > 128 || version.chars().any(char::is_control) {
         return None;
     }
     Some(version)
@@ -132,18 +148,21 @@ mod tests {
     }
 
     #[test]
-    fn non_2xx_or_non_json_returns_none_gracefully() {
+    fn non_2xx_non_json_oversized_and_extra_field_payloads_return_none_gracefully() {
         let http = MockTransport::new(vec![
             MockTransport::ok(404, "not found"),
             MockTransport::ok(200, "<html>login</html>"),
+            Err(HttpError::ResponseTooLarge {
+                limit: PROBE_RESPONSE_LIMIT,
+            }),
+            MockTransport::ok(200, r#"{"version":"2.1.0","build":"abc"}"#),
+            MockTransport::ok(200, "{\"version\":\"1.23.4\\ninjected\"}"),
         ]);
-        let r1 = probe_with(&http, "https://git.example.com:3000").unwrap();
-        assert_eq!(r1.kind, None);
-        assert_eq!(r1.version, None);
-
-        let r2 = probe_with(&http, "https://git.example.com:3000").unwrap();
-        assert_eq!(r2.kind, None);
-        assert_eq!(r2.version, None);
+        for _ in 0..5 {
+            let res = probe_with(&http, "https://git.example.com:3000").unwrap();
+            assert_eq!(res.kind, None, "unexpected kind: {res:?}");
+            assert_eq!(res.version, None, "unexpected version: {res:?}");
+        }
     }
 
     #[test]

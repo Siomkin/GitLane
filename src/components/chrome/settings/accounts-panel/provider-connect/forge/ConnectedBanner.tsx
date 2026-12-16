@@ -5,6 +5,7 @@
 
 import { useTranslation } from "react-i18next";
 import type { ForgeAuthStatus } from "@/lib/api";
+import { supportsPullRequestsViaForgeAuth } from "@/lib/forgeHelp";
 import type { StoredProviderToken } from "@/store/accounts";
 import { accountHandle, prSupportedFor } from "@/components/chrome/settings/accounts-panel/providers";
 
@@ -59,7 +60,7 @@ export function ConnectedBanner({
       <p className={bodyCls}>
         {!prSupportedFor(status.provider) ? (
           <>{t("accounts.connect.banner.noPrsYet", { forge: status.forge })}</>
-        ) : status.cli ? (
+        ) : supportsPullRequestsViaForgeAuth(status.provider) && status.cli ? (
           <>
             {t("accounts.connect.banner.prsViaCliBefore", { forge: status.forge })}{" "}
             <code className="font-mono">{cli}</code>{" "}

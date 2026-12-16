@@ -286,6 +286,24 @@ describe("saveTransportToken (GitLab, Bitbucket)", () => {
     expect(useAccounts.getState().providerTokens).toEqual({});
   });
 
+  it("normalizes a pasted full URL host into host:port before saving a provider token", async () => {
+    const giteaRemote = remote("origin", "https://git.example.com:3000/alice/repo.git");
+    useRepo.setState({ summary, remotes: [giteaRemote] });
+
+    const outcome = await useAccounts
+      .getState()
+      .saveTransportToken("gitea", "https://Git.Example.COM:3000/git", "alice", "gt-tok");
+
+    expect(invokeMock).toHaveBeenCalledWith("save_provider_token", {
+      provider: "gitea",
+      host: "git.example.com:3000",
+      accountId: "alice",
+      login: "alice",
+      token: "gt-tok",
+    });
+    expect(outcome).toMatchObject({ ok: true, checks: [{ remote: "origin", ok: true }] });
+  });
+
   it("asks for the username in generic words", async () => {
     await expect(useAccounts.getState().saveTransportToken("gitlab", "gitlab.com", " ", "t")).resolves.toMatchObject({
       ok: false,

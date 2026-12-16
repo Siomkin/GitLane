@@ -10,12 +10,14 @@ use crate::git::oauth::http::HttpTransport;
 
 use super::super::domain::GithubError;
 use super::super::rest;
+use super::pagination::{GiteaPage, page_from_response};
 
 pub(super) const DIFF_RESPONSE_LIMIT: usize = super::super::bounded_output::DIFF_STDOUT_LIMIT;
 
 /// Gitea / Forgejo REST API v1 transport (`path` is relative to `{web_root}/api/v1`).
 pub trait GiteaApi {
     fn get(&self, operation: &'static str, path: &str) -> Result<String, GithubError>;
+    fn get_page(&self, operation: &'static str, path: &str) -> Result<GiteaPage, GithubError>;
     fn get_text(&self, operation: &'static str, path: &str) -> Result<String, GithubError>;
     fn post_json(
         &self,
@@ -72,6 +74,11 @@ impl GiteaApi for RestClient<'_> {
         self.rest.get_json(operation, path)
     }
 
+    fn get_page(&self, operation: &'static str, path: &str) -> Result<GiteaPage, GithubError> {
+        let resp = self.rest.get_json_response(operation, path)?;
+        Ok(page_from_response(resp))
+    }
+
     fn get_text(&self, operation: &'static str, path: &str) -> Result<String, GithubError> {
         self.rest.get_text(operation, path, DIFF_RESPONSE_LIMIT)
     }
@@ -123,8 +130,15 @@ fn map_http_error(
     let detail = gitea_message(body);
     match status {
         401 => super::token_rejected(forge, host),
+        // Gitea/Forgejo returns HTTP 403 for both insufficient token scopes
+        // (sometimes without the literal word "scope") and missing repository
+        // permissions. Surface `NotAuthenticated` so token recovery stays
+        // available while keeping permission-denied wording clear.
         403 => match detail {
-            Some(msg) if msg.to_ascii_lowercase().contains("scope") => {
+            Some(msg)
+                if msg.to_ascii_lowercase().contains("scope")
+                    || msg.to_ascii_lowercase().contains("token") =>
+            {
                 GithubError::NotAuthenticated {
                     host: host.to_string(),
                     account: None,
@@ -133,7 +147,20 @@ fn map_http_error(
                     )),
                 }
             }
-            _ => GithubError::PermissionDenied { operation },
+            Some(msg) => GithubError::NotAuthenticated {
+                host: host.to_string(),
+                account: None,
+                hint: Some(format!(
+                    "{msg} Your {forge} account or saved keychain token for {host} lacks permission to {operation}. Check your repository permissions or update the token in Settings → Accounts with repository and issue read/write scopes."
+                )),
+            },
+            None => GithubError::NotAuthenticated {
+                host: host.to_string(),
+                account: None,
+                hint: Some(format!(
+                    "Permission denied to {operation} on {host}. Check your repository permissions or update your {forge} access token in Settings → Accounts with repository and issue read/write scopes."
+                )),
+            },
         },
         404 => GithubError::CommandFailed(
             detail.unwrap_or_else(|| format!("{forge} returned 404 for {operation}.")),
@@ -202,6 +229,8 @@ mod tests {
                 403,
                 &format!(r#"{{"message":"missing scope for {secret}"}}"#),
             ),
+            MockTransport::ok(403, r#"{"message":"user should have permission to write"}"#),
+            MockTransport::ok(403, ""),
             Err(HttpError::Transport(format!(
                 "failed sending Authorization: token {secret}"
             ))),
@@ -222,12 +251,43 @@ mod tests {
         assert!(msg401.contains("git.lan:3000"), "{msg401}");
         assert!(!msg401.contains("No Gitea"), "{msg401}");
 
-        let err403 = client
+        let err403_scope = client
             .get("list pull requests", "repos/a/b/pulls")
             .unwrap_err();
-        let msg403 = err403.to_ipc_string();
-        assert!(!msg403.contains(secret), "secret leaked: {msg403}");
-        assert!(msg403.contains("Settings → Accounts"), "{msg403}");
+        assert!(matches!(err403_scope, GithubError::NotAuthenticated { .. }));
+        let msg403_scope = err403_scope.to_ipc_string();
+        assert!(
+            !msg403_scope.contains(secret),
+            "secret leaked: {msg403_scope}"
+        );
+        assert!(
+            msg403_scope.contains("Settings → Accounts"),
+            "{msg403_scope}"
+        );
+
+        // Non-"scope" 403 responses preserve permission-denied wording AND keep token recovery.
+        let err403_perm = client
+            .get("merge pull request", "repos/a/b/pulls/1/merge")
+            .unwrap_err();
+        assert!(matches!(err403_perm, GithubError::NotAuthenticated { .. }));
+        let msg403_perm = err403_perm.to_ipc_string();
+        assert!(
+            msg403_perm.contains("user should have permission to write"),
+            "{msg403_perm}"
+        );
+        assert!(msg403_perm.contains("lacks permission"), "{msg403_perm}");
+        assert!(msg403_perm.contains("Settings → Accounts"), "{msg403_perm}");
+
+        let err403_empty = client
+            .get("list pull requests", "repos/a/b/pulls")
+            .unwrap_err();
+        assert!(matches!(err403_empty, GithubError::NotAuthenticated { .. }));
+        let msg403_empty = err403_empty.to_ipc_string();
+        assert!(msg403_empty.contains("Permission denied"), "{msg403_empty}");
+        assert!(
+            msg403_empty.contains("Settings → Accounts"),
+            "{msg403_empty}"
+        );
 
         let net_err = client
             .get("list pull requests", "repos/a/b/pulls")

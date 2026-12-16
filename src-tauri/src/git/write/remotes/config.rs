@@ -280,7 +280,12 @@ fn validate_remote_config_name(name: &str) -> Result<(), String> {
 fn write_or_unset_local_config(repo: &str, key: &str, value: Option<&str>) -> Result<(), String> {
     match value {
         Some(val) => {
-            run_git(repo, &["config", "--local", "--", key, val])?;
+            // `--replace-all` keeps writes idempotent even when manual edits left
+            // duplicate values in `.git/config`.
+            run_git(
+                repo,
+                &["config", "--local", "--replace-all", "--", key, val],
+            )?;
         }
         None => {
             // Exit 5 means the key was already absent — idempotent clear.

@@ -327,6 +327,15 @@ describe("LeftPanel pull request list", () => {
       host: "git.example.com:3000",
       username: "alice",
     });
+
+    // Ambiguous 403 permission errors on Gitea/Forgejo still keep Update token visible.
+    usePulls.setState({
+      prError: "Permission denied to list pull requests on git.example.com:3000.",
+      prErrorKind: "auth",
+      prErrorCode: "permissionDenied",
+    });
+    rerender(<LeftPanel />);
+    expect(screen.getByRole("button", { name: "Update token" })).toBeInTheDocument();
   });
 
   it("offers Configure remote when PR loading hits unsupportedForge", () => {

@@ -539,4 +539,35 @@ describe("RemotesPanel — self-hosted Gitea override & Detect", () => {
     expect(screen.queryByText(/connection timed out/i)).toBeNull();
     expect(screen.getByLabelText("Forge type for origin")).toHaveValue("");
   });
+
+  it("probes the inferred reverse-proxy subpath on unclassified HTTP remotes before forge selection", async () => {
+    const subpathOrigin: RemoteInfo = {
+      name: "origin",
+      fetchUrl: "https://git.example.com:3000/git/alice/repo.git",
+      pushUrl: "https://git.example.com:3000/git/alice/repo.git",
+      isDefault: true,
+    };
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "list_remotes") return Promise.resolve([subpathOrigin]);
+      if (cmd === "probe_remote_forge") {
+        return Promise.resolve({
+          kind: ForgeKind.Gitea,
+          version: "1.23.4",
+          webUrl: "https://git.example.com:3000/git",
+        });
+      }
+      return Promise.resolve([]);
+    });
+
+    render(<RemotesPanel />);
+    fireEvent.click(await screen.findByRole("button", { name: "Set forge…" }));
+    fireEvent.click(screen.getByRole("button", { name: "Detect" }));
+
+    await waitFor(() =>
+      expect(invokeMock).toHaveBeenCalledWith("probe_remote_forge", {
+        webUrl: "https://git.example.com:3000/git",
+      }),
+    );
+    expect(await screen.findByText(/Detected Gitea/i)).toBeInTheDocument();
+  });
 });

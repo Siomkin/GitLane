@@ -48,4 +48,4 @@ Self-hosted Gitea and Forgejo servers on custom domains (without a `gitea` or `f
   - Gitea REST requests MUST strip `Authorization` on cross-origin or scheme-downgrade redirects and redact the raw token + `Authorization: token …` header via `rest::RestClient`.
   - Writing `remote.<name>.gitlaneForge` / `remote.<name>.gitlaneWebUrl` MUST validate remote names, allowlist forge enum values, reject credentials/userinfo or non-HTTP(S) schemes in `gitlaneWebUrl`, and shell out via real `git config` (`--local`) with `--` argument separation.
 - **IPC & remote classification:** New/extended remote config commands (`set_remote_forge_config`, `probe_remote_forge`) will land across all 4 IPC layers and be classified in `agent/dispatch.rs` (`set_remote_forge_config` remote-capable so SSH remote tabs can edit `.git/config`; `probe_remote_forge` local-only or explicitly classified per `remote_split.rs`).
-- **i18n:** Updates across all 6 frontend locales (`en`, `de`, `es`, `fr`, `ja`, `zh-CN`).
+- **i18n:** Updates across all 6 frontend locales (`en`, `de`, `es`, `fr`, `ru`, `zh-CN`).

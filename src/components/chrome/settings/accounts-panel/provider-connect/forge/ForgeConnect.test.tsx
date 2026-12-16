@@ -504,4 +504,20 @@ describe("ForgeConnect", () => {
     expect(screen.getByText("bitbucket.example")).toBeInTheDocument();
     expect(methodBadge()).toBeNull();
   });
+
+  it("does not tell tea-only Gitea users that pull requests work through tea CLI", () => {
+    const teaSignedIn: ForgeAuthStatus = {
+      ...gitlab,
+      provider: "gitea",
+      forge: "Gitea",
+      cli: "tea",
+      authenticated: true,
+      authMethod: "Access token (OS keychain) or tea CLI",
+      docsUrl: "https://docs.gitea.com/development/api-usage",
+    };
+    show(teaSignedIn);
+
+    expect(screen.queryByText(/work through the/i)).toBeNull();
+    expect(screen.getByText(/Pull requests still need a provider API credential/i)).toBeInTheDocument();
+  });
 });

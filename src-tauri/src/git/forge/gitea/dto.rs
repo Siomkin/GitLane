@@ -68,7 +68,7 @@ pub struct GiteaPullRequest {
     #[serde(default)]
     pub html_url: String,
     #[serde(default)]
-    pub created_at: String,
+    pub created_at: Option<String>,
     #[serde(default)]
     pub comments: u64,
     #[serde(default)]
@@ -117,7 +117,7 @@ impl GiteaPullRequest {
     }
 
     fn is_draft_pr(&self) -> bool {
-        self.draft || self.title.starts_with("WIP:") || self.title.starts_with("[WIP]")
+        self.draft || is_wip_title(&self.title)
     }
 
     pub fn into_summary(self) -> PullRequestSummary {
@@ -134,7 +134,7 @@ impl GiteaPullRequest {
                 login: String::new(),
                 name: String::new(),
             }),
-            created_at: self.created_at,
+            created_at: self.created_at.unwrap_or_default(),
             additions: self.additions.unwrap_or(0),
             deletions: self.deletions.unwrap_or(0),
             changed_files: self.changed_files.unwrap_or(0),
@@ -173,7 +173,7 @@ impl GiteaPullRequest {
                 login: String::new(),
                 name: String::new(),
             }),
-            created_at: self.created_at,
+            created_at: self.created_at.unwrap_or_default(),
             additions: self.additions.unwrap_or(additions),
             deletions: self.deletions.unwrap_or(deletions),
             changed_files,
@@ -222,7 +222,7 @@ pub struct GiteaComment {
     #[serde(default)]
     pub body: String,
     #[serde(default)]
-    pub created_at: String,
+    pub created_at: Option<String>,
 }
 
 impl GiteaComment {
@@ -233,7 +233,7 @@ impl GiteaComment {
                 name: String::new(),
             }),
             body: self.body,
-            created_at: self.created_at,
+            created_at: self.created_at.unwrap_or_default(),
         }
     }
 }
@@ -244,17 +244,28 @@ pub struct GiteaReview {
     pub user: Option<GiteaUser>,
     #[serde(default)]
     pub state: String,
+    #[serde(default)]
+    pub dismissed: bool,
 }
 
 impl GiteaReview {
     pub fn into_review(self) -> Option<PrReview> {
-        let state = match self.state.to_ascii_uppercase().as_str() {
-            "APPROVED" => ReviewState::Approved,
-            "REQUEST_CHANGES" | "CHANGES_REQUESTED" => ReviewState::ChangesRequested,
-            "COMMENT" | "COMMENTED" => ReviewState::Commented,
-            "DISMISSED" => ReviewState::Dismissed,
-            "PENDING" | "" => return None,
-            other => ReviewState::from(other),
+        let upper = self.state.to_ascii_uppercase();
+        if matches!(upper.as_str(), "PENDING" | "REQUEST_REVIEW" | "") {
+            return None;
+        }
+        // Gitea/Forgejo preserves `"state": "APPROVED"` on dismissed reviews
+        // and marks dismissal via `"dismissed": true`.
+        let state = if self.dismissed {
+            ReviewState::Dismissed
+        } else {
+            match upper.as_str() {
+                "APPROVED" => ReviewState::Approved,
+                "REQUEST_CHANGES" | "CHANGES_REQUESTED" => ReviewState::ChangesRequested,
+                "COMMENT" | "COMMENTED" => ReviewState::Commented,
+                "DISMISSED" => ReviewState::Dismissed,
+                other => ReviewState::from(other),
+            }
         };
         Some(PrReview {
             author: self.user.map(GiteaUser::into_author).unwrap_or(PrAuthor {
@@ -264,6 +275,18 @@ impl GiteaReview {
             state,
         })
     }
+}
+
+/// Whether a PR title already carries Gitea/Forgejo's `WIP:` / `[WIP]` draft
+/// prefix (case-insensitive, ignoring leading whitespace).
+pub(super) fn is_wip_title(title: &str) -> bool {
+    let trimmed = title.trim_start();
+    trimmed
+        .get(..4)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case("wip:"))
+        || trimmed
+            .get(..5)
+            .is_some_and(|prefix| prefix.eq_ignore_ascii_case("[wip]"))
 }
 
 #[derive(Debug, Clone, Deserialize)]

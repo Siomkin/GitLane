@@ -58,7 +58,7 @@ export function remoteProviderFromOverride(override: string | null | undefined):
 export function validateWebUrlOverride(raw: string): WebUrlValidation {
   const trimmed = raw.trim();
   if (!trimmed) return { ok: true, normalized: null };
-  if (/[\s\u0000-\u001f\u007f]/.test(trimmed)) return { ok: false, errorKey: "invalid" };
+  if (/[\s\\\u0000-\u001f\u007f]/.test(trimmed)) return { ok: false, errorKey: "invalid" };
   if (trimmed.includes("?") || trimmed.includes("#")) {
     return { ok: false, errorKey: "queryOrFragment" };
   }
@@ -71,7 +71,15 @@ export function validateWebUrlOverride(raw: string): WebUrlValidation {
   const pathPart = slashIdx >= 0 ? rest.slice(slashIdx).replace(/\/+$/, "") : "";
   if (!authority) return { ok: false, errorKey: "invalid" };
   if (authority.includes("@")) return { ok: false, errorKey: "credentials" };
-  if (pathPart.split("/").includes("..")) return { ok: false, errorKey: "invalid" };
+  if (
+    pathPart &&
+    pathPart
+      .slice(1)
+      .split("/")
+      .some((seg) => seg === "" || seg === "." || seg === "..")
+  ) {
+    return { ok: false, errorKey: "invalid" };
+  }
 
   try {
     const parsed = new URL(`${scheme}://${authority}${pathPart}`);
@@ -102,6 +110,18 @@ export function authorityFromHttpUrl(url: string | null | undefined): string | n
   }
 }
 
+/** Normalize user-entered host input (`host`, `host:port`, or a full
+ * `http(s)://host[:port][/path]` URL) into the lowercase `host[:port]`
+ * authority used as the OS keychain and git-credential host key. */
+export function normalizeCredentialHost(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+  if (/^https?:\/\//i.test(trimmed)) {
+    return authorityFromHttpUrl(trimmed) ?? "";
+  }
+  return trimmed.replace(/[/?#].*$/, "").toLowerCase();
+}
+
 function giteaHttpSubpath(rawUrl: string): string {
   try {
     const parsed = new URL(rawUrl.trim());
@@ -119,6 +139,26 @@ function giteaHttpSubpath(rawUrl: string): string {
   } catch {
     return "";
   }
+}
+
+function defaultWebRoot(
+  rawUrl: string,
+  info: Pick<RemoteUrlInfo, "ssh" | "credentialHost" | "host">,
+  includeGiteaSubpath: boolean,
+): string | null {
+  if (!info.ssh && info.credentialHost) {
+    const scheme = rawUrl.trim().toLowerCase().startsWith("http://") ? "http" : "https";
+    const subpath = includeGiteaSubpath ? giteaHttpSubpath(rawUrl) : "";
+    return `${scheme}://${info.credentialHost}${subpath}`;
+  }
+  return info.host ? `https://${info.host}` : null;
+}
+
+/** Derive the candidate Gitea/Forgejo HTTP(S) probe root from a raw remote URL,
+ * including any reverse-proxy subpath preceding `owner/repo`, independent of
+ * whether the remote is already classified as Gitea or Forgejo. */
+export function giteaProbeRoot(rawUrl: string): string | null {
+  return defaultWebRoot(rawUrl, detectRemoteUrl(rawUrl), true);
 }
 
 /** Compute effective remote metadata combining raw URL parsing with `.git/config`
@@ -139,22 +179,15 @@ export function effectiveRemoteInfo(remote: {
   const overrideAuthority = authorityFromHttpUrl(webOverride);
   const httpAuthority = !info.ssh ? info.credentialHost : null;
   const displayHost = overrideAuthority ?? httpAuthority ?? info.host;
-
-  let webRoot: string | null = null;
-  if (webOverride) {
-    webRoot = webOverride;
-  } else if (httpAuthority) {
-    const scheme = rawUrl.trim().toLowerCase().startsWith("http://") ? "http" : "https";
-    const subpath = provider === "gitea" || provider === "forgejo" ? giteaHttpSubpath(rawUrl) : "";
-    webRoot = `${scheme}://${httpAuthority}${subpath}`;
-  } else if (info.host) {
-    webRoot = `https://${info.host}`;
-  }
+  const webRoot =
+    webOverride ?? defaultWebRoot(rawUrl, info, provider === "gitea" || provider === "forgejo");
 
   return {
     ...info,
     provider,
-    credentialHost: overrideAuthority ?? info.credentialHost,
+    // Keep the git transport URL's own credentialHost intact so transport
+    // account pickers never disagree with `transportAuthForRemote`.
+    credentialHost: info.credentialHost,
     displayHost,
     webRoot,
     isForgeOverridden: overrideProvider !== null,

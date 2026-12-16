@@ -190,13 +190,18 @@ export interface SshKeyHelp {
 /** Normalize a host, `host:port`, or full `http(s)://host:port[/subpath]` into
  * an origin/base URL preserving scheme, explicit port, and subpath. */
 export function webOriginForHost(hostOrUrl: string, fallbackHost = ""): string | null {
-  const trimmed = hostOrUrl.trim().replace(/\/+$/, "");
+  const trimmed = hostOrUrl.trim();
   if (!trimmed) {
     const fb = fallbackHost.trim().replace(/\/+$/, "");
     return fb ? `https://${fb}` : null;
   }
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  return `https://${trimmed}`;
+  const schemeMatch = trimmed.match(/^(https?):\/\/(.*)$/i);
+  if (schemeMatch) {
+    const rest = schemeMatch[2].replace(/\/+$/, "");
+    return rest ? `${schemeMatch[1].toLowerCase()}://${rest}` : null;
+  }
+  const bare = trimmed.replace(/\/+$/, "");
+  return bare ? `https://${bare}` : null;
 }
 
 /** Where to add an SSH key + how-to, per provider. SSH is a key-based transport

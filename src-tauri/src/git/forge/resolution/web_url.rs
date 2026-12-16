@@ -45,8 +45,8 @@ pub(crate) fn parse_web_url_override(raw: &str) -> Result<NormalizedWebUrl, Stri
     if trimmed.is_empty() {
         return Err("Web URL cannot be empty.".into());
     }
-    if trimmed.chars().any(|c| c.is_whitespace() || c.is_control()) {
-        return Err("Web URL cannot contain spaces or control characters.".into());
+    if trimmed.chars().any(|c| c.is_whitespace() || c.is_control()) || trimmed.contains('\\') {
+        return Err("Web URL cannot contain spaces, backslashes, or control characters.".into());
     }
     if trimmed.contains('?') || trimmed.contains('#') {
         return Err("Web URL cannot include a query string or fragment.".into());
@@ -79,8 +79,12 @@ pub(crate) fn parse_web_url_override(raw: &str) -> Result<NormalizedWebUrl, Stri
     let path_prefix = if path_trimmed.is_empty() {
         String::new()
     } else {
-        if path_trimmed.split('/').any(|seg| seg == "..") {
-            return Err("Web URL path cannot contain '..' segments.".into());
+        let relative = path_trimmed.strip_prefix('/').unwrap_or(path_trimmed);
+        if relative
+            .split('/')
+            .any(|seg| seg.is_empty() || seg == "." || seg == "..")
+        {
+            return Err("Web URL path cannot contain empty, '.', or '..' path segments.".into());
         }
         path_trimmed.to_string()
     };
@@ -109,8 +113,12 @@ fn validate_authority(authority: &str) -> Result<(), String> {
             return Err("Web URL has an unclosed IPv6 address bracket.".into());
         };
         let host_inner = &authority[1..close];
-        if host_inner.is_empty() {
-            return Err("Web URL has an empty IPv6 host.".into());
+        if host_inner.is_empty()
+            || !host_inner
+                .chars()
+                .all(|c| c.is_ascii_hexdigit() || matches!(c, ':' | '.' | '%' | '-' | '_'))
+        {
+            return Err("Web URL has an invalid IPv6 host.".into());
         }
         let suffix = &authority[close + 1..];
         if !suffix.is_empty() {
@@ -123,7 +131,11 @@ fn validate_authority(authority: &str) -> Result<(), String> {
     }
 
     let host = authority_hostname(authority);
-    if host.is_empty() || host.contains(':') || host.contains('[') || host.contains(']') {
+    if host.is_empty()
+        || !host
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-'))
+    {
         return Err("Web URL host is invalid.".into());
     }
     if let Some(port_str) = authority_port(authority) {
@@ -141,18 +153,30 @@ fn validate_port(port_str: &str) -> Result<(), String> {
     }
 }
 
+/// Format an authority for URL interpolation, bracketing bare IPv6 literals
+/// (e.g. `"::1"` → `"[::1]"`).
+fn url_safe_authority(authority: &str) -> String {
+    let lower = authority.trim().to_ascii_lowercase();
+    if !lower.starts_with('[') && lower.contains(':') && authority_port(&lower).is_none() {
+        format!("[{lower}]")
+    } else {
+        lower
+    }
+}
+
 /// Replace the authority portion of a normalized `scheme://authority[subpath]`
 /// root with `authority`, preserving scheme and reverse-proxy subpath.
 pub(crate) fn web_root_with_authority(web_root: &str, authority: &str) -> String {
+    let formatted = url_safe_authority(authority);
     if let Ok(parsed) = parse_web_url_override(web_root) {
         return format!(
             "{}://{}{}",
             parsed.scheme(),
-            authority.to_ascii_lowercase(),
+            formatted,
             parsed.path_prefix()
         );
     }
-    format!("https://{}", authority.to_ascii_lowercase())
+    format!("https://{formatted}")
 }
 
 /// Canonical lowercase scheme + authority + preserved subpath (no trailing `/`)
@@ -200,6 +224,11 @@ mod tests {
             "https://git.example.com:99999",
             "https://git.example.com:abc",
             "https://git.example.com/../../etc",
+            "https://git.example.com/git/.",
+            "https://git.example.com/git//sub",
+            "https://evil.com\\.git.example.com",
+            "https://git.example.com;bad",
+            "https://[bad!ip]:3000",
             "https://git.example.com /path",
         ] {
             assert!(
@@ -207,5 +236,17 @@ mod tests {
                 "expected error for {bad:?}"
             );
         }
+    }
+
+    #[test]
+    fn web_root_with_authority_brackets_bare_ipv6_literals() {
+        assert_eq!(
+            web_root_with_authority("https://[::1]/git", "::1"),
+            "https://[::1]/git"
+        );
+        assert_eq!(
+            web_root_with_authority("https://[::1]", "[::1]:8443"),
+            "https://[::1]:8443"
+        );
     }
 }

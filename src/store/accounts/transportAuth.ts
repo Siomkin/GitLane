@@ -23,6 +23,7 @@ import {
 import { accountMatchesRemoteHost } from "@/store/accountBindings";
 import type { Account } from "@/store/accounts/ghAccounts";
 import { remoteHostsFor } from "@/store/accounts/prRemoteHosts";
+import { selectPrProviderToken, type PrTokenProvider } from "@/store/accounts/prTokenSelection";
 import { captureRepoMutationTarget } from "@/store/accounts/repoMutation";
 import {
   pickProviderTokenForHost,
@@ -137,14 +138,24 @@ export function createTransportAuthSlice(get: () => TransportAuthHost): Transpor
       : null;
   };
 
+  const pickPrToken = (
+    hosts: NonNullable<ReturnType<typeof remoteHostsFor>>,
+    provider: PrTokenProvider,
+  ): StoredProviderToken | undefined =>
+    selectPrProviderToken(
+      get().providerTokens,
+      hosts,
+      provider,
+      hosts.remote ? remoteTokenChoice(hosts.remote) : undefined,
+    );
+
   const resolveTokenFor = (
     kind: ForgeKind,
     provider: "bitbucket" | "gitea" | "forgejo",
   ) => {
     const hosts = remoteHostsFor(kind);
     if (!hosts) return null;
-    const chosen = hosts.remote ? remoteTokenChoice(hosts.remote) : undefined;
-    return pickProviderTokenForHost(get().providerTokens, hosts.credentialHost, provider, chosen);
+    return pickPrToken(hosts, provider) ?? null;
   };
 
   const tokenAccountRefFor = (
@@ -180,8 +191,7 @@ export function createTransportAuthSlice(get: () => TransportAuthHost): Transpor
           const username = glab?.account?.username;
           return { ready: true, label: username ? `@${username}` : "glab", awaitsForgeAuth: true };
         }
-        const chosen = hosts.remote ? remoteTokenChoice(hosts.remote) : undefined;
-        const token = pickProviderTokenForHost(get().providerTokens, hosts.credentialHost, "gitlab", chosen);
+        const token = pickPrToken(hosts, "gitlab");
         return { ready: Boolean(token), label: token ? `@${token.login}` : null, awaitsForgeAuth: true };
       }
       case ForgeKind.Bitbucket:
@@ -239,8 +249,7 @@ export function createTransportAuthSlice(get: () => TransportAuthHost): Transpor
       // backend's REST client. Pass the token's non-secret keychain locator — the
       // `native` provider tag routes to the GitLab provider (dispatch is by the
       // repo's forge, not this field); the token itself never leaves Rust.
-      const chosen = hosts.remote ? remoteTokenChoice(hosts.remote) : undefined;
-      const token = pickProviderTokenForHost(get().providerTokens, hosts.credentialHost, "gitlab", chosen);
+      const token = pickPrToken(hosts, "gitlab");
       if (token) {
         return {
           provider: "native",

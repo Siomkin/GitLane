@@ -104,11 +104,13 @@ impl GithubRepository {
 }
 
 pub fn host_without_scheme(host: &str) -> String {
-    host.trim()
-        .trim_start_matches("https://")
-        .trim_start_matches("http://")
+    let lower = host.trim().to_ascii_lowercase();
+    lower
+        .strip_prefix("https://")
+        .or_else(|| lower.strip_prefix("http://"))
+        .unwrap_or(&lower)
         .trim_end_matches('/')
-        .to_ascii_lowercase()
+        .to_string()
 }
 
 pub fn normalize_account_ref(account: &GithubAccountRef) -> GithubAccountRef {
@@ -127,6 +129,10 @@ mod tests {
     #[test]
     fn host_without_scheme_strips_scheme_and_slash() {
         assert_eq!(host_without_scheme("https://GitHub.com/"), "github.com");
+        assert_eq!(
+            host_without_scheme("HTTPS://Git.Example.com:3000/"),
+            "git.example.com:3000"
+        );
         assert_eq!(
             host_without_scheme("github.example.com"),
             "github.example.com"
