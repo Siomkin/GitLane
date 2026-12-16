@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>#759 — Stash Apply/Pop Conflict Resolution Flow</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:  #f5f5f5;
+      --color-ink:    #2d3142;
+      --color-muted:  #4f5d75;
+      --color-accent: #bf4520;
+      --font-sans:    'Geist', system-ui, sans-serif;
+      --font-serif:   'Instrument Serif', serif;
+      --font-mono:    'Geist Mono', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+    .frame { max-width: 1120px; width: 100%; padding: 24px; background: var(--color-paper); }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.45rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.25rem;
+    }
+    svg { width: 100%; min-width: 1040px; display: block; }
+  </style>
+</head>
+<body>
+  <figure class="frame" data-export>
+    <p class="eyebrow">#759 · Before / After Flow</p>
+    <h1>How stash apply/pop conflicts open and exit the conflict workspace</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1080 560" role="img" aria-labelledby="t1 d1" xmlns="http://www.w3.org/2000/svg">
+        <title id="t1">Stash apply/pop conflict detection and workspace routing before and after #759</title>
+        <desc id="d1">Compares the old dead-end flow where stash apply conflicts returned OperationKind::None with the new flow where operation_status reports OperationKind::Unmerged, runMaybeConflict guards against staleLease and unrelated operations, and ConflictWorkspace resolves and auto-exits when the last conflicted file is staged.</desc>
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M1,2 L9,5 L1,8 Z" fill="#4f5d75" />
+          </marker>
+          <marker id="arr-acc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M1,2 L9,5 L1,8 Z" fill="#bf4520" />
+          </marker>
+        </defs>
+        <!-- Top panel: BEFORE -->
+        <rect x="8" y="8" width="1064" height="126" rx="10" fill="#ffffff" stroke="#d5d9e2" stroke-width="1.2" />
+        <text x="24" y="30" font-family="Geist Mono, monospace" font-size="10.5" font-weight="600" letter-spacing="0.08em" fill="#4f5d75">BEFORE — DEAD END IN WORKING INSPECTOR</text>
+
+        <rect x="24" y="46" width="230" height="70" rx="8" fill="#f9fafb" stroke="#cbd2df" stroke-width="1.2" />
+        <text x="139" y="74" text-anchor="middle" font-family="Geist, sans-serif" font-size="13" font-weight="600" fill="#2d3142">applyStash (runOp)</text>
+        <text x="139" y="96" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" fill="#4f5d75">git stash apply / pop exits 1</text>
+
+        <line x1="254" y1="81" x2="342" y2="81" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arr)" />
+        <rect x="266" y="62" width="64" height="15" rx="3" fill="#ffffff" />
+        <text x="298" y="73" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">raw error</text>
+
+        <rect x="348" y="46" width="296" height="70" rx="8" fill="#f9fafb" stroke="#cbd2df" stroke-width="1.2" />
+        <text x="496" y="74" text-anchor="middle" font-family="Geist, sans-serif" font-size="13" font-weight="600" fill="#2d3142">operation_status()</text>
+        <text x="496" y="96" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" fill="#4f5d75">state Clean -> kind: None, conflicts: []</text>
+
+        <line x1="644" y1="81" x2="730" y2="81" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arr)" />
+        <rect x="652" y="62" width="70" height="15" rx="3" fill="#ffffff" />
+        <text x="687" y="73" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">no op active</text>
+
+        <rect x="736" y="46" width="320" height="70" rx="8" fill="#f9fafb" stroke="#cbd2df" stroke-width="1.2" />
+        <text x="896" y="74" text-anchor="middle" font-family="Geist, sans-serif" font-size="13" font-weight="600" fill="#2d3142">WorkingInspector</text>
+        <text x="896" y="96" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" fill="#4f5d75">read-only CONFLICTS (N) · onSelect={() =&gt; {}}</text>
+
+        <!-- Bottom panel: AFTER -->
+        <rect x="8" y="152" width="1064" height="332" rx="10" fill="#ffffff" stroke="#d5d9e2" stroke-width="1.2" />
+        <text x="24" y="174" font-family="Geist Mono, monospace" font-size="10.5" font-weight="600" letter-spacing="0.08em" fill="#bf4520">AFTER (#759) — INDEX-DRIVEN UNMERGED CONFLICT RESOLUTION</text>
+
+        <!-- Entry sources -->
+        <rect x="24" y="196" width="224" height="92" rx="8" fill="#f9fafb" stroke="#cbd2df" stroke-width="1.2" />
+        <text x="136" y="224" text-anchor="middle" font-family="Geist, sans-serif" font-size="13" font-weight="600" fill="#2d3142">applyStash()</text>
+        <text x="136" y="244" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">stashes.ts · runMaybeConflict</text>
+        <text x="136" y="264" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">expectedKind: "unmerged"</text>
+
+        <rect x="24" y="316" width="224" height="74" rx="8" fill="#f9fafb" stroke="#cbd2df" stroke-width="1.2" />
+        <text x="136" y="344" text-anchor="middle" font-family="Geist, sans-serif" font-size="13" font-weight="600" fill="#2d3142">External terminal</text>
+        <text x="136" y="366" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">stash apply · apply -3 · switch -m</text>
+
+        <!-- Merge arrows into operation_status -->
+        <path d="M 248 242 L 290 242 L 290 288 L 326 288" fill="none" stroke="#bf4520" stroke-width="1.8" marker-end="url(#arr-acc)" />
+        <path d="M 248 353 L 290 353 L 290 308 L 326 308" fill="none" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arr)" />
+        <rect x="256" y="218" width="60" height="15" rx="3" fill="#ffffff" />
+        <text x="286" y="229" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#bf4520">refresh</text>
+        <rect x="256" y="360" width="60" height="15" rx="3" fill="#ffffff" />
+        <text x="286" y="371" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">watcher</text>
+        <!-- Focal Node 1 (Accented): operation_status -->
+        <rect x="332" y="226" width="296" height="142" rx="8" fill="#fff5f2" stroke="#bf4520" stroke-width="1.8" />
+        <rect x="582" y="234" width="38" height="16" rx="3" fill="#bf4520" />
+        <text x="601" y="246" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" font-weight="600" fill="#ffffff">NEW</text>
+        <text x="466" y="256" text-anchor="middle" font-family="Geist, sans-serif" font-size="13.5" font-weight="600" fill="#2d3142">operation_status()</text>
+        <text x="480" y="276" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" fill="#4f5d75">operation.rs · libgit2 index read</text>
+        <text x="480" y="302" text-anchor="middle" font-family="Geist, sans-serif" font-size="11.5" fill="#2d3142">If kind == None &amp;&amp; advisory == None:</text>
+        <text x="480" y="322" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" fill="#bf4520">conflict_files(&amp;repo) non-empty</text>
+        <text x="480" y="344" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" font-weight="600" fill="#bf4520">-&gt; OperationKind::Unmerged</text>
+
+        <!-- Main arrow to ConflictWorkspace -->
+        <line x1="628" y1="274" x2="720" y2="274" stroke="#bf4520" stroke-width="1.8" marker-end="url(#arr-acc)" />
+        <rect x="636" y="254" width="76" height="15" rx="3" fill="#ffffff" />
+        <text x="674" y="265" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#bf4520">"unmerged"</text>
+
+        <!-- Focal Node 2 (Accented): ConflictWorkspace -->
+        <rect x="726" y="196" width="330" height="148" rx="8" fill="#fff5f2" stroke="#bf4520" stroke-width="1.6" />
+        <text x="891" y="224" text-anchor="middle" font-family="Geist, sans-serif" font-size="13.5" font-weight="600" fill="#2d3142">ConflictWorkspace</text>
+        <text x="891" y="244" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">ConflictBanner.tsx · centerView.ts</text>
+        <text x="891" y="268" text-anchor="middle" font-family="Geist, sans-serif" font-size="11.5" fill="#2d3142">"Unresolved conflicts" · no Abort / Skip / Continue</text>
+        <text x="891" y="290" text-anchor="middle" font-family="Geist, sans-serif" font-size="11.5" fill="#4f5d75">3-way editor · side picker (DU) · AI resolve</text>
+        <text x="891" y="318" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" fill="#bf4520">Stage last file -&gt; kind: None -&gt; Changes view</text>
+
+        <!-- Guard box: runMaybeConflict rejection -->
+        <rect x="332" y="396" width="724" height="70" rx="8" fill="#f9fafb" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5 3" />
+        <text x="350" y="422" font-family="Geist, sans-serif" font-size="12.5" font-weight="600" fill="#2d3142">Error-swallowing guards in runMaybeConflict() (shared.ts)</text>
+        <text x="350" y="446" font-family="Geist Mono, monospace" font-size="10.5" fill="#4f5d75">staleLease -&gt; always rethrows · applyStash requires kind === "unmerged" · sequencer ops exclude "unmerged"</text>
+
+        <!-- Footnote & Legend -->
+        <text x="16" y="512" font-family="Geist, sans-serif" font-size="11.5" fill="#4f5d75">Conflicted stash pop keeps the stash on the stack (matching git stash pop). Read-only advisories (git am, bisect) stay in OperationAdvisoryBanner.</text>
+        <rect x="16" y="530" width="12" height="12" rx="2" fill="#fff5f2" stroke="#bf4520" stroke-width="1.5" />
+        <text x="34" y="540" font-family="Geist, sans-serif" font-size="11" fill="#4f5d75">Focal changed path</text>
+        <rect x="170" y="530" width="12" height="12" rx="2" fill="#f9fafb" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="3 2" />
+        <text x="188" y="540" font-family="Geist, sans-serif" font-size="11" fill="#4f5d75">Guard / constraint</text>
+        <rect x="320" y="530" width="12" height="12" rx="2" fill="#f9fafb" stroke="#cbd2df" stroke-width="1.2" />
+        <text x="338" y="540" font-family="Geist, sans-serif" font-size="11" fill="#4f5d75">Existing component</text>
+      </svg>
+    </div>
+  </figure>
+</body>
+</html>
