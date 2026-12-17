@@ -53,7 +53,7 @@ describe("buildDetachedWorktreesByOid", () => {
 
     expect(byOid.has("c1")).toBe(false);
     expect(byOid.get("c2")).toEqual([
-      { name: "detached-ok", path: "/repos/detached-ok", isMain: false, dirty: false },
+      { name: "detached-ok", path: "/repos/detached-ok", headOid: "c2", isMain: false, dirty: false },
     ]);
   });
 
@@ -69,11 +69,11 @@ describe("buildDetachedWorktreesByOid", () => {
     const byOid = buildDetachedWorktreesByOid(worktrees, summary, ["/agents/w2/repo"]);
 
     expect(byOid.get("c1")).toEqual([
-      { name: "w1/repo", path: "/agents/w1/repo", isMain: false, dirty: false },
-      { name: "w2/repo", path: "/agents/w2/repo", isMain: false, dirty: true },
+      { name: "w1/repo", path: "/agents/w1/repo", headOid: "c1", isMain: false, dirty: false },
+      { name: "w2/repo", path: "/agents/w2/repo", headOid: "c1", isMain: false, dirty: true },
     ]);
     expect(byOid.get("c2")).toEqual([
-      { name: "scratch", path: "/repos/scratch", isMain: true, dirty: false },
+      { name: "scratch", path: "/repos/scratch", headOid: "c2", isMain: true, dirty: false },
     ]);
   });
 });

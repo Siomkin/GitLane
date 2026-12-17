@@ -148,7 +148,8 @@
       "factReplayFrom": "重放提交来源",
       "factOnto": "目标基准",
       "checkoutAndRebase": "切换并变基",
-      "rebase": "变基"
+      "rebase": "变基",
+      "factWorktree": "在工作树中"
     },
     "revertConfirm": {
       "manyTitle": "还原 {{count}} 个提交？",
@@ -460,6 +461,15 @@
       "renameTitle": "重命名 {{name}}",
       "renameConfirm": "重命名分组",
       "delete": "删除分组"
+    }
+  },
+  "dialogs": {
+    "worktreeConflict": {
+      "title": "变基在冲突处暂停",
+      "message": "工作树 {{name}} 中的变基在合并冲突处停止。打开该工作树以解决冲突，或留在当前位置。",
+      "openWorktree": "打开工作树",
+      "openInNewTab": "在新标签页中打开",
+      "stayHere": "留在这里"
     }
   }
 }

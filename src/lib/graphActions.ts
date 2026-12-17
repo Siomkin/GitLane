@@ -2,14 +2,12 @@ import { BranchKind } from "./api";
 import { i18n } from "./i18n/instance";
 import { trimTrailingSeparators } from "./paths";
 
-/** A drag source is always a local or remote-tracking branch — same vocabulary
- * as `BranchKind`. */
+/** A drag source is a local/remote-tracking branch or a detached worktree. */
 export type BranchRefKind = BranchKind;
 
-export interface BranchDragRef {
-  name: string;
-  kind: BranchRefKind;
-}
+export type BranchDragRef =
+  | { name: string; kind: BranchRefKind }
+  | { kind: "worktree"; path: string; name: string; headOid: string };
 
 /** Kind of a graph drop target: a branch (local/remote) or a bare commit.
  * Compare against `GraphTargetKind.Commit`, not `"commit"`. */
@@ -91,6 +89,26 @@ export function buildGraphActionSpecs(
   ff: FastForwardMoves,
   sourceLocalName?: string | null,
 ): GraphActionSpec[] {
+  // Detached worktree source: only fast-forward (when target is a descendant)
+  // and rebase are offered — never merge or reset.
+  if (source.kind === "worktree") {
+    const at = target.kind === GraphTargetKind.Commit ? target.shortSha : target.name;
+    return [
+      ...(ff.sourceToTarget
+        ? [{
+            kind: "fast-forward-source" as const,
+            label: i18n.t("common:graphActions.fastForward", { from: source.name, to: at }),
+            sub: i18n.t("common:graphActions.fastForwardSourceSub"),
+          }]
+        : []),
+      {
+        kind: "rebase-source",
+        label: i18n.t("common:graphActions.rebase", { from: source.name, to: at }),
+        sub: i18n.t("common:graphActions.rebaseSourceSub"),
+      },
+    ];
+  }
+
   // A commit or a remote-tracking ref is a fixed point: only the dragged local
   // branch can move onto it. The label reads the target's short sha (commit) or
   // ref name (remote).

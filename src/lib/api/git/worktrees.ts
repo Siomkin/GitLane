@@ -60,6 +60,32 @@ export const worktreesApi = {
       "create_branch_in_worktree",
     ),
 
+  /** Rebase a detached registered worktree onto `ontoOid` in place. */
+  rebaseWorktree: async (
+    path: string,
+    worktreePath: string,
+    expectedHeadOid: string,
+    ontoOid: string,
+  ) =>
+    parse(
+      z.string(),
+      await invoke("rebase_worktree", { path, worktreePath, expectedHeadOid, ontoOid }),
+      "rebase_worktree",
+    ),
+
+  /** Fast-forward a detached registered worktree to `targetOid` in place. */
+  fastForwardWorktree: async (
+    path: string,
+    worktreePath: string,
+    expectedHeadOid: string,
+    targetOid: string,
+  ) =>
+    parse(
+      z.string(),
+      await invoke("fast_forward_worktree", { path, worktreePath, expectedHeadOid, targetOid }),
+      "fast_forward_worktree",
+    ),
+
   /** Hand `branch` off from one worktree to another (GL-74): detach the source,
    * check the branch out in `toWorktreePath`, and — when `carry` — bring the
    * source's uncommitted changes along in a stash. The destination's own

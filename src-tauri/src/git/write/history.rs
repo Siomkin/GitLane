@@ -20,6 +20,8 @@ pub use rebase::rebase;
 pub use revert::revert_many_onto;
 
 // Reached from sibling write modules: branch_checkout advances a branch it is
-// about to check out, and patches probes merge-ness before formatting a patch.
+// about to check out, worktrees::ops rebases detached worktrees under pinned
+// commit identity, and patches probes merge-ness before formatting a patch.
+pub(super) use commit_runner::run_commit_git_locked;
 pub(super) use fast_forward::fast_forward_branch_at_locked;
 pub(super) use mergeness::is_merge_commit;

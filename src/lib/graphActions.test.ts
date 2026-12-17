@@ -8,6 +8,12 @@ import {
 
 const local = (name: string): BranchDragRef => ({ name, kind: "local" });
 const remote = (name: string): BranchDragRef => ({ name, kind: "remote" });
+const worktree = (name: string, headOid = "1111111111111111"): BranchDragRef => ({
+  kind: "worktree",
+  path: `/repo/${name}`,
+  name,
+  headOid,
+});
 const branch = (name: string): GraphDropTarget => ({ kind: "local", name });
 const remoteTarget = (name: string): GraphDropTarget => ({ kind: "remote", name });
 const commit = (sha = "abcdef0123456789"): GraphDropTarget => ({
@@ -141,6 +147,37 @@ describe("buildGraphActionSpecs", () => {
         sourceToTarget: true,
       }),
     ).toEqual([]);
+  });
+
+  it("offers only rebase (and fast-forward when sourceToTarget) for a detached worktree dropped on a local branch", () => {
+    const withFf = buildGraphActionSpecs(worktree("wt-detached"), branch("latest"), {
+      targetToSource: true,
+      sourceToTarget: true,
+    });
+    expect(withFf.map((x) => x.kind)).toEqual(["fast-forward-source", "rebase-source"]);
+    expect(withFf[0]?.label).toBe("Fast-forward wt-detached to latest");
+    expect(withFf[1]?.label).toBe("Rebase wt-detached onto latest");
+
+    const withoutFf = buildGraphActionSpecs(worktree("wt-detached"), branch("latest"), {
+      targetToSource: true,
+      sourceToTarget: false,
+    });
+    expect(withoutFf.map((x) => x.kind)).toEqual(["rebase-source"]);
+  });
+
+  it("offers fast-forward and rebase for a detached worktree dropped on a remote ref or commit", () => {
+    const onRemote = buildGraphActionSpecs(worktree("wt-detached"), remoteTarget("origin/main"), {
+      targetToSource: false,
+      sourceToTarget: true,
+    });
+    expect(onRemote.map((x) => x.kind)).toEqual(["fast-forward-source", "rebase-source"]);
+
+    const onCommit = buildGraphActionSpecs(worktree("wt-detached"), commit("abcdef0123456789"), {
+      targetToSource: false,
+      sourceToTarget: false,
+    });
+    expect(onCommit.map((x) => x.kind)).toEqual(["rebase-source"]);
+    expect(onCommit[0]?.label).toBe("Rebase wt-detached onto abcdef0");
   });
 });
 

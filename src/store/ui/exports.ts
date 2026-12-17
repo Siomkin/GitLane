@@ -88,6 +88,7 @@ export type {
   PromptRequest,
   ProviderOauthSigninRequest,
   RemoveDetachedRequest,
+  WorktreeConflictDialogRequest,
 } from "./dialogs";
 export type { AgentCommitDraftRequest } from "./composer";
 export type { StackedReviewRoute } from "./viewRouting";

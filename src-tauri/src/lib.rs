@@ -161,6 +161,8 @@ pub fn run() {
             commands::worktrees::list_worktrees,
             commands::worktrees::add_worktree,
             commands::worktrees::create_branch_in_worktree,
+            commands::worktrees::rebase_worktree,
+            commands::worktrees::fast_forward_worktree,
             commands::worktrees::move_branch_to_worktree,
             commands::worktrees::delete_branch_with_worktree,
             commands::branches::checkout,

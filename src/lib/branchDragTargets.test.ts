@@ -150,4 +150,12 @@ describe("branchDragTargets", () => {
       remoteMatch && branchDropAllows({ name: "origin/develop", kind: BranchKind.Remote }, remoteMatch.target),
     ).toBe(false);
   });
+
+  it("allows detached worktree drops onto local refs, remote refs, and other commits, but filters out its own HEAD commit", () => {
+    const wt = { kind: "worktree" as const, path: "/repo/wt", name: "wt", headOid: "a4e2c19000" };
+    expect(branchDropAllows(wt, { kind: "ref", refKind: BranchKind.Local, name: "latest" })).toBe(true);
+    expect(branchDropAllows(wt, { kind: "ref", refKind: BranchKind.Remote, name: "origin/latest" })).toBe(true);
+    expect(branchDropAllows(wt, { kind: "commit", sha: "deadbeef00", shortSha: "deadbee" })).toBe(true);
+    expect(branchDropAllows(wt, { kind: "commit", sha: "a4e2c19000", shortSha: "a4e2c19" })).toBe(false);
+  });
 });

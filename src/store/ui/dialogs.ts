@@ -40,9 +40,14 @@ export interface ConfirmRequest {
   /** Glyph in the tone tile beside the title (default "alert"). */
   icon?: "alert" | "trash" | "stash" | "branch" | "worktree";
   /** Labelled subjects of the action, shown above the details: a `ref` value
-   * renders as a branch chip, a `path` in monospace. Keeps long ref names out
-   * of the title and button, which have no room to wrap them. */
-  facts?: { label: ResolvableText; value: string; kind?: "ref" | "path" | "text" }[];
+   * renders as a branch chip, `worktree`/`commit` as their matching RefChip,
+   * and `path` in monospace. Keeps long ref names out of the title and button,
+   * which have no room to wrap them. */
+  facts?: {
+    label: ResolvableText;
+    value: string;
+    kind?: "ref" | "worktree" | "commit" | "path" | "text";
+  }[];
   /** Concrete impact lines shown before the action runs. */
   details?: ResolvableText[];
   /** High-risk consequences or recovery limitations. */
@@ -155,6 +160,13 @@ export interface RemoveDetachedRequest {
   targets: WorktreeInfo[];
 }
 
+/** A rebase executed in another (non-active) worktree paused on merge conflicts.
+ * Offers to open that worktree in place, open it in a new tab, or stay here. */
+export interface WorktreeConflictDialogRequest {
+  path: string;
+  name: string;
+}
+
 export interface DialogsSlice {
   /** AI actions popup (short/full description, implementation comment, …).
    *  `commits` is newest-first; `working` folds in the uncommitted WIP row. */
@@ -195,6 +207,8 @@ export interface DialogsSlice {
   /** True while the remove-detached sweep is in flight — a store-level latch so a
    * reopened dialog can't start a second sweep racing the first. */
   removeDetachedRunning: boolean;
+  /** Pending cross-worktree rebase conflict prompt, null = none open. */
+  worktreeConflictDialog: WorktreeConflictDialogRequest | null;
   /** The What's new update dialog, opened from the titlebar update indicator.
    *  Not repo-bound, so a repo switch leaves it open. */
   whatsNewOpen: boolean;
@@ -235,6 +249,8 @@ export interface DialogsSlice {
   closeRemoveDetached: () => void;
   /** Flag the remove-detached sweep as in flight (set by the dialog's run hook). */
   setRemoveDetachedRunning: (running: boolean) => void;
+  openWorktreeConflictDialog: (req: WorktreeConflictDialogRequest) => void;
+  closeWorktreeConflictDialog: () => void;
   openWhatsNew: () => void;
   closeWhatsNew: () => void;
 }
@@ -255,6 +271,7 @@ export const resetDialogs = (
     deleteWorktree: null,
     deleteBranch: null,
     removeDetached: null,
+    worktreeConflictDialog: null,
     aiActions: null,
   }) satisfies Partial<DialogsSlice>;
 
@@ -272,6 +289,7 @@ export const overlayOpenDialogs = (s: DialogsSlice) =>
   s.deleteWorktree !== null ||
   s.deleteBranch !== null ||
   s.removeDetached !== null ||
+  s.worktreeConflictDialog !== null ||
   s.aiActions !== null ||
   s.whatsNewOpen;
 
@@ -294,6 +312,7 @@ export function createDialogsSlice(
     deleteBranchRunning: false,
     removeDetached: null,
     removeDetachedRunning: false,
+    worktreeConflictDialog: null,
     whatsNewOpen: false,
 
     openAiActions: (scope) => set({ menu: null, aiActions: scope }),
@@ -350,5 +369,8 @@ export function createDialogsSlice(
       set((s) => (s.removeDetached === null ? s : { removeDetached: null })),
     setRemoveDetachedRunning: (running) =>
       set((s) => (s.removeDetachedRunning === running ? s : { removeDetachedRunning: running })),
+    openWorktreeConflictDialog: (req) => set({ menu: null, worktreeConflictDialog: req }),
+    closeWorktreeConflictDialog: () =>
+      set((s) => (s.worktreeConflictDialog === null ? s : { worktreeConflictDialog: null })),
   };
 }

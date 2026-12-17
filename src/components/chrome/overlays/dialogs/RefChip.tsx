@@ -1,8 +1,8 @@
 import { cn } from "@/lib/cn";
 import { MONO_FONT } from "@/lib/ui";
-import { BranchIcon, CloudIcon } from "@/components/ui/icons";
+import { BranchIcon, CloudIcon, TreeIcon } from "@/components/ui/icons";
 
-export type RefChipKind = "branch" | "remote" | "commit";
+export type RefChipKind = "branch" | "remote" | "commit" | "worktree";
 
 /** Characters of a long name that always stay visible: the end is what tells
  * similar branches apart (`…-retry-backoff-v2`). */
@@ -22,7 +22,14 @@ export function RefChip({
   kind?: RefChipKind;
   className?: string;
 }) {
-  const Icon = kind === "remote" ? CloudIcon : kind === "branch" ? BranchIcon : null;
+  const Icon =
+    kind === "remote"
+      ? CloudIcon
+      : kind === "branch"
+        ? BranchIcon
+        : kind === "worktree"
+          ? TreeIcon
+          : null;
   const split = name.length > TAIL * 2;
   return (
     <span

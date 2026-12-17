@@ -86,6 +86,14 @@ describe("AppOverlays", () => {
     expect(useUi.getState().deleteBranch).toBeNull();
   });
 
+  it("closes the worktree-conflict dialog through its registry entry", () => {
+    const entry = OVERLAYS.find((o) => o.id === "worktree-conflict");
+    act(() => useUi.getState().openWorktreeConflictDialog({ path: "/work/wt", name: "wt" }));
+    expect(entry?.isOpen?.(useUi.getState())).toBe(true);
+    act(() => entry?.close?.());
+    expect(useUi.getState().worktreeConflictDialog).toBeNull();
+  });
+
   it("gives every closable overlay an open flag", () => {
     const missing = OVERLAYS.filter((o) => o.close !== null && !o.isOpen).map((o) => o.id);
     expect(missing).toEqual([]);

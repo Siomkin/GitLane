@@ -2,7 +2,7 @@
 
 use super::super::cli::run_git;
 
-pub(super) fn run_commit_git_locked(
+pub(in crate::git::write) fn run_commit_git_locked(
     repo: &str,
     identity_args: &[String],
     command: &[&str],

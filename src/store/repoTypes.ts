@@ -11,7 +11,7 @@ import type { RepoWriteActions } from "./repoTypes/writeActions";
 export * from "./repoTypes/views";
 export * from "./repoTypes/data";
 export type { RemoteConfigUpdate, RepoActions } from "./repoTypes/actions";
-export type { RepoWriteActions } from "./repoTypes/writeActions";
+export type { RepoWriteActions, WorktreeRebaseTarget } from "./repoTypes/writeActions";
 
 export interface RepoState extends RepoDataState, RepoActions, RepoWriteActions {}
 

@@ -15,6 +15,7 @@ import {
   Toasts,
   Tooltip,
   WipContextMenu,
+  WorktreeConflictDialog,
   WorktreeContextMenu,
 } from "@/components/chrome/overlays";
 import { DeleteBranchDialog } from "@/components/chrome/overlays/delete-branch";
@@ -140,6 +141,12 @@ export const OVERLAYS: readonly OverlayEntry[] = [
     Overlay: RemoveDetachedDialog,
     close: () => ui().closeRemoveDetached(),
     isOpen: (s) => s.removeDetached !== null,
+  },
+  {
+    id: "worktree-conflict",
+    Overlay: WorktreeConflictDialog,
+    close: () => ui().closeWorktreeConflictDialog(),
+    isOpen: (s) => s.worktreeConflictDialog !== null,
   },
   // After every dialog: same z-layer, so paint order decides, and any of them can
   // be up when an action raises a confirm.

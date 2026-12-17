@@ -30,6 +30,7 @@ export type {
   RepoState,
   SessionRestorePhase,
   SelectedFile,
+  WorktreeRebaseTarget,
 } from "./repoTypes";
 export {
   GRAPH_PAGE_SIZE,

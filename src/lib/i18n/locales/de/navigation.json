@@ -148,7 +148,8 @@
       "factReplayFrom": "Commits erneut anwenden von",
       "factOnto": "Auf",
       "checkoutAndRebase": "Auschecken und rebasen",
-      "rebase": "Rebase"
+      "rebase": "Rebase",
+      "factWorktree": "Im Worktree"
     },
     "revertConfirm": {
       "manyTitle": "Revert für {{count}} Commits?",
@@ -460,6 +461,15 @@
       "renameTitle": "{{name}} umbenennen",
       "renameConfirm": "Gruppe umbenennen",
       "delete": "Gruppe löschen"
+    }
+  },
+  "dialogs": {
+    "worktreeConflict": {
+      "title": "Rebase wegen Konflikten pausiert",
+      "message": "Das Rebase im Worktree {{name}} wurde wegen Merge-Konflikten angehalten. Öffnen Sie dieses Worktree zum Auflösen oder bleiben Sie hier.",
+      "openWorktree": "Worktree öffnen",
+      "openInNewTab": "In neuem Tab öffnen",
+      "stayHere": "Hier bleiben"
     }
   }
 }
