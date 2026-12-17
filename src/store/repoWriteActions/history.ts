@@ -132,7 +132,7 @@ export function createHistoryActions(
       if (expectedWorktree) {
         if (!activeSummary) throw new Error(t("errors:repo.noRepository"));
         const sourceOid = expectedWorktree.expectedSourceOid ?? localBranchOid(get, source);
-        const targetOid = revisionSnapshot(get, onto).oid;
+        const targetOid = expectedWorktree.expectedOntoOid ?? revisionSnapshot(get, onto).oid;
         return runOtherWorktreeRebase(
           get,
           expectedWorktree.path,
@@ -163,21 +163,20 @@ export function createHistoryActions(
       ));
     },
 
-    rebaseWorktree: async (worktreePath, targetName, expectedHeadOid, onto) => {
+    rebaseWorktree: async (worktreePath, targetName, expectedHeadOid, onto, expectedOntoOid) => {
       const { summary: activeSummary } = get();
       if (!activeSummary) throw new Error(t("errors:repo.noRepository"));
+      const targetOid = expectedOntoOid ?? revisionSnapshot(get, onto).oid;
       if (isActiveWorktreePath(activeSummary, worktreePath)) {
         return unlessCheckingOut(get, () => runMaybeConflict(
           get,
           async (summary) => {
-            const target = revisionSnapshot(get, onto);
-            await api.rebaseWorktree(summary.path, worktreePath, expectedHeadOid, target.oid);
+            await api.rebaseWorktree(summary.path, worktreePath, expectedHeadOid, targetOid);
             return t("errors:history.rebased", { source: targetName, onto });
           },
           t("errors:history.rebasing", { source: targetName, onto }),
         ));
       }
-      const targetOid = revisionSnapshot(get, onto).oid;
       return runOtherWorktreeRebase(
         get,
         worktreePath,
@@ -190,10 +189,10 @@ export function createHistoryActions(
       );
     },
 
-    fastForwardWorktree: (worktreePath, targetName, expectedHeadOid, target) =>
+    fastForwardWorktree: (worktreePath, targetName, expectedHeadOid, target, expectedTargetOid) =>
       runOp(get, async (summary) => {
-        const snap = revisionSnapshot(get, target);
-        await api.fastForwardWorktree(summary.path, worktreePath, expectedHeadOid, snap.oid);
+        const targetOid = expectedTargetOid ?? revisionSnapshot(get, target).oid;
+        await api.fastForwardWorktree(summary.path, worktreePath, expectedHeadOid, targetOid);
         return t("errors:history.fastForwarded", { to: targetName, from: target });
       }),
 

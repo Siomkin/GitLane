@@ -44,19 +44,26 @@ export interface BuildActionMenuItemsArgs {
   rebaseOnto: (
     source: string,
     onto: string,
-    expectedWorktree?: { path: string; name: string; expectedSourceOid?: string },
+    expectedWorktree?: {
+      path: string;
+      name: string;
+      expectedSourceOid?: string;
+      expectedOntoOid?: string;
+    },
   ) => Promise<string>;
   rebaseWorktree: (
     worktreePath: string,
     worktreeName: string,
     expectedHeadOid: string,
     onto: string,
+    expectedOntoOid?: string,
   ) => Promise<string>;
   fastForwardWorktree: (
     worktreePath: string,
     worktreeName: string,
     expectedHeadOid: string,
     target: string,
+    expectedTargetOid?: string,
   ) => Promise<string>;
   checkoutRemoteBranch: (remote: string, branch: string) => Promise<string>;
 }
@@ -115,40 +122,64 @@ export function buildActionMenuItems(args: BuildActionMenuItemsArgs): ActionMenu
     checkoutRemoteBranch,
   } = args;
 
+  const resolveBranchOid = (name: string, kind: BranchKind): string | undefined =>
+    branches.find((b) => b.kind === kind && b.name === name)?.target ?? undefined;
+  const resolveDropTargetOid = (target: GraphDropTarget): string | undefined =>
+    target.kind === GraphTargetKind.Commit
+      ? target.sha
+      : resolveBranchOid(target.name, target.kind);
+
   const remoteCheckout = from.kind === BranchKind.Remote
     ? remoteTrackingCheckoutCandidate(from.name, branches)
     : null;
   const sourceLocalName = remoteCheckout?.branch ?? null;
+  const remoteCounterpartAligned = (() => {
+    if (from.kind !== BranchKind.Remote || !sourceLocalName) return false;
+    const localTarget = resolveBranchOid(sourceLocalName, BranchKind.Local);
+    const remoteTarget = resolveBranchOid(from.name, BranchKind.Remote);
+    return !!localTarget && localTarget === remoteTarget;
+  })();
 
   const otherRebaseWorktree = (
     branch: string,
-  ): { path: string; name: string; expectedSourceOid?: string } | undefined => {
+    expectedOntoOid?: string,
+  ):
+    | { path: string; name: string; expectedSourceOid?: string; expectedOntoOid?: string }
+    | undefined => {
     const other = findOtherWorktreeInfo(worktrees, branch, workdir);
     if (!other || other.worktree.bare || other.worktree.prunable) return undefined;
     const expectedSourceOid =
-      branches.find((b) => b.kind === BranchKind.Local && b.name === branch)?.target ??
-      other.worktree.head ??
-      undefined;
-    return { path: other.worktree.path, name: other.name, expectedSourceOid };
+      resolveBranchOid(branch, BranchKind.Local) ?? other.worktree.head ?? undefined;
+    return {
+      path: other.worktree.path,
+      name: other.name,
+      expectedSourceOid,
+      ...(expectedOntoOid ? { expectedOntoOid } : {}),
+    };
   };
 
   const handler = (kind: GraphActionKind): (() => void) => {
     if (from.kind === "worktree") {
       const rev = to.kind === GraphTargetKind.Commit ? to.sha : to.name;
       const revLabel = to.kind === GraphTargetKind.Commit ? to.shortSha : to.name;
+      const targetOid = resolveDropTargetOid(to);
       const isActive = isActiveWorktreePath(summary, from.path);
       switch (kind) {
         case "fast-forward-source":
-          return () => act(() => fastForwardWorktree(from.path, from.name, from.headOid, rev));
+          return () =>
+            act(() => fastForwardWorktree(from.path, from.name, from.headOid, rev, targetOid));
         case "rebase-source":
           return () =>
             confirmRebase({
-              source: from.name,
+              source: `HEAD (${from.headOid.slice(0, 7)})`,
+              sourceKind: "commit",
               onto: revLabel,
               needsCheckout: false,
+              isWorktree: true,
               worktreeName: isActive ? undefined : from.name,
               requestConfirm,
-              proceed: () => act(() => rebaseWorktree(from.path, from.name, from.headOid, rev)),
+              proceed: () =>
+                act(() => rebaseWorktree(from.path, from.name, from.headOid, rev, targetOid)),
             });
         default:
           return () => {};
@@ -162,7 +193,7 @@ export function buildActionMenuItems(args: BuildActionMenuItemsArgs): ActionMenu
         case "fast-forward-source":
           return () => act(() => fastForwardTo(rev, from.name));
         case "rebase-source": {
-          const wt = otherRebaseWorktree(from.name);
+          const wt = otherRebaseWorktree(from.name, resolveDropTargetOid(to));
           return () =>
             confirmRebase({
               source: from.name,
@@ -196,7 +227,7 @@ export function buildActionMenuItems(args: BuildActionMenuItemsArgs): ActionMenu
             proceed: () => act(() => mergeInto(from.name, to.name)),
           });
       case "rebase-target": {
-        const wt = otherRebaseWorktree(to.name);
+        const wt = otherRebaseWorktree(to.name, resolveBranchOid(from.name, from.kind));
         return () =>
           confirmRebase({
             source: to.name,
@@ -210,14 +241,7 @@ export function buildActionMenuItems(args: BuildActionMenuItemsArgs): ActionMenu
       case "rebase-source": {
         const source = from.kind === BranchKind.Remote ? sourceLocalName : from.name;
         if (!source) return () => {};
-        const localTarget = branches.find(
-          (branch) => branch.kind === BranchKind.Local && branch.name === source,
-        )?.target;
-        const remoteTarget = branches.find(
-          (branch) => branch.kind === BranchKind.Remote && branch.name === from.name,
-        )?.target;
-        const alreadyAligned = !!localTarget && localTarget === remoteTarget;
-        const wt = otherRebaseWorktree(source);
+        const wt = otherRebaseWorktree(source, resolveDropTargetOid(to));
         return () =>
           confirmRebase({
             source,
@@ -227,7 +251,7 @@ export function buildActionMenuItems(args: BuildActionMenuItemsArgs): ActionMenu
             requestConfirm,
             proceed: () =>
               act(async () => {
-                if (from.kind === BranchKind.Remote && remoteCheckout && !alreadyAligned) {
+                if (from.kind === BranchKind.Remote && remoteCheckout && !remoteCounterpartAligned) {
                   await checkoutRemoteBranch(remoteCheckout.remote, remoteCheckout.branch);
                 }
                 return wt ? rebaseOnto(source, to.name, wt) : rebaseOnto(source, to.name);
@@ -261,15 +285,7 @@ export function buildActionMenuItems(args: BuildActionMenuItemsArgs): ActionMenu
       case "rebase-source": {
         const source = from.kind === BranchKind.Local ? from.name : sourceLocalName;
         if (!source) return null;
-        if (from.kind === BranchKind.Remote) {
-          const localTarget = branches.find(
-            (branch) => branch.kind === BranchKind.Local && branch.name === source,
-          )?.target;
-          const remoteTarget = branches.find(
-            (branch) => branch.kind === BranchKind.Remote && branch.name === from.name,
-          )?.target;
-          if (!localTarget || localTarget !== remoteTarget) return source;
-        }
+        if (from.kind === BranchKind.Remote && !remoteCounterpartAligned) return source;
         return otherRebaseWorktree(source) ? null : source;
       }
       default:

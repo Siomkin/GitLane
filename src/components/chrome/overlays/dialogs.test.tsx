@@ -279,6 +279,21 @@ describe("ConfirmDialog", () => {
     expect(backdrop(container).className).toContain("z-[80]");
   });
 
+  it("renders worktree and commit fact chips in addition to branch ref chips", () => {
+    openConfirm({
+      icon: "worktree",
+      facts: [
+        { label: "In worktree", value: "wt-detached", kind: "worktree" },
+        { label: "Replay commits from", value: "HEAD (4444444)", kind: "commit" },
+        { label: "Onto", value: "latest", kind: "ref" },
+      ],
+    });
+    render(<ConfirmDialog />);
+    expect(screen.getByText("wt-detached")).toBeInTheDocument();
+    expect(screen.getByText("HEAD (4444444)")).toBeInTheDocument();
+    expect(screen.getByText("latest")).toBeInTheDocument();
+  });
+
   it("styles the confirm button as destructive only when danger is set", () => {
     openConfirm({ danger: true });
     const { unmount } = render(<ConfirmDialog />);

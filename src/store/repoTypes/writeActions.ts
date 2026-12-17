@@ -84,7 +84,12 @@ export interface RepoWriteActions {
   rebaseOnto: (
     source: string,
     onto: string,
-    expectedWorktree?: { path: string; name: string; expectedSourceOid?: string },
+    expectedWorktree?: {
+      path: string;
+      name: string;
+      expectedSourceOid?: string;
+      expectedOntoOid?: string;
+    },
   ) => Promise<string>;
   /** Rebase a detached registered worktree onto the target. */
   rebaseWorktree: (
@@ -92,6 +97,7 @@ export interface RepoWriteActions {
     worktreeName: string,
     expectedHeadOid: string,
     onto: string,
+    expectedOntoOid?: string,
   ) => Promise<string>;
   /** Fast-forward a detached registered worktree to the target. */
   fastForwardWorktree: (
@@ -99,6 +105,7 @@ export interface RepoWriteActions {
     worktreeName: string,
     expectedHeadOid: string,
     target: string,
+    expectedTargetOid?: string,
   ) => Promise<string>;
   /** Reset the explicit source branch, or detached HEAD when source is null.
    * Pass the leased `preview` from `previewReset` so hard resets cannot discard

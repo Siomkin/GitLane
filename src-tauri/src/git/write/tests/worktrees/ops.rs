@@ -200,3 +200,54 @@ fn fast_forward_worktree_refuses_dirty_detached_worktree_even_with_autostash_ena
         "dirty conflicting edit\n"
     );
 }
+
+#[test]
+fn rebase_and_fast_forward_worktree_reject_attached_branch_worktree() {
+    let (repo, linked) = repo_with_feature_worktree("wt-attached");
+    let feature_tip = rev_parse(&repo, "feature");
+    let main_tip = rev_parse(&repo, "main");
+
+    let err_rebase = rebase_worktree(repo.path(), linked.as_str(), &feature_tip, &main_tip)
+        .expect_err("attached worktree must be rejected for detached rebase");
+    assert!(
+        err_rebase.contains("no longer detached") && err_rebase.contains("Refresh and try again."),
+        "got: {err_rebase}"
+    );
+
+    let err_ff = fast_forward_worktree(repo.path(), linked.as_str(), &feature_tip, &main_tip)
+        .expect_err("attached worktree must be rejected for detached fast-forward");
+    assert!(
+        err_ff.contains("no longer detached") && err_ff.contains("Refresh and try again."),
+        "got: {err_ff}"
+    );
+}
+
+#[test]
+fn rebase_worktree_rejects_detached_worktree_with_active_operation_as_stale_lease() {
+    let (repo, linked) = repo_with_feature_worktree("wt-detached-active-op");
+    git_ok_at(&linked.0, &["checkout", "-q", "--detach"]);
+    std::fs::write(linked.0.join("file.txt"), "detached version\n").unwrap();
+    git_ok_at(&linked.0, &["add", "file.txt"]);
+    git_ok_at(&linked.0, &["commit", "-q", "-m", "detached conflict"]);
+
+    std::fs::write(repo.0.join("file.txt"), "main version\n").unwrap();
+    repo.git_ok(&["add", "file.txt"]);
+    repo.git_ok(&["commit", "-q", "-m", "main conflict"]);
+    let main_tip = rev_parse(&repo, "main");
+
+    let conflict_out = git_at(&linked.0, &["rebase", &main_tip]);
+    assert!(
+        !conflict_out.status.success(),
+        "rebase should pause on conflict"
+    );
+    let paused_head = String::from_utf8_lossy(&git_at(&linked.0, &["rev-parse", "HEAD"]).stdout)
+        .trim()
+        .to_string();
+
+    let err = rebase_worktree(repo.path(), linked.as_str(), &paused_head, &main_tip)
+        .expect_err("active rebase in detached worktree must be rejected");
+    assert!(
+        err.contains("already in progress") && err.contains("Refresh and try again."),
+        "got: {err}"
+    );
+}

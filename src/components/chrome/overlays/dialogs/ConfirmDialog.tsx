@@ -144,6 +144,9 @@ type Fact = NonNullable<ConfirmRequest["facts"]>[number];
 
 function FactValue({ value, kind = "text" }: Fact) {
   if (kind === "ref") return <RefChip name={value} className="mt-1" />;
+  if (kind === "worktree" || kind === "commit") {
+    return <RefChip name={value} kind={kind} className="mt-1" />;
+  }
   return (
     <div
       className={cn(

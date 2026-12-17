@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { beginBranchPointerDrag } from "@/hooks/branchPointerDrag";
-import { isActiveWorktreePath, worktreeName } from "@/lib/worktrees";
+import { activeWorktree as findActiveWorktree, worktreeName } from "@/lib/worktrees";
 import { useRepo } from "@/store/repo";
 import { PillGlyph } from "./PillGlyph";
 
@@ -15,7 +15,7 @@ export function DetachedHeadPill() {
   const { t } = useTranslation("graph");
   const summary = useRepo((s) => s.summary);
   const worktrees = useRepo((s) => s.worktrees);
-  const activeWorktree = worktrees.find((wt) => isActiveWorktreePath(summary, wt.path)) ?? null;
+  const activeWorktree = findActiveWorktree(worktrees, summary);
   const path = activeWorktree?.path ?? summary?.workdir ?? summary?.path ?? null;
   const headOid = summary?.headOid ?? activeWorktree?.head ?? null;
   const label = activeWorktree ? worktreeName(activeWorktree, worktrees) : t("rows.detachedHeadBadge");

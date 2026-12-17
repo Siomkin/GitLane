@@ -86,9 +86,10 @@ pub(in crate::git::write) fn ensure_no_active_operation(
     if status.kind != crate::git::types::OperationKind::None
         || status.advisory != crate::git::types::OperationAdvisory::None
     {
-        return Err(format!(
+        return Err(crate::git::write::error::WriteError::stale(&format!(
             "Cannot {action}: an operation is already in progress in {worktree_path}."
-        ));
+        ))
+        .into());
     }
     Ok(())
 }

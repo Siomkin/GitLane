@@ -18,12 +18,14 @@ export async function runOtherWorktreeRebase(
   const { summary } = get();
   if (!summary) throw new Error(t("errors:repo.noRepository"));
   const owner = captureOwner(summary);
-  let hadRebase = false;
+  // Fail closed: only treat a post-error rebase state as newly caused by this
+  // call when the pre-check succeeded and confirmed no rebase was already live.
+  let hadRebase = true;
   try {
     const before = await api.operationStatus(targetWorktreePath);
     hadRebase = before.kind === "rebase";
   } catch {
-    // Best-effort pre-check; the backend still validates under the lock.
+    // Keep hadRebase = true so a transient probe failure cannot mask a refusal as a conflict.
   }
   if (!ownerIsCurrent(get, owner)) {
     throw new Error(t("errors:repo.repoChangedRefresh"));

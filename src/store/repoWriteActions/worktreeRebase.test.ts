@@ -363,4 +363,121 @@ describe("worktree rebase and fast-forward store actions", () => {
     );
     expect(useUi.getState().worktreeConflictDialog).toBeNull();
   });
+
+  it("rethrows without opening worktreeConflictDialog when the target worktree already had an active rebase", async () => {
+    vi.mocked(api.operationStatus).mockResolvedValue({
+      kind: "rebase",
+      canSkip: true,
+      advisory: "",
+      conflicts: [{ path: "file.txt", kind: "text", deletedSide: "" }],
+    });
+    vi.mocked(api.rebaseWorktree).mockRejectedValue(
+      new Error("Cannot rebase: an operation is already in progress in /repo/wt-detached."),
+    );
+
+    await expect(
+      useRepo
+        .getState()
+        .rebaseWorktree("/repo/wt-detached", "wt-detached", "4444444444444444", "latest"),
+    ).rejects.toThrow(/already in progress/);
+    expect(api.operationStatus).toHaveBeenCalledTimes(1);
+    expect(useUi.getState().worktreeConflictDialog).toBeNull();
+  });
+
+  it("fails closed without opening worktreeConflictDialog when the pre-check operationStatus fails", async () => {
+    vi.mocked(api.operationStatus)
+      .mockRejectedValueOnce(new Error("ssh hiccup"))
+      .mockResolvedValueOnce({
+        kind: "rebase",
+        canSkip: true,
+        advisory: "",
+        conflicts: [],
+      });
+    vi.mocked(api.rebaseWorktree).mockRejectedValue(
+      new Error("Cannot rebase: an operation is already in progress in /repo/wt-detached."),
+    );
+
+    await expect(
+      useRepo
+        .getState()
+        .rebaseWorktree("/repo/wt-detached", "wt-detached", "4444444444444444", "latest"),
+    ).rejects.toThrow(/already in progress/);
+    expect(useUi.getState().worktreeConflictDialog).toBeNull();
+  });
+
+  it("rethrows staleLease without probing post-error operationStatus or opening worktreeConflictDialog", async () => {
+    vi.mocked(api.operationStatus).mockResolvedValue({
+      kind: "none",
+      canSkip: false,
+      advisory: "",
+      conflicts: [],
+    });
+    vi.mocked(api.rebaseWorktree).mockRejectedValue({
+      kind: "staleLease",
+      message: "Cannot rebase: an operation is already in progress in /repo/wt-detached. Refresh and try again.",
+    });
+
+    await expect(
+      useRepo
+        .getState()
+        .rebaseWorktree("/repo/wt-detached", "wt-detached", "4444444444444444", "latest"),
+    ).rejects.toMatchObject({ kind: "staleLease" });
+    expect(api.operationStatus).toHaveBeenCalledTimes(1);
+    expect(useUi.getState().worktreeConflictDialog).toBeNull();
+  });
+
+  it("uses captured target OIDs for rebaseOnto, rebaseWorktree, and fastForwardWorktree even when the target branch moves", async () => {
+    vi.mocked(api.operationStatus).mockResolvedValue({
+      kind: "none",
+      canSkip: false,
+      advisory: "",
+      conflicts: [],
+    });
+    vi.mocked(api.rebaseOnto).mockResolvedValue("Rebased.");
+    vi.mocked(api.rebaseWorktree).mockResolvedValue("Rebased.");
+    vi.mocked(api.fastForwardWorktree).mockResolvedValue("Fast-forwarded.");
+
+    // Target branch `latest` moved to a newer commit in the store after confirmation opened.
+    useRepo.setState({
+      branches: [
+        mkBranch("main", "1111111111111111", true),
+        mkBranch("latest", "8888888888888888"),
+        mkBranch("feature", "3333333333333333"),
+      ],
+    });
+
+    await useRepo.getState().rebaseOnto("feature", "latest", {
+      path: "/repo/wt-feature",
+      name: "wt-feature",
+      expectedSourceOid: "3333333333333333",
+      expectedOntoOid: "2222222222222222",
+    });
+    expect(api.rebaseOnto).toHaveBeenCalledWith(
+      "/repo/main",
+      "feature",
+      "3333333333333333",
+      "2222222222222222",
+      "/repo/wt-feature",
+    );
+
+    await useRepo
+      .getState()
+      .rebaseWorktree("/repo/wt-detached", "wt-detached", "4444444444444444", "latest", "2222222222222222");
+    expect(api.rebaseWorktree).toHaveBeenCalledWith(
+      "/repo/main",
+      "/repo/wt-detached",
+      "4444444444444444",
+      "2222222222222222",
+    );
+
+    await useRepo
+      .getState()
+      .fastForwardWorktree("/repo/wt-detached", "wt-detached", "4444444444444444", "latest", "2222222222222222");
+    expect(api.fastForwardWorktree).toHaveBeenCalledWith(
+      "/repo/main",
+      "/repo/wt-detached",
+      "4444444444444444",
+      "2222222222222222",
+    );
+  });
 });

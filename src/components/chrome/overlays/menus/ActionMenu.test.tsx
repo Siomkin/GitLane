@@ -130,10 +130,11 @@ describe("ActionMenu", () => {
       path: "/repo/wt-feature",
       name: "wt-feature",
       expectedSourceOid: "3333333333333333",
+      expectedOntoOid: "2222222222222222",
     });
   });
 
-  it("keeps the confirmation-time source OID when the branch advances before confirm", () => {
+  it("keeps the confirmation-time source and target OIDs when branches advance before confirm", () => {
     useUi.getState().openMenu({
       kind: MenuKind.Action,
       state: {
@@ -149,11 +150,15 @@ describe("ActionMenu", () => {
     const confirm = useUi.getState().confirm;
     expect(confirm).not.toBeNull();
 
-    // Watcher refreshes the branch list with a new commit on `feature` while confirm is open.
+    // Watcher refreshes the branch list with new commits on both branches while confirm is open.
     useRepo.setState({
-      branches: useRepo
-        .getState()
-        .branches.map((b) => (b.name === "feature" ? { ...b, target: "9999999999999999" } : b)),
+      branches: useRepo.getState().branches.map((b) =>
+        b.name === "feature"
+          ? { ...b, target: "9999999999999999" }
+          : b.name === "latest"
+            ? { ...b, target: "8888888888888888" }
+            : b,
+      ),
     });
 
     confirm?.onConfirm();
@@ -161,7 +166,29 @@ describe("ActionMenu", () => {
       path: "/repo/wt-feature",
       name: "wt-feature",
       expectedSourceOid: "3333333333333333",
+      expectedOntoOid: "2222222222222222",
     });
+  });
+
+  it("keeps Rebase disabled when the owning worktree is prunable", () => {
+    useRepo.setState({
+      worktrees: useRepo
+        .getState()
+        .worktrees.map((wt) => (wt.path === "/repo/wt-feature" ? { ...wt, prunable: true } : wt)),
+    });
+    useUi.getState().openMenu({
+      kind: MenuKind.Action,
+      state: {
+        x: 100,
+        y: 100,
+        from: { kind: BranchKind.Local, name: "feature" },
+        to: { kind: GraphTargetKind.Local, name: "latest" },
+      },
+    });
+
+    render(<ActionMenu />);
+
+    expect((screen.getByRole("menuitem", { name: /Rebase/i }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("probes canFastForward against detached headOid and offers Fast-forward and Rebase without Merge or Reset", async () => {
@@ -200,10 +227,11 @@ describe("ActionMenu", () => {
       "wt-detached",
       "4444444444444444",
       "latest",
+      "2222222222222222",
     );
   });
 
-  it("rebases a detached worktree via confirmRebase naming the worktree", () => {
+  it("rebases a detached worktree via confirmRebase showing worktree + detached HEAD chips and captured target OID", () => {
     useUi.getState().openMenu({
       kind: MenuKind.Action,
       state: {
@@ -224,7 +252,12 @@ describe("ActionMenu", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: /Rebase/i }));
     const confirm = useUi.getState().confirm;
     expect(confirm).not.toBeNull();
-    expect(confirm?.facts?.some((f) => f.value === "wt-detached")).toBe(true);
+    expect(confirm?.icon).toBe("worktree");
+    expect(confirm?.facts?.map((f) => ({ value: f.value, kind: f.kind }))).toEqual([
+      { value: "wt-detached", kind: "worktree" },
+      { value: "HEAD (4444444)", kind: "commit" },
+      { value: "latest", kind: "ref" },
+    ]);
 
     confirm?.onConfirm();
     expect(rebaseWorktreeMock).toHaveBeenCalledWith(
@@ -232,6 +265,33 @@ describe("ActionMenu", () => {
       "wt-detached",
       "4444444444444444",
       "latest",
+      "2222222222222222",
     );
+  });
+
+  it("uses the worktree icon and detached HEAD commit chip when confirming an active detached worktree rebase", () => {
+    useUi.getState().openMenu({
+      kind: MenuKind.Action,
+      state: {
+        x: 100,
+        y: 100,
+        from: {
+          kind: "worktree",
+          path: "/repo/main",
+          name: "main",
+          headOid: "1111111111111111",
+        },
+        to: { kind: GraphTargetKind.Local, name: "latest" },
+      },
+    });
+
+    render(<ActionMenu />);
+    fireEvent.click(screen.getByRole("menuitem", { name: /Rebase/i }));
+    const confirm = useUi.getState().confirm;
+    expect(confirm?.icon).toBe("worktree");
+    expect(confirm?.facts?.map((f) => ({ value: f.value, kind: f.kind }))).toEqual([
+      { value: "HEAD (1111111)", kind: "commit" },
+      { value: "latest", kind: "ref" },
+    ]);
   });
 });

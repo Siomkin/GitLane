@@ -21,10 +21,31 @@ describe("confirmRebase", () => {
     const req = requestConfirm.mock.calls[0]![0];
     expect(req.icon).toBe("worktree");
     expect(resolveText(req.confirmLabel!)).toBe("Rebase");
-    expect(req.facts?.map((f) => ({ label: resolveText(f.label), value: f.value }))).toEqual([
-      { label: "In worktree", value: "wt-feature" },
-      { label: "Replay commits from", value: "feature" },
-      { label: "Onto", value: "latest" },
+    expect(req.facts?.map((f) => ({ label: resolveText(f.label), value: f.value, kind: f.kind }))).toEqual([
+      { label: "In worktree", value: "wt-feature", kind: "worktree" },
+      { label: "Replay commits from", value: "feature", kind: "ref" },
+      { label: "Onto", value: "latest", kind: "ref" },
+    ]);
+  });
+
+  it("uses the worktree icon and commit chip for detached worktrees without worktreeName", () => {
+    const requestConfirm = vi.fn<(req: ConfirmRequest) => void>();
+    confirmRebase({
+      source: "HEAD (deadbee)",
+      sourceKind: "commit",
+      onto: "latest",
+      needsCheckout: true,
+      isWorktree: true,
+      requestConfirm,
+      proceed: vi.fn(),
+    });
+
+    const req = requestConfirm.mock.calls[0]![0];
+    expect(req.icon).toBe("worktree");
+    expect(resolveText(req.confirmLabel!)).toBe("Rebase");
+    expect(req.facts?.map((f) => ({ label: resolveText(f.label), value: f.value, kind: f.kind }))).toEqual([
+      { label: "Replay commits from", value: "HEAD (deadbee)", kind: "commit" },
+      { label: "Onto", value: "latest", kind: "ref" },
     ]);
   });
 
