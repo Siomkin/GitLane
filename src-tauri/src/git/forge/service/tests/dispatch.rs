@@ -10,9 +10,9 @@ fn list_prs_on_a_bitbucket_repo_dispatches_and_requires_a_token() {
         .and_then(|(provider, ctx)| provider.list_prs(&ctx))
         .expect_err("no token → error");
     let msg = err.to_ipc_string();
-    assert!(msg.contains("Bitbucket"), "{msg}");
-    assert!(msg.contains("keychain token"), "{msg}");
-    assert!(!msg.contains("gh auth"), "must not use gh wording: {msg}");
+    assert!(msg.contains("Bitbucket"));
+    assert!(msg.contains("keychain token"));
+    assert!(!msg.contains("gh auth"), "must not use gh wording");
 }
 
 #[test]
@@ -22,8 +22,8 @@ fn list_prs_rejects_a_bitbucket_server_host() {
         .and_then(|(provider, ctx)| provider.list_prs(&ctx))
         .expect_err("server host → error");
     let msg = err.to_ipc_string();
-    assert!(msg.contains("Bitbucket Cloud"), "{msg}");
-    assert!(msg.contains("bitbucket.example.com"), "{msg}");
+    assert!(msg.contains("Bitbucket Cloud"));
+    assert!(msg.contains("bitbucket.example.com"));
 }
 
 #[test]
@@ -39,13 +39,13 @@ fn a_declining_forge_names_itself_and_what_it_calls_a_pull_request() {
         "Closing or reopening isn't supported for Bitbucket pull requests in GitLane yet."
     );
     let stacks = GitLabProvider.no_stacks("merge").to_ipc_string();
-    assert!(stacks.contains("GitHub feature"), "{stacks}");
-    assert!(stacks.contains("GitLab merge requests"), "{stacks}");
+    assert!(stacks.contains("GitHub feature"));
+    assert!(stacks.contains("GitLab merge requests"));
     for msg in [
         GitLabProvider.unsupported("Commenting").to_ipc_string(),
         BitbucketProvider.no_stacks("link").to_ipc_string(),
     ] {
-        assert!(!msg.contains("gh auth"), "gh wording leaked: {msg}");
+        assert!(!msg.contains("gh auth"), "gh wording leaked");
     }
 }
 
@@ -175,9 +175,9 @@ fn a_ghes_auth_failure_names_the_repository_host_and_bound_account() {
     let msg = err.to_ipc_string();
     let write = GithubError::from_command_in(&ctx, "approve pull request", failure);
     assert_eq!(write.to_ipc_string(), msg);
-    assert!(msg.contains("--hostname ghe.example.test`"), "{msg}");
-    assert!(msg.contains("@account-that-does-not-exist"), "{msg}");
-    assert!(!msg.contains("github.com"), "{msg}");
+    assert!(msg.contains("--hostname ghe.example.test`"));
+    assert!(msg.contains("@account-that-does-not-exist"));
+    assert!(!msg.contains("github.com"));
     assert_eq!(
         crate::git::types::CommandError::from(err).kind,
         crate::git::types::CommandErrorKind::Auth
@@ -199,7 +199,7 @@ fn unsupported_forge_message_names_every_pr_forge() {
         "Forgejo pull requests",
         "Cursor Origin pull requests",
     ] {
-        assert!(message.contains(noun), "{message:?} should name {noun}");
+        assert!(message.contains(noun), "should name {noun}");
     }
 }
 
@@ -240,8 +240,8 @@ fn unclassified_custom_host_without_account_returns_unsupported_instead_of_gh() 
         "expected UnsupportedForge, got {err:?}"
     );
     let msg = err.to_ipc_string();
-    assert!(msg.contains("git.example.com:3000"), "{msg}");
-    assert!(!msg.contains("gh auth"), "{msg}");
+    assert!(msg.contains("git.example.com:3000"));
+    assert!(!msg.contains("gh auth"));
 }
 
 #[test]
@@ -264,7 +264,7 @@ fn gitea_override_on_custom_domain_dispatches_to_gitea_and_prompts_for_token() {
         .and_then(|(provider, ctx)| provider.list_prs(&ctx))
         .expect_err("no token → missing Gitea token error");
     let msg = err.to_ipc_string();
-    assert!(msg.contains("Gitea"), "{msg}");
-    assert!(msg.contains("git.example.com:3000"), "{msg}");
-    assert!(!msg.contains("gh auth"), "{msg}");
+    assert!(msg.contains("Gitea"));
+    assert!(msg.contains("git.example.com:3000"));
+    assert!(!msg.contains("gh auth"));
 }
