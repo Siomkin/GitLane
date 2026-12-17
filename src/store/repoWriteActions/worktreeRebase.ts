@@ -25,6 +25,9 @@ export async function runOtherWorktreeRebase(
   } catch {
     // Best-effort pre-check; the backend still validates under the lock.
   }
+  if (!ownerIsCurrent(get, owner)) {
+    throw new Error(t("errors:repo.repoChangedRefresh"));
+  }
   try {
     const message = await body(summary);
     await refreshIfCurrent(get, owner);

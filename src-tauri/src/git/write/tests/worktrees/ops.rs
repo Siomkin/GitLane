@@ -136,3 +136,67 @@ fn rebase_worktree_pauses_on_conflict_without_affecting_main_worktree() {
     assert_eq!(main_status.kind, OperationKind::None);
     assert_eq!(rev_parse(&repo, "HEAD"), main_tip);
 }
+
+#[test]
+fn rebase_worktree_refuses_dirty_detached_worktree_even_with_autostash_enabled() {
+    let (repo, linked) = repo_with_feature_worktree("wt-rebase-autostash");
+    repo.git_ok(&["config", "rebase.autoStash", "true"]);
+    git_ok_at(&linked.0, &["checkout", "-q", "--detach"]);
+    std::fs::write(linked.0.join("detached.txt"), "detached work\n").unwrap();
+    git_ok_at(&linked.0, &["add", "detached.txt"]);
+    git_ok_at(&linked.0, &["commit", "-q", "-m", "detached commit"]);
+    let detached_head = String::from_utf8_lossy(&git_at(&linked.0, &["rev-parse", "HEAD"]).stdout)
+        .trim()
+        .to_string();
+
+    std::fs::write(repo.0.join("main.txt"), "main work\n").unwrap();
+    repo.git_ok(&["add", "main.txt"]);
+    repo.git_ok(&["commit", "-q", "-m", "main commit"]);
+    let main_tip = rev_parse(&repo, "main");
+
+    std::fs::write(linked.0.join("file.txt"), "dirty detached edit\n").unwrap();
+
+    let err = rebase_worktree(repo.path(), linked.as_str(), &detached_head, &main_tip)
+        .expect_err("dirty detached worktree must refuse even with rebase.autoStash=true");
+    assert!(!err.is_empty());
+    let after_head = String::from_utf8_lossy(&git_at(&linked.0, &["rev-parse", "HEAD"]).stdout)
+        .trim()
+        .to_string();
+    assert_eq!(after_head, detached_head);
+    assert_eq!(
+        std::fs::read_to_string(linked.0.join("file.txt")).unwrap(),
+        "dirty detached edit\n"
+    );
+}
+
+#[test]
+fn fast_forward_worktree_refuses_dirty_detached_worktree_even_with_autostash_enabled() {
+    let (repo, linked) = repo_with_feature_worktree("wt-ff-autostash");
+    repo.git_ok(&["config", "merge.autoStash", "true"]);
+    git_ok_at(&linked.0, &["checkout", "-q", "--detach"]);
+    let base_head = String::from_utf8_lossy(&git_at(&linked.0, &["rev-parse", "HEAD"]).stdout)
+        .trim()
+        .to_string();
+
+    // Advance main by modifying the same tracked file that is dirty in the detached worktree.
+    std::fs::write(repo.0.join("file.txt"), "main forward edit\n").unwrap();
+    repo.git_ok(&["add", "file.txt"]);
+    repo.git_ok(&["commit", "-q", "-m", "advance main"]);
+    let main_tip = rev_parse(&repo, "main");
+
+    std::fs::write(linked.0.join("file.txt"), "dirty conflicting edit\n").unwrap();
+
+    let err = fast_forward_worktree(repo.path(), linked.as_str(), &base_head, &main_tip)
+        .expect_err(
+            "dirty detached worktree must refuse fast-forward even with merge.autoStash=true",
+        );
+    assert!(!err.is_empty());
+    let after_head = String::from_utf8_lossy(&git_at(&linked.0, &["rev-parse", "HEAD"]).stdout)
+        .trim()
+        .to_string();
+    assert_eq!(after_head, base_head);
+    assert_eq!(
+        std::fs::read_to_string(linked.0.join("file.txt")).unwrap(),
+        "dirty conflicting edit\n"
+    );
+}

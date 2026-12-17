@@ -83,7 +83,7 @@ remote_commands! {
     branches::set_upstream(path, branch, upstream),
     branches::merge_branch(path, source, expected_source_oid, destination, expected_destination_oid),
     branches::fast_forward_branch(path, branch, expected_branch_oid, target_oid),
-    branches::rebase_onto(path, source, expected_source_oid, onto_oid),
+    branches::rebase_onto(path, source, expected_source_oid, onto_oid, expected_worktree_path),
     branches::reset_to(path, request),
     branches::cherry_pick_many(path, expected_branch, expected_oid, commits),
     branches::revert_many(path, expected_branch, expected_oid, commits),

@@ -81,7 +81,11 @@ export interface RepoWriteActions {
   mergeInto: (from: string, to: string) => Promise<string>;
   fastForwardTo: (from: string, to: string) => Promise<string>;
   /** Rebase the explicit source branch/revision onto the target. */
-  rebaseOnto: (source: string, onto: string) => Promise<string>;
+  rebaseOnto: (
+    source: string,
+    onto: string,
+    expectedWorktree?: { path: string; name: string; expectedSourceOid?: string },
+  ) => Promise<string>;
   /** Rebase a detached registered worktree onto the target. */
   rebaseWorktree: (
     worktreePath: string,

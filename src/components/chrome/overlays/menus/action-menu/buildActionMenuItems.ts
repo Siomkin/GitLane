@@ -41,7 +41,11 @@ export interface BuildActionMenuItemsArgs {
   toggleReset: () => void;
   mergeInto: (from: string, to: string) => Promise<string>;
   fastForwardTo: (from: string, to: string) => Promise<string>;
-  rebaseOnto: (source: string, onto: string) => Promise<string>;
+  rebaseOnto: (
+    source: string,
+    onto: string,
+    expectedWorktree?: { path: string; name: string; expectedSourceOid?: string },
+  ) => Promise<string>;
   rebaseWorktree: (
     worktreePath: string,
     worktreeName: string,
@@ -116,10 +120,16 @@ export function buildActionMenuItems(args: BuildActionMenuItemsArgs): ActionMenu
     : null;
   const sourceLocalName = remoteCheckout?.branch ?? null;
 
-  const otherRebaseWorktreeName = (branch: string): string | undefined => {
+  const otherRebaseWorktree = (
+    branch: string,
+  ): { path: string; name: string; expectedSourceOid?: string } | undefined => {
     const other = findOtherWorktreeInfo(worktrees, branch, workdir);
     if (!other || other.worktree.bare || other.worktree.prunable) return undefined;
-    return other.name;
+    const expectedSourceOid =
+      branches.find((b) => b.kind === BranchKind.Local && b.name === branch)?.target ??
+      other.worktree.head ??
+      undefined;
+    return { path: other.worktree.path, name: other.name, expectedSourceOid };
   };
 
   const handler = (kind: GraphActionKind): (() => void) => {
@@ -152,15 +162,15 @@ export function buildActionMenuItems(args: BuildActionMenuItemsArgs): ActionMenu
         case "fast-forward-source":
           return () => act(() => fastForwardTo(rev, from.name));
         case "rebase-source": {
-          const wtName = otherRebaseWorktreeName(from.name);
+          const wt = otherRebaseWorktree(from.name);
           return () =>
             confirmRebase({
               source: from.name,
               onto: revLabel,
-              needsCheckout: !wtName && headBranch !== from.name,
-              worktreeName: wtName,
+              needsCheckout: !wt && headBranch !== from.name,
+              worktreeName: wt?.name,
               requestConfirm,
-              proceed: () => act(() => rebaseOnto(from.name, rev)),
+              proceed: () => act(() => (wt ? rebaseOnto(from.name, rev, wt) : rebaseOnto(from.name, rev))),
             });
         }
         case "reset-source":
@@ -186,15 +196,15 @@ export function buildActionMenuItems(args: BuildActionMenuItemsArgs): ActionMenu
             proceed: () => act(() => mergeInto(from.name, to.name)),
           });
       case "rebase-target": {
-        const wtName = otherRebaseWorktreeName(to.name);
+        const wt = otherRebaseWorktree(to.name);
         return () =>
           confirmRebase({
             source: to.name,
             onto: from.name,
-            needsCheckout: !wtName && headBranch !== to.name,
-            worktreeName: wtName,
+            needsCheckout: !wt && headBranch !== to.name,
+            worktreeName: wt?.name,
             requestConfirm,
-            proceed: () => act(() => rebaseOnto(to.name, from.name)),
+            proceed: () => act(() => (wt ? rebaseOnto(to.name, from.name, wt) : rebaseOnto(to.name, from.name))),
           });
       }
       case "rebase-source": {
@@ -207,20 +217,20 @@ export function buildActionMenuItems(args: BuildActionMenuItemsArgs): ActionMenu
           (branch) => branch.kind === BranchKind.Remote && branch.name === from.name,
         )?.target;
         const alreadyAligned = !!localTarget && localTarget === remoteTarget;
-        const wtName = otherRebaseWorktreeName(source);
+        const wt = otherRebaseWorktree(source);
         return () =>
           confirmRebase({
             source,
             onto: to.name,
-            needsCheckout: !wtName && headBranch !== source,
-            worktreeName: wtName,
+            needsCheckout: !wt && headBranch !== source,
+            worktreeName: wt?.name,
             requestConfirm,
             proceed: () =>
               act(async () => {
                 if (from.kind === BranchKind.Remote && remoteCheckout && !alreadyAligned) {
                   await checkoutRemoteBranch(remoteCheckout.remote, remoteCheckout.branch);
                 }
-                return rebaseOnto(source, to.name);
+                return wt ? rebaseOnto(source, to.name, wt) : rebaseOnto(source, to.name);
               }),
           });
       }
@@ -246,7 +256,7 @@ export function buildActionMenuItems(args: BuildActionMenuItemsArgs): ActionMenu
         return from.kind === BranchKind.Local ? from.name : null;
       case "rebase-target": {
         if (to.kind !== GraphTargetKind.Local) return null;
-        return otherRebaseWorktreeName(to.name) ? null : to.name;
+        return otherRebaseWorktree(to.name) ? null : to.name;
       }
       case "rebase-source": {
         const source = from.kind === BranchKind.Local ? from.name : sourceLocalName;
@@ -260,7 +270,7 @@ export function buildActionMenuItems(args: BuildActionMenuItemsArgs): ActionMenu
           )?.target;
           if (!localTarget || localTarget !== remoteTarget) return source;
         }
-        return otherRebaseWorktreeName(source) ? null : source;
+        return otherRebaseWorktree(source) ? null : source;
       }
       default:
         return null;

@@ -195,13 +195,18 @@ describe("worktree rebase and fast-forward store actions", () => {
       });
     vi.mocked(api.rebaseOnto).mockRejectedValue(new Error("CONFLICT (content)"));
 
-    await useRepo.getState().rebaseOnto("feature", "latest");
+    await useRepo.getState().rebaseOnto("feature", "latest", {
+      path: "/repo/wt-feature",
+      name: "wt-feature",
+      expectedSourceOid: "3333333333333333",
+    });
 
     expect(api.rebaseOnto).toHaveBeenCalledWith(
       "/repo/main",
       "feature",
       "3333333333333333",
       "2222222222222222",
+      "/repo/wt-feature",
     );
     expect(useUi.getState().worktreeConflictDialog).toEqual({
       path: "/repo/wt-feature",
@@ -223,5 +228,139 @@ describe("worktree rebase and fast-forward store actions", () => {
       "2222222222222222",
     );
     expect(refreshMock).toHaveBeenCalled();
+  });
+
+  it("rejects without dispatching rebaseOnto if the active repository switches during operationStatus", async () => {
+    let resolveStatus!: (value: { kind: "none"; canSkip: false; advisory: ""; conflicts: [] }) => void;
+    vi.mocked(api.operationStatus).mockReturnValue(
+      new Promise((resolve) => {
+        resolveStatus = resolve;
+      }),
+    );
+
+    const promise = useRepo.getState().rebaseOnto("feature", "latest", {
+      path: "/repo/wt-feature",
+      name: "wt-feature",
+    });
+
+    // Switch to a different repository while operationStatus is in flight.
+    useRepo.setState({
+      summary: { ...baseSummary, path: "/repo-b/main", workdir: "/repo-b/main" },
+      branches: [
+        mkBranch("main", "aaaaaaaaaaaaaaaa", true),
+        mkBranch("latest", "bbbbbbbbbbbbbbbb"),
+        mkBranch("feature", "cccccccccccccccc"),
+      ],
+    });
+    resolveStatus({ kind: "none", canSkip: false, advisory: "", conflicts: [] });
+
+    await expect(promise).rejects.toThrow(/Repository changed/i);
+    expect(api.rebaseOnto).not.toHaveBeenCalled();
+  });
+
+  it("rejects without dispatching rebaseWorktree if the active repository switches during operationStatus", async () => {
+    let resolveStatus!: (value: { kind: "none"; canSkip: false; advisory: ""; conflicts: [] }) => void;
+    vi.mocked(api.operationStatus).mockReturnValue(
+      new Promise((resolve) => {
+        resolveStatus = resolve;
+      }),
+    );
+
+    const promise = useRepo
+      .getState()
+      .rebaseWorktree("/repo/wt-detached", "wt-detached", "4444444444444444", "latest");
+
+    useRepo.setState({
+      summary: { ...baseSummary, path: "/repo-b/main", workdir: "/repo-b/main" },
+      branches: [mkBranch("latest", "bbbbbbbbbbbbbbbb")],
+    });
+    resolveStatus({ kind: "none", canSkip: false, advisory: "", conflicts: [] });
+
+    await expect(promise).rejects.toThrow(/Repository changed/i);
+    expect(api.rebaseWorktree).not.toHaveBeenCalled();
+  });
+
+  it("passes expectedWorktreePath through IPC even if live worktrees refreshed after confirmation", async () => {
+    vi.mocked(api.operationStatus).mockResolvedValue({
+      kind: "none",
+      canSkip: false,
+      advisory: "",
+      conflicts: [],
+    });
+    vi.mocked(api.rebaseOnto).mockResolvedValue("Rebased.");
+
+    // Simulate the worktree list refreshing after confirmation opened so `wt-feature` is gone.
+    useRepo.setState({
+      worktrees: [useRepo.getState().worktrees[0]!],
+    });
+
+    await useRepo.getState().rebaseOnto("feature", "latest", {
+      path: "/repo/wt-feature",
+      name: "wt-feature",
+    });
+
+    expect(api.rebaseOnto).toHaveBeenCalledWith(
+      "/repo/main",
+      "feature",
+      "3333333333333333",
+      "2222222222222222",
+      "/repo/wt-feature",
+    );
+  });
+
+  it("sends the confirmation-time expectedSourceOid even if the branch advanced in the live store", async () => {
+    vi.mocked(api.operationStatus).mockResolvedValue({
+      kind: "none",
+      canSkip: false,
+      advisory: "",
+      conflicts: [],
+    });
+    vi.mocked(api.rebaseOnto).mockResolvedValue("Rebased.");
+
+    // Simulate another process committing on `feature` and the watcher refreshing branches.
+    useRepo.setState({
+      branches: [
+        mkBranch("main", "1111111111111111", true),
+        mkBranch("latest", "2222222222222222"),
+        mkBranch("feature", "9999999999999999"),
+      ],
+    });
+
+    await useRepo.getState().rebaseOnto("feature", "latest", {
+      path: "/repo/wt-feature",
+      name: "wt-feature",
+      expectedSourceOid: "3333333333333333",
+    });
+
+    expect(api.rebaseOnto).toHaveBeenCalledWith(
+      "/repo/main",
+      "feature",
+      "3333333333333333",
+      "2222222222222222",
+      "/repo/wt-feature",
+    );
+  });
+
+  it("does not redirect to another worktree when rebaseOnto is confirmed without an expectedWorktree", async () => {
+    vi.mocked(api.rebaseOnto).mockRejectedValue({
+      kind: "staleLease",
+      message: "Cannot rebase feature: it is checked out in the worktree at /repo/wt-feature. Refresh and try again.",
+    });
+
+    // Even though `worktrees` now lists `wt-feature` as owning `feature`, omitting
+    // `expectedWorktree` preserves the confirmation-time decision so the backend
+    // rejects the newly acquired ownership instead of modifying `wt-feature`.
+    await expect(useRepo.getState().rebaseOnto("feature", "latest")).rejects.toMatchObject({
+      kind: "staleLease",
+    });
+
+    expect(api.operationStatus).not.toHaveBeenCalled();
+    expect(api.rebaseOnto).toHaveBeenCalledWith(
+      "/repo/main",
+      "feature",
+      "3333333333333333",
+      "2222222222222222",
+    );
+    expect(useUi.getState().worktreeConflictDialog).toBeNull();
   });
 });

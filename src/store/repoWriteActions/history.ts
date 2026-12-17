@@ -7,7 +7,7 @@ import { commitIdentityFields } from "@/lib/api/git/capturedIdentity";
 import { splitCommitMessage } from "@/lib/commitMessage";
 import { t } from "@/lib/i18n";
 import { mergeWasAlreadyUpToDate } from "@/lib/mergeOutcome";
-import { isActiveWorktreePath, worktreeName } from "@/lib/worktrees";
+import { isActiveWorktreePath } from "@/lib/worktrees";
 import { useAccounts } from "@/store/accounts";
 import { validateSquashRange } from "@/store/selection";
 import type { RepoGet, RepoState } from "@/store/repoTypes";
@@ -127,25 +127,18 @@ export function createHistoryActions(
         return t("errors:history.fastForwarded", { to, from });
       }),
 
-    rebaseOnto: (source, onto) => {
-      const { summary: activeSummary, worktrees } = get();
-      const otherOwner = activeSummary && source !== "HEAD"
-        ? worktrees.find(
-            (wt) =>
-              wt.branch === source &&
-              !wt.bare &&
-              !wt.prunable &&
-              !isActiveWorktreePath(activeSummary, wt.path),
-          ) ?? null
-        : null;
-      if (otherOwner) {
+    rebaseOnto: async (source, onto, expectedWorktree) => {
+      const { summary: activeSummary } = get();
+      if (expectedWorktree) {
+        if (!activeSummary) throw new Error(t("errors:repo.noRepository"));
+        const sourceOid = expectedWorktree.expectedSourceOid ?? localBranchOid(get, source);
+        const targetOid = revisionSnapshot(get, onto).oid;
         return runOtherWorktreeRebase(
           get,
-          otherOwner.path,
-          worktreeName(otherOwner, worktrees),
+          expectedWorktree.path,
+          expectedWorktree.name,
           async (summary) => {
-            const target = revisionSnapshot(get, onto);
-            await api.rebaseOnto(summary.path, source, localBranchOid(get, source), target.oid);
+            await api.rebaseOnto(summary.path, source, sourceOid, targetOid, expectedWorktree.path);
             return t("errors:history.rebased", { source, onto });
           },
           t("errors:history.rebasing", { source, onto }),
@@ -170,9 +163,10 @@ export function createHistoryActions(
       ));
     },
 
-    rebaseWorktree: (worktreePath, targetName, expectedHeadOid, onto) => {
+    rebaseWorktree: async (worktreePath, targetName, expectedHeadOid, onto) => {
       const { summary: activeSummary } = get();
-      if (activeSummary && isActiveWorktreePath(activeSummary, worktreePath)) {
+      if (!activeSummary) throw new Error(t("errors:repo.noRepository"));
+      if (isActiveWorktreePath(activeSummary, worktreePath)) {
         return unlessCheckingOut(get, () => runMaybeConflict(
           get,
           async (summary) => {
@@ -183,13 +177,13 @@ export function createHistoryActions(
           t("errors:history.rebasing", { source: targetName, onto }),
         ));
       }
+      const targetOid = revisionSnapshot(get, onto).oid;
       return runOtherWorktreeRebase(
         get,
         worktreePath,
         targetName,
         async (summary) => {
-          const target = revisionSnapshot(get, onto);
-          await api.rebaseWorktree(summary.path, worktreePath, expectedHeadOid, target.oid);
+          await api.rebaseWorktree(summary.path, worktreePath, expectedHeadOid, targetOid);
           return t("errors:history.rebased", { source: targetName, onto });
         },
         t("errors:history.rebasing", { source: targetName, onto }),

@@ -126,7 +126,42 @@ describe("ActionMenu", () => {
     expect(resolveText(confirm!.confirmLabel!)).toBe("Rebase");
 
     confirm?.onConfirm();
-    expect(rebaseOntoMock).toHaveBeenCalledWith("feature", "latest");
+    expect(rebaseOntoMock).toHaveBeenCalledWith("feature", "latest", {
+      path: "/repo/wt-feature",
+      name: "wt-feature",
+      expectedSourceOid: "3333333333333333",
+    });
+  });
+
+  it("keeps the confirmation-time source OID when the branch advances before confirm", () => {
+    useUi.getState().openMenu({
+      kind: MenuKind.Action,
+      state: {
+        x: 100,
+        y: 100,
+        from: { kind: BranchKind.Local, name: "feature" },
+        to: { kind: GraphTargetKind.Local, name: "latest" },
+      },
+    });
+
+    render(<ActionMenu />);
+    fireEvent.click(screen.getByRole("menuitem", { name: /Rebase/i }));
+    const confirm = useUi.getState().confirm;
+    expect(confirm).not.toBeNull();
+
+    // Watcher refreshes the branch list with a new commit on `feature` while confirm is open.
+    useRepo.setState({
+      branches: useRepo
+        .getState()
+        .branches.map((b) => (b.name === "feature" ? { ...b, target: "9999999999999999" } : b)),
+    });
+
+    confirm?.onConfirm();
+    expect(rebaseOntoMock).toHaveBeenCalledWith("feature", "latest", {
+      path: "/repo/wt-feature",
+      name: "wt-feature",
+      expectedSourceOid: "3333333333333333",
+    });
   });
 
   it("probes canFastForward against detached headOid and offers Fast-forward and Rebase without Merge or Reset", async () => {

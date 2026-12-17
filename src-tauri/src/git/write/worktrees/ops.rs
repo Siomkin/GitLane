@@ -61,7 +61,7 @@ pub fn rebase_worktree(
     super::super::history::run_commit_git_locked(
         &worktree.path,
         &identity_args,
-        &["rebase", onto_oid],
+        &["rebase", "--no-autostash", onto_oid],
     )
 }
 
@@ -80,5 +80,8 @@ pub fn fast_forward_worktree(
     ensure_commit_exists(repo, target_oid)?;
     let worktree =
         validate_detached_worktree(repo, worktree_path, expected_head_oid, "fast-forward")?;
-    run_git(&worktree.path, &["merge", "--ff-only", target_oid])
+    run_git(
+        &worktree.path,
+        &["merge", "--ff-only", "--no-autostash", target_oid],
+    )
 }
