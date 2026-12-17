@@ -1,0 +1,202 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { BranchKind, api } from "@/lib/api";
+import { GraphTargetKind } from "@/lib/graphActions";
+import { resolveText } from "@/lib/i18n";
+import { useRepo } from "@/store/repo";
+import { MenuKind, useUi } from "@/store/ui";
+import { ActionMenu } from "./ActionMenu";
+
+vi.mock("@/lib/api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api")>();
+  return {
+    ...actual,
+    api: {
+      ...actual.api,
+      canFastForward: vi.fn(),
+    },
+  };
+});
+
+const rebaseOntoMock = vi.fn().mockResolvedValue("Rebased.");
+const rebaseWorktreeMock = vi.fn().mockResolvedValue("Rebased.");
+const fastForwardWorktreeMock = vi.fn().mockResolvedValue("Fast-forwarded.");
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.mocked(api.canFastForward).mockResolvedValue(false);
+  useUi.setState({ menu: null, confirm: null });
+  useRepo.setState({
+    summary: {
+      path: "/repo/main",
+      workdir: "/repo/main",
+      headBranch: "main",
+      headOid: "1111111111111111",
+      detached: false,
+      unborn: false,
+      isWorktree: false,
+    },
+    branches: [
+      {
+        name: "main",
+        kind: BranchKind.Local,
+        target: "1111111111111111",
+        isHead: true,
+        upstream: null,
+        remote: null,
+      },
+      {
+        name: "latest",
+        kind: BranchKind.Local,
+        target: "2222222222222222",
+        isHead: false,
+        upstream: null,
+        remote: null,
+      },
+      {
+        name: "feature",
+        kind: BranchKind.Local,
+        target: "3333333333333333",
+        isHead: false,
+        upstream: null,
+        remote: null,
+      },
+    ],
+    worktrees: [
+      {
+        name: "main",
+        path: "/repo/main",
+        branch: "main",
+        head: "1111111111111111",
+        isMain: true,
+        bare: false,
+        prunable: false,
+        locked: false,
+      },
+      {
+        name: "wt-feature",
+        path: "/repo/wt-feature",
+        branch: "feature",
+        head: "3333333333333333",
+        isMain: false,
+        bare: false,
+        prunable: false,
+        locked: false,
+      },
+      {
+        name: "wt-detached",
+        path: "/repo/wt-detached",
+        branch: null,
+        head: "4444444444444444",
+        isMain: false,
+        bare: false,
+        prunable: false,
+        locked: false,
+      },
+    ],
+    rebaseOnto: rebaseOntoMock,
+    rebaseWorktree: rebaseWorktreeMock,
+    fastForwardWorktree: fastForwardWorktreeMock,
+  });
+});
+
+describe("ActionMenu", () => {
+  it("enables Rebase for a branch checked out in another non-bare, non-prunable worktree while keeping Reset disabled", () => {
+    useUi.getState().openMenu({
+      kind: MenuKind.Action,
+      state: {
+        x: 100,
+        y: 100,
+        from: { kind: BranchKind.Local, name: "feature" },
+        to: { kind: GraphTargetKind.Local, name: "latest" },
+      },
+    });
+
+    render(<ActionMenu />);
+
+    const rebaseBtn = screen.getByRole("menuitem", { name: /Rebase/i });
+    const resetBtn = screen.getByRole("menuitem", { name: /Reset/i });
+    expect((rebaseBtn as HTMLButtonElement).disabled).toBe(false);
+    expect((resetBtn as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.click(rebaseBtn);
+    const confirm = useUi.getState().confirm;
+    expect(confirm).not.toBeNull();
+    expect(confirm?.facts?.some((f) => f.value === "wt-feature")).toBe(true);
+    expect(resolveText(confirm!.confirmLabel!)).toBe("Rebase");
+
+    confirm?.onConfirm();
+    expect(rebaseOntoMock).toHaveBeenCalledWith("feature", "latest");
+  });
+
+  it("probes canFastForward against detached headOid and offers Fast-forward and Rebase without Merge or Reset", async () => {
+    vi.mocked(api.canFastForward).mockResolvedValue(true);
+    useUi.getState().openMenu({
+      kind: MenuKind.Action,
+      state: {
+        x: 100,
+        y: 100,
+        from: {
+          kind: "worktree",
+          path: "/repo/wt-detached",
+          name: "wt-detached",
+          headOid: "4444444444444444",
+        },
+        to: { kind: GraphTargetKind.Local, name: "latest" },
+      },
+    });
+
+    render(<ActionMenu />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("menuitem", { name: /Fast-forward/i })).toBeTruthy();
+    });
+    expect(api.canFastForward).toHaveBeenCalledWith(
+      "/repo/main",
+      "2222222222222222",
+      "4444444444444444",
+    );
+    expect(screen.queryByRole("menuitem", { name: /Merge/i })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: /Reset/i })).toBeNull();
+
+    fireEvent.click(screen.getByRole("menuitem", { name: /Fast-forward/i }));
+    expect(fastForwardWorktreeMock).toHaveBeenCalledWith(
+      "/repo/wt-detached",
+      "wt-detached",
+      "4444444444444444",
+      "latest",
+    );
+  });
+
+  it("rebases a detached worktree via confirmRebase naming the worktree", () => {
+    useUi.getState().openMenu({
+      kind: MenuKind.Action,
+      state: {
+        x: 100,
+        y: 100,
+        from: {
+          kind: "worktree",
+          path: "/repo/wt-detached",
+          name: "wt-detached",
+          headOid: "4444444444444444",
+        },
+        to: { kind: GraphTargetKind.Local, name: "latest" },
+      },
+    });
+
+    render(<ActionMenu />);
+
+    fireEvent.click(screen.getByRole("menuitem", { name: /Rebase/i }));
+    const confirm = useUi.getState().confirm;
+    expect(confirm).not.toBeNull();
+    expect(confirm?.facts?.some((f) => f.value === "wt-detached")).toBe(true);
+
+    confirm?.onConfirm();
+    expect(rebaseWorktreeMock).toHaveBeenCalledWith(
+      "/repo/wt-detached",
+      "wt-detached",
+      "4444444444444444",
+      "latest",
+    );
+  });
+});

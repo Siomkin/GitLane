@@ -8,6 +8,8 @@ interface RebaseConfirmRequest {
   onto: string;
   /** Whether Git must switch the worktree to `source` first. */
   needsCheckout: boolean;
+  /** Owning worktree name when rebasing inside another worktree (omits checkout step). */
+  worktreeName?: string;
   requestConfirm: (request: ConfirmRequest) => void;
   proceed: () => void;
 }
@@ -17,13 +19,14 @@ interface RebaseConfirmRequest {
  * silently replaying the right branch onto the wrong target. The backend then
  * carries the same source and target through one git process. */
 export function confirmRebase(request: RebaseConfirmRequest): void {
-  request.requestConfirm({
-    // Refs stay out of the title and button: long branch names have no spaces
-    // to wrap at. The facts name both, and which one git checks out.
-    title: localized("navigation:menus.rebaseConfirm.title"),
-    message: localized("navigation:menus.rebaseConfirm.message"),
-    icon: "branch",
-    facts: request.needsCheckout
+  const needsCheckout = request.worktreeName ? false : request.needsCheckout;
+  const facts: NonNullable<ConfirmRequest["facts"]> = request.worktreeName
+    ? [
+        { label: localized("navigation:menus.rebaseConfirm.factWorktree"), value: request.worktreeName, kind: "text" },
+        { label: localized("navigation:menus.rebaseConfirm.factReplayFrom"), value: request.source, kind: "ref" },
+        { label: localized("navigation:menus.rebaseConfirm.factOnto"), value: request.onto, kind: "ref" },
+      ]
+    : needsCheckout
       ? [
           { label: localized("navigation:menus.rebaseConfirm.factStepCheckout"), value: request.source, kind: "ref" },
           { label: localized("navigation:menus.rebaseConfirm.factStepReplayOnto"), value: request.onto, kind: "ref" },
@@ -31,8 +34,15 @@ export function confirmRebase(request: RebaseConfirmRequest): void {
       : [
           { label: localized("navigation:menus.rebaseConfirm.factReplayFrom"), value: request.source, kind: "ref" },
           { label: localized("navigation:menus.rebaseConfirm.factOnto"), value: request.onto, kind: "ref" },
-        ],
-    confirmLabel: request.needsCheckout
+        ];
+  request.requestConfirm({
+    // Refs stay out of the title and button: long branch names have no spaces
+    // to wrap at. The facts name both, and which one git checks out.
+    title: localized("navigation:menus.rebaseConfirm.title"),
+    message: localized("navigation:menus.rebaseConfirm.message"),
+    icon: request.worktreeName ? "worktree" : "branch",
+    facts,
+    confirmLabel: needsCheckout
       ? localized("navigation:menus.rebaseConfirm.checkoutAndRebase")
       : localized("navigation:menus.rebaseConfirm.rebase"),
     onConfirm: request.proceed,

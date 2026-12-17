@@ -45,6 +45,37 @@ pub async fn create_branch_in_worktree(
     .await
 }
 
+#[cfg_attr(feature = "desktop", tauri::command)]
+pub async fn rebase_worktree(
+    path: String,
+    worktree_path: String,
+    expected_head_oid: String,
+    onto_oid: String,
+) -> Result<String, CommandError> {
+    blocking(move || {
+        git::write::worktrees::rebase_worktree(&path, &worktree_path, &expected_head_oid, &onto_oid)
+    })
+    .await
+}
+
+#[cfg_attr(feature = "desktop", tauri::command)]
+pub async fn fast_forward_worktree(
+    path: String,
+    worktree_path: String,
+    expected_head_oid: String,
+    target_oid: String,
+) -> Result<String, CommandError> {
+    blocking(move || {
+        git::write::worktrees::fast_forward_worktree(
+            &path,
+            &worktree_path,
+            &expected_head_oid,
+            &target_oid,
+        )
+    })
+    .await
+}
+
 #[cfg(feature = "desktop")]
 #[tauri::command]
 pub async fn move_branch_to_worktree(

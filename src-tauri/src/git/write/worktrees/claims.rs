@@ -74,6 +74,25 @@ pub(in crate::git::write) fn ensure_branch_unclaimed(
     refuse_claim(repo, branch, action, &super::list::worktrees(repo)?)
 }
 
+/// Refuse `action` ("rebase", "fast-forward") if `worktree_path` already has an
+/// active Git operation (merge, rebase, cherry-pick, revert, carry, unmerged,
+/// bisect, or apply-mailbox) in progress.
+pub(in crate::git::write) fn ensure_no_active_operation(
+    worktree_path: &str,
+    action: &str,
+) -> Result<(), String> {
+    let status = crate::git::conflicts::operation_status(worktree_path)
+        .map_err(|error| format!("Cannot inspect worktree state: {}", error.message()))?;
+    if status.kind != crate::git::types::OperationKind::None
+        || status.advisory != crate::git::types::OperationAdvisory::None
+    {
+        return Err(format!(
+            "Cannot {action}: an operation is already in progress in {worktree_path}."
+        ));
+    }
+    Ok(())
+}
+
 /// Before removing the worktree at `source`: a claim held anywhere else would
 /// refuse the deletion only after the worktree was already gone.
 pub(super) fn ensure_unclaimed_elsewhere(

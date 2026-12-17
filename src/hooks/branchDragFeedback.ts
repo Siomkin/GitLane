@@ -71,6 +71,13 @@ interface MountedFeedback {
 /** Locate a remounted drag source inside its originating virtualized surface
  * without interpolating arbitrary ref names into a CSS selector. */
 function findSourceInSurface(surface: Element, source: BranchDragRef): Element | null {
+  if (source.kind === "worktree") {
+    const candidates = surface.querySelectorAll("[data-worktree-drag-path]");
+    for (const el of candidates) {
+      if (el.getAttribute("data-worktree-drag-path") === source.path) return el;
+    }
+    return null;
+  }
   const candidates = surface.querySelectorAll(`[${DROP_TARGET_ATTR}="ref"]`);
   for (const el of candidates) {
     if (

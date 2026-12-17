@@ -82,6 +82,20 @@ export interface RepoWriteActions {
   fastForwardTo: (from: string, to: string) => Promise<string>;
   /** Rebase the explicit source branch/revision onto the target. */
   rebaseOnto: (source: string, onto: string) => Promise<string>;
+  /** Rebase a detached registered worktree onto the target. */
+  rebaseWorktree: (
+    worktreePath: string,
+    worktreeName: string,
+    expectedHeadOid: string,
+    onto: string,
+  ) => Promise<string>;
+  /** Fast-forward a detached registered worktree to the target. */
+  fastForwardWorktree: (
+    worktreePath: string,
+    worktreeName: string,
+    expectedHeadOid: string,
+    target: string,
+  ) => Promise<string>;
   /** Reset the explicit source branch, or detached HEAD when source is null.
    * Pass the leased `preview` from `previewReset` so hard resets cannot discard
    * a different repository state than the confirmation showed (GL-302). */

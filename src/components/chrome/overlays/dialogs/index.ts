@@ -5,3 +5,4 @@
 export { CreateBranchDialog } from "./CreateBranchDialog";
 export { ConfirmDialog } from "./ConfirmDialog";
 export { PromptDialog } from "./PromptDialog";
+export { WorktreeConflictDialog } from "./WorktreeConflictDialog";

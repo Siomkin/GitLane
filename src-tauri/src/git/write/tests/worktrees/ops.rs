@@ -1,0 +1,138 @@
+//! Rebase and fast-forward operations on detached registered worktrees.
+
+use super::super::support::*;
+use crate::git::conflicts::operation_status;
+use crate::git::types::OperationKind;
+
+#[test]
+fn rebase_worktree_replays_detached_worktree_onto_target() {
+    let (repo, linked) = repo_with_feature_worktree("wt-rebase-detached");
+    git_ok_at(&linked.0, &["checkout", "-q", "--detach"]);
+    std::fs::write(linked.0.join("detached.txt"), "detached work\n").unwrap();
+    git_ok_at(&linked.0, &["add", "detached.txt"]);
+    git_ok_at(&linked.0, &["commit", "-q", "-m", "detached commit"]);
+    let detached_head = String::from_utf8_lossy(&git_at(&linked.0, &["rev-parse", "HEAD"]).stdout)
+        .trim()
+        .to_string();
+
+    std::fs::write(repo.0.join("main.txt"), "main work\n").unwrap();
+    repo.git_ok(&["add", "main.txt"]);
+    repo.git_ok(&["commit", "-q", "-m", "main commit"]);
+    let main_tip = rev_parse(&repo, "main");
+
+    rebase_worktree(repo.path(), linked.as_str(), &detached_head, &main_tip)
+        .expect("rebase detached worktree onto main");
+
+    assert!(is_detached(&linked.0), "worktree HEAD must remain detached");
+    let new_parent = String::from_utf8_lossy(&git_at(&linked.0, &["rev-parse", "HEAD^"]).stdout)
+        .trim()
+        .to_string();
+    assert_eq!(new_parent, main_tip);
+    assert!(linked.0.join("main.txt").exists());
+    assert!(linked.0.join("detached.txt").exists());
+    assert_eq!(rev_parse(&repo, "HEAD"), main_tip);
+}
+
+#[test]
+fn fast_forward_worktree_advances_detached_head_to_descendant() {
+    let (repo, linked) = repo_with_feature_worktree("wt-ff-detached");
+    git_ok_at(&linked.0, &["checkout", "-q", "--detach"]);
+    let base_head = String::from_utf8_lossy(&git_at(&linked.0, &["rev-parse", "HEAD"]).stdout)
+        .trim()
+        .to_string();
+
+    std::fs::write(repo.0.join("main.txt"), "forward\n").unwrap();
+    repo.git_ok(&["add", "main.txt"]);
+    repo.git_ok(&["commit", "-q", "-m", "advance main"]);
+    let main_tip = rev_parse(&repo, "main");
+
+    fast_forward_worktree(repo.path(), linked.as_str(), &base_head, &main_tip)
+        .expect("fast-forward detached worktree to descendant");
+
+    assert!(is_detached(&linked.0), "worktree HEAD must remain detached");
+    let new_head = String::from_utf8_lossy(&git_at(&linked.0, &["rev-parse", "HEAD"]).stdout)
+        .trim()
+        .to_string();
+    assert_eq!(new_head, main_tip);
+    assert!(linked.0.join("main.txt").exists());
+}
+
+#[test]
+fn rebase_worktree_rejects_stale_head() {
+    let (repo, linked) = repo_with_feature_worktree("wt-rebase-stale");
+    git_ok_at(&linked.0, &["checkout", "-q", "--detach"]);
+    let stale_head = String::from_utf8_lossy(&git_at(&linked.0, &["rev-parse", "HEAD"]).stdout)
+        .trim()
+        .to_string();
+
+    std::fs::write(linked.0.join("moved.txt"), "moved\n").unwrap();
+    git_ok_at(&linked.0, &["add", "moved.txt"]);
+    git_ok_at(&linked.0, &["commit", "-q", "-m", "moved detached head"]);
+    let live_head = String::from_utf8_lossy(&git_at(&linked.0, &["rev-parse", "HEAD"]).stdout)
+        .trim()
+        .to_string();
+
+    std::fs::write(repo.0.join("main.txt"), "main\n").unwrap();
+    repo.git_ok(&["add", "main.txt"]);
+    repo.git_ok(&["commit", "-q", "-m", "main"]);
+    let main_tip = rev_parse(&repo, "main");
+
+    let err = rebase_worktree(repo.path(), linked.as_str(), &stale_head, &main_tip)
+        .expect_err("stale detached HEAD should be rejected");
+    assert!(err.contains("HEAD changed"), "got: {err}");
+    let after_head = String::from_utf8_lossy(&git_at(&linked.0, &["rev-parse", "HEAD"]).stdout)
+        .trim()
+        .to_string();
+    assert_eq!(after_head, live_head);
+}
+
+#[test]
+fn rebase_and_fast_forward_worktree_reject_unregistered_path() {
+    let (repo, _linked) = repo_with_feature_worktree("wt-unregistered");
+    let bogus = LinkedDir::new("wt-unregistered-bogus");
+    std::fs::create_dir_all(&bogus.0).unwrap();
+    let main_tip = rev_parse(&repo, "main");
+
+    let err_rebase = rebase_worktree(repo.path(), bogus.as_str(), &main_tip, &main_tip)
+        .expect_err("unregistered path must be rejected for rebase");
+    assert!(
+        err_rebase.contains("No worktree is registered"),
+        "got: {err_rebase}"
+    );
+
+    let err_ff = fast_forward_worktree(repo.path(), bogus.as_str(), &main_tip, &main_tip)
+        .expect_err("unregistered path must be rejected for fast-forward");
+    assert!(
+        err_ff.contains("No worktree is registered"),
+        "got: {err_ff}"
+    );
+}
+
+#[test]
+fn rebase_worktree_pauses_on_conflict_without_affecting_main_worktree() {
+    let (repo, linked) = repo_with_feature_worktree("wt-rebase-conflict");
+    git_ok_at(&linked.0, &["checkout", "-q", "--detach"]);
+    std::fs::write(linked.0.join("file.txt"), "detached edit\n").unwrap();
+    git_ok_at(&linked.0, &["add", "file.txt"]);
+    git_ok_at(&linked.0, &["commit", "-q", "-m", "detached conflict"]);
+    let detached_head = String::from_utf8_lossy(&git_at(&linked.0, &["rev-parse", "HEAD"]).stdout)
+        .trim()
+        .to_string();
+
+    std::fs::write(repo.0.join("file.txt"), "main edit\n").unwrap();
+    repo.git_ok(&["add", "file.txt"]);
+    repo.git_ok(&["commit", "-q", "-m", "main conflict"]);
+    let main_tip = rev_parse(&repo, "main");
+
+    let err = rebase_worktree(repo.path(), linked.as_str(), &detached_head, &main_tip)
+        .expect_err("conflicting rebase should pause with error");
+    assert!(!err.is_empty());
+
+    let linked_status = operation_status(linked.as_str()).expect("inspect linked status");
+    assert_eq!(linked_status.kind, OperationKind::Rebase);
+    assert!(!linked_status.conflicts.is_empty());
+
+    let main_status = operation_status(repo.path()).expect("inspect main status");
+    assert_eq!(main_status.kind, OperationKind::None);
+    assert_eq!(rev_parse(&repo, "HEAD"), main_tip);
+}

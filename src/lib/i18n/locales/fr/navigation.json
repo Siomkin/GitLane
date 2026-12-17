@@ -148,7 +148,8 @@
       "factReplayFrom": "Rejouer les commits de",
       "factOnto": "Sur",
       "checkoutAndRebase": "Basculer et rebaser",
-      "rebase": "Rebaser"
+      "rebase": "Rebaser",
+      "factWorktree": "Dans le worktree"
     },
     "revertConfirm": {
       "manyTitle": "Revert {{count}} commits ?",
@@ -460,6 +461,15 @@
       "renameTitle": "Renommer {{name}}",
       "renameConfirm": "Renommer le groupe",
       "delete": "Supprimer le groupe"
+    }
+  },
+  "dialogs": {
+    "worktreeConflict": {
+      "title": "Rebase mis en pause par des conflits",
+      "message": "Le rebase dans le worktree {{name}} s’est arrêté sur des conflits de fusion. Ouvrez ce worktree pour les résoudre ou restez ici.",
+      "openWorktree": "Ouvrir le worktree",
+      "openInNewTab": "Ouvrir dans un nouvel onglet",
+      "stayHere": "Rester ici"
     }
   }
 }

@@ -207,6 +207,8 @@ remote_commands! {
     worktrees::list_worktrees(path),
     worktrees::add_worktree(path, worktree_path, reference, new_branch),
     worktrees::create_branch_in_worktree(path, worktree_path, name, expected_oid),
+    worktrees::rebase_worktree(path, worktree_path, expected_head_oid, onto_oid),
+    worktrees::fast_forward_worktree(path, worktree_path, expected_head_oid, target_oid),
     worktrees::preview_remove_worktree(path, worktree_path),
     worktrees::remove_worktree(path, worktree_path, expected_state),
     worktrees::worktree_dirty_state(worktree_path),

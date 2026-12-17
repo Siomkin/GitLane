@@ -11,6 +11,7 @@ mod dirty;
 mod handoff_move;
 mod lifecycle;
 mod list;
+mod ops;
 mod paths;
 mod stash;
 
@@ -20,8 +21,9 @@ pub use lifecycle::{
     add_worktree, create_branch_in_worktree, delete_branch_with_worktree, remove_worktree,
 };
 pub use list::worktrees;
+pub use ops::{fast_forward_worktree, rebase_worktree};
 
-pub(super) use claims::{branch_claim, ensure_branch_unclaimed};
+pub(super) use claims::{branch_claim, ensure_branch_unclaimed, ensure_no_active_operation};
 pub(super) use dirty::{ignored_record_count, is_porcelain_record};
 pub(super) use paths::{same_path, worktree_git_dir};
 pub(super) use stash::{drop_stash_by_oid, stash_ref_of};

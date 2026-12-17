@@ -123,3 +123,95 @@ fn rebase_explicit_source_prefers_a_local_branch_over_same_named_tag() {
     assert_eq!(String::from_utf8_lossy(&head.stdout).trim(), "feature");
     assert_eq!(rev_parse(&repo, "refs/heads/feature^"), main_tip);
 }
+
+#[test]
+fn rebase_delegates_to_linked_worktree_without_touching_main_worktree() {
+    let (repo, linked) = repo_with_feature_worktree("rebase-linked-wt");
+    std::fs::write(linked.0.join("feature.txt"), "feature\n").unwrap();
+    git_ok_at(&linked.0, &["add", "feature.txt"]);
+    git_ok_at(&linked.0, &["commit", "-q", "-m", "feature work"]);
+
+    std::fs::write(repo.0.join("main.txt"), "main\n").unwrap();
+    repo.git_ok(&["add", "main.txt"]);
+    repo.git_ok(&["commit", "-q", "-m", "main work"]);
+    let main_tip = rev_parse(&repo, "main");
+    let feature_tip = rev_parse(&repo, "feature");
+
+    // Leave a dirty file in main to prove main's working tree is never touched.
+    std::fs::write(repo.0.join("uncommitted.txt"), "stay put\n").unwrap();
+
+    rebase(repo.path(), "feature", &feature_tip, &main_tip)
+        .expect("rebase branch checked out in linked worktree");
+
+    let main_head = repo.git(&["branch", "--show-current"]);
+    assert_eq!(String::from_utf8_lossy(&main_head.stdout).trim(), "main");
+    assert_eq!(rev_parse(&repo, "HEAD"), main_tip);
+    assert_eq!(
+        std::fs::read_to_string(repo.0.join("uncommitted.txt")).unwrap(),
+        "stay put\n"
+    );
+
+    let linked_head = git_at(&linked.0, &["branch", "--show-current"]);
+    assert_eq!(
+        String::from_utf8_lossy(&linked_head.stdout).trim(),
+        "feature"
+    );
+    assert_eq!(rev_parse(&repo, "feature^"), main_tip);
+    assert!(linked.0.join("main.txt").exists());
+}
+
+#[test]
+fn rebase_in_linked_worktree_refuses_when_linked_worktree_is_dirty() {
+    let (repo, linked) = repo_with_feature_worktree("rebase-linked-dirty");
+    std::fs::write(linked.0.join("feature.txt"), "feature\n").unwrap();
+    git_ok_at(&linked.0, &["add", "feature.txt"]);
+    git_ok_at(&linked.0, &["commit", "-q", "-m", "feature work"]);
+
+    std::fs::write(repo.0.join("main.txt"), "main\n").unwrap();
+    repo.git_ok(&["add", "main.txt"]);
+    repo.git_ok(&["commit", "-q", "-m", "main work"]);
+    let main_tip = rev_parse(&repo, "main");
+    let feature_tip = rev_parse(&repo, "feature");
+
+    // Dirty tracked file in linked worktree causes git rebase to refuse.
+    std::fs::write(linked.0.join("file.txt"), "dirty local edit\n").unwrap();
+
+    let err = rebase(repo.path(), "feature", &feature_tip, &main_tip)
+        .expect_err("dirty linked worktree should refuse rebase");
+    assert!(!err.is_empty());
+    assert_eq!(rev_parse(&repo, "feature"), feature_tip);
+    assert_eq!(rev_parse(&repo, "HEAD"), main_tip);
+    assert_eq!(
+        std::fs::read_to_string(linked.0.join("file.txt")).unwrap(),
+        "dirty local edit\n"
+    );
+}
+
+#[test]
+fn rebase_in_linked_worktree_refuses_when_active_operation_exists() {
+    let (repo, linked) = repo_with_feature_worktree("rebase-linked-active-op");
+    std::fs::write(repo.0.join("shared.txt"), "main version\n").unwrap();
+    repo.git_ok(&["add", "shared.txt"]);
+    repo.git_ok(&["commit", "-q", "-m", "main shared"]);
+    let main_tip = rev_parse(&repo, "main");
+
+    // Create a conflicting commit on feature and start a paused rebase inside linked.
+    std::fs::write(linked.0.join("shared.txt"), "feature version\n").unwrap();
+    git_ok_at(&linked.0, &["add", "shared.txt"]);
+    git_ok_at(&linked.0, &["commit", "-q", "-m", "feature shared"]);
+    let feature_tip = rev_parse(&repo, "feature");
+
+    let conflict_out = git_at(&linked.0, &["rebase", &main_tip]);
+    assert!(
+        !conflict_out.status.success(),
+        "rebase should pause on conflict"
+    );
+
+    let err = rebase(repo.path(), "feature", &feature_tip, &main_tip)
+        .expect_err("active rebase claim should refuse second rebase");
+    assert!(
+        err.contains("being rebased") || err.contains("already in progress"),
+        "got: {err}"
+    );
+    assert_eq!(rev_parse(&repo, "HEAD"), main_tip);
+}
