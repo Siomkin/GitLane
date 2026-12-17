@@ -125,9 +125,14 @@ export function decodeBranchDropTarget(host: Element): BranchDropDescriptor | nu
 
 /** Who may receive whom — the exact policy the HTML5 handlers encoded:
  * dropping a ref onto itself is inert; a local ref target receives any other
- * ref; a remote-tracking target (read-only) only a dragged local branch; a
- * commit node (read-only) only a dragged local branch. */
+ * ref; a remote-tracking target (read-only) only a dragged local branch or
+ * detached worktree; a commit node (read-only) only a dragged local branch or
+ * a detached worktree whose HEAD is not already that commit. */
 export function branchDropAllows(source: BranchDragRef, target: BranchDropDescriptor): boolean {
+  if (source.kind === "worktree") {
+    if (target.kind === "commit") return target.sha !== source.headOid;
+    return true;
+  }
   if (target.kind === "ref") {
     if (target.name === source.name && target.refKind === source.kind) return false;
     if (target.refKind === BranchKind.Local) return true;

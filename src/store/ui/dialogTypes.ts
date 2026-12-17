@@ -35,9 +35,14 @@ export interface ConfirmRequest {
   /** Glyph in the tone tile beside the title (default "alert"). */
   icon?: "alert" | "trash" | "stash" | "branch" | "worktree";
   /** Labelled subjects of the action, shown above the details: a `ref` value
-   * renders as a branch chip, a `path` in monospace. Keeps long ref names out
-   * of the title and button, which have no room to wrap them. */
-  facts?: { label: ResolvableText; value: string; kind?: "ref" | "path" | "text" }[];
+   * renders as a branch chip, `worktree`/`commit` as their matching RefChip,
+   * and `path` in monospace. Keeps long ref names out of the title and button,
+   * which have no room to wrap them. */
+  facts?: {
+    label: ResolvableText;
+    value: string;
+    kind?: "ref" | "worktree" | "commit" | "path" | "text";
+  }[];
   /** Concrete impact lines shown before the action runs. */
   details?: ResolvableText[];
   /** High-risk consequences or recovery limitations. */
@@ -162,4 +167,11 @@ export interface SquashRequest {
   atTip: boolean;
   /** Pinned sibling branch target when squashing on a non-checked-out branch. */
   target?: SquashTarget;
+}
+
+/** A rebase executed in another (non-active) worktree paused on merge conflicts.
+ * Offers to open that worktree in place, open it in a new tab, or stay here. */
+export interface WorktreeConflictDialogRequest {
+  path: string;
+  name: string;
 }

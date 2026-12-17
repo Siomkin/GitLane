@@ -1,5 +1,8 @@
 import { useTranslation } from "react-i18next";
+import { beginBranchPointerDrag } from "@/hooks/branchPointerDrag";
+import { BranchKind } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import type { BranchDragRef } from "@/lib/graphActions";
 import { focusRing } from "@/lib/ui";
 import { isDetachedWorktree } from "@/lib/worktrees";
 import { useUi, MenuKind } from "@/store/ui";
@@ -32,6 +35,14 @@ export function WorktreeRow({
   // The kebab and right-click share one entry point — same menu, same payload.
   const openMenu = (x: number, y: number) =>
     openUiMenu({ kind: MenuKind.Worktree, state: { x, y, path: wt.path, name: label, isMain: wt.isMain } });
+  const dragSource: BranchDragRef | null =
+    wt.bare || wt.prunable
+      ? null
+      : wt.branch
+        ? { kind: BranchKind.Local, name: wt.branch }
+        : wt.head
+          ? { kind: "worktree", path: wt.path, name: label, headOid: wt.head }
+          : null;
   return (
     // Presentational wrapper holding two SIBLING controls — the reveal row and
     // the kebab — the same structure as BranchRow, so no real button nests
@@ -44,6 +55,8 @@ export function WorktreeRow({
     >
       <div
         {...tip}
+        draggable={false}
+        data-worktree-drag-path={dragSource?.kind === "worktree" ? wt.path : undefined}
         role="button"
         tabIndex={0}
         aria-label={
@@ -56,6 +69,13 @@ export function WorktreeRow({
           focusRing,
           isActive ? "font-medium text-[color:var(--accent)]" : "text-neutral-600 dark:text-neutral-300",
         )}
+        onPointerDown={
+          dragSource
+            ? (e) => {
+                beginBranchPointerDrag({ source: dragSource, event: e });
+              }
+            : undefined
+        }
         onClick={() => reveal(oid)}
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === " ") {

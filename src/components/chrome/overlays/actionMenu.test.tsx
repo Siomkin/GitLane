@@ -747,11 +747,11 @@ describe("ActionMenu", () => {
     expect(checkoutBranch).not.toHaveBeenCalled();
   });
 
-  // A checkout-based op (rebase/reset of the dragged branch, or merge — all check
+  // A checkout-based op (reset of the dragged branch, or merge — both check
   // out the branch they mutate) can't run when git already has that branch out in
-  // another worktree. GL-103: disable it up front instead of letting the checkout
-  // fail with a raw worktree error.
-  it("disables the dragged-branch ops when the dragged branch lives in another worktree", () => {
+  // another worktree. Rebase delegates to the owning worktree in place, so it
+  // stays enabled (naming that worktree in its confirmation).
+  it("disables Reset while keeping Rebase enabled when the dragged branch lives in another worktree", () => {
     const checkoutBranch = vi.fn().mockResolvedValue(undefined);
     useRepo.setState({
       summary: localSummary,
@@ -764,12 +764,12 @@ describe("ActionMenu", () => {
 
     const rebase = screen.getByRole("menuitem", { name: /Rebase feature onto main/ });
     const reset = screen.getByRole("menuitem", { name: /Reset feature to main/ });
-    expect(rebase).toBeDisabled();
+    expect(rebase).toBeEnabled();
     expect(reset).toBeDisabled();
-    expect(rebase).toHaveTextContent("feature is checked out in worktree repo-feature");
+    expect(reset).toHaveTextContent("feature is checked out in worktree repo-feature");
 
-    // Clicking the disabled op does nothing — no checkout is attempted.
-    fireEvent.click(rebase);
+    // Clicking the disabled Reset op does nothing — no checkout is attempted.
+    fireEvent.click(reset);
     expect(checkoutBranch).not.toHaveBeenCalled();
 
     // Merge checks out the *target* (main), which is free, so it stays enabled.
@@ -816,11 +816,12 @@ describe("ActionMenu", () => {
 
     const ff = await screen.findByRole("menuitem", { name: /Fast-forward feature to main/ });
     expect(ff).toBeEnabled();
-    // The checkout-based ops for the same held branch are still disabled.
-    expect(screen.getByRole("menuitem", { name: /Rebase feature onto main/ })).toBeDisabled();
+    // Rebase delegates to the owning worktree; Reset still requires checkout here.
+    expect(screen.getByRole("menuitem", { name: /Rebase feature onto main/ })).toBeEnabled();
+    expect(screen.getByRole("menuitem", { name: /Reset feature to main/ })).toBeDisabled();
   });
 
-  it("guards rebase/reset of the dragged branch when dropped on a commit", () => {
+  it("keeps rebase enabled and guards reset of the dragged branch when dropped on a commit", () => {
     useRepo.setState({
       summary: localSummary,
       branches: [localBranch("feature")],
@@ -836,8 +837,7 @@ describe("ActionMenu", () => {
     });
     render(<ActionMenu />);
 
-    // Dropping the held branch on a commit still checks it out to rebase/reset.
-    expect(screen.getByRole("menuitem", { name: /Rebase feature onto deadbee/ })).toBeDisabled();
+    expect(screen.getByRole("menuitem", { name: /Rebase feature onto deadbee/ })).toBeEnabled();
     expect(screen.getByRole("menuitem", { name: /Reset feature to deadbee/ })).toBeDisabled();
   });
 
@@ -911,10 +911,14 @@ describe("ActionMenu", () => {
     expect(screen.getByRole("menuitem", { name: /Reset main to origin\/feature/ })).toBeDisabled();
   });
 
-  it("disables rebase of a remote feature when its local counterpart is held elsewhere", () => {
+  it("disables rebase of a remote feature when its unaligned local counterpart is held elsewhere", () => {
     useRepo.setState({
       summary: localSummary,
-      branches: [remoteBranch("origin/feature"), localBranch("main"), localBranch("feature")],
+      branches: [
+        { ...remoteBranch("origin/feature"), target: "2222222" },
+        localBranch("main"),
+        { ...localBranch("feature"), target: "1111111" },
+      ],
       worktrees: [{ name: "repo-feature", path: "/work/repo-feature", branch: "feature", isMain: false, bare: false, prunable: false, locked: false }],
     });
     useUi.setState({

@@ -17,6 +17,7 @@ import type {
   ProviderOauthSigninRequest,
   RemoveDetachedRequest,
   SquashRequest,
+  WorktreeConflictDialogRequest,
 } from "./dialogTypes";
 import type { MenuSlice } from "./menus";
 import type { SliceSet } from "./slice";
@@ -35,6 +36,7 @@ export type {
   ProviderOauthSigninRequest,
   RemoveDetachedRequest,
   SquashRequest,
+  WorktreeConflictDialogRequest,
 } from "./dialogTypes";
 
 export interface DialogsSlice {
@@ -82,6 +84,8 @@ export interface DialogsSlice {
   /** True while a squash started from that modal is in flight (a closed
    * dialog's squash keeps going), so a reopened one can't start a second. */
   squashRunning: boolean;
+  /** Pending cross-worktree rebase conflict prompt, null = none open. */
+  worktreeConflictDialog: WorktreeConflictDialogRequest | null;
   /** The What's new update dialog, opened from the titlebar update indicator.
    *  Not repo-bound, so a repo switch leaves it open. */
   whatsNewOpen: boolean;
@@ -127,6 +131,8 @@ export interface DialogsSlice {
   closeSquash: () => void;
   /** Flag a squash op as in flight (set by the dialog's run hook). */
   setSquashRunning: (running: boolean) => void;
+  openWorktreeConflictDialog: (req: WorktreeConflictDialogRequest) => void;
+  closeWorktreeConflictDialog: () => void;
   openWhatsNew: () => void;
   closeWhatsNew: () => void;
 }
@@ -148,6 +154,7 @@ export const resetDialogs = (
     deleteBranch: null,
     removeDetached: null,
     squash: null,
+    worktreeConflictDialog: null,
     aiActions: null,
   }) satisfies Partial<DialogsSlice>;
 
@@ -166,6 +173,7 @@ export const overlayOpenDialogs = (s: DialogsSlice) =>
   s.deleteBranch !== null ||
   s.removeDetached !== null ||
   s.squash !== null ||
+  s.worktreeConflictDialog !== null ||
   s.aiActions !== null ||
   s.whatsNewOpen;
 
@@ -190,6 +198,7 @@ export function createDialogsSlice(
     removeDetachedRunning: false,
     squash: null,
     squashRunning: false,
+    worktreeConflictDialog: null,
     whatsNewOpen: false,
 
     openAiActions: (scope) => set({ menu: null, aiActions: scope }),
@@ -251,5 +260,8 @@ export function createDialogsSlice(
     closeSquash: () => set((s) => (s.squash === null ? s : { squash: null })),
     setSquashRunning: (running) =>
       set((s) => (s.squashRunning === running ? s : { squashRunning: running })),
+    openWorktreeConflictDialog: (req) => set({ menu: null, worktreeConflictDialog: req }),
+    closeWorktreeConflictDialog: () =>
+      set((s) => (s.worktreeConflictDialog === null ? s : { worktreeConflictDialog: null })),
   };
 }

@@ -8,6 +8,7 @@ export interface DetachedWorktreeAt {
   /** Distinguishing directory label (see {@link worktreeName}). */
   name: string;
   path: string;
+  headOid: string;
   isMain: boolean;
   /** The worktree holds uncommitted work — the pill trails an amber dot.
    * Best-effort: false until the probe lands (see `repoWorktreeDirty.ts`). */
@@ -34,6 +35,7 @@ export function buildDetachedWorktreesByOid(
     const entry: DetachedWorktreeAt = {
       name: worktreeName(wt, worktrees),
       path: wt.path,
+      headOid: wt.head,
       isMain: wt.isMain,
       dirty: dirtySet ? dirtySet.has(wt.path) : false,
     };

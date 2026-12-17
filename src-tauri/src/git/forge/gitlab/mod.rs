@@ -242,14 +242,14 @@ mod tests {
     #[test]
     fn no_gitlab_auth_names_glab_and_git_transport_fallbacks_not_gh() {
         let msg = no_gitlab_auth("gitlab.example.com").to_ipc_string();
-        assert!(msg.contains("glab auth login"), "{msg}");
-        assert!(msg.contains("GCM/helper or SSH"), "{msg}");
+        assert!(msg.contains("glab auth login"));
+        assert!(msg.contains("GCM/helper or SSH"));
         assert!(
             !msg.contains("token"),
-            "hidden token path should not be advertised: {msg}"
+            "hidden token path should not be advertised"
         );
-        assert!(!msg.contains("gh auth"), "must not suggest gh: {msg}");
-        assert!(msg.contains("gitlab.example.com"), "{msg}");
+        assert!(!msg.contains("gh auth"), "must not suggest gh");
+        assert!(msg.contains("gitlab.example.com"));
     }
 
     #[test]
@@ -326,7 +326,7 @@ mod tests {
             "expected NotAuthenticated, got {err:?}"
         );
         let msg = err.to_ipc_string();
-        assert!(msg.contains("http://gitlab.lan:8080/gitlab"), "{msg}");
-        assert!(msg.contains("Settings → Accounts"), "{msg}");
+        assert!(msg.contains("http://gitlab.lan:8080/gitlab"));
+        assert!(msg.contains("Settings → Accounts"));
     }
 }

@@ -89,10 +89,22 @@ export const branchesApi = {
 
   /** Rebase the explicit `source` branch/revision onto `onto`; the backend
    * carries both operands through one git process instead of trusting HEAD. */
-  rebaseOnto: async (path: string, source: string, expectedSourceOid: string, ontoOid: string) =>
+  rebaseOnto: async (
+    path: string,
+    source: string,
+    expectedSourceOid: string,
+    ontoOid: string,
+    expectedWorktreePath?: string | null,
+  ) =>
     parse(
       z.string(),
-      await invoke("rebase_onto", { path, source, expectedSourceOid, ontoOid }),
+      await invoke("rebase_onto", {
+        path,
+        source,
+        expectedSourceOid,
+        ontoOid,
+        expectedWorktreePath: expectedWorktreePath ?? null,
+      }),
       "rebase_onto",
     ),
 

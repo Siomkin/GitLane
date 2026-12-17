@@ -103,9 +103,18 @@ pub async fn rebase_onto(
     source: String,
     expected_source_oid: String,
     onto_oid: String,
+    expected_worktree_path: Option<String>,
 ) -> Result<String, CommandError> {
-    blocking(move || git::write::history::rebase(&path, &source, &expected_source_oid, &onto_oid))
-        .await
+    blocking(move || {
+        git::write::history::rebase(
+            &path,
+            &source,
+            &expected_source_oid,
+            &onto_oid,
+            expected_worktree_path.as_deref(),
+        )
+    })
+    .await
 }
 
 #[cfg_attr(feature = "desktop", tauri::command)]

@@ -7,6 +7,7 @@ import { commitIdentityFields } from "@/lib/api/git/capturedIdentity";
 import { splitCommitMessage } from "@/lib/commitMessage";
 import { t } from "@/lib/i18n";
 import { mergeWasAlreadyUpToDate } from "@/lib/mergeOutcome";
+import { isActiveWorktreePath } from "@/lib/worktrees";
 import { useAccounts } from "@/store/accounts";
 import { validateSquashRange } from "@/store/selection";
 import type { RepoGet, RepoState } from "@/store/repoTypes";
@@ -21,6 +22,7 @@ import {
   runOp,
 } from "./shared";
 import { unlessCheckingOut } from "./checkoutFeedback";
+import { runOtherWorktreeRebase } from "./worktreeRebase";
 
 /** Clear the commit selection an action ran on — only while the same repo
  * session and the same selected commit set are still current. */
@@ -74,6 +76,8 @@ export function createHistoryActions(
   | "mergeInto"
   | "fastForwardTo"
   | "rebaseOnto"
+  | "rebaseWorktree"
+  | "fastForwardWorktree"
   | "resetBranchTo"
   | "cherryPickCommit"
   | "revertCommit"
@@ -123,8 +127,24 @@ export function createHistoryActions(
         return t("errors:history.fastForwarded", { to, from });
       }),
 
-    rebaseOnto: (source, onto) =>
-      unlessCheckingOut(get, () => runMaybeConflict(
+    rebaseOnto: async (source, onto, expectedWorktree) => {
+      const { summary: activeSummary } = get();
+      if (expectedWorktree) {
+        if (!activeSummary) throw new Error(t("errors:repo.noRepository"));
+        const sourceOid = expectedWorktree.expectedSourceOid ?? localBranchOid(get, source);
+        const targetOid = expectedWorktree.expectedOntoOid ?? revisionSnapshot(get, onto).oid;
+        return runOtherWorktreeRebase(
+          get,
+          expectedWorktree.path,
+          expectedWorktree.name,
+          async (summary) => {
+            await api.rebaseOnto(summary.path, source, sourceOid, targetOid, expectedWorktree.path);
+            return t("errors:history.rebased", { source, onto });
+          },
+          t("errors:history.rebasing", { source, onto }),
+        );
+      }
+      return unlessCheckingOut(get, () => runMaybeConflict(
         get,
         async (summary) => {
           const sourceSnapshot = source === "HEAD"
@@ -140,7 +160,41 @@ export function createHistoryActions(
           return t("errors:history.rebased", { source, onto });
         },
         t("errors:history.rebasing", { source, onto }),
-      )),
+      ));
+    },
+
+    rebaseWorktree: async (worktreePath, targetName, expectedHeadOid, onto, expectedOntoOid) => {
+      const { summary: activeSummary } = get();
+      if (!activeSummary) throw new Error(t("errors:repo.noRepository"));
+      const targetOid = expectedOntoOid ?? revisionSnapshot(get, onto).oid;
+      if (isActiveWorktreePath(activeSummary, worktreePath)) {
+        return unlessCheckingOut(get, () => runMaybeConflict(
+          get,
+          async (summary) => {
+            await api.rebaseWorktree(summary.path, worktreePath, expectedHeadOid, targetOid);
+            return t("errors:history.rebased", { source: targetName, onto });
+          },
+          t("errors:history.rebasing", { source: targetName, onto }),
+        ));
+      }
+      return runOtherWorktreeRebase(
+        get,
+        worktreePath,
+        targetName,
+        async (summary) => {
+          await api.rebaseWorktree(summary.path, worktreePath, expectedHeadOid, targetOid);
+          return t("errors:history.rebased", { source: targetName, onto });
+        },
+        t("errors:history.rebasing", { source: targetName, onto }),
+      );
+    },
+
+    fastForwardWorktree: (worktreePath, targetName, expectedHeadOid, target, expectedTargetOid) =>
+      runOp(get, async (summary) => {
+        const targetOid = expectedTargetOid ?? revisionSnapshot(get, target).oid;
+        await api.fastForwardWorktree(summary.path, worktreePath, expectedHeadOid, targetOid);
+        return t("errors:history.fastForwarded", { to: targetName, from: target });
+      }),
 
     resetBranchTo: (source, target, mode, preview) =>
       unlessCheckingOut(get, () => runOp(get, async (summary) => {

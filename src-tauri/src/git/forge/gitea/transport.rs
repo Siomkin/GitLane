@@ -247,23 +247,17 @@ mod tests {
             .get("list pull requests", "repos/a/b/pulls")
             .unwrap_err();
         let msg401 = err401.to_ipc_string();
-        assert!(msg401.contains("rejected"), "{msg401}");
-        assert!(msg401.contains("git.lan:3000"), "{msg401}");
-        assert!(!msg401.contains("No Gitea"), "{msg401}");
+        assert!(msg401.contains("rejected"));
+        assert!(msg401.contains("git.lan:3000"));
+        assert!(!msg401.contains("No Gitea"));
 
         let err403_scope = client
             .get("list pull requests", "repos/a/b/pulls")
             .unwrap_err();
         assert!(matches!(err403_scope, GithubError::NotAuthenticated { .. }));
         let msg403_scope = err403_scope.to_ipc_string();
-        assert!(
-            !msg403_scope.contains(secret),
-            "secret leaked: {msg403_scope}"
-        );
-        assert!(
-            msg403_scope.contains("Settings → Accounts"),
-            "{msg403_scope}"
-        );
+        assert!(!msg403_scope.contains(secret), "secret leaked in 403 scope");
+        assert!(msg403_scope.contains("Settings → Accounts"));
 
         // Non-"scope" 403 responses preserve permission-denied wording AND keep token recovery.
         let err403_perm = client
@@ -271,29 +265,23 @@ mod tests {
             .unwrap_err();
         assert!(matches!(err403_perm, GithubError::NotAuthenticated { .. }));
         let msg403_perm = err403_perm.to_ipc_string();
-        assert!(
-            msg403_perm.contains("user should have permission to write"),
-            "{msg403_perm}"
-        );
-        assert!(msg403_perm.contains("lacks permission"), "{msg403_perm}");
-        assert!(msg403_perm.contains("Settings → Accounts"), "{msg403_perm}");
+        assert!(msg403_perm.contains("user should have permission to write"));
+        assert!(msg403_perm.contains("lacks permission"));
+        assert!(msg403_perm.contains("Settings → Accounts"));
 
         let err403_empty = client
             .get("list pull requests", "repos/a/b/pulls")
             .unwrap_err();
         assert!(matches!(err403_empty, GithubError::NotAuthenticated { .. }));
         let msg403_empty = err403_empty.to_ipc_string();
-        assert!(msg403_empty.contains("Permission denied"), "{msg403_empty}");
-        assert!(
-            msg403_empty.contains("Settings → Accounts"),
-            "{msg403_empty}"
-        );
+        assert!(msg403_empty.contains("Permission denied"));
+        assert!(msg403_empty.contains("Settings → Accounts"));
 
         let net_err = client
             .get("list pull requests", "repos/a/b/pulls")
             .unwrap_err();
         let msg_net = net_err.to_ipc_string();
-        assert!(!msg_net.contains(secret), "secret leaked: {msg_net}");
+        assert!(!msg_net.contains(secret), "secret leaked in network error");
     }
 
     #[test]

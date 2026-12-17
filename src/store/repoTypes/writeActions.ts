@@ -23,6 +23,15 @@ export interface SquashOutcome {
   refreshed: boolean;
 }
 
+/** Captured owning worktree and confirmation-time OIDs for delegating a
+ * branch rebase into another registered worktree. */
+export interface WorktreeRebaseTarget {
+  path: string;
+  name: string;
+  expectedSourceOid?: string;
+  expectedOntoOid?: string;
+}
+
 export interface RepoWriteActions {
   /** Ask an ACP-capable agent one question about `repoPath` and resolve with its
    * answer. Every in-app agent action goes through here. `runId` tags progress
@@ -89,7 +98,27 @@ export interface RepoWriteActions {
   mergeInto: (from: string, to: string) => Promise<string>;
   fastForwardTo: (from: string, to: string) => Promise<string>;
   /** Rebase the explicit source branch/revision onto the target. */
-  rebaseOnto: (source: string, onto: string) => Promise<string>;
+  rebaseOnto: (
+    source: string,
+    onto: string,
+    expectedWorktree?: WorktreeRebaseTarget,
+  ) => Promise<string>;
+  /** Rebase a detached registered worktree onto the target. */
+  rebaseWorktree: (
+    worktreePath: string,
+    worktreeName: string,
+    expectedHeadOid: string,
+    onto: string,
+    expectedOntoOid?: string,
+  ) => Promise<string>;
+  /** Fast-forward a detached registered worktree to the target. */
+  fastForwardWorktree: (
+    worktreePath: string,
+    worktreeName: string,
+    expectedHeadOid: string,
+    target: string,
+    expectedTargetOid?: string,
+  ) => Promise<string>;
   /** Reset the explicit source branch, or detached HEAD when source is null.
    * Pass the leased `preview` from `previewReset` so hard resets cannot discard
    * a different repository state than the confirmation showed (GL-302). */

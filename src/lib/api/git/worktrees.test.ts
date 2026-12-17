@@ -37,3 +37,39 @@ describe("listWorktrees on a remote repository", () => {
     await expect(worktreesApi.listWorktrees("ssh://devbox/srv/app")).rejects.toThrow(/not absolute/);
   });
 });
+
+describe("rebaseWorktree and fastForwardWorktree", () => {
+  it("forwards camelCase parameters to rebase_worktree", async () => {
+    invokeMock.mockResolvedValue("Successfully rebased.");
+    const result = await worktreesApi.rebaseWorktree(
+      "/repo/main",
+      "/repo/wt-detached",
+      "aaaa1111",
+      "bbbb2222",
+    );
+    expect(result).toBe("Successfully rebased.");
+    expect(invokeMock).toHaveBeenCalledWith("rebase_worktree", {
+      path: "/repo/main",
+      worktreePath: "/repo/wt-detached",
+      expectedHeadOid: "aaaa1111",
+      ontoOid: "bbbb2222",
+    });
+  });
+
+  it("forwards camelCase parameters to fast_forward_worktree", async () => {
+    invokeMock.mockResolvedValue("Fast-forwarded.");
+    const result = await worktreesApi.fastForwardWorktree(
+      "/repo/main",
+      "/repo/wt-detached",
+      "aaaa1111",
+      "cccc3333",
+    );
+    expect(result).toBe("Fast-forwarded.");
+    expect(invokeMock).toHaveBeenCalledWith("fast_forward_worktree", {
+      path: "/repo/main",
+      worktreePath: "/repo/wt-detached",
+      expectedHeadOid: "aaaa1111",
+      targetOid: "cccc3333",
+    });
+  });
+});

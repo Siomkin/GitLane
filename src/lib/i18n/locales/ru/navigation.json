@@ -152,7 +152,8 @@
       "factReplayFrom": "Применить коммиты из",
       "factOnto": "Поверх",
       "checkoutAndRebase": "Переключиться и выполнить ребейз",
-      "rebase": "Ребейз"
+      "rebase": "Ребейз",
+      "factWorktree": "В рабочем дереве"
     },
     "revertConfirm": {
       "manyTitle": "Выполнить revert коммитов ({{count}})?",
@@ -470,6 +471,15 @@
       "renameTitle": "Переименовать {{name}}",
       "renameConfirm": "Переименовать группу",
       "delete": "Удалить группу"
+    }
+  },
+  "dialogs": {
+    "worktreeConflict": {
+      "title": "Rebase приостановлен из-за конфликтов",
+      "message": "Rebase в рабочем дереве {{name}} остановился на конфликтах слияния. Откройте это рабочее дерево для их разрешения или останьтесь здесь.",
+      "openWorktree": "Открыть рабочее дерево",
+      "openInNewTab": "Открыть в новой вкладке",
+      "stayHere": "Остаться здесь"
     }
   }
 }

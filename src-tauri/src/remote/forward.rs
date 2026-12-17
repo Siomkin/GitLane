@@ -12,7 +12,13 @@ use crate::events::{DELETE_WORKTREE_PROGRESS, HANDOFF_PROGRESS, REPO_CHANGED};
 /// Parameters that name a repository or worktree path. Only these are
 /// rewritten, so a commit or tag message that happens to contain `ssh://` is
 /// sent unchanged.
-const PATH_ARGS: &[&str] = &["path", "worktreePath", "fromWorktreePath", "toWorktreePath"];
+const PATH_ARGS: &[&str] = &[
+    "path",
+    "worktreePath",
+    "expectedWorktreePath",
+    "fromWorktreePath",
+    "toWorktreePath",
+];
 
 /// The repository a command addresses, from its first locator path argument
 /// (the same arguments the frontend routes on). `None` when it has none.
