@@ -15,6 +15,15 @@ import type {
   RemoveWorktreePreview,
 } from "@/lib/api";
 
+/** Captured owning worktree and confirmation-time OIDs for delegating a
+ * branch rebase into another registered worktree. */
+export interface WorktreeRebaseTarget {
+  path: string;
+  name: string;
+  expectedSourceOid?: string;
+  expectedOntoOid?: string;
+}
+
 export interface RepoWriteActions {
   /** Ask an ACP-capable agent one question about `repoPath` and resolve with its
    * answer. Every in-app agent action goes through here. `runId` tags progress
@@ -84,12 +93,7 @@ export interface RepoWriteActions {
   rebaseOnto: (
     source: string,
     onto: string,
-    expectedWorktree?: {
-      path: string;
-      name: string;
-      expectedSourceOid?: string;
-      expectedOntoOid?: string;
-    },
+    expectedWorktree?: WorktreeRebaseTarget,
   ) => Promise<string>;
   /** Rebase a detached registered worktree onto the target. */
   rebaseWorktree: (

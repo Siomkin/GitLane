@@ -39,7 +39,7 @@ const mkBranch = (name: string, target: string, isHead = false): BranchInfo => (
 });
 
 beforeEach(() => {
-  vi.clearAllMocks();
+  vi.resetAllMocks();
   refreshMock.mockResolvedValue(true);
   useUi.setState({ worktreeConflictDialog: null });
   useRepo.setState({
@@ -384,24 +384,45 @@ describe("worktree rebase and fast-forward store actions", () => {
     expect(useUi.getState().worktreeConflictDialog).toBeNull();
   });
 
-  it("fails closed without opening worktreeConflictDialog when the pre-check operationStatus fails", async () => {
+  it("still opens worktreeConflictDialog when pre-check operationStatus fails transiently but rebase hits a genuine conflict", async () => {
     vi.mocked(api.operationStatus)
       .mockRejectedValueOnce(new Error("ssh hiccup"))
       .mockResolvedValueOnce({
         kind: "rebase",
         canSkip: true,
         advisory: "",
-        conflicts: [],
+        conflicts: [{ path: "file.txt", kind: "text", deletedSide: "" }],
       });
-    vi.mocked(api.rebaseWorktree).mockRejectedValue(
-      new Error("Cannot rebase: an operation is already in progress in /repo/wt-detached."),
-    );
+    vi.mocked(api.rebaseWorktree).mockRejectedValue({
+      kind: "conflict",
+      message: "CONFLICT (content): Merge conflict in file.txt",
+    });
+
+    const msg = await useRepo
+      .getState()
+      .rebaseWorktree("/repo/wt-detached", "wt-detached", "4444444444444444", "latest");
+
+    expect(msg).toMatch(/resolve/i);
+    expect(api.operationStatus).toHaveBeenCalledTimes(2);
+    expect(useUi.getState().worktreeConflictDialog).toEqual({
+      path: "/repo/wt-detached",
+      name: "wt-detached",
+    });
+  });
+
+  it("rethrows without opening worktreeConflictDialog when pre-check operationStatus fails and rebase fails with a non-conflict error", async () => {
+    vi.mocked(api.operationStatus).mockRejectedValueOnce(new Error("ssh hiccup"));
+    vi.mocked(api.rebaseWorktree).mockRejectedValue({
+      kind: "git",
+      message: "error: cannot rebase: You have unstaged changes.",
+    });
 
     await expect(
       useRepo
         .getState()
         .rebaseWorktree("/repo/wt-detached", "wt-detached", "4444444444444444", "latest"),
-    ).rejects.toThrow(/already in progress/);
+    ).rejects.toMatchObject({ kind: "git" });
+    expect(api.operationStatus).toHaveBeenCalledTimes(1);
     expect(useUi.getState().worktreeConflictDialog).toBeNull();
   });
 

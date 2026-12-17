@@ -18,14 +18,16 @@ export async function runOtherWorktreeRebase(
   const { summary } = get();
   if (!summary) throw new Error(t("errors:repo.noRepository"));
   const owner = captureOwner(summary);
-  // Fail closed: only treat a post-error rebase state as newly caused by this
-  // call when the pre-check succeeded and confirmed no rebase was already live.
-  let hadRebase = true;
+  // Distinguish a clean worktree, a pre-existing rebase, and an unknown state
+  // (transient pre-check failure): an unknown state only falls through to the
+  // conflict prompt when the backend error itself carries `kind: "conflict"`,
+  // while pre-flight active-operation refusals arrive as `staleLease` above.
+  let precheck: "none" | "rebase" | "unknown" = "unknown";
   try {
     const before = await api.operationStatus(targetWorktreePath);
-    hadRebase = before.kind === "rebase";
+    precheck = before.kind === "rebase" ? "rebase" : "none";
   } catch {
-    // Keep hadRebase = true so a transient probe failure cannot mask a refusal as a conflict.
+    // Leave as "unknown"; backend still enforces active-operation checks under the lock.
   }
   if (!ownerIsCurrent(get, owner)) {
     throw new Error(t("errors:repo.repoChangedRefresh"));
@@ -36,12 +38,15 @@ export async function runOtherWorktreeRebase(
     return message;
   } catch (e) {
     if (!ownerIsCurrent(get, owner)) throw e;
-    if (toCommandError(e).kind === "staleLease") {
+    const commandError = toCommandError(e);
+    if (commandError.kind === "staleLease") {
       await refreshSettled(get, owner);
       throw e;
     }
     await refreshIfCurrent(get, owner);
-    if (!hadRebase) {
+    const mayProbeConflict =
+      precheck === "none" || (precheck === "unknown" && commandError.kind === "conflict");
+    if (mayProbeConflict) {
       try {
         const after = await api.operationStatus(targetWorktreePath);
         if (after.kind === "rebase" && ownerIsCurrent(get, owner)) {

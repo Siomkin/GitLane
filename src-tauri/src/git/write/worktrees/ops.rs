@@ -2,7 +2,7 @@
 
 use super::super::cli::run_git;
 use super::super::head::{ensure_commit_exists, ensure_expected_head};
-use super::super::operands::ensure_operand;
+use super::super::operands::{ensure_exact_oid, ensure_operand};
 use super::claims::ensure_no_active_operation;
 use super::list::worktrees;
 use super::paths::same_path;
@@ -48,8 +48,8 @@ pub fn rebase_worktree(
     onto_oid: &str,
 ) -> Result<String, String> {
     ensure_operand(worktree_path)?;
-    ensure_operand(expected_head_oid)?;
-    ensure_operand(onto_oid)?;
+    ensure_exact_oid(expected_head_oid)?;
+    ensure_exact_oid(onto_oid)?;
     let _index_guard = super::super::index_lock::lock_index_writes(repo)?;
     let _identity_guard = super::super::identity::lock_identity_config(repo)?;
     let identity_args = super::super::identity::pinned_card_args(
@@ -74,8 +74,8 @@ pub fn fast_forward_worktree(
     target_oid: &str,
 ) -> Result<String, String> {
     ensure_operand(worktree_path)?;
-    ensure_operand(expected_head_oid)?;
-    ensure_operand(target_oid)?;
+    ensure_exact_oid(expected_head_oid)?;
+    ensure_exact_oid(target_oid)?;
     let _index_guard = super::super::index_lock::lock_index_writes(repo)?;
     ensure_commit_exists(repo, target_oid)?;
     let worktree =

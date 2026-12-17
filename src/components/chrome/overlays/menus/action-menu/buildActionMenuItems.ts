@@ -12,6 +12,7 @@ import {
 } from "@/lib/graphActions";
 import { remoteTrackingCheckoutCandidate } from "@/lib/remoteBranches";
 import { isActiveWorktreePath, worktreeName } from "@/lib/worktrees";
+import type { WorktreeRebaseTarget } from "@/store/repo";
 import type { ConfirmRequest } from "@/store/ui";
 import { confirmCheckoutPrereq } from "@/components/chrome/overlays/menus/checkoutPrereq";
 import { confirmRebase } from "@/components/chrome/overlays/menus/rebaseConfirm";
@@ -44,12 +45,7 @@ export interface BuildActionMenuItemsArgs {
   rebaseOnto: (
     source: string,
     onto: string,
-    expectedWorktree?: {
-      path: string;
-      name: string;
-      expectedSourceOid?: string;
-      expectedOntoOid?: string;
-    },
+    expectedWorktree?: WorktreeRebaseTarget,
   ) => Promise<string>;
   rebaseWorktree: (
     worktreePath: string,
@@ -143,9 +139,7 @@ export function buildActionMenuItems(args: BuildActionMenuItemsArgs): ActionMenu
   const otherRebaseWorktree = (
     branch: string,
     expectedOntoOid?: string,
-  ):
-    | { path: string; name: string; expectedSourceOid?: string; expectedOntoOid?: string }
-    | undefined => {
+  ): WorktreeRebaseTarget | undefined => {
     const other = findOtherWorktreeInfo(worktrees, branch, workdir);
     if (!other || other.worktree.bare || other.worktree.prunable) return undefined;
     const expectedSourceOid =

@@ -251,3 +251,29 @@ fn rebase_worktree_rejects_detached_worktree_with_active_operation_as_stale_leas
         "got: {err}"
     );
 }
+
+#[test]
+fn rebase_and_fast_forward_worktree_reject_mutable_revision_names() {
+    let (repo, linked) = repo_with_feature_worktree("wt-mutable-rev");
+    git_ok_at(&linked.0, &["checkout", "-q", "--detach"]);
+    let detached_head = String::from_utf8_lossy(&git_at(&linked.0, &["rev-parse", "HEAD"]).stdout)
+        .trim()
+        .to_string();
+    let main_tip = rev_parse(&repo, "main");
+
+    for err in [
+        rebase_worktree(repo.path(), linked.as_str(), &detached_head, "main")
+            .expect_err("mutable onto revision must be rejected"),
+        rebase_worktree(repo.path(), linked.as_str(), "HEAD", &main_tip)
+            .expect_err("mutable expected_head_oid must be rejected"),
+        fast_forward_worktree(repo.path(), linked.as_str(), &detached_head, "main")
+            .expect_err("mutable target revision must be rejected"),
+        fast_forward_worktree(repo.path(), linked.as_str(), "HEAD", &main_tip)
+            .expect_err("mutable expected_head_oid must be rejected"),
+    ] {
+        assert!(
+            err.contains("Expected an exact commit id") && err.contains("Refresh and try again."),
+            "got: {err}"
+        );
+    }
+}
