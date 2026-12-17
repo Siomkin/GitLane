@@ -57,9 +57,21 @@ export function useSquashRun(req: SquashRequest): SquashRun {
     };
     const started = startRun(async () => {
       try {
-        const outcome = await useRepo
+        const { message: outcome, refreshed } = await useRepo
           .getState()
           .squashSelection(req.shas, trimmed, req.target, () => advance(1));
+        if (!refreshed) {
+          const refreshError = i18n.t("graph:dialogs.squash.refreshFailedDetail");
+          if (!mounted.current) {
+            useUi.getState().showToast(refreshError, "error");
+            return;
+          }
+          setReached(1);
+          setFailedAt(1);
+          setMessage(refreshError);
+          setPhase("error");
+          return;
+        }
         if (!mounted.current) return;
         setReached(runRows.length);
         setMessage(outcome);

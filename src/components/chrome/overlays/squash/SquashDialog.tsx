@@ -67,7 +67,9 @@ function SquashDialogBody({ req }: { req: SquashRequest }) {
           : t("graph:dialogs.squash.runningTitle", { count })
         : phase === "done"
           ? message || t("graph:dialogs.squash.doneTitle", { count })
-          : t("graph:dialogs.squash.errorTitle");
+          : failedAt !== null && failedAt > 0
+            ? t("graph:dialogs.squash.refreshErrorTitle")
+            : t("graph:dialogs.squash.errorTitle");
 
   const description = branch
     ? t("navigation:menus.squash.messageOnBranch", { branch })

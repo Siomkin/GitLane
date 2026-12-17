@@ -15,6 +15,14 @@ import type {
   RemoveWorktreePreview,
 } from "@/lib/api";
 
+export interface SquashOutcome {
+  message: string;
+  /** `false` when the originating repo stayed current but its post-squash
+   * refresh failed or was deferred — the rewrite landed, yet the graph may
+   * still be stale. */
+  refreshed: boolean;
+}
+
 export interface RepoWriteActions {
   /** Ask an ACP-capable agent one question about `repoPath` and resolve with its
    * answer. Every in-app agent action goes through here. `runId` tags progress
@@ -113,7 +121,7 @@ export interface RepoWriteActions {
     message: string,
     target?: import("@/store/squashTargets").SquashTarget,
     onSquashed?: () => void,
-  ) => Promise<string>;
+  ) => Promise<SquashOutcome>;
   /** Create a lightweight tag at `sha` (defaults to HEAD). */
   createTagAt: (name: string, sha?: string) => Promise<string>;
   /** Create an annotated tag (with `message`) at `sha` (defaults to HEAD). */

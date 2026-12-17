@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import { useNotifications } from "@/store/notifications";
 import { useRepo } from "@/store/repo";
+import type { SquashOutcome } from "@/store/repoTypes/writeActions";
 import { useUi, type SquashRequest } from "@/store/ui";
 import { DONE_CLOSE_MS } from "@/components/chrome/overlays/progress";
 import { SquashDialog } from "./SquashDialog";
@@ -10,18 +11,18 @@ import { SquashDialog } from "./SquashDialog";
 const realSquashSelection = useRepo.getState().squashSelection;
 
 function controllable() {
-  let resolve!: (message: string) => void;
+  let resolve!: (outcome: SquashOutcome) => void;
   let reject!: (error: unknown) => void;
   const spy = vi.fn(
     () =>
-      new Promise<string>((res, rej) => {
+      new Promise<SquashOutcome>((res, rej) => {
         resolve = res;
         reject = rej;
       }),
   );
   return {
     spy,
-    resolve: (message: string) => resolve(message),
+    resolve: (message: string, refreshed = true) => resolve({ message, refreshed }),
     reject: (error: unknown) => reject(error),
   };
 }
@@ -152,5 +153,46 @@ describe("SquashDialog", () => {
     run.reject(new Error("pre-commit hook failed"));
     await waitFor(() => expect(useUi.getState().squashRunning).toBe(false));
     expect(useNotifications.getState().toasts.some((t) => t.kind === "error")).toBe(true);
+  });
+
+  it("distinguishes a succeeded squash from a failed or deferred graph refresh", async () => {
+    const run = controllable();
+    useRepo.setState({ squashSelection: run.spy as never });
+    open();
+    render(<SquashDialog />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Squash" }));
+    const onSquashed = (run.spy.mock.calls[0] as unknown[])[3] as () => void;
+    onSquashed();
+    await waitFor(() => expect(statuses()).toEqual(["done", "active"]));
+
+    run.resolve("Squashed 2 commits", false);
+    await screen.findByText("Commits squashed, but the repository couldn’t fully refresh");
+    expect(statuses()).toEqual(["done", "failed"]);
+    expect(screen.getByText(/repository didn’t fully refresh yet/i)).toBeInTheDocument();
+    expect(useUi.getState().squashRunning).toBe(false);
+    expect(useUi.getState().squash).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
+  });
+
+  it("toasts an error when graph refresh fails after the dialog was closed mid-run", async () => {
+    const run = controllable();
+    useRepo.setState({ squashSelection: run.spy as never });
+    open();
+    const view = render(<SquashDialog />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Squash" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close dialog" }));
+    view.unmount();
+
+    run.resolve("Squashed 2 commits", false);
+    await waitFor(() => expect(useUi.getState().squashRunning).toBe(false));
+    expect(
+      useNotifications.getState().toasts.some(
+        (t) =>
+          t.kind === "error" &&
+          /repository didn’t fully refresh yet/i.test(`${t.title} ${t.body ?? ""}`),
+      ),
+    ).toBe(true);
   });
 });
