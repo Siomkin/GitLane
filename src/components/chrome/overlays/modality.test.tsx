@@ -25,6 +25,7 @@ import { GithubSigninDialog } from "./github-signin/GithubSigninDialog";
 import { HandoffDialog } from "./handoff/HandoffDialog";
 import { ProviderOauthDialog } from "./provider-oauth/ProviderOauthDialog";
 import { RemoveDetachedDialog } from "./remove-detached/RemoveDetachedDialog";
+import { SquashDialog } from "./squash/SquashDialog";
 import { SettingsModal } from "@/components/chrome/SettingsModal";
 import { RepoSettingsModal } from "@/components/chrome/repo-settings/RepoSettingsModal";
 import { EditCommitMessageDialog } from "@/features/changes/commit-modal/EditCommitMessageDialog";
@@ -154,6 +155,14 @@ const cases: DialogCase[] = [
     name: "RemoveDetachedDialog",
     open: () => useUi.setState({ removeDetached: { targets: [worktree("/work/detached")] } }),
     render: () => render(<RemoveDetachedDialog />),
+  },
+  {
+    name: "SquashDialog",
+    open: () =>
+      useUi.setState({
+        squash: { shas: ["c1abcdef", "c2abcdef"], defaultMessage: "feat: squashed", atTip: true },
+      }),
+    render: () => render(<SquashDialog />),
   },
   {
     name: "WhatsNewDialog",

@@ -86,6 +86,14 @@ describe("AppOverlays", () => {
     expect(useUi.getState().deleteBranch).toBeNull();
   });
 
+  it("closes the squash dialog through its registry entry", () => {
+    const entry = OVERLAYS.find((o) => o.id === "squash");
+    act(() => useUi.getState().openSquash({ shas: ["c1abcdef", "c2abcdef"], defaultMessage: "feat: squashed", atTip: true }));
+    expect(entry?.isOpen?.(useUi.getState())).toBe(true);
+    act(() => entry?.close?.());
+    expect(useUi.getState().squash).toBeNull();
+  });
+
   it("gives every closable overlay an open flag", () => {
     const missing = OVERLAYS.filter((o) => o.close !== null && !o.isOpen).map((o) => o.id);
     expect(missing).toEqual([]);

@@ -201,7 +201,7 @@ export function createHistoryActions(
 
     revertMany: (shas) => runBatchPick(get, shas, api.revertMany, "revert"),
 
-    squashSelection: async (shas, message, target) => {
+    squashSelection: async (shas, message, target, onSquashed) => {
       const active = get().summary;
       if (!active) throw new Error(t("errors:repo.noRepository"));
       const owner = captureOwner(active);
@@ -250,6 +250,7 @@ export function createHistoryActions(
                 description,
                 ...identityFields,
               }));
+          onSquashed?.();
           return t("errors:history.squashedCount", { count: shas.length });
         },
         // Squash preserves pre-staged work by restoring an index snapshot after

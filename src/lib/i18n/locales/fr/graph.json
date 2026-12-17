@@ -137,6 +137,19 @@
       "stepDeleteRemote": "Suppression de {{remoteRef}}",
       "deletedFallback": "{{branch}} supprimée"
     },
+    "squash": {
+      "runningTitle": "Fusion de {{count}} commits",
+      "runningTitleOnBranch": "Fusion de {{count}} commits sur {{branch}}",
+      "doneTitle": "{{count}} commits fusionnés",
+      "errorTitle": "Impossible de fusionner les commits",
+      "anotherSquashRunning": "Une autre fusion est en cours — ce sera prêt dans un instant.",
+      "runningHintWithHooks": "Cela peut prendre un moment pendant l’exécution des hooks de commit. Vous pouvez fermer cette fenêtre — le résultat apparaîtra en notification.",
+      "canCloseHint": "Vous pouvez fermer cette fenêtre — le résultat apparaîtra en notification.",
+      "stepSquashCommits": "Fusionner {{count}} commits",
+      "stepSquashOnBranch": "Fusionner {{count}} commits sur {{branch}}",
+      "stepRewriteCommits": "Réécrire {{count}} commits",
+      "stepRefreshGraph": "Actualisation du graphe"
+    },
     "deleteWorktree": {
       "ariaLabel": "Supprimer {{branch}} et son worktree",
       "configureTitle": "Supprimer la branche et son worktree",

@@ -38,6 +38,7 @@ export function CommitContextMenu() {
   const openCreateBranchFrom = useUi((s) => s.openCreateBranchFrom);
   const openRangeReview = useUi((s) => s.openRangeReview);
   const openAiActions = useUi((s) => s.openAiActions);
+  const openSquash = useUi((s) => s.openSquash);
   const selectedCommit = useRepo((s) => s.selectedCommit);
   const wipSelected = useRepo((s) => s.wipSelected);
   const selectionDiff = useRepo((s) => s.selectionDiff);
@@ -49,7 +50,6 @@ export function CommitContextMenu() {
   const cherryPickMany = useRepo((s) => s.cherryPickMany);
   const revertCommit = useRepo((s) => s.revertCommit);
   const revertMany = useRepo((s) => s.revertMany);
-  const squashSelection = useRepo((s) => s.squashSelection);
   const amendHeadMessage = useRepo((s) => s.amendHeadMessage);
   const createTagAt = useRepo((s) => s.createTagAt);
   const createAnnotatedTagAt = useRepo((s) => s.createAnnotatedTagAt);
@@ -144,13 +144,11 @@ export function CommitContextMenu() {
             }),
         },
         ...squashMenuItems({
-          graph, shas: orderedSel, branch: summary?.headBranch ?? null,
-          repoPath: summary?.path ?? "", requestPrompt,
-          submit: (message, target) => {
-            void run(() => target
-              ? squashSelection(orderedSel, message, target)
-              : squashSelection(orderedSel, message));
-          },
+          graph,
+          shas: orderedSel,
+          branch: summary?.headBranch ?? null,
+          repoPath: summary?.path ?? "",
+          openSquash,
         }),
       ],
     ];

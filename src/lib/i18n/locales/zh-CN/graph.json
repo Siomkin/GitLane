@@ -137,6 +137,19 @@
       "stepDeleteRemote": "删除 {{remoteRef}}",
       "deletedFallback": "已删除 {{branch}}"
     },
+    "squash": {
+      "runningTitle": "正在压缩 {{count}} 个提交",
+      "runningTitleOnBranch": "正在压缩 {{branch}} 上的 {{count}} 个提交",
+      "doneTitle": "已压缩 {{count}} 个提交",
+      "errorTitle": "无法压缩提交",
+      "anotherSquashRunning": "另一个压缩操作正在完成 — 稍候即可继续。",
+      "runningHintWithHooks": "提交钩子运行时可能需要片刻。你可以关闭此窗口 — 结果将通过通知显示。",
+      "canCloseHint": "你可以关闭此窗口 — 结果将通过通知显示。",
+      "stepSquashCommits": "压缩 {{count}} 个提交",
+      "stepSquashOnBranch": "压缩 {{branch}} 上的 {{count}} 个提交",
+      "stepRewriteCommits": "重写 {{count}} 个提交",
+      "stepRefreshGraph": "刷新提交图"
+    },
     "deleteWorktree": {
       "ariaLabel": "删除 {{branch}} 及其工作树",
       "configureTitle": "删除分支及其工作树",

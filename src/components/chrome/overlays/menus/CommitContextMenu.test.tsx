@@ -478,44 +478,41 @@ describe("CommitContextMenu (batch selection)", () => {
   });
 
   it("offers squash for a contiguous unpushed selection at HEAD, seeding the combined message", () => {
-    const squashSelection = vi.fn().mockResolvedValue("ok");
-    useRepo.setState({ squashSelection });
     openBatch(["c1abcdef", "c2abcdef"]);
     render(<CommitContextMenu />);
 
     fireEvent.click(screen.getByRole("menuitem", { name: "Squash 2 commits…" }));
-    const prompt = useUi.getState().prompt;
+    const squash = useUi.getState().squash;
     // Seeded oldest-first so the subject line stays a real subject (hook-safe).
-    expect(prompt?.defaultValue).toBe("feat: c2abcdef\n\nfeat: c1abcdef");
-    prompt!.onSubmit("feat: squashed");
-    expect(squashSelection).toHaveBeenCalledWith(["c1abcdef", "c2abcdef"], "feat: squashed");
-  });
-
-  it("offers squash on the sibling branch and pins its target while the prompt is open", () => {
-    const squashSelection = vi.fn().mockResolvedValue("ok");
-    const commits = chain();
-    commits[0].refs = [{ name: "feature", kind: "branch" }];
-    useRepo.setState({ squashSelection, graph: graphOf(commits, "c4abcdef") });
-    openBatch(["c1abcdef", "c2abcdef"]);
-    render(<CommitContextMenu />);
-    fireEvent.click(screen.getByRole("menuitem", { name: "Squash 2 commits on feature…" }));
-    const prompt = useUi.getState().prompt!;
-    expect(prompt.title).toContain("feature");
-    expect(prompt.message).toContain("Commit hooks do not run");
-    expect(squashSelection).not.toHaveBeenCalled();
-    useRepo.setState({ graph: graphOf(chain(), "c3abcdef") });
-    prompt.onSubmit("folded");
-    expect(squashSelection).toHaveBeenCalledWith(["c1abcdef", "c2abcdef"], "folded", {
-      branch: "feature", oid: "c1abcdef", repoPath: "/work/repo",
+    expect(squash).toEqual({
+      shas: ["c1abcdef", "c2abcdef"],
+      defaultMessage: "feat: c2abcdef\n\nfeat: c1abcdef",
+      atTip: true,
     });
   });
 
-  it("offers squash below the tip, saying the commits above are rewritten", () => {
+  it("offers squash on the sibling branch and pins its target when the dialog opens", () => {
+    const commits = chain();
+    commits[0].refs = [{ name: "feature", kind: "branch" }];
+    useRepo.setState({ graph: graphOf(commits, "c4abcdef") });
+    openBatch(["c1abcdef", "c2abcdef"]);
+    render(<CommitContextMenu />);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Squash 2 commits on feature…" }));
+    const squash = useUi.getState().squash;
+    expect(squash).toEqual({
+      shas: ["c1abcdef", "c2abcdef"],
+      defaultMessage: "feat: c2abcdef\n\nfeat: c1abcdef",
+      atTip: false,
+      target: { branch: "feature", oid: "c1abcdef", repoPath: "/work/repo" },
+    });
+  });
+
+  it("offers squash below the tip, marking atTip as false", () => {
     openBatch(["c2abcdef", "c3abcdef"]);
     render(<CommitContextMenu />);
 
     fireEvent.click(screen.getByRole("menuitem", { name: "Squash 2 commits…" }));
-    expect(useUi.getState().prompt?.message).toContain("rewritten onto it");
+    expect(useUi.getState().squash?.atTip).toBe(false);
   });
 
   // Below the tip the rewrite moves a branch ref, so a detached HEAD can only

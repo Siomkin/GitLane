@@ -139,6 +139,19 @@
       "stepDeleteRemote": "Удалить {{remoteRef}}",
       "deletedFallback": "Удалена {{branch}}"
     },
+    "squash": {
+      "runningTitle": "Схлопывание {{count}} коммитов",
+      "runningTitleOnBranch": "Схлопывание {{count}} коммитов в {{branch}}",
+      "doneTitle": "Схлопнуто {{count}} коммитов",
+      "errorTitle": "Не удалось схлопнуть коммиты",
+      "anotherSquashRunning": "Другое схлопывание ещё завершается — скоро будет готово.",
+      "runningHintWithHooks": "Это может занять немного времени, пока выполняются хуки коммита. Окно можно закрыть — результат придёт уведомлением.",
+      "canCloseHint": "Окно можно закрыть — результат придёт уведомлением.",
+      "stepSquashCommits": "Схлопнуть {{count}} коммитов",
+      "stepSquashOnBranch": "Схлопнуть {{count}} коммитов в {{branch}}",
+      "stepRewriteCommits": "Переписать {{count}} коммитов",
+      "stepRefreshGraph": "Обновить граф"
+    },
     "deleteWorktree": {
       "ariaLabel": "Удалить {{branch}} и её worktree",
       "configureTitle": "Удалить ветку и её worktree",
