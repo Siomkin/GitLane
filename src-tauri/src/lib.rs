@@ -202,6 +202,7 @@ pub fn run() {
             commands::tags::delete_tag,
             commands::remotes::delete_remote_tag,
             commands::remotes::push_tag,
+            commands::remotes::list_remote_tags,
             commands::worktrees::remove_worktree,
             commands::worktrees::worktree_dirty_state,
             commands::worktrees::worktree_is_dirty,

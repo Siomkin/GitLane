@@ -22,6 +22,7 @@ import {
   requestPrPrefetch,
 } from "./repoRequests";
 import type { RepoGet, RepoSet, RepoState } from "./repoTypes";
+import { reconcileRemoteTagsForRemotes } from "./repoTagRemoteStatus";
 
 export function createRepoRemoteActions(
   set: RepoSet,
@@ -68,7 +69,12 @@ export function createRepoRemoteActions(
       // session closes the same-path close/reopen hole; the lane token also
       // prevents a slow manual reload from overwriting a newer full refresh.
       if (readRequestIsCurrent(get, remotesRequests, owner)) {
-        set({ remotes });
+        const remoteTags = reconcileRemoteTagsForRemotes(
+          get().remotes,
+          remotes,
+          get().remoteTags,
+        );
+        set({ remotes, remoteTags });
         useAccounts.getState().syncRepoAccount(path);
         requestPrPrefetch(owner.session);
         markRemotesReadyForPr(owner.session, owner.generation);

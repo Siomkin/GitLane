@@ -2,7 +2,9 @@
 
 use super::{CommandError, blocking};
 use crate::git;
-use crate::git::types::{GitTransportAuthRef, RemoteAccountRef, RemoteInfo, RepoForge};
+use crate::git::types::{
+    GitTransportAuthRef, RemoteAccountRef, RemoteInfo, RemoteTagList, RepoForge,
+};
 
 /// Resolve transport credentials for one remote. `"."` — git's pseudo-remote
 /// for a branch tracking another *local* branch — has no URL and must never
@@ -36,6 +38,35 @@ pub(crate) fn push_remote_or_default(path: &str, remote: Option<String>) -> Stri
         .filter(|r| r != ".")
         .or_else(|| git::forge::default_push_remote(path))
         .unwrap_or_else(|| "origin".to_string())
+}
+
+/// List tags advertised by `remote`'s fetch endpoint (`git ls-remote --tags`),
+/// read-only and non-interactive with a bounded timeout.
+#[cfg_attr(feature = "desktop", tauri::command)]
+pub async fn list_remote_tags(
+    path: String,
+    remote: Option<String>,
+    auth: Option<GitTransportAuthRef>,
+) -> Result<RemoteTagList, CommandError> {
+    blocking(move || {
+        let remote = match remote {
+            Some(name) => name,
+            None => git::forge::default_push_remote(&path)
+                .filter(|r| r != ".")
+                .unwrap_or_else(|| "origin".to_string()),
+        };
+        if remote == "." {
+            return Err("Remote '.' is not valid for listing remote tags.".to_string());
+        }
+        let cred = transport_cred(
+            &path,
+            &remote,
+            git::transport_auth::RemoteTransportDirection::Fetch,
+            auth.as_ref(),
+        )?;
+        git::write::remotes::list_remote_tags(&path, &remote, &cred)
+    })
+    .await
 }
 
 /// Push a tag to `remote` (the default push remote when not given), optionally

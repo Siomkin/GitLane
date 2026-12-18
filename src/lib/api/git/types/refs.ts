@@ -107,3 +107,21 @@ export interface BranchDeleteOutcome {
   message: string;
   warning: string | null;
 }
+
+/** One tag ref advertised by a remote (`git ls-remote --tags`). */
+export interface RemoteTagEntry {
+  /** Target object OID (commit OID for lightweight tags, tag object OID for annotated tags). */
+  oid: string;
+  /** Peeled commit OID from `^{}` for annotated tags, if advertised. */
+  peeledOid: string | null;
+}
+
+/** Bounded snapshot of tags advertised by a remote's fetch endpoint. */
+export interface RemoteTagList {
+  remote: string;
+  tags: Record<string, RemoteTagEntry>;
+  /** True when the remote advertised more unique tags than the response cap. */
+  truncated: boolean;
+  /** True only when the remote has a single effective push endpoint equal to its fetch endpoint. */
+  pushMatchesFetch: boolean;
+}

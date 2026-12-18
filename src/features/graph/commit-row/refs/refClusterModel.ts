@@ -1,4 +1,5 @@
 import { RefKind, type RefLabel } from "@/lib/api";
+import { splitRemoteRefName } from "@/lib/tagRemoteStatus";
 import { DEFAULT_INLINE_MAX_VISIBLE } from "@/features/graph/columns/refVisibility";
 
 // Current branch first, then local branches / groups, remotes, and finally tags.
@@ -21,10 +22,10 @@ export function clusterItemKey(item: ClusterItem): string {
 }
 
 /** Strip the remote name from a remote-tracking ref so it can be matched against
- * a local branch: `origin/develop` → `develop`, `origin/feature/x` → `feature/x`. */
-export function remoteBase(name: string): string {
-  const slash = name.indexOf("/");
-  return slash === -1 ? name : name.slice(slash + 1);
+ * a local branch: `origin/develop` → `develop`, `origin/feature/x` → `feature/x`,
+ * `team/upstream/main` → `main` when `"team/upstream"` is in `remoteNames`. */
+export function remoteBase(name: string, remoteNames: readonly string[] = []): string {
+  return splitRemoteRefName(name, remoteNames).branch;
 }
 
 /** Group a commit's refs for display. A local branch and the remote-tracking
@@ -37,6 +38,7 @@ export function remoteBase(name: string): string {
 export function buildClusterItems(
   refs: RefLabel[],
   currentBranch: string | null,
+  remoteNames: readonly string[] = [],
 ): ClusterItem[] {
   if (refs.length === 0) return [];
   const visible = refs.filter((r) => r.kind !== RefKind.Head);
@@ -46,7 +48,7 @@ export function buildClusterItems(
 
   const remotesByBase = new Map<string, RefLabel[]>();
   for (const r of remotes) {
-    const b = remoteBase(r.name);
+    const b = remoteBase(r.name, remoteNames);
     const list = remotesByBase.get(b);
     if (list) list.push(r);
     else remotesByBase.set(b, [r]);

@@ -82,6 +82,25 @@ describe("paths from a repository opened over SSH", () => {
     expect(invokeMock).toHaveBeenCalledWith("remote_invoke", { command: "repo_forge", args: { path: LOCATOR } });
   });
 
+  it("lists remote tags via list_remote_tags and parses the response", async () => {
+    invokeMock.mockResolvedValueOnce({
+      remote: "origin",
+      tags: { "v1.0.0": { oid: "a".repeat(40), peeledOid: null } },
+      truncated: false,
+      pushMatchesFetch: true,
+    });
+    await expect(remotesApi.listRemoteTags("/local", "origin")).resolves.toMatchObject({
+      remote: "origin",
+      truncated: false,
+      pushMatchesFetch: true,
+    });
+    expect(invokeMock).toHaveBeenCalledWith("list_remote_tags", {
+      path: "/local",
+      remote: "origin",
+      auth: null,
+    });
+  });
+
   it("only remote recents means no backend call at all", async () => {
     const status = await repoApi.recentsStatus([LOCATOR]);
     expect(invokeMock).not.toHaveBeenCalled();

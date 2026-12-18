@@ -15,6 +15,8 @@ export const NavItemKind = {
   /** The Worktrees category's "Remove detached (N)" action, which stands alone
    * when there's no section header to hang it on. */
   Sweep: "sweep",
+  /** The Tags category's standalone remote-status refresh control. */
+  TagRefresh: "tagRefresh",
   Separator: "separator",
   Group: "group",
   Ref: "ref",
@@ -36,8 +38,10 @@ export type NavListItem =
       count: number;
       expanded: boolean;
       sweep: boolean;
+      tagRefresh?: boolean;
     }
   | { kind: typeof NavItemKind.Sweep }
+  | { kind: typeof NavItemKind.TagRefresh }
   | { kind: typeof NavItemKind.Separator; section: string }
   | {
       kind: typeof NavItemKind.Group;
@@ -68,6 +72,7 @@ export type NavListItem =
 const HEIGHTS: Record<NavItemKind, number> = {
   [NavItemKind.Header]: 28, // h-7
   [NavItemKind.Sweep]: 28, // h-7
+  [NavItemKind.TagRefresh]: 28, // h-7
   [NavItemKind.Separator]: 9, // h-px + my-1
   [NavItemKind.Group]: 30, // h-[30px]
   [NavItemKind.Ref]: 32, // h-8
@@ -228,6 +233,7 @@ const stashItems = (sections: NavigatorSections): NavListItem[] => [
 
 export interface BuildNavItemsOptions {
   showSweep: boolean;
+  showTagRefresh?: boolean;
   viewMode?: NavViewMode;
   collapsedGroups?: Readonly<Record<string, true>>;
   collapsedSections?: Readonly<Partial<Record<NavSectionKey, true>>>;
@@ -242,6 +248,7 @@ export function buildNavItems(
   sections: NavigatorSections,
   {
     showSweep,
+    showTagRefresh = false,
     viewMode = NavViewMode.Flat,
     collapsedGroups = NO_COLLAPSED,
     collapsedSections = NO_COLLAPSED_SECTIONS,
@@ -261,6 +268,7 @@ export function buildNavItems(
       buildRows: () => NavListItem[];
       count: number;
       sweep?: boolean;
+      tagRefresh?: boolean;
     }[] = [
       {
         section: "branches",
@@ -292,6 +300,7 @@ export function buildNavItems(
         hasRows: tags.items.length > 0,
         buildRows: () => refItems(tags, RowKind.Tag, "Tags", refOpts),
         count: tags.items.length,
+        tagRefresh: showTagRefresh,
       },
       {
         section: "stashes",
@@ -317,6 +326,7 @@ export function buildNavItems(
         count: group.count,
         expanded,
         sweep: !!group.sweep,
+        tagRefresh: !!group.tagRefresh,
       };
       return expanded ? [header, ...group.buildRows()] : [header];
     });
@@ -330,8 +340,12 @@ export function buildNavItems(
       return showSweep
         ? [{ kind: NavItemKind.Sweep }, ...worktreeItems(sections)]
         : worktreeItems(sections);
-    case NavCategory.Tags:
-      return refItems(tags, RowKind.Tag, "Tags", refOpts);
+    case NavCategory.Tags: {
+      const rows = refItems(tags, RowKind.Tag, "Tags", refOpts);
+      return showTagRefresh && rows.length > 0
+        ? [{ kind: NavItemKind.TagRefresh }, ...rows]
+        : rows;
+    }
     case NavCategory.Stashes:
       return stashItems(sections);
     default:

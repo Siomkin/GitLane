@@ -6,6 +6,7 @@ import { RefKind, type RefLabel, type RepoSummary } from "@/lib/api";
 import { emptyIpcInvoke } from "@/test/ipcFixtures";
 import { useNotifications } from "@/store/notifications";
 import { useRepo } from "@/store/repo";
+import { emptyRemoteTags } from "@/store/repoTypes";
 import { CombinedRefPill } from "./CombinedRefPill";
 import { RefPill } from "./RefPill";
 
@@ -24,14 +25,22 @@ const summary: RepoSummary = {
 const remote: RefLabel = { name: "origin/develop", kind: RefKind.Remote };
 const local: RefLabel = { name: "develop", kind: RefKind.Branch };
 
-/** The pill element around a ref's name (exact text, so `develop` ≠ `origin/develop`). */
-const pill = (name: string) => screen.getByText(name).parentElement!;
+/** The pill element around a ref's name (exact title, so `develop` ≠ `origin/develop`). */
+const pill = (name: string) => screen.getByTitle(name);
 
 beforeEach(() => {
   invokeMock.mockReset();
   invokeMock.mockImplementation(emptyIpcInvoke);
   useNotifications.getState().dismissAll();
-  useRepo.setState({ summary, worktrees: [], branches: [], checkoutPending: {}, refWritesPending: {} });
+  useRepo.setState({
+    summary,
+    worktrees: [],
+    branches: [],
+    remotes: [{ name: "origin", fetchUrl: "https://example.com/a/b.git", pushUrl: "https://example.com/a/b.git", isDefault: true }],
+    remoteTags: emptyRemoteTags,
+    checkoutPending: {},
+    refWritesPending: {},
+  });
 });
 
 afterEach(() => {
@@ -261,5 +270,57 @@ describe("current-branch drag target attribute", () => {
       />,
     );
     expect(screen.getByRole("button")).not.toHaveAttribute("data-branch-current");
+  });
+});
+
+describe("RefPill remote prefix and tag status", () => {
+  it("dims the configured remote prefix including slashed remote names", () => {
+    useRepo.setState({
+      remotes: [
+        { name: "team", fetchUrl: "https://example.com/a.git", pushUrl: "https://example.com/a.git", isDefault: false },
+        { name: "team/upstream", fetchUrl: "https://example.com/b.git", pushUrl: "https://example.com/b.git", isDefault: true },
+      ],
+    });
+    const { container } = render(
+      <RefPill refLabel={{ name: "team/upstream/main", kind: RefKind.Remote }} current={false} targetSha="abc" />,
+    );
+    const prefix = container.querySelector(".text-\\[color\\:var\\(--pill-remote-prefix\\)\\]");
+    expect(prefix?.textContent).toBe("team/upstream/");
+    expect(container.textContent).toBe("team/upstream/main");
+  });
+
+  it("renders synced, localOnly, diverged, and unknown tag remote status indicators", () => {
+    const A = "a".repeat(40);
+    const B = "b".repeat(40);
+    useRepo.setState({
+      remoteTags: {
+        remote: "origin",
+        status: "ready",
+        tags: {
+          "v1.0": { oid: A, peeledOid: null },
+          "v2.0": { oid: B, peeledOid: null },
+        },
+        truncated: false,
+        pushMatchesFetch: true,
+        checkedAt: 1,
+        error: null,
+      },
+    });
+    const { container, rerender } = render(
+      <>
+        <RefPill refLabel={{ name: "v1.0", kind: RefKind.Tag, targetOid: A }} current={false} targetSha={A} />
+        <RefPill refLabel={{ name: "v2.0", kind: RefKind.Tag, targetOid: A }} current={false} targetSha={A} />
+        <RefPill refLabel={{ name: "v3.0", kind: RefKind.Tag, targetOid: A }} current={false} targetSha={A} />
+      </>,
+    );
+    expect(container.querySelector('[data-tag-status="synced"]')).not.toBeNull();
+    expect(container.querySelector('[data-tag-status="diverged"]')).not.toBeNull();
+    expect(container.querySelector('[data-tag-status="localOnly"]')).not.toBeNull();
+
+    useRepo.setState({ remoteTags: emptyRemoteTags });
+    rerender(
+      <RefPill refLabel={{ name: "v3.0", kind: RefKind.Tag, targetOid: A }} current={false} targetSha={A} />,
+    );
+    expect(container.querySelector("[data-tag-status]")).toBeNull();
   });
 });

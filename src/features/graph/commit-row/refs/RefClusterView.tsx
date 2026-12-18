@@ -1,6 +1,7 @@
 import { useMemo, useRef } from "react";
-import type { RefLabel } from "@/lib/api";
+import { RefKind, type RefLabel } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { useRepo } from "@/store/repo";
 import { DEFAULT_INLINE_MAX_VISIBLE } from "@/features/graph/columns/refVisibility";
 import type { DetachedWorktreeAt } from "@/features/graph/commit-row/useDetachedWorktrees";
 import { buildClusterItems, clusterItemKey } from "./refClusterModel";
@@ -51,7 +52,12 @@ export function RefClusterView({
   maxVisible?: number;
 }) {
   const clusterRef = useRef<HTMLDivElement>(null);
-  const items = useMemo(() => buildClusterItems(refs, currentBranch), [refs, currentBranch]);
+  const hasRemote = refs.some((r) => r.kind === RefKind.Remote);
+  const remoteKey = useRepo((s) => (hasRemote ? s.remotes.map((r) => r.name).join("\0") : ""));
+  const items = useMemo(
+    () => buildClusterItems(refs, currentBranch, remoteKey ? remoteKey.split("\0") : []),
+    [refs, currentBranch, remoteKey],
+  );
 
   const {
     partition,

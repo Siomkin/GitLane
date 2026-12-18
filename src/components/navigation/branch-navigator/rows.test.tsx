@@ -645,3 +645,34 @@ describe("StashRow", () => {
     }
   });
 });
+
+describe("BranchRow tag remote status badge", () => {
+  it("renders synced, localOnly, and diverged badges on tag rows and none when unknown", () => {
+    const A = "a".repeat(40);
+    const B = "b".repeat(40);
+    useRepo.setState({
+      remoteTags: {
+        remote: "origin",
+        status: "ready",
+        tags: {
+          "v1.0.0": { oid: A, peeledOid: null },
+          "v2.0.0": { oid: B, peeledOid: null },
+        },
+        truncated: false,
+        pushMatchesFetch: true,
+        checkedAt: 1,
+        error: null,
+      },
+    });
+    const { container } = render(
+      <>
+        <BranchRow name="v1.0.0" kind="tag" oid={A} refOid={A} />
+        <BranchRow name="v2.0.0" kind="tag" oid={A} refOid={A} />
+        <BranchRow name="v3.0.0" kind="tag" oid={A} refOid={A} />
+      </>,
+    );
+    expect(container.querySelector('[data-tag-status="synced"]')).not.toBeNull();
+    expect(container.querySelector('[data-tag-status="diverged"]')).not.toBeNull();
+    expect(container.querySelector('[data-tag-status="localOnly"]')).not.toBeNull();
+  });
+});

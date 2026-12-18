@@ -3,7 +3,7 @@
 // and tag deletes. Mirrors `commands/remotes.rs`.
 
 import { invoke } from "@/lib/api/invoke";
-import { remoteInfoSchema, repoForgeSchema } from "@/lib/api/schemas";
+import { remoteInfoSchema, remoteTagListSchema, repoForgeSchema } from "@/lib/api/schemas";
 import { parse } from "@/lib/api/validate";
 import { z } from "zod";
 import type {
@@ -11,6 +11,7 @@ import type {
   GitTransportAuthRef,
   RemoteAccountRef,
   RemoteInfo,
+  RemoteTagList,
   RepoForge,
 } from "./types";
 
@@ -104,6 +105,19 @@ export const remotesApi = {
       z.string(),
       await invoke("push_tag", { path, name, remote: remote ?? null, auth: auth ?? null }),
       "push_tag",
+    ),
+
+  /** List tags advertised by `remote`'s fetch endpoint (`git ls-remote --tags`),
+   * read-only and non-interactive with a bounded timeout. */
+  listRemoteTags: async (
+    path: string,
+    remote?: string | null,
+    auth?: GitTransportAuthRef | null,
+  ): Promise<RemoteTagList> =>
+    parse(
+      remoteTagListSchema,
+      await invoke("list_remote_tags", { path, remote: remote ?? null, auth: auth ?? null }),
+      "list_remote_tags",
     ),
 
   /** Delete `branch` on `remote` (`git push <remote> --delete`), optionally as

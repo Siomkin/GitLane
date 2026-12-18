@@ -247,7 +247,7 @@ describe("CommitRow ref pills", () => {
     });
 
     render(<CommitRow {...baseProps} commit={commit({ refs: [{ name: "origin/feature", kind: "remote" }] })} />);
-    fireEvent.doubleClick(screen.getByText("origin/feature"));
+    fireEvent.doubleClick(screen.getByTitle("origin/feature"));
 
     await waitFor(() => expect(checkoutRemoteBranch).toHaveBeenCalledWith("origin", "feature"));
     expect(checkoutBranch).not.toHaveBeenCalled();
@@ -280,7 +280,7 @@ describe("CommitRow ref pills", () => {
     });
 
     render(<CommitRow {...baseProps} commit={commit({ refs: [{ name: "origin/feature", kind: "remote" }] })} />);
-    fireEvent.doubleClick(screen.getByText("origin/feature"));
+    fireEvent.doubleClick(screen.getByTitle("origin/feature"));
 
     await waitFor(() => expect(checkoutRemoteBranch).toHaveBeenCalledWith("origin", "feature"));
     expect(checkoutBranch).not.toHaveBeenCalled();
@@ -355,15 +355,15 @@ describe("CommitRow grouped refs", () => {
 
     // Collapsed: one combined pill, no individual origin/main pill.
     const combined = screen.getByTitle("main — local + 1 remote in sync (click to split)");
-    expect(screen.queryByText("origin/main")).not.toBeInTheDocument();
+    expect(screen.queryByTitle("origin/main")).not.toBeInTheDocument();
 
     fireEvent.click(combined);
 
     // Split: the individual pills plus the recombine chevron.
-    expect(screen.getByText("origin/main")).toBeInTheDocument();
-    expect(screen.getByText("main")).toBeInTheDocument();
+    expect(screen.getByTitle("origin/main")).toBeInTheDocument();
+    expect(screen.getByTitle("main")).toBeInTheDocument();
     fireEvent.click(screen.getByTitle("Combine local + remote"));
-    expect(screen.queryByText("origin/main")).not.toBeInTheDocument();
+    expect(screen.queryByTitle("origin/main")).not.toBeInTheDocument();
   });
 
   it("keeps keyboard focus in a dimmed branch cell when splitting and recombining", () => {

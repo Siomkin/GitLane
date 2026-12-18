@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import type { RefLabel } from "@/lib/api";
+import { TagRemoteStatus } from "@/lib/tagRemoteStatus";
 import { combinedRefPillModel, refPillModel } from "./refPillModel";
 
 const ref = (kind: RefLabel["kind"], name = "feature"): RefLabel => ({ name, kind });
@@ -58,15 +59,37 @@ describe("refPillModel", () => {
     expect(refPillModel(ref("remote", "origin/x"), false, "wt").title).toBeUndefined();
   });
 
-  it("applies the tone variants: accent for current, amber for tags, muted for remotes", () => {
+  it("applies the tone variants: accent for current, amber for tags, remote tokens for remotes", () => {
     expect(refPillModel(ref("branch", "main"), true, null).className).toContain("bg-[var(--accent)]");
     const tag = refPillModel(ref("tag", "v1"), false, null).className;
     expect(tag).toContain("bg-amber-50");
     expect(tag).toContain("dark:bg-amber-950");
+    expect(tag).not.toContain("border-dashed");
     const remote = refPillModel(ref("remote", "origin/x"), false, null).className;
-    expect(remote).toContain("bg-[var(--pill)]");
-    expect(remote).toContain("text-neutral-500");
+    expect(remote).toContain("bg-[var(--pill-remote-bg)]");
+    expect(remote).toContain("border-[var(--pill-remote-bd)]");
+    expect(remote).toContain("text-[color:var(--pill-remote-text)]");
     expect(refPillModel(ref("branch"), false, null).className).toContain("bg-white");
+  });
+
+  it("styles and tooltips tag remote statuses cleanly", () => {
+    const synced = refPillModel(ref("tag", "v1.0"), false, null, false, TagRemoteStatus.Synced, "origin");
+    expect(synced.tagStatus).toBe(TagRemoteStatus.Synced);
+    expect(synced.title).toBe("v1.0 — pushed to origin");
+    expect(synced.className).not.toContain("border-dashed");
+
+    const localOnly = refPillModel(ref("tag", "v2.0"), false, null, false, TagRemoteStatus.LocalOnly, "origin");
+    expect(localOnly.tagStatus).toBe(TagRemoteStatus.LocalOnly);
+    expect(localOnly.title).toBe("v2.0 — local only (not on origin)");
+    expect(localOnly.className).toContain("border-dashed");
+
+    const diverged = refPillModel(ref("tag", "v3.0"), false, null, false, TagRemoteStatus.Diverged, "upstream");
+    expect(diverged.tagStatus).toBe(TagRemoteStatus.Diverged);
+    expect(diverged.title).toBe("v3.0 — diverged from upstream");
+
+    const unknown = refPillModel(ref("tag", "v4.0"), false, null, false, TagRemoteStatus.Unknown, "origin");
+    expect(unknown.tagStatus).toBe(TagRemoteStatus.Unknown);
+    expect(unknown.title).toBeUndefined();
   });
 
   it("only draggable pills get the grab cursor, and all pills clip internal overflow", () => {

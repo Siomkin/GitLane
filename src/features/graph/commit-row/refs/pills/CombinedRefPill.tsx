@@ -12,6 +12,7 @@ import { combinedRefPillModel } from "./refPillModel";
 import { PillGlyph } from "./PillGlyph";
 import { WorktreeDirtyDot } from "./WorktreeDirtyDot";
 import { useRefPending } from "./useRefPending";
+import { CloudIcon } from "@/components/ui/icons";
 import { InlineSpinner } from "@/components/ui/Loading";
 
 const GRAPH_SELECT = shortcutById(ShortcutId.GraphSelect);
@@ -141,12 +142,12 @@ export function CombinedRefPill({
         aria-label={model.remoteLabel}
         className={cn(
           "ml-0.5 flex shrink-0 items-center gap-0.5 rounded px-1 py-0.5",
-          current ? "bg-white/20 text-white" : "bg-black/[0.05] text-neutral-400 dark:bg-white/10",
+          current
+            ? "bg-white/20 text-white"
+            : "bg-[var(--pill-remote-chip-bg)] text-[color:var(--pill-remote-text)]",
         )}
       >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-2.5 w-2.5 shrink-0">
-          <path d="M17.5 19a4.5 4.5 0 0 0 .5-8.97A6 6 0 0 0 6.34 9.5 4 4 0 0 0 7 17.5" />
-        </svg>
+        <CloudIcon strokeWidth={1.8} className="h-2.5 w-2.5 shrink-0" />
         {remotes.length > 1 && (
           <span className="text-[9px] font-semibold leading-none">{remotes.length}</span>
         )}

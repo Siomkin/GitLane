@@ -9,6 +9,8 @@ import type {
   BranchSyncStatus,
   ReflogEntry,
   ReflogList,
+  RemoteTagEntry,
+  RemoteTagList,
   StashContextCommit,
   StashEntry,
   StashList,
@@ -103,3 +105,18 @@ export const branchDeleteOutcomeSchema = z.object({
 });
 
 assertEqual<z.infer<typeof branchDeleteOutcomeSchema>, BranchDeleteOutcome>(true);
+
+export const remoteTagEntrySchema = z.object({
+  oid: z.string(),
+  peeledOid: z.string().nullable(),
+});
+
+export const remoteTagListSchema = z.object({
+  remote: z.string(),
+  tags: z.record(z.string(), remoteTagEntrySchema),
+  truncated: z.boolean(),
+  pushMatchesFetch: z.boolean(),
+});
+
+assertEqual<z.infer<typeof remoteTagEntrySchema>, RemoteTagEntry>(true);
+assertEqual<z.infer<typeof remoteTagListSchema>, RemoteTagList>(true);

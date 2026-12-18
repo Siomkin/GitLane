@@ -484,7 +484,10 @@
       "triggerAriaLabel_few": "Показать ещё {{count}} ссылки",
       "triggerAriaLabel_many": "Показать ещё {{count}} ссылок",
       "triggerAriaLabel_other": "Показать ещё {{count}} ссылок"
-    }
+    },
+    "tagSyncedTitle": "{{tag}} — отправлен на {{remote}}",
+    "tagLocalOnlyTitle": "{{tag}} — только локально (нет на {{remote}})",
+    "tagDivergedTitle": "{{tag}} — расходится с {{remote}}"
   },
   "recovery": {
     "title": "Восстановление из reflog",

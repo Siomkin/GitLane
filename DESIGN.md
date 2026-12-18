@@ -24,6 +24,7 @@ overrides under `.gp-root:not(.dark)`. New themed tokens need both.
 | Text | `--textBright` `--text` `--text2` `--text3` `--text4` `--muted` |
 | Lines | `--border` `--border2` `--border3` `--sep` |
 | Controls | `--btnHover` `--menuHover` `--tabActive` `--tabActiveBd` `--chip` `--chipBd` `--pill` |
+| Remote pills | `--pill-remote-bg` `--pill-remote-bd` `--pill-remote-text` `--pill-remote-prefix` `--pill-remote-chip-bg` |
 | Rows | `--hover` `--altRow` `--overlay` |
 | Diff | `--hunkBg` `--hunkText` `--numCol` `--signCtx` |
 | Loading | `--skelBase` `--skelHi` |

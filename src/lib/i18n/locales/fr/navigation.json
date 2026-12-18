@@ -96,7 +96,15 @@
     "unpinSidebar": "Désépingler la barre latérale",
     "pinSidebarTitle": "Épingler la barre latérale des branches",
     "unpinSidebarTitle": "Désépingler la barre latérale des branches",
-    "sidebarAriaLabel": "Barre latérale des branches"
+    "sidebarAriaLabel": "Barre latérale des branches",
+    "refreshTagStatusTitle": "Vérifier l'état des tags distants sur {{remote}}",
+    "refreshTagStatusAriaLabel": "Actualiser l'état des tags distants sur {{remote}}",
+    "refreshTagStatusButton": "Vérifier distant",
+    "tagStatus": {
+      "synced": "Poussé vers {{remote}}",
+      "localOnly": "Local uniquement (absent de {{remote}})",
+      "diverged": "Diverge de {{remote}}"
+    }
   },
   "menus": {
     "common": {
@@ -329,7 +337,16 @@
       "deleteLocalMessage": "Seule la référence locale du tag est supprimée. Si le tag a été poussé, le prochain fetch le réimportera depuis {{remote}} — utilisez « Supprimer en local et sur {{remote}} » pour le supprimer définitivement.",
       "deleteEverywhere": "Supprimer en local et sur {{remote}}",
       "deleteEverywhereTitle": "Supprimer le tag {{name}} partout ?",
-      "deleteEverywhereMessage": "Le tag est supprimé sur {{remote}} puis en local. Les autres clones gardent leur copie jusqu’au prune, mais fetch ne le restaurera plus ici."
+      "deleteEverywhereMessage": "Le tag est supprimé sur {{remote}} puis en local. Les autres clones gardent leur copie jusqu’au prune, mais fetch ne le restaurera plus ici.",
+      "statusChecking": "Vérification de {{remote}}…",
+      "statusSynced": "Poussé vers {{remote}}",
+      "statusLocalOnly": "Local uniquement — absent de {{remote}}",
+      "statusDiverged": "Diverge de {{remote}}",
+      "statusDivergedHint": "Le tag local et celui sur {{remote}} pointent vers des cibles différentes. Un push normal sera refusé.",
+      "statusUnavailable": "Impossible de vérifier {{remote}}",
+      "statusUnknown": "État sur {{remote}} inconnu",
+      "retryStatus": "Réessayer",
+      "refreshStatus": "Actualiser l'état du tag"
     },
     "stash": {
       "viewChanges": "Voir les modifications",

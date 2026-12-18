@@ -96,7 +96,15 @@
     "unpinSidebar": "取消固定侧边栏",
     "pinSidebarTitle": "固定分支侧边栏",
     "unpinSidebarTitle": "取消固定分支侧边栏",
-    "sidebarAriaLabel": "分支侧边栏"
+    "sidebarAriaLabel": "分支侧边栏",
+    "refreshTagStatusTitle": "检查 {{remote}} 上的远程标签状态",
+    "refreshTagStatusAriaLabel": "刷新 {{remote}} 上的远程标签状态",
+    "refreshTagStatusButton": "检查远程",
+    "tagStatus": {
+      "synced": "已推送至 {{remote}}",
+      "localOnly": "仅本地（{{remote}} 上不存在）",
+      "diverged": "与 {{remote}} 分叉"
+    }
   },
   "menus": {
     "common": {
@@ -329,7 +337,16 @@
       "deleteLocalMessage": "仅移除本地标签引用。如果标签已推送，下次获取时会从 {{remote}} 重新拉入 — 请使用“从本地和 {{remote}} 删除”以彻底移除。",
       "deleteEverywhere": "从本地和 {{remote}} 删除",
       "deleteEverywhereTitle": "彻底删除标签 {{name}}？",
-      "deleteEverywhereMessage": "将先在 {{remote}} 删除该标签，然后删除本地标签。其他克隆在修剪前仍保留副本，但获取操作不会再恢复此标签。"
+      "deleteEverywhereMessage": "将先在 {{remote}} 删除该标签，然后删除本地标签。其他克隆在修剪前仍保留副本，但获取操作不会再恢复此标签。",
+      "statusChecking": "正在检查 {{remote}}…",
+      "statusSynced": "已推送至 {{remote}}",
+      "statusLocalOnly": "仅本地 — {{remote}} 上不存在",
+      "statusDiverged": "与 {{remote}} 分叉",
+      "statusDivergedHint": "本地标签与 {{remote}} 上的标签指向不同目标。常规推送将被拒绝。",
+      "statusUnavailable": "无法检查 {{remote}}",
+      "statusUnknown": "{{remote}} 上的状态未知",
+      "retryStatus": "重试",
+      "refreshStatus": "刷新标签状态"
     },
     "stash": {
       "viewChanges": "查看变更",

@@ -145,6 +145,7 @@ remote_commands! {
     recovery::inspect_index_lock(path),
     recovery::remove_index_lock(path),
     remotes::push_tag(path, name, remote, auth),
+    remotes::list_remote_tags(path, remote, auth),
     remotes::delete_remote_tag(path, name, expected_oid, remote, auth),
     remotes::delete_remote_branch(path, remote, branch, expected_oid, auth),
     remotes::force_push(path, branch, expected_oid, route, auth),

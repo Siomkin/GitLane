@@ -19,6 +19,7 @@ import { readLastPath, readOpenPaths, readRecents, readTabInfo } from "./repoSes
 import { isTauri } from "@/lib/platform";
 import { pruneTabInfo } from "@/lib/tabs";
 import { createRepoWriteActions } from "./repoWriteActions";
+import { refreshRemoteTags } from "./repoTagRemoteStatus";
 
 export type {
   ActiveOperationKind,
@@ -59,6 +60,7 @@ export const useRepo = create<RepoState>((set, get) => {
     ...createRepoWriteActions(set, get),
     ...createRepoRemoteActions(set, get),
     ...createRepoConflictActions(set, get),
+    refreshRemoteTags: (opts) => refreshRemoteTags(set, get, opts),
     clearError: () => set({ error: null }),
   };
 });

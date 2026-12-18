@@ -14,6 +14,7 @@ mod operands;
 mod optional_locks;
 mod patches;
 mod recovery;
+mod remote_tags;
 mod remotes;
 mod restore;
 mod squash_branch;

@@ -12,6 +12,7 @@ import { pinKey, RowKind } from "@/components/navigation/branch-navigator/refs";
 import { branchRefDragProps } from "@/hooks/branchRefDragProps";
 import { useRevealNavigate } from "@/components/navigation/branch-navigator/useRowActions";
 import { RowGlyph } from "./RowGlyph";
+import { TagStatusBadge } from "./TagStatusBadge";
 import { IndentGuides, treeIndentPx } from "./treeIndent";
 
 /** Minimum query length for `<mark>` highlighting (matches `HighlightMatch`). */
@@ -224,6 +225,7 @@ export function BranchRow({
           )}
         </span>
         {isCurrent && <span className="shrink-0 text-[10.5px] text-neutral-400">{t("navigator.branchRow.currentBadge")}</span>}
+        {kind === RowKind.Tag && <TagStatusBadge name={name} refOid={refOid} commitOid={oid} />}
         {syncLabel && (
           <span
             title={syncTitle(sync)}

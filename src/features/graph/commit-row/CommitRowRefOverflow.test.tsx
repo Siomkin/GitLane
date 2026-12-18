@@ -115,12 +115,12 @@ describe("CommitRow ref overflow and popover", () => {
     const refs = [{ name: "main", kind: "branch" as const }, ...makeTags(4)];
     const { rerender } = render(<CommitRow {...baseProps} inlineMaxVisible={2} commit={commit({ refs })} />);
     const pills = screen.getByTestId("ref-cluster-pills");
-    expect(within(pills).getByText("main")).toBeInTheDocument();
+    expect(within(pills).getByTitle("main")).toBeInTheDocument();
     expect(within(pills).queryByText("v1.0.0")).not.toBeInTheDocument();
     expect(screen.getByTestId("ref-overflow-trigger")).toHaveTextContent("+4");
 
     rerender(<CommitRow {...baseProps} inlineMaxVisible={3} commit={commit({ refs })} />);
-    expect(within(pills).getByText("main")).toBeInTheDocument();
+    expect(within(pills).getByTitle("main")).toBeInTheDocument();
     expect(within(pills).getByText("v1.0.0")).toBeInTheDocument();
     expect(screen.getByTestId("ref-overflow-trigger")).toHaveTextContent("+3");
   });
@@ -292,7 +292,7 @@ describe("CommitRow ref overflow and popover", () => {
     const dialog = screen.getByRole("dialog", { name: "All Refs" });
 
     fireEvent.click(within(dialog).getByTitle("main — local + 1 remote in sync (click to split)"));
-    expect(within(dialog).getByText("origin/main")).toBeInTheDocument();
+    expect(within(dialog).getByTitle("origin/main")).toBeInTheDocument();
     expect(onSelect).not.toHaveBeenCalled();
 
     fireEvent.doubleClick(within(dialog).getByText("feature"));
@@ -385,10 +385,10 @@ describe("CommitRow ref overflow and popover", () => {
       const pills = screen.getByTestId("ref-cluster-pills");
       const combinedPill = within(pills).getByTitle(label);
       fireEvent.click(combinedPill);
-      expect(within(pills).queryByText(remoteRefs[0].name)).not.toBeInTheDocument();
+      expect(within(pills).queryByTitle(remoteRefs[0].name)).not.toBeInTheDocument();
 
       const dialog = await screen.findByRole("dialog", { name: "All Refs" });
-      for (const remote of remoteRefs) expect(within(dialog).getByText(remote.name)).toBeInTheDocument();
+      for (const remote of remoteRefs) expect(within(dialog).getByTitle(remote.name)).toBeInTheDocument();
       expect(within(dialog).getByTitle("Combine local + remote")).toBeInTheDocument();
       await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
 
@@ -435,8 +435,8 @@ describe("CommitRow ref overflow and popover", () => {
 
     fireEvent.click(within(pills).getByTitle("main — local + 1 remote in sync (click to split)"));
     expect(screen.queryByRole("dialog", { name: "All Refs" })).not.toBeInTheDocument();
-    expect(within(pills).getByText("main")).toBeInTheDocument();
-    expect(within(pills).getByText("origin/main")).toBeInTheDocument();
+    expect(within(pills).getByTitle("main")).toBeInTheDocument();
+    expect(within(pills).getByTitle("origin/main")).toBeInTheDocument();
     expect(within(pills).queryByText("v1.0.0")).not.toBeInTheDocument();
     expect(screen.getByTestId("ref-overflow-trigger")).toHaveTextContent("+3");
   });
@@ -458,7 +458,7 @@ describe("CommitRow ref overflow and popover", () => {
 
     // Split inline: 2 branch pills + +2 trigger.
     fireEvent.click(within(pills).getByTitle("main — local + 1 remote in sync (click to split)"));
-    expect(within(pills).getByText("origin/main")).toBeInTheDocument();
+    expect(within(pills).getByTitle("origin/main")).toBeInTheDocument();
     const trigger = screen.getByTestId("ref-overflow-trigger");
     expect(trigger).toHaveTextContent("+2");
 
@@ -466,12 +466,12 @@ describe("CommitRow ref overflow and popover", () => {
     fireEvent.click(trigger);
     const dialog = await screen.findByRole("dialog", { name: "All Refs" });
     expect(screen.getByTestId("ref-overflow-trigger")).toBe(trigger);
-    expect(within(pills).getByText("origin/main")).toBeInTheDocument();
+    expect(within(pills).getByTitle("origin/main")).toBeInTheDocument();
 
     // Pressing Escape closes the popover, preserves the inline split, and restores focus to +2.
     fireEvent.keyDown(dialog, { key: "Escape" });
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "All Refs" })).not.toBeInTheDocument());
-    expect(within(pills).getByText("origin/main")).toBeInTheDocument();
+    expect(within(pills).getByTitle("origin/main")).toBeInTheDocument();
     expect(screen.getByTestId("ref-overflow-trigger")).toHaveFocus();
   });
 

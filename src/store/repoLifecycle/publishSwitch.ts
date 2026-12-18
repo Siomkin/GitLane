@@ -24,6 +24,7 @@ import {
 import { persistRecents, persistSession, persistTabInfo, upsertRecent } from "@/store/repoSession";
 import type { RepoReadOwner } from "@/store/repoGuards";
 import { carriedRepoData, repoDataWipe, type RepoGet, type RepoSet } from "@/store/repoTypes";
+import { invalidateRemoteTagsProbe } from "@/store/repoTagRemoteStatus";
 import { usePulls } from "@/store/pulls";
 import { dropRepoTab } from "@/store/repoTab/dropRepoTab";
 
@@ -111,6 +112,7 @@ export function publishRepoSwitch(
   // Rotate the displayed-session identity in the same synchronous phase-2
   // publication as the summary, including a same-path reopen.
   const session = beginPublishedRepoSession();
+  invalidateRemoteTagsProbe();
   // Claim one token per secondary-read batch. Each call in a lane shares
   // its token so it can land independently, while a newer same-lane load or
   // refresh suppresses every remaining completion from this batch.

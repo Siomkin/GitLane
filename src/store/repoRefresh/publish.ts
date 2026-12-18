@@ -28,6 +28,7 @@ import {
   worktreeRequests,
 } from "@/store/repoRequests";
 import type { RepoGet, RepoSet } from "@/store/repoTypes";
+import { reconcileRemoteTagsForRemotes } from "@/store/repoTagRemoteStatus";
 import { reconcileWorktreeState } from "@/store/repoWorktreeReconcile";
 import type { ClaimedLane } from "./laneFailures";
 import { followWorkingTree } from "./worktreeScope";
@@ -149,7 +150,20 @@ const secondaryPatch = {
         stashesTruncated: stashesRead.value.truncated,
       }
     : {}),
-  ...(remotesCurrent ? { remotes: remotesRead.value } : {}),
+  ...(remotesCurrent
+    ? {
+        remotes: remotesRead.value,
+        ...(remotesRead.failure === null
+          ? {
+              remoteTags: reconcileRemoteTagsForRemotes(
+                get().remotes,
+                remotesRead.value,
+                get().remoteTags,
+              ),
+            }
+          : {}),
+      }
+    : {}),
   ...(worktreeCurrent ? worktreeReconciliation.patch : {}),
   ...availability.patch,
 };

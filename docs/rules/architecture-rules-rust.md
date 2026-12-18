@@ -124,6 +124,7 @@ means changing it here too.
 | Path suggestions (`suggest_tree_paths`) | 100 results (default 25), 10 000 tree nodes visited | `MAX_LIMIT`, `MAX_NODES_VISITED` | `git/read/paths.rs` | limit clamped, walk stops — best-effort typeahead, so no flag (the only row without one) |
 | PR/MR patch bodies | 20 000 body lines, 4 000 per file | `MAX_PR_DIFF_LINES`, `MAX_PR_DIFF_LINES_PER_FILE` | `git/forge/diff/parser.rs` | hunk bodies cut, `FileDiff.truncated` per file; the full response is still scanned so file metadata and add/del totals stay truthful |
 | Provider CLI output (`gh` / `glab` / `origin`) | 4 MiB stdout, 32 MiB for diffs, 1 MiB stderr | `DEFAULT_STDOUT_LIMIT`, `DIFF_STDOUT_LIMIT`, `STDERR_LIMIT` | `git/forge/bounded_output/limits.rs` | stdout overflow kills the child and **discards** the partial body (never parse a cut payload); stderr keeps a disclosed prefix — see §1 |
+| Remote tag list (`list_remote_tags`) | 5 000 unique tags (4 MiB stdout, 1 MiB stderr) | `MAX_REMOTE_TAGS`, `MAX_TIMED_STDOUT_BYTES`, `MAX_TIMED_STDERR_BYTES` | `git/write/remotes/remote_tags.rs`, `shell/timed.rs` | extra tag names dropped, `RemoteTagList.truncated` (absent tags classify as `unknown`); stdout overflow kills child and fails |
 
 Two bounds that are deliberately *not* in this table because they bound work rather than a
 response payload: the provider pagination page caps (`MAX_*_PAGES` under `git/forge/`,

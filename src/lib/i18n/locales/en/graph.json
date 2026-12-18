@@ -455,6 +455,9 @@
     "combinedPillTitle": "{{local}} — local + {{remoteLabel}} in sync (click to split)",
     "combinedPillTitleWithWorktree": "{{local}} — local + {{remoteLabel}} in sync (click to split), checked out in worktree: {{worktree}}",
     "combinedPillTitleWithWorktreeDirty": "{{local}} — local + {{remoteLabel}} in sync (click to split), checked out in worktree: {{worktree}} — uncommitted changes",
+    "tagSyncedTitle": "{{tag}} — pushed to {{remote}}",
+    "tagLocalOnlyTitle": "{{tag}} — local only (not on {{remote}})",
+    "tagDivergedTitle": "{{tag}} — diverged from {{remote}}",
     "refOverflow": {
       "allRefs": "All Refs",
       "branches": "Branches",

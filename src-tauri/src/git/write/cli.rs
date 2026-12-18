@@ -20,8 +20,8 @@ pub(super) use finish::finish;
 // The agent reports this gate in its hello frame (remote-ssh-repos).
 pub(super) use runners::{
     run_git, run_git_allow_exit_codes, run_git_bare, run_git_env, run_git_env_redacted,
-    run_git_env_stdout, run_git_literal_paths, run_git_stdout, run_git_stdout_raw,
-    run_git_stdout_raw_allow_exit_codes, run_git_with_index_file,
+    run_git_env_stdout, run_git_env_stdout_with_timeout, run_git_literal_paths, run_git_stdout,
+    run_git_stdout_raw, run_git_stdout_raw_allow_exit_codes, run_git_with_index_file,
 };
 pub(super) use scoped::{plain_path, run_git_scoped_os, run_git_scoped_os_stdout_raw};
 pub(super) use stdin::{run_git_stdout_with_input, run_git_with_bytes, run_git_with_input};

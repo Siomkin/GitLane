@@ -462,7 +462,10 @@
       "worktrees": "工作树",
       "triggerAriaLabel_one": "显示另外 {{count}} 个引用",
       "triggerAriaLabel_other": "显示另外 {{count}} 个引用"
-    }
+    },
+    "tagSyncedTitle": "{{tag}} — 已推送至 {{remote}}",
+    "tagLocalOnlyTitle": "{{tag}} — 仅本地（{{remote}} 上不存在）",
+    "tagDivergedTitle": "{{tag}} — 与 {{remote}} 分叉"
   },
   "recovery": {
     "title": "引用日志恢复",

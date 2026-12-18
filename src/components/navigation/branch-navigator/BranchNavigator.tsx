@@ -12,6 +12,7 @@ import { BranchRow, SectionHeader, StashRow, TreeGroupRow, UnavailableRow, Workt
 import { CategorySidebar } from "./CategorySidebar";
 import { NavEmptyState } from "./NavEmptyState";
 import { NavigatorHeader } from "./NavigatorHeader";
+import { TagRemoteRefreshButton } from "./TagRemoteRefreshButton";
 
 export const NavMode = {
   Overlay: "overlay",
@@ -77,6 +78,7 @@ export function BranchNavigator({
 }) {
   const { t } = useTranslation("navigation");
   const repoPath = useRepo((s) => s.summary?.path ?? null);
+  const hasRemotes = useRepo((s) => s.remotes.length > 0);
   const filter = useUi((s) => s.filter);
   const setFilter = useUi((s) => s.setFilter);
   const navViewMode = useUi((s) => sanitizeNavViewMode(s.navViewMode));
@@ -149,8 +151,10 @@ export function BranchNavigator({
     </button>
   ) : undefined;
 
+  const showTagRefresh = !filtering && hasRemotes && sections.tags.items.length > 0;
   const items = buildNavItems(category, sections, {
     showSweep,
+    showTagRefresh,
     viewMode: navViewMode,
     collapsedGroups,
     collapsedSections,
@@ -178,11 +182,23 @@ export function BranchNavigator({
             expanded={item.expanded}
             disabled={filtering}
             onToggle={() => toggleNavSection(item.section)}
-            action={item.sweep ? sweepAction : undefined}
+            action={
+              item.sweep
+                ? sweepAction
+                : item.tagRefresh
+                  ? <TagRemoteRefreshButton />
+                  : undefined
+            }
           />
         );
       case NavItemKind.Sweep:
         return <div className="flex h-7 items-center justify-end px-2">{sweepAction}</div>;
+      case NavItemKind.TagRefresh:
+        return (
+          <div className="flex h-7 items-center justify-end px-2">
+            <TagRemoteRefreshButton showLabel />
+          </div>
+        );
       case NavItemKind.Separator:
         return <PinSeparator />;
       case NavItemKind.Group:
