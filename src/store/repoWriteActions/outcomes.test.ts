@@ -487,8 +487,9 @@ describe("squash — a landed squash that fails to restore staging still reconci
       cmd === "squash_commits" ? Promise.resolve("ok") : refreshInvoke(cmd),
     );
 
-    await useRepo.getState().squashSelection(["c2", "c1"], "folded");
+    const outcome = await useRepo.getState().squashSelection(["c2", "c1"], "folded");
 
+    expect(outcome).toEqual({ message: "Squashed 2 commits", refreshed: true });
     expect(invokeMock).toHaveBeenCalledWith(
       "squash_commits",
       expect.objectContaining({
@@ -496,6 +497,24 @@ describe("squash — a landed squash that fails to restore staging still reconci
       }),
     );
     expect(invokeMock).not.toHaveBeenCalledWith("squash_range", expect.anything());
+  });
+
+  it("reports refreshed: false when the post-squash refresh fails or is deferred", async () => {
+    const realRefresh = useRepo.getState().refresh;
+    useRepo.setState({
+      graph: squashGraph,
+      refresh: vi.fn(async () => false) as never,
+    });
+    invokeMock.mockImplementation((cmd: string) =>
+      cmd === "squash_commits" ? Promise.resolve("ok") : refreshInvoke(cmd),
+    );
+
+    try {
+      const outcome = await useRepo.getState().squashSelection(["c2", "c1"], "folded");
+      expect(outcome).toEqual({ message: "Squashed 2 commits", refreshed: false });
+    } finally {
+      useRepo.setState({ refresh: realRefresh });
+    }
   });
 });
 

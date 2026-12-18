@@ -137,6 +137,21 @@
       "stepDeleteRemote": "Delete {{remoteRef}}",
       "deletedFallback": "Deleted {{branch}}"
     },
+    "squash": {
+      "runningTitle": "Squashing {{count}} commits",
+      "runningTitleOnBranch": "Squashing {{count}} commits on {{branch}}",
+      "doneTitle": "Squashed {{count}} commits",
+      "errorTitle": "Couldn’t squash commits",
+      "refreshErrorTitle": "Commits squashed, but the repository couldn’t fully refresh",
+      "refreshFailedDetail": "The squash finished, but the repository didn’t fully refresh yet. Refresh the repository to see the latest state.",
+      "anotherSquashRunning": "Another squash is still finishing — this will be ready in a moment.",
+      "runningHintWithHooks": "This can take a moment while commit hooks run. You can close this window — the squash will finish in the background and notify you if anything fails.",
+      "canCloseHint": "You can close this window — the squash will finish in the background and notify you if anything fails.",
+      "stepSquashCommits": "Squash {{count}} commits",
+      "stepSquashOnBranch": "Squash {{count}} commits on {{branch}}",
+      "stepRewriteCommits": "Rewrite {{count}} commits",
+      "stepRefreshGraph": "Refresh graph"
+    },
     "deleteWorktree": {
       "ariaLabel": "Delete {{branch}} and its worktree",
       "configureTitle": "Delete branch and its worktree",

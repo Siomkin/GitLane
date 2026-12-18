@@ -157,7 +157,7 @@ export function commitSetIsCurrent(get: RepoGet, commits: string[]): boolean {
 export async function runOp(
   get: RepoGet,
   body: (summary: RepoSummary, owner: RepoWriteOwner) => Promise<string>,
-  opts?: { refreshOnError?: boolean },
+  opts?: { refreshOnError?: boolean; onRefreshed?: (refreshed: boolean) => void },
 ): Promise<string> {
   const { summary } = get();
   if (!summary) throw new Error(t("errors:repo.noRepository"));
@@ -179,7 +179,8 @@ export async function runOp(
     }
     throw error;
   }
-  await refreshIfCurrent(get, owner);
+  const refreshed = await refreshIfCurrent(get, owner);
+  opts?.onRefreshed?.(refreshed);
   return message;
 }
 

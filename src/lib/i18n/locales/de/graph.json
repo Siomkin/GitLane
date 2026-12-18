@@ -137,6 +137,21 @@
       "stepDeleteRemote": "{{remoteRef}} löschen",
       "deletedFallback": "{{branch}} gelöscht"
     },
+    "squash": {
+      "runningTitle": "{{count}} Commits werden zusammengeführt",
+      "runningTitleOnBranch": "{{count}} Commits auf {{branch}} werden zusammengeführt",
+      "doneTitle": "{{count}} Commits zusammengeführt",
+      "errorTitle": "Commits konnten nicht zusammengeführt werden",
+      "refreshErrorTitle": "Commits zusammengeführt, Repository konnte nicht vollständig aktualisiert werden",
+      "refreshFailedDetail": "Das Zusammenführen war erfolgreich, aber das Repository wurde noch nicht vollständig aktualisiert. Aktualisiere das Repository, um den aktuellen Stand zu sehen.",
+      "anotherSquashRunning": "Ein anderes Zusammenführen läuft noch — gleich bereit.",
+      "runningHintWithHooks": "Dies kann einen Moment dauern, während Commit-Hooks ausgeführt werden. Du kannst dieses Fenster schließen — das Zusammenführen läuft im Hintergrund weiter und meldet sich bei Fehlern.",
+      "canCloseHint": "Du kannst dieses Fenster schließen — das Zusammenführen läuft im Hintergrund weiter und meldet sich bei Fehlern.",
+      "stepSquashCommits": "{{count}} Commits zusammenführen",
+      "stepSquashOnBranch": "{{count}} Commits auf {{branch}} zusammenführen",
+      "stepRewriteCommits": "{{count}} Commits neu schreiben",
+      "stepRefreshGraph": "Graph aktualisieren"
+    },
     "deleteWorktree": {
       "ariaLabel": "{{branch}} und sein Worktree löschen",
       "configureTitle": "Branch und sein Worktree löschen",

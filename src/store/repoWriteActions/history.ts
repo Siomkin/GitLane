@@ -255,11 +255,12 @@ export function createHistoryActions(
 
     revertMany: (shas) => runBatchPick(get, shas, api.revertMany, "revert"),
 
-    squashSelection: async (shas, message, target) => {
+    squashSelection: async (shas, message, target, onSquashed) => {
       const active = get().summary;
       if (!active) throw new Error(t("errors:repo.noRepository"));
       const owner = captureOwner(active);
       const selectedCommits = get().selectedCommits;
+      let refreshed = false;
       const msg = await runOp(
         get,
         async (summary) => {
@@ -304,16 +305,25 @@ export function createHistoryActions(
                 description,
                 ...identityFields,
               }));
+          onSquashed?.();
           return t("errors:history.squashedCount", { count: shas.length });
         },
         // Squash preserves pre-staged work by restoring an index snapshot after
         // the commit (GL-307), so it can reject *after* the replacement commit
         // already landed. Refresh on error like the guarded discard does, or the
         // graph keeps showing the pre-squash range until the watcher catches up.
-        { refreshOnError: true },
+        {
+          refreshOnError: true,
+          onRefreshed: (ok) => {
+            refreshed = ok;
+          },
+        },
       );
       clearSelectionIfCurrent(get, owner, selectedCommits);
-      return msg;
+      return {
+        message: msg,
+        refreshed: refreshed || !ownerIsCurrent(get, owner),
+      };
     },
   };
 }

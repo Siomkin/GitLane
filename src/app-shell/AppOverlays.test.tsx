@@ -86,6 +86,14 @@ describe("AppOverlays", () => {
     expect(useUi.getState().deleteBranch).toBeNull();
   });
 
+  it("closes the squash dialog through its registry entry", () => {
+    const entry = OVERLAYS.find((o) => o.id === "squash");
+    act(() => useUi.getState().openSquash({ shas: ["c1abcdef", "c2abcdef"], defaultMessage: "feat: squashed", atTip: true }));
+    expect(entry?.isOpen?.(useUi.getState())).toBe(true);
+    act(() => entry?.close?.());
+    expect(useUi.getState().squash).toBeNull();
+  });
+
   it("closes the worktree-conflict dialog through its registry entry", () => {
     const entry = OVERLAYS.find((o) => o.id === "worktree-conflict");
     act(() => useUi.getState().openWorktreeConflictDialog({ path: "/work/wt", name: "wt" }));

@@ -21,6 +21,7 @@ import {
 import { DeleteBranchDialog } from "@/components/chrome/overlays/delete-branch";
 import { DeleteWorktreeDialog } from "@/components/chrome/overlays/delete-worktree";
 import { RemoveDetachedDialog } from "@/components/chrome/overlays/remove-detached";
+import { SquashDialog } from "@/components/chrome/overlays/squash";
 import { GithubSigninDialog } from "@/components/chrome/overlays/github-signin";
 import { OpenRemoteDialog } from "@/components/chrome/overlays/dialogs/open-remote/OpenRemoteDialog";
 import { SshPromptDialog } from "@/components/chrome/overlays/dialogs/SshPromptDialog";
@@ -141,6 +142,12 @@ export const OVERLAYS: readonly OverlayEntry[] = [
     Overlay: RemoveDetachedDialog,
     close: () => ui().closeRemoveDetached(),
     isOpen: (s) => s.removeDetached !== null,
+  },
+  {
+    id: "squash",
+    Overlay: SquashDialog,
+    close: () => ui().closeSquash(),
+    isOpen: (s) => s.squash !== null,
   },
   {
     id: "worktree-conflict",

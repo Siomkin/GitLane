@@ -15,6 +15,14 @@ import type {
   RemoveWorktreePreview,
 } from "@/lib/api";
 
+export interface SquashOutcome {
+  message: string;
+  /** `false` when the originating repo stayed current but its post-squash
+   * refresh failed or was deferred — the rewrite landed, yet the graph may
+   * still be stale. */
+  refreshed: boolean;
+}
+
 /** Captured owning worktree and confirmation-time OIDs for delegating a
  * branch rebase into another registered worktree. */
 export interface WorktreeRebaseTarget {
@@ -134,8 +142,15 @@ export interface RepoWriteActions {
   /** Revert several commits atomically (single git invocation). */
   revertMany: (shas: string[]) => Promise<string>;
   /** Squash on HEAD, or on the explicitly captured other-branch target.
-   * Both paths preserve uncommitted work and refresh even after partial errors. */
-  squashSelection: (shas: string[], message: string, target?: import("@/store/squashTargets").SquashTarget) => Promise<string>;
+   * Both paths preserve uncommitted work and refresh even after partial errors.
+   * `onSquashed`, when given, fires right after the git rewrite lands and before
+   * the graph refresh begins (so the squash modal can advance its checklist). */
+  squashSelection: (
+    shas: string[],
+    message: string,
+    target?: import("@/store/squashTargets").SquashTarget,
+    onSquashed?: () => void,
+  ) => Promise<SquashOutcome>;
   /** Create a lightweight tag at `sha` (defaults to HEAD). */
   createTagAt: (name: string, sha?: string) => Promise<string>;
   /** Create an annotated tag (with `message`) at `sha` (defaults to HEAD). */
