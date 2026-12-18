@@ -100,7 +100,15 @@
     "unpinSidebar": "Открепить боковую панель",
     "pinSidebarTitle": "Закрепить боковую панель веток",
     "unpinSidebarTitle": "Открепить боковую панель веток",
-    "sidebarAriaLabel": "Боковая панель веток"
+    "sidebarAriaLabel": "Боковая панель веток",
+    "refreshTagStatusTitle": "Проверить статус тегов на {{remote}}",
+    "refreshTagStatusAriaLabel": "Обновить статус тегов на {{remote}}",
+    "refreshTagStatusButton": "Проверить remote",
+    "tagStatus": {
+      "synced": "Отправлен на {{remote}}",
+      "localOnly": "Только локально (нет на {{remote}})",
+      "diverged": "Расходится с {{remote}}"
+    }
   },
   "menus": {
     "common": {
@@ -333,7 +341,16 @@
       "deleteLocalMessage": "Будет удалена только локальная ссылка тега. Если тег был отправлен, следующий fetch снова загрузит его с {{remote}} — используйте «Удалить локально и на {{remote}}», чтобы удалить навсегда.",
       "deleteEverywhere": "Удалить локально и на {{remote}}",
       "deleteEverywhereTitle": "Удалить тег {{name}} везде?",
-      "deleteEverywhereMessage": "Тег будет удалён на {{remote}}, а затем локально. У других клонов копия останется до очистки (prune), но fetch больше не будет восстанавливать его здесь."
+      "deleteEverywhereMessage": "Тег будет удалён на {{remote}}, а затем локально. У других клонов копия останется до очистки (prune), но fetch больше не будет восстанавливать его здесь.",
+      "statusChecking": "Проверка {{remote}}…",
+      "statusSynced": "Отправлен на {{remote}}",
+      "statusLocalOnly": "Только локально — нет на {{remote}}",
+      "statusDiverged": "Расходится с {{remote}}",
+      "statusDivergedHint": "Локальный тег и тег на {{remote}} указывают на разные объекты. Обычный push будет отклонён.",
+      "statusUnavailable": "Не удалось проверить {{remote}}",
+      "statusUnknown": "Статус на {{remote}} неизвестен",
+      "retryStatus": "Повторить",
+      "refreshStatus": "Обновить статус тега"
     },
     "stash": {
       "viewChanges": "Показать изменения",

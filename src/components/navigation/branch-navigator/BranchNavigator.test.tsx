@@ -960,4 +960,37 @@ describe("BranchNavigatorOverlay", () => {
     fireEvent.keyDown(document, { key: "Escape" });
     expect(useUi.getState().navOpen).toBe(true);
   });
+
+  it("exposes a manual tag status refresh control on All and Tags views without collapsing the section", () => {
+    const refreshRemoteTags = vi.fn().mockResolvedValue(undefined);
+    useRepo.setState({
+      remotes: [
+        {
+          name: "origin",
+          fetchUrl: "https://example.com/org/repo.git",
+          pushUrl: "https://example.com/org/repo.git",
+          isDefault: true,
+        },
+      ],
+      refreshRemoteTags,
+    });
+    useUi.setState({ collapsedNavSections: {} });
+    render(<BranchNavigator />);
+
+    const refreshBtn = screen.getByRole("button", {
+      name: "Refresh remote tag status on origin",
+    });
+    fireEvent.click(refreshBtn);
+    expect(refreshRemoteTags).toHaveBeenCalledWith({ force: true });
+    // Section stays expanded (refresh button is independent of collapse toggle).
+    expect(useUi.getState().collapsedNavSections.tags).toBeUndefined();
+
+    // Switching to dedicated Tags category also exposes the refresh control.
+    fireEvent.click(screen.getByRole("button", { name: /^Tags/ }));
+    const tabRefreshBtn = screen.getByRole("button", {
+      name: "Refresh remote tag status on origin",
+    });
+    fireEvent.click(tabRefreshBtn);
+    expect(refreshRemoteTags).toHaveBeenCalledTimes(2);
+  });
 });

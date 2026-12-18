@@ -8,6 +8,7 @@
 import { BranchKind, RefKind, type RefLabel } from "@/lib/api";
 import type { BranchRefKind } from "@/lib/graphActions";
 import { i18n } from "@/lib/i18n/instance";
+import { TagRemoteStatus } from "@/lib/tagRemoteStatus";
 
 /** Glyph discriminant — the components map these to the actual SVGs. */
 export type RefPillIcon = "current" | "tag" | "remote" | "worktree" | "branch";
@@ -22,7 +23,9 @@ export interface RefPillModel {
    * *and* that worktree is dirty. Never on the current branch — the open
    * worktree's own uncommitted work is the WIP row at the top of this graph. */
   dirty: boolean;
-  /** Worktree tooltip, only when the branch lives in another worktree. */
+  /** Remote presence classification for tag pills (`unknown` for non-tags). */
+  tagStatus: TagRemoteStatus;
+  /** Tooltip for other-worktree branches or classified tags. */
   title: string | undefined;
 }
 
@@ -37,6 +40,8 @@ export function refPillModel(
   current: boolean,
   worktreeName: string | null,
   worktreeDirty = false,
+  tagStatus: TagRemoteStatus = TagRemoteStatus.Unknown,
+  tagRemote: string | null = null,
 ): RefPillModel {
   const dragKind: BranchRefKind | null =
     refLabel.kind === RefKind.Branch
@@ -45,12 +50,20 @@ export function refPillModel(
         ? BranchKind.Remote
         : null;
 
+  const effectiveTagStatus =
+    !current && refLabel.kind === RefKind.Tag ? tagStatus : TagRemoteStatus.Unknown;
+
+  const tagStyle =
+    effectiveTagStatus === TagRemoteStatus.LocalOnly
+      ? "pl-1.5 pr-2 bg-amber-50/70 dark:bg-amber-950/60 border border-dashed border-amber-400/80 dark:border-amber-400/45 text-amber-700 dark:text-amber-300"
+      : "pl-1.5 pr-2 bg-amber-50 dark:bg-amber-950 border border-amber-300/70 dark:border-amber-400/25 text-amber-700 dark:text-amber-300";
+
   const style = current
     ? "pl-1 pr-2 bg-[var(--accent)] text-white shadow-sm cursor-grab active:cursor-grabbing"
     : refLabel.kind === RefKind.Tag
-      ? "pl-1.5 pr-2 bg-amber-50 dark:bg-amber-950 border border-amber-300/70 dark:border-amber-400/25 text-amber-700 dark:text-amber-300"
+      ? tagStyle
       : refLabel.kind === RefKind.Remote
-        ? "pl-1.5 pr-2 bg-[var(--pill)] border border-black/10 dark:border-white/10 text-neutral-500 dark:text-neutral-400 cursor-grab active:cursor-grabbing"
+        ? "pl-1.5 pr-2 bg-[var(--pill-remote-bg)] border border-[var(--pill-remote-bd)] text-[color:var(--pill-remote-text)] cursor-grab active:cursor-grabbing"
         : "pl-1.5 pr-2 bg-white dark:bg-neutral-700 border border-black/10 dark:border-white/10 text-neutral-700 dark:text-neutral-200 shadow-sm cursor-grab active:cursor-grabbing";
 
   // Icon precedence mirrors the render: current, tag, remote, then the
@@ -70,17 +83,27 @@ export function refPillModel(
   // here too keeps the pure model safe for arbitrary callers.
   const inOtherWorktree = refLabel.kind === RefKind.Branch && !current && !!worktreeName;
   const dirty = inOtherWorktree && worktreeDirty;
+  const remoteLabel = tagRemote ?? "origin";
+  const tagTitle =
+    effectiveTagStatus === TagRemoteStatus.Synced
+      ? i18n.t("graph:rows.tagSyncedTitle", { tag: refLabel.name, remote: remoteLabel })
+      : effectiveTagStatus === TagRemoteStatus.LocalOnly
+        ? i18n.t("graph:rows.tagLocalOnlyTitle", { tag: refLabel.name, remote: remoteLabel })
+        : effectiveTagStatus === TagRemoteStatus.Diverged
+          ? i18n.t("graph:rows.tagDivergedTitle", { tag: refLabel.name, remote: remoteLabel })
+          : undefined;
   return {
     dragKind,
     icon,
     className: `${PILL_BASE} ${style}`,
     dirty,
+    tagStatus: effectiveTagStatus,
     title: inOtherWorktree
       ? i18n.t(
           dirty ? "graph:rows.checkedOutInWorktreeDirty" : "graph:rows.checkedOutInWorktree",
           { branch: refLabel.name, worktree: worktreeName },
         )
-      : undefined,
+      : tagTitle,
   };
 }
 

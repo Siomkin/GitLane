@@ -1,6 +1,8 @@
 //! Refs the navigator lists: local and remote branches with their sync state,
 //! stash entries, and reflog entries; plus the outcome of deleting a branch.
 
+use std::collections::BTreeMap;
+
 use serde::Serialize;
 
 /// Result of deleting a local branch. `warning` is set when the ref was deleted
@@ -157,4 +159,27 @@ pub struct StashList {
     pub entries: Vec<StashEntry>,
     /// True when the cap cut the list short (more stashes exist).
     pub truncated: bool,
+}
+
+/// One tag ref advertised by a remote (`git ls-remote --tags`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RemoteTagEntry {
+    /// Target object OID (commit OID for lightweight tags, tag object OID for annotated tags).
+    pub oid: String,
+    /// Peeled commit OID from the `^{}` line for annotated tags, if advertised.
+    pub peeled_oid: Option<String>,
+}
+
+/// Bounded snapshot of tags advertised by a remote's fetch endpoint.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RemoteTagList {
+    pub remote: String,
+    pub tags: BTreeMap<String, RemoteTagEntry>,
+    /// True when the remote advertised more unique tags than the response cap.
+    pub truncated: bool,
+    /// True only when the remote has a single effective push endpoint that equals
+    /// its effective fetch endpoint (so optimistic push/delete updates are sound).
+    pub push_matches_fetch: bool,
 }

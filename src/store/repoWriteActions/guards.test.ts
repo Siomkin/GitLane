@@ -710,6 +710,144 @@ describe("repo store — deleteTag", () => {
     });
     expect(invokeMock).not.toHaveBeenCalledWith("delete_remote_tag", expect.anything());
   });
+
+  it("does not corrupt another repo's remoteTags when switching repos mid-push or mid-delete", async () => {
+    const tagOid = "a".repeat(40);
+    const graphWithV1 = {
+      commits: [
+        {
+          id: tagOid,
+          refs: [{ name: "v1", kind: "tag", targetOid: tagOid }],
+        },
+      ],
+    } as unknown as ReturnType<typeof useRepo.getState>["graph"];
+    const repoBRemoteTags = {
+      remote: "origin",
+      status: "ready" as const,
+      tags: { v1: { oid: "b".repeat(40), peeledOid: null } },
+      truncated: false,
+      pushMatchesFetch: true,
+      checkedAt: 1,
+      error: null,
+    };
+    const originA = {
+      name: "origin",
+      fetchUrl: "https://example.com/a/repo-a.git",
+      pushUrl: "https://example.com/a/repo-a.git",
+      isDefault: true,
+    };
+    useRepo.setState({
+      summary,
+      remotes: [originA],
+      graph: graphWithV1,
+    });
+    stubTagInvokes({
+      delete_remote_tag: () => {
+        // User switches to repo B before repo A's remote tag delete finishes.
+        useRepo.setState({
+          summary: { ...summary, path: "/repo-b", workdir: "/repo-b" },
+          remoteTags: repoBRemoteTags,
+        });
+        return Promise.resolve("ok");
+      },
+      delete_tag: () => Promise.resolve("ok"),
+    });
+
+    await useRepo.getState().deleteTag("v1", "tag-object-1", true);
+    expect(useRepo.getState().remoteTags).toEqual(repoBRemoteTags);
+
+    // Positive control: a matching-repo, matching-endpoint push DOES update remoteTags.
+    const repoAEmpty = { ...repoBRemoteTags, tags: {} };
+    useRepo.setState({
+      summary,
+      remotes: [originA],
+      graph: graphWithV1,
+      remoteTags: repoAEmpty,
+    });
+    stubTagInvokes({
+      push_tag: () => Promise.resolve("ok"),
+      list_remotes: () => Promise.resolve([originA]),
+    });
+    await useRepo.getState().pushTag("v1", "origin");
+    expect(useRepo.getState().remoteTags.tags?.v1).toEqual({ oid: tagOid, peeledOid: null });
+
+    // Guard check: repo A push finishes after switching to repo B (even though graph has v1).
+    const repoBEmpty = { ...repoBRemoteTags, tags: {} };
+    useRepo.setState({ summary, remotes: [originA], graph: graphWithV1 });
+    stubTagInvokes({
+      push_tag: () => {
+        useRepo.setState({
+          summary: { ...summary, path: "/repo-b", workdir: "/repo-b" },
+          graph: graphWithV1,
+          remoteTags: repoBEmpty,
+        });
+        return Promise.resolve("ok");
+      },
+    });
+
+    await useRepo.getState().pushTag("v1", "origin");
+    expect(useRepo.getState().remoteTags).toEqual(repoBEmpty);
+  });
+
+  it("does not apply optimistic updates when origin is repointed mid-push or mid-delete", async () => {
+    const tagOid = "a".repeat(40);
+    const graphWithV1 = {
+      commits: [
+        {
+          id: tagOid,
+          refs: [{ name: "v1", kind: "tag", targetOid: tagOid }],
+        },
+      ],
+    } as unknown as ReturnType<typeof useRepo.getState>["graph"];
+    const oldOrigin = {
+      name: "origin",
+      fetchUrl: "https://example.com/a/old.git",
+      pushUrl: "https://example.com/a/old.git",
+      isDefault: true,
+    };
+    const newOrigin = {
+      name: "origin",
+      fetchUrl: "https://example.com/a/new.git",
+      pushUrl: "https://example.com/a/new.git",
+      isDefault: true,
+    };
+    const newEndpointEmpty = {
+      remote: "origin",
+      status: "ready" as const,
+      tags: {},
+      truncated: false,
+      pushMatchesFetch: true,
+      checkedAt: 2,
+      error: null,
+    };
+    useRepo.setState({ summary, remotes: [oldOrigin], graph: graphWithV1 });
+    stubTagInvokes({
+      push_tag: () => {
+        // Origin is repointed and a snapshot for the new endpoint loads mid-push.
+        useRepo.setState({ remotes: [newOrigin], remoteTags: newEndpointEmpty });
+        return Promise.resolve("ok");
+      },
+      list_remotes: () => Promise.resolve([newOrigin]),
+    });
+    await useRepo.getState().pushTag("v1", "origin");
+    expect(useRepo.getState().remoteTags).toEqual(newEndpointEmpty);
+
+    const newEndpointWithTag = {
+      ...newEndpointEmpty,
+      tags: { v1: { oid: "c".repeat(40), peeledOid: null } },
+    };
+    useRepo.setState({ summary, remotes: [oldOrigin], graph: graphWithV1 });
+    stubTagInvokes({
+      delete_remote_tag: () => {
+        useRepo.setState({ remotes: [newOrigin], remoteTags: newEndpointWithTag });
+        return Promise.resolve("ok");
+      },
+      delete_tag: () => Promise.resolve("ok"),
+      list_remotes: () => Promise.resolve([newOrigin]),
+    });
+    await useRepo.getState().deleteTag("v1", "tag-object-1", true);
+    expect(useRepo.getState().remoteTags).toEqual(newEndpointWithTag);
+  });
 });
 
 describe("repo store — conflict actions", () => {

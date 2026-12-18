@@ -8,6 +8,7 @@ import type {
   OperationAdvisory,
   ReflogEntry,
   RemoteInfo,
+  RemoteTagEntry,
   RepoForge,
   RepoGraph,
   RepoSummary,
@@ -54,6 +55,10 @@ export interface RepoDataState {
    * on open/refresh; per-remote account resolution (GL-129) and the Remotes
    * panel both read from here so they agree on the remote list. */
   remotes: RemoteInfo[];
+  /** Session-scoped snapshot of tags on the default remote's fetch endpoint.
+   * Populated lazily (post-fetch, tag menu open, manual refresh) — never on
+   * repo open. Reset to idle on repo switch; preserved across local refreshes. */
+  remoteTags: RemoteTagsState;
   graph: RepoGraph | null;
   branches: BranchInfo[];
   reflogEntries: ReflogEntry[];
@@ -205,6 +210,26 @@ export interface RepoDataState {
   initMissingRepoRunning: boolean;
 }
 
+export interface RemoteTagsState {
+  remote: string | null;
+  status: "idle" | "loading" | "ready" | "error";
+  tags: Record<string, RemoteTagEntry> | null;
+  truncated: boolean;
+  pushMatchesFetch: boolean;
+  checkedAt: number | null;
+  error: string | null;
+}
+
+export const emptyRemoteTags: RemoteTagsState = {
+  remote: null,
+  status: "idle",
+  tags: null,
+  truncated: false,
+  pushMatchesFetch: false,
+  checkedAt: null,
+  error: null,
+};
+
 export const emptyChanges: WorkingChanges = {
   staged: [],
   unstaged: [],
@@ -229,6 +254,7 @@ export function createInitialRepoData(
     summary: null,
     forge: null,
     remotes: [],
+    remoteTags: emptyRemoteTags,
     graph: null,
     branches: [],
     reflogEntries: [],

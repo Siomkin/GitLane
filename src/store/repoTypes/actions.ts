@@ -95,6 +95,10 @@ export interface RepoActions {
    * Ordinary refreshes don't need this: our own commits can't dirty another
    * checkout. Fire-and-forget; see `repoWorktreeDirty.ts`. */
   refreshWorktreeDirty: () => void;
+  /** Lazily query tags on the repository's default remote fetch endpoint
+   * (`list_remote_tags`). Read-only, coalesced, and silent on failure; pass
+   * `{ force: true }` to re-query when a snapshot is already loaded. */
+  refreshRemoteTags: (opts?: { force?: boolean }) => Promise<void>;
   /** Request the next bounded page of graph history. */
   loadMoreHistory: () => Promise<void>;
   /** Search every commit reachable from repository refs without expanding the

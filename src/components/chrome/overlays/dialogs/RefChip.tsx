@@ -38,7 +38,9 @@ export function RefChip({
         "inline-flex min-w-0 max-w-full items-center gap-1 rounded-md px-1.5 py-0.5 text-[12px] font-medium",
         kind === "branch"
           ? "bg-[var(--accent-soft)] text-[color:var(--accent)]"
-          : "border border-[var(--chipBd)] bg-[var(--chip)] text-[color:var(--text2)]",
+          : kind === "remote"
+            ? "border border-[var(--pill-remote-bd)] bg-[var(--pill-remote-bg)] text-[color:var(--pill-remote-text)]"
+            : "border border-[var(--chipBd)] bg-[var(--chip)] text-[color:var(--text2)]",
         className,
       )}
       style={kind === "commit" ? { fontFamily: MONO_FONT } : undefined}

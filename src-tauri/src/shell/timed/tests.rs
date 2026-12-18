@@ -91,3 +91,69 @@ fn a_slot_is_reaped_once_and_a_second_reap_does_nothing() {
     assert!(slot.lock().unwrap().is_none(), "the slot is emptied");
     assert_eq!(super::reap(&slot), None, "the second reap finds nothing");
 }
+
+#[cfg(windows)]
+#[test]
+fn run_output_with_timeout_terminates_windows_descendants() {
+    use std::process::Command;
+    use std::time::{Duration, Instant};
+    use windows_sys::Win32::Foundation::{CloseHandle, STILL_ACTIVE};
+    use windows_sys::Win32::System::Threading::{
+        GetExitCodeProcess, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION,
+    };
+
+    let pid_file = std::env::temp_dir().join(format!(
+        "gitlane-win-job-descendant-{}.pid",
+        std::process::id()
+    ));
+    let _ = std::fs::remove_file(&pid_file);
+
+    let script = format!(
+        "$p = Start-Process -FilePath 'powershell' -ArgumentList '-NoProfile','-Command','Start-Sleep -Seconds 30' -PassThru -WindowStyle Hidden; \
+         Set-Content -Path '{}' -Value $p.Id; \
+         Start-Sleep -Seconds 30",
+        pid_file.display()
+    );
+    let mut cmd = Command::new("powershell");
+    cmd.args(["-NoProfile", "-Command", &script]);
+
+    let start = Instant::now();
+    let result = super::run_output_with_timeout(cmd, Duration::from_millis(800));
+    assert!(
+        matches!(result, Err(super::TimedOutputError::TimedOut)),
+        "expected timeout error"
+    );
+    assert!(
+        start.elapsed() < Duration::from_secs(5),
+        "timeout should return promptly"
+    );
+
+    let pid_text = std::fs::read_to_string(&pid_file).expect("descendant pid file written");
+    let _ = std::fs::remove_file(&pid_file);
+    let pid: u32 = pid_text.trim().parse().expect("valid descendant pid");
+
+    let mut still_running = true;
+    for _ in 0..20 {
+        // SAFETY: `OpenProcess` with `PROCESS_QUERY_LIMITED_INFORMATION` only
+        // opens a read-only handle to query exit status.
+        let handle = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
+        if handle.is_null() {
+            still_running = false;
+            break;
+        }
+        let mut exit_code: u32 = 0;
+        // SAFETY: `handle` is non-null and `exit_code` is a valid out-pointer.
+        let ok = unsafe { GetExitCodeProcess(handle, &raw mut exit_code) };
+        // SAFETY: `handle` was returned by `OpenProcess` and is closed once.
+        let _ = unsafe { CloseHandle(handle) };
+        if ok == 0 || exit_code != STILL_ACTIVE.cast_unsigned() {
+            still_running = false;
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    assert!(
+        !still_running,
+        "descendant process {pid} must be terminated when the Windows Job Object closes"
+    );
+}

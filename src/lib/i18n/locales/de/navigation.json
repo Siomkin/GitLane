@@ -96,7 +96,15 @@
     "unpinSidebar": "Seitenleiste lösen",
     "pinSidebarTitle": "Branch-Seitenleiste anheften",
     "unpinSidebarTitle": "Branch-Seitenleiste lösen",
-    "sidebarAriaLabel": "Branch-Seitenleiste"
+    "sidebarAriaLabel": "Branch-Seitenleiste",
+    "refreshTagStatusTitle": "Remote-Tag-Status auf {{remote}} prüfen",
+    "refreshTagStatusAriaLabel": "Remote-Tag-Status auf {{remote}} aktualisieren",
+    "refreshTagStatusButton": "Remote prüfen",
+    "tagStatus": {
+      "synced": "Auf {{remote}} gepusht",
+      "localOnly": "Nur lokal (nicht auf {{remote}})",
+      "diverged": "Weicht von {{remote}} ab"
+    }
   },
   "menus": {
     "common": {
@@ -329,7 +337,16 @@
       "deleteLocalMessage": "Nur die lokale Tag-Ref wird entfernt. Falls der Tag gepusht wurde, importiert der nächste Fetch ihn wieder von {{remote}} — verwende „Lokal und auf {{remote}} löschen“, um ihn dauerhaft zu entfernen.",
       "deleteEverywhere": "Lokal und auf {{remote}} löschen",
       "deleteEverywhereTitle": "Tag {{name}} überall löschen?",
-      "deleteEverywhereMessage": "Der Tag wird auf {{remote}} und dann lokal gelöscht. Andere Klone behalten ihre Kopie bis zum Prune, aber Fetch stellt ihn hier nicht mehr wieder her."
+      "deleteEverywhereMessage": "Der Tag wird auf {{remote}} und dann lokal gelöscht. Andere Klone behalten ihre Kopie bis zum Prune, aber Fetch stellt ihn hier nicht mehr wieder her.",
+      "statusChecking": "{{remote}} wird geprüft…",
+      "statusSynced": "Auf {{remote}} gepusht",
+      "statusLocalOnly": "Nur lokal — nicht auf {{remote}}",
+      "statusDiverged": "Weicht von {{remote}} ab",
+      "statusDivergedHint": "Lokales Tag und das Tag auf {{remote}} zeigen auf unterschiedliche Ziele. Ein normaler Push wird abgelehnt.",
+      "statusUnavailable": "{{remote}} konnte nicht geprüft werden",
+      "statusUnknown": "Status auf {{remote}} unbekannt",
+      "retryStatus": "Erneut versuchen",
+      "refreshStatus": "Tag-Status aktualisieren"
     },
     "stash": {
       "viewChanges": "Änderungen anzeigen",

@@ -1,11 +1,14 @@
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { CheckIcon, CopyIcon, PlusIcon, PushIcon, WarningIcon } from "@/components/ui/icons";
 import { localized } from "@/lib/i18n";
 import { defaultRemoteName } from "@/lib/remoteAccounts";
+import { classifyTagRemoteStatus, TagRemoteStatus } from "@/lib/tagRemoteStatus";
 import { useRepo } from "@/store/repo";
 import { useUi, tagMenuOf } from "@/store/ui";
 import { MenuPanel, useBranchOp, type MenuItem } from "@/components/chrome/overlays/shared";
 import { promptCreateWorktree } from "./prompts";
+import { TagContextStatusHeader } from "./TagContextStatusHeader";
 
 /** Right-click menu on a tag ref (graph pill or navigator row). Tags are
  * immutable pointers, so the menu reads the tagged commit and offers the same
@@ -27,15 +30,25 @@ export function TagContextMenu() {
   const checkoutDetached = useRepo((s) => s.checkoutDetached);
   const createWorktreeAt = useRepo((s) => s.createWorktreeAt);
   const remotes = useRepo((s) => s.remotes);
+  const remoteTags = useRepo((s) => s.remoteTags);
+  const refreshRemoteTags = useRepo((s) => s.refreshRemoteTags);
   const pushTag = useRepo((s) => s.pushTag);
   const deleteTag = useRepo((s) => s.deleteTag);
   const run = useBranchOp();
+
+  useEffect(() => {
+    if (!menu || remotes.length === 0 || remoteTags.status !== "idle") return;
+    void refreshRemoteTags();
+  }, [menu, remotes.length, remoteTags.status, refreshRemoteTags]);
+
   if (!menu) return null;
 
   const { name, sha, refOid } = menu;
   // Resolved once and passed to the write, so the confirm and the push/delete
   // always name the same remote.
   const defaultRemote = defaultRemoteName(remotes);
+  const tagStatus = classifyTagRemoteStatus(name, refOid, sha, remoteTags);
+  const pushEmphasis = tagStatus === TagRemoteStatus.LocalOnly ? ("accent" as const) : undefined;
 
   // Operate on the peeled commit `sha`, never the tag name: a branch and tag can
   // share a short name, and `git branch new <name>` then fails as ambiguous.
@@ -47,6 +60,7 @@ export function TagContextMenu() {
       ? {
           label: t("menus.tag.pushTagTo"),
           icon: <PushIcon className="h-4 w-4" />,
+          emphasis: pushEmphasis,
           submenu: remotes.map((r) => ({
             label: r.name,
             onClick: () => {
@@ -55,7 +69,15 @@ export function TagContextMenu() {
             },
           })),
         }
-      : { label: t("menus.tag.pushTagToRemote", { remote: defaultRemote }), icon: <PushIcon className="h-4 w-4" />, onClick: () => { close(); void run(() => pushTag(name, defaultRemote)); } }],
+      : {
+          label: t("menus.tag.pushTagToRemote", { remote: defaultRemote }),
+          icon: <PushIcon className="h-4 w-4" />,
+          emphasis: pushEmphasis,
+          onClick: () => {
+            close();
+            void run(() => pushTag(name, defaultRemote));
+          },
+        }],
     [{
       label: t("menus.common.create"),
       icon: <PlusIcon className="h-4 w-4" />,
@@ -102,5 +124,23 @@ export function TagContextMenu() {
     }],
   ];
 
-  return <MenuPanel left={menu.x} top={menu.y} groups={groups} onClose={close} width={236} />;
+  return (
+    <MenuPanel
+      left={menu.x}
+      top={menu.y}
+      groups={groups}
+      onClose={close}
+      width={256}
+      heading={
+        remotes.length > 0 ? (
+          <TagContextStatusHeader
+            name={name}
+            sha={sha}
+            refOid={refOid}
+            defaultRemote={defaultRemote}
+          />
+        ) : undefined
+      }
+    />
+  );
 }

@@ -5,9 +5,14 @@ import { api } from "@/lib/api";
 import { t } from "@/lib/i18n";
 import { defaultRemoteName } from "@/lib/remoteAccounts";
 import type { RepoGet, RepoSet, RepoState } from "@/store/repoTypes";
+import {
+  recordRemoteTagDeleted,
+  recordRemoteTagPushed,
+  remoteEndpointSignature,
+} from "@/store/repoTagRemoteStatus";
 import { authFor, trackNet } from "./net";
 import { withActiveRefWrite } from "./refWritePending";
-import { refreshIfCurrent, requireHeadOid, runOp, toastOutcome } from "./shared";
+import { ownerIsCurrent, refreshIfCurrent, requireHeadOid, runOp, toastOutcome } from "./shared";
 
 export function createTagActions(
   set: RepoSet,
@@ -42,10 +47,14 @@ export function createTagActions(
         // desired end state.
         if (alsoRemote) {
           const remote = remoteName ?? defaultRemote();
+          const endpoint = remoteEndpointSignature(get().remotes, remote);
           const auth = authFor(remote);
           await trackNet(set, get, () =>
             api.deleteRemoteTag(summary.path, name, expectedOid, remote, auth),
           );
+          if (ownerIsCurrent(get, owner)) {
+            recordRemoteTagDeleted(set, get, remote, name, endpoint);
+          }
           try {
             await api.deleteTag(summary.path, name, expectedOid);
           } catch (e) {
@@ -66,13 +75,14 @@ export function createTagActions(
       })),
 
     pushTag: (name, remote) =>
-      withActiveRefWrite(set, get, [{ name, kind: "tag" }], () => runOp(get, async (summary) => {
+      withActiveRefWrite(set, get, [{ name, kind: "tag" }], () => runOp(get, async (summary, owner) => {
         const target = remote ?? defaultRemote();
+        const endpoint = remoteEndpointSignature(get().remotes, target);
         const auth = authFor(target);
         await trackNet(set, get, () => api.pushTag(summary.path, name, target, auth));
-        // Unlike the branch pushes, this leaves no visible trace: the tag row
-        // looks identical before and after, so the toast is the only signal
-        // that the tag reached the remote.
+        if (ownerIsCurrent(get, owner)) {
+          recordRemoteTagPushed(set, get, target, name, endpoint);
+        }
         return toastOutcome(t("errors:tags.pushed", { name, remote: target }));
       })),
   };

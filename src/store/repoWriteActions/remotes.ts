@@ -11,6 +11,7 @@ import { pushRemoteForBranch, remoteNameForUpstream } from "@/lib/remoteAccounts
 import { useNotifications } from "@/store/notifications";
 import { useUi } from "@/store/ui";
 import type { RepoGet, RepoSet, RepoState } from "@/store/repoTypes";
+import { maybeRefreshRemoteTagsAfterFetch } from "@/store/repoTagRemoteStatus";
 import { authFor, trackNet } from "./net";
 import { withActiveRefWrite } from "./refWritePending";
 import {
@@ -172,6 +173,7 @@ export function createRemoteActions(
         // .git, so the watcher fires its own quiet re-sync — skip the
         // foreground refresh (and its PR reload) entirely. No `loading` was
         // held, so there is nothing to clear or flush.
+        if (ownerIsCurrent(get, owner)) maybeRefreshRemoteTagsAfterFetch(set, get);
         return true;
       }
       // Success is silent: drop the in-flight progress card. The graph refresh
@@ -183,6 +185,7 @@ export function createRemoteActions(
       }
       releaseLoadingIfCurrent(set, get, owner);
       await refreshIfCurrent(get, owner);
+      if (ownerIsCurrent(get, owner)) maybeRefreshRemoteTagsAfterFetch(set, get);
       return true;
     },
 

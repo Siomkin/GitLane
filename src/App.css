@@ -80,6 +80,11 @@ textarea {
   --icon: #7e8696;
   --menuHover: #2d3543;
   --pill: #1f232b;
+  --pill-remote-bg: #1d2638;
+  --pill-remote-bd: rgba(125, 165, 224, 0.3);
+  --pill-remote-text: #b7cff5;
+  --pill-remote-prefix: #7c96bd;
+  --pill-remote-chip-bg: rgba(125, 165, 224, 0.18);
   --code: #13151a;
   --hunkBg: #1a1d26;
   --hunkText: #6b8cc0;
@@ -120,6 +125,11 @@ textarea {
   --icon: #8a93a6;
   --menuHover: #dde4f1;
   --pill: #f4f6f9;
+  --pill-remote-bg: #edf3fc;
+  --pill-remote-bd: rgba(59, 106, 184, 0.28);
+  --pill-remote-text: #274a85;
+  --pill-remote-prefix: #5f7aa8;
+  --pill-remote-chip-bg: rgba(59, 106, 184, 0.14);
   --code: #ffffff;
   --hunkBg: #eaf0fb;
   --hunkText: #4663a8;

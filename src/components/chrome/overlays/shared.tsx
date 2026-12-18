@@ -92,6 +92,8 @@ export interface MenuItem {
   /** Trailing key-cap hint from the shortcut registry. Hidden from the
    *  accessible name; rendered the way this platform writes the binding. */
   shortcut?: ShortcutId;
+  /** Non-destructive accent emphasis (e.g. "Push tag" when a tag is local-only). */
+  emphasis?: "accent";
   /** Optional trailing metadata (e.g. a subtle "Last used" badge). */
   trailing?: ReactNode;
 }
@@ -163,12 +165,14 @@ export function MenuPanel({
     }
     const reasonId = it.disabledReason ? `menu-item-reason-${key}` : undefined;
     const pad = nested ? "pl-9 pr-3" : "px-3";
+    const accent = !it.disabled && !it.danger && it.tone !== "danger" && it.emphasis === "accent";
     return (
       <div key={key}>
         <button
           type="button"
           role="menuitem"
           disabled={it.disabled}
+          data-emphasis={accent ? "accent" : undefined}
           aria-label={it.disabledReason ? it.label : undefined}
           aria-describedby={reasonId}
           onClick={it.disabled ? undefined : it.onClick}
@@ -181,6 +185,8 @@ export function MenuPanel({
               ? "text-rose-600 hover:bg-rose-500/10 dark:text-rose-400"
               : it.tone === "danger"
               ? "group text-neutral-700 hover:bg-rose-500/10 hover:text-rose-600 dark:text-neutral-200 dark:hover:text-rose-400"
+              : accent
+              ? "font-medium text-[color:var(--accent)] hover:bg-[var(--accent-soft)]"
               : "text-neutral-700 hover:bg-black/5 dark:text-neutral-200 dark:hover:bg-white/5"
           }`}
         >
@@ -195,7 +201,9 @@ export function MenuPanel({
                   ? ""
                   : it.tone === "danger"
                     ? "text-neutral-400 group-hover:text-rose-500"
-                    : "text-neutral-400"
+                    : accent
+                      ? "text-[color:var(--accent)]"
+                      : "text-neutral-400"
               }`}
             >
               {it.icon}
@@ -225,23 +233,31 @@ export function MenuPanel({
     if (!it.submenu) return renderRow(it, key, false);
     const open = openIndex === key;
     const danger = it.tone === "danger";
+    const accent = !danger && it.emphasis === "accent";
     return (
       <div key={key}>
         <button
           type="button"
           role="menuitem"
+          data-emphasis={accent ? "accent" : undefined}
           aria-haspopup="true"
           aria-expanded={open}
           onClick={() => setOpenIndex(open ? null : key)}
           className={`group flex h-8 w-full items-center gap-2.5 px-3 text-left text-[13px] ${focusRing} ${
             danger
               ? "text-neutral-700 hover:bg-rose-500/10 hover:text-rose-600 dark:text-neutral-200 dark:hover:text-rose-400"
-              : "text-neutral-700 hover:bg-black/5 dark:text-neutral-200 dark:hover:bg-white/5"
+              : accent
+                ? "font-medium text-[color:var(--accent)] hover:bg-[var(--accent-soft)]"
+                : "text-neutral-700 hover:bg-black/5 dark:text-neutral-200 dark:hover:bg-white/5"
           }`}
         >
           {/* Same reserved icon column as leaf rows, so a submenu expander's
               label lines up with the leaf labels above and below it. */}
-          <span className={`grid h-4 w-4 shrink-0 place-items-center text-neutral-400 ${danger ? "group-hover:text-rose-500" : ""}`}>
+          <span
+            className={`grid h-4 w-4 shrink-0 place-items-center ${
+              accent ? "text-[color:var(--accent)]" : "text-neutral-400"
+            } ${danger ? "group-hover:text-rose-500" : ""}`}
+          >
             {it.icon}
           </span>
           <span className="whitespace-nowrap">{it.label}</span>

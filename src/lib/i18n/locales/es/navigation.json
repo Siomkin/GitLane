@@ -96,7 +96,15 @@
     "unpinSidebar": "Desfijar barra lateral",
     "pinSidebarTitle": "Fijar barra lateral de ramas",
     "unpinSidebarTitle": "Desfijar barra lateral de ramas",
-    "sidebarAriaLabel": "Barra lateral de ramas"
+    "sidebarAriaLabel": "Barra lateral de ramas",
+    "refreshTagStatusTitle": "Comprobar estado remoto de etiquetas en {{remote}}",
+    "refreshTagStatusAriaLabel": "Actualizar estado remoto de etiquetas en {{remote}}",
+    "refreshTagStatusButton": "Comprobar remoto",
+    "tagStatus": {
+      "synced": "Publicado en {{remote}}",
+      "localOnly": "Solo local (no está en {{remote}})",
+      "diverged": "Diverge de {{remote}}"
+    }
   },
   "menus": {
     "common": {
@@ -329,7 +337,16 @@
       "deleteLocalMessage": "Solo se elimina la referencia local de la etiqueta. Si ya se hizo push, el próximo fetch la volverá a importar desde {{remote}} — usa “Eliminar en local y en {{remote}}” para eliminarla definitivamente.",
       "deleteEverywhere": "Eliminar en local y en {{remote}}",
       "deleteEverywhereTitle": "¿Eliminar la etiqueta {{name}} en todas partes?",
-      "deleteEverywhereMessage": "La etiqueta se elimina en {{remote}} y luego localmente. Otros clones conservarán su copia hasta que hagan prune, pero fetch ya no la restaurará aquí."
+      "deleteEverywhereMessage": "La etiqueta se elimina en {{remote}} y luego localmente. Otros clones conservarán su copia hasta que hagan prune, pero fetch ya no la restaurará aquí.",
+      "statusChecking": "Comprobando {{remote}}…",
+      "statusSynced": "Publicado en {{remote}}",
+      "statusLocalOnly": "Solo local — no está en {{remote}}",
+      "statusDiverged": "Diverge de {{remote}}",
+      "statusDivergedHint": "La etiqueta local y la de {{remote}} apuntan a objetivos distintos. Un push normal será rechazado.",
+      "statusUnavailable": "No se pudo comprobar {{remote}}",
+      "statusUnknown": "Estado en {{remote}} desconocido",
+      "retryStatus": "Reintentar",
+      "refreshStatus": "Actualizar estado de etiqueta"
     },
     "stash": {
       "viewChanges": "Ver cambios",

@@ -17,7 +17,11 @@ use std::sync::OnceLock;
 use std::time::Duration;
 
 mod timed;
-pub(crate) use timed::{ChildSlot, output_within, reap, watchdog};
+#[cfg(windows)]
+mod timed_windows;
+pub(crate) use timed::{
+    ChildSlot, TimedOutputError, output_within, reap, run_output_with_timeout, watchdog,
+};
 
 /// How long the login shell gets to print PATH. A profile that hangs (a
 /// prompt waiting on input, a network mount) would otherwise pin the first

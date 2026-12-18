@@ -528,4 +528,23 @@ describe("buildNavItems — collapsible top-level sections", () => {
     });
     expect(labels(expanded).slice(-2)).toEqual(["#Stashes", "unavailable"]);
   });
+
+  it("attaches tagRefresh to Tags header in All view and prepends TagRefresh in Tags tab", () => {
+    const withTags = sections({ tags: section([ref("v1.0.0")]) });
+    const allItems = buildNavItems(NavCategory.All, withTags, {
+      showSweep: false,
+      showTagRefresh: true,
+    });
+    const tagsHeader = allItems.find(
+      (item) => item.kind === NavItemKind.Header && item.section === "tags",
+    );
+    expect(tagsHeader).toMatchObject({ kind: NavItemKind.Header, section: "tags", tagRefresh: true });
+
+    const tabItems = buildNavItems(NavCategory.Tags, withTags, {
+      showSweep: false,
+      showTagRefresh: true,
+    });
+    expect(tabItems[0]).toEqual({ kind: NavItemKind.TagRefresh });
+    expect(tabItems[1]).toMatchObject({ kind: NavItemKind.Ref, rowKind: RowKind.Tag });
+  });
 });

@@ -462,7 +462,10 @@
       "worktrees": "Worktrees",
       "triggerAriaLabel_one": "Mostrar {{count}} ref más",
       "triggerAriaLabel_other": "Mostrar {{count}} refs más"
-    }
+    },
+    "tagSyncedTitle": "{{tag}} — publicado en {{remote}}",
+    "tagLocalOnlyTitle": "{{tag}} — solo local (no está en {{remote}})",
+    "tagDivergedTitle": "{{tag}} — diverge de {{remote}}"
   },
   "recovery": {
     "title": "Recuperación del reflog",
