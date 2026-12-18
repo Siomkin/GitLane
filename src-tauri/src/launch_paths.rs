@@ -9,7 +9,6 @@ use std::ffi::{OsStr, OsString};
 use std::path::{Component, Path, PathBuf};
 use std::sync::Mutex;
 
-#[cfg(target_os = "macos")]
 use tauri::Manager;
 #[cfg(any(target_os = "macos", test))]
 use tauri::Url;
@@ -148,10 +147,17 @@ impl LaunchPathsState {
         std::mem::take(&mut inner.pending)
     }
 
+    /// Return `true` once the frontend has drained startup paths.
+    pub(crate) fn is_frontend_ready(&self) -> bool {
+        self.inner
+            .lock()
+            .expect("launch paths mutex poisoned")
+            .frontend_ready
+    }
+
     /// Buffer `paths` while the webview is still booting (`None`), or return
     /// them for immediate event emission once the frontend has drained startup
     /// paths (`Some`).
-    #[cfg(any(target_os = "macos", test))]
     pub(crate) fn push_or_ready(&self, paths: Vec<String>) -> Option<Vec<String>> {
         let deduped = dedup_paths(paths);
         if deduped.is_empty() {
@@ -171,26 +177,83 @@ impl LaunchPathsState {
     }
 }
 
-/// Queue or emit macOS `RunEvent::Opened` paths, bringing `"main"` to the front
-/// on warm opens.
-#[cfg(target_os = "macos")]
+/// Queue or emit external open paths (from macOS `RunEvent::Opened` or
+/// release-build single-instance CLI forwarding), bringing `"main"` to the
+/// front on warm opens — including zero-argument activations.
 pub(crate) fn deliver_open_paths(app: &tauri::AppHandle, paths: Vec<String>) {
+    let state = app.state::<LaunchPathsState>();
     if paths.is_empty() {
+        if state.is_frontend_ready() {
+            focus_main_window(app);
+        }
         return;
     }
-    let state = app.state::<LaunchPathsState>();
     if let Some(ready_paths) = state.push_or_ready(paths) {
-        if let Some(window) = app.get_webview_window("main") {
-            let _ = window.unminimize();
-            let _ = window.show();
-            let _ = window.set_focus();
-        }
+        focus_main_window(app);
         crate::events::emit(
             app,
             crate::events::OPEN_PATHS_REQUESTED,
             crate::events::OpenPathsRequestedEvent { paths: ready_paths },
         );
     }
+}
+
+fn focus_main_window(app: &tauri::AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
+}
+
+/// Attach to the parent console on Windows release builds (`windows_subsystem =
+/// "windows"`) before printing `--help` or `--version`, while preserving stdout
+/// when already redirected to a file or pipe.
+pub(crate) fn prepare_cli_stdout() {
+    #[cfg(target_os = "windows")]
+    {
+        use windows_sys::Win32::Foundation::INVALID_HANDLE_VALUE;
+        use windows_sys::Win32::Storage::FileSystem::{
+            FILE_TYPE_DISK, FILE_TYPE_PIPE, GetFileType,
+        };
+        use windows_sys::Win32::System::Console::{
+            ATTACH_PARENT_PROCESS, AttachConsole, GetStdHandle, STD_OUTPUT_HANDLE,
+        };
+
+        // SAFETY: `GetStdHandle` and `GetFileType` are thread-safe Win32 queries
+        // that take a constant handle selector and return a handle/enum value;
+        // `AttachConsole(ATTACH_PARENT_PROCESS)` attaches the process to its
+        // parent's console if one exists and fails benignly otherwise.
+        unsafe {
+            let stdout = GetStdHandle(STD_OUTPUT_HANDLE);
+            let redirected = !stdout.is_null()
+                && stdout != INVALID_HANDLE_VALUE
+                && matches!(GetFileType(stdout), FILE_TYPE_DISK | FILE_TYPE_PIPE);
+            if !redirected {
+                let _ = AttachConsole(ATTACH_PARENT_PROCESS);
+            }
+        }
+    }
+}
+
+/// Release-only single-instance plugin that forwards direct CLI invocations
+/// (`gitlane .`, `gitlane` with no args) to the running window. Compiled in all
+/// desktop builds so CI checks it, but registered in `lib.rs` only under
+/// `#[cfg(not(debug_assertions))]` so `bun run tauri dev` stays isolated.
+#[cfg_attr(
+    debug_assertions,
+    expect(
+        dead_code,
+        reason = "registered only in release builds so tauri dev stays isolated"
+    )
+)]
+pub(crate) fn single_instance_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
+    tauri_plugin_single_instance::init(|app, args, cwd| {
+        if let CliAction::Launch(paths) = parse_cli_args(args.into_iter().skip(1), Path::new(&cwd))
+        {
+            deliver_open_paths(app, paths);
+        }
+    })
 }
 
 fn is_macos_defaults_flag(arg: &str) -> bool {

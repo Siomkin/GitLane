@@ -119,7 +119,7 @@ Mirror `external_editors` (`commands/external_editors.rs` + `src/lib/api/externa
   - Holds `status: CliLauncherStatus | null`, `loading: boolean`, `busy: boolean`, `error: string | null`.
   - Actions: `load()`, `install()`, `uninstall()`, `applyStatus(status)` (called by the `CLI_LAUNCHER_CHANGED` event listener).
 - **UI component (`src/components/chrome/settings/cli-launcher/`):**
-  - Folder module (`CliLauncherSection.tsx`, `index.ts`, `CliLauncherSection.test.tsx`) mounted at the bottom of `src/components/chrome/settings/GeneralPanel.tsx` (keeping `GeneralPanel.tsx` ~225 lines, well below the 400-line ceiling).
+  - Folder module (`CliLauncherSection.tsx`, `index.ts`, `CliLauncherSection.test.tsx`) mounted inside the expanded body of `src/features/agents/CliAgentOpenCard.tsx` (Settings → AI Agents → Open from CLI & AI agents), keeping `CliAgentOpenCard.tsx` ~223 lines, well below the 400-line ceiling.
   - Loads status on mount when `isTauri`, listens to `CLI_LAUNCHER_CHANGED` to stay in sync with the macOS app menu, and renders:
     - Section header + concise description (`gitlane .`).
     - Status badge (`Installed`, `Not installed`, `Update available`, `Conflict`) and target path in monospace.

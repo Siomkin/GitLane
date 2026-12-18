@@ -92,6 +92,26 @@
       "intervalAria": "Intervalo de fetch automático",
       "everyHour": "Cada hora",
       "everyMinutes": "Cada {{count}} min"
+    },
+    "cliLauncher": {
+      "section": "HERRAMIENTA DE LÍNEA DE COMANDOS",
+      "title": "CLI de {{command}}",
+      "description": "Abre repositorios desde cualquier terminal con `{{command}} .`.",
+      "states": {
+        "installed": "Instalado",
+        "notInstalled": "No instalado",
+        "needsUpdate": "Actualización disponible",
+        "conflict": "Conflicto"
+      },
+      "actions": {
+        "install": "Instalar",
+        "update": "Actualizar",
+        "uninstall": "Desinstalar",
+        "copy": "Copiar",
+        "copied": "Copiado"
+      },
+      "pathHintLabel": "Añade este directorio al PATH de tu shell para usar el comando en nuevas terminales:",
+      "conflictHint": "Ya existe un archivo no gestionado en {{path}}. Elimínalo o renómbralo antes de instalar."
     }
   },
   "update": {

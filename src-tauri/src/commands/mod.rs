@@ -18,6 +18,8 @@
 #[cfg(feature = "desktop")]
 pub mod auth;
 pub mod branches;
+#[cfg(feature = "desktop")]
+pub mod cli_launcher;
 pub mod commits;
 pub mod conflicts;
 #[cfg(feature = "desktop")]

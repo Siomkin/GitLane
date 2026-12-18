@@ -1,3 +1,4 @@
+export * from "./cliLauncher";
 export * from "./diagnostics";
 export * from "./events";
 export * from "./externalEditors";
@@ -8,6 +9,7 @@ export * from "./providers";
 export * from "./remote";
 export * from "./terminal";
 
+import { cliLauncherApi } from "./cliLauncher";
 import { externalEditorsApi } from "./externalEditors";
 import { gitApi } from "./git";
 import { githubApi } from "./github";
@@ -22,4 +24,5 @@ export const api = {
   ...remoteApi,
   ...terminalApi,
   ...externalEditorsApi,
+  ...cliLauncherApi,
 };

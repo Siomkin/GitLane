@@ -1,0 +1,435 @@
+//! Unix (macOS & Linux) implementation of the `gitlane` command-line launcher.
+
+use std::fs;
+use std::os::unix::fs::PermissionsExt;
+use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use super::shim::{
+    LauncherProfile, ShimInspection, format_posix_path_hint, inspect_shim, render_posix_shim,
+    unix_path_contains_dir,
+};
+use super::{CliLauncherState, CliLauncherStatus};
+
+const DEV_DIR_ENV: &str = "GITLANE_CLI_LAUNCHER_DIR";
+
+/// Environment inputs for Unix launcher resolution (injectable for unit tests).
+pub(super) struct UnixEnv {
+    pub(super) profile: LauncherProfile,
+    pub(super) target_exe: PathBuf,
+    pub(super) home: Option<PathBuf>,
+    pub(super) candidate_dirs: Vec<PathBuf>,
+    pub(super) fallback_dir: PathBuf,
+    pub(super) path_env: String,
+}
+
+impl UnixEnv {
+    pub(super) fn from_system() -> Result<Self, String> {
+        let profile = LauncherProfile::current();
+        let home = std::env::var_os("HOME")
+            .filter(|v| !v.is_empty())
+            .map(PathBuf::from);
+        let target_exe = resolve_target_executable()?;
+        let path_env = crate::shell::path();
+
+        // Debug builds honor `GITLANE_CLI_LAUNCHER_DIR` (ignored in release) so
+        // `bun run tauri dev` verification can stay inside an isolated directory.
+        if profile == LauncherProfile::Dev
+            && let Some(raw_override) = std::env::var_os(DEV_DIR_ENV)
+            && !raw_override.is_empty()
+        {
+            let override_dir = PathBuf::from(raw_override);
+            if override_dir.is_absolute() {
+                return Ok(Self {
+                    profile,
+                    target_exe,
+                    home,
+                    candidate_dirs: vec![override_dir.clone()],
+                    fallback_dir: override_dir,
+                    path_env,
+                });
+            }
+        }
+
+        let fallback_dir = default_user_bin_dir(home.as_deref())?;
+        let candidate_dirs = if cfg!(target_os = "macos") {
+            vec![
+                PathBuf::from("/usr/local/bin"),
+                PathBuf::from("/opt/homebrew/bin"),
+                fallback_dir.clone(),
+            ]
+        } else {
+            vec![fallback_dir.clone()]
+        };
+
+        Ok(Self {
+            profile,
+            target_exe,
+            home,
+            candidate_dirs,
+            fallback_dir,
+            path_env,
+        })
+    }
+}
+
+pub(super) fn status() -> Result<CliLauncherStatus, String> {
+    let env = UnixEnv::from_system()?;
+    Ok(status_in(&env))
+}
+
+pub(super) fn install() -> Result<CliLauncherStatus, String> {
+    let env = UnixEnv::from_system()?;
+    install_in(&env)
+}
+
+pub(super) fn uninstall() -> Result<CliLauncherStatus, String> {
+    let env = UnixEnv::from_system()?;
+    uninstall_in(&env)
+}
+
+pub(super) fn status_in(env: &UnixEnv) -> CliLauncherStatus {
+    let path = resolve_launcher_path(env);
+    let target = env.target_exe.to_string_lossy().into_owned();
+    let dir = path.parent().unwrap_or(&env.fallback_dir);
+    let on_path = unix_path_contains_dir(&env.path_env, dir);
+    let path_hint = (!on_path)
+        .then(|| format_posix_path_hint(dir, env.home.as_deref()))
+        .flatten();
+
+    let state = match fs::symlink_metadata(&path) {
+        Err(_) => CliLauncherState::NotInstalled,
+        Ok(meta) => {
+            if !meta.file_type().is_file() {
+                CliLauncherState::Conflict
+            } else {
+                match fs::read_to_string(&path) {
+                    Ok(content) => match inspect_shim(&content, env.profile.posix_marker()) {
+                        ShimInspection::Unmanaged => CliLauncherState::Conflict,
+                        ShimInspection::Owned {
+                            target: Some(recorded),
+                            ..
+                        } if recorded == target => CliLauncherState::Installed,
+                        ShimInspection::Owned { .. } => CliLauncherState::NeedsUpdate,
+                    },
+                    Err(_) => CliLauncherState::Conflict,
+                }
+            }
+        }
+    };
+
+    CliLauncherStatus {
+        state,
+        command: env.profile.unix_command_name().to_owned(),
+        path: path.to_string_lossy().into_owned(),
+        target,
+        on_path,
+        path_hint,
+    }
+}
+
+pub(super) fn install_in(env: &UnixEnv) -> Result<CliLauncherStatus, String> {
+    let current = status_in(env);
+    if current.state == CliLauncherState::Conflict {
+        return Err(format!(
+            "Refusing to overwrite unmanaged file at {}",
+            current.path
+        ));
+    }
+
+    let path = PathBuf::from(&current.path);
+    let parent = path
+        .parent()
+        .ok_or_else(|| format!("invalid launcher path: {}", current.path))?;
+    fs::create_dir_all(parent)
+        .map_err(|err| format!("failed to create {}: {err}", parent.display()))?;
+
+    let content = render_posix_shim(&current.target, env.profile)?;
+    write_executable_atomic(parent, &path, &content)?;
+    Ok(status_in(env))
+}
+
+pub(super) fn uninstall_in(env: &UnixEnv) -> Result<CliLauncherStatus, String> {
+    let current = status_in(env);
+    match current.state {
+        CliLauncherState::NotInstalled => Ok(current),
+        CliLauncherState::Conflict => Err(format!(
+            "Refusing to remove unmanaged file at {}",
+            current.path
+        )),
+        CliLauncherState::Installed | CliLauncherState::NeedsUpdate => {
+            fs::remove_file(&current.path)
+                .map_err(|err| format!("failed to remove {}: {err}", current.path))?;
+            Ok(status_in(env))
+        }
+    }
+}
+
+fn resolve_target_executable() -> Result<PathBuf, String> {
+    #[cfg(target_os = "linux")]
+    if let Some(appimage) = std::env::var_os("APPIMAGE")
+        && !appimage.is_empty()
+    {
+        return Ok(PathBuf::from(appimage));
+    }
+
+    std::env::current_exe().map_err(|err| format!("failed to resolve current executable: {err}"))
+}
+
+fn default_user_bin_dir(home: Option<&Path>) -> Result<PathBuf, String> {
+    #[cfg(target_os = "linux")]
+    if let Some(xdg) = std::env::var_os("XDG_BIN_HOME")
+        && !xdg.is_empty()
+    {
+        let dir = PathBuf::from(xdg);
+        if dir.is_absolute() {
+            return Ok(dir);
+        }
+    }
+
+    let home = home.ok_or_else(|| "HOME environment variable is not set".to_owned())?;
+    Ok(home.join(".local").join("bin"))
+}
+
+fn resolve_launcher_path(env: &UnixEnv) -> PathBuf {
+    let cmd = env.profile.unix_command_name();
+    let marker = env.profile.posix_marker();
+
+    // 1. Prefer an existing GitLane-owned launcher so status/update/uninstall
+    //    always target where it was installed.
+    for dir in &env.candidate_dirs {
+        let candidate = dir.join(cmd);
+        if let Ok(meta) = fs::symlink_metadata(&candidate)
+            && meta.file_type().is_file()
+            && let Ok(content) = fs::read_to_string(&candidate)
+            && matches!(inspect_shim(&content, marker), ShimInspection::Owned { .. })
+        {
+            return candidate;
+        }
+    }
+
+    // 2. Otherwise pick the first existing, writable standard directory.
+    for dir in &env.candidate_dirs {
+        if dir.is_dir() && is_dir_writable(dir) {
+            return dir.join(cmd);
+        }
+    }
+
+    // 3. Fall back to the per-user bin directory (created on install).
+    env.fallback_dir.join(cmd)
+}
+
+fn is_dir_writable(dir: &Path) -> bool {
+    let Ok(c_path) = std::ffi::CString::new(dir.as_os_str().as_encoded_bytes()) else {
+        return false;
+    };
+    // SAFETY: `c_path` is a valid NUL-terminated C string; `libc::access` only
+    // reads the path and checks directory write/execute permission bits.
+    unsafe { libc::access(c_path.as_ptr(), libc::W_OK | libc::X_OK) == 0 }
+}
+
+fn write_executable_atomic(parent: &Path, target: &Path, content: &str) -> Result<(), String> {
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_nanos());
+    let temp = parent.join(format!(".gitlane-cli-{}-{nanos}.tmp", std::process::id()));
+    fs::write(&temp, content.as_bytes())
+        .map_err(|err| format!("failed to write temporary launcher: {err}"))?;
+    if let Err(err) = fs::set_permissions(&temp, fs::Permissions::from_mode(0o755)) {
+        let _ = fs::remove_file(&temp);
+        return Err(format!("failed to chmod launcher: {err}"));
+    }
+    if let Err(err) = fs::rename(&temp, target) {
+        let _ = fs::remove_file(&temp);
+        return Err(format!(
+            "failed to install launcher at {}: {err}",
+            target.display()
+        ));
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+    use std::os::unix::fs::PermissionsExt;
+    use std::path::PathBuf;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    use super::{UnixEnv, install_in, status_in, uninstall_in};
+    use crate::cli_launcher::CliLauncherState;
+    use crate::cli_launcher::shim::LauncherProfile;
+
+    fn unique_temp_dir(label: &str) -> PathBuf {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .expect("system clock after epoch")
+            .as_nanos();
+        let dir = std::env::temp_dir().join(format!(
+            "gitlane-cli-launcher-{label}-{}-{nanos}",
+            std::process::id()
+        ));
+        fs::create_dir_all(&dir).expect("create temp test dir");
+        dir
+    }
+
+    #[test]
+    fn install_update_and_uninstall_roundtrip_in_temp_dir() {
+        let root = unique_temp_dir("roundtrip");
+        let bin_dir = root.join("local-bin");
+        let exe_v1 = root.join("GitLane v1's $App");
+        let exe_v2 = root.join("GitLane v2");
+
+        let env_v1 = UnixEnv {
+            profile: LauncherProfile::Release,
+            target_exe: exe_v1,
+            home: Some(root.clone()),
+            candidate_dirs: vec![bin_dir.clone()],
+            fallback_dir: bin_dir.clone(),
+            path_env: "/usr/bin:/bin".to_owned(),
+        };
+
+        let initial = status_in(&env_v1);
+        assert_eq!(
+            initial.state,
+            CliLauncherState::NotInstalled,
+            "should start notInstalled"
+        );
+        assert!(!initial.on_path, "temp bin dir should not be on PATH");
+        assert!(
+            initial.path_hint.is_some(),
+            "missing PATH dir should include pathHint"
+        );
+
+        let installed = install_in(&env_v1).expect("install launcher");
+        assert_eq!(
+            installed.state,
+            CliLauncherState::Installed,
+            "state should be installed"
+        );
+        let mode = fs::metadata(&installed.path)
+            .expect("launcher metadata")
+            .permissions()
+            .mode();
+        assert_eq!(mode & 0o111, 0o111, "installed launcher must be executable");
+
+        // Moving the executable causes needsUpdate, and re-installing updates in place.
+        let env_v2 = UnixEnv {
+            target_exe: exe_v2,
+            path_env: format!("/usr/bin:{}", bin_dir.display()),
+            ..env_v1
+        };
+        let stale = status_in(&env_v2);
+        assert_eq!(
+            stale.state,
+            CliLauncherState::NeedsUpdate,
+            "moved exe should report needsUpdate"
+        );
+        assert!(stale.on_path, "bin dir on PATH should report onPath=true");
+        assert!(
+            stale.path_hint.is_none(),
+            "on-PATH dir should omit pathHint"
+        );
+
+        let updated = install_in(&env_v2).expect("update launcher");
+        assert_eq!(
+            updated.state,
+            CliLauncherState::Installed,
+            "update should restore installed state"
+        );
+
+        let removed = uninstall_in(&env_v2).expect("uninstall launcher");
+        assert_eq!(
+            removed.state,
+            CliLauncherState::NotInstalled,
+            "uninstall should remove shim"
+        );
+        assert!(
+            !PathBuf::from(&updated.path).exists(),
+            "shim file should be deleted"
+        );
+
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn refuses_to_overwrite_or_delete_unmanaged_file() {
+        let root = unique_temp_dir("conflict");
+        let bin_dir = root.join("bin");
+        fs::create_dir_all(&bin_dir).expect("create bin dir");
+        let existing = bin_dir.join("gitlane");
+        fs::write(&existing, "#!/bin/sh\necho custom\n").expect("write custom script");
+
+        let env = UnixEnv {
+            profile: LauncherProfile::Release,
+            target_exe: root.join("GitLane"),
+            home: Some(root.clone()),
+            candidate_dirs: vec![bin_dir.clone()],
+            fallback_dir: bin_dir,
+            path_env: "/usr/bin".to_owned(),
+        };
+
+        let status = status_in(&env);
+        assert_eq!(
+            status.state,
+            CliLauncherState::Conflict,
+            "unmanaged file must report conflict"
+        );
+        assert!(
+            install_in(&env).is_err(),
+            "install must refuse to overwrite unmanaged file"
+        );
+        assert!(
+            uninstall_in(&env).is_err(),
+            "uninstall must refuse to delete unmanaged file"
+        );
+        assert_eq!(
+            fs::read_to_string(&existing).expect("read custom script"),
+            "#!/bin/sh\necho custom\n",
+            "unmanaged file contents must remain intact"
+        );
+
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn debug_profile_is_isolated_from_release_launcher() {
+        let root = unique_temp_dir("isolation");
+        let bin_dir = root.join("bin");
+        fs::create_dir_all(&bin_dir).expect("create bin dir");
+
+        let release_env = UnixEnv {
+            profile: LauncherProfile::Release,
+            target_exe: root.join("ReleaseGitLane"),
+            home: Some(root.clone()),
+            candidate_dirs: vec![bin_dir.clone()],
+            fallback_dir: bin_dir.clone(),
+            path_env: "/usr/bin".to_owned(),
+        };
+        let release = install_in(&release_env).expect("install release launcher");
+        let release_content = fs::read_to_string(&release.path).expect("read release shim");
+
+        let dev_env = UnixEnv {
+            profile: LauncherProfile::Dev,
+            target_exe: root.join("DebugGitLane"),
+            home: Some(root.clone()),
+            candidate_dirs: vec![bin_dir.clone()],
+            fallback_dir: bin_dir,
+            path_env: "/usr/bin".to_owned(),
+        };
+        let dev = install_in(&dev_env).expect("install dev launcher");
+        assert_ne!(
+            dev.path, release.path,
+            "dev launcher must use a distinct path"
+        );
+        let _ = uninstall_in(&dev_env).expect("uninstall dev launcher");
+
+        assert_eq!(
+            fs::read_to_string(&release.path).expect("release shim must survive dev uninstall"),
+            release_content,
+            "release shim must be untouched by dev install/uninstall"
+        );
+
+        let _ = fs::remove_dir_all(&root);
+    }
+}

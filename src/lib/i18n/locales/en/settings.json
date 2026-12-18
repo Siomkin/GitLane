@@ -92,6 +92,26 @@
       "intervalAria": "Automatic fetch interval",
       "everyHour": "Every hour",
       "everyMinutes": "Every {{count}} min"
+    },
+    "cliLauncher": {
+      "section": "COMMAND LINE TOOL",
+      "title": "{{command}} CLI",
+      "description": "Open repositories from any terminal with `{{command}} .`.",
+      "states": {
+        "installed": "Installed",
+        "notInstalled": "Not installed",
+        "needsUpdate": "Update available",
+        "conflict": "Conflict"
+      },
+      "actions": {
+        "install": "Install",
+        "update": "Update",
+        "uninstall": "Uninstall",
+        "copy": "Copy",
+        "copied": "Copied"
+      },
+      "pathHintLabel": "Add this directory to your shell PATH to run the command from new terminals:",
+      "conflictHint": "An unmanaged file already exists at {{path}}. Remove or rename it before installing."
     }
   },
   "update": {

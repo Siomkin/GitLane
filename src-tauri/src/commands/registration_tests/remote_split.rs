@@ -44,6 +44,9 @@ const LOCAL_ONLY: &[&str] = &[
     // server's own credentials.
     "check_remote_access",
     // This computer: identity defaults, signing keys, OS openers, file writes.
+    "cli_launcher_install",
+    "cli_launcher_status",
+    "cli_launcher_uninstall",
     "default_git_identity",
     "external_editor_probe",
     "external_editors_get",

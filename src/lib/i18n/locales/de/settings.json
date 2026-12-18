@@ -92,6 +92,26 @@
       "intervalAria": "Intervall für automatisches Fetchen",
       "everyHour": "Jede Stunde",
       "everyMinutes": "Alle {{count}} Min."
+    },
+    "cliLauncher": {
+      "section": "BEFEHLSZEILEN-TOOL",
+      "title": "{{command}} CLI",
+      "description": "Repositories aus jedem Terminal mit `{{command}} .` öffnen.",
+      "states": {
+        "installed": "Installiert",
+        "notInstalled": "Nicht installiert",
+        "needsUpdate": "Update verfügbar",
+        "conflict": "Konflikt"
+      },
+      "actions": {
+        "install": "Installieren",
+        "update": "Aktualisieren",
+        "uninstall": "Deinstallieren",
+        "copy": "Kopieren",
+        "copied": "Kopiert"
+      },
+      "pathHintLabel": "Füge dieses Verzeichnis zu deinem Shell-PATH hinzu, um den Befehl in neuen Terminals zu nutzen:",
+      "conflictHint": "Unter {{path}} existiert bereits eine nicht verwaltete Datei. Entferne oder benenne sie vor der Installation um."
     }
   },
   "update": {

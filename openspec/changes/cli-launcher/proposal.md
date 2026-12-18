@@ -2,7 +2,7 @@
 
 ## Why
 
-GitLane already accepts positional repository paths at launch and macOS `open -a GitLane <path>` requests (`platform/cli-open`, shipped in `v2.10.0`), but users still have no `gitlane` command on `PATH` and direct CLI invocations on Windows, Linux, or macOS spawn a second app window when GitLane is already running (GitHub #771). Adding an in-app installable `gitlane` command-line launcher (Settings → General on all platforms + macOS app menu item) paired with release-only single-instance forwarding delivers the `gitlane .` workflow out of the box on macOS, Linux, and Windows.
+GitLane already accepts positional repository paths at launch and macOS `open -a GitLane <path>` requests (`platform/cli-open`, shipped in `v2.10.0`), but users still have no `gitlane` command on `PATH` and direct CLI invocations on Windows, Linux, or macOS spawn a second app window when GitLane is already running (GitHub #771). Adding an in-app installable `gitlane` command-line launcher (Settings → AI Agents → Open from CLI & AI agents on all platforms + macOS app menu item) paired with release-only single-instance forwarding delivers the `gitlane .` workflow out of the box on macOS, Linux, and Windows.
 
 Jira: none (GitHub #771; completes the single-instance half of deferred follow-up GL-50, while deep-link URL schemes stay deferred).
 
@@ -16,8 +16,8 @@ Jira: none (GitHub #771; completes the single-instance half of deferred follow-u
   - **Ownership, escaping & debug isolation:** Install refuses to overwrite an unmanaged file at the target path (reporting `conflict`), detects stale shims whose recorded target differs from the current executable (`needsUpdate`), and uninstall refuses to remove any file lacking the GitLane ownership marker. Generated shims and copyable `PATH` snippets use platform-specific literal escaping (POSIX single-quoting; Windows `DisableDelayedExpansion` + `%%` escaping) so paths with spaces or shell metacharacters cannot expand. Debug builds (`bun run tauri dev`) target an isolated dev launcher (`gitlane-dev` / distinct dev marker, optionally under `GITLANE_CLI_LAUNCHER_DIR`) so development verification can never overwrite or delete a release `gitlane` launcher.
 - **Three `LOCAL_ONLY` IPC commands + one typed backend event:**
   - `cli_launcher_status`, `cli_launcher_install`, `cli_launcher_uninstall` (async + `blocking()`), plus typed event `cli-launcher-changed` so the macOS menu action keeps an open Settings modal in sync.
-- **Settings → General section (`CliLauncherSection`) + macOS app menu item:**
-  - Add a **Command Line Tool** section in Settings → General showing install state (`Installed`, `Not installed`, `Update available`, `Conflict`), target path, an advisory `PATH` snippet when the install directory is not yet on the user's login-shell `PATH`, and Install / Update / Uninstall controls. Localize all user-facing strings across all 6 shipped locales (`en`, `de`, `es`, `fr`, `ru`, `zh-CN`).
+- **Settings → AI Agents (`CliAgentOpenCard` → `CliLauncherSection`) + macOS app menu item:**
+  - Add a **Command Line Tool** section inside the expanded **Open from CLI & AI agents** card in Settings → AI Agents showing install state (`Installed`, `Not installed`, `Update available`, `Conflict`), target path, an advisory `PATH` snippet when the install directory is not yet on the user's login-shell `PATH`, and Install / Update / Uninstall controls. Localize all user-facing strings across all 6 shipped locales (`en`, `de`, `es`, `fr`, `ru`, `zh-CN`).
   - Add an **Install `gitlane` Command Line Tool…** item to the macOS `GitLane` app menu (`quit_menu.rs`) that installs/updates the launcher, surfaces a native result dialog, and emits `cli-launcher-changed`.
 - **Documentation & plugin decision record:** Update `docs/tauri-plugin-decisions.md` for `tauri-plugin-single-instance` (moving it from Deferred to Installed with release-only isolation rationale) and document `gitlane .` / `open -a GitLane .` in `README.md`.
 
@@ -29,7 +29,7 @@ _(none — extends the existing `platform/cli-open` capability)_
 
 ### Modified Capabilities
 
-- `platform/cli-open`: Add release-build single-instance CLI path forwarding across macOS, Linux, and Windows; add cross-platform `gitlane` CLI launcher status/install/uninstall behavior with ownership-marker safety; and expose CLI launcher controls in Settings → General and the macOS app menu.
+- `platform/cli-open`: Add release-build single-instance CLI path forwarding across macOS, Linux, and Windows; add cross-platform `gitlane` CLI launcher status/install/uninstall behavior with ownership-marker safety; and expose CLI launcher controls inside Settings → AI Agents → Open from CLI & AI agents and the macOS app menu.
 
 ## Non-goals
 

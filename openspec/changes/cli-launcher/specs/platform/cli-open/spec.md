@@ -97,16 +97,16 @@ GitLane SHALL support checking status, installing, updating, and uninstalling a 
 
 ### Requirement: Settings and macOS app menu expose CLI launcher controls
 
-App settings → General SHALL display a Command Line Tool section showing live launcher status, target path, Install / Update / Uninstall actions, and a copyable `PATH` export hint when the installed directory is absent from `PATH`. On macOS, the `GitLane` app menu SHALL also offer an Install Command Line Tool item that surfaces a native outcome dialog and keeps an open Settings view in sync.
+App settings → AI Agents (inside the expanded **Open from CLI & AI agents** card) SHALL display a Command Line Tool section showing live launcher status, target path, Install / Update / Uninstall actions, and a copyable `PATH` export hint when the installed directory is absent from `PATH`. On macOS, the `GitLane` app menu SHALL also offer an Install Command Line Tool item that surfaces a native outcome dialog and keeps an open Settings view in sync.
 
-#### Scenario: Installing from Settings → General when target directory is not on PATH
+#### Scenario: Installing from Settings → AI Agents when target directory is not on PATH
 
-- **GIVEN** the user opens App settings → General and the launcher is not installed
+- **GIVEN** the user opens App settings → AI Agents, expands **Open from CLI & AI agents**, and the launcher is not installed
 - **WHEN** the user clicks Install and the launcher is written to a directory absent from the user's `PATH`
 - **THEN** the section updates to show the `installed` state, the installed path, an Uninstall action, and the shell snippet to add that directory to `PATH`
 
 #### Scenario: Installing from the macOS app menu synchronizes Settings
 
-- **GIVEN** GitLane is running on macOS with App settings → General open
+- **GIVEN** GitLane is running on macOS with App settings → AI Agents (**Open from CLI & AI agents** expanded) open
 - **WHEN** the user triggers the Install `gitlane` Command Line Tool item in the `GitLane` app menu
-- **THEN** GitLane installs or updates the launcher, displays a native dialog with the outcome, and the Settings → General section reflects the new status without reopening Settings
+- **THEN** GitLane installs or updates the launcher, displays a native dialog with the outcome, and the Command Line Tool section reflects the new status without reopening Settings

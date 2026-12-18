@@ -35,9 +35,12 @@ pub fn install_app_menu(app: &App) -> tauri::Result<()> {
         .license(Some("GPL-3.0-or-later"))
         .build();
 
-    let quit = build_item(app)?;
+    let install_cli = build_install_cli_item(app)?;
+    let quit = build_quit_item(app)?;
     let app_menu = SubmenuBuilder::new(app, "GitLane")
         .about(Some(about))
+        .separator()
+        .item(&install_cli)
         .separator()
         .services()
         .separator()
@@ -68,15 +71,11 @@ pub fn install_app_menu(app: &App) -> tauri::Result<()> {
         .items(&[&app_menu, &edit_menu, &window_menu])
         .build()?;
     app.set_menu(menu)?;
-    Ok(())
-}
-
-/// Build the item and route it through the main window's close path.
-fn build_item(app: &App) -> tauri::Result<MenuItem<Wry>> {
-    let quit = MenuItemBuilder::with_id("quit", "Quit GitLane")
-        .accelerator("CmdOrCtrl+Q")
-        .build(app)?;
     app.on_menu_event(|app, event| {
+        if event.id() == "install-cli" {
+            handle_install_cli_menu(app);
+            return;
+        }
         if event.id() != "quit" {
             return;
         }
@@ -90,7 +89,62 @@ fn build_item(app: &App) -> tauri::Result<MenuItem<Wry>> {
             app.exit(0);
         }
     });
-    Ok(quit)
+    Ok(())
+}
+
+fn build_install_cli_item(app: &App) -> tauri::Result<MenuItem<Wry>> {
+    let cmd = crate::cli_launcher::shim::LauncherProfile::current().unix_command_name();
+    MenuItemBuilder::with_id(
+        "install-cli",
+        format!("Install \"{cmd}\" Command Line Tool…"),
+    )
+    .build(app)
+}
+
+/// Build the Quit item (routed through the main window's close path).
+fn build_quit_item(app: &App) -> tauri::Result<MenuItem<Wry>> {
+    MenuItemBuilder::with_id("quit", "Quit GitLane")
+        .accelerator("CmdOrCtrl+Q")
+        .build(app)
+}
+
+fn handle_install_cli_menu(app: &AppHandle) {
+    let app = app.clone();
+    std::thread::spawn(move || match crate::cli_launcher::install() {
+        Ok(status) => {
+            crate::events::emit(
+                &app,
+                crate::events::CLI_LAUNCHER_CHANGED,
+                crate::events::CliLauncherChangedEvent {
+                    status: status.clone(),
+                },
+            );
+            let mut body = format!("Installed `{}` at:\n{}", status.command, status.path);
+            if let Some(hint) = status.path_hint.as_deref() {
+                body.push_str("\n\nAdd its directory to your PATH:\n");
+                body.push_str(hint);
+            }
+            app.dialog()
+                .message(body)
+                .title("Command Line Tool Installed")
+                .kind(MessageDialogKind::Info)
+                .show(|_| {});
+        }
+        Err(err) => {
+            if let Ok(status) = crate::cli_launcher::status() {
+                crate::events::emit(
+                    &app,
+                    crate::events::CLI_LAUNCHER_CHANGED,
+                    crate::events::CliLauncherChangedEvent { status },
+                );
+            }
+            app.dialog()
+                .message(err)
+                .title("Command Line Tool Installation Failed")
+                .kind(MessageDialogKind::Error)
+                .show(|_| {});
+        }
+    });
 }
 
 /// The close request is answered in the webview, so a hung one would make Quit

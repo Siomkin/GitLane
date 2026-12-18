@@ -163,6 +163,16 @@ export function emptyIpcPayload(cmd: string): unknown {
       return { message: "", warning: null };
     case "external_editor_probe":
       return { available: false };
+    case "cli_launcher_status":
+    case "cli_launcher_install":
+    case "cli_launcher_uninstall":
+      return {
+        state: "notInstalled",
+        command: "gitlane",
+        path: "/usr/local/bin/gitlane",
+        target: "/Applications/GitLane.app/Contents/MacOS/GitLane",
+        onPath: true,
+      };
     default:
       // Every write resolves with a human status string.
       return "";

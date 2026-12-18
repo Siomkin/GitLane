@@ -16,6 +16,7 @@ import { useCopyFeedback } from "@/hooks/useCopyFeedback";
 import { cn } from "@/lib/cn";
 import { isMac, isWindows } from "@/lib/platform";
 import { focusRing } from "@/lib/ui";
+import { CliLauncherSection } from "@/components/chrome/settings/cli-launcher";
 
 export type CliPlatform = "macos" | "linux" | "windows";
 
@@ -151,6 +152,8 @@ export function CliAgentOpenCard({
           id={bodyId}
           className="flex flex-col gap-3.5 border-t border-black/[0.06] p-4 dark:border-white/[0.07]"
         >
+          <CliLauncherSection />
+
           <div className="flex flex-col gap-1.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-[10.5px] font-semibold tracking-[0.07em] text-neutral-400 dark:text-neutral-500">

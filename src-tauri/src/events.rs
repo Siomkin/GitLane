@@ -46,15 +46,19 @@ pub const PROVIDER_OAUTH_PROGRESS: &str = "provider-oauth-progress";
 pub const REMOTE_SESSION_CHANGED: &str = "remote-session-changed";
 /// `ssh` asked a question (password, passphrase, new host key) while connecting.
 pub const SSH_PROMPT: &str = "ssh-prompt";
-/// The OS asked an already-running desktop instance to open local repository paths.
+/// The OS or a release single-instance forwarder asked an already-running
+/// desktop instance to open local repository paths.
+pub const OPEN_PATHS_REQUESTED: &str = "open-paths-requested";
+/// The macOS app menu installed or updated the `gitlane` CLI launcher so an
+/// open Settings panel can refresh its displayed status immediately.
 #[cfg_attr(
     all(feature = "desktop", not(target_os = "macos"), not(test)),
     expect(
         dead_code,
-        reason = "emitted on macOS RunEvent::Opened; Linux/Windows single-instance emit lands in GL-50"
+        reason = "emitted from the macOS app menu action in quit_menu.rs"
     )
 )]
-pub const OPEN_PATHS_REQUESTED: &str = "open-paths-requested";
+pub const CLI_LAUNCHER_CHANGED: &str = "cli-launcher-changed";
 
 /// Every name above, for the parity tests below. Keep in step with the
 /// constants — `all_matches_the_declared_constants` fails if it drifts.
@@ -72,6 +76,7 @@ pub(crate) const ALL: &[&str] = &[
     REMOTE_SESSION_CHANGED,
     SSH_PROMPT,
     OPEN_PATHS_REQUESTED,
+    CLI_LAUNCHER_CHANGED,
 ];
 
 /// Publish `payload` to the webview under a declared event `name`.
@@ -139,12 +144,22 @@ pub(crate) struct SignInProgress {
 }
 
 /// [`OPEN_PATHS_REQUESTED`] payload: normalized local filesystem paths sent to
-/// an already-running desktop window (e.g. macOS `RunEvent::Opened`).
-#[cfg(all(feature = "desktop", target_os = "macos"))]
+/// an already-running desktop window (macOS `RunEvent::Opened` or release
+/// single-instance CLI forwarding).
+#[cfg(feature = "desktop")]
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct OpenPathsRequestedEvent {
     pub(crate) paths: Vec<String>,
+}
+
+/// [`CLI_LAUNCHER_CHANGED`] payload: refreshed launcher status after an
+/// out-of-band install/update triggered from the macOS app menu.
+#[cfg(all(feature = "desktop", target_os = "macos"))]
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct CliLauncherChangedEvent {
+    pub(crate) status: crate::cli_launcher::CliLauncherStatus,
 }
 
 #[cfg(test)]

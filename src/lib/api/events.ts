@@ -28,6 +28,7 @@
 
 import { emit, listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { z } from "zod";
+import { cliLauncherStatusSchema, type CliLauncherStatus } from "./cliLauncher";
 import type { CloneProgress } from "./git";
 import type { ProviderOauthProgress } from "./providers";
 import { assertEqual } from "./schemas/assertEqual";
@@ -55,8 +56,11 @@ export const PROVIDER_OAUTH_PROGRESS = "provider-oauth-progress";
 export const REMOTE_SESSION_CHANGED = "remote-session-changed";
 /** `ssh` asked a question (password, passphrase, new host key) while connecting. */
 export const SSH_PROMPT = "ssh-prompt";
-/** The OS asked an already-running desktop instance to open local repository paths. */
+/** The OS or a release single-instance forwarder asked an already-running
+ * desktop instance to open local repository paths. */
 export const OPEN_PATHS_REQUESTED = "open-paths-requested";
+/** The macOS app menu installed or updated the `gitlane` CLI launcher. */
+export const CLI_LAUNCHER_CHANGED = "cli-launcher-changed";
 
 // ---- payload types ----
 
@@ -146,6 +150,12 @@ export interface OpenPathsRequestedEvent {
   paths: string[];
 }
 
+/** {@link CLI_LAUNCHER_CHANGED} payload (Rust `CliLauncherChangedEvent`):
+ * refreshed launcher status emitted after an out-of-band menu install. */
+export interface CliLauncherChangedEvent {
+  status: CliLauncherStatus;
+}
+
 // ---- schemas ----
 //
 // Unknown fields are stripped, not rejected — the same forward-compat stance
@@ -225,6 +235,10 @@ export const openPathsRequestedEventSchema = z.object({
   paths: z.array(z.string()),
 });
 
+export const cliLauncherChangedEventSchema = z.object({
+  status: cliLauncherStatusSchema,
+});
+
 // ---- compile-time guards: schema output ≡ documented interface ----
 // The same guard every `schemas/<domain>.ts` module ends with, kept here so the
 // event contract is readable in one file. Only typechecks when the two types are
@@ -242,6 +256,7 @@ assertEqual<z.infer<typeof providerOauthProgressSchema>, ProviderOauthProgress>(
 assertEqual<z.infer<typeof remoteSessionEventSchema>, RemoteSessionEvent>(true);
 assertEqual<z.infer<typeof sshPromptEventSchema>, SshPromptEvent>(true);
 assertEqual<z.infer<typeof openPathsRequestedEventSchema>, OpenPathsRequestedEvent>(true);
+assertEqual<z.infer<typeof cliLauncherChangedEventSchema>, CliLauncherChangedEvent>(true);
 
 /**
  * Subscribe to a backend event, validating every payload before the handler
