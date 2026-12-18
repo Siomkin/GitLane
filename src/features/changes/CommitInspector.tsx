@@ -6,7 +6,9 @@ import { cn } from "@/lib/cn";
 import { fullCommitMessage, splitCommitMessage } from "@/lib/commitMessage";
 import { formatUnixDate } from "@/lib/i18n/format";
 import { parentInspectLabel, inspectParentRangeFromGraph } from "@/lib/inspectParent";
-import { selectFileGuarded } from "@/store/guardedExits";
+import { useCenterView } from "@/hooks/useCenterView";
+import { activeCommittedFilePath } from "@/store/centerView";
+import { toggleCommitFileGuarded } from "@/store/guardedExits";
 import { useRepo } from "@/store/repo";
 import { useUi, fileMenuOf, FileMenuKind, MenuKind } from "@/store/ui";
 import { CommitBody } from "./CommitBody";
@@ -40,6 +42,9 @@ export function CommitInspector() {
     useInspectorCommit();
   const filter = useFileFilter(commitFiles, selectedOid);
   const filtering = !!filter.matchQuery;
+  const centerView = useCenterView();
+  const activePath = activeCommittedFilePath(centerView, selectedFile);
+  const cursorPath = selectedFile?.source === "commit" ? selectedFile.path : null;
 
   if (!selectedOid) {
     return (
@@ -166,9 +171,10 @@ export function CommitInspector() {
           forceExpanded={filtering}
           highlight={filter.matchQuery}
           view={view}
-          activePath={selectedFile?.source === "commit" ? selectedFile.path : null}
+          activePath={activePath}
+          cursorPath={cursorPath}
           menuActivePath={fileMenu?.kind !== FileMenuKind.Working ? fileMenu?.path ?? null : null}
-          onSelect={(path) => void selectFileGuarded(path, "commit")}
+          onSelect={(path) => void toggleCommitFileGuarded(path)}
           onContextMenu={(path, e) => {
             e.preventDefault();
             const file = commitFiles.find((entry) => entry.path === path);

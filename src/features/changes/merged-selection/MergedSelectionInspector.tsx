@@ -1,7 +1,9 @@
 import { type MouseEvent, useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { useCenterView } from "@/hooks/useCenterView";
 import { summarizeFiles } from "@/lib/changeSummary";
-import { openCompareGuarded, selectFileGuarded } from "@/store/guardedExits";
+import { activeCommittedFilePath } from "@/store/centerView";
+import { openCompareGuarded, toggleCommitFileGuarded } from "@/store/guardedExits";
 import { useRepo } from "@/store/repo";
 import { rangeEndpoints } from "@/store/selection";
 import { useUi, FileMenuKind, MenuKind } from "@/store/ui";
@@ -48,7 +50,9 @@ export function MergedSelectionInspector() {
   const files = selectionDiff?.files ?? [];
   const loading = selectionDiff?.loading ?? false;
   const error = selectionDiff?.error ?? null;
-  const activePath = selectedFile?.source === "commit" ? selectedFile.path : null;
+  const centerView = useCenterView();
+  const activePath = activeCommittedFilePath(centerView, selectedFile);
+  const cursorPath = selectedFile?.source === "commit" ? selectedFile.path : null;
 
   const reviewAll = () => {
     // A working-tree-ended selection has no commit union to stack — the compare
@@ -159,7 +163,8 @@ export function MergedSelectionInspector() {
           files={files}
           view={view}
           activePath={activePath}
-          onSelect={(path) => void selectFileGuarded(path, "commit")}
+          cursorPath={cursorPath}
+          onSelect={(path) => void toggleCommitFileGuarded(path)}
           onContextMenu={onContextMenu}
           onDirContextMenu={onDirContextMenu}
         />

@@ -251,5 +251,21 @@ describe("ChangedFileList", () => {
       expect(fireEvent.keyDown(container, { code: "Numpad8", key: "8" })).toBe(true);
       expect(onSelect).not.toHaveBeenCalled();
     });
+
+    it("advances from cursorPath even when activePath is null (e.g. behind an overlay)", () => {
+      const onSelect = vi.fn();
+      const { container } = render(
+        <ChangedFileList
+          files={files}
+          view={FileListView.Path}
+          activePath={null}
+          cursorPath="src/app.ts"
+          onSelect={onSelect}
+        />,
+      );
+      expect(screen.getByRole("button", { name: /app\.ts/ })).not.toHaveAttribute("aria-current");
+      fireEvent.keyDown(container.firstElementChild as HTMLElement, { key: "ArrowDown" });
+      expect(onSelect).toHaveBeenLastCalledWith("src/ui/Bar.tsx");
+    });
   });
 });

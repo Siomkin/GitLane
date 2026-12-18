@@ -170,9 +170,9 @@ export function createCommitSelectionActions(
 
     returnToGraph: () => {
       // Order-free: each close is an independent slice; deriveCenterView falls
-      // through to "history" once none of them outranks the tab. A *working*
-      // file selection is kept — it doesn't outrank the graph (the inspector
-      // shows it); only a committed file's review takes over the center pane.
+      // through to "history" once none of them outranks the tab. A settled
+      // working selection is kept (the inspector shows it); a committed review
+      // or an in-flight diff load is cleared so no stale diff survives cancel.
       fileHistoryGen.invalidate();
       set((s) => ({
         fileSelectionRequestId: s.fileSelectionRequestId + 1,
@@ -180,8 +180,8 @@ export function createCommitSelectionActions(
         compare: null,
         fileHistory: null,
         fileView: null,
-        ...(s.selectedFile?.source === "commit"
-          ? { selectedFile: null, fileDiff: null, fileDiffFull: false, diffLoading: false }
+        ...(s.selectedFile?.source === "commit" || s.diffLoading
+          ? { selectedFile: null, fileDiff: null, fileDiffFull: false }
           : {}),
       }));
       useUi.getState().closeStackedReview();

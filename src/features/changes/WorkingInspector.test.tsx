@@ -20,10 +20,17 @@ const staged = (path: string): FileChange => ({ path, status: "M", add: 1, del: 
 
 beforeEach(() => {
   // Reset the git-domain slice this component reads to a clean, empty tree.
-  useRepo.setState({ changes: { staged: [], unstaged: [], conflicted: [], advanced: emptyAdvancedState }, selectedFile: null });
+  useRepo.setState({
+    changes: { staged: [], unstaged: [], conflicted: [], advanced: emptyAdvancedState },
+    selectedFile: null,
+    fileView: null,
+    compare: null,
+    fileHistory: null,
+    operation: null,
+  });
   // The changed-files view is now shared ui state (persists across the app), so
   // reset it per test — otherwise a prior test's Tree toggle leaks in.
-  useUi.setState({ menu: null, fileListView: FileListView.Path });
+  useUi.setState({ menu: null, confirm: null, leftTab: "history", stackedReview: null, changesAll: false, fileListView: FileListView.Path });
   // These cases cover the two-section list, which is the Staging-area view;
   // the Include view has its own suite (IncludeFileSection.test.tsx).
   useUi.setState({ changesView: "staging" });
@@ -285,6 +292,104 @@ describe("WorkingInspector", () => {
     await waitFor(() => {
       expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("main 上的 2 处更改");
     });
+  });
+
+  it("does not pre-highlight a working file on the graph, opens on click, and toggles closed on re-click", async () => {
+    const user = userEvent.setup();
+    invokeMock.mockResolvedValue({ path: "src/a.ts", status: "M", hunks: [], binary: false, truncated: false, add: 1, del: 0 });
+    useRepo.setState({
+      changes: { staged: [], unstaged: [staged("src/a.ts")], conflicted: [], advanced: emptyAdvancedState },
+      selectedFile: { path: "src/a.ts", source: "unstaged" },
+    });
+    render(
+      <WorkingInspector
+        onOpenChanges={(all) => useUi.setState({ leftTab: "changes", changesAll: !!all })}
+      />,
+    );
+
+    const row = screen.getByRole("button", { name: /a\.ts/ });
+    expect(row).not.toHaveAttribute("aria-current");
+
+    await user.click(row);
+    expect(useUi.getState().leftTab).toBe("changes");
+    expect(row).toHaveAttribute("aria-current", "true");
+
+    invokeMock.mockClear();
+    await user.click(row);
+    expect(useUi.getState().leftTab).toBe("history");
+    expect(row).not.toHaveAttribute("aria-current");
+    expect(invokeMock).not.toHaveBeenCalled();
+  });
+
+  it("switches buckets instead of closing for a partially staged file, then toggles closed in the active bucket", async () => {
+    const user = userEvent.setup();
+    invokeMock.mockResolvedValue({ path: "src/a.ts", status: "M", hunks: [], binary: false, truncated: false, add: 1, del: 0 });
+    useUi.setState({ leftTab: "changes", changesAll: false });
+    useRepo.setState({
+      changes: { staged: [staged("src/a.ts")], unstaged: [staged("src/a.ts")], conflicted: [], advanced: emptyAdvancedState },
+      selectedFile: { path: "src/a.ts", source: "unstaged" },
+    });
+    render(
+      <WorkingInspector
+        onOpenChanges={(all) => useUi.setState({ leftTab: "changes", changesAll: !!all })}
+      />,
+    );
+
+    const [unstagedRow, stagedRow] = screen.getAllByRole("button", { name: /a\.ts/ });
+    expect(unstagedRow).toHaveAttribute("aria-current", "true");
+    expect(stagedRow).not.toHaveAttribute("aria-current");
+
+    // Clicking the Staged row switches buckets rather than closing.
+    await user.click(stagedRow!);
+    expect(useUi.getState().leftTab).toBe("changes");
+    expect(useRepo.getState().selectedFile).toEqual({ path: "src/a.ts", source: "staged" });
+    expect(unstagedRow).not.toHaveAttribute("aria-current");
+    expect(stagedRow).toHaveAttribute("aria-current", "true");
+
+    // Clicking the active Staged row again toggles closed back to the graph.
+    await user.click(stagedRow!);
+    expect(useUi.getState().leftTab).toBe("history");
+    expect(stagedRow).not.toHaveAttribute("aria-current");
+  });
+
+  it("guards dirty inline diff edits with discard confirmation on toggle-close", async () => {
+    const user = userEvent.setup();
+    useUi.setState({ leftTab: "changes", changesAll: false });
+    useRepo.setState({
+      changes: { staged: [], unstaged: [staged("src/a.ts")], conflicted: [], advanced: emptyAdvancedState },
+      selectedFile: { path: "src/a.ts", source: "unstaged" },
+      fileView: {
+        surface: "diff",
+        path: "src/a.ts",
+        content: { text: "saved", size: 5, truncated: false, binary: false },
+        loading: false,
+        error: null,
+        edit: { draft: "dirty", baseSize: 5, baseExpectedState: "s", saving: false, error: null },
+      },
+    });
+    render(
+      <WorkingInspector
+        onOpenChanges={(all) => useUi.setState({ leftTab: "changes", changesAll: !!all })}
+      />,
+    );
+
+    const row = screen.getByRole("button", { name: /a\.ts/ });
+    expect(row).toHaveAttribute("aria-current", "true");
+
+    await user.click(row);
+    expect(useUi.getState().confirm).toBeTruthy();
+    expect(useUi.getState().leftTab).toBe("changes");
+
+    // Declining keeps the editor open and draft intact.
+    act(() => useUi.setState({ confirm: null }));
+    expect(useUi.getState().leftTab).toBe("changes");
+    expect(useRepo.getState().fileView?.edit?.draft).toBe("dirty");
+
+    // Confirming closes back to the graph.
+    await user.click(row);
+    act(() => useUi.getState().confirm!.onConfirm());
+    expect(useUi.getState().leftTab).toBe("history");
+    expect(useRepo.getState().fileView).toBeNull();
   });
 });
 

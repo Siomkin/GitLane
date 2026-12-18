@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CommitNode, RepoGraph } from "@/lib/api";
@@ -59,6 +59,10 @@ const selectionState = () => ({
   selectionDiff: { commits: ["c3", "c1"], files: [], loading: false, error: null },
   selectedFile: null,
   fileDiff: null,
+  fileView: null,
+  compare: null,
+  fileHistory: null,
+  operation: null,
   diffLoading: false,
   rangeSwapped: false,
 });
@@ -69,7 +73,7 @@ beforeEach(() => {
     command === "compare_refs" ? compareResult() : null,
   );
   useRepo.setState(selectionState());
-  useUi.setState({ menu: null, stackedReview: null, selectionView: "range" });
+  useUi.setState({ menu: null, leftTab: "history", stackedReview: null, changesAll: false, selectionView: "range" });
 });
 
 describe("RangeSelectionInspector", () => {
@@ -290,5 +294,57 @@ describe("RangeSelectionInspector", () => {
       expect.objectContaining({ path: "src/app.ts", restore: { commitOid: "c3" } }),
     );
     expect(probe).toHaveBeenCalledWith("c3", "src/app.ts");
+  });
+
+  it("toggles an open range file diff closed on re-click and opens when covered by another view", async () => {
+    const user = userEvent.setup();
+    invokeMock.mockImplementation(async (command: string) =>
+      command === "compare_refs"
+        ? compareResult()
+        : { path: "src/app.ts", status: "M", add: 4, del: 1, binary: false, truncated: false, lines: [] },
+    );
+    render(<RangeSelectionInspector base="c0" head="c3" />);
+
+    const row = await screen.findByRole("button", { name: /app\.ts/ });
+    const list = screen.getByRole("list");
+    expect(row).not.toHaveAttribute("aria-current");
+
+    await user.click(row);
+    expect(useRepo.getState().selectedFile).toEqual({ path: "src/app.ts", source: "commit" });
+    expect(row).toHaveAttribute("aria-current", "true");
+
+    invokeMock.mockClear();
+    await user.click(row);
+    expect(useRepo.getState().selectedFile).toBeNull();
+    expect(row).not.toHaveAttribute("aria-current");
+    expect(invokeMock).not.toHaveBeenCalled();
+    expect(list.contains(document.activeElement)).toBe(true);
+
+    // When a file viewer covers the diff, the row is inactive and clicking opens the diff instead.
+    act(() => {
+      useRepo.setState({
+        selectedFile: { path: "src/app.ts", source: "commit" },
+        fileView: { path: "README.md", content: null, loading: false, error: null },
+      });
+    });
+    expect(row).not.toHaveAttribute("aria-current");
+    await user.click(row);
+    expect(useRepo.getState().fileView).toBeNull();
+    expect(useRepo.getState().selectedFile).toEqual({ path: "src/app.ts", source: "commit" });
+    expect(row).toHaveAttribute("aria-current", "true");
+  });
+
+  it("keeps advancing with arrow keys behind a stacked-review overlay", async () => {
+    useUi.setState({
+      stackedReview: { kind: "range", base: "c0", head: "c3", title: "Reviewing 2 files" },
+    });
+    render(<RangeSelectionInspector base="c0" head="c3" />);
+
+    await screen.findByRole("button", { name: /app\.ts/ });
+    const list = screen.getByRole("list");
+    fireEvent.keyDown(list, { key: "ArrowDown" });
+    expect(useRepo.getState().selectedFile).toEqual({ path: "src/app.ts", source: "commit" });
+    fireEvent.keyDown(list, { key: "ArrowDown" });
+    expect(useRepo.getState().selectedFile).toEqual({ path: "src/new.ts", source: "commit" });
   });
 });

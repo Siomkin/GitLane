@@ -1,5 +1,6 @@
 import { useEffect, type MouseEvent } from "react";
 import { Trans, useTranslation } from "react-i18next";
+import { useCenterView } from "@/hooks/useCenterView";
 import type { FileChange } from "@/lib/api";
 import {
   advancedNotices,
@@ -8,6 +9,8 @@ import {
   findGuardedFile,
 } from "@/lib/advancedRepoState";
 import { summarizeChanges } from "@/lib/changeSummary";
+import { activeWorkingFilePath, workingFileCursorPath } from "@/store/centerView";
+import { toggleWorkingFileGuarded } from "@/store/guardedExits";
 import { useRepo } from "@/store/repo";
 import { fileViewHoldsDraft } from "@/store/fileViewState";
 import { useUi, fileMenuOf, FileMenuKind, MenuKind } from "@/store/ui";
@@ -37,7 +40,6 @@ export function WorkingInspector({ onOpenChanges }: { onOpenChanges: (all?: bool
   const changes = useRepo((state) => state.changes);
   const selectedFile = useRepo((state) => state.selectedFile);
   const ensureWorkingFileSelection = useRepo((state) => state.ensureWorkingFileSelection);
-  const selectFile = useRepo((state) => state.selectFile);
   const guardDirtyFileView = useRepo((state) => state.guardDirtyFileView);
   const stageFile = useRepo((state) => state.stageFile);
   const unstageFile = useRepo((state) => state.unstageFile);
@@ -74,7 +76,13 @@ export function WorkingInspector({ onOpenChanges }: { onOpenChanges: (all?: bool
   // read-only here so they never vanish from the UI — resolution still happens
   // in the conflict view (or the terminal).
   const conflicted = changes.conflicted ?? [];
-  const selectedPath = selectedFile?.source === "commit" ? null : selectedFile?.path ?? null;
+  const centerView = useCenterView();
+  const includeActivePath = activeWorkingFilePath(centerView, selectedFile);
+  const includeCursorPath = workingFileCursorPath(centerView, selectedFile);
+  const unstagedActivePath = activeWorkingFilePath(centerView, selectedFile, "unstaged");
+  const unstagedCursorPath = workingFileCursorPath(centerView, selectedFile, "unstaged");
+  const stagedActivePath = activeWorkingFilePath(centerView, selectedFile, "staged");
+  const stagedCursorPath = workingFileCursorPath(centerView, selectedFile, "staged");
 
   // One filter across every section (unstaged, staged, conflicts) — same
   // reveal-on-demand field as the commit inspector; resets on repo switch.
@@ -119,11 +127,8 @@ export function WorkingInspector({ onOpenChanges }: { onOpenChanges: (all?: bool
     ensureWorkingFileSelection();
   }, [changes, ensureWorkingFileSelection, selectedFile?.path, selectedFile?.source]);
 
-  const openFile = (path: string, source: "unstaged" | "staged") => {
-    guardDirtyFileView(() => {
-      void selectFile(path, source);
-      onOpenChanges();
-    });
+  const toggleFile = (path: string, source: "unstaged" | "staged") => {
+    void toggleWorkingFileGuarded(path, source, including, () => onOpenChanges());
   };
 
   return (
@@ -272,11 +277,12 @@ export function WorkingInspector({ onOpenChanges }: { onOpenChanges: (all?: bool
             query={filter.matchQuery}
             forceExpanded={filtering}
             view={view}
-            selectedPath={selectedPath}
+            selectedPath={includeActivePath}
+            cursorPath={includeCursorPath}
             menuPath={
               fileMenu?.kind === FileMenuKind.Working ? fileMenu.path : null
             }
-            onSelect={openFile}
+            onSelect={toggleFile}
             onContextMenu={(path, staged, e) => {
               e.preventDefault();
               openUiMenu({ kind: MenuKind.File, state: { kind: FileMenuKind.Working, x: e.clientX, y: e.clientY, path, discard: { staged } } });
@@ -292,7 +298,8 @@ export function WorkingInspector({ onOpenChanges }: { onOpenChanges: (all?: bool
           highlight={filter.matchQuery}
           forceExpanded={filtering}
           view={view}
-          selectedPath={selectedPath}
+          selectedPath={unstagedActivePath}
+          cursorPath={unstagedCursorPath}
           tone="stage"
           allLabel={t("workingInspector.stageAll")}
           onAll={stageAll}
@@ -301,7 +308,7 @@ export function WorkingInspector({ onOpenChanges }: { onOpenChanges: (all?: bool
           changes={changes}
           onAction={stageFile}
           onDirAction={stagePaths}
-          onSelect={(p) => openFile(p, "unstaged")}
+          onSelect={(p) => toggleFile(p, "unstaged")}
           onContextMenu={(f, e) => openMenu(f, false, e)}
           onDirContextMenu={openDirMenu}
           menuPath={menuPathFor(false)}
@@ -313,7 +320,8 @@ export function WorkingInspector({ onOpenChanges }: { onOpenChanges: (all?: bool
           highlight={filter.matchQuery}
           forceExpanded={filtering}
           view={view}
-          selectedPath={selectedPath}
+          selectedPath={stagedActivePath}
+          cursorPath={stagedCursorPath}
           tone="unstage"
           allLabel={t("workingInspector.unstageAll")}
           onAll={unstageAll}
@@ -322,7 +330,7 @@ export function WorkingInspector({ onOpenChanges }: { onOpenChanges: (all?: bool
           changes={changes}
           onAction={unstageFile}
           onDirAction={unstagePaths}
-          onSelect={(p) => openFile(p, "staged")}
+          onSelect={(p) => toggleFile(p, "staged")}
           onContextMenu={(f, e) => openMenu(f, true, e)}
           onDirContextMenu={openDirMenu}
           menuPath={menuPathFor(true)}

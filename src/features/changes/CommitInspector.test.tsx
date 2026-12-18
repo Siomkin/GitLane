@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CommitNode, FileChange, RepoGraph, StashEntry } from "@/lib/api";
@@ -534,5 +534,102 @@ describe("CommitInspector", () => {
       oid: "ccc3333ffffff",
       title: "Reviewing 1 file · ccc3333",
     });
+  });
+
+  it("toggles an open committed file diff closed on re-click, keeps focus in the file list, and opens when covered by another view", async () => {
+    const user = userEvent.setup();
+    invokeMock.mockResolvedValue({ path: "src/stashed.ts", status: "M", hunks: [], binary: false, truncated: false, add: 3, del: 1 });
+    useRepo.setState({
+      summary: {
+        path: "/repo",
+        workdir: "/repo",
+        headBranch: "main",
+        headOid: "c1",
+        detached: false,
+        unborn: false,
+        isWorktree: false,
+      },
+      stashes: [],
+      selectedCommit: "c1",
+      selectedCommits: ["c1"],
+      commitFiles: [file],
+      selectedFile: null,
+      fileView: null,
+      compare: null,
+      fileHistory: null,
+      operation: null,
+    });
+    useUi.setState({ leftTab: "history", stackedReview: null, changesAll: false });
+    render(<CommitInspector />);
+
+    const row = screen.getByRole("button", { name: /stashed\.ts/ });
+    const list = screen.getByRole("list");
+    expect(row).not.toHaveAttribute("aria-current");
+
+    // First click opens the committed file diff.
+    await user.click(row);
+    expect(useRepo.getState().selectedFile).toEqual({ path: "src/stashed.ts", source: "commit" });
+    expect(row).toHaveAttribute("aria-current", "true");
+
+    // Re-click toggles it closed without re-fetching, keeping focus inside the file list.
+    invokeMock.mockClear();
+    await user.click(row);
+    expect(useRepo.getState().selectedFile).toBeNull();
+    expect(row).not.toHaveAttribute("aria-current");
+    expect(invokeMock).not.toHaveBeenCalled();
+    expect(list.contains(document.activeElement)).toBe(true);
+
+    // When another view (file viewer) covers the diff, the row is not active and clicking opens the diff instead of closing.
+    act(() => {
+      useRepo.setState({
+        selectedFile: { path: "src/stashed.ts", source: "commit" },
+        fileView: { path: "README.md", content: null, loading: false, error: null },
+      });
+    });
+    expect(row).not.toHaveAttribute("aria-current");
+    await user.click(row);
+    expect(useRepo.getState().fileView).toBeNull();
+    expect(useRepo.getState().selectedFile).toEqual({ path: "src/stashed.ts", source: "commit" });
+    expect(row).toHaveAttribute("aria-current", "true");
+  });
+
+  it("keeps advancing with arrow keys behind a stacked-review overlay while rows stay unhighlighted", () => {
+    invokeMock.mockResolvedValue({ path: "src/a.ts", status: "M", hunks: [], binary: false, truncated: false, add: 1, del: 0 });
+    useRepo.setState({
+      summary: {
+        path: "/repo",
+        workdir: "/repo",
+        headBranch: "main",
+        headOid: "c1",
+        detached: false,
+        unborn: false,
+        isWorktree: false,
+      },
+      stashes: [],
+      selectedCommit: "c1",
+      selectedCommits: ["c1"],
+      commitFiles: [
+        { path: "src/a.ts", status: "M", add: 1, del: 0, binary: false },
+        { path: "src/b.ts", status: "M", add: 1, del: 0, binary: false },
+        { path: "src/c.ts", status: "M", add: 1, del: 0, binary: false },
+      ],
+      selectedFile: null,
+    });
+    useUi.setState({
+      leftTab: "history",
+      stackedReview: { kind: "commit", oid: "c1", title: "Reviewing 3 files · c1" },
+    });
+    render(<CommitInspector />);
+
+    const list = screen.getByRole("list");
+    fireEvent.keyDown(list, { key: "ArrowDown" });
+    expect(useRepo.getState().selectedFile).toEqual({ path: "src/a.ts", source: "commit" });
+    expect(screen.getByRole("button", { name: /a\.ts/ })).not.toHaveAttribute("aria-current");
+
+    fireEvent.keyDown(list, { key: "ArrowDown" });
+    expect(useRepo.getState().selectedFile).toEqual({ path: "src/b.ts", source: "commit" });
+
+    fireEvent.keyDown(list, { key: "ArrowUp" });
+    expect(useRepo.getState().selectedFile).toEqual({ path: "src/a.ts", source: "commit" });
   });
 });
