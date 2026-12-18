@@ -20,6 +20,11 @@ describe("remoteBase", () => {
     expect(remoteBase("origin/feature/x")).toBe("feature/x");
     expect(remoteBase("develop")).toBe("develop");
   });
+
+  it("matches longest configured remote name when remote names contain slashes", () => {
+    expect(remoteBase("team/upstream/main", ["origin", "team/upstream"])).toBe("main");
+    expect(remoteBase("team/upstream/feature/login", ["origin", "team/upstream"])).toBe("feature/login");
+  });
 });
 
 describe("buildClusterItems", () => {
@@ -41,6 +46,21 @@ describe("buildClusterItems", () => {
     expect(items).toHaveLength(1);
     if (items[0].type === "group") expect(items[0].remotes).toHaveLength(2);
     else throw new Error("expected a group");
+  });
+
+  it("groups a slashed remote name with its matching local branch", () => {
+    const items = buildClusterItems(
+      [r("main", "branch"), r("origin/main", "remote"), r("team/upstream/main", "remote")],
+      null,
+      ["origin", "team/upstream"],
+    );
+    expect(items).toHaveLength(1);
+    if (items[0].type === "group") {
+      expect(items[0].base).toBe("main");
+      expect(items[0].remotes.map((x) => x.name)).toEqual(["origin/main", "team/upstream/main"]);
+    } else {
+      throw new Error("expected a group");
+    }
   });
 
   it("leaves a local-only branch and an unmatched remote as separate singles", () => {
