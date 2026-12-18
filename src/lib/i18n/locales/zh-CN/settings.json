@@ -92,6 +92,28 @@
       "intervalAria": "自动获取间隔",
       "everyHour": "每小时",
       "everyMinutes": "每 {{count}} 分钟"
+    },
+    "cliLauncher": {
+      "section": "命令行工具",
+      "title": "{{command}} CLI",
+      "description": "在任意终端中使用 `{{command}} .` 快速打开仓库。",
+      "states": {
+        "installed": "已安装",
+        "notInstalled": "未安装",
+        "needsUpdate": "可更新",
+        "conflict": "冲突"
+      },
+      "actions": {
+        "install": "安装",
+        "update": "更新",
+        "repair": "修复 PATH",
+        "uninstall": "卸载",
+        "copy": "复制",
+        "copied": "已复制"
+      },
+      "pathHintLabel": "将此目录添加到 Shell PATH，即可在新终端中运行命令：",
+      "repairPathHint": "启动器目录不在你的用户 PATH 中。点击“修复 PATH”以重新将其添加到新终端。",
+      "conflictHint": "{{path}} 已存在非 GitLane 管理的文件。请先移除或重命名该文件后再安装。"
     }
   },
   "update": {

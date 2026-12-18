@@ -55,8 +55,12 @@ export const PROVIDER_OAUTH_PROGRESS = "provider-oauth-progress";
 export const REMOTE_SESSION_CHANGED = "remote-session-changed";
 /** `ssh` asked a question (password, passphrase, new host key) while connecting. */
 export const SSH_PROMPT = "ssh-prompt";
-/** The OS asked an already-running desktop instance to open local repository paths. */
+/** The OS or a release single-instance forwarder asked an already-running
+ * desktop instance to open local repository paths. */
 export const OPEN_PATHS_REQUESTED = "open-paths-requested";
+/** The macOS app menu asked the frontend to open Settings → AI Agents with the
+ * Command Line Tool section expanded. */
+export const OPEN_CLI_LAUNCHER_SETTINGS = "open-cli-launcher-settings";
 
 // ---- payload types ----
 
@@ -146,6 +150,10 @@ export interface OpenPathsRequestedEvent {
   paths: string[];
 }
 
+/** {@link OPEN_CLI_LAUNCHER_SETTINGS} payload (Rust
+ * `OpenCliLauncherSettingsEvent`): empty marker emitted from the macOS app menu. */
+export type OpenCliLauncherSettingsEvent = Record<string, never>;
+
 // ---- schemas ----
 //
 // Unknown fields are stripped, not rejected — the same forward-compat stance
@@ -225,6 +233,8 @@ export const openPathsRequestedEventSchema = z.object({
   paths: z.array(z.string()),
 });
 
+export const openCliLauncherSettingsEventSchema = z.object({});
+
 // ---- compile-time guards: schema output ≡ documented interface ----
 // The same guard every `schemas/<domain>.ts` module ends with, kept here so the
 // event contract is readable in one file. Only typechecks when the two types are
@@ -242,6 +252,10 @@ assertEqual<z.infer<typeof providerOauthProgressSchema>, ProviderOauthProgress>(
 assertEqual<z.infer<typeof remoteSessionEventSchema>, RemoteSessionEvent>(true);
 assertEqual<z.infer<typeof sshPromptEventSchema>, SshPromptEvent>(true);
 assertEqual<z.infer<typeof openPathsRequestedEventSchema>, OpenPathsRequestedEvent>(true);
+assertEqual<
+  z.infer<typeof openCliLauncherSettingsEventSchema>,
+  OpenCliLauncherSettingsEvent
+>(true);
 
 /**
  * Subscribe to a backend event, validating every payload before the handler

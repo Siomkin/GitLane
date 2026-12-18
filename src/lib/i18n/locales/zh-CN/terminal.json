@@ -173,7 +173,7 @@
     "agentInstructionsHint": "粘贴到 Claude Code、Cursor、Codex 或 OpenCode 对话中",
     "agentPromptLine": "记住在我要求或改动准备好进行可视化审查时，如何在 GitLane 中打开本地 git 仓库：",
     "agentPromptSaveLine": "请将此内容保存到你的全局说明中，或为此创建一个可复用的小型 skill。",
-    "capabilitiesNote": "支持子目录、仓库内的文件、关联工作树以及多个路径。在 macOS 上会复用已打开的窗口。"
+    "capabilitiesNote": "支持子目录、仓库内的文件、关联工作树以及多个路径。会复用并聚焦当前已打开的窗口。"
   },
   "acp": {
     "adapterDefault": "适配器默认",

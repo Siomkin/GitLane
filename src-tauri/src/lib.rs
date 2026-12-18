@@ -27,6 +27,8 @@ mod acp_agents;
 mod agent;
 #[cfg(feature = "desktop")]
 mod auth_providers;
+#[cfg(feature = "desktop")]
+mod cli_launcher;
 mod commands;
 #[cfg(feature = "desktop")]
 mod diagnostics;
@@ -104,16 +106,22 @@ pub fn run() {
     let initial_paths = match launch_paths::parse_cli_args(std::env::args_os().skip(1), &cwd) {
         launch_paths::CliAction::Launch(paths) => paths,
         launch_paths::CliAction::PrintVersion => {
+            launch_paths::prepare_cli_stdout();
             println!("GitLane {}", env!("CARGO_PKG_VERSION"));
             return;
         }
         launch_paths::CliAction::PrintHelp => {
+            launch_paths::prepare_cli_stdout();
             println!("{}", launch_paths::HELP_TEXT);
             return;
         }
     };
 
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(not(debug_assertions))]
+    let builder = builder.plugin(launch_paths::single_instance_plugin());
+
+    builder
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_window_state::Builder::default().build())
@@ -253,6 +261,9 @@ pub fn run() {
             commands::external_editors::external_editors_set,
             commands::external_editors::external_editors_reset,
             commands::external_editors::external_editor_probe,
+            commands::cli_launcher::cli_launcher_status,
+            commands::cli_launcher::cli_launcher_install,
+            commands::cli_launcher::cli_launcher_uninstall,
             commands::staging::stop_tracking,
             commands::staging::worktree_differs_from_commit,
             commands::staging::commit_path_is_restorable,

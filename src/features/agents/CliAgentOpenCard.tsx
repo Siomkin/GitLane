@@ -3,7 +3,7 @@
 // Cursor, Codex, OpenCode) or a terminal. Collapsed by default with a 1-click
 // "Copy agent prompt" action on the header row.
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   CheckIcon,
@@ -13,9 +13,13 @@ import {
 } from "@/components/ui/icons";
 import { SegmentedControl, type SegmentedOption } from "@/components/ui/SegmentedControl";
 import { useCopyFeedback } from "@/hooks/useCopyFeedback";
+import { CLI_LAUNCHER_STATE, type CliLauncherStatus } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { isMac, isWindows } from "@/lib/platform";
+import { isMac, isTauri, isWindows } from "@/lib/platform";
 import { focusRing } from "@/lib/ui";
+import { CliLauncherSection } from "@/components/chrome/settings/cli-launcher";
+import { useCliLauncher } from "@/store/cliLauncher";
+import { useUi } from "@/store/ui";
 
 export type CliPlatform = "macos" | "linux" | "windows";
 
@@ -49,6 +53,39 @@ function defaultPlatform(): CliPlatform {
   return "linux";
 }
 
+function resolveCliOpenCommand(
+  platform: CliPlatform,
+  hostPlatform: CliPlatform,
+  launcherStatus: CliLauncherStatus | null,
+): { example: string; placeholder: string } {
+  if (
+    platform === hostPlatform &&
+    launcherStatus?.state === CLI_LAUNCHER_STATE.Installed &&
+    launcherStatus.onPath
+  ) {
+    if (!launcherStatus.shadowedBy) {
+      const cmd = launcherStatus.command;
+      return {
+        example:
+          platform === "windows"
+            ? `${cmd} C:\\path\\to\\repo`
+            : `${cmd} /path/to/repo`,
+        placeholder: `${cmd} [--] <path> [...]`,
+      };
+    }
+    // On Windows, falling back to bare `GitLane.exe` would still resolve to an
+    // earlier `gitlane.exe` on PATH; point at the exact executable path instead.
+    if (platform === "windows" && launcherStatus.target) {
+      const quotedTarget = `"${launcherStatus.target}"`;
+      return {
+        example: `${quotedTarget} C:\\path\\to\\repo`,
+        placeholder: `${quotedTarget} [--] <path> [...]`,
+      };
+    }
+  }
+  return CLI_OPEN_COMMANDS[platform];
+}
+
 export function CliAgentOpenCard({
   initialPlatform,
 }: {
@@ -57,14 +94,40 @@ export function CliAgentOpenCard({
 }) {
   const { t } = useTranslation("terminal");
   const bodyId = useId();
-  const [expanded, setExpanded] = useState(false);
-  const [platform, setPlatform] = useState<CliPlatform>(
-    () => initialPlatform ?? defaultPlatform(),
-  );
+  const hostPlatform = initialPlatform ?? defaultPlatform();
+  const cliLauncherIntent = useUi((s) => s.cliLauncherIntent);
+  const clearCliLauncherIntent = useUi((s) => s.clearCliLauncherIntent);
+  const launcherStatus = useCliLauncher((s) => s.status);
+  const loadLauncher = useCliLauncher((s) => s.load);
+  const [expanded, setExpanded] = useState(() => cliLauncherIntent);
+
+  // Prime launcher status even while collapsed so the 1-click "Copy agent
+  // prompt" button uses `gitlane` as soon as the CLI launcher is on PATH.
+  useEffect(() => {
+    if (!isTauri || launcherStatus !== null) return;
+    void loadLauncher();
+  }, [launcherStatus, loadLauncher]);
+
+  // One-shot hand-off from the macOS app menu ("Install gitlane Command Line
+  // Tool…") opens Settings → AI Agents with this card expanded.
+  useEffect(() => {
+    if (!cliLauncherIntent) return;
+    if (expanded && isTauri) {
+      void loadLauncher();
+    } else {
+      setExpanded(true);
+    }
+    clearCliLauncherIntent();
+  }, [cliLauncherIntent, clearCliLauncherIntent, expanded, loadLauncher]);
+  const [platform, setPlatform] = useState<CliPlatform>(() => hostPlatform);
   const promptCopy = useCopyFeedback();
   const commandCopy = useCopyFeedback();
 
-  const { example, placeholder } = CLI_OPEN_COMMANDS[platform];
+  const { example, placeholder } = resolveCliOpenCommand(
+    platform,
+    hostPlatform,
+    launcherStatus,
+  );
   const promptLine = t("cliOpen.agentPromptLine");
   const saveLine = t("cliOpen.agentPromptSaveLine");
   const capabilitiesNote = t("cliOpen.capabilitiesNote");
@@ -151,6 +214,8 @@ export function CliAgentOpenCard({
           id={bodyId}
           className="flex flex-col gap-3.5 border-t border-black/[0.06] p-4 dark:border-white/[0.07]"
         >
+          <CliLauncherSection />
+
           <div className="flex flex-col gap-1.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-[10.5px] font-semibold tracking-[0.07em] text-neutral-400 dark:text-neutral-500">

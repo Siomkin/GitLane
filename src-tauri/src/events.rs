@@ -46,15 +46,13 @@ pub const PROVIDER_OAUTH_PROGRESS: &str = "provider-oauth-progress";
 pub const REMOTE_SESSION_CHANGED: &str = "remote-session-changed";
 /// `ssh` asked a question (password, passphrase, new host key) while connecting.
 pub const SSH_PROMPT: &str = "ssh-prompt";
-/// The OS asked an already-running desktop instance to open local repository paths.
-#[cfg_attr(
-    all(feature = "desktop", not(target_os = "macos"), not(test)),
-    expect(
-        dead_code,
-        reason = "emitted on macOS RunEvent::Opened; Linux/Windows single-instance emit lands in GL-50"
-    )
-)]
+/// The OS or a release single-instance forwarder asked an already-running
+/// desktop instance to open local repository paths.
 pub const OPEN_PATHS_REQUESTED: &str = "open-paths-requested";
+/// The macOS app menu asked the frontend to open Settings → AI Agents with the
+/// Command Line Tool section expanded.
+#[cfg(any(target_os = "macos", test))]
+pub const OPEN_CLI_LAUNCHER_SETTINGS: &str = "open-cli-launcher-settings";
 
 /// Every name above, for the parity tests below. Keep in step with the
 /// constants — `all_matches_the_declared_constants` fails if it drifts.
@@ -72,6 +70,7 @@ pub(crate) const ALL: &[&str] = &[
     REMOTE_SESSION_CHANGED,
     SSH_PROMPT,
     OPEN_PATHS_REQUESTED,
+    OPEN_CLI_LAUNCHER_SETTINGS,
 ];
 
 /// Publish `payload` to the webview under a declared event `name`.
@@ -139,13 +138,21 @@ pub(crate) struct SignInProgress {
 }
 
 /// [`OPEN_PATHS_REQUESTED`] payload: normalized local filesystem paths sent to
-/// an already-running desktop window (e.g. macOS `RunEvent::Opened`).
-#[cfg(all(feature = "desktop", target_os = "macos"))]
+/// an already-running desktop window (macOS `RunEvent::Opened` or release
+/// single-instance CLI forwarding).
+#[cfg(feature = "desktop")]
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct OpenPathsRequestedEvent {
     pub(crate) paths: Vec<String>,
 }
+
+/// [`OPEN_CLI_LAUNCHER_SETTINGS`] payload: empty marker emitted when the user
+/// triggers the macOS app menu Command Line Tool item.
+#[cfg(all(feature = "desktop", target_os = "macos"))]
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct OpenCliLauncherSettingsEvent {}
 
 #[cfg(test)]
 mod tests {

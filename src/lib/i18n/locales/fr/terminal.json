@@ -173,7 +173,7 @@
     "agentInstructionsHint": "Coller dans le chat de Claude Code, Cursor, Codex ou OpenCode",
     "agentPromptLine": "Retiens comment ouvrir un dépôt git local dans GitLane lorsque je le demande ou que des modifications sont prêtes pour une revue visuelle :",
     "agentPromptSaveLine": "Enregistre ceci dans tes instructions globales ou crée une petite skill réutilisable pour cela.",
-    "capabilitiesNote": "Fonctionne avec les sous-dossiers, les fichiers d’un dépôt, les worktrees liés et plusieurs chemins. Réutilise la fenêtre ouverte sous macOS."
+    "capabilitiesNote": "Fonctionne avec les sous-dossiers, les fichiers d’un dépôt, les worktrees liés et plusieurs chemins. Réutilise et met au premier plan la fenêtre ouverte."
   },
   "acp": {
     "adapterDefault": "Par défaut de l’adaptateur",

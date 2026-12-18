@@ -92,6 +92,28 @@
       "intervalAria": "Intervalle de fetch automatique",
       "everyHour": "Toutes les heures",
       "everyMinutes": "Toutes les {{count}} min"
+    },
+    "cliLauncher": {
+      "section": "OUTIL EN LIGNE DE COMMANDE",
+      "title": "CLI {{command}}",
+      "description": "Ouvrez des dépôts depuis n’importe quel terminal avec `{{command}} .`.",
+      "states": {
+        "installed": "Installé",
+        "notInstalled": "Non installé",
+        "needsUpdate": "Mise à jour disponible",
+        "conflict": "Conflit"
+      },
+      "actions": {
+        "install": "Installer",
+        "update": "Mettre à jour",
+        "repair": "Réparer PATH",
+        "uninstall": "Désinstaller",
+        "copy": "Copier",
+        "copied": "Copié"
+      },
+      "pathHintLabel": "Ajoutez ce dossier au PATH de votre shell pour utiliser la commande dans les nouveaux terminaux :",
+      "repairPathHint": "Le dossier du lanceur est absent de votre PATH utilisateur. Cliquez sur Réparer PATH pour le rajouter aux nouveaux terminaux.",
+      "conflictHint": "Un fichier non géré existe déjà à {{path}}. Supprimez-le ou renommez-le avant l’installation."
     }
   },
   "update": {

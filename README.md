@@ -306,6 +306,18 @@ Grab the latest build from the
 > not a broken download — see the one-time fix for your OS below. Signing and
 > notarization are planned ([docs/distribution.md](docs/distribution.md)).
 
+### Command line (`gitlane .`)
+
+Open **Settings → AI Agents → Open from CLI & AI agents** (or **GitLane → Install "gitlane" Command Line Tool…** on macOS) to install the `gitlane` launcher onto your `PATH`:
+
+```bash
+gitlane .                    # open the current repository (reuses running window)
+gitlane /path/to/repo        # open a repository, subdirectory, or linked worktree
+gitlane --version            # print version without launching a window
+```
+
+On macOS, `open -a GitLane /path/to/repo` also opens repositories via LaunchServices.
+
 <details>
 <summary><strong>macOS: first launch</strong></summary>
 

@@ -3,13 +3,16 @@ import { useEffect } from "react";
 import { useRepoWatcher } from "@/hooks/useRepoWatcher";
 import {
   listenTyped,
+  OPEN_CLI_LAUNCHER_SETTINGS,
   OPEN_PATHS_REQUESTED,
+  openCliLauncherSettingsEventSchema,
   openPathsRequestedEventSchema,
 } from "@/lib/api";
 import { isTauri } from "@/lib/platform";
 import { useAccounts } from "@/store/accounts";
 import { useExternalEditors } from "@/store/externalEditors";
 import { useRepo } from "@/store/repo";
+import { useUi } from "@/store/ui";
 import { useUpdates } from "@/store/updates";
 import { useCloseGuard } from "./useCloseGuard";
 
@@ -67,6 +70,29 @@ export const useAppBootstrap = () => {
     if (!isTauri) return;
     void useUpdates.getState().checkOnLaunch();
     void useExternalEditors.getState().load();
+
+    let cancelled = false;
+    let unlistenCliSettings: (() => void) | undefined;
+    void listenTyped(
+      OPEN_CLI_LAUNCHER_SETTINGS,
+      openCliLauncherSettingsEventSchema,
+      () => {
+        useUi.getState().openCliLauncherSettings();
+      },
+    )
+      .then((off) => {
+        if (cancelled) {
+          off();
+        } else {
+          unlistenCliSettings = off;
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+      unlistenCliSettings?.();
+    };
   }, []);
 
   useRepoWatcher(refresh);
