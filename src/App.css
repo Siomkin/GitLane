@@ -396,7 +396,11 @@ textarea {
 /* Live branch drag-and-drop target & source states (#745), toggled imperatively
    via data attributes with zero React re-renders. Hovered commit rows get a
    calm neutral wash plus a smooth-fading 1.5px dotted inset frame (distinct
-   from the accent-tinted selected row), while non-droppable rows stay quiet. */
+   from the accent-tinted selected row), while non-droppable rows stay quiet.
+   Transition `border-color` rather than `opacity` on `::after`: in WebKitGTK
+   (Linux), an accelerated `opacity: 0 -> 1` transition on a pseudo-element
+   inside a `contain: layout style paint` row can vanish once the temporary
+   compositing layer is torn down at transition end. */
 .branch-pointer-drag-active [data-branch-drop-target="commit"] {
   transition:
     background-color 120ms ease-out,
@@ -407,16 +411,15 @@ textarea {
   content: "";
   position: absolute;
   inset: 2px 6px;
-  border: 1.5px dotted var(--accent);
+  border: 1.5px dotted transparent;
   border-radius: 6px;
   pointer-events: none;
   z-index: 20;
-  opacity: 0;
-  transition: opacity 120ms ease-out;
+  transition: border-color 120ms ease-out;
 }
 
 .branch-pointer-drag-active [data-branch-drop-target="commit"][data-branch-drop-active="true"]::after {
-  opacity: 1;
+  border-color: var(--accent);
 }
 
 .branch-pointer-drag-active [data-branch-drop-target="ref"] {
