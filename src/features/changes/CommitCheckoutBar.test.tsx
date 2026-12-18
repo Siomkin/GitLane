@@ -48,7 +48,10 @@ describe("CommitCheckoutBar", () => {
       selectedCommit: null,
     });
     render(<CommitCheckoutBar />);
-    expect(screen.getByRole("button", { name: "Copy SHA" })).toHaveTextContent("commit head");
+    const pill = screen.getByRole("button", { name: "Copy SHA" });
+    expect(pill).toHaveTextContent("head");
+    expect(pill).not.toHaveTextContent("commit ");
+    expect(pill.querySelector("svg")).toBeInTheDocument();
   });
 
   it("copies the SHA when the pill is clicked, with inline confirmation", async () => {
@@ -57,7 +60,8 @@ describe("CommitCheckoutBar", () => {
     render(<CommitCheckoutBar />);
 
     const pill = screen.getByRole("button", { name: "Copy SHA" });
-    expect(pill).toHaveTextContent("commit c1");
+    expect(pill).toHaveTextContent("c1");
+    expect(pill).not.toHaveTextContent("commit ");
     fireEvent.click(pill);
     expect(writeText).toHaveBeenCalledWith("c1");
     expect(await screen.findByText("Copied")).toBeInTheDocument();
@@ -81,7 +85,11 @@ describe("CommitCheckoutBar", () => {
     useRepo.setState({ checkoutDetached });
     render(<CommitCheckoutBar />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Checkout" }));
+    const checkoutBtn = screen.getByRole("button", { name: "Checkout" });
+    expect(checkoutBtn).toHaveAttribute("title", "Checkout");
+    expect(checkoutBtn.querySelector("svg")).toBeInTheDocument();
+    expect(screen.getByText("Checkout")).toHaveClass("hidden", "@[368px]:inline");
+    fireEvent.click(checkoutBtn);
     expect(checkoutDetached).toHaveBeenCalledWith("c1");
   });
 

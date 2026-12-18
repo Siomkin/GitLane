@@ -56,8 +56,8 @@ export const RightPanel = () => {
   const showCommitBar =
     rightTab === "details" && !changesActive && route.kind === COMMIT_DIFF_ROUTE.Commit;
   return (
-    <aside className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-black/5 bg-white shadow-sm dark:border-white/5 dark:bg-neutral-800">
-      <div className="flex h-12 shrink-0 items-center gap-2 border-b border-black/5 px-3 dark:border-white/5">
+    <aside className="@container flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-black/5 bg-white shadow-sm dark:border-white/5 dark:bg-neutral-800">
+      <div className="flex h-12 shrink-0 items-center gap-1.5 border-b border-black/5 px-2.5 dark:border-white/5">
         <div className="flex min-w-0 flex-1 items-center">{showCommitBar && <CommitCheckoutBar />}</div>
         <div
           role="group"

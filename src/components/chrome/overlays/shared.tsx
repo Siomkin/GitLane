@@ -8,6 +8,7 @@ import {
 } from "react";
 import { useUi } from "@/store/ui";
 import { useDismiss } from "@/hooks/useDismiss";
+import { cn } from "@/lib/cn";
 import { isMac } from "@/lib/platform";
 import { shortcutParts, type ShortcutId } from "@/lib/shortcuts";
 import { focusRing } from "@/lib/ui";
@@ -100,7 +101,7 @@ export interface MenuItem {
 
 /** A thin divider row between menu items — state-free. */
 const sep = (key: string) => (
-  <div key={key} className="my-1 mx-2 h-px bg-black/5 dark:bg-white/5" />
+  <div key={key} className="my-1 mx-1.5 h-px bg-black/5 dark:bg-white/5" />
 );
 
 export function MenuPanel({
@@ -154,7 +155,7 @@ export function MenuPanel({
         <div key={key}>
           <div
             className={`flex items-center gap-1.5 pb-1 pt-1.5 ${
-              nested ? "pl-9 pr-3" : "px-3"
+              nested ? "px-2" : "px-2.5"
             } ${it.danger || it.tone === "danger" ? "text-rose-500/70" : "text-neutral-400"}`}
           >
             {it.icon && <span className="grid shrink-0 place-items-center">{it.icon}</span>}
@@ -164,7 +165,7 @@ export function MenuPanel({
       );
     }
     const reasonId = it.disabledReason ? `menu-item-reason-${key}` : undefined;
-    const pad = nested ? "pl-9 pr-3" : "px-3";
+    const pad = nested ? "px-2" : "px-2.5";
     const accent = !it.disabled && !it.danger && it.tone !== "danger" && it.emphasis === "accent";
     return (
       <div key={key}>
@@ -176,7 +177,7 @@ export function MenuPanel({
           aria-label={it.disabledReason ? it.label : undefined}
           aria-describedby={reasonId}
           onClick={it.disabled ? undefined : it.onClick}
-          className={`flex w-full items-center gap-2.5 text-left text-[13px] ${focusRing} ${
+          className={`flex w-full items-center gap-2.5 rounded-lg text-left text-[13px] ${focusRing} ${
             it.disabledReason ? "min-h-10 py-1.5" : "h-8"
           } ${pad} ${
             it.disabled
@@ -243,7 +244,7 @@ export function MenuPanel({
           aria-haspopup="true"
           aria-expanded={open}
           onClick={() => setOpenIndex(open ? null : key)}
-          className={`group flex h-8 w-full items-center gap-2.5 px-3 text-left text-[13px] ${focusRing} ${
+          className={`group flex h-8 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] ${focusRing} ${
             danger
               ? "text-neutral-700 hover:bg-rose-500/10 hover:text-rose-600 dark:text-neutral-200 dark:hover:text-rose-400"
               : accent
@@ -268,16 +269,19 @@ export function MenuPanel({
           />
         </button>
         {open && (
-          <div className="border-y border-black/5 bg-black/[0.025] dark:border-white/5 dark:bg-white/[0.03]">
-            {/* Danger groups carry their meaning via the rose header/items, not a
-                background wash — keep the expanded tint neutral like every group. */}
+          <div
+            data-submenu-rail={danger ? "danger" : "neutral"}
+            className={cn(
+              "ml-4 mt-0.5 mb-1 border-l-[1.5px] pl-2.5",
+              danger ? "border-[var(--nf-error)]/35" : "border-[var(--border2)]",
+            )}
+          >
             {it.note && (
-              <div className="truncate px-3 pb-0.5 pl-9 pt-1.5 font-mono text-[10.5px] text-neutral-400">
+              <div className="truncate px-2 pb-0.5 pt-1 font-mono text-[10.5px] text-neutral-400">
                 {it.note}
               </div>
             )}
             {it.submenu.map((child, ci) => renderRow(child, `${key}-${ci}`, true))}
-            <div className="h-1" />
           </div>
         )}
       </div>
@@ -290,7 +294,7 @@ export function MenuPanel({
       <div
         ref={panelRef}
         role="menu"
-        className="fixed z-50 overflow-y-auto rounded-xl border border-black/10 bg-white py-1.5 shadow-[0_18px_44px_-8px_rgba(0,0,0,0.42)] dark:border-white/10 dark:bg-neutral-800"
+        className="fixed z-50 overflow-y-auto rounded-xl border border-black/10 bg-white p-1.5 shadow-[0_18px_44px_-8px_rgba(0,0,0,0.42)] dark:border-white/10 dark:bg-neutral-800"
         style={{
           left: pos.left,
           top: pos.top,
@@ -300,7 +304,7 @@ export function MenuPanel({
         }}
       >
         {heading && (
-          <div className="mb-1 border-b border-black/5 px-3 pb-1.5 pt-0.5 dark:border-white/5">{heading}</div>
+          <div className="mb-1 border-b border-black/5 px-2.5 pb-1.5 pt-0.5 dark:border-white/5">{heading}</div>
         )}
         {sections.map((rows, g) => (
           <div key={g}>

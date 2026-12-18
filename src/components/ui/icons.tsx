@@ -814,3 +814,23 @@ export function ShuffleIcon(props: IconProps) {
     </IconBase>
   );
 }
+
+export function CommitIcon(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <circle cx="12" cy="12" r="3" />
+      <line x1="3" y1="12" x2="9" y2="12" />
+      <line x1="15" y1="12" x2="21" y2="12" />
+    </IconBase>
+  );
+}
+
+export function CheckoutIcon(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+      <polyline points="10 17 15 12 10 7" />
+      <line x1="15" y1="12" x2="3" y2="12" />
+    </IconBase>
+  );
+}

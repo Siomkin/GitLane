@@ -505,6 +505,47 @@ describe("MenuPanel groups (ADR 0004 skeleton)", () => {
     );
     expectShortcut("AI actions…", ShortcutId.AiActions);
   });
+
+  it("uses inset panel padding, rounded rows, and flat vertical-rail submenus for neutral and danger groups", () => {
+    const { container } = render(
+      <MenuPanel
+        left={0}
+        top={0}
+        onClose={() => {}}
+        groups={[
+          [
+            {
+              label: "Copy",
+              submenu: [{ label: "Copy SHA", onClick: () => {} }],
+            },
+            {
+              label: "Reset main to here",
+              tone: "danger",
+              submenu: [{ label: "Hard reset", danger: true, onClick: () => {} }],
+            },
+          ],
+        ]}
+      />,
+    );
+
+    const panel = screen.getByRole("menu");
+    expect(panel).toHaveClass("p-1.5");
+    expect(screen.getByRole("menuitem", { name: "Copy" })).toHaveClass("rounded-lg");
+
+    fireEvent.click(screen.getByRole("menuitem", { name: "Copy" }));
+    const neutralRail = container.querySelector('[data-submenu-rail="neutral"]');
+    expect(neutralRail).toBeInTheDocument();
+    expect(neutralRail).toHaveClass("border-l-[1.5px]", "border-[var(--border2)]");
+    expect(neutralRail).not.toHaveClass("border-y", "bg-black/[0.025]");
+    expect(screen.getByRole("menuitem", { name: "Copy SHA" })).toHaveClass("rounded-lg", "px-2");
+
+    fireEvent.click(screen.getByRole("menuitem", { name: "Reset main to here" }));
+    const dangerRail = container.querySelector('[data-submenu-rail="danger"]');
+    expect(dangerRail).toBeInTheDocument();
+    expect(dangerRail).toHaveClass("border-l-[1.5px]", "border-[var(--nf-error)]/35");
+    expect(dangerRail).not.toHaveClass("border-y", "bg-black/[0.025]");
+    expect(screen.getByRole("menuitem", { name: "Hard reset" })).toHaveClass("rounded-lg", "px-2");
+  });
 });
 
 describe("GraphColumnsContextMenu", () => {

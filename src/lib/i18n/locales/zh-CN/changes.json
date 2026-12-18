@@ -88,7 +88,6 @@
     "copySha": "复制 SHA",
     "shaCopied": "已复制 SHA",
     "copied": "已复制",
-    "commitPrefix": "提交 {{label}}",
     "checkout": "检出"
   },
   "commitInspector": {

@@ -88,7 +88,6 @@
     "copySha": "Copiar SHA",
     "shaCopied": "SHA copiado",
     "copied": "Copiado",
-    "commitPrefix": "commit {{label}}",
     "checkout": "Checkout"
   },
   "commitInspector": {
