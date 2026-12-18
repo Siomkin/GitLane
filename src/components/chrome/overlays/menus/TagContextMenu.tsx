@@ -3,7 +3,11 @@ import { useTranslation } from "react-i18next";
 import { CheckIcon, CopyIcon, PlusIcon, PushIcon, WarningIcon } from "@/components/ui/icons";
 import { localized } from "@/lib/i18n";
 import { defaultRemoteName } from "@/lib/remoteAccounts";
-import { classifyTagRemoteStatus, TagRemoteStatus } from "@/lib/tagRemoteStatus";
+import {
+  classifyTagRemoteStatus,
+  RemoteTagsProbeStatus,
+  TagRemoteStatus,
+} from "@/lib/tagRemoteStatus";
 import { useRepo } from "@/store/repo";
 import { useUi, tagMenuOf } from "@/store/ui";
 import { MenuPanel, useBranchOp, type MenuItem } from "@/components/chrome/overlays/shared";
@@ -37,7 +41,7 @@ export function TagContextMenu() {
   const run = useBranchOp();
 
   useEffect(() => {
-    if (!menu || remotes.length === 0 || remoteTags.status !== "idle") return;
+    if (!menu || remotes.length === 0 || remoteTags.status !== RemoteTagsProbeStatus.Idle) return;
     void refreshRemoteTags();
   }, [menu, remotes.length, remoteTags.status, refreshRemoteTags]);
 

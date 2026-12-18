@@ -20,7 +20,8 @@ mod timed;
 #[cfg(windows)]
 mod timed_windows;
 pub(crate) use timed::{
-    ChildSlot, TimedOutputError, output_within, reap, run_output_with_timeout, watchdog,
+    ChildSlot, MAX_TIMED_STDERR_BYTES, MAX_TIMED_STDOUT_BYTES, TimedOutputError, output_within,
+    reap, run_output_with_timeout, watchdog,
 };
 
 /// How long the login shell gets to print PATH. A profile that hangs (a

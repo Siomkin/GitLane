@@ -7,7 +7,9 @@ use std::time::Duration;
 use super::command::{git_command, git_command_bare, git_output, launch_error};
 use super::finish::{failure_message, finish};
 use crate::git::clear_repository_local_env;
-use crate::shell::{TimedOutputError, run_output_with_timeout};
+use crate::shell::{
+    MAX_TIMED_STDERR_BYTES, MAX_TIMED_STDOUT_BYTES, TimedOutputError, run_output_with_timeout,
+};
 
 /// Run `git -C <repo> <args...>`, returning combined stdout/stderr on success
 /// or the error output on a non-zero exit.
@@ -107,12 +109,18 @@ pub(in crate::git::write) fn run_git_env_stdout_with_timeout(
     }
     clear_repository_local_env(&mut cmd);
 
-    let output = run_output_with_timeout(cmd, timeout).map_err(|err| match err {
-        TimedOutputError::Launch(io) => launch_error(io),
-        TimedOutputError::TimedOut => {
-            format!("git command timed out after {}s", timeout.as_secs().max(1))
-        }
-    })?;
+    let output =
+        run_output_with_timeout(cmd, timeout, MAX_TIMED_STDOUT_BYTES, MAX_TIMED_STDERR_BYTES)
+            .map_err(|err| match err {
+                TimedOutputError::Launch(io) => launch_error(io),
+                TimedOutputError::Read(io) => format!("failed reading git output: {io}"),
+                TimedOutputError::StdoutTooLarge(limit) => {
+                    format!("git command output exceeded the {limit}-byte limit")
+                }
+                TimedOutputError::TimedOut => {
+                    format!("git command timed out after {}s", timeout.as_secs().max(1))
+                }
+            })?;
 
     let stdout = String::from_utf8_lossy(&output.stdout).to_string();
     if output.status.success() {

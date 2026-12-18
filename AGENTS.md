@@ -67,7 +67,7 @@ Releases are tag-driven (`vX.Y.Z` stable, `vX.Y.Z-beta.N` beta) — see
 
 ## Routing map
 
-Read only the doc your task touches:
+Before implementing changes in a layer, read the matching rule doc(s) below (do not skip them when applying an OpenSpec change):
 
 | Topic | Source of truth |
 | --- | --- |

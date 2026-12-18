@@ -7,6 +7,7 @@
 import { api, RefKind, type RemoteInfo, type RemoteTagEntry, type RepoGraph } from "@/lib/api";
 import { friendlyGitError } from "@/lib/gitError";
 import { defaultRemote } from "@/lib/remoteAccounts";
+import { RemoteTagsProbeStatus } from "@/lib/tagRemoteStatus";
 import { useAccounts } from "@/store/accounts";
 import { repoStillDisplayed } from "./repoGuards";
 import { publishedRepoSession } from "./repoRequests";
@@ -104,14 +105,18 @@ export function refreshRemoteTags(
   if (!targetRemote || !startSignature) {
     if (
       remoteTags.remote !== null ||
-      remoteTags.status !== "idle" ||
+      remoteTags.status !== RemoteTagsProbeStatus.Idle ||
       remoteTags.tags !== null
     ) {
       set({ remoteTags: emptyRemoteTags });
     }
     return Promise.resolve();
   }
-  if (!opts?.force && remoteTags.remote === targetRemote && remoteTags.status === "ready") {
+  if (
+    !opts?.force &&
+    remoteTags.remote === targetRemote &&
+    remoteTags.status === RemoteTagsProbeStatus.Ready
+  ) {
     return Promise.resolve();
   }
 
@@ -127,7 +132,7 @@ export function refreshRemoteTags(
   set({
     remoteTags: {
       remote: targetRemote,
-      status: "loading",
+      status: RemoteTagsProbeStatus.Loading,
       tags: sameRemote ? remoteTags.tags : null,
       truncated: sameRemote ? remoteTags.truncated : false,
       pushMatchesFetch: sameRemote ? remoteTags.pushMatchesFetch : false,
@@ -159,7 +164,7 @@ export function refreshRemoteTags(
       set({
         remoteTags: {
           remote: result.remote,
-          status: "ready",
+          status: RemoteTagsProbeStatus.Ready,
           tags: result.tags,
           truncated: result.truncated,
           pushMatchesFetch: result.pushMatchesFetch,
@@ -186,7 +191,7 @@ export function refreshRemoteTags(
       set({
         remoteTags: {
           remote: targetRemote,
-          status: "error",
+          status: RemoteTagsProbeStatus.Error,
           tags: null,
           truncated: false,
           pushMatchesFetch: false,
@@ -213,7 +218,7 @@ export function refreshRemoteTags(
 export function maybeRefreshRemoteTagsAfterFetch(set: RepoSet, get: RepoGet): void {
   const { summary, remotes, graph, remoteTags } = get();
   if (!summary || remotes.length === 0) return;
-  if (!hasLocalTags(graph) && remoteTags.status === "idle") return;
+  if (!hasLocalTags(graph) && remoteTags.status === RemoteTagsProbeStatus.Idle) return;
   void refreshRemoteTags(set, get, { force: true });
 }
 
@@ -250,7 +255,7 @@ export function recordRemoteTagPushed(
   set({
     remoteTags: {
       ...remoteTags,
-      status: "ready",
+      status: RemoteTagsProbeStatus.Ready,
       tags: { ...remoteTags.tags, [name]: entry },
       error: null,
     },

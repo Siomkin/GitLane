@@ -20,6 +20,7 @@ import type { RecentRepo } from "@/store/repoSession";
 import type { TabInfo } from "@/lib/tabs";
 import type { PendingCheckoutRef } from "@/lib/checkoutPending";
 import type { PendingRefWrite } from "@/lib/pendingRefWrites";
+import { RemoteTagsProbeStatus } from "@/lib/tagRemoteStatus";
 import { emptyAdvancedState } from "@/lib/advancedRepoState";
 import {
   CommitFilesState,
@@ -212,7 +213,7 @@ export interface RepoDataState {
 
 export interface RemoteTagsState {
   remote: string | null;
-  status: "idle" | "loading" | "ready" | "error";
+  status: RemoteTagsProbeStatus;
   tags: Record<string, RemoteTagEntry> | null;
   truncated: boolean;
   pushMatchesFetch: boolean;
@@ -222,7 +223,7 @@ export interface RemoteTagsState {
 
 export const emptyRemoteTags: RemoteTagsState = {
   remote: null,
-  status: "idle",
+  status: RemoteTagsProbeStatus.Idle,
   tags: null,
   truncated: false,
   pushMatchesFetch: false,

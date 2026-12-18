@@ -1,7 +1,11 @@
 import { useTranslation } from "react-i18next";
 import { CloudIcon, CloudOffIcon, RefreshIcon, WarningIcon } from "@/components/ui/icons";
 import { InlineSpinner } from "@/components/ui/Loading";
-import { classifyTagRemoteStatus, TagRemoteStatus } from "@/lib/tagRemoteStatus";
+import {
+  classifyTagRemoteStatus,
+  RemoteTagsProbeStatus,
+  TagRemoteStatus,
+} from "@/lib/tagRemoteStatus";
 import { focusRing } from "@/lib/ui";
 import { useRepo } from "@/store/repo";
 
@@ -23,7 +27,7 @@ export function TagContextStatusHeader({
   const remote = remoteTags.remote ?? defaultRemote;
   const status = classifyTagRemoteStatus(name, refOid, sha, remoteTags);
 
-  if (remoteTags.status === "loading") {
+  if (remoteTags.status === RemoteTagsProbeStatus.Loading) {
     return (
       <div className="flex items-center gap-2 py-0.5 text-[11.5px] text-neutral-500 dark:text-neutral-400">
         <InlineSpinner className="h-3 w-3 shrink-0" />
@@ -32,7 +36,7 @@ export function TagContextStatusHeader({
     );
   }
 
-  if (remoteTags.status === "error") {
+  if (remoteTags.status === RemoteTagsProbeStatus.Error) {
     return (
       <div className="flex items-center justify-between gap-2 py-0.5 text-[11.5px] text-neutral-500 dark:text-neutral-400">
         <span className="flex min-w-0 items-center gap-1.5">

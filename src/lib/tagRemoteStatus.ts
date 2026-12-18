@@ -13,9 +13,19 @@ export const TagRemoteStatus = {
 
 export type TagRemoteStatus = (typeof TagRemoteStatus)[keyof typeof TagRemoteStatus];
 
+export const RemoteTagsProbeStatus = {
+  Idle: "idle",
+  Loading: "loading",
+  Ready: "ready",
+  Error: "error",
+} as const;
+
+export type RemoteTagsProbeStatus =
+  (typeof RemoteTagsProbeStatus)[keyof typeof RemoteTagsProbeStatus];
+
 export interface RemoteTagsSnapshot {
   remote: string | null;
-  status: "idle" | "loading" | "ready" | "error";
+  status: RemoteTagsProbeStatus;
   tags: Record<string, RemoteTagEntry> | null;
   truncated: boolean;
 }
@@ -37,7 +47,11 @@ export function classifyTagRemoteStatus(
   commitOid: string | null | undefined,
   snapshot: RemoteTagsSnapshot,
 ): TagRemoteStatus {
-  if (snapshot.remote === null || snapshot.status === "error" || snapshot.tags === null) {
+  if (
+    snapshot.remote === null ||
+    snapshot.status === RemoteTagsProbeStatus.Error ||
+    snapshot.tags === null
+  ) {
     return TagRemoteStatus.Unknown;
   }
   const entry = Object.prototype.hasOwnProperty.call(snapshot.tags, name)

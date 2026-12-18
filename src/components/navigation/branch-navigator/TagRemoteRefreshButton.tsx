@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { RefreshIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 import { defaultRemoteName } from "@/lib/remoteAccounts";
+import { RemoteTagsProbeStatus } from "@/lib/tagRemoteStatus";
 import { focusRing } from "@/lib/ui";
 import { useRepo } from "@/store/repo";
 
@@ -10,7 +11,7 @@ import { useRepo } from "@/store/repo";
 export function TagRemoteRefreshButton({ showLabel = false }: { showLabel?: boolean }) {
   const { t } = useTranslation("navigation");
   const remotes = useRepo((s) => s.remotes);
-  const loading = useRepo((s) => s.remoteTags.status === "loading");
+  const loading = useRepo((s) => s.remoteTags.status === RemoteTagsProbeStatus.Loading);
   const refreshRemoteTags = useRepo((s) => s.refreshRemoteTags);
 
   if (remotes.length === 0) return null;

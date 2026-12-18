@@ -8,10 +8,49 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::{Duration, Instant};
 
+/// Default per-stream byte caps for [`run_output_with_timeout`]: 4 MiB stdout
+/// (matching `git/forge/bounded_output/limits.rs`) and 1 MiB stderr.
+pub(crate) const MAX_TIMED_STDOUT_BYTES: usize = 4 * 1024 * 1024;
+pub(crate) const MAX_TIMED_STDERR_BYTES: usize = 1024 * 1024;
+
 /// Error returned by [`run_output_with_timeout`].
+#[derive(Debug)]
 pub(crate) enum TimedOutputError {
     Launch(std::io::Error),
+    Read(std::io::Error),
+    StdoutTooLarge(usize),
     TimedOut,
+}
+
+fn read_bounded<R: Read>(
+    mut reader: R,
+    max_bytes: usize,
+    drain_overflow: bool,
+) -> std::io::Result<(Vec<u8>, bool)> {
+    let mut buf = Vec::new();
+    let mut chunk = [0_u8; 8192];
+    let mut overflowed = false;
+    loop {
+        match reader.read(&mut chunk) {
+            Ok(0) => return Ok((buf, overflowed)),
+            Ok(n) => {
+                if !overflowed {
+                    if buf.len().saturating_add(n) > max_bytes {
+                        let room = max_bytes.saturating_sub(buf.len());
+                        buf.extend_from_slice(&chunk[..room]);
+                        overflowed = true;
+                        if !drain_overflow {
+                            return Ok((buf, true));
+                        }
+                    } else {
+                        buf.extend_from_slice(&chunk[..n]);
+                    }
+                }
+            }
+            Err(err) if err.kind() == std::io::ErrorKind::Interrupted => {}
+            Err(err) => return Err(err),
+        }
+    }
 }
 
 #[cfg(unix)]
@@ -88,11 +127,14 @@ pub(crate) fn output_within(
 
 /// Run `cmd` in its own process group (Unix) or Job Object with
 /// `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` (Windows) under `timeout`, draining
-/// stdout and stderr concurrently with bounded waits so neither pipe buffers
-/// nor `SIGTERM`-ignoring descendants can block past the deadline.
+/// stdout and stderr concurrently with bounded waits and byte caps so neither
+/// huge outputs nor `SIGTERM`-ignoring descendants can exhaust memory or block
+/// past the deadline.
 pub(crate) fn run_output_with_timeout(
     mut cmd: Command,
     timeout: Duration,
+    max_stdout: usize,
+    max_stderr: usize,
 ) -> Result<Output, TimedOutputError> {
     cmd.stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -115,18 +157,18 @@ pub(crate) fn run_output_with_timeout(
     let (stderr_tx, stderr_rx) = mpsc::sync_channel(1);
 
     std::thread::spawn(move || {
-        let mut buf = Vec::new();
-        if let Some(mut pipe) = stdout_pipe {
-            let _ = pipe.read_to_end(&mut buf);
-        }
-        let _ = stdout_tx.send(buf);
+        let res = match stdout_pipe {
+            Some(pipe) => read_bounded(pipe, max_stdout, false),
+            None => Ok((Vec::new(), false)),
+        };
+        let _ = stdout_tx.send(res);
     });
     std::thread::spawn(move || {
-        let mut buf = Vec::new();
-        if let Some(mut pipe) = stderr_pipe {
-            let _ = pipe.read_to_end(&mut buf);
-        }
-        let _ = stderr_tx.send(buf);
+        let res = match stderr_pipe {
+            Some(pipe) => read_bounded(pipe, max_stderr, true),
+            None => Ok((Vec::new(), false)),
+        };
+        let _ = stderr_tx.send(res);
     });
 
     let child: ChildSlot = Arc::new(Mutex::new(Some(child)));
@@ -140,15 +182,31 @@ pub(crate) fn run_output_with_timeout(
         reap_force(&child);
     };
 
-    let Ok(stdout) = stdout_rx.recv_timeout(deadline.saturating_duration_since(Instant::now()))
-    else {
-        stop_all();
-        return Err(TimedOutputError::TimedOut);
+    let stdout = match stdout_rx.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
+        Ok(Ok((_, true))) => {
+            stop_all();
+            return Err(TimedOutputError::StdoutTooLarge(max_stdout));
+        }
+        Ok(Ok((bytes, false))) => bytes,
+        Ok(Err(err)) => {
+            stop_all();
+            return Err(TimedOutputError::Read(err));
+        }
+        Err(_) => {
+            stop_all();
+            return Err(TimedOutputError::TimedOut);
+        }
     };
-    let Ok(stderr) = stderr_rx.recv_timeout(deadline.saturating_duration_since(Instant::now()))
-    else {
-        stop_all();
-        return Err(TimedOutputError::TimedOut);
+    let stderr = match stderr_rx.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
+        Ok(Ok((bytes, _))) => bytes,
+        Ok(Err(err)) => {
+            stop_all();
+            return Err(TimedOutputError::Read(err));
+        }
+        Err(_) => {
+            stop_all();
+            return Err(TimedOutputError::TimedOut);
+        }
     };
 
     loop {

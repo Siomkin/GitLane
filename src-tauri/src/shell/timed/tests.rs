@@ -92,6 +92,36 @@ fn a_slot_is_reaped_once_and_a_second_reap_does_nothing() {
     assert_eq!(super::reap(&slot), None, "the second reap finds nothing");
 }
 
+#[cfg(unix)]
+#[test]
+fn run_output_with_timeout_rejects_stdout_exceeding_byte_cap() {
+    let mut cmd = std::process::Command::new("sh");
+    cmd.args(["-c", "printf '%0100d' 0"]);
+    let err = super::run_output_with_timeout(cmd, std::time::Duration::from_secs(5), 32, 1024);
+    assert!(
+        matches!(err, Err(super::TimedOutputError::StdoutTooLarge(32))),
+        "stdout exceeding byte cap must fail with StdoutTooLarge"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn run_output_with_timeout_drains_oversized_stderr_without_failing() {
+    let mut cmd = std::process::Command::new("sh");
+    // Write well beyond the 32-byte stderr cap (and beyond a single 8 KiB chunk)
+    // while still writing valid stdout and exiting 0.
+    cmd.args([
+        "-c",
+        "dd if=/dev/zero bs=1024 count=16 2>/dev/null | tr '\\0' 'e' >&2; printf 'ok\\n'",
+    ]);
+    let out = super::run_output_with_timeout(cmd, std::time::Duration::from_secs(5), 1024, 32)
+        .expect("oversized stderr must be drained without breaking the pipe");
+    assert!(out.status.success(), "child should exit cleanly");
+    assert_eq!(out.stdout, b"ok\n");
+    assert_eq!(out.stderr.len(), 32);
+    assert!(out.stderr.iter().all(|&b| b == b'e'));
+}
+
 #[cfg(windows)]
 #[test]
 fn run_output_with_timeout_terminates_windows_descendants() {
@@ -118,7 +148,12 @@ fn run_output_with_timeout_terminates_windows_descendants() {
     cmd.args(["-NoProfile", "-Command", &script]);
 
     let start = Instant::now();
-    let result = super::run_output_with_timeout(cmd, Duration::from_millis(800));
+    let result = super::run_output_with_timeout(
+        cmd,
+        Duration::from_millis(800),
+        super::MAX_TIMED_STDOUT_BYTES,
+        super::MAX_TIMED_STDERR_BYTES,
+    );
     assert!(
         matches!(result, Err(super::TimedOutputError::TimedOut)),
         "expected timeout error"
