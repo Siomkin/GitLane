@@ -112,6 +112,7 @@
         "copied": "Kopiert"
       },
       "pathHintLabel": "Füge dieses Verzeichnis zu deinem Shell-PATH hinzu, um den Befehl in neuen Terminals zu nutzen:",
+      "repairPathHint": "Das Launcher-Verzeichnis fehlt in deinem Benutzer-PATH. Klicke auf „PATH reparieren“, um es für neue Terminals wieder hinzuzufügen.",
       "conflictHint": "Unter {{path}} existiert bereits eine nicht verwaltete Datei. Entferne oder benenne sie vor der Installation um."
     }
   },

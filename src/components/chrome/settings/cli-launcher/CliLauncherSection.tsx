@@ -1,12 +1,13 @@
-// Settings → General "Command Line Tool" section: displays live install state
-// of the `gitlane` CLI launcher, Install / Update / Uninstall actions, and an
-// optional copyable PATH export hint when the target directory is not on PATH.
+// Settings → AI Agents "Command Line Tool" section: displays live install
+// state of the `gitlane` CLI launcher, Install / Update / Uninstall actions,
+// and a copyable PATH export hint (or Windows Repair PATH prompt) when needed.
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import { useCopyFeedback } from "@/hooks/useCopyFeedback";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
-import { isTauri } from "@/lib/platform";
+import { isTauri, isWindows } from "@/lib/platform";
 import {
   CLI_LAUNCHER_CHANGED,
   CLI_LAUNCHER_STATE,
@@ -47,7 +48,7 @@ export function CliLauncherSection() {
   const install = useCliLauncher((s) => s.install);
   const uninstall = useCliLauncher((s) => s.uninstall);
   const applyStatus = useCliLauncher((s) => s.applyStatus);
-  const [copiedHint, setCopiedHint] = useState(false);
+  const hintCopy = useCopyFeedback();
 
   useEffect(() => {
     if (!isTauri) return;
@@ -58,7 +59,7 @@ export function CliLauncherSection() {
       CLI_LAUNCHER_CHANGED,
       cliLauncherChangedEventSchema,
       (event) => {
-        if (!disposed) applyStatus(event.status);
+        if (!disposed) applyStatus(event.status, event.ok);
       },
     ).then((fn) => {
       if (disposed) {
@@ -77,19 +78,14 @@ export function CliLauncherSection() {
 
   const command = status?.command ?? "gitlane";
   const state = status?.state ?? null;
+  const pathHint = status?.pathHint;
   const showPathHint =
-    status?.state === CLI_LAUNCHER_STATE.Installed && !status.onPath && Boolean(status.pathHint);
+    status?.state === CLI_LAUNCHER_STATE.Installed && !status.onPath && Boolean(pathHint);
   const showRepairPath =
-    status?.state === CLI_LAUNCHER_STATE.Installed && !status.onPath && !status.pathHint;
-
-  const handleCopyHint = () => {
-    const hint = status?.pathHint;
-    if (!hint || !navigator.clipboard?.writeText) return;
-    void navigator.clipboard.writeText(hint).then(() => {
-      setCopiedHint(true);
-      window.setTimeout(() => setCopiedHint(false), 1800);
-    });
-  };
+    isWindows &&
+    status?.state === CLI_LAUNCHER_STATE.Installed &&
+    !status.onPath &&
+    !pathHint;
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -192,7 +188,7 @@ export function CliLauncherSection() {
           </div>
         )}
 
-        {showPathHint && status?.pathHint && (
+        {showPathHint && pathHint && (
           <div className="mt-2.5 rounded-lg border border-amber-500/25 bg-amber-500/[0.06] p-2.5">
             <div className="text-[11.5px] text-amber-800 dark:text-amber-300">
               {t("general.cliLauncher.pathHintLabel")}
@@ -202,18 +198,27 @@ export function CliLauncherSection() {
                 data-testid="cli-launcher-path-hint"
                 className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap rounded bg-black/[0.05] px-2 py-1 font-mono text-[11px] text-neutral-800 dark:bg-white/[0.06] dark:text-neutral-100"
               >
-                {status.pathHint}
+                {pathHint}
               </code>
               <button
                 type="button"
-                onClick={handleCopyHint}
+                onClick={() => void hintCopy.copy(pathHint)}
                 className={SECONDARY_BTN_CLS}
               >
-                {copiedHint
+                {hintCopy.copied
                   ? t("general.cliLauncher.actions.copied")
                   : t("general.cliLauncher.actions.copy")}
               </button>
             </div>
+          </div>
+        )}
+
+        {showRepairPath && (
+          <div
+            data-testid="cli-launcher-repair-hint"
+            className="mt-2.5 rounded-lg border border-amber-500/25 bg-amber-500/[0.06] p-2.5 text-[11.5px] text-amber-800 dark:text-amber-300"
+          >
+            {t("general.cliLauncher.repairPathHint")}
           </div>
         )}
 

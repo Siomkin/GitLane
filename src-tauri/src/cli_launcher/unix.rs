@@ -1,13 +1,15 @@
 //! Unix (macOS & Linux) implementation of the `gitlane` command-line launcher.
 
-use std::fs;
-use std::os::unix::fs::PermissionsExt;
+use std::fs::{self, OpenOptions};
+use std::io::Write;
+use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use super::shim::{
-    LauncherProfile, ShimInspection, format_posix_path_hint, inspect_shim, render_posix_shim,
-    unix_path_contains_dir,
+    LauncherProfile, ShimInspection, format_posix_path_hint, inspect_shim, read_shim_header,
+    render_posix_shim, unix_path_contains_dir,
 };
 use super::{CliLauncherState, CliLauncherStatus};
 
@@ -103,7 +105,7 @@ pub(super) fn status_in(env: &UnixEnv) -> CliLauncherStatus {
             if !meta.file_type().is_file() {
                 CliLauncherState::Conflict
             } else {
-                match fs::read_to_string(&path) {
+                match read_shim_header(&path) {
                     Ok(content) => match inspect_shim(&content, env.profile.posix_marker()) {
                         ShimInspection::Unmanaged => CliLauncherState::Conflict,
                         ShimInspection::Owned {
@@ -201,7 +203,7 @@ fn resolve_launcher_path(env: &UnixEnv) -> PathBuf {
         let candidate = dir.join(cmd);
         if let Ok(meta) = fs::symlink_metadata(&candidate)
             && meta.file_type().is_file()
-            && let Ok(content) = fs::read_to_string(&candidate)
+            && let Ok(content) = read_shim_header(&candidate)
             && matches!(inspect_shim(&content, marker), ShimInspection::Owned { .. })
         {
             return candidate;
@@ -229,12 +231,28 @@ fn is_dir_writable(dir: &Path) -> bool {
 }
 
 fn write_executable_atomic(parent: &Path, target: &Path, content: &str) -> Result<(), String> {
+    static COUNTER: AtomicU64 = AtomicU64::new(0);
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| d.as_nanos());
-    let temp = parent.join(format!(".gitlane-cli-{}-{nanos}.tmp", std::process::id()));
-    fs::write(&temp, content.as_bytes())
-        .map_err(|err| format!("failed to write temporary launcher: {err}"))?;
+    let seq = COUNTER.fetch_add(1, Ordering::Relaxed);
+    let temp = parent.join(format!(
+        ".gitlane-cli-{}-{nanos}-{seq}.tmp",
+        std::process::id()
+    ));
+    let mut file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o755)
+        .open(&temp)
+        .map_err(|err| format!("failed to create temporary launcher: {err}"))?;
+    if let Err(err) = file.write_all(content.as_bytes()) {
+        drop(file);
+        let _ = fs::remove_file(&temp);
+        return Err(format!("failed to write temporary launcher: {err}"));
+    }
+    drop(file);
+    // Re-apply 0o755 explicitly so a restrictive process umask cannot strip execute bits.
     if let Err(err) = fs::set_permissions(&temp, fs::Permissions::from_mode(0o755)) {
         let _ = fs::remove_file(&temp);
         return Err(format!("failed to chmod launcher: {err}"));

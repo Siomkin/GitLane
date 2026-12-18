@@ -112,18 +112,19 @@ fn handle_install_cli_menu(app: &AppHandle) {
     let app = app.clone();
     std::thread::spawn(move || {
         let notify_app = app.clone();
-        let result = crate::cli_launcher::install_with_notify(|status| {
+        let result = crate::cli_launcher::install_with_notify(|status, ok| {
             crate::events::emit(
                 &notify_app,
                 crate::events::CLI_LAUNCHER_CHANGED,
                 crate::events::CliLauncherChangedEvent {
                     status: status.clone(),
+                    ok,
                 },
             );
         });
         match result {
             Ok(status) => {
-                let mut body = format!("Installed `{}` at:\n{}", status.command, status.path);
+                let mut body = format!("Installed \"{}\" at:\n{}", status.command, status.path);
                 if let Some(hint) = status.path_hint.as_deref() {
                     body.push_str("\n\nAdd its directory to your PATH:\n");
                     body.push_str(hint);

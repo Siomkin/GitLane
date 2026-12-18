@@ -154,6 +154,7 @@ export interface OpenPathsRequestedEvent {
  * refreshed launcher status emitted after an out-of-band menu install. */
 export interface CliLauncherChangedEvent {
   status: CliLauncherStatus;
+  ok: boolean;
 }
 
 // ---- schemas ----
@@ -237,6 +238,7 @@ export const openPathsRequestedEventSchema = z.object({
 
 export const cliLauncherChangedEventSchema = z.object({
   status: cliLauncherStatusSchema,
+  ok: z.boolean(),
 });
 
 // ---- compile-time guards: schema output ≡ documented interface ----

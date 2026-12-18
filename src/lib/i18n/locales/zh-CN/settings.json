@@ -112,6 +112,7 @@
         "copied": "已复制"
       },
       "pathHintLabel": "将此目录添加到 Shell PATH，即可在新终端中运行命令：",
+      "repairPathHint": "启动器目录不在你的用户 PATH 中。点击“修复 PATH”以重新将其添加到新终端。",
       "conflictHint": "{{path}} 已存在非 GitLane 管理的文件。请先移除或重命名该文件后再安装。"
     }
   },

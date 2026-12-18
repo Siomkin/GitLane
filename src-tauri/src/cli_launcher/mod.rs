@@ -92,38 +92,31 @@ pub fn status() -> Result<CliLauncherStatus, String> {
     with_launcher_lock(status_unlocked)
 }
 
-/// Install or update the GitLane-owned CLI launcher, notifying `on_status`
-/// while still holding the shared launcher lock so emitted events stay in
-/// strict serialization order.
+/// Install or update the GitLane-owned CLI launcher under the shared lock.
+pub fn install() -> Result<CliLauncherStatus, String> {
+    with_launcher_lock(install_unlocked)
+}
+
+/// Remove the GitLane-owned CLI launcher (refusing to delete unmanaged files)
+/// under the shared lock.
+pub fn uninstall() -> Result<CliLauncherStatus, String> {
+    with_launcher_lock(uninstall_unlocked)
+}
+
+/// Install or update the GitLane-owned CLI launcher from an out-of-band native
+/// surface (the macOS app menu), notifying `on_status(status, succeeded)` while
+/// still holding the shared launcher lock so emitted events stay ordered.
+#[cfg(target_os = "macos")]
 pub fn install_with_notify(
-    on_status: impl FnOnce(&CliLauncherStatus),
+    on_status: impl FnOnce(&CliLauncherStatus, bool),
 ) -> Result<CliLauncherStatus, String> {
     with_launcher_lock(|| {
         let result = install_unlocked();
         match &result {
-            Ok(status) => on_status(status),
+            Ok(status) => on_status(status, true),
             Err(_) => {
                 if let Ok(status) = status_unlocked() {
-                    on_status(&status);
-                }
-            }
-        }
-        result
-    })
-}
-
-/// Remove the GitLane-owned CLI launcher (refusing to delete unmanaged files),
-/// notifying `on_status` while still holding the shared launcher lock.
-pub fn uninstall_with_notify(
-    on_status: impl FnOnce(&CliLauncherStatus),
-) -> Result<CliLauncherStatus, String> {
-    with_launcher_lock(|| {
-        let result = uninstall_unlocked();
-        match &result {
-            Ok(status) => on_status(status),
-            Err(_) => {
-                if let Ok(status) = status_unlocked() {
-                    on_status(&status);
+                    on_status(&status, false);
                 }
             }
         }

@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import type { CliLauncherStatus } from "@/lib/api";
 
 const invokeMock = vi.hoisted(() => vi.fn());
+const platformMock = vi.hoisted(() => ({ isTauri: true, isWindows: false }));
 const listenHandlers = vi.hoisted(
   () => new Map<string, (event: { payload: unknown }) => void>(),
 );
@@ -16,7 +17,14 @@ vi.mock("@tauri-apps/api/event", () => ({
   }),
   emit: vi.fn(),
 }));
-vi.mock("@/lib/platform", () => ({ isTauri: true }));
+vi.mock("@/lib/platform", () => ({
+  get isTauri() {
+    return platformMock.isTauri;
+  },
+  get isWindows() {
+    return platformMock.isWindows;
+  },
+}));
 
 import { CLI_LAUNCHER_CHANGED } from "@/lib/api";
 import { useCliLauncher } from "@/store/cliLauncher";
@@ -57,6 +65,8 @@ const CONFLICT: CliLauncherStatus = {
 
 beforeEach(() => {
   invokeMock.mockReset();
+  platformMock.isTauri = true;
+  platformMock.isWindows = false;
   listenHandlers.clear();
   unlistenMock.mockReset();
   useCliLauncher.setState({
@@ -118,13 +128,21 @@ describe("CliLauncherSection", () => {
 
     const handler = listenHandlers.get(CLI_LAUNCHER_CHANGED);
     expect(handler).toBeDefined();
+    useCliLauncher.setState({ error: "Refusing to overwrite unmanaged file" });
     act(() => {
-      handler?.({ payload: { status: CONFLICT } });
+      handler?.({ payload: { status: CONFLICT, ok: false } });
     });
 
     expect(screen.getByTestId("cli-launcher-badge")).toHaveTextContent("Conflict");
     expect(screen.getByText(/unmanaged file already exists/i)).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Refusing to overwrite unmanaged file");
     expect(screen.queryByRole("button", { name: "Install" })).toBeNull();
+
+    act(() => {
+      handler?.({ payload: { status: INSTALLED_OFF_PATH, ok: true } });
+    });
+    expect(screen.getByTestId("cli-launcher-badge")).toHaveTextContent("Installed");
+    expect(screen.queryByRole("alert")).toBeNull();
 
     unmount();
     expect(unlistenMock).toHaveBeenCalledTimes(1);
@@ -185,7 +203,7 @@ describe("CliLauncherSection", () => {
     );
   });
 
-  it("offers Repair PATH backed by cli_launcher_install when installed off PATH without a shell hint", async () => {
+  it("offers Repair PATH and context hint on Windows when installed off PATH, and hides it on Unix", async () => {
     const windowsOffPath: CliLauncherStatus = {
       state: "installed",
       command: "gitlane",
@@ -201,16 +219,28 @@ describe("CliLauncherSection", () => {
       return Promise.reject(new Error(`unexpected: ${cmd}`));
     });
 
+    // Non-Windows must never show Repair PATH even if pathHint is absent.
+    const unixView = render(<CliLauncherSection />);
+    await waitFor(() =>
+      expect(screen.getByTestId("cli-launcher-badge")).toHaveTextContent("Installed"),
+    );
+    expect(screen.queryByRole("button", { name: "Repair PATH" })).toBeNull();
+    expect(screen.queryByTestId("cli-launcher-repair-hint")).toBeNull();
+    unixView.unmount();
+
+    platformMock.isWindows = true;
     render(<CliLauncherSection />);
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "Repair PATH" })).toBeEnabled(),
     );
+    expect(screen.getByTestId("cli-launcher-repair-hint")).toHaveTextContent(/missing from your user PATH/i);
     expect(screen.queryByTestId("cli-launcher-path-hint")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Repair PATH" }));
     await waitFor(() =>
       expect(screen.queryByRole("button", { name: "Repair PATH" })).toBeNull(),
     );
+    expect(screen.queryByTestId("cli-launcher-repair-hint")).toBeNull();
     expect(invokeMock).toHaveBeenCalledWith("cli_launcher_install");
   });
 });

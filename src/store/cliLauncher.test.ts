@@ -45,45 +45,65 @@ describe("useCliLauncher", () => {
     await useCliLauncher.getState().load();
     expect(useCliLauncher.getState().status).toEqual(NOT_INSTALLED);
     expect(useCliLauncher.getState().error).toBeNull();
+    invokeMock.mockClear();
 
     await useCliLauncher.getState().install();
     expect(useCliLauncher.getState().status).toEqual(INSTALLED_OFF_PATH);
     expect(useCliLauncher.getState().busy).toBe(false);
+    expect(invokeMock).toHaveBeenCalledTimes(1);
+    expect(invokeMock).toHaveBeenCalledWith("cli_launcher_install");
 
+    invokeMock.mockClear();
     await useCliLauncher.getState().uninstall();
     expect(useCliLauncher.getState().status).toEqual(NOT_INSTALLED);
+    expect(invokeMock).toHaveBeenCalledTimes(1);
+    expect(invokeMock).toHaveBeenCalledWith("cli_launcher_uninstall");
   });
 
-  it("captures errors from load, install, and uninstall without throwing", async () => {
+  it("captures errors from load, install, and uninstall and refreshes live status on mutation failure", async () => {
     invokeMock.mockRejectedValueOnce(new Error("status failed"));
     await useCliLauncher.getState().load();
     expect(useCliLauncher.getState().error).toContain("status failed");
 
-    invokeMock.mockRejectedValueOnce(new Error("conflict on disk"));
+    const conflict: CliLauncherStatus = { ...NOT_INSTALLED, state: "conflict" };
+    invokeMock
+      .mockRejectedValueOnce(new Error("conflict on disk"))
+      .mockResolvedValueOnce(conflict);
     await useCliLauncher.getState().install();
     expect(useCliLauncher.getState().error).toContain("conflict on disk");
+    expect(useCliLauncher.getState().status).toEqual(conflict);
 
-    invokeMock.mockRejectedValueOnce(new Error("cannot remove"));
+    invokeMock
+      .mockRejectedValueOnce(new Error("cannot remove"))
+      .mockResolvedValueOnce(conflict);
     await useCliLauncher.getState().uninstall();
     expect(useCliLauncher.getState().error).toContain("cannot remove");
+    expect(useCliLauncher.getState().status).toEqual(conflict);
   });
 
-  it("applies pushed status updates while preserving existing mutation errors", () => {
+  it("clears prior errors on successful external install events and preserves them on failed refreshes", () => {
     useCliLauncher.setState({ error: "write denied", busy: true });
-    useCliLauncher.getState().applyStatus(INSTALLED_OFF_PATH);
+    useCliLauncher.getState().applyStatus(NOT_INSTALLED, false);
 
-    expect(useCliLauncher.getState().status).toEqual(INSTALLED_OFF_PATH);
+    expect(useCliLauncher.getState().status).toEqual(NOT_INSTALLED);
     expect(useCliLauncher.getState().error).toBe("write denied");
     expect(useCliLauncher.getState().busy).toBe(false);
+
+    // Out-of-band macOS menu install succeeds and clears the stale error banner.
+    useCliLauncher.getState().applyStatus(INSTALLED_OFF_PATH, true);
+    expect(useCliLauncher.getState().status).toEqual(INSTALLED_OFF_PATH);
+    expect(useCliLauncher.getState().error).toBeNull();
   });
 
-  it("preserves a failed mutation error when a delayed status event arrives afterward", async () => {
-    invokeMock.mockRejectedValueOnce(new Error("write denied"));
+  it("preserves a failed mutation error when a non-success status event arrives afterward", async () => {
+    invokeMock
+      .mockRejectedValueOnce(new Error("write denied"))
+      .mockResolvedValueOnce(NOT_INSTALLED);
     await useCliLauncher.getState().install();
     expect(useCliLauncher.getState().error).toBe("write denied");
 
-    // Delayed CLI_LAUNCHER_CHANGED event from the failed mutation must not erase the error.
-    useCliLauncher.getState().applyStatus(NOT_INSTALLED);
+    // Failed-refresh CLI_LAUNCHER_CHANGED event must not erase the error.
+    useCliLauncher.getState().applyStatus(NOT_INSTALLED, false);
     expect(useCliLauncher.getState().status).toEqual(NOT_INSTALLED);
     expect(useCliLauncher.getState().error).toBe("write denied");
 
@@ -232,6 +252,78 @@ describe("useCliLauncher", () => {
     await uninstallPromise;
 
     expect(useCliLauncher.getState().status).toEqual(INSTALLED_OFF_PATH);
+    expect(useCliLauncher.getState().busy).toBe(false);
+  });
+
+  it("does not restore a superseded mutation error when a successful external install arrives mid-reconciliation", async () => {
+    let rejectInstall!: (error: Error) => void;
+    let resolveReconcile!: (status: CliLauncherStatus) => void;
+    let markReconcileStarted!: () => void;
+    const reconcileStarted = new Promise<void>((resolve) => {
+      markReconcileStarted = resolve;
+    });
+
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "cli_launcher_install") {
+        return new Promise<CliLauncherStatus>((_, reject) => {
+          rejectInstall = reject;
+        });
+      }
+      if (cmd === "cli_launcher_status") {
+        markReconcileStarted();
+        return new Promise<CliLauncherStatus>((resolve) => {
+          resolveReconcile = resolve;
+        });
+      }
+      return Promise.reject(new Error(`unexpected command: ${cmd}`));
+    });
+
+    const installPromise = useCliLauncher.getState().install();
+    rejectInstall(new Error("write denied"));
+
+    await reconcileStarted;
+
+    // A successful macOS menu install arrives while the failed Settings install
+    // is still reconciling.
+    useCliLauncher.getState().applyStatus(INSTALLED_OFF_PATH, true);
+    expect(useCliLauncher.getState().status).toEqual(INSTALLED_OFF_PATH);
+    expect(useCliLauncher.getState().error).toBeNull();
+
+    // Older reconciliation settles; neither the stale status nor the superseded
+    // "write denied" error may overwrite the successful menu install.
+    resolveReconcile(NOT_INSTALLED);
+    await installPromise;
+
+    expect(useCliLauncher.getState().status).toEqual(INSTALLED_OFF_PATH);
+    expect(useCliLauncher.getState().error).toBeNull();
+    expect(useCliLauncher.getState().busy).toBe(false);
+  });
+
+  it("preserves a subsequent uninstall error when a successful external install event arrived during uninstall", async () => {
+    let rejectUninstall!: (error: Error) => void;
+
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "cli_launcher_uninstall") {
+        return new Promise<CliLauncherStatus>((_, reject) => {
+          rejectUninstall = reject;
+        });
+      }
+      if (cmd === "cli_launcher_status") {
+        return Promise.resolve(INSTALLED_OFF_PATH);
+      }
+      return Promise.reject(new Error(`unexpected command: ${cmd}`));
+    });
+
+    const uninstallPromise = useCliLauncher.getState().uninstall();
+
+    // A successful macOS menu install completes before Settings uninstall rejects.
+    useCliLauncher.getState().applyStatus(INSTALLED_OFF_PATH, true);
+
+    rejectUninstall(new Error("cannot remove"));
+    await uninstallPromise;
+
+    expect(useCliLauncher.getState().status).toEqual(INSTALLED_OFF_PATH);
+    expect(useCliLauncher.getState().error).toBe("cannot remove");
     expect(useCliLauncher.getState().busy).toBe(false);
   });
 

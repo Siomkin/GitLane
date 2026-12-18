@@ -12,8 +12,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use super::shim::{
-    LauncherProfile, ShimInspection, inspect_shim, render_windows_shim, windows_path_add_dir,
-    windows_path_contains_dir, windows_path_remove_dir,
+    LauncherProfile, ShimInspection, inspect_shim, read_shim_header, render_windows_shim,
+    windows_path_add_dir, windows_path_contains_dir, windows_path_remove_dir,
 };
 use super::{CliLauncherState, CliLauncherStatus};
 
@@ -216,7 +216,7 @@ fn inspect_status(paths: &WindowsPaths, env: &dyn WindowsEnv) -> Result<CliLaunc
             if !meta.file_type().is_file() {
                 CliLauncherState::Conflict
             } else {
-                match fs::read_to_string(&paths.shim_path) {
+                match read_shim_header(&paths.shim_path) {
                     Ok(content) => match inspect_shim(&content, paths.profile.windows_marker()) {
                         ShimInspection::Unmanaged => CliLauncherState::Conflict,
                         ShimInspection::Owned {
@@ -251,7 +251,7 @@ fn inspect_status(paths: &WindowsPaths, env: &dyn WindowsEnv) -> Result<CliLaunc
 }
 
 fn read_existing_path_managed(paths: &WindowsPaths) -> bool {
-    let Ok(content) = fs::read_to_string(&paths.shim_path) else {
+    let Ok(content) = read_shim_header(&paths.shim_path) else {
         return false;
     };
     matches!(

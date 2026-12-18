@@ -1,5 +1,5 @@
 // Shared frontend state for the installable `gitlane` CLI launcher. Keeps
-// Settings → General and out-of-band macOS app menu installs synchronized.
+// Settings → AI Agents and out-of-band macOS app menu installs synchronized.
 
 import { create } from "zustand";
 import { api, type CliLauncherStatus } from "@/lib/api";
@@ -16,21 +16,34 @@ export interface CliLauncherStoreState {
   install: () => Promise<void>;
   /** Uninstall the GitLane-owned CLI launcher. */
   uninstall: () => Promise<void>;
-  /** Apply a refreshed status pushed over `CLI_LAUNCHER_CHANGED`. */
-  applyStatus: (status: CliLauncherStatus) => void;
+  /** Apply a refreshed status pushed over `CLI_LAUNCHER_CHANGED`. Pass
+   *  `clearError = true` when the out-of-band install succeeded. */
+  applyStatus: (status: CliLauncherStatus, clearError?: boolean) => void;
 }
+
+const MUTATION_KIND = {
+  Install: "install",
+  Uninstall: "uninstall",
+} as const;
+
+type MutationKind = (typeof MUTATION_KIND)[keyof typeof MUTATION_KIND];
 
 const readLease = requestLease();
 const mutationLease = requestLease();
 let activeMutations = 0;
 let externalEventDuringMutation = false;
+let externalSuccessDuringMutation = false;
 
 export const useCliLauncher = create<CliLauncherStoreState>()((set, get) => {
-  const runMutation = async (run: () => Promise<CliLauncherStatus>) => {
+  const runMutation = async (
+    kind: MutationKind,
+    run: () => Promise<CliLauncherStatus>,
+  ) => {
     const token = mutationLease.claim();
     readLease.claim();
     activeMutations += 1;
     externalEventDuringMutation = false;
+    externalSuccessDuringMutation = false;
     set({ busy: true, loading: false, error: null });
 
     let mutationError: string | null = null;
@@ -44,26 +57,37 @@ export const useCliLauncher = create<CliLauncherStoreState>()((set, get) => {
 
       if (!mutationLease.isCurrent(token)) return;
 
-      if (externalEventDuringMutation) {
-        // An out-of-band CLI_LAUNCHER_CHANGED event arrived while this mutation
-        // was in flight; reconcile against Rust's authoritative post-lock state.
+      if (externalEventDuringMutation || mutationError !== null) {
+        // Either an out-of-band CLI_LAUNCHER_CHANGED event arrived mid-flight
+        // or the mutation failed (e.g. a newly created conflicting file on
+        // disk); reconcile against Rust's authoritative post-lock state.
         // Claim a read token so any newer event arriving mid-reconciliation
         // invalidates this snapshot instead of being overwritten by it.
         const reconcileToken = readLease.claim();
         try {
           const live = await api.cliLauncherStatus();
-          if (mutationLease.isCurrent(token) && readLease.isCurrent(reconcileToken)) {
-            set({ status: live, error: mutationError });
-          } else if (mutationLease.isCurrent(token) && mutationError !== null) {
-            set({ error: mutationError });
+          if (!mutationLease.isCurrent(token)) return;
+          const nextError =
+            kind === MUTATION_KIND.Install && externalSuccessDuringMutation
+              ? null
+              : mutationError;
+          if (readLease.isCurrent(reconcileToken)) {
+            set({ status: live, error: nextError });
+          } else if (nextError !== null) {
+            set({ error: nextError });
           }
         } catch (e) {
-          if (mutationLease.isCurrent(token)) {
-            set({ error: mutationError ?? String(e instanceof Error ? e.message : e) });
+          if (!mutationLease.isCurrent(token)) return;
+          const nextError =
+            kind === MUTATION_KIND.Install && externalSuccessDuringMutation
+              ? null
+              : mutationError;
+          if (nextError !== null) {
+            set({ error: nextError });
+          } else if (readLease.isCurrent(reconcileToken)) {
+            set({ error: String(e instanceof Error ? e.message : e) });
           }
         }
-      } else if (mutationError !== null) {
-        set({ error: mutationError });
       } else if (mutationStatus !== null) {
         set({ status: mutationStatus, error: null });
       }
@@ -101,20 +125,31 @@ export const useCliLauncher = create<CliLauncherStoreState>()((set, get) => {
       }
     },
 
-    install: () => runMutation(() => api.cliLauncherInstall()),
+    install: () => runMutation(MUTATION_KIND.Install, () => api.cliLauncherInstall()),
 
-    uninstall: () => runMutation(() => api.cliLauncherUninstall()),
+    uninstall: () => runMutation(MUTATION_KIND.Uninstall, () => api.cliLauncherUninstall()),
 
-    applyStatus: (status) => {
+    applyStatus: (status, clearError = false) => {
       readLease.claim();
       if (activeMutations > 0) {
         externalEventDuringMutation = true;
-        set({ status, loading: false });
+        if (clearError) {
+          externalSuccessDuringMutation = true;
+        }
+        set(
+          clearError
+            ? { status, loading: false, error: null }
+            : { status, loading: false },
+        );
         return;
       }
-      // Preserve any existing mutation error across status-only notifications;
-      // errors clear on a new explicit operation or confirmed successful load/mutation.
-      set({ status, loading: false, busy: false });
+      // Clear any prior error when an out-of-band menu install succeeds; keep
+      // existing errors across status-only refreshes after a failure.
+      set(
+        clearError
+          ? { status, loading: false, busy: false, error: null }
+          : { status, loading: false, busy: false },
+      );
     },
   };
 });

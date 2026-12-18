@@ -112,6 +112,7 @@
         "copied": "Copied"
       },
       "pathHintLabel": "Add this directory to your shell PATH to run the command from new terminals:",
+      "repairPathHint": "The launcher directory is missing from your user PATH. Click Repair PATH to add it back for new terminals.",
       "conflictHint": "An unmanaged file already exists at {{path}}. Remove or rename it before installing."
     }
   },

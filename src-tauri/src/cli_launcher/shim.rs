@@ -4,8 +4,14 @@
 //! Kept platform-independent so Linux PR CI exercises macOS, Linux, and Windows
 //! shim generation, escaping, and conflict/update logic under `cargo test`.
 
-#[cfg(any(unix, test))]
+use std::fs::File;
+use std::io::Read;
 use std::path::Path;
+
+/// Maximum bytes read from a candidate launcher file when checking for
+/// GitLane's ownership header. Keeps status checks bounded even if a large
+/// unmanaged binary occupies the target path.
+pub(crate) const MAX_SHIM_HEADER_BYTES: u64 = 4 * 1024;
 
 #[cfg(any(unix, test))]
 pub(crate) const POSIX_MARKER_RELEASE: &str = "# gitlane-cli-launcher";
@@ -38,7 +44,7 @@ impl LauncherProfile {
         }
     }
 
-    #[cfg(unix)]
+    #[cfg(any(unix, test))]
     pub(crate) const fn unix_command_name(self) -> &'static str {
         match self {
             Self::Release => "gitlane",
@@ -131,10 +137,15 @@ pub(crate) fn render_posix_shim(
     let encoded_target = serde_json::to_string(target_exe)
         .map_err(|err| format!("failed to encode target metadata: {err}"))?;
     let marker = profile.posix_marker();
+    let cmd = profile.unix_command_name();
     Ok(format!(
         "#!/bin/sh\n\
          {marker}\n\
          {POSIX_TARGET_PREFIX}{encoded_target}\n\
+         if [ ! -x {escaped} ]; then\n\
+         \x20\x20printf '%s: executable not found at %s. Update the CLI launcher in GitLane Settings.\\n' '{cmd}' {escaped} >&2\n\
+         \x20\x20exit 127\n\
+         fi\n\
          for arg in \"$@\"; do\n\
          \x20\x20case \"$arg\" in\n\
          \x20\x20\x20\x20--) break ;;\n\
@@ -164,13 +175,15 @@ pub(crate) fn render_windows_shim(
          {marker}\r\n\
          {WINDOWS_TARGET_PREFIX}{encoded_target}\r\n\
          {WINDOWS_PATH_MANAGED_PREFIX}{managed_str}\r\n\
-         for %%A in (%*) do (\r\n\
-         \x20\x20if \"%%~A\"==\"--\" goto :launch\r\n\
-         \x20\x20if \"%%~A\"==\"-h\" goto :sync\r\n\
-         \x20\x20if \"%%~A\"==\"--help\" goto :sync\r\n\
-         \x20\x20if \"%%~A\"==\"-V\" goto :sync\r\n\
-         \x20\x20if \"%%~A\"==\"--version\" goto :sync\r\n\
-         )\r\n\
+         :check_args\r\n\
+         if \"%~1\"==\"\" if \"%1\"==\"\" goto :launch\r\n\
+         if \"%~1\"==\"--\" goto :launch\r\n\
+         if \"%~1\"==\"-h\" goto :sync\r\n\
+         if \"%~1\"==\"--help\" goto :sync\r\n\
+         if \"%~1\"==\"-V\" goto :sync\r\n\
+         if \"%~1\"==\"--version\" goto :sync\r\n\
+         shift\r\n\
+         goto :check_args\r\n\
          :launch\r\n\
          start \"\" \"{escaped}\" %*\r\n\
          exit /b 0\r\n\
@@ -178,6 +191,22 @@ pub(crate) fn render_windows_shim(
          \"{escaped}\" %*\r\n\
          exit /b %ERRORLEVEL%\r\n"
     ))
+}
+
+/// Read at most [`MAX_SHIM_HEADER_BYTES`] from `path` as UTF-8 for ownership
+/// inspection, avoiding loading large unmanaged binaries into memory.
+pub(crate) fn read_shim_header(path: &Path) -> std::io::Result<String> {
+    let file = File::open(path)?;
+    let mut buf = Vec::new();
+    file.take(MAX_SHIM_HEADER_BYTES).read_to_end(&mut buf)?;
+    match std::str::from_utf8(&buf) {
+        Ok(text) => Ok(text.to_owned()),
+        // A valid UTF-8 script over the byte cap may end mid-codepoint.
+        Err(err) if err.error_len().is_none() => {
+            Ok(String::from_utf8_lossy(&buf[..err.valid_up_to()]).into_owned())
+        }
+        Err(err) => Err(std::io::Error::new(std::io::ErrorKind::InvalidData, err)),
+    }
 }
 
 /// Inspect an existing file to determine whether it carries the expected
@@ -303,13 +332,15 @@ fn normalize_windows_path_segment(segment: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    use std::fs;
     use std::path::Path;
+    use std::time::{SystemTime, UNIX_EPOCH};
 
     use super::{
-        LauncherProfile, ShimInspection, escape_posix_single_quoted, escape_windows_batch_quoted,
-        format_posix_path_hint, inspect_shim, render_posix_shim, render_windows_shim,
-        unix_path_contains_dir, windows_path_add_dir, windows_path_contains_dir,
-        windows_path_remove_dir,
+        LauncherProfile, MAX_SHIM_HEADER_BYTES, ShimInspection, escape_posix_single_quoted,
+        escape_windows_batch_quoted, format_posix_path_hint, inspect_shim, read_shim_header,
+        render_posix_shim, render_windows_shim, unix_path_contains_dir, windows_path_add_dir,
+        windows_path_contains_dir, windows_path_remove_dir,
     };
 
     #[test]
@@ -320,6 +351,20 @@ mod tests {
 
         let expected_escaped =
             "'/Applications/GitLane'\\''s $HOME `id` \"App\"/Contents/MacOS/GitLane'";
+        assert!(
+            shim.contains(&format!("if [ ! -x {expected_escaped} ]; then")),
+            "POSIX shim must verify target executable exists before background launch"
+        );
+        assert!(
+            shim.contains(&format!(
+                "printf '%s: executable not found at %s. Update the CLI launcher in GitLane Settings.\\n' 'gitlane' {expected_escaped} >&2"
+            )),
+            "POSIX shim must report missing executable literally without double-quote expansion"
+        );
+        assert!(
+            shim.contains("exit 127"),
+            "POSIX shim must exit 127 when target executable is missing"
+        );
         assert!(
             shim.contains(&format!("exec {expected_escaped} \"$@\"")),
             "POSIX shim must single-quote escape executable for sync exec"
@@ -371,6 +416,15 @@ mod tests {
         assert!(
             shim.contains("setlocal DisableDelayedExpansion"),
             "Windows shim must disable delayed expansion so `!VAR!` never expands"
+        );
+        assert!(
+            shim.contains(":check_args\r\nif \"%~1\"==\"\" if \"%1\"==\"\" goto :launch\r\n")
+                && shim.contains("shift\r\ngoto :check_args\r\n"),
+            "Windows shim must scan args with a shift loop so parentheses and wildcards do not break cmd.exe"
+        );
+        assert!(
+            !shim.contains("for %%A in (%*)"),
+            "Windows shim must not use `for %%A in (%*)` which breaks on `)` and globs `*`/`?`"
         );
         assert!(
             shim.contains(r#""C:\Users\Alice & Bob\AppData\Local\%%TEMP%%\!VAR!(x)\GitLane.exe""#),
@@ -457,5 +511,51 @@ mod tests {
             removed_path, initial,
             "removing GitLane bin dir must preserve unrelated PATH segments in order"
         );
+    }
+
+    #[test]
+    fn read_shim_header_caps_reads_and_rejects_binary_files() {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .expect("system clock after epoch")
+            .as_nanos();
+        let dir = std::env::temp_dir().join(format!(
+            "gitlane-shim-header-{}-{nanos}",
+            std::process::id()
+        ));
+        fs::create_dir_all(&dir).expect("create temp test dir");
+
+        // Large valid UTF-8 file where the 4 KiB cap splits a multi-byte character.
+        let utf8_path = dir.join("large-utf8.sh");
+        let mut text = String::from("#!/bin/sh\n# gitlane-cli-launcher\n# target: \"/bin/a\"\n");
+        let cap = usize::try_from(MAX_SHIM_HEADER_BYTES).expect("cap fits usize");
+        while text.len() < cap - 1 {
+            text.push('x');
+        }
+        text.push('é'); // 2-byte UTF-8 straddling the 4 KiB boundary
+        text.push_str("tail-beyond-cap");
+        fs::write(&utf8_path, &text).expect("write large utf8 file");
+
+        let header = read_shim_header(&utf8_path).expect("bounded utf8 read should succeed");
+        assert!(header.len() <= cap, "header read must stay within byte cap");
+        assert_eq!(
+            inspect_shim(&header, LauncherProfile::Release.posix_marker()),
+            ShimInspection::Owned {
+                target: Some("/bin/a".to_owned()),
+                path_managed: false,
+            }
+        );
+
+        // Large binary file should fail UTF-8 validation without reading beyond the cap.
+        let bin_path = dir.join("binary");
+        let mut binary = vec![0xFFu8; cap * 2];
+        binary[0] = 0x7F;
+        fs::write(&bin_path, &binary).expect("write binary file");
+        assert!(
+            read_shim_header(&bin_path).is_err(),
+            "binary file must fail UTF-8 header read"
+        );
+
+        let _ = fs::remove_dir_all(&dir);
     }
 }

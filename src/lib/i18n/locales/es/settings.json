@@ -112,6 +112,7 @@
         "copied": "Copiado"
       },
       "pathHintLabel": "Añade este directorio al PATH de tu shell para usar el comando en nuevas terminales:",
+      "repairPathHint": "El directorio del lanzador no está en tu PATH de usuario. Haz clic en Reparar PATH para volver a añadirlo en nuevas terminales.",
       "conflictHint": "Ya existe un archivo no gestionado en {{path}}. Elimínalo o renómbralo antes de instalar."
     }
   },

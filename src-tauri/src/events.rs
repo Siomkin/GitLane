@@ -49,8 +49,9 @@ pub const SSH_PROMPT: &str = "ssh-prompt";
 /// The OS or a release single-instance forwarder asked an already-running
 /// desktop instance to open local repository paths.
 pub const OPEN_PATHS_REQUESTED: &str = "open-paths-requested";
-/// The `gitlane` CLI launcher status changed (from Settings commands or the
-/// macOS app menu) so an open Settings panel can stay synchronized.
+/// The macOS app menu installed or updated the `gitlane` CLI launcher so an
+/// open Settings panel stays synchronized.
+#[cfg(any(target_os = "macos", test))]
 pub const CLI_LAUNCHER_CHANGED: &str = "cli-launcher-changed";
 
 /// Every name above, for the parity tests below. Keep in step with the
@@ -146,13 +147,16 @@ pub(crate) struct OpenPathsRequestedEvent {
     pub(crate) paths: Vec<String>,
 }
 
-/// [`CLI_LAUNCHER_CHANGED`] payload: refreshed launcher status after a
-/// Settings command or macOS app menu mutation.
-#[cfg(feature = "desktop")]
+/// [`CLI_LAUNCHER_CHANGED`] payload: refreshed launcher status after an
+/// out-of-band macOS app menu install attempt.
+#[cfg(all(feature = "desktop", target_os = "macos"))]
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct CliLauncherChangedEvent {
     pub(crate) status: crate::cli_launcher::CliLauncherStatus,
+    /// `true` when the menu install succeeded so Settings clears any prior
+    /// error banner; `false` when it only refreshed status after a failure.
+    pub(crate) ok: bool,
 }
 
 #[cfg(test)]
