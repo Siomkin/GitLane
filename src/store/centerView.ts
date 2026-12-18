@@ -12,7 +12,7 @@
 // because it reads a repo type.
 
 import type { LeftTab } from "@/lib/ui";
-import type { ChangeSource } from "./repoTypes";
+import type { ChangeSource, FileViewState, SelectedFile } from "./repoTypes";
 import type { RepoDataState } from "./repoTypes/data";
 import type { ViewRoutingSlice } from "./ui/viewRouting";
 
@@ -83,4 +83,55 @@ export function centerViewInputOf(
  * workspace so diffs, reviews, conflicts, PRs, and file views reclaim full width. */
 export function isNavSidebarDocked(view: CenterViewKey, navPinned: boolean): boolean {
   return navPinned && view === "history";
+}
+
+/** Active file path in a committed-file list (`CommitInspector`,
+ * `MergedSelectionInspector`, `RangeSelectionInspector`). Non-null only when
+ * that single-file diff actually owns the center pane. */
+export function activeCommittedFilePath(
+  view: CenterViewKey,
+  selectedFile: Pick<SelectedFile, "path" | "source"> | null,
+): string | null {
+  return view === "review-commit" && selectedFile?.source === "commit" ? selectedFile.path : null;
+}
+
+/** Active file path in `WorkingInspector`. Non-null only while the single-file
+ * working review owns the center pane; Staging-area view additionally requires
+ * matching the `unstaged`/`staged` bucket, whereas Include view passes no
+ * bucket because it renders one unified diff per path. */
+export function activeWorkingFilePath(
+  view: CenterViewKey,
+  selectedFile: Pick<SelectedFile, "path" | "source"> | null,
+  bucket?: "unstaged" | "staged",
+): string | null {
+  if (view !== "review" || !selectedFile || selectedFile.source === "commit") return null;
+  if (bucket && selectedFile.source !== bucket) return null;
+  return selectedFile.path;
+}
+
+/** Keyboard-navigation cursor in `WorkingInspector`. Matches
+ * `activeWorkingFilePath` on normal views (so `↓`/`↑` enters at the ends from
+ * the graph, all-files, or file viewer), and preserves the underlying working
+ * selection behind overlays that `selectFile` does not dismiss so repeated
+ * arrow presses keep advancing. */
+export function workingFileCursorPath(
+  view: CenterViewKey,
+  selectedFile: Pick<SelectedFile, "path" | "source"> | null,
+  bucket?: "unstaged" | "staged",
+): string | null {
+  const effectiveView =
+    view === "stacked" || view === "inspect" || view === "conflict" ? "review" : view;
+  return activeWorkingFilePath(effectiveView, selectedFile, bucket);
+}
+
+/** Active file path in `FilesPanel`. Non-null only while the standalone file
+ * viewer owns the center pane (`view === "file"`, excluding inline diff edit)
+ * and matches the currently displayed worktree/commit context. */
+export function activeRepoFilePath(
+  view: CenterViewKey,
+  fileView: Pick<FileViewState, "path" | "oid"> | null,
+  commitOid: string | null,
+): string | null {
+  if (view !== "file" || !fileView) return null;
+  return (fileView.oid ?? null) === commitOid ? fileView.path : null;
 }

@@ -40,6 +40,10 @@ beforeEach(() => {
     repoFiles: null,
     commitTreeFiles: null,
     fileView: null,
+    compare: null,
+    fileHistory: null,
+    operation: null,
+    selectedFile: null,
     // Selection state: a repo switch wipes these in the real app; tests left
     // behind a commit selection would silently reuse the cached commit tree.
     selectedCommit: null,
@@ -47,7 +51,7 @@ beforeEach(() => {
     wipSelected: false,
     selectionDiff: null,
   });
-  useUi.setState({ confirm: null, menu: null, leftTab: "history" });
+  useUi.setState({ confirm: null, menu: null, leftTab: "history", stackedReview: null, changesAll: false });
 });
 
 describe("FilesPanel", () => {
@@ -787,5 +791,115 @@ describe("FilesPanel — selection linkage", () => {
 
     expect(useRepo.getState().fileView?.oid).toBe(OID_A);
     expect(useRepo.getState().fileView?.baseline).toBeUndefined();
+  });
+
+  it("toggles an open worktree file viewer closed on re-click without re-reading", async () => {
+    invokeMock.mockImplementation((command: string) =>
+      command === "list_repo_files"
+        ? Promise.resolve({ paths: ["src/App.tsx"], truncated: false })
+        : command === "repo_file_text"
+          ? Promise.resolve({ text: "hi", size: 2, truncated: false, binary: false })
+          : Promise.resolve(null),
+    );
+    render(<FilesPanel />);
+    fireEvent.click(await screen.findByText("src"));
+    const row = await screen.findByRole("button", { name: "App.tsx" });
+    expect(row).not.toHaveAttribute("aria-current");
+
+    fireEvent.click(row);
+    await waitFor(() => expect(useRepo.getState().fileView?.path).toBe("src/App.tsx"));
+    expect(row).toHaveAttribute("aria-current", "true");
+
+    invokeMock.mockClear();
+    fireEvent.click(row);
+    expect(useRepo.getState().fileView).toBeNull();
+    expect(row).not.toHaveAttribute("aria-current");
+    expect(invokeMock).not.toHaveBeenCalled();
+  });
+
+  it("toggles an open commit file viewer closed, and switches when the same path belongs to another commit", async () => {
+    selectCommits(OID_A);
+    mockListings(["src/App.tsx"], []);
+    render(<FilesPanel />);
+    fireEvent.click(await screen.findByText("src"));
+    const rowA = await screen.findByRole("button", { name: "App.tsx" });
+
+    fireEvent.click(rowA);
+    await waitFor(() => expect(useRepo.getState().fileView?.oid).toBe(OID_A));
+    expect(rowA).toHaveAttribute("aria-current", "true");
+
+    // Re-click at OID_A toggles closed without re-reading.
+    invokeMock.mockClear();
+    fireEvent.click(rowA);
+    expect(useRepo.getState().fileView).toBeNull();
+    expect(rowA).not.toHaveAttribute("aria-current");
+    expect(invokeMock).not.toHaveBeenCalled();
+
+    // Re-open at OID_A, then select commit B: row in commit B is not highlighted and opens commit B.
+    fireEvent.click(rowA);
+    await waitFor(() => expect(useRepo.getState().fileView?.oid).toBe(OID_A));
+    act(() => selectCommits(OID_B));
+    const rowB = await screen.findByRole("button", { name: "App.tsx" });
+    expect(rowB).not.toHaveAttribute("aria-current");
+
+    fireEvent.click(rowB);
+    await waitFor(() => expect(useRepo.getState().fileView?.oid).toBe(OID_B));
+    expect(rowB).toHaveAttribute("aria-current", "true");
+  });
+
+  it("confirms before toggle-closing a dirty file editor", () => {
+    useRepo.setState({
+      repoFiles: { files: ["README.md"], truncated: false, loading: false, error: null },
+      fileView: {
+        path: "README.md",
+        oid: null,
+        content: { text: "old", size: 3, truncated: false, binary: false },
+        loading: false,
+        error: null,
+        edit: { draft: "unsaved", baseSize: 3, baseExpectedState: FILE_STATE, saving: false, error: null },
+      },
+    });
+    render(<FilesPanel />);
+    const row = screen.getByRole("button", { name: "README.md" });
+    expect(row).toHaveAttribute("aria-current", "true");
+
+    fireEvent.click(row);
+    expect(resolveText(useUi.getState().confirm!.title)).toBe("Discard unsaved changes?");
+    expect(useRepo.getState().fileView?.path).toBe("README.md");
+
+    // Declining preserves the draft.
+    act(() => useUi.setState({ confirm: null }));
+    expect(useRepo.getState().fileView?.edit?.draft).toBe("unsaved");
+
+    // Confirming closes the viewer.
+    fireEvent.click(row);
+    act(() => useUi.getState().confirm!.onConfirm());
+    expect(useRepo.getState().fileView).toBeNull();
+  });
+
+  it("does not mark a row active while inline diff edit owns the fileView", async () => {
+    useUi.setState({ leftTab: "changes", changesAll: false });
+    useRepo.setState({
+      repoFiles: { files: ["README.md"], truncated: false, loading: false, error: null },
+      selectedFile: { path: "README.md", source: "unstaged" },
+      fileView: {
+        surface: "diff",
+        path: "README.md",
+        content: { text: "old", size: 3, truncated: false, binary: false },
+        loading: false,
+        error: null,
+        edit: { draft: "dirty", baseSize: 3, baseExpectedState: FILE_STATE, saving: false, error: null },
+      },
+    });
+    render(<FilesPanel />);
+    const row = screen.getByRole("button", { name: "README.md" });
+    expect(row).not.toHaveAttribute("aria-current");
+
+    invokeMock.mockResolvedValueOnce({ text: "disk", size: 4, truncated: false, binary: false });
+    fireEvent.click(row);
+    expect(useUi.getState().confirm).toBeTruthy();
+    act(() => useUi.getState().confirm!.onConfirm());
+    await waitFor(() => expect(useRepo.getState().fileView?.surface).toBeUndefined());
+    expect(useRepo.getState().fileView?.path).toBe("README.md");
   });
 });

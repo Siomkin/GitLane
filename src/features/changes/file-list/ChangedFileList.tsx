@@ -36,6 +36,7 @@ export function ChangedFileList({
   files,
   view,
   activePath,
+  cursorPath,
   menuActivePath = null,
   onSelect,
   onContextMenu,
@@ -49,6 +50,10 @@ export function ChangedFileList({
   files: FileChange[];
   view: FileListView;
   activePath: string | null;
+  /** Keyboard-navigation cursor for ↑/↓. Defaults to `activePath`; pass the
+   * underlying selection separately when an overlay hides the active-row
+   * highlight so repeated arrow presses still advance. */
+  cursorPath?: string | null;
   /** Path whose context menu is open (ringed), or null. */
   menuActivePath?: string | null;
   onSelect: (path: string) => void;
@@ -105,16 +110,17 @@ export function ChangedFileList({
    *  headers are stepped over since only a file can be selected. The virtualizer
    *  scrolls the new row in (it may not be mounted yet); focus stays on the list
    *  so no clipped focus ring is painted on the row. */
+  const navPath = cursorPath !== undefined ? cursorPath : activePath;
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (!matchesContextualEvent(FILE_LIST_NAV, event, isMac) || filePaths.length === 0) return;
     const delta = normalizePhysicalCode(event) === "ArrowDown" || event.key === "ArrowDown" ? 1 : -1;
     event.preventDefault();
-    const current = activePath ? filePaths.indexOf(activePath) : -1;
+    const current = navPath ? filePaths.indexOf(navPath) : -1;
     const next =
       current < 0
         ? filePaths[delta > 0 ? 0 : filePaths.length - 1]
         : filePaths[Math.min(Math.max(current + delta, 0), filePaths.length - 1)];
-    if (!next || next === activePath) return;
+    if (!next || next === navPath) return;
     onSelect(next);
     const index = rows.findIndex((row) => row.kind === "file" && row.file.path === next);
     if (index >= 0) virtualizer.scrollToIndex(index, { align: "auto" });

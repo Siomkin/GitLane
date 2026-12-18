@@ -23,6 +23,9 @@ import {
   selectCommitMultiGuarded,
   selectFileGuarded,
   selectWipGuarded,
+  toggleCommitFileGuarded,
+  toggleRepoFileGuarded,
+  toggleWorkingFileGuarded,
 } from "./guardedExits";
 
 const draftFile = (draft: string, saving = false) =>
@@ -50,8 +53,8 @@ beforeEach(() => {
   invokeMock.mockReset();
   invokeMock.mockImplementation(emptyIpcInvoke);
   useRepo.setState(real, true);
-  useRepo.setState({ summary, openPaths: [summary.path], fileView: null, selectedFile: null });
-  useUi.setState({ confirm: null });
+  useRepo.setState({ summary, openPaths: [summary.path], fileView: null, selectedFile: null, fileDiff: null, diffLoading: false, selectedCommit: null, selectedCommits: [], compare: null, fileHistory: null, operation: null });
+  useUi.setState({ confirm: null, leftTab: "history", stackedReview: null, changesAll: false });
 });
 
 afterEach(() => useRepo.setState(real, true));
@@ -305,7 +308,6 @@ describe("UI call sites", () => {
   ]);
   // Each of these runs the raw action inside its own guard (or has no editor).
   const ALLOWED: Record<string, string[]> = {
-    "../features/changes/WorkingInspector.tsx": ["selectFile"],
     "../components/chrome/TitleBar.tsx": ["returnToGraph"],
     "../features/onboarding/flows/useOnboarding.ts": ["loadRepo"],
     "../features/missing-repo/MissingRepoScreen.tsx": ["loadRepo", "closeRepo"],
@@ -366,5 +368,281 @@ describe("UI call sites", () => {
       .filter(([, source]) => /get\(\)\.selectFile\b/.test(source))
       .map(([file]) => file);
     expect(offenders).toEqual([]);
+  });
+});
+
+describe("toggleCommitFileGuarded", () => {
+  it("toggles an open committed diff closed without re-fetching, then re-opens on next click", async () => {
+    useRepo.setState({
+      selectedCommit: "c1",
+      selectedCommits: ["c1"],
+      selectedFile: { path: "a.ts", source: "commit" },
+      fileDiff: { path: "a.ts", status: "M", hunks: [], binary: false, truncated: false, add: 1, del: 0 } as never,
+    });
+
+    await toggleCommitFileGuarded("a.ts");
+    expect(invokeMock).not.toHaveBeenCalled();
+    expect(useRepo.getState().selectedFile).toBeNull();
+    expect(useRepo.getState().fileDiff).toBeNull();
+    expect(useRepo.getState().selectedCommit).toBe("c1");
+
+    invokeMock.mockResolvedValueOnce({ path: "a.ts", status: "M", hunks: [], binary: false, truncated: false, add: 1, del: 0 });
+    await toggleCommitFileGuarded("a.ts");
+    expect(useRepo.getState().selectedFile).toEqual({ path: "a.ts", source: "commit" });
+    expect(invokeMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens instead of closing when another view (e.g. file viewer) covers the committed diff", async () => {
+    useRepo.setState({
+      selectedCommit: "c1",
+      selectedFile: { path: "a.ts", source: "commit" },
+      fileView: CLEAN,
+    });
+    invokeMock.mockResolvedValueOnce({ path: "a.ts", status: "M", hunks: [], binary: false, truncated: false, add: 1, del: 0 });
+    await toggleCommitFileGuarded("a.ts");
+    expect(useRepo.getState().fileView).toBeNull();
+    expect(useRepo.getState().selectedFile).toEqual({ path: "a.ts", source: "commit" });
+    expect(invokeMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("cancels an in-flight diff load so a late response does not re-open it", async () => {
+    let resolveDiff!: (v: unknown) => void;
+    invokeMock.mockImplementationOnce(() => new Promise((r) => (resolveDiff = r)));
+    useRepo.setState({ selectedCommit: "c1", selectedCommits: ["c1"] });
+
+    const pendingOpen = toggleCommitFileGuarded("a.ts");
+    expect(useRepo.getState().diffLoading).toBe(true);
+    expect(useRepo.getState().selectedFile).toEqual({ path: "a.ts", source: "commit" });
+
+    await toggleCommitFileGuarded("a.ts");
+    expect(useRepo.getState().selectedFile).toBeNull();
+    expect(useRepo.getState().diffLoading).toBe(false);
+
+    resolveDiff({ path: "a.ts", status: "M", hunks: [], binary: false, truncated: false, add: 1, del: 0 });
+    await pendingOpen;
+    expect(useRepo.getState().selectedFile).toBeNull();
+    expect(useRepo.getState().fileDiff).toBeNull();
+  });
+
+  it("guards dirty drafts and blocks while saving", async () => {
+    useRepo.setState({
+      selectedCommit: "c1",
+      selectedFile: { path: "a.ts", source: "commit" },
+      fileView: { ...DIRTY, surface: "diff" },
+    });
+    await toggleCommitFileGuarded("a.ts");
+    expect(confirmDialog()).toBeTruthy();
+    expect(useRepo.getState().selectedFile).toEqual({ path: "a.ts", source: "commit" });
+
+    useUi.setState({ confirm: null });
+    expect(useRepo.getState().selectedFile).toEqual({ path: "a.ts", source: "commit" });
+
+    await toggleCommitFileGuarded("a.ts");
+    confirmDiscard();
+    expect(useRepo.getState().selectedFile).toBeNull();
+
+    const showToast = vi.fn();
+    const realShowToast = useUi.getState().showToast;
+    useUi.setState({ showToast });
+    useRepo.setState({
+      selectedFile: { path: "a.ts", source: "commit" },
+      fileView: draftFile("typed", true),
+    });
+    await toggleCommitFileGuarded("a.ts");
+    useUi.setState({ showToast: realShowToast });
+    expect(showToast).toHaveBeenCalledTimes(1);
+    expect(useRepo.getState().selectedFile).toEqual({ path: "a.ts", source: "commit" });
+  });
+});
+
+describe("toggleWorkingFileGuarded", () => {
+  it("opens when on the graph, closes when in single-file review, and switches on different bucket", async () => {
+    const onOpenChanges = vi.fn(() => useUi.setState({ leftTab: "changes", changesAll: false }));
+    useRepo.setState({ selectedFile: { path: "a.ts", source: "unstaged" } });
+
+    // On the graph (`leftTab: "history"`), clicking the pre-selected row opens it.
+    await toggleWorkingFileGuarded("a.ts", "unstaged", false, onOpenChanges);
+    expect(onOpenChanges).toHaveBeenCalledTimes(1);
+    expect(useUi.getState().leftTab).toBe("changes");
+
+    // Clicking the same row & bucket in review closes back to the graph without re-fetching.
+    invokeMock.mockClear();
+    await toggleWorkingFileGuarded("a.ts", "unstaged", false, onOpenChanges);
+    expect(invokeMock).not.toHaveBeenCalled();
+    expect(useUi.getState().leftTab).toBe("history");
+
+    // Re-open, then click the staged bucket of the same path: switches instead of closing.
+    await toggleWorkingFileGuarded("a.ts", "unstaged", false, onOpenChanges);
+    await toggleWorkingFileGuarded("a.ts", "staged", false, onOpenChanges);
+    expect(useUi.getState().leftTab).toBe("changes");
+    expect(useRepo.getState().selectedFile).toEqual({ path: "a.ts", source: "staged" });
+
+    // In Include view (`including: true`), clicking the same path closes regardless of bucket.
+    await toggleWorkingFileGuarded("a.ts", "unstaged", true, onOpenChanges);
+    expect(useUi.getState().leftTab).toBe("history");
+  });
+
+  it("guards dirty inline diff edit and blocks while saving", async () => {
+    const onOpenChanges = vi.fn();
+    useUi.setState({ leftTab: "changes", changesAll: false });
+    useRepo.setState({
+      selectedFile: { path: "a.ts", source: "unstaged" },
+      fileView: { ...DIRTY, surface: "diff" },
+    });
+
+    await toggleWorkingFileGuarded("a.ts", "unstaged", false, onOpenChanges);
+    expect(confirmDialog()).toBeTruthy();
+    expect(useUi.getState().leftTab).toBe("changes");
+
+    // Decline keeps editor open.
+    useUi.setState({ confirm: null });
+    expect(useUi.getState().leftTab).toBe("changes");
+    expect(useRepo.getState().fileView?.edit?.draft).toBe("typed");
+
+    // Confirm closes back to graph.
+    await toggleWorkingFileGuarded("a.ts", "unstaged", false, onOpenChanges);
+    confirmDiscard();
+    expect(useUi.getState().leftTab).toBe("history");
+    expect(useRepo.getState().fileView).toBeNull();
+
+    // Clean inline edit closes immediately.
+    useUi.setState({ leftTab: "changes", changesAll: false });
+    useRepo.setState({
+      selectedFile: { path: "a.ts", source: "unstaged" },
+      fileView: { ...CLEAN, surface: "diff" },
+    });
+    await toggleWorkingFileGuarded("a.ts", "unstaged", false, onOpenChanges);
+    expect(confirmDialog()).toBeNull();
+    expect(useUi.getState().leftTab).toBe("history");
+
+    // Saving in flight blocks with toast.
+    const showToast = vi.fn();
+    const realShowToast = useUi.getState().showToast;
+    useUi.setState({ showToast, leftTab: "changes", changesAll: false });
+    useRepo.setState({
+      selectedFile: { path: "a.ts", source: "unstaged" },
+      fileView: { ...draftFile("typed", true), surface: "diff" },
+    });
+    await toggleWorkingFileGuarded("a.ts", "unstaged", false, onOpenChanges);
+    useUi.setState({ showToast: realShowToast });
+    expect(showToast).toHaveBeenCalledTimes(1);
+    expect(useUi.getState().leftTab).toBe("changes");
+  });
+
+  it("cancels an in-flight working diff load without keeping the prior file's diff on reopen", async () => {
+    const diffA = { path: "a.ts", status: "M", hunks: [], binary: false, truncated: false, add: 1, del: 0 };
+    const diffB = { path: "b.ts", status: "M", hunks: [], binary: false, truncated: false, add: 2, del: 0 };
+    let resolveB!: (v: unknown) => void;
+    invokeMock.mockImplementation((cmd: string, args?: { file?: string }) => {
+      if (cmd !== "file_diff") return emptyIpcInvoke(cmd);
+      if (args?.file === "a.ts") return Promise.resolve(diffA);
+      if (args?.file === "b.ts") return new Promise((r) => (resolveB = r));
+      return Promise.resolve(null);
+    });
+    useRepo.setState({
+      changes: {
+        staged: [],
+        unstaged: [
+          { path: "a.ts", status: "M", add: 1, del: 0, binary: false },
+          { path: "b.ts", status: "M", add: 2, del: 0, binary: false },
+        ],
+        conflicted: [],
+      } as unknown as RepoState["changes"],
+    });
+    const onOpenChanges = vi.fn(() => useUi.setState({ leftTab: "changes", changesAll: false }));
+
+    // 1. Open A and let its diff settle.
+    await toggleWorkingFileGuarded("a.ts", "unstaged", false, onOpenChanges);
+    await vi.waitFor(() => expect(useRepo.getState().fileDiff?.path).toBe("a.ts"));
+
+    // 2. Switch to B (stays loading while A's diff is still in store), then toggle B closed.
+    await toggleWorkingFileGuarded("b.ts", "unstaged", false, onOpenChanges);
+    expect(useRepo.getState().selectedFile).toEqual({ path: "b.ts", source: "unstaged" });
+    expect(useRepo.getState().diffLoading).toBe(true);
+    expect(useRepo.getState().fileDiff?.path).toBe("a.ts");
+
+    await toggleWorkingFileGuarded("b.ts", "unstaged", false, onOpenChanges);
+    expect(useUi.getState().leftTab).toBe("history");
+    expect(useRepo.getState().diffLoading).toBe(false);
+    expect(useRepo.getState().selectedFile).toBeNull();
+    expect(useRepo.getState().fileDiff).toBeNull();
+
+    // 3. Late B response is dropped and never re-opens or repopulates stale state.
+    resolveB(diffB);
+    await Promise.resolve();
+    expect(useUi.getState().leftTab).toBe("history");
+    expect(useRepo.getState().selectedFile).toBeNull();
+    expect(useRepo.getState().fileDiff).toBeNull();
+
+    // 4. Reopening via WIP Commit action reloads a fresh matching diff instead of pairing A's diff with B.
+    invokeMock.mockClear();
+    useUi.getState().openCommit();
+    useRepo.getState().ensureWorkingFileSelection();
+    await vi.waitFor(() => expect(useRepo.getState().fileDiff?.path).toBe("a.ts"));
+    expect(useRepo.getState().selectedFile).toEqual({ path: "a.ts", source: "unstaged" });
+    expect(invokeMock).toHaveBeenCalledWith("file_diff", expect.objectContaining({ file: "a.ts" }));
+  });
+});
+
+describe("toggleRepoFileGuarded", () => {
+  it("toggles an open worktree or commit file closed without re-reading, and switches on different oid", async () => {
+    useRepo.setState({ fileView: { path: "a.ts", oid: null, content: null, loading: false, error: null } });
+    await toggleRepoFileGuarded("a.ts", null);
+    expect(invokeMock).not.toHaveBeenCalled();
+    expect(useRepo.getState().fileView).toBeNull();
+
+    invokeMock.mockResolvedValueOnce({ text: "commit A", size: 8, truncated: false, binary: false });
+    await toggleRepoFileGuarded("a.ts", "c1");
+    expect(useRepo.getState().fileView?.oid).toBe("c1");
+
+    // Different commit context opens commit B rather than closing.
+    invokeMock.mockResolvedValueOnce({ text: "commit B", size: 8, truncated: false, binary: false });
+    await toggleRepoFileGuarded("a.ts", "c2");
+    expect(useRepo.getState().fileView?.oid).toBe("c2");
+
+    // Clicking same commit B row toggles it closed.
+    invokeMock.mockClear();
+    await toggleRepoFileGuarded("a.ts", "c2");
+    expect(invokeMock).not.toHaveBeenCalled();
+    expect(useRepo.getState().fileView).toBeNull();
+  });
+
+  it("guards dirty file editor drafts and blocks while saving", async () => {
+    useRepo.setState({ fileView: DIRTY });
+    await toggleRepoFileGuarded("a.ts", null);
+    expect(confirmDialog()).toBeTruthy();
+    expect(useRepo.getState().fileView).toBe(DIRTY);
+
+    useUi.setState({ confirm: null });
+    expect(useRepo.getState().fileView).toBe(DIRTY);
+
+    await toggleRepoFileGuarded("a.ts", null);
+    confirmDiscard();
+    expect(useRepo.getState().fileView).toBeNull();
+
+    const showToast = vi.fn();
+    const realShowToast = useUi.getState().showToast;
+    useUi.setState({ showToast });
+    useRepo.setState({ fileView: draftFile("typed", true) });
+    await toggleRepoFileGuarded("a.ts", null);
+    useUi.setState({ showToast: realShowToast });
+    expect(showToast).toHaveBeenCalledTimes(1);
+    expect(useRepo.getState().fileView?.path).toBe("a.ts");
+  });
+
+  it("opens standalone file viewer instead of closing when inline diff edit is open", async () => {
+    useUi.setState({ leftTab: "changes", changesAll: false });
+    useRepo.setState({
+      selectedFile: { path: "a.ts", source: "unstaged" },
+      fileView: { ...DIRTY, surface: "diff" },
+    });
+
+    await toggleRepoFileGuarded("a.ts", null);
+    expect(confirmDialog()).toBeTruthy();
+    invokeMock.mockResolvedValueOnce({ text: "disk", size: 4, truncated: false, binary: false });
+    confirmDiscard();
+    await Promise.resolve();
+    expect(useRepo.getState().fileView?.surface).toBeUndefined();
+    expect(useRepo.getState().fileView?.path).toBe("a.ts");
   });
 });

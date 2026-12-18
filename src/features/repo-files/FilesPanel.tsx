@@ -1,7 +1,10 @@
 import { useEffect, useMemo, type MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { useCenterView } from "@/hooks/useCenterView";
 import { useKeyedState } from "@/hooks/useKeyedState";
 import { SearchIcon } from "@/components/ui/icons";
+import { activeRepoFilePath } from "@/store/centerView";
+import { toggleRepoFileGuarded } from "@/store/guardedExits";
 import { useRepo } from "@/store/repo";
 import { COMMIT_DIFF_ROUTE, commitDiffRouteFromRepo } from "@/store/selection";
 import { useUi, FileMenuKind, MenuKind } from "@/store/ui";
@@ -61,7 +64,7 @@ export function FilesPanel() {
   const commitTreeFiles = useRepo((s) => s.commitTreeFiles);
   const loadRepoFiles = useRepo((s) => s.loadRepoFiles);
   const loadCommitTreeFiles = useRepo((s) => s.loadCommitTreeFiles);
-  const requestOpenRepoFile = useRepo((s) => s.requestOpenRepoFile);
+  const centerView = useCenterView();
   const changesActive = useUi((s) => s.leftTab === "changes");
   const openMenu = useUi((s) => s.openMenu);
   const openPath = useRepo((s) => s.fileView?.path ?? null);
@@ -131,11 +134,14 @@ export function FilesPanel() {
   // worktree leaf — they don't exist for a historical blob, so commit-view
   // rows carry no context menu.
   const onRowContextMenu = commitOid ? undefined : openFileMenu;
-  const openRow = (path: string) => requestOpenRepoFile(path, commitOid ?? undefined);
-  // The open-row highlight only applies within the listing the viewer was
-  // opened from — same path at another commit (or the worktree) is a different
-  // file, and must not read as the active row.
-  const activePath = openOid === commitOid ? openPath : null;
+  const openRow = (path: string) => void toggleRepoFileGuarded(path, commitOid);
+  // The open-row highlight only applies when the standalone file viewer owns
+  // the center pane and matches the active listing (worktree or commit oid).
+  const activePath = activeRepoFilePath(
+    centerView,
+    openPath ? { path: openPath, oid: openOid } : null,
+    commitOid,
+  );
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">

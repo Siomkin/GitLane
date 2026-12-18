@@ -15,6 +15,7 @@ export function FileSection({
   forceExpanded,
   view,
   selectedPath,
+  cursorPath,
   tone,
   allLabel,
   onAll,
@@ -36,6 +37,7 @@ export function FileSection({
   forceExpanded?: boolean;
   view: FileListView;
   selectedPath: string | null;
+  cursorPath?: string | null;
   tone: "stage" | "unstage";
   allLabel: string;
   onAll: () => void;
@@ -90,6 +92,7 @@ export function FileSection({
           view={view}
           compact={false}
           activePath={selectedPath}
+          cursorPath={cursorPath}
           menuActivePath={menuPath}
           onSelect={onSelect}
           onContextMenu={(path, e) => {

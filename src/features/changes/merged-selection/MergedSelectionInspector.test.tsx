@@ -1,11 +1,15 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CommitNode, FileChange, RepoGraph } from "@/lib/api";
 import { useRepo } from "@/store/repo";
 import { useUi, fileMenuOf, FileMenuKind } from "@/store/ui";
 import { FileListView } from "@/lib/ui";
+import { summary } from "@/test/repoFixtures";
 import { MergedSelectionInspector } from "./MergedSelectionInspector";
+
+const invokeMock = vi.hoisted(() => vi.fn());
+vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
 
 const commit = (over: Partial<CommitNode>): CommitNode => ({
   id: "c",
@@ -44,10 +48,14 @@ const file = (path: string, status: FileChange["status"]): FileChange => ({
 });
 
 beforeEach(() => {
-  useRepo.setState({ graph, selectedFile: null });
+  invokeMock.mockReset();
+  invokeMock.mockResolvedValue({ path: "src/app.ts", status: "M", hunks: [], binary: false, truncated: false, add: 1, del: 0 });
+  useRepo.setState({ summary, graph, selectedFile: null, fileView: null, compare: null, fileHistory: null, operation: null });
   useUi.setState({
     menu: null,
+    leftTab: "history",
     stackedReview: null,
+    changesAll: false,
     fileListView: FileListView.Path,
     selectionView: "merged",
   });
@@ -244,5 +252,70 @@ describe("MergedSelectionInspector", () => {
     render(<MergedSelectionInspector />);
 
     expect(screen.queryByRole("button", { name: "Range" })).not.toBeInTheDocument();
+  });
+
+  it("toggles an open merged file diff closed on re-click and stays non-toggling behind another view", async () => {
+    const user = userEvent.setup();
+    useRepo.setState({
+      selectedCommits: ["c3", "c1"],
+      selectionDiff: {
+        commits: ["c3", "c1"],
+        files: [file("src/app.ts", "M")],
+        loading: false,
+        error: null,
+      },
+    });
+    render(<MergedSelectionInspector />);
+
+    const row = screen.getByRole("button", { name: /app\.ts/ });
+    const list = screen.getByRole("list");
+    expect(row).not.toHaveAttribute("aria-current");
+
+    await user.click(row);
+    expect(useRepo.getState().selectedFile).toEqual({ path: "src/app.ts", source: "commit" });
+    expect(row).toHaveAttribute("aria-current", "true");
+
+    invokeMock.mockClear();
+    await user.click(row);
+    expect(useRepo.getState().selectedFile).toBeNull();
+    expect(row).not.toHaveAttribute("aria-current");
+    expect(invokeMock).not.toHaveBeenCalled();
+    expect(list.contains(document.activeElement)).toBe(true);
+
+    // When a file viewer covers the diff, the row is inactive and clicking opens the diff instead.
+    act(() => {
+      useRepo.setState({
+        selectedFile: { path: "src/app.ts", source: "commit" },
+        fileView: { path: "README.md", content: null, loading: false, error: null },
+      });
+    });
+    expect(row).not.toHaveAttribute("aria-current");
+    await user.click(row);
+    expect(useRepo.getState().fileView).toBeNull();
+    expect(useRepo.getState().selectedFile).toEqual({ path: "src/app.ts", source: "commit" });
+    expect(row).toHaveAttribute("aria-current", "true");
+  });
+
+  it("keeps advancing with arrow keys behind a stacked-review overlay", () => {
+    useRepo.setState({
+      selectedCommits: ["c3", "c1"],
+      selectionDiff: {
+        commits: ["c3", "c1"],
+        files: [file("src/app.ts", "M"), file("src/new.ts", "A")],
+        loading: false,
+        error: null,
+      },
+      selectedFile: null,
+    });
+    useUi.setState({
+      stackedReview: { kind: "selection", commits: ["c3", "c1"], title: "Reviewing 2 files" },
+    });
+    render(<MergedSelectionInspector />);
+
+    const list = screen.getByRole("list");
+    fireEvent.keyDown(list, { key: "ArrowDown" });
+    expect(useRepo.getState().selectedFile).toEqual({ path: "src/app.ts", source: "commit" });
+    fireEvent.keyDown(list, { key: "ArrowDown" });
+    expect(useRepo.getState().selectedFile).toEqual({ path: "src/new.ts", source: "commit" });
   });
 });

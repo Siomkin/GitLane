@@ -2,8 +2,16 @@
 // draft. UI calls these; the store's own callers (a vanished repo, reselecting
 // after a load) use the raw actions, because nobody chose to leave.
 
+import {
+  activeCommittedFilePath,
+  activeRepoFilePath,
+  activeWorkingFilePath,
+  centerViewInputOf,
+  deriveCenterView,
+} from "./centerView";
 import { useRepo } from "./repo";
 import type { RepoState } from "./repoTypes";
+import { useUi } from "./ui";
 
 type ExitAction =
   | "selectFile"
@@ -44,3 +52,55 @@ export const closeRepoGuarded = (path: string): Promise<void> =>
   useRepo.getState().summary?.path === path
     ? closeActiveRepo(path)
     : useRepo.getState().closeRepo(path);
+
+const currentCenterView = () =>
+  deriveCenterView(centerViewInputOf(useRepo.getState(), useUi.getState()));
+
+/** Toggle a committed file row: closes the diff if that file currently owns
+ * `"review-commit"`, otherwise opens it through the dirty-draft guard. */
+export const toggleCommitFileGuarded = async (path: string): Promise<void> => {
+  const repo = useRepo.getState();
+  if (activeCommittedFilePath(currentCenterView(), repo.selectedFile) === path) {
+    await repo.guardDirtyFileView(() => useRepo.getState().clearSelectedFile());
+    return;
+  }
+  await selectFileGuarded(path, "commit");
+};
+
+/** Toggle a working-tree file row: closes the review back to the graph if
+ * that file (and bucket in Staging-area view) currently owns `"review"`,
+ * otherwise opens its diff and switches to the Changes tab. */
+export const toggleWorkingFileGuarded = async (
+  path: string,
+  source: "unstaged" | "staged",
+  including: boolean,
+  onOpenChanges: () => void,
+): Promise<void> => {
+  const repo = useRepo.getState();
+  if (
+    activeWorkingFilePath(currentCenterView(), repo.selectedFile, including ? undefined : source) ===
+    path
+  ) {
+    await returnToGraphGuarded();
+    return;
+  }
+  await repo.guardDirtyFileView(() => {
+    void useRepo.getState().selectFile(path, source);
+    onOpenChanges();
+  });
+};
+
+/** Toggle a repository file row in the Files tab: closes the standalone file
+ * viewer if that same path + worktree/commit context currently owns `"file"`,
+ * otherwise opens it through the dirty-draft guard. */
+export const toggleRepoFileGuarded = async (
+  path: string,
+  commitOid: string | null,
+): Promise<void> => {
+  const repo = useRepo.getState();
+  if (activeRepoFilePath(currentCenterView(), repo.fileView, commitOid) === path) {
+    await repo.guardDirtyFileView(() => useRepo.getState().closeRepoFile());
+    return;
+  }
+  repo.requestOpenRepoFile(path, commitOid ?? undefined);
+};

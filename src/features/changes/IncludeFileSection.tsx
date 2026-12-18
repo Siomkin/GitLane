@@ -17,6 +17,7 @@ export function IncludeFileSection({
   forceExpanded,
   view,
   selectedPath,
+  cursorPath,
   menuPath,
   onSelect,
   onContextMenu,
@@ -27,6 +28,7 @@ export function IncludeFileSection({
   forceExpanded?: boolean;
   view: FileListView;
   selectedPath: string | null;
+  cursorPath?: string | null;
   /** Path of the row whose context menu is open, or null. */
   menuPath: string | null;
   onSelect: (path: string, source: "unstaged" | "staged") => void;
@@ -88,6 +90,7 @@ export function IncludeFileSection({
           view={view}
           compact={false}
           activePath={selectedPath}
+          cursorPath={cursorPath}
           menuActivePath={menuPath}
           onSelect={(path) => onSelect(path, byPath.get(path)?.source === "staged" ? "staged" : "unstaged")}
           onContextMenu={(path, e) => onContextMenu(path, byPath.get(path)?.source === "staged", e)}

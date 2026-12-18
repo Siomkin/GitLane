@@ -788,12 +788,28 @@ describe("repo store — returnToGraph", () => {
   });
 
   it("keeps a working-tree file selection — it doesn't outrank the graph", () => {
-    useRepo.setState({ selectedFile: { path: "src/a.ts", source: "staged" } });
+    useRepo.setState({ selectedFile: { path: "src/a.ts", source: "staged" }, diffLoading: false });
     useUi.setState({ leftTab: "changes" });
 
     useRepo.getState().returnToGraph();
 
     expect(useRepo.getState().selectedFile).toEqual({ path: "src/a.ts", source: "staged" });
+    expect(useUi.getState().leftTab).toBe("history");
+  });
+
+  it("clears the working selection and stale diff when cancelling an in-flight diff load", () => {
+    useRepo.setState({
+      selectedFile: { path: "src/b.ts", source: "unstaged" },
+      fileDiff,
+      diffLoading: true,
+    });
+    useUi.setState({ leftTab: "changes" });
+
+    useRepo.getState().returnToGraph();
+
+    expect(useRepo.getState().selectedFile).toBeNull();
+    expect(useRepo.getState().fileDiff).toBeNull();
+    expect(useRepo.getState().diffLoading).toBe(false);
     expect(useUi.getState().leftTab).toBe("history");
   });
 });

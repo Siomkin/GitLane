@@ -95,4 +95,11 @@ describe("FileRow", () => {
     await user.keyboard("{Enter}");
     expect(onAction).toHaveBeenCalledTimes(1);
   });
+
+  it("exposes aria-current only when active", () => {
+    const { rerender } = render(<FileRow file={file} active={false} onClick={() => {}} />);
+    expect(screen.getByRole("button")).not.toHaveAttribute("aria-current");
+    rerender(<FileRow file={file} active onClick={() => {}} />);
+    expect(screen.getByRole("button")).toHaveAttribute("aria-current", "true");
+  });
 });

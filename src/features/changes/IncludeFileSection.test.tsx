@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 
 const invokeMock = vi.hoisted(() => vi.fn());
 vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
@@ -23,6 +24,9 @@ beforeEach(() => {
   useRepo.setState({
     summary,
     fileView: null,
+    compare: null,
+    fileHistory: null,
+    operation: null,
     // a.ts fully staged, b.ts partly, c.ts not at all.
     changes: {
       staged: [file("a.ts"), file("b.ts")],
@@ -32,7 +36,7 @@ beforeEach(() => {
     },
     selectedFile: { path: "a.ts", source: "staged" },
   });
-  useUi.setState({ menu: null, fileListView: FileListView.Path, changesView: "include" });
+  useUi.setState({ menu: null, confirm: null, leftTab: "history", stackedReview: null, changesAll: false, fileListView: FileListView.Path, changesView: "include" });
   useTerminalAgents.setState({ agents: [], loading: false, error: null, loadAgents: vi.fn(async () => {}) });
   useAcpAgents.setState({ agents: [], loading: false, error: null, loadAgents: vi.fn(async () => {}) });
 });
@@ -106,5 +110,36 @@ describe("WorkingInspector — Include view", () => {
     expect(screen.getByText("Staged (2)")).toBeInTheDocument();
     expect(invokeMock).not.toHaveBeenCalledWith("stage_files", expect.anything());
     expect(invokeMock).not.toHaveBeenCalledWith("unstage_files", expect.anything());
+  });
+
+  it("does not pre-highlight on the graph and toggles open/closed by path in Include view", async () => {
+    const user = userEvent.setup();
+    render(
+      <WorkingInspector
+        onOpenChanges={(all) => useUi.setState({ leftTab: "changes", changesAll: !!all })}
+      />,
+    );
+
+    const rowA = screen.getByRole("button", { name: /a\.ts/ });
+    expect(rowA).not.toHaveAttribute("aria-current");
+
+    await user.click(rowA);
+    expect(useUi.getState().leftTab).toBe("changes");
+    expect(rowA).toHaveAttribute("aria-current", "true");
+
+    // Re-clicking closes back to the graph.
+    await user.click(rowA);
+    expect(useUi.getState().leftTab).toBe("history");
+    expect(rowA).not.toHaveAttribute("aria-current");
+
+    // Partially staged b.ts toggles closed in Include view even if selectedFile came from the opposite bucket.
+    act(() => {
+      useUi.setState({ leftTab: "changes", changesAll: false });
+      useRepo.setState({ selectedFile: { path: "b.ts", source: "staged" } });
+    });
+    const rowB = screen.getByRole("button", { name: /b\.ts/ });
+    expect(rowB).toHaveAttribute("aria-current", "true");
+    await user.click(rowB);
+    expect(useUi.getState().leftTab).toBe("history");
   });
 });

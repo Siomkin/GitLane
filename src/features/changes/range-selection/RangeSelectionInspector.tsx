@@ -4,8 +4,10 @@ import type { FileChange } from "@/lib/api";
 import { summarizeFiles } from "@/lib/changeSummary";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
+import { useCenterView } from "@/hooks/useCenterView";
 import { SwapArrowsIcon } from "@/components/ui/icons";
-import { selectFileGuarded } from "@/store/guardedExits";
+import { activeCommittedFilePath } from "@/store/centerView";
+import { toggleCommitFileGuarded } from "@/store/guardedExits";
 import { useRepo } from "@/store/repo";
 import { useUi, FileMenuKind, MenuKind } from "@/store/ui";
 import { ChangeTypeCounts } from "@/features/changes/ChangeTypeCounts";
@@ -92,7 +94,9 @@ export function RangeSelectionInspector({ base, head }: { base: string; head: st
     spanned !== null
       ? rangeDisclosure(spanned, selectedCommitsInRange(graph, selectedCommits, base, head))
       : null;
-  const activePath = selectedFile?.source === "commit" ? selectedFile.path : null;
+  const centerView = useCenterView();
+  const activePath = activeCommittedFilePath(centerView, selectedFile);
+  const cursorPath = selectedFile?.source === "commit" ? selectedFile.path : null;
 
   const reviewAll = () => {
     compareRange(
@@ -214,7 +218,8 @@ export function RangeSelectionInspector({ base, head }: { base: string; head: st
           files={files}
           view={view}
           activePath={activePath}
-          onSelect={(path) => void selectFileGuarded(path, "commit")}
+          cursorPath={cursorPath}
+          onSelect={(path) => void toggleCommitFileGuarded(path)}
           onContextMenu={onContextMenu}
           onDirContextMenu={onDirContextMenu}
         />

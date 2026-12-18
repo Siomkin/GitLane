@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { centerViewInputOf, deriveCenterView, type CenterViewInput } from "./centerView";
+import {
+  activeCommittedFilePath,
+  activeRepoFilePath,
+  activeWorkingFilePath,
+  centerViewInputOf,
+  deriveCenterView,
+  workingFileCursorPath,
+  type CenterViewInput,
+  type CenterViewKey,
+} from "./centerView";
 
 /** Baseline: history tab, nothing overlaid — the default view. */
 const base: CenterViewInput = {
@@ -85,5 +94,108 @@ describe("deriveCenterView", () => {
   it("keeps the graph for a working-tree file selection (the inspector shows it)", () => {
     expect(deriveCenterView({ ...base, selectedFileSource: "staged" })).toBe("history");
     expect(deriveCenterView({ ...base, selectedFileSource: "unstaged" })).toBe("history");
+  });
+});
+
+const NON_REVIEW_VIEWS: CenterViewKey[] = [
+  "history",
+  "changes",
+  "file",
+  "stacked",
+  "inspect",
+  "pulls",
+  "conflict",
+  "review-commit",
+];
+
+describe("activeCommittedFilePath", () => {
+  it("returns the path only when review-commit owns the center pane with a commit file", () => {
+    expect(activeCommittedFilePath("review-commit", { path: "a.ts", source: "commit" })).toBe("a.ts");
+    expect(activeCommittedFilePath("review-commit", null)).toBeNull();
+    expect(activeCommittedFilePath("review-commit", { path: "a.ts", source: "unstaged" })).toBeNull();
+    expect(activeCommittedFilePath("review-commit", { path: "a.ts", source: "staged" })).toBeNull();
+  });
+
+  it.each<CenterViewKey>(["history", "file", "stacked", "inspect", "pulls", "conflict", "review", "changes"])(
+    "returns null when %s covers the committed diff",
+    (view) => {
+      expect(activeCommittedFilePath(view, { path: "a.ts", source: "commit" })).toBeNull();
+    },
+  );
+});
+
+describe("activeWorkingFilePath", () => {
+  it.each(NON_REVIEW_VIEWS)("returns null when %s owns the center pane (no pre-highlight on graph or overlays)", (view) => {
+    expect(activeWorkingFilePath(view, { path: "a.ts", source: "unstaged" })).toBeNull();
+    expect(activeWorkingFilePath(view, { path: "a.ts", source: "unstaged" }, "unstaged")).toBeNull();
+    expect(activeWorkingFilePath(view, { path: "a.ts", source: "staged" }, "staged")).toBeNull();
+  });
+
+  it("requires a working-tree source when review owns the center pane", () => {
+    expect(activeWorkingFilePath("review", null)).toBeNull();
+    expect(activeWorkingFilePath("review", { path: "a.ts", source: "commit" })).toBeNull();
+  });
+
+  it("matches only the active bucket in Staging-area view", () => {
+    expect(activeWorkingFilePath("review", { path: "a.ts", source: "unstaged" }, "unstaged")).toBe("a.ts");
+    expect(activeWorkingFilePath("review", { path: "a.ts", source: "unstaged" }, "staged")).toBeNull();
+    expect(activeWorkingFilePath("review", { path: "a.ts", source: "staged" }, "staged")).toBe("a.ts");
+    expect(activeWorkingFilePath("review", { path: "a.ts", source: "staged" }, "unstaged")).toBeNull();
+  });
+
+  it("matches either working bucket in Include view (no bucket argument)", () => {
+    expect(activeWorkingFilePath("review", { path: "a.ts", source: "unstaged" })).toBe("a.ts");
+    expect(activeWorkingFilePath("review", { path: "a.ts", source: "staged" })).toBe("a.ts");
+  });
+});
+
+describe("workingFileCursorPath", () => {
+  it("preserves the working cursor behind overlays that selectFile does not dismiss", () => {
+    for (const overlay of ["stacked", "inspect", "conflict"] as const) {
+      expect(workingFileCursorPath(overlay, { path: "a.ts", source: "unstaged" }, "unstaged")).toBe("a.ts");
+      expect(workingFileCursorPath(overlay, { path: "a.ts", source: "unstaged" }, "staged")).toBeNull();
+      expect(workingFileCursorPath(overlay, { path: "a.ts", source: "staged" })).toBe("a.ts");
+    }
+  });
+
+  it("stays null on graph, all-files, file, and pulls views so arrows enter at the ends", () => {
+    for (const view of ["history", "changes", "file", "pulls"] as const) {
+      expect(workingFileCursorPath(view, { path: "a.ts", source: "unstaged" }, "unstaged")).toBeNull();
+      expect(workingFileCursorPath(view, { path: "a.ts", source: "unstaged" })).toBeNull();
+    }
+    expect(workingFileCursorPath("review", { path: "a.ts", source: "unstaged" }, "unstaged")).toBe("a.ts");
+  });
+});
+
+describe("activeRepoFilePath", () => {
+  it("matches worktree and commit contexts strictly when view is file", () => {
+    expect(activeRepoFilePath("file", { path: "a.ts" }, null)).toBe("a.ts");
+    expect(activeRepoFilePath("file", { path: "a.ts", oid: null }, null)).toBe("a.ts");
+    expect(activeRepoFilePath("file", { path: "a.ts", oid: "c1" }, "c1")).toBe("a.ts");
+    expect(activeRepoFilePath("file", { path: "a.ts", oid: "c1" }, null)).toBeNull();
+    expect(activeRepoFilePath("file", { path: "a.ts", oid: null }, "c1")).toBeNull();
+    expect(activeRepoFilePath("file", { path: "a.ts", oid: "c1" }, "c2")).toBeNull();
+    expect(activeRepoFilePath("file", null, null)).toBeNull();
+  });
+
+  it("returns null while inline diff edit or a higher-priority overlay owns the center pane", () => {
+    const inlineDiffView = deriveCenterView(
+      centerViewInputOf(
+        {
+          operation: null,
+          compare: null,
+          fileHistory: null,
+          selectedFile: { path: "a.ts", source: "unstaged" },
+          fileView: { surface: "diff", path: "a.ts", loading: false, content: null, error: null },
+        },
+        { leftTab: "changes", stackedReview: null, changesAll: false },
+      ),
+    );
+    expect(inlineDiffView).toBe("review");
+    expect(activeRepoFilePath(inlineDiffView, { path: "a.ts" }, null)).toBeNull();
+
+    for (const overlay of ["stacked", "inspect", "pulls", "conflict"] as const) {
+      expect(activeRepoFilePath(overlay, { path: "a.ts" }, null)).toBeNull();
+    }
   });
 });
