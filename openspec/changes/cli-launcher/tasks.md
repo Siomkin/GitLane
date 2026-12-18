@@ -1,0 +1,44 @@
+# Tasks
+
+## 1. Rust Dependencies & Single-Instance Forwarding
+
+- [ ] 1.1 Add `tauri-plugin-single-instance = "2"` (optional, gated under the `desktop` feature) and add `Win32_System_Registry`, `Win32_System_Console`, and `Win32_Storage_FileSystem` to the Windows-only `windows-sys` feature list in `src-tauri/Cargo.toml`.
+- [ ] 1.2 Generalize `launch_paths::deliver_open_paths` in `src-tauri/src/launch_paths.rs` to all `desktop` targets, focus/unminimize `"main"` even when `paths` is empty on warm invocations (without emitting an empty `OPEN_PATHS_REQUESTED` event), add `launch_paths::prepare_cli_stdout()` (`#[cfg(target_os = "windows")]`) to attach to the parent console for `--help`/`--version` without clobbering redirected stdout, and add `launch_paths::single_instance_plugin()` (gated with `#[cfg(not(debug_assertions))]`) that parses forwarded `(args, cwd)` via `parse_cli_args` and routes `CliAction::Launch(paths)` into `deliver_open_paths`.
+- [ ] 1.3 Call `launch_paths::prepare_cli_stdout()` before printing `--help`/`--version` and register `launch_paths::single_instance_plugin()` as the first plugin in `src-tauri/src/lib.rs` under `#[cfg(not(debug_assertions))]` (after the askpass and `--help`/`--version` early exits).
+
+## 2. Rust CLI Launcher Implementation (`src-tauri/src/cli_launcher/`)
+
+- [ ] 2.1 Create `src-tauri/src/cli_launcher/shim.rs` with pure POSIX (single-quote literal escaping, `# gitlane-cli-launcher` / `-dev` marker, JSON-quoted `# target:`) and Windows (`setlocal DisableDelayedExpansion`, `%%` escaping, `REM gitlane-cli-launcher` / `-dev` marker, JSON-quoted `REM target:`, `REM path-managed: true|false`) shim generators, safe `pathHint` escaping, ownership-marker inspection, metadata parsing, and `PATH` segment matching/editing helpers.
+- [ ] 2.2 Create `src-tauri/src/cli_launcher/unix.rs` (`#[cfg(unix)]`) implementing macOS (`/usr/local/bin` → `/opt/homebrew/bin` → `~/.local/bin`, targeting the executable directly) and Linux (`$APPIMAGE` / `current_exe()`, `$XDG_BIN_HOME` → `~/.local/bin`) status, install (atomic write + `0o755`), and safe uninstall, with `debug_assertions` isolation (`gitlane-dev`, `-dev` marker, optional `GITLANE_CLI_LAUNCHER_DIR`), using `crate::shell::path()` for login-shell `PATH` checks and producing an escaped `pathHint` when absent.
+- [ ] 2.3 Create `src-tauri/src/cli_launcher/windows.rs` (`#[cfg(target_os = "windows")]`) implementing `%LOCALAPPDATA%\GitLane\bin\gitlane.cmd` (or isolated `bin-dev\gitlane-dev.cmd` / `GITLANE_CLI_LAUNCHER_DIR` in debug builds) status, install, and uninstall, recording `REM path-managed: true|false` so uninstall removes the bin dir from `HKCU\Environment\Path` (+ broadcasts `WM_SETTINGCHANGE`) only when GitLane added that entry.
+- [ ] 2.4 Create `src-tauri/src/cli_launcher/mod.rs` exposing camelCase serde types (`CliLauncherState`, `CliLauncherStatus`) and top-level `status()`, `install()`, and `uninstall()`, and declare `#[cfg(feature = "desktop")] mod cli_launcher;` in `src-tauri/src/lib.rs`.
+
+## 3. Rust IPC Commands, Events & macOS App Menu
+
+- [ ] 3.1 Declare `CLI_LAUNCHER_CHANGED` (`"cli-launcher-changed"`) and `CliLauncherChangedEvent` in `src-tauri/src/events.rs` (including `ALL`).
+- [ ] 3.2 Create `src-tauri/src/commands/cli_launcher.rs` with `cli_launcher_status`, `cli_launcher_install`, and `cli_launcher_uninstall` (`#[cfg(feature = "desktop")]`, `pub async fn` + `blocking()`), export `pub mod cli_launcher;` in `src-tauri/src/commands/mod.rs`, and register all three commands in `tauri::generate_handler!` in `src-tauri/src/lib.rs`.
+- [ ] 3.3 Classify `cli_launcher_status`, `cli_launcher_install`, and `cli_launcher_uninstall` as `LOCAL_ONLY` in `src-tauri/src/commands/registration_tests/remote_split.rs`.
+- [ ] 3.4 Add `"Install \"gitlane\" Command Line Tool…"` to the macOS `GitLane` menu in `src-tauri/src/quit_menu.rs`, running `cli_launcher::install()` off the main thread, emitting `crate::events::CLI_LAUNCHER_CHANGED`, and displaying a native result dialog.
+
+## 4. Frontend API, Store, Settings UI & Localization
+
+- [ ] 4.1 Add `CLI_LAUNCHER_CHANGED`, `CliLauncherChangedEvent`, and `cliLauncherChangedEventSchema` (with `assertEqual`) to `src/lib/api/events.ts`.
+- [ ] 4.2 Create `src/lib/api/cliLauncher.ts` with `CliLauncherState`, `CliLauncherStatus`, zod schema + `assertEqual`, and `cliLauncherApi` (`cliLauncherStatus`, `cliLauncherInstall`, `cliLauncherUninstall`); re-export from `src/lib/api/index.ts`; add `"cliLauncherApi"` to `API_OBJECTS` in `oxlint.config.ts`; and update `src/test/ipcFixtures.ts` and `src/lib/api/parseCoverage.test.ts`.
+- [ ] 4.3 Create `src/store/cliLauncher.ts` (`useCliLauncher`) managing `status`, `loading`, `busy`, `error`, and `load` / `install` / `uninstall` / `applyStatus` actions.
+- [ ] 4.4 Create `src/components/chrome/settings/cli-launcher/` (`CliLauncherSection.tsx`, `index.ts`) displaying live status badge, target path, Install / Update / Uninstall buttons, conflict/error copy, and a copyable `PATH` export hint when `onPath` is false; subscribe to `CLI_LAUNCHER_CHANGED`; and mount `<CliLauncherSection />` in `src/components/chrome/settings/GeneralPanel.tsx`.
+- [ ] 4.5 Add `general.cliLauncher.*` translation keys to all 6 locale files under `src/lib/i18n/locales/{en,de,es,fr,ru,zh-CN}/settings.json`.
+
+## 5. Tests & Documentation
+
+- [ ] 5.1 Add unit tests in `src-tauri/src/cli_launcher/shim.rs` and `src-tauri/src/cli_launcher/unix.rs` covering POSIX macOS/Linux executable shims (preserving `-- -dash-repo` and nonexistent paths), Windows `.cmd` shim generation, literal escaping of special characters alongside spaces (`$HOME`, backticks, `'`, `"`, `%TEMP%`, `!VAR!`, `&`, `^`, parentheses) in executable paths, JSON metadata, and `pathHint`, debug-vs-release marker isolation (debug build cannot overwrite/delete a release launcher), `REM path-managed: true|false` preservation on update and conditional `PATH` removal on uninstall, ownership-marker conflict refusal on install/uninstall, `needsUpdate` detection, `PATH` segment detection/editing, and round-trip install/uninstall in temp directories.
+- [ ] 5.2 Add frontend unit tests in `src/store/cliLauncher.test.ts` and `src/components/chrome/settings/cli-launcher/CliLauncherSection.test.tsx` covering `notInstalled`, `installed` (on/off `PATH`), `needsUpdate`, `conflict`, error states, copy hint, and `CLI_LAUNCHER_CHANGED` sync.
+- [ ] 5.3 Update `docs/tauri-plugin-decisions.md` to record `tauri-plugin-single-instance` as Installed (release-only, desktop feature, no JS package/capabilities/CSP change; Deep Link remains deferred under GL-50), and document `gitlane .` / `open -a GitLane .` in `README.md`.
+
+## 6. Verification & Definition of Done
+
+- [ ] 6.1 Run frontend gates: `bun check`, `bun run lint`, `bun run test`, `bun run build`, `bun run sizes`, `bun run cycles`, and `bun run test:coverage && bun run coverage`.
+- [ ] 6.2 Run Rust gates: `(cd src-tauri && cargo check)`, `(cd src-tauri && cargo fmt --all -- --check)`, `(cd src-tauri && cargo clippy --all-targets --all-features -- -D warnings)`, `(cd src-tauri && cargo clippy --all-targets --no-default-features --features agent -- -D warnings)`, `(cd src-tauri && cargo test)`, and `(cd src-tauri && cargo test --no-default-features --features agent --lib)`.
+- [ ] 6.3 Manual in-app verification (`bun run tauri dev` with `GITLANE_CLI_LAUNCHER_DIR` or isolated `gitlane-dev` target): open Settings → General, exercise Install → verify `gitlane-dev --version` / `gitlane-dev --help` → verify macOS `GitLane` menu item syncs Settings → exercise Uninstall and verify the dev shim is removed cleanly without touching any installed release `gitlane`.
+- [ ] 6.4 Manual release-build verification — macOS: exercise direct binary / `gitlane` shim single-instance forwarding (cold start, warm start with caller-relative `.` and `../other`, `-- -dash-repo`, nonexistent path → `MissingRepoScreen`, zero-argument focus on unfocused and minimized windows, exactly-once delivery, `--help`/`--version` without waking the running app, and `open -a GitLane <path>` LaunchServices compatibility).
+- [ ] 6.5 Manual release-build verification — Linux: exercise `gitlane` shim + direct binary single-instance forwarding (caller-relative paths, zero-argument focus, minimized window unminimize/focus, exactly-once delivery, `--help`/`--version` without waking the running app).
+- [ ] 6.6 Manual release-build verification — Windows: exercise `gitlane.cmd` + direct `GitLane.exe` single-instance forwarding (caller-relative paths, zero-argument focus, minimized window unminimize/focus, exactly-once delivery), verify `--help` and `--version` both interactively in `cmd.exe`/PowerShell and with redirected stdout (`gitlane --version > out.txt`), and verify uninstall removes `PATH` only when GitLane added it while preserving pre-existing user `PATH` entries.
