@@ -4,19 +4,8 @@ import type { CliLauncherStatus } from "@/lib/api";
 
 const invokeMock = vi.hoisted(() => vi.fn());
 const platformMock = vi.hoisted(() => ({ isTauri: true, isWindows: false }));
-const listenHandlers = vi.hoisted(
-  () => new Map<string, (event: { payload: unknown }) => void>(),
-);
-const unlistenMock = vi.hoisted(() => vi.fn());
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
-vi.mock("@tauri-apps/api/event", () => ({
-  listen: vi.fn(async (name: string, cb: (event: { payload: unknown }) => void) => {
-    listenHandlers.set(name, cb);
-    return unlistenMock;
-  }),
-  emit: vi.fn(),
-}));
 vi.mock("@/lib/platform", () => ({
   get isTauri() {
     return platformMock.isTauri;
@@ -26,7 +15,6 @@ vi.mock("@/lib/platform", () => ({
   },
 }));
 
-import { CLI_LAUNCHER_CHANGED } from "@/lib/api";
 import { useCliLauncher } from "@/store/cliLauncher";
 import { CliLauncherSection } from "./CliLauncherSection";
 
@@ -67,8 +55,6 @@ beforeEach(() => {
   invokeMock.mockReset();
   platformMock.isTauri = true;
   platformMock.isWindows = false;
-  listenHandlers.clear();
-  unlistenMock.mockReset();
   useCliLauncher.setState({
     status: null,
     loading: false,
@@ -116,8 +102,8 @@ describe("CliLauncherSection", () => {
     );
   });
 
-  it("shows Update and Uninstall for needsUpdate, conflict guidance for conflict, and syncs on CLI_LAUNCHER_CHANGED", async () => {
-    invokeMock.mockResolvedValueOnce(NEEDS_UPDATE);
+  it("shows Update and Uninstall for needsUpdate and conflict guidance for conflict", async () => {
+    invokeMock.mockResolvedValueOnce(NEEDS_UPDATE).mockResolvedValueOnce(CONFLICT);
 
     const { unmount } = render(<CliLauncherSection />);
     await waitFor(() =>
@@ -126,26 +112,14 @@ describe("CliLauncherSection", () => {
     expect(screen.getByRole("button", { name: "Update" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Uninstall" })).toBeInTheDocument();
 
-    const handler = listenHandlers.get(CLI_LAUNCHER_CHANGED);
-    expect(handler).toBeDefined();
-    useCliLauncher.setState({ error: "Refusing to overwrite unmanaged file" });
-    act(() => {
-      handler?.({ payload: { status: CONFLICT, ok: false } });
-    });
-
-    expect(screen.getByTestId("cli-launcher-badge")).toHaveTextContent("Conflict");
-    expect(screen.getByText(/unmanaged file already exists/i)).toBeInTheDocument();
-    expect(screen.getByRole("alert")).toHaveTextContent("Refusing to overwrite unmanaged file");
-    expect(screen.queryByRole("button", { name: "Install" })).toBeNull();
-
-    act(() => {
-      handler?.({ payload: { status: INSTALLED_OFF_PATH, ok: true } });
-    });
-    expect(screen.getByTestId("cli-launcher-badge")).toHaveTextContent("Installed");
-    expect(screen.queryByRole("alert")).toBeNull();
-
     unmount();
-    expect(unlistenMock).toHaveBeenCalledTimes(1);
+
+    render(<CliLauncherSection />);
+    await waitFor(() =>
+      expect(screen.getByTestId("cli-launcher-badge")).toHaveTextContent("Conflict"),
+    );
+    expect(screen.getByText(/unmanaged file already exists/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Install" })).toBeNull();
   });
 
   it("re-enables controls when remounted during an in-flight install or uninstall", async () => {

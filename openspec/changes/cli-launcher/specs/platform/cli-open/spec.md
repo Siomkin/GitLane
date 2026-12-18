@@ -97,7 +97,7 @@ GitLane SHALL support checking status, installing, updating, and uninstalling a 
 
 ### Requirement: Settings and macOS app menu expose CLI launcher controls
 
-App settings → AI Agents (inside the expanded **Open from CLI & AI agents** card) SHALL display a Command Line Tool section showing live launcher status, target path, Install / Update / Uninstall actions, and a copyable `PATH` export hint when the installed directory is absent from `PATH`. On macOS, the `GitLane` app menu SHALL also offer an Install Command Line Tool item that surfaces a native outcome dialog and keeps an open Settings view in sync.
+App settings → AI Agents (inside the expanded **Open from CLI & AI agents** card) SHALL display a Command Line Tool section showing live launcher status, target path, Install / Update / Uninstall actions, and a copyable `PATH` export hint when the installed directory is absent from `PATH`. On macOS, the `GitLane` app menu SHALL also offer an Install Command Line Tool item that focuses the main window and opens App settings → AI Agents with **Open from CLI & AI agents** expanded.
 
 #### Scenario: Installing from Settings → AI Agents when target directory is not on PATH
 
@@ -105,8 +105,8 @@ App settings → AI Agents (inside the expanded **Open from CLI & AI agents** ca
 - **WHEN** the user clicks Install and the launcher is written to a directory absent from the user's `PATH`
 - **THEN** the section updates to show the `installed` state, the installed path, an Uninstall action, and the shell snippet to add that directory to `PATH`
 
-#### Scenario: Installing from the macOS app menu synchronizes Settings
+#### Scenario: Opening Command Line Tool settings from the macOS app menu
 
-- **GIVEN** GitLane is running on macOS with App settings → AI Agents (**Open from CLI & AI agents** expanded) open
+- **GIVEN** GitLane is running on macOS with Settings closed (or open on another tab / with **Open from CLI & AI agents** collapsed)
 - **WHEN** the user triggers the Install `gitlane` Command Line Tool item in the `GitLane` app menu
-- **THEN** GitLane installs or updates the launcher, displays a native dialog with the outcome, and the Command Line Tool section reflects the new status without reopening Settings
+- **THEN** GitLane focuses its main window and opens App settings → AI Agents with **Open from CLI & AI agents** expanded so the user can view live status and install, update, copy the `PATH` hint, or uninstall in-app without a native alert popup

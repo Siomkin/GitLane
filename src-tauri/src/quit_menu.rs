@@ -109,41 +109,16 @@ fn build_quit_item(app: &App) -> tauri::Result<MenuItem<Wry>> {
 }
 
 fn handle_install_cli_menu(app: &AppHandle) {
-    let app = app.clone();
-    std::thread::spawn(move || {
-        let notify_app = app.clone();
-        let result = crate::cli_launcher::install_with_notify(|status, ok| {
-            crate::events::emit(
-                &notify_app,
-                crate::events::CLI_LAUNCHER_CHANGED,
-                crate::events::CliLauncherChangedEvent {
-                    status: status.clone(),
-                    ok,
-                },
-            );
-        });
-        match result {
-            Ok(status) => {
-                let mut body = format!("Installed \"{}\" at:\n{}", status.command, status.path);
-                if let Some(hint) = status.path_hint.as_deref() {
-                    body.push_str("\n\nAdd its directory to your PATH:\n");
-                    body.push_str(hint);
-                }
-                app.dialog()
-                    .message(body)
-                    .title("Command Line Tool Installed")
-                    .kind(MessageDialogKind::Info)
-                    .show(|_| {});
-            }
-            Err(err) => {
-                app.dialog()
-                    .message(err)
-                    .title("Command Line Tool Installation Failed")
-                    .kind(MessageDialogKind::Error)
-                    .show(|_| {});
-            }
-        }
-    });
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
+    crate::events::emit(
+        app,
+        crate::events::OPEN_CLI_LAUNCHER_SETTINGS,
+        crate::events::OpenCliLauncherSettingsEvent {},
+    );
 }
 
 /// The close request is answered in the webview, so a hung one would make Quit

@@ -49,10 +49,10 @@ pub const SSH_PROMPT: &str = "ssh-prompt";
 /// The OS or a release single-instance forwarder asked an already-running
 /// desktop instance to open local repository paths.
 pub const OPEN_PATHS_REQUESTED: &str = "open-paths-requested";
-/// The macOS app menu installed or updated the `gitlane` CLI launcher so an
-/// open Settings panel stays synchronized.
+/// The macOS app menu asked the frontend to open Settings → AI Agents with the
+/// Command Line Tool section expanded.
 #[cfg(any(target_os = "macos", test))]
-pub const CLI_LAUNCHER_CHANGED: &str = "cli-launcher-changed";
+pub const OPEN_CLI_LAUNCHER_SETTINGS: &str = "open-cli-launcher-settings";
 
 /// Every name above, for the parity tests below. Keep in step with the
 /// constants — `all_matches_the_declared_constants` fails if it drifts.
@@ -70,7 +70,7 @@ pub(crate) const ALL: &[&str] = &[
     REMOTE_SESSION_CHANGED,
     SSH_PROMPT,
     OPEN_PATHS_REQUESTED,
-    CLI_LAUNCHER_CHANGED,
+    OPEN_CLI_LAUNCHER_SETTINGS,
 ];
 
 /// Publish `payload` to the webview under a declared event `name`.
@@ -147,17 +147,12 @@ pub(crate) struct OpenPathsRequestedEvent {
     pub(crate) paths: Vec<String>,
 }
 
-/// [`CLI_LAUNCHER_CHANGED`] payload: refreshed launcher status after an
-/// out-of-band macOS app menu install attempt.
+/// [`OPEN_CLI_LAUNCHER_SETTINGS`] payload: empty marker emitted when the user
+/// triggers the macOS app menu Command Line Tool item.
 #[cfg(all(feature = "desktop", target_os = "macos"))]
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct CliLauncherChangedEvent {
-    pub(crate) status: crate::cli_launcher::CliLauncherStatus,
-    /// `true` when the menu install succeeded so Settings clears any prior
-    /// error banner; `false` when it only refreshed status after a failure.
-    pub(crate) ok: bool,
-}
+pub(crate) struct OpenCliLauncherSettingsEvent {}
 
 #[cfg(test)]
 mod tests {

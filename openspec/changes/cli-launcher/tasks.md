@@ -15,14 +15,14 @@
 
 ## 3. Rust IPC Commands, Events & macOS App Menu
 
-- [x] 3.1 Declare `CLI_LAUNCHER_CHANGED` (`"cli-launcher-changed"`) and `CliLauncherChangedEvent` in `src-tauri/src/events.rs` (including `ALL`).
+- [x] 3.1 Declare `OPEN_CLI_LAUNCHER_SETTINGS` (`"open-cli-launcher-settings"`) and `OpenCliLauncherSettingsEvent` in `src-tauri/src/events.rs` (including `ALL`).
 - [x] 3.2 Create `src-tauri/src/commands/cli_launcher.rs` with `cli_launcher_status`, `cli_launcher_install`, and `cli_launcher_uninstall` (`#[cfg(feature = "desktop")]`, `pub async fn` + `blocking()`), export `pub mod cli_launcher;` in `src-tauri/src/commands/mod.rs`, and register all three commands in `tauri::generate_handler!` in `src-tauri/src/lib.rs`.
 - [x] 3.3 Classify `cli_launcher_status`, `cli_launcher_install`, and `cli_launcher_uninstall` as `LOCAL_ONLY` in `src-tauri/src/commands/registration_tests/remote_split.rs`.
-- [x] 3.4 Add `"Install \"gitlane\" Command Line Tool…"` to the macOS `GitLane` menu in `src-tauri/src/quit_menu.rs`, running `cli_launcher::install()` off the main thread, emitting `crate::events::CLI_LAUNCHER_CHANGED`, and displaying a native result dialog.
+- [x] 3.4 Add `"Install \"gitlane\" Command Line Tool…"` to the macOS `GitLane` menu in `src-tauri/src/quit_menu.rs`, focusing `"main"` and emitting `crate::events::OPEN_CLI_LAUNCHER_SETTINGS` to open Settings → AI Agents with **Open from CLI & AI agents** expanded.
 
 ## 4. Frontend API, Store, Settings UI & Localization
 
-- [x] 4.1 Add `CLI_LAUNCHER_CHANGED`, `CliLauncherChangedEvent`, and `cliLauncherChangedEventSchema` (with `assertEqual`) to `src/lib/api/events.ts`.
+- [x] 4.1 Add `OPEN_CLI_LAUNCHER_SETTINGS`, `OpenCliLauncherSettingsEvent`, and `openCliLauncherSettingsEventSchema` (with `assertEqual`) to `src/lib/api/events.ts`, wire `useAppBootstrap` to call `useUi.getState().openCliLauncherSettings()`, and consume `cliLauncherIntent` in `CliAgentOpenCard`.
 - [x] 4.2 Create `src/lib/api/cliLauncher.ts` with `CliLauncherState`, `CliLauncherStatus`, zod schema + `assertEqual`, and `cliLauncherApi` (`cliLauncherStatus`, `cliLauncherInstall`, `cliLauncherUninstall`); re-export from `src/lib/api/index.ts`; add `"cliLauncherApi"` to `API_OBJECTS` in `oxlint.config.ts`; and update `src/test/ipcFixtures.ts` and `src/lib/api/parseCoverage.test.ts`.
 - [x] 4.3 Create `src/store/cliLauncher.ts` (`useCliLauncher`) managing `status`, `loading`, `busy`, `error`, and `load` / `install` / `uninstall` / `applyStatus` actions.
 - [x] 4.4 Create `src/components/chrome/settings/cli-launcher/` (`CliLauncherSection.tsx`, `index.ts`) displaying live status badge, target path, Install / Update / Uninstall buttons, conflict/error copy, and a copyable `PATH` export hint when `onPath` is false; subscribe to `CLI_LAUNCHER_CHANGED`; and mount `<CliLauncherSection />` inside the expanded `src/features/agents/CliAgentOpenCard.tsx` (Settings → AI Agents).

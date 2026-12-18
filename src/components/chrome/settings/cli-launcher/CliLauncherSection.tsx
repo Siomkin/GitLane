@@ -8,13 +8,7 @@ import { useCopyFeedback } from "@/hooks/useCopyFeedback";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import { isTauri, isWindows } from "@/lib/platform";
-import {
-  CLI_LAUNCHER_CHANGED,
-  CLI_LAUNCHER_STATE,
-  cliLauncherChangedEventSchema,
-  listenTyped,
-  type CliLauncherState,
-} from "@/lib/api";
+import { CLI_LAUNCHER_STATE, type CliLauncherState } from "@/lib/api";
 import { useCliLauncher } from "@/store/cliLauncher";
 
 const BADGE_CLS: Record<CliLauncherState, string> = {
@@ -47,32 +41,12 @@ export function CliLauncherSection() {
   const load = useCliLauncher((s) => s.load);
   const install = useCliLauncher((s) => s.install);
   const uninstall = useCliLauncher((s) => s.uninstall);
-  const applyStatus = useCliLauncher((s) => s.applyStatus);
   const hintCopy = useCopyFeedback();
 
   useEffect(() => {
     if (!isTauri) return;
     void load();
-    let disposed = false;
-    let unlisten: (() => void) | null = null;
-    void listenTyped(
-      CLI_LAUNCHER_CHANGED,
-      cliLauncherChangedEventSchema,
-      (event) => {
-        if (!disposed) applyStatus(event.status, event.ok);
-      },
-    ).then((fn) => {
-      if (disposed) {
-        fn();
-      } else {
-        unlisten = fn;
-      }
-    });
-    return () => {
-      disposed = true;
-      unlisten?.();
-    };
-  }, [applyStatus, load]);
+  }, [load]);
 
   if (!isTauri) return null;
 

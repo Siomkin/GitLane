@@ -3,7 +3,7 @@
 // Cursor, Codex, OpenCode) or a terminal. Collapsed by default with a 1-click
 // "Copy agent prompt" action on the header row.
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   CheckIcon,
@@ -14,9 +14,11 @@ import {
 import { SegmentedControl, type SegmentedOption } from "@/components/ui/SegmentedControl";
 import { useCopyFeedback } from "@/hooks/useCopyFeedback";
 import { cn } from "@/lib/cn";
-import { isMac, isWindows } from "@/lib/platform";
+import { isMac, isTauri, isWindows } from "@/lib/platform";
 import { focusRing } from "@/lib/ui";
 import { CliLauncherSection } from "@/components/chrome/settings/cli-launcher";
+import { useCliLauncher } from "@/store/cliLauncher";
+import { useUi } from "@/store/ui";
 
 export type CliPlatform = "macos" | "linux" | "windows";
 
@@ -58,7 +60,21 @@ export function CliAgentOpenCard({
 }) {
   const { t } = useTranslation("terminal");
   const bodyId = useId();
-  const [expanded, setExpanded] = useState(false);
+  const cliLauncherIntent = useUi((s) => s.cliLauncherIntent);
+  const clearCliLauncherIntent = useUi((s) => s.clearCliLauncherIntent);
+  const [expanded, setExpanded] = useState(() => cliLauncherIntent);
+
+  // One-shot hand-off from the macOS app menu ("Install gitlane Command Line
+  // Tool…") opens Settings → AI Agents with this card expanded.
+  useEffect(() => {
+    if (!cliLauncherIntent) return;
+    if (expanded && isTauri) {
+      void useCliLauncher.getState().load();
+    } else {
+      setExpanded(true);
+    }
+    clearCliLauncherIntent();
+  }, [cliLauncherIntent, clearCliLauncherIntent, expanded]);
   const [platform, setPlatform] = useState<CliPlatform>(
     () => initialPlatform ?? defaultPlatform(),
   );

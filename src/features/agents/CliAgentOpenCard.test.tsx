@@ -1,10 +1,12 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useUi } from "@/store/ui";
 import { CliAgentOpenCard } from "./CliAgentOpenCard";
 
 const writeTextMock = vi.fn<(text: string) => Promise<void>>();
 
 beforeEach(() => {
+  useUi.setState({ cliLauncherIntent: false });
   writeTextMock.mockReset();
   writeTextMock.mockResolvedValue(undefined);
   Object.defineProperty(navigator, "clipboard", {
@@ -60,5 +62,15 @@ describe("CliAgentOpenCard", () => {
     // Clicking the card title button collapses the body again.
     fireEvent.click(screen.getByRole("button", { name: /Open from CLI & AI agents/ }));
     expect(screen.queryByText("TERMINAL COMMAND")).not.toBeInTheDocument();
+  });
+
+  it("auto-expands and clears cliLauncherIntent when opened from the macOS app menu", async () => {
+    useUi.getState().openCliLauncherSettings();
+    expect(useUi.getState().cliLauncherIntent).toBe(true);
+
+    render(<CliAgentOpenCard initialPlatform="macos" />);
+
+    expect(screen.getByText("TERMINAL COMMAND")).toBeVisible();
+    await waitFor(() => expect(useUi.getState().cliLauncherIntent).toBe(false));
   });
 });

@@ -79,6 +79,8 @@ export interface SettingsSlice {
   accountsConnectIntent: AccountsConnectIntent | null;
   accountsConnectReason: AccountsConnectReason | null;
   accountsConnectPrefill: AccountsConnectPrefill | null;
+  /** Pending Settings → AI Agents request to expand the CLI launcher card. */
+  cliLauncherIntent: boolean;
   settingsReturn: SettingsReturn | null;
   /** One-shot hand-back for Repository settings after "Back to <repo>". */
   repoSettingsBindHint: SettingsReturn | null;
@@ -101,6 +103,10 @@ export interface SettingsSlice {
   ) => void;
   /** Clear the pending Accounts connect request once the panel has consumed it. */
   clearAccountsConnectIntent: () => void;
+  /** Open global Settings → AI Agents with the CLI launcher card expanded. */
+  openCliLauncherSettings: () => void;
+  /** Clear the pending CLI launcher expand request once consumed. */
+  clearCliLauncherIntent: () => void;
   /** Close App settings and reopen Repository settings on Remotes, handing the
    * return record over as the bind hint. No-op without a return target. */
   returnToRepoSettings: () => void;
@@ -120,6 +126,7 @@ export function createSettingsSlice(
     accountsConnectIntent: null,
     accountsConnectReason: null,
     accountsConnectPrefill: null,
+    cliLauncherIntent: false,
     settingsReturn: null,
     repoSettingsBindHint: null,
 
@@ -131,6 +138,7 @@ export function createSettingsSlice(
         accountsConnectIntent: null,
         accountsConnectReason: null,
         accountsConnectPrefill: null,
+        cliLauncherIntent: false,
         settingsReturn: null,
       }),
     setSettingsTab: (tab) => set({ settingsTab: tab }),
@@ -155,6 +163,10 @@ export function createSettingsSlice(
           ? s
           : { accountsConnectIntent: null, accountsConnectReason: null, accountsConnectPrefill: null },
       ),
+    openCliLauncherSettings: () =>
+      set({ settingsOpen: true, settingsTab: "agents", cliLauncherIntent: true }),
+    clearCliLauncherIntent: () =>
+      set((s) => (!s.cliLauncherIntent ? s : { cliLauncherIntent: false })),
     returnToRepoSettings: () =>
       set((s) =>
         s.settingsReturn === null

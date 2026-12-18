@@ -30,8 +30,7 @@ pub enum CliLauncherState {
     Conflict,
 }
 
-/// Live status of the `gitlane` CLI launcher returned over IPC and emitted on
-/// `CLI_LAUNCHER_CHANGED`.
+/// Live status of the `gitlane` CLI launcher returned over IPC.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CliLauncherStatus {
@@ -101,25 +100,4 @@ pub fn install() -> Result<CliLauncherStatus, String> {
 /// under the shared lock.
 pub fn uninstall() -> Result<CliLauncherStatus, String> {
     with_launcher_lock(uninstall_unlocked)
-}
-
-/// Install or update the GitLane-owned CLI launcher from an out-of-band native
-/// surface (the macOS app menu), notifying `on_status(status, succeeded)` while
-/// still holding the shared launcher lock so emitted events stay ordered.
-#[cfg(target_os = "macos")]
-pub fn install_with_notify(
-    on_status: impl FnOnce(&CliLauncherStatus, bool),
-) -> Result<CliLauncherStatus, String> {
-    with_launcher_lock(|| {
-        let result = install_unlocked();
-        match &result {
-            Ok(status) => on_status(status, true),
-            Err(_) => {
-                if let Ok(status) = status_unlocked() {
-                    on_status(&status, false);
-                }
-            }
-        }
-        result
-    })
 }

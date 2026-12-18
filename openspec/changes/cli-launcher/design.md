@@ -108,8 +108,8 @@ Mirror `external_editors` (`commands/external_editors.rs` + `src/lib/api/externa
 | --- | --- | --- |
 | 1. Impl | `src-tauri/src/cli_launcher/{mod,shim,unix,windows}.rs` | `status()`, `install()`, `uninstall()` (`#[cfg(feature = "desktop")]`) |
 | 2. Commands + Handler | `src-tauri/src/commands/cli_launcher.rs` + `src-tauri/src/commands/mod.rs` + `src-tauri/src/lib.rs` | `cli_launcher_status`, `cli_launcher_install`, `cli_launcher_uninstall` (all `pub async fn` + `blocking(move \|\| ...)`), registered in `generate_handler!` |
-| 3. Types + Event | `src-tauri/src/cli_launcher/mod.rs` + `src-tauri/src/events.rs` | `CliLauncherStatus` (`#[serde(rename_all = "camelCase")]`: `state`, `path`, `target`, `onPath`, `pathHint`), `CLI_LAUNCHER_CHANGED` (`"cli-launcher-changed"`) event with `CliLauncherChangedEvent { status: CliLauncherStatus }` |
-| 4. TS API + Schema | `src/lib/api/cliLauncher.ts` + `src/lib/api/index.ts` + `src/lib/api/schemas/` + `src/lib/api/events.ts` | `cliLauncherApi` (`cliLauncherStatus`, `cliLauncherInstall`, `cliLauncherUninstall`) with zod schema + `assertEqual`; `CLI_LAUNCHER_CHANGED` event + schema; add `"cliLauncherApi"` to `API_OBJECTS` in `oxlint.config.ts` |
+| 3. Types + Event | `src-tauri/src/cli_launcher/mod.rs` + `src-tauri/src/events.rs` | `CliLauncherStatus` (`#[serde(rename_all = "camelCase")]`: `state`, `command`, `path`, `target`, `onPath`, `pathHint`), `OPEN_CLI_LAUNCHER_SETTINGS` (`"open-cli-launcher-settings"`) event with `OpenCliLauncherSettingsEvent {}` |
+| 4. TS API + Schema | `src/lib/api/cliLauncher.ts` + `src/lib/api/index.ts` + `src/lib/api/events.ts` | `cliLauncherApi` (`cliLauncherStatus`, `cliLauncherInstall`, `cliLauncherUninstall`) with zod schema + `assertEqual`; `OPEN_CLI_LAUNCHER_SETTINGS` event + schema; add `"cliLauncherApi"` to `API_OBJECTS` in `oxlint.config.ts` |
 | Remote classification | `src-tauri/src/commands/registration_tests/remote_split.rs` | Add all 3 command names to `LOCAL_ONLY` |
 | Test fixtures | `src/test/ipcFixtures.ts` + `src/lib/api/parseCoverage.test.ts` | Add `cli_launcher_status` / `cli_launcher_install` / `cli_launcher_uninstall` to mocks & parse coverage |
 
@@ -117,18 +117,18 @@ Mirror `external_editors` (`commands/external_editors.rs` + `src/lib/api/externa
 
 - **Zustand store:** `src/store/cliLauncher.ts` (`useCliLauncher`, following `src/store/externalEditors.ts` — flat leaf store, no upward store imports):
   - Holds `status: CliLauncherStatus | null`, `loading: boolean`, `busy: boolean`, `error: string | null`.
-  - Actions: `load()`, `install()`, `uninstall()`, `applyStatus(status)` (called by the `CLI_LAUNCHER_CHANGED` event listener).
+  - Actions: `load()`, `install()`, `uninstall()`.
 - **UI component (`src/components/chrome/settings/cli-launcher/`):**
-  - Folder module (`CliLauncherSection.tsx`, `index.ts`, `CliLauncherSection.test.tsx`) mounted inside the expanded body of `src/features/agents/CliAgentOpenCard.tsx` (Settings → AI Agents → Open from CLI & AI agents), keeping `CliAgentOpenCard.tsx` ~223 lines, well below the 400-line ceiling.
-  - Loads status on mount when `isTauri`, listens to `CLI_LAUNCHER_CHANGED` to stay in sync with the macOS app menu, and renders:
+  - Folder module (`CliLauncherSection.tsx`, `index.ts`, `CliLauncherSection.test.tsx`) mounted inside the expanded body of `src/features/agents/CliAgentOpenCard.tsx` (Settings → AI Agents → Open from CLI & AI agents).
+  - Loads status on mount when `isTauri` and renders:
     - Section header + concise description (`gitlane .`).
     - Status badge (`Installed`, `Not installed`, `Update available`, `Conflict`) and target path in monospace.
-    - Primary action (`Install`, `Update`, or `Uninstall` — styled non-destructively / secondary for Uninstall per UI rules; disabled on `conflict` with explanation).
+    - Primary action (`Install`, `Update`, `Repair PATH` on Windows, or `Uninstall` — styled non-destructively / secondary for Uninstall per UI rules; Install hidden on `conflict` with explanation).
     - When `state === "installed" && !onPath && pathHint`: an inline hint box with the `PATH` export command and a Copy button.
   - Localized across all 6 locales (`en`, `de`, `es`, `fr`, `ru`, `zh-CN`) under `settings.json` → `general.cliLauncher.*`.
 - **macOS app menu (`src-tauri/src/quit_menu.rs`):**
   - Add `"Install \"gitlane\" Command Line Tool…"` (`id: "install-cli"`) to the `GitLane` app menu right below About (before Services).
-  - On click, spawn a background thread (so the main thread never blocks) that runs `cli_launcher::install()`, emits `crate::events::CLI_LAUNCHER_CHANGED` with the refreshed `cli_launcher::status()`, and displays a native `app.dialog().message(...)` summarizing the result (installed path + `PATH` hint if needed, or conflict/error message).
+  - On click, unminimize/show/focus `"main"` and emit `crate::events::OPEN_CLI_LAUNCHER_SETTINGS`. `useAppBootstrap` handles the event by calling `useUi.getState().openCliLauncherSettings()`, which opens Settings → AI Agents and sets the one-shot `cliLauncherIntent` flag so `CliAgentOpenCard` auto-expands (or reloads status if already expanded) — keeping the entire experience inside GitLane's styled Settings UI with no native `NSAlert` popup.
 
 ### D5. Size-ceiling plan
 
