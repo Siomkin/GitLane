@@ -129,4 +129,88 @@ describe("CliLauncherSection", () => {
     unmount();
     expect(unlistenMock).toHaveBeenCalledTimes(1);
   });
+
+  it("re-enables controls when remounted during an in-flight install or uninstall", async () => {
+    let resolveInstall!: (status: CliLauncherStatus) => void;
+    let resolveUninstall!: (status: CliLauncherStatus) => void;
+
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "cli_launcher_status") return Promise.resolve(NOT_INSTALLED);
+      if (cmd === "cli_launcher_install") {
+        return new Promise<CliLauncherStatus>((resolve) => {
+          resolveInstall = resolve;
+        });
+      }
+      if (cmd === "cli_launcher_uninstall") {
+        return new Promise<CliLauncherStatus>((resolve) => {
+          resolveUninstall = resolve;
+        });
+      }
+      return Promise.reject(new Error(`unexpected: ${cmd}`));
+    });
+
+    const firstMount = render(<CliLauncherSection />);
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Install" })).toBeEnabled(),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Install" }));
+    expect(screen.getByRole("button", { name: "Install" })).toBeDisabled();
+
+    // Collapse and reopen the Settings card before install settles.
+    firstMount.unmount();
+    const secondMount = render(<CliLauncherSection />);
+    expect(screen.getByRole("button", { name: "Install" })).toBeDisabled();
+
+    await act(async () => {
+      resolveInstall(INSTALLED_OFF_PATH);
+    });
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Uninstall" })).toBeEnabled(),
+    );
+
+    // Repeat for uninstall.
+    fireEvent.click(screen.getByRole("button", { name: "Uninstall" }));
+    expect(screen.getByRole("button", { name: "Uninstall" })).toBeDisabled();
+
+    secondMount.unmount();
+    render(<CliLauncherSection />);
+    expect(screen.getByRole("button", { name: "Uninstall" })).toBeDisabled();
+
+    await act(async () => {
+      resolveUninstall(NOT_INSTALLED);
+    });
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Install" })).toBeEnabled(),
+    );
+  });
+
+  it("offers Repair PATH backed by cli_launcher_install when installed off PATH without a shell hint", async () => {
+    const windowsOffPath: CliLauncherStatus = {
+      state: "installed",
+      command: "gitlane",
+      path: "C:\\Users\\alice\\AppData\\Local\\GitLane\\bin\\gitlane.cmd",
+      target: "C:\\Program Files\\GitLane\\GitLane.exe",
+      onPath: false,
+    };
+    const windowsOnPath: CliLauncherStatus = { ...windowsOffPath, onPath: true };
+
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "cli_launcher_status") return Promise.resolve(windowsOffPath);
+      if (cmd === "cli_launcher_install") return Promise.resolve(windowsOnPath);
+      return Promise.reject(new Error(`unexpected: ${cmd}`));
+    });
+
+    render(<CliLauncherSection />);
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Repair PATH" })).toBeEnabled(),
+    );
+    expect(screen.queryByTestId("cli-launcher-path-hint")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Repair PATH" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Repair PATH" })).toBeNull(),
+    );
+    expect(invokeMock).toHaveBeenCalledWith("cli_launcher_install");
+  });
 });

@@ -79,6 +79,8 @@ export function CliLauncherSection() {
   const state = status?.state ?? null;
   const showPathHint =
     status?.state === CLI_LAUNCHER_STATE.Installed && !status.onPath && Boolean(status.pathHint);
+  const showRepairPath =
+    status?.state === CLI_LAUNCHER_STATE.Installed && !status.onPath && !status.pathHint;
 
   const handleCopyHint = () => {
     const hint = status?.pathHint;
@@ -150,14 +152,26 @@ export function CliLauncherSection() {
               </>
             )}
             {state === CLI_LAUNCHER_STATE.Installed && (
-              <button
-                type="button"
-                disabled={busy || loading}
-                onClick={() => void uninstall()}
-                className={SECONDARY_BTN_CLS}
-              >
-                {t("general.cliLauncher.actions.uninstall")}
-              </button>
+              <>
+                {showRepairPath && (
+                  <button
+                    type="button"
+                    disabled={busy || loading}
+                    onClick={() => void install()}
+                    className={PRIMARY_BTN_CLS}
+                  >
+                    {t("general.cliLauncher.actions.repair")}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={busy || loading}
+                  onClick={() => void uninstall()}
+                  className={SECONDARY_BTN_CLS}
+                >
+                  {t("general.cliLauncher.actions.uninstall")}
+                </button>
+              </>
             )}
           </div>
         </div>

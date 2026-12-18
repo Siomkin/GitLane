@@ -106,6 +106,7 @@
       "actions": {
         "install": "安装",
         "update": "更新",
+        "repair": "修复 PATH",
         "uninstall": "卸载",
         "copy": "复制",
         "copied": "已复制"

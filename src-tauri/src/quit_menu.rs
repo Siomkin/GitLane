@@ -110,39 +110,37 @@ fn build_quit_item(app: &App) -> tauri::Result<MenuItem<Wry>> {
 
 fn handle_install_cli_menu(app: &AppHandle) {
     let app = app.clone();
-    std::thread::spawn(move || match crate::cli_launcher::install() {
-        Ok(status) => {
+    std::thread::spawn(move || {
+        let notify_app = app.clone();
+        let result = crate::cli_launcher::install_with_notify(|status| {
             crate::events::emit(
-                &app,
+                &notify_app,
                 crate::events::CLI_LAUNCHER_CHANGED,
                 crate::events::CliLauncherChangedEvent {
                     status: status.clone(),
                 },
             );
-            let mut body = format!("Installed `{}` at:\n{}", status.command, status.path);
-            if let Some(hint) = status.path_hint.as_deref() {
-                body.push_str("\n\nAdd its directory to your PATH:\n");
-                body.push_str(hint);
+        });
+        match result {
+            Ok(status) => {
+                let mut body = format!("Installed `{}` at:\n{}", status.command, status.path);
+                if let Some(hint) = status.path_hint.as_deref() {
+                    body.push_str("\n\nAdd its directory to your PATH:\n");
+                    body.push_str(hint);
+                }
+                app.dialog()
+                    .message(body)
+                    .title("Command Line Tool Installed")
+                    .kind(MessageDialogKind::Info)
+                    .show(|_| {});
             }
-            app.dialog()
-                .message(body)
-                .title("Command Line Tool Installed")
-                .kind(MessageDialogKind::Info)
-                .show(|_| {});
-        }
-        Err(err) => {
-            if let Ok(status) = crate::cli_launcher::status() {
-                crate::events::emit(
-                    &app,
-                    crate::events::CLI_LAUNCHER_CHANGED,
-                    crate::events::CliLauncherChangedEvent { status },
-                );
+            Err(err) => {
+                app.dialog()
+                    .message(err)
+                    .title("Command Line Tool Installation Failed")
+                    .kind(MessageDialogKind::Error)
+                    .show(|_| {});
             }
-            app.dialog()
-                .message(err)
-                .title("Command Line Tool Installation Failed")
-                .kind(MessageDialogKind::Error)
-                .show(|_| {});
         }
     });
 }

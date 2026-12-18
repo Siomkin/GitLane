@@ -4,9 +4,12 @@
 //! Kept platform-independent so Linux PR CI exercises macOS, Linux, and Windows
 //! shim generation, escaping, and conflict/update logic under `cargo test`.
 
+#[cfg(any(unix, test))]
 use std::path::Path;
 
+#[cfg(any(unix, test))]
 pub(crate) const POSIX_MARKER_RELEASE: &str = "# gitlane-cli-launcher";
+#[cfg(any(unix, test))]
 pub(crate) const POSIX_MARKER_DEV: &str = "# gitlane-cli-launcher-dev";
 #[cfg(any(target_os = "windows", test))]
 pub(crate) const WINDOWS_MARKER_RELEASE: &str = "REM gitlane-cli-launcher";
@@ -35,6 +38,7 @@ impl LauncherProfile {
         }
     }
 
+    #[cfg(unix)]
     pub(crate) const fn unix_command_name(self) -> &'static str {
         match self {
             Self::Release => "gitlane",
@@ -42,6 +46,7 @@ impl LauncherProfile {
         }
     }
 
+    #[cfg(any(unix, test))]
     pub(crate) const fn posix_marker(self) -> &'static str {
         match self {
             Self::Release => POSIX_MARKER_RELEASE,
@@ -49,7 +54,7 @@ impl LauncherProfile {
         }
     }
 
-    #[cfg(target_os = "windows")]
+    #[cfg(any(target_os = "windows", test))]
     pub(crate) const fn windows_command_name(self) -> &'static str {
         match self {
             Self::Release => "gitlane.cmd",
@@ -85,6 +90,7 @@ pub(crate) enum ShimInspection {
 
 /// Escape an arbitrary string as a single-quoted POSIX shell literal (`'` ->
 /// `'\''`), rejecting control characters that would break a single-line script.
+#[cfg(any(unix, test))]
 pub(crate) fn escape_posix_single_quoted(value: &str) -> Result<String, String> {
     if value.contains(['\0', '\r', '\n']) {
         return Err("path contains unsupported control characters".to_owned());
@@ -116,6 +122,7 @@ pub(crate) fn escape_windows_batch_quoted(value: &str) -> Result<String, String>
 /// Render a POSIX `#!/bin/sh` launcher script that runs `--help`/`--version`
 /// synchronously and launches normal invocations detached against the target
 /// executable.
+#[cfg(any(unix, test))]
 pub(crate) fn render_posix_shim(
     target_exe: &str,
     profile: LauncherProfile,
@@ -206,6 +213,7 @@ pub(crate) fn inspect_shim(content: &str, expected_marker: &str) -> ShimInspecti
 /// Build a copyable POSIX `export PATH=...` hint for `dir`, using `$HOME` only
 /// for the canonical `~/.local/bin` directory and single-quote escaping any
 /// other path.
+#[cfg(any(unix, test))]
 pub(crate) fn format_posix_path_hint(dir: &Path, home: Option<&Path>) -> Option<String> {
     if let Some(home_dir) = home
         && dir == home_dir.join(".local").join("bin")
@@ -218,6 +226,7 @@ pub(crate) fn format_posix_path_hint(dir: &Path, home: Option<&Path>) -> Option<
 }
 
 /// Return `true` when `dir` appears in a colon-separated Unix `PATH` string.
+#[cfg(any(unix, test))]
 pub(crate) fn unix_path_contains_dir(path_env: &str, dir: &Path) -> bool {
     let dir_str = dir.to_string_lossy();
     let normalized = trim_trailing_sep(dir_str.as_ref(), '/');
@@ -272,6 +281,7 @@ pub(crate) fn windows_path_remove_dir(path_env: &str, dir: &str) -> (String, boo
     (kept.join(";"), removed)
 }
 
+#[cfg(any(unix, test))]
 fn trim_trailing_sep(path: &str, sep: char) -> &str {
     if path.len() > 1 {
         path.trim_end_matches(sep)

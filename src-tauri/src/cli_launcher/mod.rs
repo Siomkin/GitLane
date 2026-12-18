@@ -5,10 +5,16 @@
 pub(crate) mod shim;
 #[cfg(unix)]
 mod unix;
-#[cfg(target_os = "windows")]
+#[cfg(any(target_os = "windows", test))]
 mod windows;
 
+use std::sync::Mutex;
+
 use serde::Serialize;
+
+/// Serializes launcher status/install/uninstall operations across Settings IPC
+/// and the macOS app menu so disk, registry, and emitted events stay ordered.
+static LAUNCHER_LOCK: Mutex<()> = Mutex::new(());
 
 /// Installation state of the `gitlane` command-line launcher.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -43,8 +49,12 @@ pub struct CliLauncherStatus {
     pub path_hint: Option<String>,
 }
 
-/// Inspect the current CLI launcher state without modifying disk.
-pub fn status() -> Result<CliLauncherStatus, String> {
+fn with_launcher_lock<T>(op: impl FnOnce() -> T) -> T {
+    let _guard = LAUNCHER_LOCK.lock().expect("cli_launcher lock poisoned");
+    op()
+}
+
+fn status_unlocked() -> Result<CliLauncherStatus, String> {
     #[cfg(unix)]
     {
         unix::status()
@@ -55,8 +65,7 @@ pub fn status() -> Result<CliLauncherStatus, String> {
     }
 }
 
-/// Install or update the GitLane-owned CLI launcher.
-pub fn install() -> Result<CliLauncherStatus, String> {
+fn install_unlocked() -> Result<CliLauncherStatus, String> {
     #[cfg(unix)]
     {
         unix::install()
@@ -67,8 +76,7 @@ pub fn install() -> Result<CliLauncherStatus, String> {
     }
 }
 
-/// Remove the GitLane-owned CLI launcher (refusing to delete unmanaged files).
-pub fn uninstall() -> Result<CliLauncherStatus, String> {
+fn uninstall_unlocked() -> Result<CliLauncherStatus, String> {
     #[cfg(unix)]
     {
         unix::uninstall()
@@ -77,4 +85,48 @@ pub fn uninstall() -> Result<CliLauncherStatus, String> {
     {
         windows::uninstall()
     }
+}
+
+/// Inspect the current CLI launcher state without modifying disk.
+pub fn status() -> Result<CliLauncherStatus, String> {
+    with_launcher_lock(status_unlocked)
+}
+
+/// Install or update the GitLane-owned CLI launcher, notifying `on_status`
+/// while still holding the shared launcher lock so emitted events stay in
+/// strict serialization order.
+pub fn install_with_notify(
+    on_status: impl FnOnce(&CliLauncherStatus),
+) -> Result<CliLauncherStatus, String> {
+    with_launcher_lock(|| {
+        let result = install_unlocked();
+        match &result {
+            Ok(status) => on_status(status),
+            Err(_) => {
+                if let Ok(status) = status_unlocked() {
+                    on_status(&status);
+                }
+            }
+        }
+        result
+    })
+}
+
+/// Remove the GitLane-owned CLI launcher (refusing to delete unmanaged files),
+/// notifying `on_status` while still holding the shared launcher lock.
+pub fn uninstall_with_notify(
+    on_status: impl FnOnce(&CliLauncherStatus),
+) -> Result<CliLauncherStatus, String> {
+    with_launcher_lock(|| {
+        let result = uninstall_unlocked();
+        match &result {
+            Ok(status) => on_status(status),
+            Err(_) => {
+                if let Ok(status) = status_unlocked() {
+                    on_status(&status);
+                }
+            }
+        }
+        result
+    })
 }

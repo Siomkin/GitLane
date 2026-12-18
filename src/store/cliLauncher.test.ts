@@ -68,12 +68,205 @@ describe("useCliLauncher", () => {
     expect(useCliLauncher.getState().error).toContain("cannot remove");
   });
 
-  it("applies pushed status updates and clears errors", () => {
-    useCliLauncher.setState({ error: "stale error", busy: true });
+  it("applies pushed status updates while preserving existing mutation errors", () => {
+    useCliLauncher.setState({ error: "write denied", busy: true });
     useCliLauncher.getState().applyStatus(INSTALLED_OFF_PATH);
 
     expect(useCliLauncher.getState().status).toEqual(INSTALLED_OFF_PATH);
+    expect(useCliLauncher.getState().error).toBe("write denied");
+    expect(useCliLauncher.getState().busy).toBe(false);
+  });
+
+  it("preserves a failed mutation error when a delayed status event arrives afterward", async () => {
+    invokeMock.mockRejectedValueOnce(new Error("write denied"));
+    await useCliLauncher.getState().install();
+    expect(useCliLauncher.getState().error).toBe("write denied");
+
+    // Delayed CLI_LAUNCHER_CHANGED event from the failed mutation must not erase the error.
+    useCliLauncher.getState().applyStatus(NOT_INSTALLED);
+    expect(useCliLauncher.getState().status).toEqual(NOT_INSTALLED);
+    expect(useCliLauncher.getState().error).toBe("write denied");
+
+    // A subsequent explicit successful operation clears the error.
+    invokeMock.mockResolvedValueOnce(INSTALLED_OFF_PATH);
+    await useCliLauncher.getState().install();
+    expect(useCliLauncher.getState().status).toEqual(INSTALLED_OFF_PATH);
     expect(useCliLauncher.getState().error).toBeNull();
+  });
+
+  it("does not let a concurrent load supersede an in-flight install or uninstall", async () => {
+    let resolveInstall!: (status: CliLauncherStatus) => void;
+    let resolveUninstall!: (status: CliLauncherStatus) => void;
+
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "cli_launcher_install") {
+        return new Promise<CliLauncherStatus>((resolve) => {
+          resolveInstall = resolve;
+        });
+      }
+      if (cmd === "cli_launcher_uninstall") {
+        return new Promise<CliLauncherStatus>((resolve) => {
+          resolveUninstall = resolve;
+        });
+      }
+      if (cmd === "cli_launcher_status") {
+        return Promise.resolve(NOT_INSTALLED);
+      }
+      return Promise.reject(new Error(`unexpected command: ${cmd}`));
+    });
+
+    const installPromise = useCliLauncher.getState().install();
+    expect(useCliLauncher.getState().busy).toBe(true);
+
+    // A status read triggered mid-install (e.g. remounting Settings) must be ignored.
+    await useCliLauncher.getState().load();
+    expect(useCliLauncher.getState().busy).toBe(true);
+    expect(useCliLauncher.getState().loading).toBe(false);
+
+    resolveInstall(INSTALLED_OFF_PATH);
+    await installPromise;
+    expect(useCliLauncher.getState().status).toEqual(INSTALLED_OFF_PATH);
+    expect(useCliLauncher.getState().busy).toBe(false);
+
+    const uninstallPromise = useCliLauncher.getState().uninstall();
+    expect(useCliLauncher.getState().busy).toBe(true);
+
+    await useCliLauncher.getState().load();
+    expect(useCliLauncher.getState().busy).toBe(true);
+
+    resolveUninstall(NOT_INSTALLED);
+    await uninstallPromise;
+    expect(useCliLauncher.getState().status).toEqual(NOT_INSTALLED);
+    expect(useCliLauncher.getState().busy).toBe(false);
+  });
+
+  it("discards a slow load that settles after a mutation starts", async () => {
+    let resolveLoad!: (status: CliLauncherStatus) => void;
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "cli_launcher_status") {
+        return new Promise<CliLauncherStatus>((resolve) => {
+          resolveLoad = resolve;
+        });
+      }
+      if (cmd === "cli_launcher_install") {
+        return Promise.resolve(INSTALLED_OFF_PATH);
+      }
+      return Promise.reject(new Error(`unexpected command: ${cmd}`));
+    });
+
+    const loadPromise = useCliLauncher.getState().load();
+    await useCliLauncher.getState().install();
+    expect(useCliLauncher.getState().status).toEqual(INSTALLED_OFF_PATH);
+
+    resolveLoad(NOT_INSTALLED);
+    await loadPromise;
+    expect(useCliLauncher.getState().status).toEqual(INSTALLED_OFF_PATH);
+    expect(useCliLauncher.getState().loading).toBe(false);
+    expect(useCliLauncher.getState().busy).toBe(false);
+  });
+
+  it("reconciles status when an external CLI_LAUNCHER_CHANGED event overlaps an in-flight uninstall", async () => {
+    let resolveUninstall!: (status: CliLauncherStatus) => void;
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "cli_launcher_uninstall") {
+        return new Promise<CliLauncherStatus>((resolve) => {
+          resolveUninstall = resolve;
+        });
+      }
+      if (cmd === "cli_launcher_status") {
+        return Promise.resolve(NOT_INSTALLED);
+      }
+      return Promise.reject(new Error(`unexpected command: ${cmd}`));
+    });
+
+    const uninstallPromise = useCliLauncher.getState().uninstall();
+    expect(useCliLauncher.getState().busy).toBe(true);
+
+    // Simulate a macOS menu install event arriving before Settings uninstall settles.
+    useCliLauncher.getState().applyStatus(INSTALLED_OFF_PATH);
+    expect(useCliLauncher.getState().busy).toBe(true);
+
+    resolveUninstall(NOT_INSTALLED);
+    await uninstallPromise;
+
+    expect(invokeMock).toHaveBeenCalledWith("cli_launcher_status");
+    expect(useCliLauncher.getState().status).toEqual(NOT_INSTALLED);
+    expect(useCliLauncher.getState().busy).toBe(false);
+  });
+
+  it("does not let a stale reconciliation response overwrite a newer launcher event", async () => {
+    let resolveUninstall!: (status: CliLauncherStatus) => void;
+    let resolveReconcile!: (status: CliLauncherStatus) => void;
+    let markReconcileStarted!: () => void;
+    const reconcileStarted = new Promise<void>((resolve) => {
+      markReconcileStarted = resolve;
+    });
+
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "cli_launcher_uninstall") {
+        return new Promise<CliLauncherStatus>((resolve) => {
+          resolveUninstall = resolve;
+        });
+      }
+      if (cmd === "cli_launcher_status") {
+        markReconcileStarted();
+        return new Promise<CliLauncherStatus>((resolve) => {
+          resolveReconcile = resolve;
+        });
+      }
+      return Promise.reject(new Error(`unexpected command: ${cmd}`));
+    });
+
+    const uninstallPromise = useCliLauncher.getState().uninstall();
+    useCliLauncher.getState().applyStatus(NOT_INSTALLED);
+    resolveUninstall(NOT_INSTALLED);
+
+    await reconcileStarted;
+
+    // A newer menu install event arrives while reconciliation is still in flight.
+    useCliLauncher.getState().applyStatus(INSTALLED_OFF_PATH);
+    expect(useCliLauncher.getState().status).toEqual(INSTALLED_OFF_PATH);
+
+    // Older reconciliation response settles with notInstalled and must be discarded.
+    resolveReconcile(NOT_INSTALLED);
+    await uninstallPromise;
+
+    expect(useCliLauncher.getState().status).toEqual(INSTALLED_OFF_PATH);
+    expect(useCliLauncher.getState().busy).toBe(false);
+  });
+
+  it("clears busy when overlapping mutations settle out of order", async () => {
+    let resolveFirst!: (status: CliLauncherStatus) => void;
+    let resolveSecond!: (status: CliLauncherStatus) => void;
+
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "cli_launcher_install") {
+        return new Promise<CliLauncherStatus>((resolve) => {
+          resolveFirst = resolve;
+        });
+      }
+      if (cmd === "cli_launcher_uninstall") {
+        return new Promise<CliLauncherStatus>((resolve) => {
+          resolveSecond = resolve;
+        });
+      }
+      return Promise.reject(new Error(`unexpected command: ${cmd}`));
+    });
+
+    const first = useCliLauncher.getState().install();
+    const second = useCliLauncher.getState().uninstall();
+    expect(useCliLauncher.getState().busy).toBe(true);
+
+    // Newer mutation settles first; busy stays true while older mutation is still in flight.
+    resolveSecond(NOT_INSTALLED);
+    await second;
+    expect(useCliLauncher.getState().status).toEqual(NOT_INSTALLED);
+    expect(useCliLauncher.getState().busy).toBe(true);
+
+    // Older mutation settles last; its stale result is ignored and busy clears.
+    resolveFirst(INSTALLED_OFF_PATH);
+    await first;
+    expect(useCliLauncher.getState().status).toEqual(NOT_INSTALLED);
     expect(useCliLauncher.getState().busy).toBe(false);
   });
 });

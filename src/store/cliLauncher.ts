@@ -20,73 +20,101 @@ export interface CliLauncherStoreState {
   applyStatus: (status: CliLauncherStatus) => void;
 }
 
-const lease = requestLease();
+const readLease = requestLease();
+const mutationLease = requestLease();
+let activeMutations = 0;
+let externalEventDuringMutation = false;
 
-export const useCliLauncher = create<CliLauncherStoreState>()((set) => ({
-  status: null,
-  loading: false,
-  busy: false,
-  error: null,
+export const useCliLauncher = create<CliLauncherStoreState>()((set, get) => {
+  const runMutation = async (run: () => Promise<CliLauncherStatus>) => {
+    const token = mutationLease.claim();
+    readLease.claim();
+    activeMutations += 1;
+    externalEventDuringMutation = false;
+    set({ busy: true, loading: false, error: null });
 
-  load: async () => {
-    const token = lease.claim();
-    set({ loading: true });
+    let mutationError: string | null = null;
+    let mutationStatus: CliLauncherStatus | null = null;
     try {
-      const status = await api.cliLauncherStatus();
-      if (lease.isCurrent(token)) {
-        set({ status, error: null });
+      try {
+        mutationStatus = await run();
+      } catch (e) {
+        mutationError = String(e instanceof Error ? e.message : e);
       }
-    } catch (e) {
-      if (lease.isCurrent(token)) {
-        set({ error: String(e instanceof Error ? e.message : e) });
+
+      if (!mutationLease.isCurrent(token)) return;
+
+      if (externalEventDuringMutation) {
+        // An out-of-band CLI_LAUNCHER_CHANGED event arrived while this mutation
+        // was in flight; reconcile against Rust's authoritative post-lock state.
+        // Claim a read token so any newer event arriving mid-reconciliation
+        // invalidates this snapshot instead of being overwritten by it.
+        const reconcileToken = readLease.claim();
+        try {
+          const live = await api.cliLauncherStatus();
+          if (mutationLease.isCurrent(token) && readLease.isCurrent(reconcileToken)) {
+            set({ status: live, error: mutationError });
+          } else if (mutationLease.isCurrent(token) && mutationError !== null) {
+            set({ error: mutationError });
+          }
+        } catch (e) {
+          if (mutationLease.isCurrent(token)) {
+            set({ error: mutationError ?? String(e instanceof Error ? e.message : e) });
+          }
+        }
+      } else if (mutationError !== null) {
+        set({ error: mutationError });
+      } else if (mutationStatus !== null) {
+        set({ status: mutationStatus, error: null });
       }
     } finally {
-      if (lease.isCurrent(token)) {
-        set({ loading: false });
-      }
-    }
-  },
-
-  install: async () => {
-    const token = lease.claim();
-    set({ busy: true, error: null });
-    try {
-      const status = await api.cliLauncherInstall();
-      if (lease.isCurrent(token)) {
-        set({ status, error: null });
-      }
-    } catch (e) {
-      if (lease.isCurrent(token)) {
-        set({ error: String(e instanceof Error ? e.message : e) });
-      }
-    } finally {
-      if (lease.isCurrent(token)) {
+      activeMutations = Math.max(0, activeMutations - 1);
+      if (activeMutations === 0) {
         set({ busy: false });
       }
     }
-  },
+  };
 
-  uninstall: async () => {
-    const token = lease.claim();
-    set({ busy: true, error: null });
-    try {
-      const status = await api.cliLauncherUninstall();
-      if (lease.isCurrent(token)) {
-        set({ status, error: null });
-      }
-    } catch (e) {
-      if (lease.isCurrent(token)) {
-        set({ error: String(e instanceof Error ? e.message : e) });
-      }
-    } finally {
-      if (lease.isCurrent(token)) {
-        set({ busy: false });
-      }
-    }
-  },
+  return {
+    status: null,
+    loading: false,
+    busy: false,
+    error: null,
 
-  applyStatus: (status) => {
-    lease.claim();
-    set({ status, error: null, loading: false, busy: false });
-  },
-}));
+    load: async () => {
+      if (get().busy) return;
+      const token = readLease.claim();
+      set({ loading: true });
+      try {
+        const status = await api.cliLauncherStatus();
+        if (readLease.isCurrent(token) && !get().busy) {
+          set({ status, error: null });
+        }
+      } catch (e) {
+        if (readLease.isCurrent(token) && !get().busy) {
+          set({ error: String(e instanceof Error ? e.message : e) });
+        }
+      } finally {
+        if (readLease.isCurrent(token)) {
+          set({ loading: false });
+        }
+      }
+    },
+
+    install: () => runMutation(() => api.cliLauncherInstall()),
+
+    uninstall: () => runMutation(() => api.cliLauncherUninstall()),
+
+    applyStatus: (status) => {
+      readLease.claim();
+      if (activeMutations > 0) {
+        externalEventDuringMutation = true;
+        set({ status, loading: false });
+        return;
+      }
+      // Preserve any existing mutation error across status-only notifications;
+      // errors clear on a new explicit operation or confirmed successful load/mutation.
+      set({ status, loading: false, busy: false });
+    },
+  };
+});

@@ -106,6 +106,7 @@
       "actions": {
         "install": "Instalar",
         "update": "Actualizar",
+        "repair": "Reparar PATH",
         "uninstall": "Desinstalar",
         "copy": "Copiar",
         "copied": "Copiado"
