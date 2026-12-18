@@ -46,6 +46,10 @@ pub struct CliLauncherStatus {
     /// Optional shell snippet to add the launcher directory to `PATH` when `on_path` is false.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub path_hint: Option<String>,
+    /// Path of an unrelated executable earlier on `PATH` that takes precedence
+    /// over this launcher, when installed and on `PATH`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shadowed_by: Option<String>,
 }
 
 fn with_launcher_lock<T>(op: impl FnOnce() -> T) -> T {

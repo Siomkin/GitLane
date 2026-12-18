@@ -21,6 +21,7 @@ export interface CliLauncherStatus {
   target: string;
   onPath: boolean;
   pathHint?: string;
+  shadowedBy?: string;
 }
 
 export const cliLauncherStatusSchema = z.object({
@@ -30,6 +31,7 @@ export const cliLauncherStatusSchema = z.object({
   target: z.string(),
   onPath: z.boolean(),
   pathHint: z.string().optional(),
+  shadowedBy: z.string().optional(),
 });
 
 assertEqual<z.infer<typeof cliLauncherStatusSchema>, CliLauncherStatus>(true);

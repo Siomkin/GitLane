@@ -12,7 +12,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     HWND_BROADCAST, SMTO_ABORTIFHUNG, SendMessageTimeoutW, WM_SETTINGCHANGE,
 };
 
-use super::WindowsEnv;
+use super::{UserPathKind, UserPathValue, WindowsEnv};
 
 /// Upper bound on retries when `HKCU\Environment\Path` grows concurrently
 /// between the size query and data read (`ERROR_MORE_DATA`).
@@ -21,11 +21,11 @@ const MAX_REGISTRY_READ_ATTEMPTS: usize = 4;
 pub(super) struct Win32Env;
 
 impl WindowsEnv for Win32Env {
-    fn read_user_path(&self) -> Result<String, String> {
+    fn read_user_path(&self) -> Result<UserPathValue, String> {
         read_user_path()
     }
 
-    fn write_user_path(&self, value: &str) -> Result<(), String> {
+    fn write_user_path(&self, value: &UserPathValue) -> Result<(), String> {
         write_user_path(value)
     }
 
@@ -56,7 +56,24 @@ fn to_wide_null(s: &str) -> Vec<u16> {
         .collect()
 }
 
-fn read_user_path() -> Result<String, String> {
+fn parse_value_kind(value_type: REG_VALUE_TYPE) -> Result<UserPathKind, String> {
+    match value_type {
+        REG_SZ => Ok(UserPathKind::String),
+        REG_EXPAND_SZ => Ok(UserPathKind::ExpandString),
+        other => Err(format!(
+            "unexpected registry value type {other} for HKCU\\Environment\\Path"
+        )),
+    }
+}
+
+fn missing_user_path() -> UserPathValue {
+    UserPathValue {
+        value: String::new(),
+        kind: UserPathKind::ExpandString,
+    }
+}
+
+fn read_user_path() -> Result<UserPathValue, String> {
     let subkey = to_wide_null("Environment");
     let value_name = to_wide_null("Path");
     let mut hkey: HKEY = std::ptr::null_mut();
@@ -66,7 +83,7 @@ fn read_user_path() -> Result<String, String> {
     let status =
         unsafe { RegOpenKeyExW(HKEY_CURRENT_USER, subkey.as_ptr(), 0, KEY_READ, &mut hkey) };
     if status == ERROR_FILE_NOT_FOUND {
-        return Ok(String::new());
+        return Ok(missing_user_path());
     }
     if status != ERROR_SUCCESS {
         return Err(format!(
@@ -91,20 +108,19 @@ fn read_user_path() -> Result<String, String> {
             )
         };
         if query_len == ERROR_FILE_NOT_FOUND {
-            return Ok(String::new());
+            return Ok(missing_user_path());
         }
         if query_len != ERROR_SUCCESS {
             return Err(format!(
                 "failed to query HKCU\\Environment\\Path (code {query_len})"
             ));
         }
-        if !matches!(value_type, REG_SZ | REG_EXPAND_SZ) {
-            return Err(format!(
-                "unexpected registry value type {value_type} for HKCU\\Environment\\Path"
-            ));
-        }
+        let kind = parse_value_kind(value_type)?;
         if byte_len == 0 {
-            return Ok(String::new());
+            return Ok(UserPathValue {
+                value: String::new(),
+                kind,
+            });
         }
 
         let u16_len = usize::try_from(byte_len).unwrap_or(0).div_ceil(2);
@@ -121,7 +137,7 @@ fn read_user_path() -> Result<String, String> {
             )
         };
         if query_val == ERROR_FILE_NOT_FOUND {
-            return Ok(String::new());
+            return Ok(missing_user_path());
         }
         if query_val == ERROR_MORE_DATA {
             continue;
@@ -131,29 +147,32 @@ fn read_user_path() -> Result<String, String> {
                 "failed to read HKCU\\Environment\\Path (code {query_val})"
             ));
         }
-        if !matches!(value_type, REG_SZ | REG_EXPAND_SZ) {
-            return Err(format!(
-                "unexpected registry value type {value_type} for HKCU\\Environment\\Path"
-            ));
-        }
+        let kind = parse_value_kind(value_type)?;
 
         let actual_u16s = usize::try_from(byte_len).unwrap_or(0) / 2;
         buf.truncate(actual_u16s);
         while buf.last() == Some(&0) {
             buf.pop();
         }
-        return Ok(String::from_utf16_lossy(&buf));
+        return Ok(UserPathValue {
+            value: String::from_utf16_lossy(&buf),
+            kind,
+        });
     }
 
     Err("HKCU\\Environment\\Path changed concurrently while reading".to_owned())
 }
 
-fn write_user_path(value: &str) -> Result<(), String> {
+fn write_user_path(entry: &UserPathValue) -> Result<(), String> {
     let subkey = to_wide_null("Environment");
     let value_name = to_wide_null("Path");
-    let wide = to_wide_null(value);
+    let wide = to_wide_null(&entry.value);
     let byte_len = u32::try_from(wide.len().saturating_mul(2))
         .map_err(|_| "PATH value exceeds Windows registry limit".to_owned())?;
+    let value_type = match entry.kind {
+        UserPathKind::String => REG_SZ,
+        UserPathKind::ExpandString => REG_EXPAND_SZ,
+    };
     let mut hkey: HKEY = std::ptr::null_mut();
 
     // SAFETY: `subkey` is NUL-terminated UTF-16; `hkey` is closed by `RegKey::drop`.
@@ -172,7 +191,7 @@ fn write_user_path(value: &str) -> Result<(), String> {
             key.0,
             value_name.as_ptr(),
             0,
-            REG_EXPAND_SZ,
+            value_type,
             wide.as_ptr().cast(),
             byte_len,
         )

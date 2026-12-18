@@ -71,9 +71,26 @@ fn default_bin_dir(profile: LauncherProfile) -> Result<PathBuf, String> {
         .join(profile.windows_bin_dir_name()))
 }
 
+/// Windows registry value type of `HKCU\Environment\Path`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum UserPathKind {
+    /// `REG_SZ` — plain string without `%VAR%` expansion.
+    String,
+    /// `REG_EXPAND_SZ` — expandable string (default when creating `Path` fresh).
+    ExpandString,
+}
+
+/// Snapshot of `HKCU\Environment\Path` preserving both its string contents and
+/// its registry value type so updates and rollbacks never alter `%VAR%` semantics.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct UserPathValue {
+    pub(super) value: String,
+    pub(super) kind: UserPathKind,
+}
+
 trait WindowsEnv {
-    fn read_user_path(&self) -> Result<String, String>;
-    fn write_user_path(&self, value: &str) -> Result<(), String>;
+    fn read_user_path(&self) -> Result<UserPathValue, String>;
+    fn write_user_path(&self, value: &UserPathValue) -> Result<(), String>;
     fn broadcast_environment_change(&self);
     fn process_path(&self) -> String;
 }
@@ -110,7 +127,7 @@ fn install_with(paths: &WindowsPaths, env: &dyn WindowsEnv) -> Result<CliLaunche
 
     let bin_dir_str = paths.bin_dir.to_string_lossy();
     let user_path = env.read_user_path()?;
-    let (updated_path, added_now) = windows_path_add_dir(&user_path, &bin_dir_str);
+    let (updated_path, added_now) = windows_path_add_dir(&user_path.value, &bin_dir_str);
 
     let path_managed = previously_managed || added_now;
     let content = render_windows_shim(&paths.target_exe, paths.profile, path_managed)?;
@@ -120,7 +137,11 @@ fn install_with(paths: &WindowsPaths, env: &dyn WindowsEnv) -> Result<CliLaunche
     write_file_atomic(&paths.bin_dir, &paths.shim_path, content.as_bytes())?;
 
     if added_now {
-        if let Err(err) = env.write_user_path(&updated_path) {
+        let updated_entry = UserPathValue {
+            value: updated_path,
+            kind: user_path.kind,
+        };
+        if let Err(err) = env.write_user_path(&updated_entry) {
             rollback_shim(paths, previous_shim.as_deref());
             return Err(err);
         }
@@ -172,20 +193,25 @@ fn uninstall_with(paths: &WindowsPaths, env: &dyn WindowsEnv) -> Result<CliLaunc
         )),
         CliLauncherState::Installed | CliLauncherState::NeedsUpdate => {
             let path_managed = read_existing_path_managed(paths);
-            let mut restored_path: Option<String> = None;
+            let mut restored_path: Option<UserPathValue> = None;
 
             if path_managed {
                 let bin_dir_str = paths.bin_dir.to_string_lossy();
                 let user_path = env.read_user_path()?;
-                let (updated_path, removed) = windows_path_remove_dir(&user_path, &bin_dir_str);
+                let (updated_path, removed) =
+                    windows_path_remove_dir(&user_path.value, &bin_dir_str);
                 if removed {
-                    env.write_user_path(&updated_path)?;
+                    let updated_entry = UserPathValue {
+                        value: updated_path,
+                        kind: user_path.kind,
+                    };
+                    env.write_user_path(&updated_entry)?;
                     restored_path = Some(user_path);
                 }
             }
 
             if let Err(err) = fs::remove_file(&paths.shim_path) {
-                if let Some(original_path) = restored_path.as_deref() {
+                if let Some(original_path) = restored_path.as_ref() {
                     let _ = env.write_user_path(original_path);
                 }
                 return Err(format!(
@@ -207,7 +233,7 @@ fn inspect_status(paths: &WindowsPaths, env: &dyn WindowsEnv) -> Result<CliLaunc
     let bin_dir_str = paths.bin_dir.to_string_lossy();
     let user_path = env.read_user_path()?;
     let proc_path = env.process_path();
-    let on_path = windows_path_contains_dir(&user_path, &bin_dir_str)
+    let on_path = windows_path_contains_dir(&user_path.value, &bin_dir_str)
         || windows_path_contains_dir(&proc_path, &bin_dir_str);
 
     let state = match fs::symlink_metadata(&paths.shim_path) {
@@ -233,13 +259,25 @@ fn inspect_status(paths: &WindowsPaths, env: &dyn WindowsEnv) -> Result<CliLaunc
         }
     };
 
+    let command = paths
+        .profile
+        .windows_command_name()
+        .trim_end_matches(".cmd")
+        .to_owned();
+    let shadowed_by = (state == CliLauncherState::Installed && on_path)
+        .then(|| {
+            find_windows_shadowing_executable(
+                &proc_path,
+                &user_path.value,
+                &paths.bin_dir,
+                &command,
+            )
+        })
+        .flatten();
+
     Ok(CliLauncherStatus {
         state,
-        command: paths
-            .profile
-            .windows_command_name()
-            .trim_end_matches(".cmd")
-            .to_owned(),
+        command,
         path: paths.shim_path.to_string_lossy().into_owned(),
         target: paths.target_exe.clone(),
         on_path,
@@ -247,7 +285,41 @@ fn inspect_status(paths: &WindowsPaths, env: &dyn WindowsEnv) -> Result<CliLaunc
         // PATH and can duplicate system entries or truncate user PATH. Instead,
         // the UI offers a Repair action backed by `install()`.
         path_hint: None,
+        shadowed_by,
     })
+}
+
+fn find_windows_shadowing_executable(
+    proc_path: &str,
+    user_path: &str,
+    bin_dir: &Path,
+    cmd_stem: &str,
+) -> Option<String> {
+    let bin_dir_str = bin_dir.to_string_lossy();
+    for path_env in [proc_path, user_path] {
+        for raw_entry in path_env.split(';') {
+            let entry = raw_entry.trim().trim_matches('"');
+            if entry.is_empty() {
+                continue;
+            }
+            if windows_path_contains_dir(entry, &bin_dir_str) {
+                for ext in [".com", ".exe", ".bat"] {
+                    let higher_prio = Path::new(entry).join(format!("{cmd_stem}{ext}"));
+                    if higher_prio.is_file() {
+                        return Some(higher_prio.to_string_lossy().into_owned());
+                    }
+                }
+                return None;
+            }
+            for ext in [".com", ".exe", ".bat", ".cmd"] {
+                let candidate = Path::new(entry).join(format!("{cmd_stem}{ext}"));
+                if candidate.is_file() {
+                    return Some(candidate.to_string_lossy().into_owned());
+                }
+            }
+        }
+    }
+    None
 }
 
 fn read_existing_path_managed(paths: &WindowsPaths) -> bool {

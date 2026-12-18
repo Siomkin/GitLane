@@ -176,12 +176,16 @@ pub(crate) fn render_windows_shim(
          {WINDOWS_TARGET_PREFIX}{encoded_target}\r\n\
          {WINDOWS_PATH_MANAGED_PREFIX}{managed_str}\r\n\
          :check_args\r\n\
-         if \"%~1\"==\"\" if \"%1\"==\"\" goto :launch\r\n\
+         if \"%~1\"==\"\" goto :check_empty\r\n\
          if \"%~1\"==\"--\" goto :launch\r\n\
          if \"%~1\"==\"-h\" goto :sync\r\n\
          if \"%~1\"==\"--help\" goto :sync\r\n\
          if \"%~1\"==\"-V\" goto :sync\r\n\
          if \"%~1\"==\"--version\" goto :sync\r\n\
+         shift\r\n\
+         goto :check_args\r\n\
+         :check_empty\r\n\
+         if [%1]==[] goto :launch\r\n\
          shift\r\n\
          goto :check_args\r\n\
          :launch\r\n\
@@ -418,9 +422,14 @@ mod tests {
             "Windows shim must disable delayed expansion so `!VAR!` never expands"
         );
         assert!(
-            shim.contains(":check_args\r\nif \"%~1\"==\"\" if \"%1\"==\"\" goto :launch\r\n")
+            shim.contains(":check_args\r\nif \"%~1\"==\"\" goto :check_empty\r\n")
+                && shim.contains(":check_empty\r\nif [%1]==[] goto :launch\r\n")
                 && shim.contains("shift\r\ngoto :check_args\r\n"),
-            "Windows shim must scan args with a shift loop so parentheses and wildcards do not break cmd.exe"
+            "Windows shim must scan args with a shift loop and separate empty-arg check so quotes containing `&`, parentheses, and wildcards do not break cmd.exe"
+        );
+        assert!(
+            !shim.contains("\"%1\""),
+            "Windows shim must never wrap `%1` in quotes (would unquote `&` in quoted paths)"
         );
         assert!(
             !shim.contains("for %%A in (%*)"),
@@ -554,6 +563,74 @@ mod tests {
         assert!(
             read_shim_header(&bin_path).is_err(),
             "binary file must fail UTF-8 header read"
+        );
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn windows_shim_handles_quoted_ampersand_parens_and_sync_flags_in_cmd_exe() {
+        use std::os::windows::process::CommandExt;
+        use std::process::Command;
+
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .expect("system clock after epoch")
+            .as_nanos();
+        let dir = std::env::temp_dir().join(format!(
+            "gitlane-win-cmd-shim-{}-{nanos}",
+            std::process::id()
+        ));
+        fs::create_dir_all(&dir).expect("create temp test dir");
+
+        let target = dir.join("fake-target.cmd");
+        fs::write(&target, "@echo off\r\necho ARGS:%*\r\nexit /b 0\r\n")
+            .expect("write fake target");
+        let shim_path = dir.join("gitlane.cmd");
+        let rendered = render_windows_shim(
+            target.to_str().expect("utf8 target"),
+            LauncherProfile::Release,
+            false,
+        )
+        .expect("render Windows shim");
+        fs::write(&shim_path, rendered).expect("write rendered shim");
+        let shim_str = shim_path.to_str().expect("utf8 shim");
+
+        // Quoted path containing `&` followed by `--version` (exercises the
+        // `:check_args` scanner across the `&` arg before hitting `:sync`).
+        let ampersand_out = Command::new("cmd.exe")
+            .args(["/d", "/c"])
+            .raw_arg(format!(
+                r#"""{shim_str}" "C:\Projects\Alice & Bob" --version""#
+            ))
+            .output()
+            .expect("run cmd.exe with quoted ampersand arg");
+        assert!(
+            ampersand_out.status.success(),
+            "cmd.exe failed on quoted `&` path: {}",
+            String::from_utf8_lossy(&ampersand_out.stderr)
+        );
+        let stdout = String::from_utf8_lossy(&ampersand_out.stdout);
+        assert!(
+            stdout.contains(r#"ARGS:"C:\Projects\Alice & Bob" --version"#),
+            "expected literal quoted `&` arg forwarded intact, got: {stdout}"
+        );
+
+        // Empty quoted argument before `--version` must not terminate arg scanning early.
+        let empty_arg_out = Command::new("cmd.exe")
+            .args(["/d", "/c"])
+            .raw_arg(format!(r#"""{shim_str}" "" --version""#))
+            .output()
+            .expect("run cmd.exe with empty quoted arg");
+        assert!(
+            empty_arg_out.status.success(),
+            "cmd.exe failed on empty quoted arg: {}",
+            String::from_utf8_lossy(&empty_arg_out.stderr)
+        );
+        assert!(
+            String::from_utf8_lossy(&empty_arg_out.stdout).contains("--version"),
+            "empty quoted arg before --version must still reach :sync"
         );
 
         let _ = fs::remove_dir_all(&dir);

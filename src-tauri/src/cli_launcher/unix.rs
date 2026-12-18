@@ -91,6 +91,10 @@ pub(super) fn uninstall() -> Result<CliLauncherStatus, String> {
 }
 
 pub(super) fn status_in(env: &UnixEnv) -> CliLauncherStatus {
+    inspect_in(env).1
+}
+
+fn inspect_in(env: &UnixEnv) -> (PathBuf, CliLauncherStatus) {
     let path = resolve_launcher_path(env);
     let target = env.target_exe.to_string_lossy().into_owned();
     let dir = path.parent().unwrap_or(&env.fallback_dir);
@@ -105,13 +109,18 @@ pub(super) fn status_in(env: &UnixEnv) -> CliLauncherStatus {
             if !meta.file_type().is_file() {
                 CliLauncherState::Conflict
             } else {
+                let is_executable = meta.permissions().mode() & 0o100 != 0;
                 match read_shim_header(&path) {
                     Ok(content) => match inspect_shim(&content, env.profile.posix_marker()) {
                         ShimInspection::Unmanaged => CliLauncherState::Conflict,
                         ShimInspection::Owned {
                             target: Some(recorded),
                             ..
-                        } if recorded == target => CliLauncherState::Installed,
+                        } if is_executable
+                            && env.target_exe.to_str() == Some(recorded.as_str()) =>
+                        {
+                            CliLauncherState::Installed
+                        }
                         ShimInspection::Owned { .. } => CliLauncherState::NeedsUpdate,
                     },
                     Err(_) => CliLauncherState::Conflict,
@@ -120,18 +129,25 @@ pub(super) fn status_in(env: &UnixEnv) -> CliLauncherStatus {
         }
     };
 
-    CliLauncherStatus {
+    let command = env.profile.unix_command_name();
+    let shadowed_by = (state == CliLauncherState::Installed && on_path)
+        .then(|| find_shadowing_executable(&env.path_env, &path, command))
+        .flatten();
+
+    let status = CliLauncherStatus {
         state,
-        command: env.profile.unix_command_name().to_owned(),
+        command: command.to_owned(),
         path: path.to_string_lossy().into_owned(),
         target,
         on_path,
         path_hint,
-    }
+        shadowed_by,
+    };
+    (path, status)
 }
 
 pub(super) fn install_in(env: &UnixEnv) -> Result<CliLauncherStatus, String> {
-    let current = status_in(env);
+    let (path, current) = inspect_in(env);
     if current.state == CliLauncherState::Conflict {
         return Err(format!(
             "Refusing to overwrite unmanaged file at {}",
@@ -139,20 +155,23 @@ pub(super) fn install_in(env: &UnixEnv) -> Result<CliLauncherStatus, String> {
         ));
     }
 
-    let path = PathBuf::from(&current.path);
+    let target = env
+        .target_exe
+        .to_str()
+        .ok_or_else(|| "executable path is not valid UTF-8".to_owned())?;
     let parent = path
         .parent()
-        .ok_or_else(|| format!("invalid launcher path: {}", current.path))?;
+        .ok_or_else(|| format!("invalid launcher path: {}", path.display()))?;
     fs::create_dir_all(parent)
         .map_err(|err| format!("failed to create {}: {err}", parent.display()))?;
 
-    let content = render_posix_shim(&current.target, env.profile)?;
+    let content = render_posix_shim(target, env.profile)?;
     write_executable_atomic(parent, &path, &content)?;
     Ok(status_in(env))
 }
 
 pub(super) fn uninstall_in(env: &UnixEnv) -> Result<CliLauncherStatus, String> {
-    let current = status_in(env);
+    let (path, current) = inspect_in(env);
     match current.state {
         CliLauncherState::NotInstalled => Ok(current),
         CliLauncherState::Conflict => Err(format!(
@@ -160,8 +179,8 @@ pub(super) fn uninstall_in(env: &UnixEnv) -> Result<CliLauncherStatus, String> {
             current.path
         )),
         CliLauncherState::Installed | CliLauncherState::NeedsUpdate => {
-            fs::remove_file(&current.path)
-                .map_err(|err| format!("failed to remove {}: {err}", current.path))?;
+            fs::remove_file(&path)
+                .map_err(|err| format!("failed to remove {}: {err}", path.display()))?;
             Ok(status_in(env))
         }
     }
@@ -219,6 +238,31 @@ fn resolve_launcher_path(env: &UnixEnv) -> PathBuf {
 
     // 3. Fall back to the per-user bin directory (created on install).
     env.fallback_dir.join(cmd)
+}
+
+fn find_shadowing_executable(path_env: &str, launcher_path: &Path, cmd: &str) -> Option<String> {
+    let launcher_dir = launcher_path.parent()?;
+    let launcher_dir_norm = launcher_dir.to_string_lossy();
+    let launcher_dir_trimmed = launcher_dir_norm.trim_end_matches('/');
+    let launcher_canon = fs::canonicalize(launcher_path).ok();
+
+    for entry in path_env.split(':').filter(|entry| !entry.is_empty()) {
+        if entry.trim_end_matches('/') == launcher_dir_trimmed {
+            return None;
+        }
+        let candidate = Path::new(entry).join(cmd);
+        let Ok(meta) = fs::metadata(&candidate) else {
+            continue;
+        };
+        if !meta.is_file() || meta.permissions().mode() & 0o111 == 0 {
+            continue;
+        }
+        if launcher_canon.is_some() && fs::canonicalize(&candidate).ok() == launcher_canon {
+            return None;
+        }
+        return Some(candidate.to_string_lossy().into_owned());
+    }
+    None
 }
 
 fn is_dir_writable(dir: &Path) -> bool {
@@ -446,6 +490,161 @@ mod tests {
             fs::read_to_string(&release.path).expect("release shim must survive dev uninstall"),
             release_content,
             "release shim must be untouched by dev install/uninstall"
+        );
+
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn install_rejects_non_utf8_target_executable_without_writing() {
+        use std::ffi::OsString;
+        use std::os::unix::ffi::OsStringExt;
+
+        let root = unique_temp_dir("non-utf8-exe");
+        let bin_dir = root.join("bin");
+        let bad_exe = PathBuf::from(OsString::from_vec(b"/opt/bad-\xff/GitLane".to_vec()));
+
+        let env = UnixEnv {
+            profile: LauncherProfile::Release,
+            target_exe: bad_exe,
+            home: Some(root.clone()),
+            candidate_dirs: vec![bin_dir.clone()],
+            fallback_dir: bin_dir.clone(),
+            path_env: "/usr/bin".to_owned(),
+        };
+
+        assert!(
+            install_in(&env).is_err(),
+            "non-UTF-8 executable path must be rejected"
+        );
+        assert!(
+            !bin_dir.join("gitlane").exists(),
+            "rejected install must not write a launcher file"
+        );
+
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    #[test]
+    fn non_utf8_install_dir_never_redirects_to_lossy_sibling_directory() {
+        use std::ffi::OsString;
+        use std::os::unix::ffi::OsStringExt;
+
+        let root = unique_temp_dir("non-utf8-dir");
+        let raw_dir = root.join(OsString::from_vec(b"bin-\xff".to_vec()));
+        let lossy_dir = root.join("bin-\u{FFFD}");
+        fs::create_dir_all(&raw_dir).expect("create non-utf8 dir");
+        fs::create_dir_all(&lossy_dir).expect("create lossy sibling dir");
+
+        // Plant an unmanaged file in the U+FFFD sibling directory that lossy
+        // string reconstruction would otherwise hit.
+        let unmanaged = lossy_dir.join("gitlane");
+        fs::write(&unmanaged, "#!/bin/sh\necho unmanaged\n").expect("write unmanaged file");
+
+        let env = UnixEnv {
+            profile: LauncherProfile::Release,
+            target_exe: root.join("GitLane"),
+            home: Some(root.clone()),
+            candidate_dirs: vec![raw_dir.clone()],
+            fallback_dir: raw_dir.clone(),
+            path_env: "/usr/bin".to_owned(),
+        };
+
+        let installed = install_in(&env).expect("install into raw non-utf8 dir");
+        assert_eq!(installed.state, CliLauncherState::Installed);
+        assert!(
+            raw_dir.join("gitlane").exists(),
+            "shim must be written to the original non-UTF-8 PathBuf"
+        );
+        assert_eq!(
+            fs::read_to_string(&unmanaged).expect("read unmanaged sibling"),
+            "#!/bin/sh\necho unmanaged\n",
+            "unmanaged file in lossy U+FFFD sibling must not be overwritten"
+        );
+
+        let removed = uninstall_in(&env).expect("uninstall from raw non-utf8 dir");
+        assert_eq!(removed.state, CliLauncherState::NotInstalled);
+        assert!(
+            !raw_dir.join("gitlane").exists(),
+            "shim in raw non-UTF-8 dir must be removed"
+        );
+        assert_eq!(
+            fs::read_to_string(&unmanaged).expect("read unmanaged sibling after uninstall"),
+            "#!/bin/sh\necho unmanaged\n",
+            "unmanaged file in lossy U+FFFD sibling must not be deleted on uninstall"
+        );
+
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn non_executable_owned_shim_reports_needs_update_and_update_restores_mode() {
+        let root = unique_temp_dir("non-exec");
+        let bin_dir = root.join("bin");
+        let env = UnixEnv {
+            profile: LauncherProfile::Release,
+            target_exe: root.join("GitLane"),
+            home: Some(root.clone()),
+            candidate_dirs: vec![bin_dir.clone()],
+            fallback_dir: bin_dir.clone(),
+            path_env: format!("/usr/bin:{}", bin_dir.display()),
+        };
+
+        let installed = install_in(&env).expect("install launcher");
+        assert_eq!(installed.state, CliLauncherState::Installed);
+
+        fs::set_permissions(&installed.path, fs::Permissions::from_mode(0o644))
+            .expect("strip execute bit");
+        assert_eq!(
+            status_in(&env).state,
+            CliLauncherState::NeedsUpdate,
+            "owned shim missing execute permission must report needsUpdate"
+        );
+
+        let repaired = install_in(&env).expect("re-install to restore permissions");
+        assert_eq!(repaired.state, CliLauncherState::Installed);
+        let mode = fs::metadata(&repaired.path)
+            .expect("repaired metadata")
+            .permissions()
+            .mode();
+        assert_eq!(mode & 0o111, 0o111);
+
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn detects_shadowing_executable_earlier_on_path() {
+        let root = unique_temp_dir("shadow");
+        let earlier_dir = root.join("earlier");
+        let bin_dir = root.join("local-bin");
+        fs::create_dir_all(&earlier_dir).expect("create earlier dir");
+
+        let env = UnixEnv {
+            profile: LauncherProfile::Release,
+            target_exe: root.join("GitLane"),
+            home: Some(root.clone()),
+            candidate_dirs: vec![bin_dir.clone()],
+            fallback_dir: bin_dir.clone(),
+            path_env: format!("{}:{}", earlier_dir.display(), bin_dir.display()),
+        };
+
+        let installed = install_in(&env).expect("install launcher");
+        assert_eq!(installed.shadowed_by, None);
+
+        // Non-executable file earlier on PATH must not count as shadowing.
+        let shadow_path = earlier_dir.join("gitlane");
+        fs::write(&shadow_path, "#!/bin/sh\necho other\n").expect("write shadow file");
+        fs::set_permissions(&shadow_path, fs::Permissions::from_mode(0o644))
+            .expect("make shadow non-executable");
+        assert_eq!(status_in(&env).shadowed_by, None);
+
+        // Once executable, the earlier entry shadows the installed launcher.
+        fs::set_permissions(&shadow_path, fs::Permissions::from_mode(0o755))
+            .expect("make shadow executable");
+        assert_eq!(
+            status_in(&env).shadowed_by,
+            Some(shadow_path.to_string_lossy().into_owned())
         );
 
         let _ = fs::remove_dir_all(&root);

@@ -63,14 +63,25 @@ function resolveCliOpenCommand(
     launcherStatus?.state === CLI_LAUNCHER_STATE.Installed &&
     launcherStatus.onPath
   ) {
-    const cmd = launcherStatus.command;
-    return {
-      example:
-        platform === "windows"
-          ? `${cmd} C:\\path\\to\\repo`
-          : `${cmd} /path/to/repo`,
-      placeholder: `${cmd} [--] <path> [...]`,
-    };
+    if (!launcherStatus.shadowedBy) {
+      const cmd = launcherStatus.command;
+      return {
+        example:
+          platform === "windows"
+            ? `${cmd} C:\\path\\to\\repo`
+            : `${cmd} /path/to/repo`,
+        placeholder: `${cmd} [--] <path> [...]`,
+      };
+    }
+    // On Windows, falling back to bare `GitLane.exe` would still resolve to an
+    // earlier `gitlane.exe` on PATH; point at the exact executable path instead.
+    if (platform === "windows" && launcherStatus.target) {
+      const quotedTarget = `"${launcherStatus.target}"`;
+      return {
+        example: `${quotedTarget} C:\\path\\to\\repo`,
+        placeholder: `${quotedTarget} [--] <path> [...]`,
+      };
+    }
   }
   return CLI_OPEN_COMMANDS[platform];
 }

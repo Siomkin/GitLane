@@ -5,8 +5,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use super::{
-    CliLauncherState, LauncherProfile, WindowsEnv, WindowsPaths, inspect_status, install_with,
-    read_existing_path_managed, uninstall_with,
+    CliLauncherState, LauncherProfile, UserPathKind, UserPathValue, WindowsEnv, WindowsPaths,
+    inspect_status, install_with, read_existing_path_managed, uninstall_with,
 };
 
 struct TestDir(PathBuf);
@@ -39,7 +39,7 @@ impl Drop for TestDir {
 }
 
 struct FakeWindowsEnv {
-    user_path: RefCell<String>,
+    user_path: RefCell<UserPathValue>,
     fail_read: Cell<bool>,
     fail_write: Cell<bool>,
     write_calls: Cell<usize>,
@@ -48,8 +48,15 @@ struct FakeWindowsEnv {
 
 impl FakeWindowsEnv {
     fn new(initial_path: &str) -> Self {
+        Self::with_kind(initial_path, UserPathKind::ExpandString)
+    }
+
+    fn with_kind(initial_path: &str, kind: UserPathKind) -> Self {
         Self {
-            user_path: RefCell::new(initial_path.to_owned()),
+            user_path: RefCell::new(UserPathValue {
+                value: initial_path.to_owned(),
+                kind,
+            }),
             fail_read: Cell::new(false),
             fail_write: Cell::new(false),
             write_calls: Cell::new(0),
@@ -58,24 +65,32 @@ impl FakeWindowsEnv {
     }
 
     fn current_path(&self) -> String {
-        self.user_path.borrow().clone()
+        self.user_path.borrow().value.clone()
+    }
+
+    fn current_kind(&self) -> UserPathKind {
+        self.user_path.borrow().kind
+    }
+
+    fn set_path(&self, value: &str) {
+        self.user_path.borrow_mut().value = value.to_owned();
     }
 }
 
 impl WindowsEnv for FakeWindowsEnv {
-    fn read_user_path(&self) -> Result<String, String> {
+    fn read_user_path(&self) -> Result<UserPathValue, String> {
         if self.fail_read.get() {
             return Err("registry read denied".to_owned());
         }
         Ok(self.user_path.borrow().clone())
     }
 
-    fn write_user_path(&self, value: &str) -> Result<(), String> {
+    fn write_user_path(&self, value: &UserPathValue) -> Result<(), String> {
         self.write_calls.set(self.write_calls.get() + 1);
         if self.fail_write.get() {
             return Err("registry write denied".to_owned());
         }
-        *self.user_path.borrow_mut() = value.to_owned();
+        *self.user_path.borrow_mut() = value.clone();
         Ok(())
     }
 
@@ -198,7 +213,7 @@ fn install_update_restores_previous_shim_when_path_write_fails() {
     install_with(&old_paths, &env).expect("initial install");
     let old_content = fs::read_to_string(&old_paths.shim_path).expect("read initial shim");
 
-    *env.user_path.borrow_mut() = r"C:\Tools".to_owned();
+    env.set_path(r"C:\Tools");
     env.fail_write.set(true);
 
     let new_paths = make_paths(tmp.path(), r"C:\New\GitLane.exe");
@@ -256,11 +271,7 @@ fn uninstall_preserves_preexisting_user_path_entry() {
 
     let removed = uninstall_with(&paths, &env).expect("uninstall");
     assert_eq!(removed.state, CliLauncherState::NotInstalled);
-    assert_eq!(
-        env.current_path(),
-        pre_existing,
-        "pre-existing user PATH entry must stay untouched on uninstall"
-    );
+    assert_eq!(env.current_path(), pre_existing);
     assert_eq!(env.write_calls.get(), 0);
 }
 
@@ -271,7 +282,7 @@ fn uninstall_rolls_back_path_when_shim_removal_fails() {
 
     let tmp = TestDir::new("uninstall-rollback");
     let paths = make_paths(tmp.path(), r"C:\Program Files\GitLane\GitLane.exe");
-    let env = FakeWindowsEnv::new(r"C:\Tools");
+    let env = FakeWindowsEnv::with_kind(r"C:\Tools;C:\%LITERAL%", UserPathKind::String);
     install_with(&paths, &env).expect("initial install");
     let path_with_bin = env.current_path();
 
@@ -281,21 +292,11 @@ fn uninstall_rolls_back_path_when_shim_removal_fails() {
     fs::set_permissions(&paths.bin_dir, fs::Permissions::from_mode(0o755))
         .expect("restore bin_dir permissions");
 
-    assert!(
-        result.is_err(),
-        "uninstall must fail when shim removal fails"
-    );
-    assert!(paths.shim_path.exists(), "shim still exists on disk");
-    assert_eq!(
-        env.current_path(),
-        path_with_bin,
-        "PATH must be rolled back when shim removal fails"
-    );
-    assert_eq!(
-        env.broadcast_calls.get(),
-        1,
-        "must not broadcast environment change for a rolled-back uninstall"
-    );
+    assert!(result.is_err());
+    assert!(paths.shim_path.exists());
+    assert_eq!(env.current_path(), path_with_bin);
+    assert_eq!(env.current_kind(), UserPathKind::String);
+    assert_eq!(env.broadcast_calls.get(), 1);
 }
 
 #[test]
@@ -306,10 +307,7 @@ fn inspect_status_propagates_registry_read_errors() {
     env.fail_read.set(true);
 
     let err = inspect_status(&paths, &env).expect_err("status must propagate registry read errors");
-    assert!(
-        err.contains("registry read denied"),
-        "unexpected err: {err}"
-    );
+    assert!(err.contains("registry read denied"), "err: {err}");
 }
 
 #[test]
@@ -320,14 +318,11 @@ fn inspect_status_omits_setx_hint_and_install_repairs_missing_path() {
     install_with(&paths, &env).expect("initial install");
 
     // Simulate user removing bin_dir from HKCU\Environment\Path while shim stays installed.
-    *env.user_path.borrow_mut() = r"C:\Tools".to_owned();
+    env.set_path(r"C:\Tools");
     let status = inspect_status(&paths, &env).expect("inspect status");
     assert_eq!(status.state, CliLauncherState::Installed);
     assert!(!status.on_path);
-    assert!(
-        status.path_hint.is_none(),
-        "Windows must never emit a destructive setx PATH hint"
-    );
+    assert!(status.path_hint.is_none());
 
     // Re-running install repairs HKCU\Environment\Path without losing ownership.
     let repaired = install_with(&paths, &env).expect("repair install");
@@ -357,13 +352,44 @@ fn install_update_preserves_existing_shim_when_atomic_write_fails() {
     fs::set_permissions(&old_paths.bin_dir, fs::Permissions::from_mode(0o755))
         .expect("restore bin_dir permissions");
 
-    assert!(result.is_err(), "update must fail when temp write fails");
+    assert!(result.is_err());
     assert_eq!(
         fs::read_to_string(&old_paths.shim_path).expect("existing shim must remain readable"),
-        original_content,
-        "failed update must leave the previous working shim and ownership marker intact"
+        original_content
     );
     assert!(read_existing_path_managed(&old_paths));
     assert_eq!(env.current_path(), path_before);
     assert_eq!(env.write_calls.get(), writes_before);
+}
+
+#[test]
+fn install_and_uninstall_preserve_reg_sz_registry_value_type() {
+    let tmp = TestDir::new("preserve-reg-sz");
+    let paths = make_paths(tmp.path(), r"C:\Program Files\GitLane\GitLane.exe");
+    let env = FakeWindowsEnv::with_kind(r"C:\Tools;C:\%LITERAL%", UserPathKind::String);
+
+    install_with(&paths, &env).expect("install with REG_SZ user PATH");
+    assert_eq!(env.current_kind(), UserPathKind::String);
+
+    uninstall_with(&paths, &env).expect("uninstall with REG_SZ user PATH");
+    assert_eq!(env.current_kind(), UserPathKind::String);
+    assert_eq!(env.current_path(), r"C:\Tools;C:\%LITERAL%");
+}
+
+#[test]
+fn inspect_status_detects_shadowing_executable_earlier_on_windows_path() {
+    let tmp = TestDir::new("win-shadow");
+    let earlier = tmp.path().join("earlier");
+    fs::create_dir_all(&earlier).expect("create earlier dir");
+    let shadow = earlier.join("gitlane.exe");
+    fs::write(&shadow, b"MZ").expect("write shadow exe");
+
+    let paths = make_paths(tmp.path(), r"C:\Program Files\GitLane\GitLane.exe");
+    let env = FakeWindowsEnv::new(&earlier.to_string_lossy());
+    let installed = install_with(&paths, &env).expect("install");
+    assert_eq!(installed.state, CliLauncherState::Installed);
+    assert_eq!(
+        installed.shadowed_by,
+        Some(shadow.to_string_lossy().into_owned())
+    );
 }

@@ -122,4 +122,54 @@ describe("CliAgentOpenCard", () => {
     fireEvent.click(screen.getByRole("button", { name: "Toggle CLI and AI agent instructions" }));
     expect(screen.getByText("open -a GitLane /path/to/repo")).toBeVisible();
   });
+
+  it("keeps the fallback command when the installed CLI launcher is shadowed earlier on PATH", async () => {
+    useCliLauncher.setState({
+      status: {
+        state: "installed",
+        command: "gitlane",
+        path: "/Users/alice/.local/bin/gitlane",
+        target: "/Applications/GitLane.app/Contents/MacOS/GitLane",
+        onPath: true,
+        shadowedBy: "/usr/local/bin/gitlane",
+      },
+    });
+
+    render(<CliAgentOpenCard initialPlatform="macos" />);
+    fireEvent.click(screen.getByRole("button", { name: "Copy agent prompt" }));
+    await waitFor(() => {
+      expect(writeTextMock).toHaveBeenCalledWith(
+        expect.stringContaining("open -a GitLane <path> [...]"),
+      );
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Toggle CLI and AI agent instructions" }));
+    expect(screen.getByText("open -a GitLane /path/to/repo")).toBeVisible();
+  });
+
+  it("uses the quoted absolute executable path on Windows when the launcher is shadowed on PATH", async () => {
+    useCliLauncher.setState({
+      status: {
+        state: "installed",
+        command: "gitlane",
+        path: "C:\\Users\\alice\\AppData\\Local\\GitLane\\bin\\gitlane.cmd",
+        target: "C:\\Program Files\\GitLane\\GitLane.exe",
+        onPath: true,
+        shadowedBy: "C:\\Tools\\gitlane.exe",
+      },
+    });
+
+    render(<CliAgentOpenCard initialPlatform="windows" />);
+    fireEvent.click(screen.getByRole("button", { name: "Copy agent prompt" }));
+    await waitFor(() => {
+      expect(writeTextMock).toHaveBeenCalledWith(
+        expect.stringContaining('"C:\\Program Files\\GitLane\\GitLane.exe" [--] <path> [...]'),
+      );
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Toggle CLI and AI agent instructions" }));
+    expect(
+      screen.getByText('"C:\\Program Files\\GitLane\\GitLane.exe" C:\\path\\to\\repo'),
+    ).toBeVisible();
+  });
 });
