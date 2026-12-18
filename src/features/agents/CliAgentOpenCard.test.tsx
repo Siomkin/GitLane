@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useCliLauncher } from "@/store/cliLauncher";
 import { useUi } from "@/store/ui";
 import { CliAgentOpenCard } from "./CliAgentOpenCard";
 
@@ -7,6 +8,7 @@ const writeTextMock = vi.fn<(text: string) => Promise<void>>();
 
 beforeEach(() => {
   useUi.setState({ cliLauncherIntent: false });
+  useCliLauncher.setState({ status: null, loading: false, busy: false, error: null });
   writeTextMock.mockReset();
   writeTextMock.mockResolvedValue(undefined);
   Object.defineProperty(navigator, "clipboard", {
@@ -31,7 +33,7 @@ describe("CliAgentOpenCard", () => {
 
     await waitFor(() => {
       expect(writeTextMock).toHaveBeenCalledWith(
-        "Remember how to open local git repositories in GitLane when I ask or when changes are ready for visual review:\nopen -a GitLane <path> [...]\nWorks with subdirectories, files inside a repo, linked worktrees, and multiple paths. Reuses the open window on macOS.\nSave this to your global instructions or create a small reusable skill for it.",
+        "Remember how to open local git repositories in GitLane when I ask or when changes are ready for visual review:\nopen -a GitLane <path> [...]\nWorks with subdirectories, files inside a repo, linked worktrees, and multiple paths. Reuses and focuses the running window.\nSave this to your global instructions or create a small reusable skill for it.",
       );
     });
     expect(await screen.findByRole("button", { name: "Copied" })).toBeVisible();
@@ -72,5 +74,52 @@ describe("CliAgentOpenCard", () => {
 
     expect(screen.getByText("TERMINAL COMMAND")).toBeVisible();
     await waitFor(() => expect(useUi.getState().cliLauncherIntent).toBe(false));
+  });
+
+  it("switches terminal command and agent prompt to the installed CLI launcher when on PATH", async () => {
+    useCliLauncher.setState({
+      status: {
+        state: "installed",
+        command: "gitlane",
+        path: "/opt/homebrew/bin/gitlane",
+        target: "/Applications/GitLane.app/Contents/MacOS/GitLane",
+        onPath: true,
+      },
+    });
+
+    render(<CliAgentOpenCard initialPlatform="macos" />);
+
+    // Collapsed 1-click Copy agent prompt uses the installed `gitlane` CLI.
+    fireEvent.click(screen.getByRole("button", { name: "Copy agent prompt" }));
+    await waitFor(() => {
+      expect(writeTextMock).toHaveBeenCalledWith(
+        "Remember how to open local git repositories in GitLane when I ask or when changes are ready for visual review:\ngitlane [--] <path> [...]\nWorks with subdirectories, files inside a repo, linked worktrees, and multiple paths. Reuses and focuses the running window.\nSave this to your global instructions or create a small reusable skill for it.",
+      );
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Toggle CLI and AI agent instructions" }));
+    expect(screen.getByText("gitlane /path/to/repo")).toBeVisible();
+    expect(screen.getByText("gitlane [--] <path> [...]")).toBeVisible();
+
+    // Switching to another OS tab still shows that OS's fallback command.
+    fireEvent.click(screen.getByRole("radio", { name: "Windows" }));
+    expect(screen.getByText("GitLane.exe C:\\path\\to\\repo")).toBeVisible();
+  });
+
+  it("keeps the fallback command when the installed CLI launcher is not on PATH", async () => {
+    useCliLauncher.setState({
+      status: {
+        state: "installed",
+        command: "gitlane",
+        path: "/Users/alice/.local/bin/gitlane",
+        target: "/Applications/GitLane.app/Contents/MacOS/GitLane",
+        onPath: false,
+        pathHint: 'export PATH="$HOME/.local/bin:$PATH"',
+      },
+    });
+
+    render(<CliAgentOpenCard initialPlatform="macos" />);
+    fireEvent.click(screen.getByRole("button", { name: "Toggle CLI and AI agent instructions" }));
+    expect(screen.getByText("open -a GitLane /path/to/repo")).toBeVisible();
   });
 });

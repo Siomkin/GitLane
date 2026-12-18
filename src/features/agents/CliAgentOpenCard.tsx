@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/icons";
 import { SegmentedControl, type SegmentedOption } from "@/components/ui/SegmentedControl";
 import { useCopyFeedback } from "@/hooks/useCopyFeedback";
+import { CLI_LAUNCHER_STATE, type CliLauncherStatus } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { isMac, isTauri, isWindows } from "@/lib/platform";
 import { focusRing } from "@/lib/ui";
@@ -52,6 +53,28 @@ function defaultPlatform(): CliPlatform {
   return "linux";
 }
 
+function resolveCliOpenCommand(
+  platform: CliPlatform,
+  hostPlatform: CliPlatform,
+  launcherStatus: CliLauncherStatus | null,
+): { example: string; placeholder: string } {
+  if (
+    platform === hostPlatform &&
+    launcherStatus?.state === CLI_LAUNCHER_STATE.Installed &&
+    launcherStatus.onPath
+  ) {
+    const cmd = launcherStatus.command;
+    return {
+      example:
+        platform === "windows"
+          ? `${cmd} C:\\path\\to\\repo`
+          : `${cmd} /path/to/repo`,
+      placeholder: `${cmd} [--] <path> [...]`,
+    };
+  }
+  return CLI_OPEN_COMMANDS[platform];
+}
+
 export function CliAgentOpenCard({
   initialPlatform,
 }: {
@@ -60,28 +83,40 @@ export function CliAgentOpenCard({
 }) {
   const { t } = useTranslation("terminal");
   const bodyId = useId();
+  const hostPlatform = initialPlatform ?? defaultPlatform();
   const cliLauncherIntent = useUi((s) => s.cliLauncherIntent);
   const clearCliLauncherIntent = useUi((s) => s.clearCliLauncherIntent);
+  const launcherStatus = useCliLauncher((s) => s.status);
+  const loadLauncher = useCliLauncher((s) => s.load);
   const [expanded, setExpanded] = useState(() => cliLauncherIntent);
+
+  // Prime launcher status even while collapsed so the 1-click "Copy agent
+  // prompt" button uses `gitlane` as soon as the CLI launcher is on PATH.
+  useEffect(() => {
+    if (!isTauri || launcherStatus !== null) return;
+    void loadLauncher();
+  }, [launcherStatus, loadLauncher]);
 
   // One-shot hand-off from the macOS app menu ("Install gitlane Command Line
   // Tool…") opens Settings → AI Agents with this card expanded.
   useEffect(() => {
     if (!cliLauncherIntent) return;
     if (expanded && isTauri) {
-      void useCliLauncher.getState().load();
+      void loadLauncher();
     } else {
       setExpanded(true);
     }
     clearCliLauncherIntent();
-  }, [cliLauncherIntent, clearCliLauncherIntent, expanded]);
-  const [platform, setPlatform] = useState<CliPlatform>(
-    () => initialPlatform ?? defaultPlatform(),
-  );
+  }, [cliLauncherIntent, clearCliLauncherIntent, expanded, loadLauncher]);
+  const [platform, setPlatform] = useState<CliPlatform>(() => hostPlatform);
   const promptCopy = useCopyFeedback();
   const commandCopy = useCopyFeedback();
 
-  const { example, placeholder } = CLI_OPEN_COMMANDS[platform];
+  const { example, placeholder } = resolveCliOpenCommand(
+    platform,
+    hostPlatform,
+    launcherStatus,
+  );
   const promptLine = t("cliOpen.agentPromptLine");
   const saveLine = t("cliOpen.agentPromptSaveLine");
   const capabilitiesNote = t("cliOpen.capabilitiesNote");

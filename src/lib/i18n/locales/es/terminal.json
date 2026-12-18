@@ -173,7 +173,7 @@
     "agentInstructionsHint": "Pega en el chat de Claude Code, Cursor, Codex u OpenCode",
     "agentPromptLine": "Recuerda cómo abrir repositorios git locales en GitLane cuando te lo pida o cuando los cambios estén listos para revisión visual:",
     "agentPromptSaveLine": "Guarda esto en tus instrucciones globales o crea una pequeña skill reutilizable para ello.",
-    "capabilitiesNote": "Funciona con subdirectorios, archivos dentro del repositorio, worktrees vinculados y múltiples rutas. En macOS reutiliza la ventana abierta."
+    "capabilitiesNote": "Funciona con subdirectorios, archivos dentro del repositorio, worktrees vinculados y múltiples rutas. Reutiliza y enfoca la ventana abierta."
   },
   "acp": {
     "adapterDefault": "Predeterminado del adaptador",

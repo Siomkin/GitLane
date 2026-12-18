@@ -15,9 +15,10 @@ use tauri::Url;
 
 /// Brief usage text printed on `--help` / `-h` before Tauri starts.
 pub(crate) const HELP_TEXT: &str = "\
-Usage: GitLane [--] [PATH ...]
+Usage: gitlane [--] [PATH ...]
 
 Open one or more local Git repositories in GitLane.
+Reuses and focuses the running window when GitLane is already open.
 
 Arguments:
   [PATH ...]     Repository root, subdirectory, file inside a repo, or linked
@@ -30,7 +31,7 @@ Options:
   -V, --version  Print version
 
 macOS:
-  open -a GitLane <path> [...]   Reuse the running app window";
+  open -a GitLane <path> [...]   Open via LaunchServices without the CLI launcher";
 
 /// Outcome of parsing desktop CLI arguments before starting Tauri.
 #[derive(Debug, Clone, PartialEq, Eq)]

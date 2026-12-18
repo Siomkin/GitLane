@@ -173,7 +173,7 @@
     "agentInstructionsHint": "Paste into Claude Code, Cursor, Codex, or OpenCode chat",
     "agentPromptLine": "Remember how to open local git repositories in GitLane when I ask or when changes are ready for visual review:",
     "agentPromptSaveLine": "Save this to your global instructions or create a small reusable skill for it.",
-    "capabilitiesNote": "Works with subdirectories, files inside a repo, linked worktrees, and multiple paths. Reuses the open window on macOS."
+    "capabilitiesNote": "Works with subdirectories, files inside a repo, linked worktrees, and multiple paths. Reuses and focuses the running window."
   },
   "acp": {
     "adapterDefault": "Adapter default",

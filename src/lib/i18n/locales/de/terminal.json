@@ -173,7 +173,7 @@
     "agentInstructionsHint": "In den Chat von Claude Code, Cursor, Codex oder OpenCode einfügen",
     "agentPromptLine": "Merke dir, wie du lokale Git-Repositories in GitLane öffnest, wenn ich danach frage oder Änderungen zur visuellen Prüfung bereit sind:",
     "agentPromptSaveLine": "Speichere dies in deinen globalen Anweisungen oder erstelle dafür einen kleinen wiederverwendbaren Skill.",
-    "capabilitiesNote": "Funktioniert mit Unterordnern, Dateien im Repository, verknüpften Worktrees und mehreren Pfaden. Nutzt unter macOS das offene Fenster weiter."
+    "capabilitiesNote": "Funktioniert mit Unterordnern, Dateien im Repository, verknüpften Worktrees und mehreren Pfaden. Nutzt das laufende Fenster weiter und bringt es in den Vordergrund."
   },
   "acp": {
     "adapterDefault": "Adapter-Standard",
