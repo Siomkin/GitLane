@@ -160,3 +160,22 @@ pub async fn revert_many(
     })
     .await
 }
+
+#[cfg_attr(feature = "desktop", tauri::command)]
+pub async fn list_merge_history(
+    path: String,
+    limit: Option<usize>,
+) -> Result<git::types::MergeHistory, CommandError> {
+    let limit = limit
+        .unwrap_or(git::read::DEFAULT_MERGE_HISTORY_LIMIT)
+        .clamp(1, git::read::MAX_MERGE_HISTORY_LIMIT);
+    blocking(move || git::read::list_merge_history(&path, limit)).await
+}
+
+#[cfg_attr(feature = "desktop", tauri::command)]
+pub async fn step_merge_history(
+    path: String,
+    request: git::types::MergeHistoryStepRequest,
+) -> Result<git::types::MergeHistoryStepOutcome, CommandError> {
+    blocking(move || git::write::history::step_merge_history(&path, &request)).await
+}

@@ -14,4 +14,5 @@ mod operation;
 mod tests;
 
 pub use content::{ConflictStage, conflict_file};
+pub(crate) use operation::has_active_operation;
 pub use operation::operation_status;

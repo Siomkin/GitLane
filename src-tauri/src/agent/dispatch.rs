@@ -87,6 +87,8 @@ remote_commands! {
     branches::reset_to(path, request),
     branches::cherry_pick_many(path, expected_branch, expected_oid, commits),
     branches::revert_many(path, expected_branch, expected_oid, commits),
+    branches::list_merge_history(path, limit),
+    branches::step_merge_history(path, request),
     commits::commit(path, request),
     commits::squash_commits(path, request),
     commits::squash_range(path, request),

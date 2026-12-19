@@ -9,6 +9,7 @@
 
 import type {
   BranchInfo,
+  MergeHistory,
   OperationStatus,
   RemoteInfo,
   RepoForge,
@@ -56,7 +57,7 @@ export interface RefreshPublication {
 export function planRefreshPublication(
   set: RepoSet,
   get: RepoGet,
-  summary: { path: string },
+  summary: { path: string; headBranch?: string | null; headOid?: string | null },
   opts: {
     generation: number | null;
     session: number;
@@ -75,6 +76,7 @@ export function planRefreshPublication(
     stashes: PromiseSettledResult<StashList>;
     remotes: PromiseSettledResult<RemoteInfo[]>;
     opStatus: PromiseSettledResult<OperationStatus>;
+    mergeHistory: PromiseSettledResult<MergeHistory>;
     metadataFailure: ClaimedLane;
     worktreeFailure: ClaimedLane;
     graphFailure: ClaimedLane;
@@ -95,6 +97,7 @@ export function planRefreshPublication(
     stashes,
     remotes,
     opStatus,
+    mergeHistory,
     metadataFailure,
     worktreeFailure,
     graphFailure,
@@ -117,6 +120,20 @@ const stashesRead = resolveSectionRead(stashes, {
   entries: get().stashes,
   truncated: get().stashesTruncated,
 });
+const priorMergeHistory = get().mergeHistory;
+const targetSummary = graphCurrent ? summary : get().summary;
+const mergeHistoryMatchesTarget =
+  priorMergeHistory !== null &&
+  targetSummary !== null &&
+  priorMergeHistory.branch === targetSummary.headBranch &&
+  priorMergeHistory.headOid === targetSummary.headOid;
+const mergeHistoryPatch =
+  mergeHistory.status === "fulfilled"
+    ? { mergeHistory: mergeHistory.value, mergeHistoryError: null }
+    : {
+        mergeHistory: mergeHistoryMatchesTarget ? priorMergeHistory : null,
+        mergeHistoryError: String(mergeHistory.reason),
+      };
 const forgeRead = resolveSectionRead<RepoForge | null>(forge, get().forge);
 const remotesRead = resolveSectionRead(remotes, get().remotes);
 // A rejected status read resolves to null, which the reconciler already reads
@@ -148,6 +165,7 @@ const secondaryPatch = {
         worktrees: worktreesRead.value,
         stashes: stashesRead.value.entries,
         stashesTruncated: stashesRead.value.truncated,
+        ...mergeHistoryPatch,
       }
     : {}),
   ...(remotesCurrent

@@ -1,7 +1,13 @@
 import { describe, it, expect } from "vitest";
 import type { FileChange, WorkingChanges } from "./api";
 import { emptyAdvancedState } from "./advancedRepoState";
-import { changeTotal, summarizeChanges, summarizeFiles, workingChangeCount } from "./changeSummary";
+import {
+  changeTotal,
+  hasTrackedWorkingChanges,
+  summarizeChanges,
+  summarizeFiles,
+  workingChangeCount,
+} from "./changeSummary";
 
 const file = (path: string, status: FileChange["status"]): FileChange => ({
   path,
@@ -95,5 +101,15 @@ describe("workingChangeCount", () => {
     const partly = changes({ staged: [file("a.ts", "M")], unstaged: [file("a.ts", "M")] });
     expect(workingChangeCount(partly)).toBe(1);
     expect(workingChangeCount(changes({}))).toBe(0);
+  });
+});
+
+describe("hasTrackedWorkingChanges", () => {
+  it("ignores untracked-only files while flagging staged, tracked unstaged, and conflicted changes", () => {
+    expect(hasTrackedWorkingChanges(changes({}))).toBe(false);
+    expect(hasTrackedWorkingChanges(changes({ unstaged: [file("notes.tmp", "U")] }))).toBe(false);
+    expect(hasTrackedWorkingChanges(changes({ unstaged: [file("a.ts", "M")] }))).toBe(true);
+    expect(hasTrackedWorkingChanges(changes({ staged: [file("b.ts", "A")] }))).toBe(true);
+    expect(hasTrackedWorkingChanges(changes({ conflicted: [file("c.ts", "C")] }))).toBe(true);
   });
 });

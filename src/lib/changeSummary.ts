@@ -83,3 +83,14 @@ export function changeTotal(summary: ChangeSummary): number {
 export function workingChangeCount(changes: WorkingChanges): number {
   return changeTotal(summarizeChanges(changes));
 }
+
+/** True when any staged, conflicted, or tracked unstaged change exists.
+ * Unrelated untracked files (`status === "U"`) are excluded so callers can let
+ * the backend check whether they actually obstruct the target commit. */
+export function hasTrackedWorkingChanges(changes: WorkingChanges): boolean {
+  return (
+    changes.staged.length > 0 ||
+    (changes.conflicted?.length ?? 0) > 0 ||
+    changes.unstaged.some((file) => file.status !== "U")
+  );
+}

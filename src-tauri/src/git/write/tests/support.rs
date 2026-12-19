@@ -37,6 +37,7 @@ pub(super) use super::super::hard_reset_lease::{
 };
 pub(super) use super::super::history::{
     cherry_pick_many_onto, fast_forward_branch_at, merge_into, rebase, revert_many_onto,
+    step_merge_history,
 };
 pub(super) use super::super::identity::{clear_repo_identity, set_repo_identity};
 pub(super) use super::super::lifecycle::{

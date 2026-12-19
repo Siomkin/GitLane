@@ -8,6 +8,8 @@ import type {
   DiscardAllPreview,
   DiscardFilePreview,
   ForcePushPreview,
+  MergeHistoryStepOutcome,
+  MergeStepDirection,
   ResetMode,
   ResetPreview,
   DiffLine,
@@ -128,6 +130,17 @@ export interface RepoWriteActions {
     mode: ResetMode,
     preview: ResetPreview,
   ) => Promise<string>;
+  /** Execute a guarded local merge history step. Omit `confirmedState` for the
+   * clean one-click path; pass the `previewMergeReset` lease for confirmed resets
+   * so the backend still enforces the active-operation guard. */
+  stepMergeHistory: (
+    targetOid: string,
+    direction: MergeStepDirection,
+    confirmedState?: string,
+  ) => Promise<MergeHistoryStepOutcome>;
+  /** Preview a hard reset for merge-history confirmation without exposing `api`
+   * to toolbar components. */
+  previewMergeReset: (targetOid: string, branch: string) => Promise<ResetPreview>;
   /** Stash actions address the stash by commit oid — `stash@{n}` indices go
    * stale whenever any stash is created/dropped, even in another worktree. */
   applyStash: (oid: string, pop: boolean, withIndex?: boolean) => Promise<string>;

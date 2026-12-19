@@ -43,6 +43,8 @@ export const ShortcutId = {
   Pull: "pull",
   NewBranch: "newBranch",
   Stash: "stash",
+  MergeBack: "mergeBack",
+  MergeForward: "mergeForward",
   BackToGraph: "backToGraph",
   GraphNav: "graphNav",
   GraphSelect: "graphSelect",
@@ -180,6 +182,18 @@ export const SHORTCUTS: Shortcut[] = [
     id: ShortcutId.Stash,
     keys: { mod: true, shift: true, code: "KeyS" },
     scope: ShortcutScope.Changes,
+    kind: ShortcutKind.Global,
+  },
+  {
+    id: ShortcutId.MergeBack,
+    keys: { mod: true, code: "KeyZ" },
+    scope: ShortcutScope.History,
+    kind: ShortcutKind.Global,
+  },
+  {
+    id: ShortcutId.MergeForward,
+    keys: { mod: true, shift: true, code: "KeyZ" },
+    scope: ShortcutScope.History,
     kind: ShortcutKind.Global,
   },
   {

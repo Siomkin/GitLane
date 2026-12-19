@@ -3,10 +3,16 @@
 // rebase, reset, cherry-pick, revert. Mirrors `commands/branches.rs`.
 
 import { invoke } from "@/lib/api/invoke";
-import { branchDeleteOutcomeSchema, resetToRequestSchema } from "@/lib/api/schemas";
+import {
+  branchDeleteOutcomeSchema,
+  mergeHistorySchema,
+  mergeHistoryStepOutcomeSchema,
+  mergeHistoryStepRequestSchema,
+  resetToRequestSchema,
+} from "@/lib/api/schemas";
 import { parse } from "@/lib/api/validate";
 import { z } from "zod";
-import type { ResetToRequest } from "./types";
+import type { MergeHistory, MergeHistoryStepOutcome, MergeHistoryStepRequest, ResetToRequest } from "./types";
 
 export const branchesApi = {
   /** Switch to a branch, or detach at a revision. Resolves to the redacted
@@ -138,4 +144,25 @@ export const branchesApi = {
       await invoke("revert_many", { path, expectedBranch, expectedOid, commits }),
       "revert_many",
     ),
+
+  /** Read the current branch's reflog-backed local merge history and cursor. */
+  listMergeHistory: async (path: string, limit?: number): Promise<MergeHistory> =>
+    parse(
+      mergeHistorySchema,
+      await invoke("list_merge_history", { path, limit: limit ?? null }),
+      "list_merge_history",
+    ),
+
+  /** Execute a guarded clean adjacent Back/Forward merge history step. */
+  stepMergeHistory: async (
+    path: string,
+    request: MergeHistoryStepRequest,
+  ): Promise<MergeHistoryStepOutcome> => {
+    parse(mergeHistoryStepRequestSchema, request, "step_merge_history");
+    return parse(
+      mergeHistoryStepOutcomeSchema,
+      await invoke("step_merge_history", { path, request }),
+      "step_merge_history",
+    );
+  },
 };

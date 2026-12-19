@@ -253,5 +253,51 @@
     "reviewingCommits_few": "Просмотр {{count}} коммитов",
     "reviewingCommits_many": "Просмотр {{count}} коммитов",
     "reviewingCommits_other": "Просмотр {{count}} коммитов"
+  },
+  "mergeHistory": {
+    "title": "История локальных слияний",
+    "stepCount_one": "{{count}} шаг",
+    "stepCount_few": "{{count}} шага",
+    "stepCount_many": "{{count}} шагов",
+    "stepCount_other": "{{count}} шагов",
+    "back": "Отменить слияние",
+    "forward": "Повторить слияние",
+    "backTooltip": "Назад: отменить слияние {{source}} → {{branch}}, вернуть к {{shortOid}}",
+    "forwardTooltip": "Вперёд: повторить слияние {{source}} → {{branch}} ({{shortOid}})",
+    "triggerWithAction": "Восстановление и история слияний — {{action}}",
+    "confirmTitle": "Сбросить {{branch}} к {{target}}?",
+    "empty": "На ветке {{branch}} нет локальных слияний.",
+    "emptyGeneric": "На текущей ветке нет локальных слияний.",
+    "truncated": "Показаны последние слияния. Откройте полное восстановление из reflog для более старых записей.",
+    "refreshFailed": "Не удалось обновить историю слияний — показан последний известный список.",
+    "openReflog": "Открыть полное восстановление из reflog…",
+    "status": {
+      "active": "Активно",
+      "undone": "Отменено",
+      "unavailable": "Недоступно"
+    },
+    "row": {
+      "mergeCommit": "Коммит слияния",
+      "fastForward": "Fast-forward",
+      "backHint": "Нажмите, чтобы вернуться к {{shortOid}}",
+      "forwardHint": "Нажмите, чтобы перейти к {{shortOid}}",
+      "missingCommit": "Коммит {{shortOid}} больше не существует в репозитории"
+    },
+    "disabled": {
+      "noRepo": "Откройте репозиторий для работы с историей слияний",
+      "inConflict": "Сначала завершите или прервите текущее разрешение конфликтов",
+      "unborn": "На текущей ветке ещё нет коммитов",
+      "detached": "Detached HEAD — переключитесь на ветку для работы с историей слияний",
+      "readError": "Не удалось прочитать reflog текущей ветки",
+      "gcMissing": "Исходный коммит слияния больше не существует в репозитории",
+      "noBack": "Нет слияний для отмены на {{branch}}",
+      "noForward": "Нет слияний для повтора на {{branch}}"
+    },
+    "toast": {
+      "undidTitle": "Слияние {{source}} → {{branch}} отменено",
+      "undidBody": "Ветка возвращена к {{shortOid}}",
+      "restoredTitle": "Слияние {{source}} → {{branch}} восстановлено",
+      "restoredBody": "Ветка возвращена к коммиту слияния {{shortOid}}"
+    }
   }
 }
