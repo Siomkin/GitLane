@@ -5,6 +5,7 @@ import type {
   BranchInfo,
   FileChange,
   FileDiff,
+  MergeHistory,
   OperationAdvisory,
   ReflogEntry,
   RemoteInfo,
@@ -62,6 +63,8 @@ export interface RepoDataState {
   remoteTags: RemoteTagsState;
   graph: RepoGraph | null;
   branches: BranchInfo[];
+  mergeHistory: MergeHistory | null;
+  mergeHistoryError: string | null;
   reflogEntries: ReflogEntry[];
   /** More reflog entries exist than `reflogEntries` holds (the read is capped). */
   reflogTruncated: boolean;
@@ -258,6 +261,8 @@ export function createInitialRepoData(
     remoteTags: emptyRemoteTags,
     graph: null,
     branches: [],
+    mergeHistory: null,
+    mergeHistoryError: null,
     reflogEntries: [],
     reflogTruncated: false,
     reflogLoading: false,

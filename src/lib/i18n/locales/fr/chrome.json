@@ -245,5 +245,49 @@
   "shortcuts": {
     "reviewingCommits_one": "Revue de {{count}} commit",
     "reviewingCommits_other": "Revue de {{count}} commits"
+  },
+  "mergeHistory": {
+    "title": "Historique des fusions locales",
+    "stepCount_one": "{{count}} étape",
+    "stepCount_other": "{{count}} étapes",
+    "back": "Annuler la fusion",
+    "forward": "Rétablir la fusion",
+    "backTooltip": "Précédent : annuler {{source}} → {{branch}}, revenir à {{shortOid}}",
+    "forwardTooltip": "Suivant : rétablir {{source}} → {{branch}} ({{shortOid}})",
+    "triggerWithAction": "Récupérer & historique des fusions — {{action}}",
+    "confirmTitle": "Réinitialiser {{branch}} vers {{target}} ?",
+    "empty": "Aucune fusion locale enregistrée sur {{branch}}.",
+    "emptyGeneric": "Aucune fusion locale enregistrée sur la branche actuelle.",
+    "truncated": "Affichage des fusions les plus récentes. Ouvrez la récupération complète du reflog pour les entrées plus anciennes.",
+    "refreshFailed": "Impossible d’actualiser l’historique des fusions — dernière liste connue affichée.",
+    "openReflog": "Ouvrir la récupération complète du reflog…",
+    "status": {
+      "active": "Active",
+      "undone": "Annulée",
+      "unavailable": "Indisponible"
+    },
+    "row": {
+      "mergeCommit": "Commit de fusion",
+      "fastForward": "Fast-forward",
+      "backHint": "Cliquer pour revenir à {{shortOid}}",
+      "forwardHint": "Cliquer pour avancer à {{shortOid}}",
+      "missingCommit": "Le commit {{shortOid}} n’est plus dans ce dépôt"
+    },
+    "disabled": {
+      "noRepo": "Ouvrez un dépôt pour utiliser l’historique des fusions",
+      "inConflict": "Terminez ou annulez d’abord l’opération de conflit en cours",
+      "unborn": "Aucun commit sur la branche actuelle pour le moment",
+      "detached": "HEAD détachée — basculez sur une branche pour utiliser l’historique des fusions",
+      "readError": "Impossible de lire le reflog de la branche actuelle",
+      "gcMissing": "Le commit de fusion d’origine n’est plus dans ce dépôt",
+      "noBack": "Aucune fusion à annuler sur {{branch}}",
+      "noForward": "Aucune fusion à rétablir sur {{branch}}"
+    },
+    "toast": {
+      "undidTitle": "Fusion {{source}} → {{branch}} annulée",
+      "undidBody": "Branche ramenée à {{shortOid}}",
+      "restoredTitle": "Fusion {{source}} → {{branch}} rétablie",
+      "restoredBody": "Branche ramenée au commit de fusion {{shortOid}}"
+    }
   }
 }

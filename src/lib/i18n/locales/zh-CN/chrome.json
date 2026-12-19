@@ -245,5 +245,49 @@
   "shortcuts": {
     "reviewingCommits_one": "正在审查 {{count}} 个提交",
     "reviewingCommits_other": "正在审查 {{count}} 个提交"
+  },
+  "mergeHistory": {
+    "title": "本地合并历史",
+    "stepCount_one": "{{count}} 条记录",
+    "stepCount_other": "{{count}} 条记录",
+    "back": "撤销合并",
+    "forward": "重做合并",
+    "backTooltip": "后退：撤销合并 {{source}} → {{branch}}，回到 {{shortOid}}",
+    "forwardTooltip": "前进：恢复合并 {{source}} → {{branch}}（{{shortOid}}）",
+    "triggerWithAction": "恢复与本地合并历史 — {{action}}",
+    "confirmTitle": "将 {{branch}} 重置到 {{target}}？",
+    "empty": "{{branch}} 上没有本地合并记录。",
+    "emptyGeneric": "当前分支上没有本地合并记录。",
+    "truncated": "仅显示最近的合并记录。打开完整引用日志恢复以查看更早条目。",
+    "refreshFailed": "无法刷新合并历史，正在显示上次加载的列表。",
+    "openReflog": "打开完整引用日志恢复…",
+    "status": {
+      "active": "生效中",
+      "undone": "已撤销",
+      "unavailable": "不可用"
+    },
+    "row": {
+      "mergeCommit": "合并提交",
+      "fastForward": "快进合并",
+      "backHint": "点击后退到 {{shortOid}}",
+      "forwardHint": "点击前进到 {{shortOid}}",
+      "missingCommit": "提交 {{shortOid}} 已不在当前仓库中"
+    },
+    "disabled": {
+      "noRepo": "打开仓库以使用合并历史",
+      "inConflict": "请先完成或中止当前的冲突操作",
+      "unborn": "当前分支尚无提交",
+      "detached": "游离 HEAD — 请切换到分支以使用合并历史",
+      "readError": "无法读取当前分支的引用日志",
+      "gcMissing": "原合并提交已不在当前仓库中",
+      "noBack": "{{branch}} 上没有可撤销的合并",
+      "noForward": "{{branch}} 上没有可重做的合并"
+    },
+    "toast": {
+      "undidTitle": "已撤销合并 {{source}} → {{branch}}",
+      "undidBody": "分支已回到 {{shortOid}}",
+      "restoredTitle": "已恢复合并 {{source}} → {{branch}}",
+      "restoredBody": "分支已回到合并提交 {{shortOid}}"
+    }
   }
 }

@@ -212,3 +212,30 @@ fn fast_forward_branch_no_op_when_equal_tip_branch_is_checked_out_in_worktree() 
     assert_eq!(rev_parse(&repo, "refs/heads/feature"), head);
     let _ = std::fs::remove_dir_all(linked);
 }
+
+#[test]
+fn non_checked_out_fast_forward_appears_in_local_merge_history_after_checkout() {
+    let (repo, base) = repo_with_base_commit("ff-reflog-history");
+    repo.git_ok(&["branch", "moving"]);
+    repo.git_ok(&["checkout", "-q", "-b", "target"]);
+    std::fs::write(repo.0.join("target.txt"), "target\n").unwrap();
+    repo.git_ok(&["add", "target.txt"]);
+    repo.git_ok(&["commit", "-q", "-m", "target"]);
+    let target_tip = rev_parse(&repo, "target");
+    repo.git_ok(&["checkout", "-q", "main"]);
+
+    fast_forward_branch_at(repo.path(), "moving", &base, &target_tip)
+        .expect("fast-forward non-checked-out branch");
+    repo.git_ok(&["checkout", "-q", "moving"]);
+
+    let history = crate::git::read::list_merge_history(repo.path(), 20).expect("read history");
+    assert_eq!(history.branch.as_deref(), Some("moving"));
+    assert_eq!(history.steps.len(), 1);
+    assert_eq!(
+        history.steps[0].kind,
+        crate::git::types::MergeStepKind::FastForward
+    );
+    assert_eq!(history.steps[0].before_oid, base);
+    assert_eq!(history.steps[0].after_oid, target_tip);
+    assert_eq!(history.back_index, Some(0));
+}

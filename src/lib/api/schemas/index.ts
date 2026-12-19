@@ -28,6 +28,7 @@ export * from "./externalEditors";
 export * from "./files";
 export * from "./github";
 export * from "./graph";
+export * from "./mergeHistory";
 export * from "./preview";
 export * from "./providers";
 export * from "./refs";

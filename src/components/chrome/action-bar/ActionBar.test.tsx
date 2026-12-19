@@ -15,7 +15,15 @@ vi.mock("@tauri-apps/api/core", () => ({
   },
 }));
 
-import { ForgeKind, type BranchInfo, type ForgeAuthStatus, type RepoForge, type RepoSummary } from "@/lib/api";
+import {
+  ForgeKind,
+  MergeStepKind,
+  MergeStepStatus,
+  type BranchInfo,
+  type ForgeAuthStatus,
+  type RepoForge,
+  type RepoSummary,
+} from "@/lib/api";
 import { emptyAdvancedState } from "@/lib/advancedRepoState";
 import { useRepo } from "@/store/repo";
 import { useRemoteSessions } from "@/store/remoteSessions";
@@ -1033,5 +1041,58 @@ describe("ActionBar worktree indicator", () => {
     act(() => confirm!.onConfirm());
     expect(useUi.getState().leftTab).toBe("history");
     expect(useRepo.getState().fileView).toBeNull();
+  });
+});
+
+describe("ActionBar Recover merge history trigger (Variant D)", () => {
+  it("shows the availability dot on Recover, opens the popover, and keeps Reflog accessible", () => {
+    const A = "a".repeat(40);
+    const B = "b".repeat(40);
+    const stepMergeHistory = vi.fn().mockResolvedValue({ status: "applied", output: "" });
+    const openRecovery = vi.fn();
+    useRepo.setState({
+      summary: { ...SUMMARY, headOid: A },
+      changes: { staged: [], unstaged: [], conflicted: [], advanced: emptyAdvancedState },
+      operation: null,
+      mergeHistory: {
+        branch: "main",
+        headOid: A,
+        steps: [
+          {
+            beforeOid: B,
+            afterOid: A,
+            beforeShort: "bbbbbbb",
+            afterShort: "aaaaaaa",
+            source: "feature",
+            kind: MergeStepKind.MergeCommit,
+            status: MergeStepStatus.Active,
+            timestamp: 1700000000,
+            beforeAvailable: true,
+            afterAvailable: true,
+          },
+        ],
+        backIndex: 0,
+        forwardIndex: null,
+        forwardBlockedByGc: false,
+        backRequiresConfirm: false,
+        truncated: false,
+      },
+      mergeHistoryError: null,
+      stepMergeHistory,
+    });
+    useUi.setState({ openRecovery });
+
+    const { container } = render(<ActionBar />);
+    expect(container.querySelector("[data-merge-history-dot]")).not.toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /Recover/i }));
+    expect(screen.getByText("Local merge history")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Undo merge/i }));
+    expect(stepMergeHistory).toHaveBeenCalledWith(B, "back");
+
+    fireEvent.click(screen.getByRole("button", { name: /Recover/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Open full Reflog recovery/i }));
+    expect(openRecovery).toHaveBeenCalledTimes(1);
   });
 });

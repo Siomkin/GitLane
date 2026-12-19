@@ -15,7 +15,7 @@ import {
 import { claimLaneFailure } from "./repoRefresh/laneFailures";
 import { createRepoHistoryPaging } from "./repoRefresh/history";
 import { planRefreshPublication } from "./repoRefresh/publish";
-import { settleRead } from "./repoRefresh/sectionFailures";
+import { fetchFullRefreshReads } from "./repoRefresh/reads";
 import { refreshWorktreeScope } from "./repoRefresh/worktreeScope";
 import { createMissingRepoHandlers, errorText } from "./repoMissing";
 import {
@@ -115,17 +115,17 @@ export function createRepoRefreshActions(
         // empty — see repoRefresh/sectionFailures.ts. A terminal `git remote
         // add/remove` lands here via the watcher too; the remote list (and the
         // per-remote account resolution) follows it.
-        const [graphResult, branchesResult, worktrees, stashes, changesResult, forge, remotes, opStatus] =
-          await Promise.all([
-            settleRead(api.commitGraph(summary.path, graphLimit)),
-            settleRead(api.listBranches(summary.path)),
-            settleRead(api.listWorktrees(summary.path)),
-            settleRead(api.listStashes(summary.path)),
-            settleRead(api.workingChanges(summary.path)),
-            settleRead(api.repoForge(summary.path)),
-            settleRead(api.listRemotes(summary.path)),
-            settleRead(api.operationStatus(summary.path)),
-          ]);
+        const [
+          graphResult,
+          branchesResult,
+          worktrees,
+          stashes,
+          changesResult,
+          forge,
+          remotes,
+          opStatus,
+          mergeHistory,
+        ] = await fetchFullRefreshReads(summary.path, graphLimit);
         const selectionOwner = {
           requestId: get().fileSelectionRequestId,
           selectedCommit: get().selectedCommit,
@@ -208,6 +208,7 @@ export function createRepoRefreshActions(
           stashes,
           remotes,
           opStatus,
+          mergeHistory,
           metadataFailure,
           worktreeFailure,
           graphFailure,

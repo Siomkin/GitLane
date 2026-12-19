@@ -178,7 +178,7 @@ describe("registry", () => {
     }
   });
 
-  it("marks exactly the 14 single-chord global commands as customizable", () => {
+  it("marks exactly the 16 single-chord global commands as customizable", () => {
     const customizable = SHORTCUTS.filter(isCustomizableShortcut).map((s) => s.id);
     expect(customizable).toEqual([
       ShortcutId.RepoTabPrev,
@@ -194,6 +194,8 @@ describe("registry", () => {
       ShortcutId.Pull,
       ShortcutId.NewBranch,
       ShortcutId.Stash,
+      ShortcutId.MergeBack,
+      ShortcutId.MergeForward,
       ShortcutId.BackToGraph,
     ]);
     expect(isCustomizableShortcut(byId(ShortcutId.RepoTabByIndex))).toBe(false);

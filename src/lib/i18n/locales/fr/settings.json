@@ -228,7 +228,9 @@
       "diffFileNav": "Fichier modifié précédent / suivant dans la vue Inclure",
       "editorSave": "Enregistrer le fichier ouvert",
       "submitForm": "Valider le formulaire actif — message de commit, commentaire ou prompt",
-      "dismiss": "Fermer la boîte de dialogue, le menu ou le panneau ouvert"
+      "dismiss": "Fermer la boîte de dialogue, le menu ou le panneau ouvert",
+      "mergeBack": "Annuler la dernière fusion locale (Précédent)",
+      "mergeForward": "Rétablir la fusion locale annulée (Suivant)"
     }
   },
   "identities": {
