@@ -25,11 +25,30 @@ use super::super::state_lease::{
     MAX_FINGERPRINT_BYTES, RepositoryScope, hash_field, hash_head, hash_scope, path_label,
 };
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum LeaseMode {
+    /// Confirmed hard reset: hashes all status records and fingerprints all
+    /// dirty + untracked + obstructing paths (exact `gitlane-hard-reset-v2`
+    /// contract).
+    Full,
+    /// Confirmed merge-history reset: hashes the exact `gitlane-hard-reset-v2`
+    /// layout from `preview_reset`, while also rejecting active repository
+    /// operations at the mutation boundary.
+    ConfirmedMergeStep,
+    /// Unconfirmed clean merge step: rejects active operations and skips
+    /// non-obstructing untracked files so large unrelated files never consume
+    /// the fingerprint budget.
+    CleanStep,
+}
+
 struct HardResetSnapshot {
     expected_state: String,
     expected_head_branch: Option<String>,
     expected_head_oid: Option<String>,
     target_oid: String,
+    has_active_operation: bool,
+    has_tracked_changes: bool,
+    has_obstructions: bool,
     /// The scope this snapshot was taken in, kept so the mutation can be routed
     /// through the very scope that was validated — see [`ValidatedScope`].
     scope: RepositoryScope,
@@ -64,37 +83,77 @@ fn validate_observations(snapshot: &HardResetSnapshot) -> Result<(), WriteError>
     Ok(())
 }
 
-fn capture_once(repo: &str, target_oid: &str) -> Result<HardResetSnapshot, String> {
-    let (repository, scope) = discover_scope(repo)?;
+fn capture_once(
+    repo: &str,
+    target_oid: &str,
+    mode: LeaseMode,
+) -> Result<HardResetSnapshot, String> {
+    let (mut repository, scope) = discover_scope(repo)?;
     ensure_no_replace_refs(&scope)?;
     let (expected_head_branch, expected_head_oid) = head_state(&repository)?;
     let expected_head_tree_oid = effective_head_tree_oid(&scope, expected_head_oid.as_deref())?;
     let target_tree_oid = effective_tree_oid_no_replace(&scope, target_oid)?;
     let index_digest = capture_index_digest(&repository)?;
+    let has_active_operation = match mode {
+        LeaseMode::Full => false,
+        LeaseMode::ConfirmedMergeStep | LeaseMode::CleanStep => {
+            crate::git::conflicts::has_active_operation(&mut repository)
+                .map_err(|error| format!("Could not inspect repository operation state: {error}"))?
+        }
+    };
     let ParsedStatus {
         semantic_records,
-        dirty_paths,
+        tracked_records,
+        tracked_dirty_paths,
+        untracked_paths,
     } = read_status(&scope)?;
     let case_insensitive = case_insensitive_paths(&repository);
     let obstruction_paths = target_obstruction_paths(&scope, target_oid, case_insensitive)?;
+    let has_tracked_changes = !tracked_dirty_paths.is_empty();
+    let has_obstructions = !obstruction_paths.is_empty();
 
     let mut remaining_bytes = MAX_FINGERPRINT_BYTES;
     let mut fingerprints = BTreeMap::new();
     let mut observations = BTreeMap::new();
-    for raw_path in dirty_paths.iter().chain(obstruction_paths.iter()) {
-        if fingerprints.contains_key(raw_path) {
-            continue;
+    let skip_fingerprinting = mode == LeaseMode::CleanStep
+        && (has_active_operation || has_tracked_changes || has_obstructions);
+    if !skip_fingerprinting {
+        let paths_to_fingerprint: Vec<&Vec<u8>> = match mode {
+            LeaseMode::Full | LeaseMode::ConfirmedMergeStep => tracked_dirty_paths
+                .iter()
+                .chain(untracked_paths.iter())
+                .chain(obstruction_paths.iter())
+                .collect(),
+            LeaseMode::CleanStep => tracked_dirty_paths
+                .iter()
+                .chain(obstruction_paths.iter())
+                .collect(),
+        };
+        for raw_path in paths_to_fingerprint {
+            if fingerprints.contains_key(raw_path) {
+                continue;
+            }
+            let path = git_path(raw_path)?;
+            let (fingerprint, observation) =
+                fingerprint_with_budget(&scope.workdir, &path, &mut remaining_bytes)?;
+            fingerprints.insert(raw_path.clone(), fingerprint);
+            observations.insert(raw_path.clone(), observation);
         }
-        let path = git_path(raw_path)?;
-        let (fingerprint, observation) =
-            fingerprint_with_budget(&scope.workdir, &path, &mut remaining_bytes)?;
-        fingerprints.insert(raw_path.clone(), fingerprint);
-        observations.insert(raw_path.clone(), observation);
     }
     run_after_fingerprint_test_hook();
 
     let mut full = Sha256::new();
-    hash_field(&mut full, b"gitlane-hard-reset-v2");
+    let hashed_records = match mode {
+        LeaseMode::Full | LeaseMode::ConfirmedMergeStep => {
+            hash_field(&mut full, b"gitlane-hard-reset-v2");
+            &semantic_records
+        }
+        LeaseMode::CleanStep => {
+            hash_field(&mut full, b"gitlane-clean-merge-step-v1");
+            full.update([u8::from(has_active_operation)]);
+            &tracked_records
+        }
+    };
     hash_scope(&mut full, &scope);
     // Flipping core.ignorecase changes which paths count as obstructions, so it
     // belongs in the token: the preview expires rather than silently leasing a
@@ -108,8 +167,8 @@ fn capture_once(repo: &str, target_oid: &str) -> Result<HardResetSnapshot, Strin
     );
     hash_field(&mut full, target_tree_oid.as_bytes());
     full.update(index_digest);
-    full.update(u64_from_usize(semantic_records.len()).to_le_bytes());
-    for record in &semantic_records {
+    full.update(u64_from_usize(hashed_records.len()).to_le_bytes());
+    for record in hashed_records {
         hash_field(&mut full, record);
     }
     full.update(u64_from_usize(obstruction_paths.len()).to_le_bytes());
@@ -129,15 +188,22 @@ fn capture_once(repo: &str, target_oid: &str) -> Result<HardResetSnapshot, Strin
         expected_head_branch,
         expected_head_oid,
         target_oid: target_oid.to_string(),
+        has_active_operation,
+        has_tracked_changes,
+        has_obstructions,
         scope,
         observations,
     })
 }
 
-fn capture_stable(repo: &str, target_oid: &str) -> Result<HardResetSnapshot, String> {
-    let initial = capture_once(repo, target_oid)?;
+fn capture_stable(
+    repo: &str,
+    target_oid: &str,
+    mode: LeaseMode,
+) -> Result<HardResetSnapshot, String> {
+    let initial = capture_once(repo, target_oid, mode)?;
     run_capture_test_hook();
-    let fresh = capture_once(repo, target_oid)?;
+    let fresh = capture_once(repo, target_oid, mode)?;
     if initial.expected_state != fresh.expected_state
         || initial.expected_head_branch != fresh.expected_head_branch
         || initial.expected_head_oid != fresh.expected_head_oid
@@ -157,12 +223,45 @@ pub(in crate::git::write) fn capture(
     repo: &str,
     target_oid: &str,
 ) -> Result<(String, Option<String>, Option<String>), String> {
-    let snapshot = capture_stable(repo, target_oid)?;
+    let snapshot = capture_stable(repo, target_oid, LeaseMode::Full)?;
     Ok((
         snapshot.expected_state,
         snapshot.expected_head_branch,
         snapshot.expected_head_oid,
     ))
+}
+
+/// Captured lease plus cleanliness facts derived from the exact same snapshot.
+pub(in crate::git::write) struct CleanHardResetLease {
+    pub(in crate::git::write) expected_state: String,
+    pub(in crate::git::write) has_tracked_changes: bool,
+    pub(in crate::git::write) has_obstructions: bool,
+}
+
+/// Capture a clean-step lease and verify no repository operation is active and
+/// HEAD still matches the caller's original branch and commit OID.
+pub(in crate::git::write) fn capture_for_expected_head(
+    repo: &str,
+    target_oid: &str,
+    expected_branch: &str,
+    expected_head_oid: &str,
+) -> Result<CleanHardResetLease, WriteError> {
+    let snapshot = capture_stable(repo, target_oid, LeaseMode::CleanStep)?;
+    if snapshot.has_active_operation {
+        return Err(WriteError::stale(
+            "Cannot step while a repository operation is in progress.",
+        ));
+    }
+    if snapshot.expected_head_branch.as_deref() != Some(expected_branch)
+        || snapshot.expected_head_oid.as_deref() != Some(expected_head_oid)
+    {
+        return Err(stale_lease());
+    }
+    Ok(CleanHardResetLease {
+        expected_state: snapshot.expected_state,
+        has_tracked_changes: snapshot.has_tracked_changes,
+        has_obstructions: snapshot.has_obstructions,
+    })
 }
 
 /// Hard reset leases the already-checked-out worktree. Reject a named source
@@ -200,7 +299,7 @@ pub(in crate::git::write) fn validate_at_mutation_boundary(
     expected_head_branch: Option<&str>,
     expected_head_oid: Option<&str>,
 ) -> Result<ValidatedScope, WriteError> {
-    let snapshot = capture_once(repo, target_oid)
+    let snapshot = capture_once(repo, target_oid, LeaseMode::Full)
         .map_err(|error| format!("{UNVERIFIABLE_MESSAGE} {error}"))?;
     if snapshot.expected_state != expected_state
         || snapshot.expected_head_branch.as_deref() != expected_head_branch
@@ -211,6 +310,63 @@ pub(in crate::git::write) fn validate_at_mutation_boundary(
     }
     // Last, and deliberately cheap: rereads no content, so the gap between this
     // and `git reset --hard` stays as small as it can without a worktree lock.
+    validate_observations(&snapshot)?;
+    Ok(ValidatedScope(snapshot.scope))
+}
+
+/// Re-capture a clean-step lease immediately before `git reset --hard`,
+/// rejecting active operations, dirtiness, obstructions, or any drift.
+pub(in crate::git::write) fn validate_clean_at_mutation_boundary(
+    repo: &str,
+    target_oid: &str,
+    expected_state: &str,
+    expected_branch: &str,
+    expected_head_oid: &str,
+) -> Result<ValidatedScope, WriteError> {
+    let snapshot = capture_once(repo, target_oid, LeaseMode::CleanStep)
+        .map_err(|error| format!("{UNVERIFIABLE_MESSAGE} {error}"))?;
+    if snapshot.has_active_operation {
+        return Err(WriteError::stale(
+            "Cannot step while a repository operation is in progress.",
+        ));
+    }
+    if snapshot.has_tracked_changes
+        || snapshot.has_obstructions
+        || snapshot.expected_state != expected_state
+        || snapshot.expected_head_branch.as_deref() != Some(expected_branch)
+        || snapshot.expected_head_oid.as_deref() != Some(expected_head_oid)
+        || snapshot.target_oid != target_oid
+    {
+        return Err(stale_lease());
+    }
+    validate_observations(&snapshot)?;
+    Ok(ValidatedScope(snapshot.scope))
+}
+
+/// Re-capture a confirmed merge-history reset lease immediately before
+/// `git reset --hard`, validating the exact `gitlane-hard-reset-v2` token from
+/// `preview_reset` while also rejecting active repository operations.
+pub(in crate::git::write) fn validate_confirmed_merge_step_at_mutation_boundary(
+    repo: &str,
+    target_oid: &str,
+    expected_state: &str,
+    expected_branch: &str,
+    expected_head_oid: &str,
+) -> Result<ValidatedScope, WriteError> {
+    let snapshot = capture_once(repo, target_oid, LeaseMode::ConfirmedMergeStep)
+        .map_err(|error| format!("{UNVERIFIABLE_MESSAGE} {error}"))?;
+    if snapshot.has_active_operation {
+        return Err(WriteError::stale(
+            "Cannot step while a repository operation is in progress.",
+        ));
+    }
+    if snapshot.expected_state != expected_state
+        || snapshot.expected_head_branch.as_deref() != Some(expected_branch)
+        || snapshot.expected_head_oid.as_deref() != Some(expected_head_oid)
+        || snapshot.target_oid != target_oid
+    {
+        return Err(stale_lease());
+    }
     validate_observations(&snapshot)?;
     Ok(ValidatedScope(snapshot.scope))
 }

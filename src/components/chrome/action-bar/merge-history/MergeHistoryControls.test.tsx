@@ -44,7 +44,6 @@ function makeActions(stepCount = 1, canBack = true, canForward = false): MergeHi
     },
     mergeHistoryError: null,
     hasOperation: false,
-    workCount: 0,
     loading: false,
   });
 

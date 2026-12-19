@@ -63,5 +63,20 @@ describe("mergeHistory API wrappers", () => {
     await expect(
       branchesApi.stepMergeHistory("/repo", { ...req, extra: true } as unknown as MergeHistoryStepRequest),
     ).rejects.toThrow();
+
+    mockedInvoke.mockResolvedValueOnce({ status: "applied", output: "" });
+    const confirmedReq: MergeHistoryStepRequest = { ...req, confirmedState: "v2:lease" };
+    await expect(branchesApi.stepMergeHistory("/repo", confirmedReq)).resolves.toEqual({
+      status: "applied",
+      output: "",
+    });
+    expect(mockedInvoke).toHaveBeenLastCalledWith("step_merge_history", {
+      path: "/repo",
+      request: confirmedReq,
+    });
+
+    await expect(
+      branchesApi.stepMergeHistory("/repo", { ...req, confirmedState: "" }),
+    ).rejects.toThrow();
   });
 });

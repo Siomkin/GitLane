@@ -17,6 +17,8 @@ mod revert;
 pub use cherry_pick::cherry_pick_many_onto;
 pub use fast_forward::fast_forward_branch_at;
 pub use merge::merge_into;
+#[cfg(test)]
+pub(crate) use merge_step::set_merge_step_before_capture_test_hook;
 pub use merge_step::step_merge_history;
 pub use rebase::rebase;
 pub use revert::revert_many_onto;

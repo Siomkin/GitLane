@@ -1,5 +1,7 @@
 //! Integration tests for guarded clean local merge Back/Forward steps.
 
+mod guards;
+
 use super::super::support::*;
 use crate::git::read::list_merge_history;
 use crate::git::types::{
@@ -36,6 +38,27 @@ fn step(
             expected_head_oid: expected_head_oid.to_string(),
             target_oid: target_oid.to_string(),
             direction,
+            confirmed_state: None,
+        },
+    )
+}
+
+fn step_confirmed(
+    repo: &TempRepo,
+    expected_branch: &str,
+    expected_head_oid: &str,
+    target_oid: &str,
+    direction: MergeStepDirection,
+    confirmed_state: &str,
+) -> Result<MergeHistoryStepOutcome, crate::git::write::error::WriteError> {
+    step_merge_history(
+        repo.path(),
+        &MergeHistoryStepRequest {
+            expected_branch: expected_branch.to_string(),
+            expected_head_oid: expected_head_oid.to_string(),
+            target_oid: target_oid.to_string(),
+            direction,
+            confirmed_state: Some(confirmed_state.to_string()),
         },
     )
 }

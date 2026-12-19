@@ -211,3 +211,27 @@ fn localized_merge_suffix_falls_back_to_parent_count_and_limit_truncates() {
     assert!(!full.truncated);
     assert_eq!(full.steps[1].kind, MergeStepKind::MergeCommit);
 }
+
+#[test]
+fn missing_reflog_returns_empty_while_unreadable_reflog_propagates_error() {
+    let (tmp, repo, _c0) = init_main_repo("mh-reflog-errors");
+    let reflog_path = repo.path().join("logs/refs/heads/main");
+    if reflog_path.exists() {
+        std::fs::remove_file(&reflog_path).unwrap();
+    }
+
+    let empty = list_merge_history(tmp.path().to_str().unwrap(), 10)
+        .expect("missing reflog should return empty history");
+    assert!(empty.steps.is_empty());
+
+    // libgit2's `repo.reflog` may return an empty reflog or materialize an
+    // empty file when missing; ensure the path is clear before placing a
+    // directory there to force a non-NotFound I/O error.
+    if reflog_path.is_file() {
+        std::fs::remove_file(&reflog_path).unwrap();
+    }
+    std::fs::create_dir_all(&reflog_path).unwrap();
+    let err = list_merge_history(tmp.path().to_str().unwrap(), 10)
+        .expect_err("unreadable reflog must propagate error");
+    assert_ne!(err.code(), git2::ErrorCode::NotFound);
+}

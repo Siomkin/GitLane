@@ -55,6 +55,7 @@ export interface MergeHistoryStepRequest {
   expectedHeadOid: string;
   targetOid: string;
   direction: MergeStepDirection;
+  confirmedState?: string;
 }
 
 export type MergeHistoryStepOutcome =

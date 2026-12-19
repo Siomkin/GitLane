@@ -11,7 +11,7 @@ export function createMergeHistoryActions(
   get: RepoGet,
 ): Pick<RepoState, "stepMergeHistory" | "previewMergeReset"> {
   return {
-    stepMergeHistory: (targetOid, direction) =>
+    stepMergeHistory: (targetOid, direction, confirmedState) =>
       unlessCheckingOut(get, async () => {
         const summary = get().summary;
         if (!summary) throw new Error(t("errors:repo.noRepository"));
@@ -25,6 +25,7 @@ export function createMergeHistoryActions(
           expectedHeadOid,
           targetOid,
           direction,
+          ...(confirmedState !== undefined ? { confirmedState } : {}),
         });
         if (outcome.status === "applied") {
           await refreshIfCurrent(get, owner);

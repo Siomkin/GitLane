@@ -45,6 +45,7 @@ export const mergeHistoryStepRequestSchema = z
     expectedHeadOid: z.string(),
     targetOid: z.string(),
     direction: mergeStepDirectionSchema,
+    confirmedState: z.string().min(1).optional(),
   })
   .strict();
 

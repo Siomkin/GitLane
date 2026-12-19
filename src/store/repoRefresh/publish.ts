@@ -57,7 +57,7 @@ export interface RefreshPublication {
 export function planRefreshPublication(
   set: RepoSet,
   get: RepoGet,
-  summary: { path: string },
+  summary: { path: string; headBranch?: string | null; headOid?: string | null },
   opts: {
     generation: number | null;
     session: number;
@@ -120,10 +120,20 @@ const stashesRead = resolveSectionRead(stashes, {
   entries: get().stashes,
   truncated: get().stashesTruncated,
 });
+const priorMergeHistory = get().mergeHistory;
+const targetSummary = graphCurrent ? summary : get().summary;
+const mergeHistoryMatchesTarget =
+  priorMergeHistory !== null &&
+  targetSummary !== null &&
+  priorMergeHistory.branch === targetSummary.headBranch &&
+  priorMergeHistory.headOid === targetSummary.headOid;
 const mergeHistoryPatch =
   mergeHistory.status === "fulfilled"
     ? { mergeHistory: mergeHistory.value, mergeHistoryError: null }
-    : { mergeHistory: get().mergeHistory, mergeHistoryError: String(mergeHistory.reason) };
+    : {
+        mergeHistory: mergeHistoryMatchesTarget ? priorMergeHistory : null,
+        mergeHistoryError: String(mergeHistory.reason),
+      };
 const forgeRead = resolveSectionRead<RepoForge | null>(forge, get().forge);
 const remotesRead = resolveSectionRead(remotes, get().remotes);
 // A rejected status read resolves to null, which the reconciler already reads

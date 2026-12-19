@@ -192,7 +192,7 @@ export function createRepoRefreshActions(
           ownedFailure,
           publishSecondaryEffects,
           worktreeReconciliation,
-        } = planRefreshPublication(set, get, summary, {
+        } = planRefreshPublication(set, get, nextSummary, {
           generation,
           session,
           entryIntent,

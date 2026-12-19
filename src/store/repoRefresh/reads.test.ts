@@ -117,29 +117,98 @@ describe("repoRefresh reads & mergeHistory preservation", () => {
       advanced: emptyAdvancedState,
     };
 
-    const plan = planRefreshPublication(set, get, { path: "/repo" }, {
-      generation: graphGen,
-      session,
-      entryIntent: 0,
-      metadataOwner,
-      worktreeOwner,
-      remotesOwner,
-      branchesResult: { status: "fulfilled", value: [] },
-      changesResult: { status: "fulfilled", value: changes },
-      changes,
-      branches: [],
-      forge: { status: "fulfilled", value: { hasRemote: false } as never },
-      worktrees: { status: "fulfilled", value: [] },
-      stashes: { status: "fulfilled", value: { entries: [], truncated: false } },
-      remotes: { status: "fulfilled", value: [] },
-      opStatus: { status: "fulfilled", value: { kind: "none" } as never },
-      mergeHistory: { status: "rejected", reason: new Error("reflog corrupted") },
-      metadataFailure: { transitioned: false, owns: false },
-      worktreeFailure: { transitioned: false, owns: false },
-      graphFailure: { transitioned: false, owns: false },
-    });
+    const plan = planRefreshPublication(
+      set,
+      get,
+      { path: "/repo", headBranch: "main", headOid: "a".repeat(40) },
+      {
+        generation: graphGen,
+        session,
+        entryIntent: 0,
+        metadataOwner,
+        worktreeOwner,
+        remotesOwner,
+        branchesResult: { status: "fulfilled", value: [] },
+        changesResult: { status: "fulfilled", value: changes },
+        changes,
+        branches: [],
+        forge: { status: "fulfilled", value: { hasRemote: false } as never },
+        worktrees: { status: "fulfilled", value: [] },
+        stashes: { status: "fulfilled", value: { entries: [], truncated: false } },
+        remotes: { status: "fulfilled", value: [] },
+        opStatus: { status: "fulfilled", value: { kind: "none" } as never },
+        mergeHistory: { status: "rejected", reason: new Error("reflog corrupted") },
+        metadataFailure: { transitioned: false, owns: false },
+        worktreeFailure: { transitioned: false, owns: false },
+        graphFailure: { transitioned: false, owns: false },
+      },
+    );
 
     expect(plan.secondaryPatch.mergeHistory).toEqual(PRIOR_HISTORY);
     expect(String(plan.secondaryPatch.mergeHistoryError)).toContain("reflog corrupted");
+  });
+
+  it("clears prior mergeHistory on read failure when branch or HEAD moved", () => {
+    const changes = {
+      staged: [],
+      unstaged: [],
+      conflicted: [],
+      advanced: emptyAdvancedState,
+    };
+
+    for (const nextSummary of [
+      { path: "/repo", headBranch: "other", headOid: "a".repeat(40) },
+      { path: "/repo", headBranch: "main", headOid: "c".repeat(40) },
+    ]) {
+      const session = beginPublishedRepoSession();
+      const state = {
+        summary: { path: "/repo", headBranch: "main", headOid: "a".repeat(40) },
+        worktrees: [],
+        stashes: [],
+        stashesTruncated: false,
+        forge: null,
+        remotes: [],
+        remoteTags: [],
+        operation: null,
+        operationAdvisory: null,
+        selectedFile: null,
+        wipSelected: false,
+        fileView: null,
+        unavailableSections: {},
+        mergeHistory: PRIOR_HISTORY,
+        mergeHistoryError: null,
+      } as unknown as RepoState;
+      const set = vi.fn() as unknown as RepoSet;
+      const get = (() => state) as RepoGet;
+      const graphGen = graphRequests.claim();
+      const metadataOwner = { path: "/repo", session, generation: metadataRequests.claim() };
+      const worktreeOwner = { path: "/repo", session, generation: worktreeRequests.claim() };
+      const remotesOwner = { path: "/repo", session, generation: remotesRequests.claim() };
+
+      const plan = planRefreshPublication(set, get, nextSummary, {
+        generation: graphGen,
+        session,
+        entryIntent: 0,
+        metadataOwner,
+        worktreeOwner,
+        remotesOwner,
+        branchesResult: { status: "fulfilled", value: [] },
+        changesResult: { status: "fulfilled", value: changes },
+        changes,
+        branches: [],
+        forge: { status: "fulfilled", value: { hasRemote: false } as never },
+        worktrees: { status: "fulfilled", value: [] },
+        stashes: { status: "fulfilled", value: { entries: [], truncated: false } },
+        remotes: { status: "fulfilled", value: [] },
+        opStatus: { status: "fulfilled", value: { kind: "none" } as never },
+        mergeHistory: { status: "rejected", reason: new Error("reflog read failed") },
+        metadataFailure: { transitioned: false, owns: false },
+        worktreeFailure: { transitioned: false, owns: false },
+        graphFailure: { transitioned: false, owns: false },
+      });
+
+      expect(plan.secondaryPatch.mergeHistory).toBeNull();
+      expect(String(plan.secondaryPatch.mergeHistoryError)).toContain("reflog read failed");
+    }
   });
 });

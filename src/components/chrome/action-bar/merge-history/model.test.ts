@@ -64,7 +64,6 @@ describe("mergeHistory model", () => {
       mergeHistory: makeHistory(),
       mergeHistoryError: null,
       hasOperation: false,
-      workCount: 0,
       loading: false,
     });
     expect(view.hasActionableStep).toBe(true);
@@ -82,7 +81,6 @@ describe("mergeHistory model", () => {
       mergeHistory: makeHistory(),
       mergeHistoryError: null,
       hasOperation: false,
-      workCount: 0,
       loading: false,
     });
     expect(detached.hasActionableStep).toBe(false);
@@ -93,7 +91,6 @@ describe("mergeHistory model", () => {
       mergeHistory: null,
       mergeHistoryError: null,
       hasOperation: false,
-      workCount: 0,
       loading: false,
     });
     expect(unborn.backTooltip).toMatch(/no commits/i);
@@ -108,7 +105,6 @@ describe("mergeHistory model", () => {
       }),
       mergeHistoryError: null,
       hasOperation: false,
-      workCount: 0,
       loading: false,
     });
     expect(gc.canForward).toBe(false);
@@ -121,19 +117,44 @@ describe("mergeHistory model", () => {
       mergeHistory: makeHistory(),
       mergeHistoryError: null,
       hasOperation: true,
-      workCount: 1,
       loading: false,
     });
     expect(conflict.hasActionableStep).toBe(false);
     expect(conflict.backTooltip).toMatch(/conflict/i);
   });
 
-  it("requires confirmation for dirty worktrees or non-adjacent HEAD positions", () => {
+  it("disables actions and hides rows when cached mergeHistory does not match current branch or HEAD", () => {
+    const wrongBranch = deriveMergeHistoryView({
+      summary: makeSummary({ headBranch: "other", headOid: A }),
+      mergeHistory: makeHistory({ branch: "main", headOid: A }),
+      mergeHistoryError: "reflog read failed",
+      hasOperation: false,
+      loading: false,
+    });
+    expect(wrongBranch.hasActionableStep).toBe(false);
+    expect(wrongBranch.canBack).toBe(false);
+    expect(wrongBranch.canForward).toBe(false);
+    expect(wrongBranch.steps).toEqual([]);
+    expect(wrongBranch.backTooltip).toMatch(/could not read/i);
+
+    const wrongHead = deriveMergeHistoryView({
+      summary: makeSummary({ headBranch: "main", headOid: C }),
+      mergeHistory: makeHistory({ branch: "main", headOid: A }),
+      mergeHistoryError: null,
+      hasOperation: false,
+      loading: false,
+    });
+    expect(wrongHead.hasActionableStep).toBe(false);
+    expect(wrongHead.steps).toEqual([]);
+    expect(wrongHead.emptyMessage).toMatch(/no local merges/i);
+  });
+
+  it("requires confirmation for tracked dirty worktrees or non-adjacent HEAD positions", () => {
     const step = makeStep({ beforeOid: B, afterOid: A });
-    expect(needsConfirmForStep(step, "back", A, 0)).toBe(false);
-    expect(needsConfirmForStep(step, "back", A, 1)).toBe(true);
-    expect(needsConfirmForStep(step, "back", C, 0)).toBe(true);
-    expect(needsConfirmForStep(step, "forward", B, 0)).toBe(false);
-    expect(needsConfirmForStep(step, "forward", C, 0)).toBe(true);
+    expect(needsConfirmForStep(step, "back", A, false)).toBe(false);
+    expect(needsConfirmForStep(step, "back", A, true)).toBe(true);
+    expect(needsConfirmForStep(step, "back", C, false)).toBe(true);
+    expect(needsConfirmForStep(step, "forward", B, false)).toBe(false);
+    expect(needsConfirmForStep(step, "forward", C, false)).toBe(true);
   });
 });

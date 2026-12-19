@@ -97,6 +97,21 @@ pub fn operation_status(path: &str) -> Result<OperationStatus, git2::Error> {
     })
 }
 
+/// Read-only check for any active repository operation (merge, rebase,
+/// cherry-pick, revert, bisect, `git am`, live handoff carry, or unmerged index
+/// entries). Unlike [`operation_status`], this never mutates stale handoff
+/// markers so it is safe to run inside lease validation.
+pub(crate) fn has_active_operation(repo: &mut Repository) -> Result<bool, git2::Error> {
+    if repo.state() != RepositoryState::Clean {
+        return Ok(true);
+    }
+    let marker = handoff::read_marker(repo.path());
+    if !marker.is_empty() && carry_stashes_live(repo, &marker) {
+        return Ok(true);
+    }
+    Ok(!conflict_files(repo)?.is_empty())
+}
+
 /// True when at least one stash oid recorded in the handoff `marker` is still on
 /// the stack — i.e. the carry's recovery stashes exist and the marker is live.
 /// A marker whose stashes are all gone is stale (finished/aborted/dropped outside
