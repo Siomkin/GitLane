@@ -22,6 +22,7 @@ import { Separator } from "./Separator";
 import { WorktreeIndicator } from "./WorktreeIndicator";
 import { ProviderIndicator } from "./provider-indicator";
 import { RemoteHostIndicator } from "./RemoteHostIndicator";
+import { MergeHistoryControls, useMergeHistoryActions } from "./merge-history";
 import { useShortcuts } from "@/components/chrome/useShortcuts";
 import { useActionBarModel } from "./useActionBarModel";
 
@@ -32,13 +33,14 @@ import { useActionBarModel } from "./useActionBarModel";
 export const ActionBar = () => {
   const { t } = useTranslation("chrome");
   const m = useActionBarModel();
+  const mergeHistoryActions = useMergeHistoryActions();
   const remote = useIsRemoteRepo();
   const navPinned = useUi((state) => state.navPinned);
   const focusNavSearch = useUi((state) => state.focusNavSearch);
   const centerView = useCenterView();
   // App-wide keyboard shortcuts (GL-346) — mounted here so they reuse the same
   // commands the buttons call, including `runPush`'s publish-prompt flow.
-  useShortcuts(m);
+  useShortcuts(m, mergeHistoryActions);
   const {
     summary,
     forge,
@@ -228,11 +230,11 @@ export const ActionBar = () => {
             />
           )}
           <ToolbarAction label={t("actionBar.branch")} icon={<BranchIcon />} onClick={m.openCreateBranch} disabled={!summary} />
-          <ToolbarAction
-            label={t("actionBar.recover")}
-            icon={<ClockIcon />}
-            onClick={m.openRecovery}
+          <MergeHistoryControls
+            actions={mergeHistoryActions}
             disabled={!summary}
+            onOpenRecovery={m.openRecovery}
+            onOpen={m.closeNav}
           />
           <ToolbarAction
             label={t("actionBar.stash")}

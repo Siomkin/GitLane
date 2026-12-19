@@ -228,7 +228,9 @@
       "diffFileNav": "Vorherige / nächste geänderte Datei in der Einbeziehen-Ansicht",
       "editorSave": "Geöffnete Datei speichern",
       "submitForm": "Fokussiertes Formular absenden — Commit-Nachricht, Kommentar oder Prompt",
-      "dismiss": "Geöffneten Dialog, Menü oder Popover schließen"
+      "dismiss": "Geöffneten Dialog, Menü oder Popover schließen",
+      "mergeBack": "Letzten lokalen Merge rückgängig machen (Zurück)",
+      "mergeForward": "Rückgängig gemachten lokalen Merge wiederholen (Vorwärts)"
     }
   },
   "identities": {

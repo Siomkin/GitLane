@@ -245,5 +245,49 @@
   "shortcuts": {
     "reviewingCommits_one": "Revisando {{count}} commit",
     "reviewingCommits_other": "Revisando {{count}} commits"
+  },
+  "mergeHistory": {
+    "title": "Historial de fusiones locales",
+    "stepCount_one": "{{count}} paso",
+    "stepCount_other": "{{count}} pasos",
+    "back": "Deshacer fusión",
+    "forward": "Rehacer fusión",
+    "backTooltip": "Atrás: deshacer fusión {{source}} → {{branch}}, volver a {{shortOid}}",
+    "forwardTooltip": "Adelante: rehacer fusión {{source}} → {{branch}} ({{shortOid}})",
+    "triggerWithAction": "Recuperar e historial de fusiones — {{action}}",
+    "confirmTitle": "¿Restablecer {{branch}} a {{target}}?",
+    "empty": "No hay fusiones locales registradas en {{branch}}.",
+    "emptyGeneric": "No hay fusiones locales registradas en la rama actual.",
+    "truncated": "Mostrando las fusiones más recientes. Abre la recuperación completa del reflog para entradas anteriores.",
+    "refreshFailed": "No se pudo actualizar el historial de fusiones; se muestra la última lista conocida.",
+    "openReflog": "Abrir recuperación completa del reflog…",
+    "status": {
+      "active": "Activa",
+      "undone": "Deshecha",
+      "unavailable": "No disponible"
+    },
+    "row": {
+      "mergeCommit": "Commit de fusión",
+      "fastForward": "Fast-forward",
+      "backHint": "Clic para volver a {{shortOid}}",
+      "forwardHint": "Clic para avanzar a {{shortOid}}",
+      "missingCommit": "El commit {{shortOid}} ya no está en este repositorio"
+    },
+    "disabled": {
+      "noRepo": "Abre un repositorio para usar el historial de fusiones",
+      "inConflict": "Finaliza o aborta la operación de conflicto activa primero",
+      "unborn": "Aún no hay commits en la rama actual",
+      "detached": "HEAD separado — cambia a una rama para usar el historial de fusiones",
+      "readError": "No se pudo leer el reflog de la rama actual",
+      "gcMissing": "El commit de fusión original ya no está en este repositorio",
+      "noBack": "No hay fusiones para deshacer en {{branch}}",
+      "noForward": "No hay fusiones para rehacer en {{branch}}"
+    },
+    "toast": {
+      "undidTitle": "Fusión {{source}} → {{branch}} deshecha",
+      "undidBody": "La rama volvió a {{shortOid}}",
+      "restoredTitle": "Fusión {{source}} → {{branch}} restaurada",
+      "restoredBody": "La rama volvió al commit de fusión {{shortOid}}"
+    }
   }
 }

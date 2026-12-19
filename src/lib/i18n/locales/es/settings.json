@@ -228,7 +228,9 @@
       "diffFileNav": "Archivo modificado anterior / siguiente en la vista Incluir",
       "editorSave": "Guardar el archivo abierto",
       "submitForm": "Enviar el formulario enfocado — mensaje de commit, comentario o prompt",
-      "dismiss": "Cerrar el diálogo, menú o ventana emergente abierta"
+      "dismiss": "Cerrar el diálogo, menú o ventana emergente abierta",
+      "mergeBack": "Deshacer la última fusión local (Atrás)",
+      "mergeForward": "Rehacer la fusión local deshecha (Adelante)"
     }
   },
   "identities": {

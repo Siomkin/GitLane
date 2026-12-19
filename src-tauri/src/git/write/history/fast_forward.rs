@@ -76,9 +76,19 @@ pub(in crate::git::write) fn fast_forward_branch_at_locked(
         ));
     }
     // Compare-and-swap the ref so even a branch move between the precondition
-    // check and this write cannot be overwritten.
+    // check and this write cannot be overwritten. Record a `merge <oid>: Fast-forward`
+    // reflog entry so non-checked-out fast-forwards appear in local merge history
+    // just like `git merge --ff-only` on a checked-out branch.
+    let reflog_msg = format!("merge {target_oid}: Fast-forward");
     run_git(
         repo,
-        &["update-ref", &destination, target_oid, expected_branch_oid],
+        &[
+            "update-ref",
+            "-m",
+            &reflog_msg,
+            &destination,
+            target_oid,
+            expected_branch_oid,
+        ],
     )
 }

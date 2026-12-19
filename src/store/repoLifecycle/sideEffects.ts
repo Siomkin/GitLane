@@ -130,6 +130,18 @@ export function startRepoSideEffects(
     .catch((e) => {
       if (readRequestIsCurrent(get, metadataRequests, metadataOwner)) flagSection("stashes", e);
     });
+  void api
+    .listMergeHistory(summary.path)
+    .then((mergeHistory) => {
+      if (readRequestIsCurrent(get, metadataRequests, metadataOwner)) {
+        set({ mergeHistory, mergeHistoryError: null });
+      }
+    })
+    .catch((e) => {
+      if (readRequestIsCurrent(get, metadataRequests, metadataOwner)) {
+        set({ mergeHistoryError: String(e) });
+      }
+    });
   // The forge drives the toolbar provider indicator (which paints early), so
   // load it alongside the other secondary reads rather than behind the graph.
   // Best-effort: a detection failure degrades to "no forge", never the error bar.

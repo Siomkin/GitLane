@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const invokeMock = vi.hoisted(() => vi.fn());
@@ -9,7 +9,15 @@ vi.mock("@tauri-apps/api/core", () => ({
   },
 }));
 
-import { ForgeKind, type RepoForge, type RepoSummary, type WorkingChanges } from "@/lib/api";
+import {
+  ForgeKind,
+  MergeStepKind,
+  MergeStepStatus,
+  type MergeHistory,
+  type RepoForge,
+  type RepoSummary,
+  type WorkingChanges,
+} from "@/lib/api";
 import { emptyAdvancedState } from "@/lib/advancedRepoState";
 import { isMac } from "@/lib/platform";
 import { ShortcutId, matchesTerminalSafeShortcut } from "@/lib/shortcuts";
@@ -866,5 +874,109 @@ describe("TitleBar Search", () => {
       "history",
     );
     expect(useUi.getState().histSearchOpen).toBe(true);
+  });
+});
+
+describe("merge history undo/redo shortcuts", () => {
+  const A = "a".repeat(40);
+  const B = "b".repeat(40);
+  const HISTORY: MergeHistory = {
+    branch: "main",
+    headOid: A,
+    steps: [
+      {
+        beforeOid: B,
+        afterOid: A,
+        beforeShort: "bbbbbbb",
+        afterShort: "aaaaaaa",
+        source: "feature",
+        kind: MergeStepKind.MergeCommit,
+        status: MergeStepStatus.Active,
+        timestamp: 1700000000,
+        beforeAvailable: true,
+        afterAvailable: true,
+      },
+    ],
+    backIndex: 0,
+    forwardIndex: null,
+    forwardBlockedByGc: false,
+    backRequiresConfirm: false,
+    truncated: false,
+  };
+
+  it("dispatches MergeBack on mod+Z and MergeForward on mod+shift+Z when enabled", async () => {
+    const stepMergeHistory = vi.fn().mockResolvedValue({ status: "applied", output: "" });
+    useRepo.setState({
+      summary: { ...SUMMARY, headOid: A },
+      changes: { staged: [], unstaged: [], conflicted: [], advanced: emptyAdvancedState },
+      operation: null,
+      mergeHistory: HISTORY,
+      mergeHistoryError: null,
+      stepMergeHistory,
+    });
+    render(<ActionBar />);
+
+    expect(press(document, { code: "KeyZ" })).toBe(false);
+    expect(stepMergeHistory).toHaveBeenCalledWith(B, "back");
+    // Wait for the step promise's finally() to clear `busy`.
+    await waitFor(() => {
+      expect(press(document, { code: "KeyZ", shiftKey: true })).toBe(true);
+    });
+
+    // Disabled forward falls through untouched without swallowing.
+    stepMergeHistory.mockClear();
+    expect(press(document, { code: "KeyZ", shiftKey: true })).toBe(true);
+    expect(stepMergeHistory).not.toHaveBeenCalled();
+
+    // Once Forward is available, mod+shift+Z triggers Forward.
+    act(() =>
+      useRepo.setState({
+        summary: { ...SUMMARY, headOid: B },
+        mergeHistory: {
+          ...HISTORY,
+          headOid: B,
+          backIndex: null,
+          forwardIndex: 0,
+          steps: [{ ...HISTORY.steps[0], status: MergeStepStatus.Undone }],
+        },
+      }),
+    );
+    await waitFor(() => {
+      expect(press(document, { code: "KeyZ", shiftKey: true })).toBe(false);
+    });
+    expect(stepMergeHistory).toHaveBeenCalledWith(A, "forward");
+  });
+
+  it("yields mod+Z in inputs, textareas, contenteditable, overlays, and terminals", () => {
+    const stepMergeHistory = vi.fn().mockResolvedValue({ status: "applied", output: "" });
+    useRepo.setState({
+      summary: { ...SUMMARY, headOid: A },
+      changes: { staged: [], unstaged: [], conflicted: [], advanced: emptyAdvancedState },
+      operation: null,
+      mergeHistory: HISTORY,
+      mergeHistoryError: null,
+      stepMergeHistory,
+    });
+    render(
+      <>
+        <ActionBar />
+        <input data-testid="inp" />
+        <textarea data-testid="ta" />
+        <div contentEditable data-testid="ce" suppressContentEditableWarning />
+        <div data-terminal-host>
+          <textarea data-testid="term" />
+        </div>
+      </>,
+    );
+
+    expect(press(screen.getByTestId("inp"), { code: "KeyZ" })).toBe(true);
+    expect(press(screen.getByTestId("ta"), { code: "KeyZ" })).toBe(true);
+    expect(press(screen.getByTestId("ce"), { code: "KeyZ" })).toBe(true);
+    expect(press(screen.getByTestId("term"), { code: "KeyZ" })).toBe(true);
+
+    act(() => useUi.setState({ confirm: { title: "Busy?", onConfirm: () => {} } }));
+    expect(press(document, { code: "KeyZ" })).toBe(true);
+
+    expect(stepMergeHistory).not.toHaveBeenCalled();
   });
 });
