@@ -130,10 +130,13 @@ export interface RepoWriteActions {
     mode: ResetMode,
     preview: ResetPreview,
   ) => Promise<string>;
-  /** Execute a guarded clean adjacent Back/Forward local merge history step. */
+  /** Execute a guarded local merge history step. Omit `confirmedState` for the
+   * clean one-click path; pass the `previewMergeReset` lease for confirmed resets
+   * so the backend still enforces the active-operation guard. */
   stepMergeHistory: (
     targetOid: string,
     direction: MergeStepDirection,
+    confirmedState?: string,
   ) => Promise<MergeHistoryStepOutcome>;
   /** Preview a hard reset for merge-history confirmation without exposing `api`
    * to toolbar components. */

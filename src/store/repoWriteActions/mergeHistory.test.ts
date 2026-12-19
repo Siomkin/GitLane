@@ -114,4 +114,23 @@ describe("createMergeHistoryActions", () => {
     await expect(actions.previewMergeReset("b".repeat(40), "main")).resolves.toEqual(preview);
     expect(api.previewReset).toHaveBeenCalledWith("/repo", "b".repeat(40), "hard", "main");
   });
+
+  it("forwards confirmedState lease when confirming a merge step", async () => {
+    const state = makeState();
+    vi.mocked(api.stepMergeHistory).mockResolvedValueOnce({ status: "applied", output: "" });
+    const actions = createMergeHistoryActions((() => state) as RepoGet);
+
+    await expect(actions.stepMergeHistory("b".repeat(40), "back", "v2:state")).resolves.toEqual({
+      status: "applied",
+      output: "",
+    });
+    expect(api.stepMergeHistory).toHaveBeenCalledWith("/repo", {
+      expectedBranch: "main",
+      expectedHeadOid: "a".repeat(40),
+      targetOid: "b".repeat(40),
+      direction: "back",
+      confirmedState: "v2:state",
+    });
+    expect(state.refresh).toHaveBeenCalledTimes(1);
+  });
 });

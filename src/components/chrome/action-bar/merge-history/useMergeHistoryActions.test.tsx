@@ -144,12 +144,13 @@ describe("useMergeHistoryActions", () => {
   });
 
   it("falls back to preview confirm when backend reports needsConfirmation", async () => {
-    stepMergeHistory.mockResolvedValueOnce({
-      status: "needsConfirmation",
-      reason: "dirtyWorktree",
-    });
+    stepMergeHistory
+      .mockResolvedValueOnce({
+        status: "needsConfirmation",
+        reason: "dirtyWorktree",
+      })
+      .mockResolvedValueOnce({ status: "applied", output: "" });
     previewMergeReset.mockResolvedValueOnce(PREVIEW);
-    resetBranchTo.mockResolvedValueOnce("");
     const { result } = renderHook(() => useMergeHistoryActions());
 
     act(() => {
@@ -160,16 +161,48 @@ describe("useMergeHistoryActions", () => {
       expect(previewMergeReset).toHaveBeenCalledWith(B, "main");
       expect(useUi.getState().confirm).not.toBeNull();
     });
-    expect(resetBranchTo).not.toHaveBeenCalled();
+    expect(stepMergeHistory).toHaveBeenCalledTimes(1);
 
     act(() => {
       useUi.getState().confirm?.onConfirm();
     });
 
     await waitFor(() => {
-      expect(resetBranchTo).toHaveBeenCalledWith("main", "bbbbbbb", "hard", PREVIEW);
+      expect(stepMergeHistory).toHaveBeenLastCalledWith(B, "back", PREVIEW.expectedState);
+      expect(resetBranchTo).not.toHaveBeenCalled();
       expect(useNotifications.getState().toasts).toHaveLength(1);
     });
+  });
+
+  it("refuses confirmed fallback when an operation becomes active before confirm", async () => {
+    stepMergeHistory.mockResolvedValueOnce({
+      status: "needsConfirmation",
+      reason: "dirtyWorktree",
+    });
+    previewMergeReset.mockResolvedValueOnce(PREVIEW);
+    const { result } = renderHook(() => useMergeHistoryActions());
+
+    act(() => {
+      result.current.runMergeBack();
+    });
+
+    await waitFor(() => {
+      expect(useUi.getState().confirm).not.toBeNull();
+    });
+    stepMergeHistory.mockClear();
+
+    act(() => {
+      useRepo.setState({
+        operation: { kind: "merge", conflictedFiles: [], advisory: "" } as never,
+      });
+    });
+    act(() => {
+      useUi.getState().confirm?.onConfirm();
+    });
+
+    expect(stepMergeHistory).not.toHaveBeenCalled();
+    expect(resetBranchTo).not.toHaveBeenCalled();
+    expect(showToast).toHaveBeenLastCalledWith(expect.stringMatching(/conflict/i), "error");
   });
 
   it("routes dirty worktrees and non-adjacent jumps straight to preview confirm", async () => {
@@ -214,5 +247,120 @@ describe("useMergeHistoryActions", () => {
       expect(showToast).toHaveBeenCalledWith(expect.any(Error), "error");
     });
     expect(useNotifications.getState().toasts).toHaveLength(0);
+  });
+
+  it("rejects inverse toast action if another branch sharing the same tip, a moved HEAD, or a conflict is active", async () => {
+    stepMergeHistory.mockResolvedValueOnce({ status: "applied", output: "" });
+    const { result } = renderHook(() => useMergeHistoryActions());
+
+    act(() => {
+      result.current.runMergeBack();
+    });
+
+    await waitFor(() => {
+      expect(useNotifications.getState().toasts).toHaveLength(1);
+    });
+    const toast = useNotifications.getState().toasts[0];
+    stepMergeHistory.mockClear();
+
+    // Another branch pointing at the exact same pre-merge OID B.
+    act(() => {
+      useRepo.setState({ summary: { ...SUMMARY, headBranch: "other", headOid: B } });
+    });
+    act(() => {
+      toast.actions?.[0]?.onClick();
+    });
+    expect(stepMergeHistory).not.toHaveBeenCalled();
+    expect(previewMergeReset).not.toHaveBeenCalled();
+    expect(showToast).toHaveBeenLastCalledWith(expect.stringMatching(/changed/i), "error");
+
+    // Same branch, moved to a different commit C.
+    act(() => {
+      useRepo.setState({ summary: { ...SUMMARY, headBranch: "main", headOid: C } });
+    });
+    act(() => {
+      toast.actions?.[0]?.onClick();
+    });
+    expect(stepMergeHistory).not.toHaveBeenCalled();
+    expect(previewMergeReset).not.toHaveBeenCalled();
+
+    // Active conflict operation on main at B.
+    act(() => {
+      useRepo.setState({
+        summary: { ...SUMMARY, headBranch: "main", headOid: B },
+        operation: { kind: "merge", conflictedFiles: ["a.ts"], advisory: "" } as never,
+      });
+    });
+    act(() => {
+      toast.actions?.[0]?.onClick();
+    });
+    expect(stepMergeHistory).not.toHaveBeenCalled();
+    expect(previewMergeReset).not.toHaveBeenCalled();
+    expect(showToast).toHaveBeenLastCalledWith(expect.stringMatching(/conflict/i), "error");
+  });
+
+  it("ignores delayed needsConfirmation response after switching repositories", async () => {
+    let resolveStep!: (value: { status: "needsConfirmation"; reason: "dirtyWorktree" }) => void;
+    stepMergeHistory.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveStep = resolve;
+      }),
+    );
+    const { result } = renderHook(() => useMergeHistoryActions());
+
+    act(() => {
+      result.current.runMergeBack();
+    });
+
+    // Switch to another clone with identical branch name and HEAD OID.
+    act(() => {
+      beginPublishedRepoSession();
+      useRepo.setState({ summary: { ...SUMMARY, path: "/other-clone" } });
+    });
+
+    await act(async () => {
+      resolveStep({ status: "needsConfirmation", reason: "dirtyWorktree" });
+    });
+
+    expect(previewMergeReset).not.toHaveBeenCalled();
+    expect(useUi.getState().confirm).toBeNull();
+  });
+
+  it("attempts direct backend step when only unrelated untracked files exist, and falls back on obstruction", async () => {
+    const untrackedOnly: WorkingChanges = {
+      staged: [],
+      unstaged: [{ path: "notes.tmp", status: "U", add: 0, del: 0, binary: false }],
+      conflicted: [],
+      advanced: emptyAdvancedState,
+    };
+    useRepo.setState({ changes: untrackedOnly });
+    stepMergeHistory.mockResolvedValueOnce({ status: "applied", output: "" });
+    const { result } = renderHook(() => useMergeHistoryActions());
+
+    act(() => {
+      result.current.runMergeBack();
+    });
+
+    await waitFor(() => {
+      expect(stepMergeHistory).toHaveBeenCalledWith(B, "back");
+      expect(useNotifications.getState().toasts).toHaveLength(1);
+    });
+    expect(previewMergeReset).not.toHaveBeenCalled();
+
+    // When backend reports untrackedObstructions, open fallback confirmation.
+    stepMergeHistory.mockResolvedValueOnce({
+      status: "needsConfirmation",
+      reason: "untrackedObstructions",
+    });
+    previewMergeReset.mockResolvedValueOnce(PREVIEW);
+
+    act(() => {
+      result.current.runMergeBack();
+    });
+
+    await waitFor(() => {
+      expect(previewMergeReset).toHaveBeenCalledWith(B, "main");
+      expect(useUi.getState().confirm).not.toBeNull();
+    });
   });
 });

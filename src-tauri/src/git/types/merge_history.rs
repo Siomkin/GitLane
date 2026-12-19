@@ -72,6 +72,8 @@ pub struct MergeHistoryStepRequest {
     pub expected_head_oid: String,
     pub target_oid: String,
     pub direction: MergeStepDirection,
+    #[serde(default)]
+    pub confirmed_state: Option<String>,
 }
 
 /// Result of attempting a clean adjacent Back/Forward merge history step.

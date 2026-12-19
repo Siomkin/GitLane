@@ -144,8 +144,12 @@ pub fn list_merge_history(path: &str, limit: usize) -> Result<MergeHistory, git2
     };
 
     let ref_name = format!("refs/heads/{branch}");
-    let Ok(reflog) = repo.reflog(&ref_name) else {
-        return Ok(empty_history(Some(branch), Some(head_oid_str)));
+    let reflog = match repo.reflog(&ref_name) {
+        Ok(reflog) => reflog,
+        Err(err) if err.code() == ErrorCode::NotFound => {
+            return Ok(empty_history(Some(branch), Some(head_oid_str)));
+        }
+        Err(err) => return Err(err),
     };
 
     let cap = limit.clamp(1, MAX_MERGE_HISTORY_LIMIT);
