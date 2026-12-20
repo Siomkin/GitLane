@@ -2,12 +2,14 @@
 // year 12 of them) for every "x ago" label — commit lists, file history, blame,
 // PR lists — so the same age never reads differently across panes.
 
-import { getActiveLocale, i18n, type SupportedLocale } from "@/lib/i18n";
+import { formatUnixDate, getActiveLocale, i18n, type SupportedLocale } from "@/lib/i18n";
+
+const ONE_DAY_SECONDS = 86_400;
 
 const UNITS = [
-  { seconds: 365 * 86400, short: "y", long: "year" },
-  { seconds: 30 * 86400, short: "mo", long: "month" },
-  { seconds: 86400, short: "d", long: "day" },
+  { seconds: 365 * ONE_DAY_SECONDS, short: "y", long: "year" },
+  { seconds: 30 * ONE_DAY_SECONDS, short: "mo", long: "month" },
+  { seconds: ONE_DAY_SECONDS, short: "d", long: "day" },
   { seconds: 3600, short: "h", long: "hour" },
   { seconds: 60, short: "m", long: "minute" },
 ] as const;
@@ -39,4 +41,14 @@ export function relativeTime(
   return long
     ? i18n.t(`common:relativeTime.long.${unit}`, { count: value, lng })
     : i18n.t(`common:relativeTime.short.${unit}`, { count: value, lng });
+}
+
+/** Show a compact relative age for the first 24 hours, then the localized month and day. */
+export function relativeTimeOrDate(
+  unixSeconds: number,
+  { now = Date.now(), locale }: { now?: number; locale?: SupportedLocale } = {},
+): string {
+  return now / 1000 - unixSeconds < ONE_DAY_SECONDS
+    ? relativeTime(unixSeconds, { now, locale })
+    : formatUnixDate(unixSeconds, "shortMonthDay", locale);
 }

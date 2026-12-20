@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { MergeStepKind, type MergeHistoryStep } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { formatUnixDate } from "@/lib/i18n";
+import { relativeTimeOrDate } from "@/lib/relativeTime";
 import { focusRing } from "@/lib/ui";
 import { FastForwardIcon, UndoIcon, RedoIcon } from "@/components/ui/icons";
 import type { MergeHistoryRowView } from "./model";
@@ -26,7 +27,8 @@ export const MergeHistoryRow = ({
     step.kind === MergeStepKind.FastForward
       ? t("mergeHistory.row.fastForward")
       : t("mergeHistory.row.mergeCommit");
-  const timeText = formatUnixDate(step.timestamp);
+  const timeText = relativeTimeOrDate(step.timestamp);
+  const fullTimeText = formatUnixDate(step.timestamp, "dateTime") || undefined;
 
   return (
     <button
@@ -95,7 +97,7 @@ export const MergeHistoryRow = ({
           </span>
         </span>
         <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11.5px] text-neutral-500 dark:text-neutral-400">
-          <span>{timeText}</span>
+          <span title={fullTimeText}>{timeText}</span>
           <span aria-hidden>·</span>
           <span>{kindLabel}</span>
           <span className="font-mono text-neutral-700 dark:text-neutral-200">{step.afterShort}</span>
