@@ -2,11 +2,13 @@ import { useMemo, type MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { FileChange, WorkingChanges } from "@/lib/api";
 import { fileWriteGuard, findGuardedFile } from "@/lib/advancedRepoState";
+import { FileListSort } from "@/lib/ui";
 import { useRepo } from "@/store/repo";
 import { fileViewHoldsDraft } from "@/store/fileViewState";
 import { TriStateCheckbox } from "@/components/ui/TriStateCheckbox";
-import { ChangedFileList, filterFilesByName, type FileListView } from "./file-list";
+import { ChangedFileList, filterFilesByName, FileListView } from "./file-list";
 import { includeRows, includeRowsByPath, includeTarget, rollupState, rowFiles } from "./includeList";
+import { sortChangedFiles } from "./workingChangesModel";
 
 /** The Include view's single list: every changed path once, with a three-state
  * checkbox that stages or unstages the whole file (or folder). Uses the folder
@@ -16,6 +18,7 @@ export function IncludeFileSection({
   query,
   forceExpanded,
   view,
+  sort = FileListSort.Path,
   selectedPath,
   cursorPath,
   menuPath,
@@ -27,6 +30,7 @@ export function IncludeFileSection({
   query?: string;
   forceExpanded?: boolean;
   view: FileListView;
+  sort?: FileListSort;
   selectedPath: string | null;
   cursorPath?: string | null;
   /** Path of the row whose context menu is open, or null. */
@@ -49,7 +53,8 @@ export function IncludeFileSection({
     }
     return map;
   }, [changes]);
-  const files = filterFilesByName(rowFiles(rows), query ?? "");
+  const filteredFiles = filterFilesByName(rowFiles(rows), query ?? "");
+  const files = view === FileListView.Path ? sortChangedFiles(filteredFiles, sort) : filteredFiles;
   const filtered = files.length !== rows.length;
 
   const toggle = (paths: string[]) => {

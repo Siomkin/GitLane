@@ -7,8 +7,10 @@ import { overlayOpen, useUi } from "@/store/ui";
 /** Files whose **name** contains `query` (case-insensitive). Deliberately not
  * the full path: a query matching a directory would otherwise pull in every
  * file under it, which reads as "the filter is broken" when the listed names
- * don't contain the query. An empty/blank query keeps the list intact. */
-export function filterFilesByName(files: FileChange[], query: string): FileChange[] {
+ * don't contain the query. An empty/blank query keeps the list intact. Generic
+ * over `{ path: string }` so callers can filter `IncludeRow[]` directly without
+ * dropping `source` or `checked` state. */
+export function filterFilesByName<T extends { path: string }>(files: T[], query: string): T[] {
   const needle = query.trim().toLowerCase();
   if (!needle) return files;
   return files.filter((f) => basename(f.path).toLowerCase().includes(needle));

@@ -80,6 +80,24 @@
     "path": "Chemin",
     "tree": "Arborescence"
   },
+  "displayPopover": {
+    "triggerAria": "Options d’affichage : {{view}}",
+    "list": "Liste",
+    "tree": "Arborescence",
+    "view": "Vue",
+    "sortBy": "Trier par",
+    "sortPath": "Chemin",
+    "sortName": "Nom",
+    "sortDisabledInTree": "Le tri s’applique uniquement à la vue Liste",
+    "groupBy": "Grouper par",
+    "groupStagedUnstaged": "Indexés et non indexés",
+    "groupTrackedUntracked": "Suivis et non suivis",
+    "order": "Ordre",
+    "unstagedFirst": "Non indexés d’abord",
+    "stagedFirst": "Indexés d’abord",
+    "trackedFirst": "Suivis d’abord",
+    "untrackedFirst": "Non suivis d’abord"
+  },
   "commitBody": {
     "collapse": "Replier",
     "showFullMessage": "Afficher le message complet"
@@ -144,7 +162,11 @@
     "unstaged": "Non indexés",
     "stageAll": "Tout indexer",
     "staged": "Indexés",
-    "unstageAll": "Tout désindexer"
+    "unstageAll": "Tout désindexer",
+    "tracked": "Suivis",
+    "untracked": "Non suivis",
+    "collapseSectionAria": "Replier {{title}} ({{count}})",
+    "expandSectionAria": "Déplier {{title}} ({{count}})"
   },
   "changesWorkspace": {
     "summaryAria": "Description IA des modifications",

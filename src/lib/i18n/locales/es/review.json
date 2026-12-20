@@ -160,6 +160,11 @@
     "loadingDiff": "Cargando diff",
     "selectFile": "Selecciona un archivo para ver su diff"
   },
+  "diffSide": {
+    "switcherAria": "Lado del diff",
+    "unstaged": "Sin preparar",
+    "staged": "Preparados"
+  },
   "hunkUnavailable": {
     "truncated": "Carga el diff completo antes de preparar hunks",
     "binary": "Los diffs binarios no se pueden preparar por hunks",

@@ -80,6 +80,24 @@
     "path": "路径",
     "tree": "目录树"
   },
+  "displayPopover": {
+    "triggerAria": "显示选项：{{view}}",
+    "list": "列表",
+    "tree": "目录树",
+    "view": "视图",
+    "sortBy": "排序方式",
+    "sortPath": "路径",
+    "sortName": "名称",
+    "sortDisabledInTree": "排序仅适用于列表视图",
+    "groupBy": "分组方式",
+    "groupStagedUnstaged": "已暂存与未暂存",
+    "groupTrackedUntracked": "已跟踪与未跟踪",
+    "order": "顺序",
+    "unstagedFirst": "未暂存优先",
+    "stagedFirst": "已暂存优先",
+    "trackedFirst": "已跟踪优先",
+    "untrackedFirst": "未跟踪优先"
+  },
   "commitBody": {
     "collapse": "收起",
     "showFullMessage": "显示完整消息"
@@ -144,7 +162,11 @@
     "unstaged": "未暂存",
     "stageAll": "全部暂存",
     "staged": "已暂存",
-    "unstageAll": "全部取消暂存"
+    "unstageAll": "全部取消暂存",
+    "tracked": "已跟踪",
+    "untracked": "未跟踪",
+    "collapseSectionAria": "折叠 {{title}} ({{count}})",
+    "expandSectionAria": "展开 {{title}} ({{count}})"
   },
   "changesWorkspace": {
     "summaryAria": "AI 更改描述",

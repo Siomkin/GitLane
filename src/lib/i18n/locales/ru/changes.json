@@ -80,6 +80,24 @@
     "path": "Путь",
     "tree": "Дерево"
   },
+  "displayPopover": {
+    "triggerAria": "Параметры отображения: {{view}}",
+    "list": "Список",
+    "tree": "Дерево",
+    "view": "Вид",
+    "sortBy": "Сортировка",
+    "sortPath": "Путь",
+    "sortName": "Имя",
+    "sortDisabledInTree": "Сортировка доступна только в виде списка",
+    "groupBy": "Группировка",
+    "groupStagedUnstaged": "В индексе и вне индекса",
+    "groupTrackedUntracked": "Отслеживаемые и неотслеживаемые",
+    "order": "Порядок",
+    "unstagedFirst": "Сначала вне индекса",
+    "stagedFirst": "Сначала в индексе",
+    "trackedFirst": "Сначала отслеживаемые",
+    "untrackedFirst": "Сначала неотслеживаемые"
+  },
   "commitBody": {
     "collapse": "Свернуть",
     "showFullMessage": "Показать полное сообщение"
@@ -148,7 +166,11 @@
     "unstaged": "Не в индексе",
     "stageAll": "Все в индекс",
     "staged": "В индексе",
-    "unstageAll": "Все из индекса"
+    "unstageAll": "Все из индекса",
+    "tracked": "Отслеживаемые",
+    "untracked": "Неотслеживаемые",
+    "collapseSectionAria": "Свернуть {{title}} ({{count}})",
+    "expandSectionAria": "Развернуть {{title}} ({{count}})"
   },
   "changesWorkspace": {
     "summaryAria": "ИИ-описание изменений",

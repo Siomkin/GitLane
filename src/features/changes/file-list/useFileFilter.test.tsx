@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, renderHook } from "@testing-library/react";
+import type { FileChange } from "@/lib/api";
 import { useUi } from "@/store/ui";
-import { useFileFilter } from "./useFileFilter";
+import type { IncludeRow } from "@/features/changes/includeList";
+import { filterFilesByName, useFileFilter } from "./useFileFilter";
 
 afterEach(() => useUi.setState({ menu: null }));
 
@@ -11,6 +13,43 @@ const typed = () => {
   act(() => hook.result.current.setQuery("app"));
   return hook;
 };
+
+describe("filterFilesByName", () => {
+  it("matches FileChange basenames with trimmed case-insensitive queries and ignores directory segments", () => {
+    const files: FileChange[] = [
+      { path: "src/app/main.ts", status: "M", add: 1, del: 0, binary: false },
+      { path: "src/core/AppShell.tsx", status: "M", add: 1, del: 0, binary: false },
+    ];
+    expect(filterFilesByName(files, "   ")).toBe(files);
+    const matches = filterFilesByName(files, "  APP ");
+    expect(matches).toHaveLength(1);
+    expect(matches[0]).toBe(files[1]);
+  });
+
+  it("preserves IncludeRow identity, source, and checked state", () => {
+    const rows: IncludeRow[] = [
+      {
+        path: "src/config.ts",
+        file: { path: "src/config.ts", status: "M", add: 1, del: 0, binary: false },
+        source: "staged",
+        key: "staged:src/config.ts",
+        checked: "mixed",
+      },
+      {
+        path: "config/index.ts",
+        file: { path: "config/index.ts", status: "U", add: 1, del: 0, binary: false },
+        source: "unstaged",
+        key: "unstaged:config/index.ts",
+        checked: false,
+      },
+    ];
+    const matches = filterFilesByName(rows, " CONFIG ");
+    expect(matches).toHaveLength(1);
+    expect(matches[0]).toBe(rows[0]);
+    expect(matches[0]?.source).toBe("staged");
+    expect(matches[0]?.checked).toBe("mixed");
+  });
+});
 
 describe("useFileFilter Escape", () => {
   it("closes and clears the filter and stops Escape from reaching window listeners", () => {

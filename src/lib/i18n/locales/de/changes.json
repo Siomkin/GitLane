@@ -80,6 +80,24 @@
     "path": "Pfad",
     "tree": "Baum"
   },
+  "displayPopover": {
+    "triggerAria": "Anzeigeoptionen: {{view}}",
+    "list": "Liste",
+    "tree": "Baum",
+    "view": "Ansicht",
+    "sortBy": "Sortieren nach",
+    "sortPath": "Pfad",
+    "sortName": "Name",
+    "sortDisabledInTree": "Sortierung gilt nur in der Listenansicht",
+    "groupBy": "Gruppieren nach",
+    "groupStagedUnstaged": "Gestagt & Ungestagt",
+    "groupTrackedUntracked": "Verfolgt & Unverfolgt",
+    "order": "Reihenfolge",
+    "unstagedFirst": "Ungestagt zuerst",
+    "stagedFirst": "Gestagt zuerst",
+    "trackedFirst": "Verfolgt zuerst",
+    "untrackedFirst": "Unverfolgt zuerst"
+  },
   "commitBody": {
     "collapse": "Einklappen",
     "showFullMessage": "Vollständige Nachricht anzeigen"
@@ -144,7 +162,11 @@
     "unstaged": "Ungestagt",
     "stageAll": "Alle stagen",
     "staged": "Gestagt",
-    "unstageAll": "Alle entstagen"
+    "unstageAll": "Alle entstagen",
+    "tracked": "Verfolgt",
+    "untracked": "Unverfolgt",
+    "collapseSectionAria": "{{title}} einklappen ({{count}})",
+    "expandSectionAria": "{{title}} ausklappen ({{count}})"
   },
   "changesWorkspace": {
     "summaryAria": "KI-Änderungsbeschreibung",

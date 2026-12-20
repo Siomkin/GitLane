@@ -7,7 +7,14 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
 
 import type { FileChange } from "@/lib/api";
 import { emptyAdvancedState } from "@/lib/advancedRepoState";
-import { FileListView } from "@/lib/ui";
+import {
+  ChangesView,
+  FileListSort,
+  FileListView,
+  StagingGroupBy,
+  StagingOrder,
+  TrackedOrder,
+} from "@/lib/ui";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
 import { useAcpAgents } from "@/store/acpAgents";
@@ -36,7 +43,20 @@ beforeEach(() => {
     },
     selectedFile: { path: "a.ts", source: "staged" },
   });
-  useUi.setState({ menu: null, confirm: null, leftTab: "history", stackedReview: null, changesAll: false, fileListView: FileListView.Path, changesView: "include" });
+  useUi.setState({
+    menu: null,
+    confirm: null,
+    leftTab: "history",
+    stackedReview: null,
+    changesAll: false,
+    fileListView: FileListView.Path,
+    changesView: ChangesView.Include,
+    fileListSort: FileListSort.Path,
+    stagingGroupBy: StagingGroupBy.StagedUnstaged,
+    stagingOrder: StagingOrder.UnstagedFirst,
+    trackedOrder: TrackedOrder.TrackedFirst,
+    collapsedStagingSections: {},
+  });
   useTerminalAgents.setState({ agents: [], loading: false, error: null, loadAgents: vi.fn(async () => {}) });
   useAcpAgents.setState({ agents: [], loading: false, error: null, loadAgents: vi.fn(async () => {}) });
 });
@@ -141,5 +161,32 @@ describe("WorkingInspector — Include view", () => {
     expect(rowB).toHaveAttribute("aria-current", "true");
     await user.click(rowB);
     expect(useUi.getState().leftTab).toBe("history");
+  });
+
+  it("sorts Include view by Name in List view and hides grouping/order in the display popover", async () => {
+    const user = userEvent.setup();
+    useRepo.setState({
+      changes: {
+        staged: [],
+        unstaged: [file("docs/zebra.md"), file("src/alpha.ts")],
+        conflicted: [],
+        advanced: emptyAdvancedState,
+      },
+      selectedFile: null,
+    });
+    render(<WorkingInspector onOpenChanges={() => {}} />);
+
+    const before = screen.getAllByRole("listitem").map((el) => el.textContent);
+    expect(before[0]).toContain("zebra.md");
+
+    await user.click(screen.getByRole("button", { name: "Display options: List" }));
+    expect(await screen.findByRole("group", { name: "View" })).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Group by" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Order" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Name" }));
+    const after = screen.getAllByRole("listitem").map((el) => el.textContent);
+    expect(after[0]).toContain("alpha.ts");
+    expect(after[1]).toContain("zebra.md");
   });
 });

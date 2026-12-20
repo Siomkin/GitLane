@@ -3,10 +3,12 @@ import { useTranslation } from "react-i18next";
 import type { DiffLine } from "@/lib/api";
 import { fileWriteGuard } from "@/lib/advancedRepoState";
 import { isMarkdownPath } from "@/lib/paths";
+import { cn } from "@/lib/cn";
 import { t as i18nT } from "@/lib/i18n";
-import { ChangesView, DiffWhitespace } from "@/lib/ui";
+import { ChangesView, DiffWhitespace, StagingGroupBy, focusRing } from "@/lib/ui";
 import { useIsRemoteRepo } from "@/hooks/useIsRemoteRepo";
 import { useWorkspaceEscape } from "@/hooks/useWorkspaceEscape";
+import { selectFileGuarded } from "@/store/guardedExits";
 import { useRepo } from "@/store/repo";
 import { InlineSplitDiffEditor } from "./inline-edit/InlineSplitDiffEditor";
 import { COMMIT_DIFF_ROUTE, commitDiffRouteFromRepo } from "@/store/selection";
@@ -55,6 +57,7 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
   const diffWholeFile = useUi((state) => state.diffWholeFile);
   const selectionView = useUi((state) => state.selectionView);
   const changesView = useUi((state) => state.changesView);
+  const stagingGroupBy = useUi((state) => state.stagingGroupBy);
   // Sticky across file switches (like `mode`): browsing several .md files keeps
   // the chosen view; non-markdown files simply ignore it.
   const [mdView, setMdView] = useState<MdView>("code");
@@ -209,6 +212,12 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
   const workingTreeDeleted =
     !needsDiskProbe &&
     (unstagedEntry ? unstagedEntry.status === "D" : fileDiff?.status === "D");
+  const showPartialStageSwitcher =
+    changesView !== ChangesView.Include &&
+    stagingGroupBy === StagingGroupBy.TrackedUntracked &&
+    !!unstagedEntry &&
+    !!stagedEntry &&
+    (selectedFile?.source === "unstaged" || selectedFile?.source === "staged");
 
   const editDisabledReason = remote
     ? i18nT("errors:files.remoteReadOnly")
@@ -263,6 +272,44 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
         editDisabledReason={editDisabledReason}
         onStepDifference={showHunkNav ? hunkNav.step : undefined}
       />
+
+      {showPartialStageSwitcher && selectedFile && (
+        <div className="flex h-8 flex-none items-center border-b border-black/5 px-4 dark:border-white/5">
+          <div
+            role="group"
+            aria-label={t("diffSide.switcherAria")}
+            className="flex rounded-lg bg-black/[0.06] p-0.5 text-[12px] dark:bg-white/[0.06]"
+          >
+            {(
+              [
+                ["unstaged", t("diffSide.unstaged")],
+                ["staged", t("diffSide.staged")],
+              ] as const
+            ).map(([side, label]) => {
+              const active = selectedFile.source === side;
+              return (
+                <button
+                  key={side}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    if (!active) void selectFileGuarded(selectedFile.path, side);
+                  }}
+                  className={cn(
+                    "h-6 cursor-pointer rounded-md px-2.5 transition-colors",
+                    focusRing,
+                    active
+                      ? "bg-white font-medium text-neutral-800 shadow-sm dark:bg-neutral-700 dark:text-neutral-100"
+                      : "text-neutral-500 hover:text-neutral-700 dark:text-neutral-400 dark:hover:text-neutral-200",
+                  )}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {wholeFileTooLong && (
         <div className="flex h-8 flex-none items-center border-b border-black/5 px-4 text-[12px] text-neutral-500 dark:border-white/5 dark:text-neutral-400">

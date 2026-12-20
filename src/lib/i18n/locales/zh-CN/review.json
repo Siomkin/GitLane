@@ -160,6 +160,11 @@
     "loadingDiff": "正在加载差异",
     "selectFile": "选择一个文件以查看其差异"
   },
+  "diffSide": {
+    "switcherAria": "差异侧",
+    "unstaged": "未暂存",
+    "staged": "已暂存"
+  },
   "hunkUnavailable": {
     "truncated": "请先加载完整差异再暂存代码块",
     "binary": "二进制差异不能按代码块暂存",

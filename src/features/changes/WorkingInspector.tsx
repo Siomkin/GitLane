@@ -18,16 +18,17 @@ import { TrashIcon } from "@/components/ui/icons";
 import { useDiscardAllChanges } from "@/components/chrome/overlays/menus/useDiscardAllChanges";
 import { AdvancedRepoBanner } from "@/features/advanced-repo/AdvancedRepoBanner";
 import { SearchIcon } from "@/components/ui/icons";
-import { ChangesView } from "@/lib/ui";
+import { ChangesView, FileListView, StagingGroupBy } from "@/lib/ui";
 import { ChangeTypeCounts } from "./ChangeTypeCounts";
 import { ChangesViewToggle } from "./ChangesViewToggle";
 import { IncludeFileSection } from "./IncludeFileSection";
-import { FileSection } from "./WorkingFileSection";
+import { StagingSections } from "./StagingSections";
+import { WorkingDisplayPopover } from "./WorkingDisplayPopover";
+import { sortChangedFiles } from "./workingChangesModel";
 import { CommitComposer } from "./commit-modal";
 import {
   ChangedFileList,
   FileFilterField,
-  FileViewToggle,
   filterFilesByName,
   useFileFilter,
 } from "./file-list";
@@ -50,9 +51,18 @@ export function WorkingInspector({ onOpenChanges }: { onOpenChanges: (all?: bool
   const summary = useRepo((state) => state.summary);
   const view = useUi((state) => state.fileListView);
   const setView = useUi((state) => state.setFileListView);
+  const sort = useUi((state) => state.fileListSort);
+  const setSort = useUi((state) => state.setFileListSort);
   const changesView = useUi((state) => state.changesView);
   const setChangesView = useUi((state) => state.setChangesView);
+  const stagingGroupBy = useUi((state) => state.stagingGroupBy);
+  const setStagingGroupBy = useUi((state) => state.setStagingGroupBy);
+  const stagingOrder = useUi((state) => state.stagingOrder);
+  const setStagingOrder = useUi((state) => state.setStagingOrder);
+  const trackedOrder = useUi((state) => state.trackedOrder);
+  const setTrackedOrder = useUi((state) => state.setTrackedOrder);
   const including = changesView === ChangesView.Include;
+  const singleRowMode = including || stagingGroupBy === StagingGroupBy.TrackedUntracked;
   const openUiMenu = useUi((s) => s.openMenu);
   const fileMenu = useUi(fileMenuOf);
   // Distinct paths: a partly staged file sits in both lists but is one change,
@@ -98,7 +108,9 @@ export function WorkingInspector({ onOpenChanges }: { onOpenChanges: (all?: bool
   const filterList = (files: FileChange[]) => filterFilesByName(files, filter.matchQuery);
   const fUnstaged = filterList(changes.unstaged);
   const fStaged = filterList(changes.staged);
-  const fConflicted = filterList(conflicted);
+  const fConflictedRaw = filterList(conflicted);
+  const fConflicted =
+    view === FileListView.Path ? sortChangedFiles(fConflictedRaw, sort) : fConflictedRaw;
   const countsSummary = summarizeChanges(
     filtering ? { ...changes, unstaged: fUnstaged, staged: fStaged, conflicted: fConflicted } : changes,
   );
@@ -108,6 +120,10 @@ export function WorkingInspector({ onOpenChanges }: { onOpenChanges: (all?: bool
     // Discard is suppressed inside FileContextMenu for renames (half-undo risk),
     // but the row still gets Ignore / Open / Reveal / History (ADR 0002).
     openUiMenu({ kind: MenuKind.File, state: { kind: FileMenuKind.Working, x: e.clientX, y: e.clientY, path: file.path, discard: { staged } } });
+  };
+  const openIncludeMenu = (path: string, staged: boolean, e: MouseEvent) => {
+    e.preventDefault();
+    openUiMenu({ kind: MenuKind.File, state: { kind: FileMenuKind.Working, x: e.clientX, y: e.clientY, path, discard: { staged } } });
   };
   const openDirMenu = (dirPath: string, e: MouseEvent) => {
     e.preventDefault();
@@ -120,6 +136,7 @@ export function WorkingInspector({ onOpenChanges }: { onOpenChanges: (all?: bool
     fileMenu?.kind === FileMenuKind.Working && fileMenu.discard.staged === staged
       ? fileMenu.path
       : null;
+  const singleRowMenuPath = fileMenu?.kind === FileMenuKind.Working ? fileMenu.path : null;
 
   // Selection fallback and staged/unstaged bucket ownership are git-domain
   // rules, so the store reconciles them when this inspector becomes active.
@@ -128,7 +145,7 @@ export function WorkingInspector({ onOpenChanges }: { onOpenChanges: (all?: bool
   }, [changes, ensureWorkingFileSelection, selectedFile?.path, selectedFile?.source]);
 
   const toggleFile = (path: string, source: "unstaged" | "staged") => {
-    void toggleWorkingFileGuarded(path, source, including, () => onOpenChanges());
+    void toggleWorkingFileGuarded(path, source, singleRowMode, () => onOpenChanges());
   };
 
   return (
@@ -230,7 +247,19 @@ export function WorkingInspector({ onOpenChanges }: { onOpenChanges: (all?: bool
                 </div>
               )}
             </div>
-            <FileViewToggle view={view} onChange={setView} />
+            <WorkingDisplayPopover
+              view={view}
+              sort={sort}
+              groupBy={stagingGroupBy}
+              stagingOrder={stagingOrder}
+              trackedOrder={trackedOrder}
+              showGrouping={!including}
+              onViewChange={setView}
+              onSortChange={setSort}
+              onGroupByChange={setStagingGroupBy}
+              onStagingOrderChange={setStagingOrder}
+              onTrackedOrderChange={setTrackedOrder}
+            />
           </div>
         )}
 
@@ -277,65 +306,44 @@ export function WorkingInspector({ onOpenChanges }: { onOpenChanges: (all?: bool
             query={filter.matchQuery}
             forceExpanded={filtering}
             view={view}
+            sort={sort}
             selectedPath={includeActivePath}
             cursorPath={includeCursorPath}
-            menuPath={
-              fileMenu?.kind === FileMenuKind.Working ? fileMenu.path : null
-            }
+            menuPath={singleRowMenuPath}
             onSelect={toggleFile}
-            onContextMenu={(path, staged, e) => {
-              e.preventDefault();
-              openUiMenu({ kind: MenuKind.File, state: { kind: FileMenuKind.Working, x: e.clientX, y: e.clientY, path, discard: { staged } } });
-            }}
+            onContextMenu={openIncludeMenu}
             onDirContextMenu={openDirMenu}
           />
         ) : (
-        <>
-        <FileSection
-          title={t("workingInspector.unstaged")}
-          files={fUnstaged}
-          totalCount={changes.unstaged.length}
-          highlight={filter.matchQuery}
-          forceExpanded={filtering}
-          view={view}
-          selectedPath={unstagedActivePath}
-          cursorPath={unstagedCursorPath}
-          tone="stage"
-          allLabel={t("workingInspector.stageAll")}
-          onAll={stageAll}
-          allDisabledReason={stageAllBlocked}
-          blockedReason={inlineDraftReason}
-          changes={changes}
-          onAction={stageFile}
-          onDirAction={stagePaths}
-          onSelect={(p) => toggleFile(p, "unstaged")}
-          onContextMenu={(f, e) => openMenu(f, false, e)}
-          onDirContextMenu={openDirMenu}
-          menuPath={menuPathFor(false)}
-        />
-        <FileSection
-          title={t("workingInspector.staged")}
-          files={fStaged}
-          totalCount={changes.staged.length}
-          highlight={filter.matchQuery}
-          forceExpanded={filtering}
-          view={view}
-          selectedPath={stagedActivePath}
-          cursorPath={stagedCursorPath}
-          tone="unstage"
-          allLabel={t("workingInspector.unstageAll")}
-          onAll={unstageAll}
-          allDisabledReason={unstageAllBlocked}
-          blockedReason={inlineDraftReason}
-          changes={changes}
-          onAction={unstageFile}
-          onDirAction={unstagePaths}
-          onSelect={(p) => toggleFile(p, "staged")}
-          onContextMenu={(f, e) => openMenu(f, true, e)}
-          onDirContextMenu={openDirMenu}
-          menuPath={menuPathFor(true)}
-        />
-        </>
+          <StagingSections
+            changes={changes}
+            view={view}
+            sort={sort}
+            query={filter.matchQuery}
+            filtering={filtering}
+            inlineDraftReason={inlineDraftReason}
+            stageAllBlocked={stageAllBlocked}
+            unstageAllBlocked={unstageAllBlocked}
+            singleRowActivePath={includeActivePath}
+            singleRowCursorPath={includeCursorPath}
+            singleRowMenuPath={singleRowMenuPath}
+            unstagedActivePath={unstagedActivePath}
+            unstagedCursorPath={unstagedCursorPath}
+            stagedActivePath={stagedActivePath}
+            stagedCursorPath={stagedCursorPath}
+            unstagedMenuPath={menuPathFor(false)}
+            stagedMenuPath={menuPathFor(true)}
+            onStageFile={stageFile}
+            onUnstageFile={unstageFile}
+            onStagePaths={stagePaths}
+            onUnstagePaths={unstagePaths}
+            onStageAll={stageAll}
+            onUnstageAll={unstageAll}
+            onSelectFile={toggleFile}
+            onFileMenu={openMenu}
+            onIncludeFileMenu={openIncludeMenu}
+            onDirContextMenu={openDirMenu}
+          />
         )}
       </div>
 

@@ -477,8 +477,15 @@ describe("toggleWorkingFileGuarded", () => {
     expect(useUi.getState().leftTab).toBe("changes");
     expect(useRepo.getState().selectedFile).toEqual({ path: "a.ts", source: "staged" });
 
-    // In Include view (`including: true`), clicking the same path closes regardless of bucket.
+    // In single-row modes (`singleRowMode: true` — Include view and
+    // Tracked & Untracked grouping), clicking the same path closes regardless of bucket.
     await toggleWorkingFileGuarded("a.ts", "unstaged", true, onOpenChanges);
+    expect(useUi.getState().leftTab).toBe("history");
+
+    // Re-open on the unstaged side and confirm clicking from the staged side still closes.
+    await toggleWorkingFileGuarded("a.ts", "unstaged", true, onOpenChanges);
+    expect(useUi.getState().leftTab).toBe("changes");
+    await toggleWorkingFileGuarded("a.ts", "staged", true, onOpenChanges);
     expect(useUi.getState().leftTab).toBe("history");
   });
 

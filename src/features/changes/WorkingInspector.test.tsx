@@ -10,7 +10,14 @@ import { emptyAdvancedState } from "@/lib/advancedRepoState";
 import { useRepo } from "@/store/repo";
 import { useUi, fileMenuOf, FileMenuKind, MenuKind } from "@/store/ui";
 import { applyLocale, resetToDefaultLocale, resolveText } from "@/lib/i18n";
-import { FileListView } from "@/lib/ui";
+import {
+  ChangesView,
+  FileListSort,
+  FileListView,
+  StagingGroupBy,
+  StagingOrder,
+  TrackedOrder,
+} from "@/lib/ui";
 import { useAcpAgents } from "@/store/acpAgents";
 import { useTerminalAgents } from "@/store/terminalAgents";
 import { FileContextMenu } from "@/components/chrome/overlays";
@@ -28,12 +35,22 @@ beforeEach(() => {
     fileHistory: null,
     operation: null,
   });
-  // The changed-files view is now shared ui state (persists across the app), so
-  // reset it per test — otherwise a prior test's Tree toggle leaks in.
-  useUi.setState({ menu: null, confirm: null, leftTab: "history", stackedReview: null, changesAll: false, fileListView: FileListView.Path });
-  // These cases cover the two-section list, which is the Staging-area view;
-  // the Include view has its own suite (IncludeFileSection.test.tsx).
-  useUi.setState({ changesView: "staging" });
+  // The changed-files display preferences are shared ui state (persist across
+  // the app), so reset them per test — otherwise a prior test's choices leak in.
+  useUi.setState({
+    menu: null,
+    confirm: null,
+    leftTab: "history",
+    stackedReview: null,
+    changesAll: false,
+    fileListView: FileListView.Path,
+    changesView: ChangesView.Staging,
+    fileListSort: FileListSort.Path,
+    stagingGroupBy: StagingGroupBy.StagedUnstaged,
+    stagingOrder: StagingOrder.UnstagedFirst,
+    trackedOrder: TrackedOrder.TrackedFirst,
+    collapsedStagingSections: {},
+  });
   // The embedded commit composer reads the terminal-agents store on render.
   // Stub it so the mocked `invoke` can't leave `agents` unset (its loader would
   // otherwise resolve to a non-array and crash `selectEnabledAgents`).
@@ -215,7 +232,8 @@ describe("WorkingInspector", () => {
     const user = userEvent.setup();
     render(<WorkingInspector onOpenChanges={() => {}} />);
 
-    await user.click(screen.getByRole("button", { name: "Tree" }));
+    await user.click(screen.getByRole("button", { name: "Display options: List" }));
+    await user.click(await screen.findByRole("button", { name: "Tree" }));
 
     // Both files now sit under one directory header.
     const header = screen.getByText("src").closest(".group") as HTMLElement;
@@ -226,9 +244,9 @@ describe("WorkingInspector", () => {
     expect(stagePaths).toHaveBeenCalledWith(["src/a.ts", "src/b.ts"]);
   });
 
-  it("shows the Path/Tree toggle for a conflict-only tree and groups conflicts under a folder", async () => {
+  it("shows the display options trigger for a conflict-only tree and groups conflicts under a folder", async () => {
     // Mid-merge the staged/unstaged lists can be empty while conflicts remain;
-    // the toggle must still appear (it drives the read-only conflicts list) and
+    // the trigger must still appear (it drives the read-only conflicts list) and
     // Tree view must group them — GL-28 review follow-up.
     const conflict = (path: string): FileChange => ({ path, status: "X", add: 0, del: 0, binary: false });
     useRepo.setState({
@@ -238,13 +256,15 @@ describe("WorkingInspector", () => {
     const user = userEvent.setup();
     render(<WorkingInspector onOpenChanges={() => {}} />);
 
-    const pathBtn = screen.getByRole("button", { name: "Path" });
-    const treeBtn = screen.getByRole("button", { name: "Tree" });
-    expect(pathBtn).toHaveAttribute("aria-pressed", "true");
+    await user.click(screen.getByRole("button", { name: "Display options: List" }));
+    const viewGroup = await screen.findByRole("group", { name: "View" });
+    const listBtn = within(viewGroup).getByRole("button", { name: "List" });
+    const treeBtn = within(viewGroup).getByRole("button", { name: "Tree" });
+    expect(listBtn).toHaveAttribute("aria-pressed", "true");
     expect(treeBtn).toHaveAttribute("aria-pressed", "false");
 
     // Switching to Tree regroups the conflicts under one directory header (in
-    // Path view "src" only appears as per-row dirnames).
+    // List view "src" only appears as per-row dirnames).
     await user.click(treeBtn);
     expect(treeBtn).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText("src")).toBeInTheDocument();
@@ -390,6 +410,185 @@ describe("WorkingInspector", () => {
     act(() => useUi.getState().confirm!.onConfirm());
     expect(useUi.getState().leftTab).toBe("history");
     expect(useRepo.getState().fileView).toBeNull();
+  });
+
+  it("sorts sections and Conflicts by Path or Name (with tie-breaking) in List view", async () => {
+    const user = userEvent.setup();
+    const conflict = (path: string): FileChange => ({ path, status: "X", add: 0, del: 0, binary: false });
+    useRepo.setState({
+      changes: {
+        staged: [],
+        unstaged: [staged("docs/zebra.md"), staged("src/b/index.ts"), staged("src/a/index.ts"), staged("src/alpha.ts")],
+        conflicted: [conflict("docs/zebra.md"), conflict("src/alpha.ts")],
+        advanced: emptyAdvancedState,
+      },
+      selectedFile: null,
+    });
+    render(<WorkingInspector onOpenChanges={() => {}} />);
+
+    const lists = screen.getAllByRole("list");
+    const conflictRowsBefore = within(lists[0]!).getAllByRole("listitem").map((el) => el.textContent);
+    expect(conflictRowsBefore[0]).toContain("zebra.md");
+    expect(conflictRowsBefore[1]).toContain("alpha.ts");
+
+    const unstagedRowsBefore = within(lists[1]!).getAllByRole("listitem").map((el) => el.textContent);
+    expect(unstagedRowsBefore[0]).toContain("zebra.md");
+
+    await user.click(screen.getByRole("button", { name: "Display options: List" }));
+    const sortGroup = await screen.findByRole("group", { name: "Sort by" });
+    await user.click(within(sortGroup).getByRole("button", { name: "Name" }));
+
+    const listsAfter = screen.getAllByRole("list");
+    const conflictRowsAfter = within(listsAfter[0]!).getAllByRole("listitem").map((el) => el.textContent);
+    expect(conflictRowsAfter[0]).toContain("alpha.ts");
+    expect(conflictRowsAfter[1]).toContain("zebra.md");
+
+    const unstagedRowsAfter = within(listsAfter[1]!).getAllByRole("listitem").map((el) => el.textContent);
+    expect(unstagedRowsAfter[0]).toContain("alpha.ts");
+    expect(unstagedRowsAfter[1]).toContain("src/a/");
+    expect(unstagedRowsAfter[2]).toContain("src/b/");
+    expect(unstagedRowsAfter[3]).toContain("zebra.md");
+  });
+
+  it("reorders Staged above Unstaged and keeps Conflicts non-collapsible above both", async () => {
+    const user = userEvent.setup();
+    const conflict = (path: string): FileChange => ({ path, status: "X", add: 0, del: 0, binary: false });
+    useRepo.setState({
+      changes: {
+        staged: [staged("s.ts")],
+        unstaged: [staged("u.ts")],
+        conflicted: [conflict("c.ts")],
+        advanced: emptyAdvancedState,
+      },
+      selectedFile: null,
+    });
+    render(<WorkingInspector onOpenChanges={() => {}} />);
+
+    const conflictsHeading = screen.getByText("Conflicts (1)");
+    expect(conflictsHeading.closest("button")).toBeNull();
+
+    const beforeOrder = [
+      screen.getByText("Conflicts (1)"),
+      screen.getByText("Unstaged (1)"),
+      screen.getByText("Staged (1)"),
+    ];
+    expect(
+      beforeOrder[0]!.compareDocumentPosition(beforeOrder[1]!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      beforeOrder[1]!.compareDocumentPosition(beforeOrder[2]!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    await user.click(screen.getByRole("button", { name: "Display options: List" }));
+    const orderGroup = await screen.findByRole("group", { name: "Order" });
+    await user.click(within(orderGroup).getByRole("button", { name: "Staged first" }));
+
+    const afterOrder = [
+      screen.getByText("Conflicts (1)"),
+      screen.getByText("Staged (1)"),
+      screen.getByText("Unstaged (1)"),
+    ];
+    expect(
+      afterOrder[0]!.compareDocumentPosition(afterOrder[1]!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      afterOrder[1]!.compareDocumentPosition(afterOrder[2]!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("groups Tracked & Untracked with partition-first filtering, reordering, and single-row toggle-closing", async () => {
+    const user = userEvent.setup();
+    const untracked = (path: string): FileChange => ({ path, status: "U", add: 1, del: 0, binary: false });
+    invokeMock.mockResolvedValue({ path: "src/config.ts", status: "M", hunks: [], binary: false, truncated: false, add: 1, del: 0 });
+    useRepo.setState({
+      changes: {
+        staged: [staged("src/config.ts")],
+        unstaged: [staged("src/config.ts"), staged("src/main.ts"), untracked("tmp/a.log"), untracked("tmp/b.log")],
+        conflicted: [],
+        advanced: emptyAdvancedState,
+      },
+      selectedFile: null,
+    });
+    render(
+      <WorkingInspector
+        onOpenChanges={(all) => useUi.setState({ leftTab: "changes", changesAll: !!all })}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Display options: List" }));
+    const groupByGroup = await screen.findByRole("group", { name: "Group by" });
+    await user.click(within(groupByGroup).getByRole("button", { name: "Tracked & Untracked" }));
+
+    expect(screen.getByText("Tracked (2)")).toBeInTheDocument();
+    expect(screen.getByText("Untracked (2)")).toBeInTheDocument();
+
+    // Order switches to Tracked first / Untracked first.
+    const orderGroup = screen.getByRole("group", { name: "Order" });
+    await user.click(within(orderGroup).getByRole("button", { name: "Untracked first" }));
+    expect(
+      screen.getByText("Untracked (2)").compareDocumentPosition(screen.getByText("Tracked (2)")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    // Close popover before filtering so Escape closes the filter.
+    await user.keyboard("{Escape}");
+
+    // Partition-first filtering preserves original totals and hides section checkboxes.
+    await user.click(screen.getByRole("button", { name: "Filter files" }));
+    await user.type(screen.getByPlaceholderText(/Filter files/), "config");
+    expect(screen.getByText("Tracked (1 / 2)")).toBeInTheDocument();
+    expect(screen.getByText("Untracked (0 / 2)")).toBeInTheDocument();
+    expect(screen.getByText("No files match the filter.")).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: /Include all|Exclude all/ })).not.toBeInTheDocument();
+
+    // Clicking a partially staged Tracked row opens it, and clicking it again closes even from Staged side.
+    const configRow = screen.getByRole("button", { name: /config\s*\.ts/ });
+    await user.click(configRow);
+    expect(useUi.getState().leftTab).toBe("changes");
+    expect(useRepo.getState().selectedFile).toEqual({ path: "src/config.ts", source: "unstaged" });
+
+    act(() => useRepo.setState({ selectedFile: { path: "src/config.ts", source: "staged" } }));
+    expect(configRow).toHaveAttribute("aria-current", "true");
+    await user.click(configRow);
+    expect(useUi.getState().leftTab).toBe("history");
+  });
+
+  it("collapses sections independently, expands temporarily while filtering, and restores collapse state", async () => {
+    const user = userEvent.setup();
+    const stageAll = vi.fn(async () => {});
+    useRepo.setState({
+      changes: {
+        staged: [staged("src/config.ts")],
+        unstaged: [staged("src/other.ts")],
+        conflicted: [],
+        advanced: emptyAdvancedState,
+      },
+      selectedFile: null,
+      stageAll,
+    });
+    render(<WorkingInspector onOpenChanges={() => {}} />);
+
+    // Collapse Unstaged and click Stage all while collapsed.
+    await user.click(screen.getByRole("button", { name: "Collapse Unstaged (1)" }));
+    expect(screen.queryByText("other.ts")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Stage all" }));
+    expect(stageAll).toHaveBeenCalledTimes(1);
+    expect(useUi.getState().collapsedStagingSections).toEqual({ unstaged: true });
+
+    // Collapse Staged, then filter — Staged expands temporarily with toggle disabled.
+    await user.click(screen.getByRole("button", { name: "Collapse Staged (1)" }));
+    expect(screen.queryByText("config.ts")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Filter files" }));
+    await user.type(screen.getByPlaceholderText(/Filter files/), "config");
+    expect(screen.getByRole("button", { name: /config\s*\.ts/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Staged (1)" })).toBeDisabled();
+
+    // Clearing the filter restores saved collapse state without mutating it.
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("button", { name: /config\s*\.ts/ })).not.toBeInTheDocument();
+    expect(screen.queryByText("other.ts")).not.toBeInTheDocument();
+    expect(useUi.getState().collapsedStagingSections).toEqual({ unstaged: true, staged: true });
   });
 });
 

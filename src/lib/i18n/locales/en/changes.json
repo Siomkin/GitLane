@@ -80,6 +80,24 @@
     "path": "Path",
     "tree": "Tree"
   },
+  "displayPopover": {
+    "triggerAria": "Display options: {{view}}",
+    "list": "List",
+    "tree": "Tree",
+    "view": "View",
+    "sortBy": "Sort by",
+    "sortPath": "Path",
+    "sortName": "Name",
+    "sortDisabledInTree": "Sorting applies to List view only",
+    "groupBy": "Group by",
+    "groupStagedUnstaged": "Staged & Unstaged",
+    "groupTrackedUntracked": "Tracked & Untracked",
+    "order": "Order",
+    "unstagedFirst": "Unstaged first",
+    "stagedFirst": "Staged first",
+    "trackedFirst": "Tracked first",
+    "untrackedFirst": "Untracked first"
+  },
   "commitBody": {
     "collapse": "Collapse",
     "showFullMessage": "Show full message"
@@ -144,7 +162,11 @@
     "unstaged": "Unstaged",
     "stageAll": "Stage all",
     "staged": "Staged",
-    "unstageAll": "Unstage all"
+    "unstageAll": "Unstage all",
+    "tracked": "Tracked",
+    "untracked": "Untracked",
+    "collapseSectionAria": "Collapse {{title}} ({{count}})",
+    "expandSectionAria": "Expand {{title}} ({{count}})"
   },
   "changesWorkspace": {
     "summaryAria": "AI change description",

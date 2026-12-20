@@ -78,7 +78,7 @@ export function ChangedFileList({
 }) {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const listRef = useRef<HTMLDivElement>(null);
-  const isTree = view !== FileListView.Path;
+  const isTree = view === FileListView.Tree;
   // Tree mode: the roll-up checkbox state is unused here (actions are explicit
   // Stage/Unstage buttons, not checkboxes), so pass a constant include predicate.
   const rows = useMemo(
