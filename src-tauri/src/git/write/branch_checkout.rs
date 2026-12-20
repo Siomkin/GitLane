@@ -1,10 +1,13 @@
 //! Branch checkout and remote-tracking checkout writes.
 
+mod classify;
+
 use crate::git::types::OperationKind;
 use crate::redact::redact_secrets;
 
+use self::classify::{RemoteCheckoutUpdate, classify_remote_checkout, remote_ref_is_trackable};
 use super::branches::{ref_exists, resolve_rev};
-use super::cli::{run_git, run_git_with_input};
+use super::cli::run_git_with_input;
 use super::error::WriteError;
 use super::head::{current_branch, run_switch, switch_branch, switch_detached};
 use super::history::fast_forward_branch_at_locked;
@@ -47,11 +50,12 @@ pub fn checkout(repo: &str, target: &str, mode: CheckoutMode) -> Result<String, 
 }
 
 /// Check out the local counterpart of an existing remote-tracking ref. Create
-/// it with tracking when missing; when it already exists, bring it up to the
-/// remote tip and check it out. Patch-equivalent sibling commits (same parents
-/// and tree) are aligned atomically; all other divergence is refused. Active
-/// merge/sequencer operations are rejected before checkout can disturb their
-/// state.
+/// it with tracking when missing and mapped by a configured remote's fetch
+/// refspecs (or without tracking otherwise, e.g. `git-svn` or narrow refspecs);
+/// when it already exists, bring it up to the remote tip and check it out.
+/// Patch-equivalent sibling commits (same parents and tree) are aligned
+/// atomically; all other divergence is refused. Active merge/sequencer
+/// operations are rejected before checkout can disturb their state.
 ///
 /// The ref moves *before* the switch, so the working tree changes once,
 /// straight to the final commit: `post-checkout` runs once against the final
@@ -66,11 +70,23 @@ pub fn checkout_remote_branch(
     let _index_guard = super::index_lock::lock_index_writes(repo)?;
     ensure_operand(remote)?;
     ensure_operand(branch)?;
+    if branch.is_empty() {
+        return Err(WriteError::Git("Branch name cannot be empty.".to_string()));
+    }
     ensure_no_operation_in_progress(repo)?;
-    let remote_ref = format!("refs/remotes/{remote}/{branch}");
+    let remote_ref = if remote.is_empty() {
+        format!("refs/remotes/{branch}")
+    } else {
+        format!("refs/remotes/{remote}/{branch}")
+    };
     let local_ref = format!("refs/heads/{branch}");
     if !ref_exists(repo, &local_ref) {
-        let output = run_switch(repo, &["--track", "-c", branch, "--", &remote_ref])?;
+        let track_flag = if remote_ref_is_trackable(repo, &remote_ref) {
+            "--track"
+        } else {
+            "--no-track"
+        };
+        let output = run_switch(repo, &[track_flag, "-c", branch, "--", &remote_ref])?;
         return Ok(redact_secrets(&output));
     }
 
@@ -188,88 +204,6 @@ fn ensure_no_operation_in_progress(repo: &str) -> Result<(), String> {
         ));
     }
     Ok(())
-}
-
-enum RemoteCheckoutUpdate {
-    /// Equal tips, or the local branch is ahead: nothing to move.
-    UpToDate,
-    /// The local tip is an ancestor of the remote tip.
-    FastForward {
-        local_oid: String,
-        target_oid: String,
-    },
-    AlignEquivalentSibling {
-        local_oid: String,
-        target_oid: String,
-    },
-}
-
-impl RemoteCheckoutUpdate {
-    /// The remote oid a move would verify, if this update moves anything.
-    fn target_oid(&self) -> Option<&str> {
-        match self {
-            Self::UpToDate => None,
-            Self::FastForward { target_oid, .. }
-            | Self::AlignEquivalentSibling { target_oid, .. } => Some(target_oid),
-        }
-    }
-}
-
-/// Classify the safe updates before checkout changes HEAD. Besides ordinary
-/// ancestry, two sibling commits with the same parents and tree are equivalent:
-/// GitHub squash-merging a one-commit branch commonly rewrites only its commit
-/// message and metadata. All other divergence remains a hard stop.
-fn classify_remote_checkout(
-    repo: &str,
-    local_ref: &str,
-    target: &str,
-) -> Result<RemoteCheckoutUpdate, String> {
-    let local_oid = resolve_rev(repo, local_ref)?;
-    let target_oid = resolve_rev(repo, target)?;
-    if local_oid == target_oid {
-        return Ok(RemoteCheckoutUpdate::UpToDate);
-    }
-    let merge_base = run_git(repo, &["merge-base", local_ref, target])?
-        .lines()
-        .next()
-        .unwrap_or("")
-        .trim()
-        .to_string();
-    // Either ancestry direction is safe for checkout: local-behind moves
-    // forward, while local-ahead stays where it is.
-    if merge_base == target_oid {
-        return Ok(RemoteCheckoutUpdate::UpToDate);
-    }
-    if merge_base == local_oid {
-        return Ok(RemoteCheckoutUpdate::FastForward {
-            local_oid,
-            target_oid,
-        });
-    }
-
-    let local_parents = commit_parents(repo, &local_oid)?;
-    let target_parents = commit_parents(repo, &target_oid)?;
-    let local_tree = resolve_rev(repo, &format!("{local_oid}^{{tree}}"))?;
-    let target_tree = resolve_rev(repo, &format!("{target_oid}^{{tree}}"))?;
-    if local_parents == target_parents && local_tree == target_tree {
-        return Ok(RemoteCheckoutUpdate::AlignEquivalentSibling {
-            local_oid,
-            target_oid,
-        });
-    }
-
-    Err(format!(
-        "Cannot update {local_ref} from {target}: the local and remote branches have diverged."
-    ))
-}
-
-fn commit_parents(repo: &str, oid: &str) -> Result<Vec<String>, String> {
-    let out = run_git(repo, &["rev-list", "--parents", "-n", "1", oid])?;
-    let mut fields = out.lines().next().unwrap_or("").split_whitespace();
-    if fields.next().is_none() {
-        return Err(format!("could not read parents for {oid}"));
-    }
-    Ok(fields.map(str::to_string).collect())
 }
 
 /// Align the local branch onto an equivalent sibling commit, without touching

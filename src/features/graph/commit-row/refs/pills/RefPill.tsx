@@ -28,6 +28,7 @@ export function RefPill({ refLabel, current, targetSha }: { refLabel: RefLabel; 
   const openMenu = useUi((s) => s.openMenu);
   const checkoutBranch = useRepo((state) => state.checkoutBranch);
   const checkoutRemoteBranch = useRepo((state) => state.checkoutRemoteBranch);
+  const checkoutDetached = useRepo((state) => state.checkoutDetached);
   const worktree = useBranchWorktree(refLabel.name, refLabel.kind === RefKind.Branch && !current);
   const isTag = refLabel.kind === RefKind.Tag;
   const isRemote = refLabel.kind === RefKind.Remote;
@@ -75,6 +76,10 @@ export function RefPill({ refLabel, current, targetSha }: { refLabel: RefLabel; 
             void checkoutRemoteBranch(remoteCheckout.remote, remoteCheckout.branch).catch(toastCheckoutError(refLabel));
             return;
           }
+          void checkoutDetached(`refs/remotes/${name}`, { ref: name, kind: "remote", label: name }).catch(
+            toastCheckoutError(refLabel),
+          );
+          return;
         }
         void checkoutBranch(name).catch(toastCheckoutError(refLabel));
       }}

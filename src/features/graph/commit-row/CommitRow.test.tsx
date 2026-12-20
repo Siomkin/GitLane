@@ -44,6 +44,7 @@ const baseProps = {
 
 const realCheckoutBranch = useRepo.getState().checkoutBranch;
 const realCheckoutRemoteBranch = useRepo.getState().checkoutRemoteBranch;
+const realCheckoutDetached = useRepo.getState().checkoutDetached;
 
 beforeEach(() => {
   useRepo.setState({
@@ -54,6 +55,7 @@ beforeEach(() => {
     selectedCommits: [],
     checkoutBranch: realCheckoutBranch,
     checkoutRemoteBranch: realCheckoutRemoteBranch,
+    checkoutDetached: realCheckoutDetached,
   });
   useUi.setState({
     menu: null,
@@ -284,6 +286,59 @@ describe("CommitRow ref pills", () => {
 
     await waitFor(() => expect(checkoutRemoteBranch).toHaveBeenCalledWith("origin", "feature"));
     expect(checkoutBranch).not.toHaveBeenCalled();
+  });
+
+  it("double-clicks an unconfigured git-svn remote pill into checkoutRemoteBranch", async () => {
+    const checkoutRemoteBranch = vi.fn().mockResolvedValue("Checked out release");
+    const checkoutBranch = vi.fn().mockResolvedValue("Checked out");
+    const checkoutDetached = vi.fn().mockResolvedValue("Checked out detached");
+    useRepo.setState({
+      branches: [
+        {
+          name: "origin/release",
+          kind: "remote",
+          target: "c1",
+          isHead: false,
+          upstream: null,
+          remote: null,
+        },
+      ],
+      checkoutBranch,
+      checkoutRemoteBranch,
+      checkoutDetached,
+    });
+
+    render(<CommitRow {...baseProps} commit={commit({ refs: [{ name: "origin/release", kind: "remote" }] })} />);
+    fireEvent.doubleClick(screen.getByTitle("origin/release"));
+
+    await waitFor(() => expect(checkoutRemoteBranch).toHaveBeenCalledWith("origin", "release"));
+    expect(checkoutBranch).not.toHaveBeenCalled();
+    expect(checkoutDetached).not.toHaveBeenCalled();
+  });
+
+  it("falls back to checkoutDetached instead of checkoutBranch when double-clicking a remote pill without a candidate", async () => {
+    const checkoutRemoteBranch = vi.fn().mockResolvedValue("Checked out");
+    const checkoutBranch = vi.fn().mockResolvedValue("Checked out");
+    const checkoutDetached = vi.fn().mockResolvedValue("Checked out origin/orphan (detached)");
+    useRepo.setState({
+      branches: [],
+      checkoutBranch,
+      checkoutRemoteBranch,
+      checkoutDetached,
+    });
+
+    render(<CommitRow {...baseProps} commit={commit({ refs: [{ name: "origin/orphan", kind: "remote" }] })} />);
+    fireEvent.doubleClick(screen.getByTitle("origin/orphan"));
+
+    await waitFor(() =>
+      expect(checkoutDetached).toHaveBeenCalledWith("refs/remotes/origin/orphan", {
+        ref: "origin/orphan",
+        kind: "remote",
+        label: "origin/orphan",
+      }),
+    );
+    expect(checkoutBranch).not.toHaveBeenCalled();
+    expect(checkoutRemoteBranch).not.toHaveBeenCalled();
   });
 
   it("opens the branch context menu from a pill without opening the commit menu", () => {

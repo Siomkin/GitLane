@@ -200,9 +200,9 @@ describe("deriveBranchContextMenuPolicy", () => {
       isRemote: false,
       localDeleteMode: "none",
       remoteDeleteTarget: null,
-      // Checkout resolution intentionally remains independent of the ambiguous
-      // kind/oid policy so the existing tracking checkout stays available.
-      remoteCheckout: { remote: "origin", branch: "feature" },
+      // Remote checkout also fails closed on a local/remote name collision so
+      // right-clicking the local `origin/feature` cannot create or advance `feature`.
+      remoteCheckout: null,
     });
   });
 
