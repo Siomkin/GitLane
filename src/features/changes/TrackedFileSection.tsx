@@ -1,26 +1,18 @@
-import { useMemo, type MouseEvent } from "react";
+import type { MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
-import type { FileChange, WorkingChanges } from "@/lib/api";
-import { fileWriteGuard, findGuardedFile } from "@/lib/advancedRepoState";
+import type { WorkingChanges } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
-import { useRepo } from "@/store/repo";
-import { fileViewHoldsDraft } from "@/store/fileViewState";
 import { ChevronRightIcon } from "@/components/ui/icons";
 import { TriStateCheckbox } from "@/components/ui/TriStateCheckbox";
 import { ChangedFileList, type FileListView } from "./file-list";
-import {
-  includeRowsByPath,
-  includeTarget,
-  rollupState,
-  rowFiles,
-  type IncludeRow,
-} from "./includeList";
+import type { IncludeRow } from "./includeList";
+import { useIncludeActions } from "./useIncludeActions";
 
 /** One collapsible section (`Tracked` or `Untracked`) in Staging-area view's
- * `Tracked & Untracked` grouping. Reuses `includeList.ts` tri-state row, folder,
- * and section checkboxes while checking write guards on both sides of `changes`
- * and blocking mutations while an inline diff draft is dirty. */
+ * `Tracked & Untracked` grouping. Reuses `useIncludeActions` for tri-state row,
+ * folder, and section checkboxes, dual-side write guards, and dirty-draft
+ * blocking while keeping its own collapsible header and count/empty UI. */
 export function TrackedFileSection({
   title,
   rows,
@@ -58,59 +50,26 @@ export function TrackedFileSection({
   onDirContextMenu: (dirPath: string, e: MouseEvent) => void;
 }) {
   const { t } = useTranslation("changes");
-  const blocked = useRepo(
-    (state) => state.fileView?.surface === "diff" && fileViewHoldsDraft(state.fileView),
-  );
-  const stagePaths = useRepo((state) => state.stagePaths);
-  const unstagePaths = useRepo((state) => state.unstagePaths);
-  const byPath = useMemo(() => includeRowsByPath(rows), [rows]);
-  // Both sides of a partly staged file count toward its guard.
-  const changesByPath = useMemo(() => {
-    const map = new Map<string, FileChange[]>();
-    for (const f of [...changes.unstaged, ...changes.staged]) {
-      map.set(f.path, [...(map.get(f.path) ?? []), f]);
-    }
-    return map;
-  }, [changes]);
-  const files = useMemo(() => rowFiles(rows), [rows]);
-  const allPaths = useMemo(() => rows.map((r) => r.path), [rows]);
+  const actions = useIncludeActions(rows, changes);
   const filtered = rows.length !== totalCount;
   const effectiveExpanded = Boolean(forceExpanded) || !collapsed;
   const countText = filtered ? `${rows.length} / ${totalCount}` : String(totalCount);
-
-  const toggle = (paths: string[]) => {
-    if (blocked) return;
-    const target = includeTarget(byPath, paths);
-    if (target.paths.length === 0) return;
-    void (target.action === "stage" ? stagePaths : unstagePaths)(target.paths);
-  };
-  const guardFor = (paths: string[]) =>
-    blocked
-      ? t("repoFiles.unsavedChanges")
-      : fileWriteGuard(
-          findGuardedFile(
-            paths.flatMap((p) => changesByPath.get(p) ?? []),
-            changes,
-          ),
-          changes,
-        );
 
   const toggleAria = forceExpanded
     ? `${title} (${countText})`
     : effectiveExpanded
       ? t("workingInspector.collapseSectionAria", { title, count: countText })
       : t("workingInspector.expandSectionAria", { title, count: countText });
-  const sectionRollup = rollupState(byPath, allPaths);
 
   return (
     <div>
       <div className="group mb-1.5 flex items-center gap-1.5 px-2">
         {rows.length > 0 && !filtered && (
           <TriStateCheckbox
-            checked={sectionRollup}
-            label={sectionRollup === true ? t("fileList.excludeAll") : t("fileList.includeAll")}
-            onChange={() => toggle(allPaths)}
-            disabledReason={guardFor(allPaths)}
+            checked={actions.sectionRollup}
+            label={actions.sectionRollup === true ? t("fileList.excludeAll") : t("fileList.includeAll")}
+            onChange={actions.toggleAll}
+            disabledReason={actions.sectionDisabledReason}
           />
         )}
         <button
@@ -139,43 +98,23 @@ export function TrackedFileSection({
         </button>
       </div>
       {effectiveExpanded &&
-        (files.length === 0 ? (
+        (actions.files.length === 0 ? (
           <div className="px-2 py-1 text-[13px] text-neutral-400">
             {totalCount > 0 ? t("fileList.noFilterMatch") : t("fileList.noFiles")}
           </div>
         ) : (
           <ChangedFileList
-            files={files}
+            files={actions.files}
             view={view}
             compact={false}
             activePath={selectedPath}
             cursorPath={cursorPath}
             menuActivePath={menuPath}
-            onSelect={(path) =>
-              onSelect(path, byPath.get(path)?.source === "staged" ? "staged" : "unstaged")
-            }
-            onContextMenu={(path, e) =>
-              onContextMenu(path, byPath.get(path)?.source === "staged", e)
-            }
+            onSelect={(path) => onSelect(path, actions.sourceFor(path))}
+            onContextMenu={(path, e) => onContextMenu(path, actions.isStagedOnly(path), e)}
             onDirContextMenu={onDirContextMenu}
-            rowAction={(file) => {
-              const checked = byPath.get(file.path)?.checked ?? false;
-              return {
-                tone: checked === true ? "unstage" : "stage",
-                checked,
-                onAction: () => toggle([file.path]),
-                disabledReason: guardFor([file.path]),
-              };
-            }}
-            dirAction={(paths) => {
-              const checked = rollupState(byPath, paths);
-              return {
-                tone: checked === true ? "unstage" : "stage",
-                checked,
-                onAction: () => toggle(paths),
-                disabledReason: guardFor(paths),
-              };
-            }}
+            rowAction={actions.rowAction}
+            dirAction={actions.dirAction}
             forceExpanded={forceExpanded}
             highlight={query}
           />

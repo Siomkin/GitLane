@@ -1,6 +1,7 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { applyLocale, resetToDefaultLocale } from "@/lib/i18n";
 import {
   FileListSort,
   FileListView,
@@ -9,6 +10,8 @@ import {
   TrackedOrder,
 } from "@/lib/ui";
 import { WorkingDisplayPopover } from "./WorkingDisplayPopover";
+
+afterEach(() => resetToDefaultLocale());
 
 function renderPopover(overrides: Partial<Parameters<typeof WorkingDisplayPopover>[0]> = {}) {
   const props: Parameters<typeof WorkingDisplayPopover>[0] = {
@@ -130,5 +133,27 @@ describe("WorkingDisplayPopover", () => {
     expect(screen.getByRole("group", { name: "Sort by" })).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "Group by" })).not.toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "Order" })).not.toBeInTheDocument();
+  });
+
+  it("sizes to content and lets long localized Order labels wrap instead of overflowing 256px", async () => {
+    const user = userEvent.setup();
+    await act(async () => {
+      await applyLocale("ru");
+    });
+    renderPopover({ groupBy: StagingGroupBy.TrackedUntracked });
+
+    await user.click(screen.getByRole("button", { name: /Список/ }));
+    const popup = await screen.findByRole("dialog");
+    expect(popup.classList.contains("w-max")).toBe(true);
+    expect(popup.classList.contains("min-w-[256px]")).toBe(true);
+    expect(popup.classList.contains("w-[256px]")).toBe(false);
+
+    const orderGroup = screen.getByRole("group", { name: "Порядок" });
+    const trackedBtn = within(orderGroup).getByRole("button", { name: "Сначала отслеживаемые" });
+    const untrackedBtn = within(orderGroup).getByRole("button", { name: "Сначала неотслеживаемые" });
+    expect(trackedBtn.className).not.toContain("whitespace-nowrap");
+    expect(untrackedBtn.className).not.toContain("whitespace-nowrap");
+    expect(trackedBtn.className).toContain("min-h-6");
+    expect(untrackedBtn.className).toContain("min-h-6");
   });
 });

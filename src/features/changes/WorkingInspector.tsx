@@ -1,30 +1,24 @@
-import { useEffect, type MouseEvent } from "react";
+import { useEffect, useMemo, type MouseEvent } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { useCenterView } from "@/hooks/useCenterView";
 import type { FileChange } from "@/lib/api";
-import {
-  advancedNotices,
-  discardAllGuardMessage,
-  fileWriteGuard,
-  findGuardedFile,
-} from "@/lib/advancedRepoState";
+import { advancedNotices, discardAllGuardMessage } from "@/lib/advancedRepoState";
 import { summarizeChanges } from "@/lib/changeSummary";
 import { activeWorkingFilePath, workingFileCursorPath } from "@/store/centerView";
 import { toggleWorkingFileGuarded } from "@/store/guardedExits";
 import { useRepo } from "@/store/repo";
 import { fileViewHoldsDraft } from "@/store/fileViewState";
 import { useUi, fileMenuOf, FileMenuKind, MenuKind } from "@/store/ui";
-import { TrashIcon } from "@/components/ui/icons";
+import { SearchIcon, TrashIcon } from "@/components/ui/icons";
 import { useDiscardAllChanges } from "@/components/chrome/overlays/menus/useDiscardAllChanges";
 import { AdvancedRepoBanner } from "@/features/advanced-repo/AdvancedRepoBanner";
-import { SearchIcon } from "@/components/ui/icons";
-import { ChangesView, FileListView, StagingGroupBy } from "@/lib/ui";
+import { ChangesView, StagingGroupBy } from "@/lib/ui";
 import { ChangeTypeCounts } from "./ChangeTypeCounts";
 import { ChangesViewToggle } from "./ChangesViewToggle";
 import { IncludeFileSection } from "./IncludeFileSection";
 import { StagingSections } from "./StagingSections";
 import { WorkingDisplayPopover } from "./WorkingDisplayPopover";
-import { sortChangedFiles } from "./workingChangesModel";
+import { sortForView } from "./workingChangesModel";
 import { CommitComposer } from "./commit-modal";
 import {
   ChangedFileList,
@@ -33,21 +27,17 @@ import {
   useFileFilter,
 } from "./file-list";
 
+const EMPTY_CONFLICTED: FileChange[] = [];
+
 /** Inspector for working changes — in Include view one three-state list, in
- * Staging-area view the unstaged/staged sections with inline stage/unstage
- * actions — plus an always-available commit composer. */
+ * Staging-area view the grouped/collapsible sections via `StagingSections` —
+ * plus display options and an always-available commit composer. */
 export function WorkingInspector({ onOpenChanges }: { onOpenChanges: (all?: boolean) => void }) {
   const { t } = useTranslation("changes");
   const changes = useRepo((state) => state.changes);
   const selectedFile = useRepo((state) => state.selectedFile);
   const ensureWorkingFileSelection = useRepo((state) => state.ensureWorkingFileSelection);
   const guardDirtyFileView = useRepo((state) => state.guardDirtyFileView);
-  const stageFile = useRepo((state) => state.stageFile);
-  const unstageFile = useRepo((state) => state.unstageFile);
-  const stagePaths = useRepo((state) => state.stagePaths);
-  const unstagePaths = useRepo((state) => state.unstagePaths);
-  const stageAll = useRepo((state) => state.stageAll);
-  const unstageAll = useRepo((state) => state.unstageAll);
   const summary = useRepo((state) => state.summary);
   const view = useUi((state) => state.fileListView);
   const setView = useUi((state) => state.setFileListView);
@@ -61,82 +51,71 @@ export function WorkingInspector({ onOpenChanges }: { onOpenChanges: (all?: bool
   const setStagingOrder = useUi((state) => state.setStagingOrder);
   const trackedOrder = useUi((state) => state.trackedOrder);
   const setTrackedOrder = useUi((state) => state.setTrackedOrder);
-  const including = changesView === ChangesView.Include;
-  const singleRowMode = including || stagingGroupBy === StagingGroupBy.TrackedUntracked;
   const openUiMenu = useUi((s) => s.openMenu);
   const fileMenu = useUi(fileMenuOf);
+  const including = changesView === ChangesView.Include;
+  const singleRowMode = including || stagingGroupBy === StagingGroupBy.TrackedUntracked;
   // Distinct paths: a partly staged file sits in both lists but is one change,
   // as the Changes workspace and the toolbar badge count it.
   const total = new Set([...changes.staged, ...changes.unstaged].map((f) => f.path)).size;
   const notices = advancedNotices(changes);
-  const unstagedGuarded = findGuardedFile(changes.unstaged, changes);
-  const stagedGuarded = findGuardedFile(changes.staged, changes);
   const inlineDraftBlocked = useRepo(
     (state) => state.fileView?.surface === "diff" && fileViewHoldsDraft(state.fileView),
   );
   const inlineDraftReason = inlineDraftBlocked ? t("repoFiles.unsavedChanges") : null;
-  const stageAllBlocked = inlineDraftReason ?? fileWriteGuard(unstagedGuarded, changes);
-  const unstageAllBlocked = inlineDraftReason ?? fileWriteGuard(stagedGuarded, changes);
   const discardAllChanges = useDiscardAllChanges(summary?.path ?? null);
   // Whole-tree discard is stricter than staging/stashing: even an in-cone
   // sparse edit is unsafe because the backend must preserve skip-worktree bits.
-  const discardAllBlocked = inlineDraftReason ?? discardAllGuardMessage(changes, summary?.unborn === true);
+  const discardAllBlocked =
+    inlineDraftReason ?? discardAllGuardMessage(changes, summary?.unborn === true);
   // Unmerged paths whose owning operation isn't currently driving the conflict
   // workspace (e.g. `git am`/`bisect`, or a transient detection failure). Shown
-  // read-only here so they never vanish from the UI — resolution still happens
-  // in the conflict view (or the terminal).
-  const conflicted = changes.conflicted ?? [];
+  // read-only here so they never vanish from the UI.
+  const conflicted = changes.conflicted ?? EMPTY_CONFLICTED;
   const centerView = useCenterView();
-  const includeActivePath = activeWorkingFilePath(centerView, selectedFile);
-  const includeCursorPath = workingFileCursorPath(centerView, selectedFile);
-  const unstagedActivePath = activeWorkingFilePath(centerView, selectedFile, "unstaged");
-  const unstagedCursorPath = workingFileCursorPath(centerView, selectedFile, "unstaged");
-  const stagedActivePath = activeWorkingFilePath(centerView, selectedFile, "staged");
-  const stagedCursorPath = workingFileCursorPath(centerView, selectedFile, "staged");
 
   // One filter across every section (unstaged, staged, conflicts) — same
   // reveal-on-demand field as the commit inspector; resets on repo switch.
-  const filter = useFileFilter(
-    [...changes.unstaged, ...changes.staged, ...conflicted],
-    summary?.path ?? null,
+  const allFilterable = useMemo(
+    () => [...changes.unstaged, ...changes.staged, ...conflicted],
+    [changes.unstaged, changes.staged, conflicted],
   );
+  const filter = useFileFilter(allFilterable, summary?.path ?? null);
   const filtering = !!filter.matchQuery;
-  // Conflicts are excluded from `total` but are filterable, so a conflict-only
-  // worktree must still offer the field (same reason the Path/Tree toggle below
-  // tests both).
   const canFilter = total > 0 || conflicted.length > 0;
-  const filterList = (files: FileChange[]) => filterFilesByName(files, filter.matchQuery);
-  const fUnstaged = filterList(changes.unstaged);
-  const fStaged = filterList(changes.staged);
-  const fConflictedRaw = filterList(conflicted);
-  const fConflicted =
-    view === FileListView.Path ? sortChangedFiles(fConflictedRaw, sort) : fConflictedRaw;
-  const countsSummary = summarizeChanges(
-    filtering ? { ...changes, unstaged: fUnstaged, staged: fStaged, conflicted: fConflicted } : changes,
+  const fConflicted = useMemo(
+    () => sortForView(filterFilesByName(conflicted, filter.matchQuery), view, sort),
+    [conflicted, filter.matchQuery, view, sort],
+  );
+  const countsSummary = useMemo(
+    () =>
+      summarizeChanges(
+        filtering
+          ? {
+              ...changes,
+              unstaged: filterFilesByName(changes.unstaged, filter.matchQuery),
+              staged: filterFilesByName(changes.staged, filter.matchQuery),
+              conflicted: fConflicted,
+            }
+          : changes,
+      ),
+    [changes, filtering, filter.matchQuery, fConflicted],
   );
 
-  const openMenu = (file: FileChange, staged: boolean, e: MouseEvent) => {
-    e.preventDefault();
-    // Discard is suppressed inside FileContextMenu for renames (half-undo risk),
-    // but the row still gets Ignore / Open / Reveal / History (ADR 0002).
-    openUiMenu({ kind: MenuKind.File, state: { kind: FileMenuKind.Working, x: e.clientX, y: e.clientY, path: file.path, discard: { staged } } });
-  };
   const openIncludeMenu = (path: string, staged: boolean, e: MouseEvent) => {
     e.preventDefault();
-    openUiMenu({ kind: MenuKind.File, state: { kind: FileMenuKind.Working, x: e.clientX, y: e.clientY, path, discard: { staged } } });
+    openUiMenu({
+      kind: MenuKind.File,
+      state: { kind: FileMenuKind.Working, x: e.clientX, y: e.clientY, path, discard: { staged } },
+    });
   };
   const openDirMenu = (dirPath: string, e: MouseEvent) => {
     e.preventDefault();
-    openUiMenu({ kind: MenuKind.File, state: { kind: FileMenuKind.Directory, x: e.clientX, y: e.clientY, path: dirPath, working: true } });
+    openUiMenu({
+      kind: MenuKind.File,
+      state: { kind: FileMenuKind.Directory, x: e.clientX, y: e.clientY, path: dirPath, working: true },
+    });
   };
-
-  // The open menu's target path, but only for the matching section — so a file
-  // staged *and* unstaged at once highlights just the row that was clicked.
-  const menuPathFor = (staged: boolean) =>
-    fileMenu?.kind === FileMenuKind.Working && fileMenu.discard.staged === staged
-      ? fileMenu.path
-      : null;
-  const singleRowMenuPath = fileMenu?.kind === FileMenuKind.Working ? fileMenu.path : null;
 
   // Selection fallback and staged/unstaged bucket ownership are git-domain
   // rules, so the store reconciles them when this inspector becomes active.
@@ -178,7 +157,8 @@ export function WorkingInspector({ onOpenChanges }: { onOpenChanges: (all?: bool
             </button>
           )}
           {total > 0 && (
-            <button type="button"
+            <button
+              type="button"
               className="ml-auto shrink-0 text-xs font-medium text-[color:var(--accent)] hover:underline"
               onClick={() => {
                 if (useRepo.getState().fileView?.surface === "diff") {
@@ -203,34 +183,19 @@ export function WorkingInspector({ onOpenChanges }: { onOpenChanges: (all?: bool
         )}
 
         {filter.open && (
-          <FileFilterField
-            query={filter.query}
-            onQuery={filter.setQuery}
-            onClose={filter.close}
-          />
+          <FileFilterField query={filter.query} onQuery={filter.setQuery} onClose={filter.close} />
         )}
 
-        {/* Show the toggle whenever any list is populated — including a
-            conflict-only tree mid-merge (conflicts are excluded from `total`,
-            but the conflicts list below still honours the Path/Tree view). */}
-        {(total > 0 || conflicted.length > 0) && (
+        {/* Show the display controls whenever any list is populated — including
+            a conflict-only tree mid-merge (conflicts are excluded from `total`,
+            but the conflicts list below still honours List/Tree and Sort by). */}
+        {canFilter && (
           <div className="flex items-center justify-between px-2">
             <div className="flex items-center gap-2">
               <ChangeTypeCounts summary={countsSummary} />
-              {/* Discard-all sits quietly next to the change counts: a grey trash
-                  icon behind a divider that, on hover, reddens and reveals its
-                  "Discard all" label — a destructive whole-tree action that
-                  doesn't compete for attention with the primary controls. */}
-              {/* The divider and the trash icon pair up as one discard control:
-                  grouped tightly together, set apart from the change counts. */}
               {total > 0 && (
                 <div className="flex items-center gap-1">
                   <span aria-hidden className="h-3.5 w-px flex-none bg-black/10 dark:bg-white/10" />
-                  {/* Reads as a quiet link: a grey trash icon sized to the change
-                      counts that reddens and reveals its "Discard all" label on
-                      hover or keyboard focus — a real <button> (it runs an action,
-                      not navigation), so keyboard users get the focus ring and the
-                      label without a pointer. */}
                   <button
                     type="button"
                     aria-label={t("workingInspector.discardAllAria")}
@@ -270,17 +235,18 @@ export function WorkingInspector({ onOpenChanges }: { onOpenChanges: (all?: bool
           <div>
             <div className="mb-1 flex items-center justify-between px-2">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                {t("workingInspector.conflictsHeading")} ({filtering ? `${fConflicted.length} / ${conflicted.length}` : conflicted.length})
+                {t("workingInspector.conflictsHeading")} (
+                {filtering ? `${fConflicted.length} / ${conflicted.length}` : conflicted.length})
               </span>
             </div>
             <div className="mb-1.5 px-2 text-[12px] text-neutral-400">
               {t("workingInspector.conflictsHelp")}
             </div>
             {fConflicted.length === 0 ? (
-              <div className="px-2 py-1 text-[13px] text-neutral-400">{t("fileList.noFilterMatch")}</div>
+              <div className="px-2 py-1 text-[13px] text-neutral-400">
+                {t("fileList.noFilterMatch")}
+              </div>
             ) : (
-              /* Read-only (no stage/unstage) but honours the Path/Tree toggle so
-                 the layout stays consistent with the sections below. */
               <ChangedFileList
                 files={fConflicted}
                 view={view}
@@ -307,41 +273,18 @@ export function WorkingInspector({ onOpenChanges }: { onOpenChanges: (all?: bool
             forceExpanded={filtering}
             view={view}
             sort={sort}
-            selectedPath={includeActivePath}
-            cursorPath={includeCursorPath}
-            menuPath={singleRowMenuPath}
+            selectedPath={activeWorkingFilePath(centerView, selectedFile)}
+            cursorPath={workingFileCursorPath(centerView, selectedFile)}
+            menuPath={fileMenu?.kind === FileMenuKind.Working ? fileMenu.path : null}
             onSelect={toggleFile}
             onContextMenu={openIncludeMenu}
             onDirContextMenu={openDirMenu}
           />
         ) : (
           <StagingSections
-            changes={changes}
-            view={view}
-            sort={sort}
             query={filter.matchQuery}
             filtering={filtering}
-            inlineDraftReason={inlineDraftReason}
-            stageAllBlocked={stageAllBlocked}
-            unstageAllBlocked={unstageAllBlocked}
-            singleRowActivePath={includeActivePath}
-            singleRowCursorPath={includeCursorPath}
-            singleRowMenuPath={singleRowMenuPath}
-            unstagedActivePath={unstagedActivePath}
-            unstagedCursorPath={unstagedCursorPath}
-            stagedActivePath={stagedActivePath}
-            stagedCursorPath={stagedCursorPath}
-            unstagedMenuPath={menuPathFor(false)}
-            stagedMenuPath={menuPathFor(true)}
-            onStageFile={stageFile}
-            onUnstageFile={unstageFile}
-            onStagePaths={stagePaths}
-            onUnstagePaths={unstagePaths}
-            onStageAll={stageAll}
-            onUnstageAll={unstageAll}
             onSelectFile={toggleFile}
-            onFileMenu={openMenu}
-            onIncludeFileMenu={openIncludeMenu}
             onDirContextMenu={openDirMenu}
           />
         )}
@@ -354,4 +297,3 @@ export function WorkingInspector({ onOpenChanges }: { onOpenChanges: (all?: bool
     </div>
   );
 }
-

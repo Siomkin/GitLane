@@ -925,6 +925,42 @@ describe("ReviewWorkspace — partial-stage diff side switcher", () => {
     expect(screen.getByRole("button", { name: "Staged" })).toHaveAttribute("aria-pressed", "true");
   });
 
+  it("clears stale unstaged diff content when switching to Staged fails", async () => {
+    invokeMock.mockReset();
+    invokeMock.mockRejectedValue(new Error("staged diff unavailable"));
+    useUi.setState({
+      changesView: ChangesView.Staging,
+      stagingGroupBy: StagingGroupBy.TrackedUntracked,
+      leftTab: "changes",
+      changesAll: false,
+    });
+    useRepo.setState({
+      summary: {
+        path: "/r",
+        workdir: "/r",
+        headBranch: "main",
+        headOid: "c1",
+        detached: false,
+        unborn: false,
+        isWorktree: false,
+      },
+      changes: twoSidedChanges,
+      selectedFile: { path: "src/app.ts", source: "unstaged" },
+      fileDiff: { ...bigDiff(2), path: "src/app.ts" },
+      diffLoading: false,
+      fileView: null,
+    });
+
+    render(<ReviewWorkspace />);
+    expect(screen.getByRole("button", { name: "Stage hunk" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Staged" }));
+    await waitFor(() => expect(useRepo.getState().fileDiff).toBeNull());
+    expect(screen.queryByRole("button", { name: "Stage hunk" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Unstage hunk" })).not.toBeInTheDocument();
+    expect(screen.queryByText("line 0")).not.toBeInTheDocument();
+  });
+
   it("hides switcher during inline editing, keeps dirty draft on cancel, and restores it after leaving", () => {
     useUi.setState({
       changesView: ChangesView.Staging,

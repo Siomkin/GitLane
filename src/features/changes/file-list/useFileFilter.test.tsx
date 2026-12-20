@@ -80,4 +80,19 @@ describe("useFileFilter Escape", () => {
     expect(result.current.open).toBe(true);
     expect(result.current.query).toBe("app");
   });
+
+  it("stands down while a Base UI popover is open — that Esc belongs to the popover", () => {
+    const popover = document.createElement("div");
+    popover.setAttribute("data-slot", "popover-content");
+    popover.setAttribute("data-open", "");
+    document.body.appendChild(popover);
+    try {
+      const { result } = typed();
+      act(() => void fireEvent.keyDown(document, { key: "Escape" }));
+      expect(result.current.open).toBe(true);
+      expect(result.current.query).toBe("app");
+    } finally {
+      popover.remove();
+    }
+  });
 });

@@ -69,10 +69,11 @@ async function fetchSelectedFileDiff(
   begin: Partial<RepoState>,
   full?: true,
 ): Promise<void> {
-  const { summary, selectedCommit, selectionDiff, wipSelected, inspectParentIndex, graph, rangeSwapped } = get();
+  const { summary, selectedCommit, selectionDiff, wipSelected, inspectParentIndex, graph, rangeSwapped, selectedFile: prevSelected, fileDiff: prevDiff } = get();
   if (!summary) return;
   const { selectionView, diffWhitespace: whitespace, diffWholeFile: wholeFile } = useUi.getState();
   const { path, source } = file;
+  const clearStale = prevSelected?.path !== path || prevSelected?.source !== source || (prevDiff !== null && prevDiff.path !== path);
   const repoPath = summary.path;
   // Selection identity at request time. A selection change nulls
   // `selectedFile`, but switching between two multi-selections that share a
@@ -114,7 +115,7 @@ async function fetchSelectedFileDiff(
   // An explicit load supersedes any background reconcile in flight — its
   // result must not publish over this fresher fetch (GL-123).
   invalidateFileDiffReconciles();
-  set({ ...begin, fileSelectionRequestId: requestId, fileDiffFull: Boolean(full), diffLoading: true });
+  set({ ...begin, ...(clearStale ? { fileDiff: null } : {}), fileSelectionRequestId: requestId, fileDiffFull: Boolean(full), diffLoading: true });
   try {
     const fileDiff =
       route.kind === COMMIT_DIFF_ROUTE.Commit

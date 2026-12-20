@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { FileChange, WorkingChanges } from "@/lib/api";
 import { emptyAdvancedState } from "@/lib/advancedRepoState";
-import { FileListSort } from "@/lib/ui";
+import { FileListSort, FileListView } from "@/lib/ui";
 import { includeRows } from "./includeList";
-import { sortChangedFiles, splitTrackedUntracked } from "./workingChangesModel";
+import { sortChangedFiles, sortForView, splitTrackedUntracked } from "./workingChangesModel";
 
 const file = (path: string, status: FileChange["status"] = "M"): FileChange => ({
   path,
@@ -63,6 +63,18 @@ describe("sortChangedFiles", () => {
     expect(sortChangedFiles(caseInsensitiveNames, FileListSort.Name).map((f) => f.path)).toEqual([
       "src/alpha.ts",
       "src/Beta.ts",
+    ]);
+  });
+
+  it("sortForView sorts in List view and preserves input order in Tree view", () => {
+    const input = [file("docs/zebra.md"), file("src/alpha.ts")];
+    expect(sortForView(input, FileListView.Path, FileListSort.Name).map((f) => f.path)).toEqual([
+      "src/alpha.ts",
+      "docs/zebra.md",
+    ]);
+    expect(sortForView(input, FileListView.Tree, FileListSort.Name).map((f) => f.path)).toEqual([
+      "docs/zebra.md",
+      "src/alpha.ts",
     ]);
   });
 });

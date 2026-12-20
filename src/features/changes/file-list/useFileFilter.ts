@@ -39,6 +39,10 @@ export function useFileFilter(files: FileChange[], resetKey?: string | null) {
     const onEsc = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.isComposing || e.keyCode === 229) return;
       if (overlayOpen(useUi.getState())) return;
+      // Base UI popovers (e.g. WorkingDisplayPopover) manage open state outside
+      // `useUi` and dismiss on Escape — let the first Escape close the popover
+      // without also clearing the active filter.
+      if (document.querySelector('[data-slot="popover-content"][data-open]') !== null) return;
       // Claim Escape so closing the filter does not also bubble to
       // useWorkspaceEscape and back out of the open diff/review workspace.
       e.stopPropagation();

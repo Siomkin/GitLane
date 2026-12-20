@@ -590,6 +590,36 @@ describe("WorkingInspector", () => {
     expect(screen.queryByText("other.ts")).not.toBeInTheDocument();
     expect(useUi.getState().collapsedStagingSections).toEqual({ unstaged: true, staged: true });
   });
+
+  it("dismisses WorkingDisplayPopover on first Escape without clearing the active filter", async () => {
+    const user = userEvent.setup();
+    useRepo.setState({
+      changes: {
+        staged: [staged("src/config.ts")],
+        unstaged: [staged("src/other.ts")],
+        conflicted: [],
+        advanced: emptyAdvancedState,
+      },
+      selectedFile: null,
+    });
+    render(<WorkingInspector onOpenChanges={() => {}} />);
+
+    await user.click(screen.getByRole("button", { name: "Filter files" }));
+    const filterInput = screen.getByPlaceholderText(/Filter files/);
+    await user.type(filterInput, "config");
+
+    await user.click(screen.getByRole("button", { name: "Display options: List" }));
+    expect(await screen.findByRole("group", { name: "View" })).toBeInTheDocument();
+
+    await user.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(screen.queryByRole("group", { name: "View" })).not.toBeInTheDocument(),
+    );
+    expect(screen.getByPlaceholderText(/Filter files/)).toHaveValue("config");
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByPlaceholderText(/Filter files/)).not.toBeInTheDocument();
+  });
 });
 
 afterEach(() => resetToDefaultLocale());

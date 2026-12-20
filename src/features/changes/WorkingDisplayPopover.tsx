@@ -13,7 +13,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 
 const segBtn = (active: boolean) =>
   cn(
-    "h-6 flex-1 cursor-pointer rounded-md px-2 text-[12px] whitespace-nowrap transition-colors disabled:cursor-not-allowed",
+    "min-h-6 flex-1 cursor-pointer rounded-md px-2 py-0.5 text-center text-[12px] leading-tight transition-colors disabled:cursor-not-allowed",
     focusRing,
     active
       ? "bg-white font-medium text-neutral-800 shadow-sm dark:bg-neutral-700 dark:text-neutral-100"
@@ -77,7 +77,11 @@ export function WorkingDisplayPopover({
         <span>{activeViewLabel}</span>
         <SlidersIcon className="h-3.5 w-3.5 shrink-0" />
       </PopoverTrigger>
-      <PopoverContent align="end" sideOffset={6} className="w-[256px] p-2.5">
+      <PopoverContent
+        align="end"
+        sideOffset={6}
+        className="w-max min-w-[256px] max-w-[min(360px,calc(100vw-16px))] p-2.5"
+      >
         <div className="flex flex-col gap-3">
           <div>
             <div className={sectionLabel}>{t("displayPopover.view")}</div>
@@ -159,7 +163,7 @@ export function WorkingDisplayPopover({
                         type="button"
                         aria-pressed={selected}
                         className={cn(
-                          "flex h-7 w-full cursor-pointer items-center justify-between rounded-md px-2 text-left text-[12px] transition-colors",
+                          "flex min-h-7 w-full cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-1 text-left text-[12px] leading-tight transition-colors",
                           selected
                             ? "bg-black/[0.05] font-medium text-neutral-900 dark:bg-white/[0.08] dark:text-neutral-100"
                             : "text-neutral-600 hover:bg-black/[0.04] dark:text-neutral-300 dark:hover:bg-white/[0.05]",

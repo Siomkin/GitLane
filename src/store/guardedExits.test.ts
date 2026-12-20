@@ -562,11 +562,11 @@ describe("toggleWorkingFileGuarded", () => {
     await toggleWorkingFileGuarded("a.ts", "unstaged", false, onOpenChanges);
     await vi.waitFor(() => expect(useRepo.getState().fileDiff?.path).toBe("a.ts"));
 
-    // 2. Switch to B (stays loading while A's diff is still in store), then toggle B closed.
+    // 2. Switch to B (clears A's stale diff immediately while loading), then toggle B closed.
     await toggleWorkingFileGuarded("b.ts", "unstaged", false, onOpenChanges);
     expect(useRepo.getState().selectedFile).toEqual({ path: "b.ts", source: "unstaged" });
     expect(useRepo.getState().diffLoading).toBe(true);
-    expect(useRepo.getState().fileDiff?.path).toBe("a.ts");
+    expect(useRepo.getState().fileDiff).toBeNull();
 
     await toggleWorkingFileGuarded("b.ts", "unstaged", false, onOpenChanges);
     expect(useUi.getState().leftTab).toBe("history");
