@@ -704,3 +704,90 @@ describe("repo store — selection view mode (#692)", () => {
     expect(useRepo.getState().error).toContain("union failed");
   });
 });
+
+describe("repo store — failed diff fetch handling", () => {
+  const sampleDiff = (truncated = false) => ({
+    path: "src/app.ts",
+    status: "M" as const,
+    add: 1,
+    del: 0,
+    binary: false,
+    truncated,
+    hunks: [],
+  });
+
+  it("clears the stale diff when switching a partially staged file's side fails", async () => {
+    const unstagedDiff = sampleDiff();
+    useRepo.setState({
+      selectedFile: { path: "src/app.ts", source: "unstaged" },
+      fileDiff: unstagedDiff,
+      diffLoading: false,
+      error: null,
+    });
+    invokeMock.mockImplementation((cmd: string) =>
+      cmd === "file_diff" ? Promise.reject(new Error("staged diff failed")) : defaultInvoke(cmd),
+    );
+
+    await useRepo.getState().selectFile("src/app.ts", "staged");
+
+    expect(useRepo.getState().selectedFile).toEqual({ path: "src/app.ts", source: "staged" });
+    expect(useRepo.getState().fileDiff).toBeNull();
+    expect(useRepo.getState().diffLoading).toBe(false);
+    expect(useRepo.getState().error).toContain("staged diff failed");
+  });
+
+  it("preserves the existing truncated diff when loadFullFileDiff fails for the same selection", async () => {
+    const truncatedDiff = sampleDiff(true);
+    useRepo.setState({
+      selectedFile: { path: "src/app.ts", source: "unstaged" },
+      fileDiff: truncatedDiff,
+      diffLoading: false,
+      error: null,
+    });
+    invokeMock.mockImplementation((cmd: string) =>
+      cmd === "file_diff" ? Promise.reject(new Error("full diff failed")) : defaultInvoke(cmd),
+    );
+
+    await useRepo.getState().loadFullFileDiff();
+
+    expect(useRepo.getState().fileDiff).toBe(truncatedDiff);
+    expect(useRepo.getState().diffLoading).toBe(false);
+    expect(useRepo.getState().error).toContain("full diff failed");
+  });
+
+  it("never restores A's diff when overlapping requests for B fail and resolve out of order", async () => {
+    const diffA = { ...sampleDiff(), path: "src/a.ts" };
+    const req1 = deferred<typeof diffA>();
+    const req2 = deferred<typeof diffA>();
+    let call = 0;
+    useRepo.setState({
+      selectedFile: { path: "src/a.ts", source: "unstaged" },
+      fileDiff: diffA,
+      diffLoading: false,
+      error: null,
+    });
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd !== "file_diff") return defaultInvoke(cmd);
+      call += 1;
+      return call === 1 ? req1.promise : req2.promise;
+    });
+
+    const p1 = useRepo.getState().selectFile("src/b.ts", "unstaged");
+    expect(useRepo.getState().selectedFile).toEqual({ path: "src/b.ts", source: "unstaged" });
+    expect(useRepo.getState().fileDiff).toBeNull();
+    expect(useRepo.getState().diffLoading).toBe(true);
+
+    const p2 = useRepo.getState().selectFile("src/b.ts", "unstaged");
+    expect(useRepo.getState().fileDiff).toBeNull();
+
+    req2.reject(new Error("second B request failed"));
+    await p2;
+    expect(useRepo.getState().fileDiff).toBeNull();
+    expect(useRepo.getState().diffLoading).toBe(false);
+    expect(useRepo.getState().error).toContain("second B request failed");
+
+    req1.resolve({ ...sampleDiff(), path: "src/b.ts" });
+    await p1;
+    expect(useRepo.getState().fileDiff).toBeNull();
+  });
+});

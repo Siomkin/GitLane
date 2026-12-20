@@ -160,6 +160,11 @@
     "loadingDiff": "Loading diff",
     "selectFile": "Select a file to view its diff"
   },
+  "diffSide": {
+    "switcherAria": "Diff side",
+    "unstaged": "Unstaged",
+    "staged": "Staged"
+  },
   "hunkUnavailable": {
     "truncated": "Load the full diff before staging hunks",
     "binary": "Binary diffs cannot be staged by hunk",

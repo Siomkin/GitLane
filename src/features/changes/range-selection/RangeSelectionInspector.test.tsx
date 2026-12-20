@@ -1,7 +1,8 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CommitNode, RepoGraph } from "@/lib/api";
+import { FileListSort, FileListView } from "@/lib/ui";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
 import { summary } from "@/test/repoFixtures";
@@ -73,7 +74,15 @@ beforeEach(() => {
     command === "compare_refs" ? compareResult() : null,
   );
   useRepo.setState(selectionState());
-  useUi.setState({ menu: null, leftTab: "history", stackedReview: null, changesAll: false, selectionView: "range" });
+  useUi.setState({
+    menu: null,
+    leftTab: "history",
+    stackedReview: null,
+    changesAll: false,
+    selectionView: "range",
+    fileListView: FileListView.Path,
+    fileListSort: FileListSort.Path,
+  });
 });
 
 describe("RangeSelectionInspector", () => {
@@ -346,5 +355,38 @@ describe("RangeSelectionInspector", () => {
     expect(useRepo.getState().selectedFile).toEqual({ path: "src/app.ts", source: "commit" });
     fireEvent.keyDown(list, { key: "ArrowDown" });
     expect(useRepo.getState().selectedFile).toEqual({ path: "src/new.ts", source: "commit" });
+  });
+
+  it("uses the display options popover to sort by Name and switch to Tree view", async () => {
+    const user = userEvent.setup();
+    invokeMock.mockImplementation(async (command: string) =>
+      command === "compare_refs"
+        ? {
+            files: [
+              { path: "docs/zebra.md", status: "M", add: 1, del: 0, binary: false },
+              { path: "src/alpha.ts", status: "A", add: 2, del: 0, binary: false },
+            ],
+            add: 3,
+            del: 0,
+            ahead: 2,
+            behind: 0,
+          }
+        : null,
+    );
+    render(<RangeSelectionInspector base="c0" head="c3" />);
+    await screen.findByText("zebra.md");
+    expect(screen.getAllByRole("listitem").map((el) => el.textContent)[0]).toContain("zebra.md");
+
+    await user.click(screen.getByRole("button", { name: "Display options: List" }));
+    expect(await screen.findByRole("group", { name: "View" })).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Group by" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Order" })).not.toBeInTheDocument();
+
+    await user.click(within(screen.getByRole("group", { name: "Sort by" })).getByRole("button", { name: "Name" }));
+    expect(screen.getAllByRole("listitem").map((el) => el.textContent)[0]).toContain("alpha.ts");
+
+    await user.click(within(screen.getByRole("group", { name: "View" })).getByRole("button", { name: "Tree" }));
+    expect(screen.getByText("docs")).toBeInTheDocument();
+    expect(screen.getByText("src")).toBeInTheDocument();
   });
 });

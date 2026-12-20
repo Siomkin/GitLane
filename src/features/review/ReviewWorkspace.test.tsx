@@ -2,6 +2,14 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppearanceMenu } from "@/components/chrome/AppearanceMenu";
 import type { DiffLine, FileDiff } from "@/lib/api";
+import {
+  ChangesView,
+  FileListSort,
+  FileListView,
+  StagingGroupBy,
+  StagingOrder,
+  TrackedOrder,
+} from "@/lib/ui";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
 import { ReviewWorkspace } from "./ReviewWorkspace";
@@ -84,6 +92,15 @@ const bigDiff = (lines: number): FileDiff => ({
 
 beforeEach(() => {
   useRepo.setState({ fileDiff: bigDiff(4_000), diffLoading: false });
+  useUi.setState({
+    fileListView: FileListView.Path,
+    changesView: ChangesView.Staging,
+    fileListSort: FileListSort.Path,
+    stagingGroupBy: StagingGroupBy.StagedUnstaged,
+    stagingOrder: StagingOrder.UnstagedFirst,
+    trackedOrder: TrackedOrder.TrackedFirst,
+    collapsedStagingSections: {},
+  });
 });
 
 describe("ReviewWorkspace — virtualized diff", () => {
@@ -853,5 +870,203 @@ describe("ReviewWorkspace — edit button", () => {
     expect(screen.getByRole("button", { name: "Full file" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Preview" }));
     expect(screen.queryByRole("button", { name: "Full file" })).toBeNull();
+  });
+});
+
+describe("ReviewWorkspace — partial-stage diff side switcher", () => {
+  const twoSidedChanges = {
+    staged: [{ path: "src/app.ts", status: "M" as const, add: 1, del: 0, binary: false }],
+    unstaged: [{ path: "src/app.ts", status: "M" as const, add: 1, del: 0, binary: false }],
+    conflicted: [],
+    advanced: {
+      submodules: [],
+      lfs: { detected: false, installed: null, issues: [] },
+      sparseCheckout: { enabled: false, patterns: [], truncated: false },
+    },
+  };
+
+  it("shows Unstaged | Staged switcher in Tracked & Untracked grouping and keeps separate hunk actions", async () => {
+    invokeMock.mockReset();
+    invokeMock.mockResolvedValue({ ...bigDiff(2), path: "src/app.ts" });
+    useUi.setState({
+      changesView: ChangesView.Staging,
+      stagingGroupBy: StagingGroupBy.TrackedUntracked,
+      leftTab: "changes",
+      changesAll: false,
+    });
+    useRepo.setState({
+      summary: {
+        path: "/r",
+        workdir: "/r",
+        headBranch: "main",
+        headOid: "c1",
+        detached: false,
+        unborn: false,
+        isWorktree: false,
+      },
+      changes: twoSidedChanges,
+      selectedFile: { path: "src/app.ts", source: "unstaged" },
+      fileDiff: { ...bigDiff(2), path: "src/app.ts" },
+      diffLoading: false,
+      fileView: null,
+    });
+
+    const { rerender } = render(<ReviewWorkspace />);
+    const group = screen.getByRole("group", { name: "Diff side" });
+    expect(group).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Stage hunk" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Staged" }));
+    await waitFor(() =>
+      expect(useRepo.getState().selectedFile).toEqual({ path: "src/app.ts", source: "staged" }),
+    );
+    rerender(<ReviewWorkspace />);
+    expect(screen.getByRole("button", { name: "Unstage hunk" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Staged" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("clears stale unstaged diff content when switching to Staged fails", async () => {
+    invokeMock.mockReset();
+    invokeMock.mockRejectedValue(new Error("staged diff unavailable"));
+    useUi.setState({
+      changesView: ChangesView.Staging,
+      stagingGroupBy: StagingGroupBy.TrackedUntracked,
+      leftTab: "changes",
+      changesAll: false,
+    });
+    useRepo.setState({
+      summary: {
+        path: "/r",
+        workdir: "/r",
+        headBranch: "main",
+        headOid: "c1",
+        detached: false,
+        unborn: false,
+        isWorktree: false,
+      },
+      changes: twoSidedChanges,
+      selectedFile: { path: "src/app.ts", source: "unstaged" },
+      fileDiff: { ...bigDiff(2), path: "src/app.ts" },
+      diffLoading: false,
+      fileView: null,
+    });
+
+    render(<ReviewWorkspace />);
+    expect(screen.getByRole("button", { name: "Stage hunk" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Staged" }));
+    await waitFor(() => expect(useRepo.getState().fileDiff).toBeNull());
+    expect(screen.queryByRole("button", { name: "Stage hunk" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Unstage hunk" })).not.toBeInTheDocument();
+    expect(screen.queryByText("line 0")).not.toBeInTheDocument();
+  });
+
+  it("hides switcher during inline editing, keeps dirty draft on cancel, and restores it after leaving", () => {
+    useUi.setState({
+      changesView: ChangesView.Staging,
+      stagingGroupBy: StagingGroupBy.TrackedUntracked,
+      confirm: null,
+    });
+    useRepo.setState({
+      summary: {
+        path: "/r",
+        workdir: "/r",
+        headBranch: "main",
+        headOid: "c1",
+        detached: false,
+        unborn: false,
+        isWorktree: false,
+      },
+      changes: twoSidedChanges,
+      selectedFile: { path: "src/app.ts", source: "unstaged" },
+      fileDiff: { ...bigDiff(2), path: "src/app.ts" },
+      fileView: {
+        surface: "diff",
+        path: "src/app.ts",
+        loading: false,
+        error: null,
+        content: { text: "saved", size: 5, truncated: false, binary: false },
+        edit: { draft: "dirty", baseSize: 5, baseExpectedState: "s", saving: false, error: null },
+      },
+      diffLoading: false,
+    });
+
+    const { rerender } = render(<ReviewWorkspace />);
+    expect(screen.queryByRole("group", { name: "Diff side" })).not.toBeInTheDocument();
+
+    // Closing inline edit requests confirmation; declining keeps the dirty draft and editor open.
+    useRepo.getState().closeInlineDiffEdit();
+    expect(useUi.getState().confirm).toBeTruthy();
+    act(() => useUi.setState({ confirm: null }));
+    expect(useRepo.getState().fileView?.edit?.draft).toBe("dirty");
+    rerender(<ReviewWorkspace />);
+    expect(screen.queryByRole("group", { name: "Diff side" })).not.toBeInTheDocument();
+
+    // Once editing ends for the same two-sided file, the switcher returns.
+    act(() => useRepo.setState({ fileView: null }));
+    rerender(<ReviewWorkspace />);
+    expect(screen.getByRole("group", { name: "Diff side" })).toBeInTheDocument();
+  });
+
+  it("treats corrupt changesView as Staging and hides switcher for single-side, commit, or Staged & Unstaged", () => {
+    useUi.setState({
+      changesView: "corrupt" as never,
+      stagingGroupBy: StagingGroupBy.TrackedUntracked,
+    });
+    useRepo.setState({
+      summary: {
+        path: "/r",
+        workdir: "/r",
+        headBranch: "main",
+        headOid: "c1",
+        detached: false,
+        unborn: false,
+        isWorktree: false,
+      },
+      changes: twoSidedChanges,
+      selectedFile: { path: "src/app.ts", source: "unstaged" },
+      fileDiff: { ...bigDiff(2), path: "src/app.ts" },
+      fileView: null,
+      diffLoading: false,
+    });
+
+    const { rerender } = render(<ReviewWorkspace />);
+    expect(screen.getByRole("group", { name: "Diff side" })).toBeInTheDocument();
+
+    // Commit diff hides switcher.
+    act(() => useRepo.setState({ selectedFile: { path: "src/app.ts", source: "commit" } }));
+    rerender(<ReviewWorkspace />);
+    expect(screen.queryByRole("group", { name: "Diff side" })).not.toBeInTheDocument();
+
+    // Single-side file hides switcher.
+    act(() =>
+      useRepo.setState({
+        selectedFile: { path: "src/app.ts", source: "unstaged" },
+        changes: { ...twoSidedChanges, staged: [] },
+      }),
+    );
+    rerender(<ReviewWorkspace />);
+    expect(screen.queryByRole("group", { name: "Diff side" })).not.toBeInTheDocument();
+
+    // Default Staged & Unstaged grouping hides switcher even for two-sided files.
+    act(() => {
+      useUi.setState({
+        changesView: ChangesView.Staging,
+        stagingGroupBy: StagingGroupBy.StagedUnstaged,
+      });
+      useRepo.setState({ changes: twoSidedChanges });
+    });
+    rerender(<ReviewWorkspace />);
+    expect(screen.queryByRole("group", { name: "Diff side" })).not.toBeInTheDocument();
+
+    // Include view hides switcher.
+    act(() => {
+      useUi.setState({
+        changesView: ChangesView.Include,
+        stagingGroupBy: StagingGroupBy.TrackedUntracked,
+      });
+    });
+    rerender(<ReviewWorkspace />);
+    expect(screen.queryByRole("group", { name: "Diff side" })).not.toBeInTheDocument();
   });
 });

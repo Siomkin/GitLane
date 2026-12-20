@@ -160,6 +160,11 @@
     "loadingDiff": "Diff wird geladen",
     "selectFile": "Wähle eine Datei aus, um ihren Diff anzuzeigen"
   },
+  "diffSide": {
+    "switcherAria": "Diff-Seite",
+    "unstaged": "Ungestagt",
+    "staged": "Gestagt"
+  },
   "hunkUnavailable": {
     "truncated": "Lade den vollständigen Diff, bevor du Hunks stagst",
     "binary": "Binäre Diffs können nicht hunkweise gestagt werden",

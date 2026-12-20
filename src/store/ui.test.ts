@@ -10,21 +10,9 @@ import { acpAgent } from "@/test/agents";
 import { DRAFT_PATCH_MAX_BYTES, withStagedDiff } from "./ui/composer";
 import { AiActionScopeKind } from "@/features/agents/ai-actions";
 import {
-  actionMenuOf,
-  commitMenuOf,
-  contextMenuOf,
-  DEFAULT_GRAPH_COLUMNS,
-  DEFAULT_GRAPH_COLUMN_WIDTHS,
-  fileMenuOf,
-  FileMenuKind,
-  isDefaultGraphColumnPrefs,
-  MenuKind,
-  NavViewMode,
-  overlayOpen,
-  persistedUiState,
-  migrateUiState,
-  sanitizeNavViewMode,
-  useUi,
+  actionMenuOf, commitMenuOf, contextMenuOf, DEFAULT_GRAPH_COLUMNS, DEFAULT_GRAPH_COLUMN_WIDTHS,
+  fileMenuOf, FileMenuKind, isDefaultGraphColumnPrefs, MenuKind, NavViewMode,
+  overlayOpen, persistedUiState, migrateUiState, sanitizeNavViewMode, useUi,
 } from "./ui";
 import { sanitizeCollapsedNavGroups } from "./ui/navigator";
 
@@ -541,6 +529,7 @@ describe("persisted UI preferences", () => {
       "collapsedNavGroupsByRepo",
       "collapsedNavSections",
       "collapsedRepoGroups",
+      "collapsedStagingSections",
       "commitAvatarSeed",
       "commitAvatarStyle",
       "commitComposerMode",
@@ -549,6 +538,7 @@ describe("persisted UI preferences", () => {
       "diffMode",
       "diffWhitespace",
       "diffWholeFile",
+      "fileListSort",
       "fileListView",
       "graphColumnWidths",
       "graphColumns",
@@ -572,11 +562,14 @@ describe("persisted UI preferences", () => {
       "shortcutOverrides",
       "showCommitNodeIcons",
       "skippedUpdateVersion",
+      "stagingGroupBy",
+      "stagingOrder",
       "terminalBottomInset",
       "terminalExpanded",
       "terminalHeight",
       "terminalHorizontalLayout",
       "theme",
+      "trackedOrder",
     ]);
   });
 });

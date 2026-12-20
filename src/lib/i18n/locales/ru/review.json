@@ -168,6 +168,11 @@
     "loadingDiff": "Загрузка diff",
     "selectFile": "Выберите файл для просмотра его diff"
   },
+  "diffSide": {
+    "switcherAria": "Сторона diff",
+    "unstaged": "Не в индексе",
+    "staged": "В индексе"
+  },
   "hunkUnavailable": {
     "truncated": "Загрузите полный diff перед индексированием фрагментов",
     "binary": "Бинарные diff нельзя индексировать по фрагментам",

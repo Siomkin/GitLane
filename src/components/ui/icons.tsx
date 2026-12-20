@@ -852,3 +852,19 @@ export function RedoIcon(props: IconProps) {
     </IconBase>
   );
 }
+
+export function SlidersIcon(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <line x1="3" y1="5.5" x2="7" y2="5.5" />
+      <line x1="11" y1="5.5" x2="21" y2="5.5" />
+      <circle cx="9" cy="5.5" r="2" />
+      <line x1="3" y1="12" x2="13" y2="12" />
+      <line x1="17" y1="12" x2="21" y2="12" />
+      <circle cx="15" cy="12" r="2" />
+      <line x1="3" y1="18.5" x2="8" y2="18.5" />
+      <line x1="12" y1="18.5" x2="21" y2="18.5" />
+      <circle cx="10" cy="18.5" r="2" />
+    </IconBase>
+  );
+}

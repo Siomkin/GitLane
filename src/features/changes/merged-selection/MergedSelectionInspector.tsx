@@ -1,5 +1,6 @@
 import { type MouseEvent, useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import type { FileChange } from "@/lib/api";
 import { useCenterView } from "@/hooks/useCenterView";
 import { summarizeFiles } from "@/lib/changeSummary";
 import { activeCommittedFilePath } from "@/store/centerView";
@@ -9,10 +10,14 @@ import { rangeEndpoints } from "@/store/selection";
 import { useUi, FileMenuKind, MenuKind } from "@/store/ui";
 import { ChangeTypeCounts } from "@/features/changes/ChangeTypeCounts";
 import { canRestoreCommittedFile } from "@/features/changes/committedFileMenu";
-import { ChangedFileList, FileViewToggle } from "@/features/changes/file-list";
+import { ChangedFileList } from "@/features/changes/file-list";
+import { WorkingDisplayPopover } from "@/features/changes/WorkingDisplayPopover";
+import { sortForView } from "@/features/changes/workingChangesModel";
 import { SelectionViewToggle } from "@/features/changes/range-selection";
 import { SelectionCommitList } from "./SelectionCommitList";
 import { mergedCommitRows, selectionCountLabel, workingUnionReview, workingUnionSpan } from "./mergedSelection";
+
+const EMPTY_FILES: FileChange[] = [];
 
 /** Inspector shown when more than one commit is selected, or when commits are
  * selected together with the uncommitted WIP row (GL-68/GL-69): the merged
@@ -31,6 +36,8 @@ export function MergedSelectionInspector() {
   const commitPathIsRestorable = useRepo((s) => s.commitPathIsRestorable);
   const view = useUi((s) => s.fileListView);
   const setView = useUi((s) => s.setFileListView);
+  const sort = useUi((s) => s.fileListSort);
+  const setSort = useUi((s) => s.setFileListSort);
 
   const count = selectedCommits.length;
   // Set when the WIP row is part of the selection: the merged diff runs from
@@ -47,7 +54,8 @@ export function MergedSelectionInspector() {
     () => !workingBase && rangeEndpoints(graph, selectionIds) !== null,
     [workingBase, graph, selectionIds],
   );
-  const files = selectionDiff?.files ?? [];
+  const files = selectionDiff?.files ?? EMPTY_FILES;
+  const displayFiles = useMemo(() => sortForView(files, view, sort), [files, view, sort]);
   const loading = selectionDiff?.loading ?? false;
   const error = selectionDiff?.error ?? null;
   const centerView = useCenterView();
@@ -148,7 +156,12 @@ export function MergedSelectionInspector() {
       {files.length > 0 && (
         <div className="flex items-center justify-between px-2">
           <ChangeTypeCounts summary={summarizeFiles(files)} />
-          <FileViewToggle view={view} onChange={setView} />
+          <WorkingDisplayPopover
+            view={view}
+            sort={sort}
+            onViewChange={setView}
+            onSortChange={setSort}
+          />
         </div>
       )}
 
@@ -160,7 +173,7 @@ export function MergedSelectionInspector() {
         <p className="px-2 text-[13px] text-neutral-400">{t("mergedSelection.empty")}</p>
       ) : (
         <ChangedFileList
-          files={files}
+          files={displayFiles}
           view={view}
           activePath={activePath}
           cursorPath={cursorPath}

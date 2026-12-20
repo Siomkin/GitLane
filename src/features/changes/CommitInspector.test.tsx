@@ -1,11 +1,11 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CommitNode, FileChange, RepoGraph, StashEntry } from "@/lib/api";
 import { BranchKind } from "@/lib/api";
 import { useRepo } from "@/store/repo";
 import { useUi, fileMenuOf, FileMenuKind } from "@/store/ui";
-import { FileListView } from "@/lib/ui";
+import { FileListSort, FileListView } from "@/lib/ui";
 import { CommitInspector } from "./CommitInspector";
 
 const invokeMock = vi.hoisted(() => vi.fn());
@@ -68,6 +68,7 @@ beforeEach(() => {
     stackedReview: null,
     editCommitMessage: null,
     fileListView: FileListView.Path,
+    fileListSort: FileListSort.Path,
   });
 });
 
@@ -160,20 +161,32 @@ describe("CommitInspector", () => {
     expect(screen.queryByText("wrong fallback commit")).not.toBeInTheDocument();
   });
 
-  it("offers a Path/Tree toggle that groups the changed files under a directory header", async () => {
+  it("offers the display options popover to switch List/Tree and sort by Name", async () => {
     const user = userEvent.setup();
+    useRepo.setState({
+      commitFiles: [
+        { path: "docs/zebra.md", status: "M", add: 1, del: 0, binary: false },
+        { path: "src/alpha.ts", status: "A", add: 2, del: 0, binary: false },
+      ],
+    });
     render(<CommitInspector />);
 
-    // Path mode by default: the basename is listed; no bare "src" directory row
-    // (the flat row shows the dirname as "src/").
-    expect(screen.getByText("stashed.ts")).toBeInTheDocument();
+    // List view / Path sort by default: docs/zebra.md precedes src/alpha.ts; no bare "src" dir row.
+    expect(screen.getAllByRole("listitem").map((el) => el.textContent)[0]).toContain("zebra.md");
     expect(screen.queryByText("src")).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Tree" }));
+    await user.click(screen.getByRole("button", { name: "Display options: List" }));
+    expect(await screen.findByRole("group", { name: "View" })).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Group by" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Order" })).not.toBeInTheDocument();
 
+    await user.click(within(screen.getByRole("group", { name: "Sort by" })).getByRole("button", { name: "Name" }));
+    expect(screen.getAllByRole("listitem").map((el) => el.textContent)[0]).toContain("alpha.ts");
+
+    await user.click(within(screen.getByRole("group", { name: "View" })).getByRole("button", { name: "Tree" }));
     // Tree mode adds the collapsible directory header while keeping the file.
     expect(screen.getByText("src")).toBeInTheDocument();
-    expect(screen.getByText("stashed.ts")).toBeInTheDocument();
+    expect(screen.getByText("alpha.ts")).toBeInTheDocument();
   });
 
   it("synthesises stash metadata from the graph node when the stash list hasn't loaded", () => {

@@ -43,6 +43,46 @@ export const ChangesView = {
 } as const;
 export type ChangesView = (typeof ChangesView)[keyof typeof ChangesView];
 
+/** How flat changed-files lists (`FileListView.Path`, displayed as "List") sort:
+ * full repo-relative **Path** (default) or case-insensitive file basename **Name**
+ * with full-path tie-breaking. Ignored in Tree view. */
+export const FileListSort = {
+  Path: "path",
+  Name: "name",
+} as const;
+export type FileListSort = (typeof FileListSort)[keyof typeof FileListSort];
+
+/** How Staging-area view groups working-tree changes: separate **Staged &
+ * Unstaged** sections (default) or single-row **Tracked & Untracked** sections. */
+export const StagingGroupBy = {
+  StagedUnstaged: "stagedUnstaged",
+  TrackedUntracked: "trackedUntracked",
+} as const;
+export type StagingGroupBy = (typeof StagingGroupBy)[keyof typeof StagingGroupBy];
+
+/** Section ordering when `stagingGroupBy` is `StagedUnstaged`. */
+export const StagingOrder = {
+  UnstagedFirst: "unstagedFirst",
+  StagedFirst: "stagedFirst",
+} as const;
+export type StagingOrder = (typeof StagingOrder)[keyof typeof StagingOrder];
+
+/** Section ordering when `stagingGroupBy` is `TrackedUntracked`. */
+export const TrackedOrder = {
+  TrackedFirst: "trackedFirst",
+  UntrackedFirst: "untrackedFirst",
+} as const;
+export type TrackedOrder = (typeof TrackedOrder)[keyof typeof TrackedOrder];
+
+/** Collapsible Staging-area section identifiers persisted globally in `useUi`. */
+export const StagingSection = {
+  Unstaged: "unstaged",
+  Staged: "staged",
+  Tracked: "tracked",
+  Untracked: "untracked",
+} as const;
+export type StagingSectionKey = (typeof StagingSection)[keyof typeof StagingSection];
+
 /** Which inspector a multi-commit selection shows (issue #692): the picked
  * commits' net merged diff (`Merged`, default) or the accumulated range between
  * the endpoints (`Range`). Persisted in the ui store so a user's preference

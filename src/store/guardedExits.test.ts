@@ -477,8 +477,15 @@ describe("toggleWorkingFileGuarded", () => {
     expect(useUi.getState().leftTab).toBe("changes");
     expect(useRepo.getState().selectedFile).toEqual({ path: "a.ts", source: "staged" });
 
-    // In Include view (`including: true`), clicking the same path closes regardless of bucket.
+    // In single-row modes (`singleRowMode: true` — Include view and
+    // Tracked & Untracked grouping), clicking the same path closes regardless of bucket.
     await toggleWorkingFileGuarded("a.ts", "unstaged", true, onOpenChanges);
+    expect(useUi.getState().leftTab).toBe("history");
+
+    // Re-open on the unstaged side and confirm clicking from the staged side still closes.
+    await toggleWorkingFileGuarded("a.ts", "unstaged", true, onOpenChanges);
+    expect(useUi.getState().leftTab).toBe("changes");
+    await toggleWorkingFileGuarded("a.ts", "staged", true, onOpenChanges);
     expect(useUi.getState().leftTab).toBe("history");
   });
 
@@ -555,11 +562,11 @@ describe("toggleWorkingFileGuarded", () => {
     await toggleWorkingFileGuarded("a.ts", "unstaged", false, onOpenChanges);
     await vi.waitFor(() => expect(useRepo.getState().fileDiff?.path).toBe("a.ts"));
 
-    // 2. Switch to B (stays loading while A's diff is still in store), then toggle B closed.
+    // 2. Switch to B (clears A's stale diff immediately while loading), then toggle B closed.
     await toggleWorkingFileGuarded("b.ts", "unstaged", false, onOpenChanges);
     expect(useRepo.getState().selectedFile).toEqual({ path: "b.ts", source: "unstaged" });
     expect(useRepo.getState().diffLoading).toBe(true);
-    expect(useRepo.getState().fileDiff?.path).toBe("a.ts");
+    expect(useRepo.getState().fileDiff).toBeNull();
 
     await toggleWorkingFileGuarded("b.ts", "unstaged", false, onOpenChanges);
     expect(useUi.getState().leftTab).toBe("history");

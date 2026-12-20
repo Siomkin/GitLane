@@ -160,6 +160,11 @@
     "loadingDiff": "Chargement du diff",
     "selectFile": "Sélectionnez un fichier pour voir son diff"
   },
+  "diffSide": {
+    "switcherAria": "Côté du diff",
+    "unstaged": "Non indexés",
+    "staged": "Indexés"
+  },
   "hunkUnavailable": {
     "truncated": "Chargez le diff complet avant d’indexer des blocs",
     "binary": "Les diffs binaires ne peuvent pas être indexés par bloc",

@@ -68,18 +68,23 @@ export const toggleCommitFileGuarded = async (path: string): Promise<void> => {
 };
 
 /** Toggle a working-tree file row: closes the review back to the graph if
- * that file (and bucket in Staging-area view) currently owns `"review"`,
- * otherwise opens its diff and switches to the Changes tab. */
+ * that file currently owns `"review"` (matching path only when `singleRowMode`
+ * is true — Include view and Staging-area `Tracked & Untracked` grouping — or
+ * both path and bucket in default `Staged & Unstaged` grouping), otherwise
+ * opens its diff and switches to the Changes tab. */
 export const toggleWorkingFileGuarded = async (
   path: string,
   source: "unstaged" | "staged",
-  including: boolean,
+  singleRowMode: boolean,
   onOpenChanges: () => void,
 ): Promise<void> => {
   const repo = useRepo.getState();
   if (
-    activeWorkingFilePath(currentCenterView(), repo.selectedFile, including ? undefined : source) ===
-    path
+    activeWorkingFilePath(
+      currentCenterView(),
+      repo.selectedFile,
+      singleRowMode ? undefined : source,
+    ) === path
   ) {
     await returnToGraphGuarded();
     return;

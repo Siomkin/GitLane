@@ -75,10 +75,25 @@
   "viewToggle": {
     "changesViewAria": "Changes view",
     "stagingArea": "Staging area",
-    "include": "Include",
-    "fileListViewAria": "File list view",
-    "path": "Path",
-    "tree": "Tree"
+    "include": "Include"
+  },
+  "displayPopover": {
+    "triggerAria": "Display options: {{view}}",
+    "list": "List",
+    "tree": "Tree",
+    "view": "View",
+    "sortBy": "Sort by",
+    "sortPath": "Path",
+    "sortName": "Name",
+    "sortDisabledInTree": "Sorting applies to List view only",
+    "groupBy": "Group by",
+    "groupStagedUnstaged": "Staged & Unstaged",
+    "groupTrackedUntracked": "Tracked & Untracked",
+    "order": "Order",
+    "unstagedFirst": "Unstaged first",
+    "stagedFirst": "Staged first",
+    "trackedFirst": "Tracked first",
+    "untrackedFirst": "Untracked first"
   },
   "commitBody": {
     "collapse": "Collapse",
@@ -144,7 +159,11 @@
     "unstaged": "Unstaged",
     "stageAll": "Stage all",
     "staged": "Staged",
-    "unstageAll": "Unstage all"
+    "unstageAll": "Unstage all",
+    "tracked": "Tracked",
+    "untracked": "Untracked",
+    "collapseSectionAria": "Collapse {{title}} ({{count}})",
+    "expandSectionAria": "Expand {{title}} ({{count}})"
   },
   "changesWorkspace": {
     "summaryAria": "AI change description",

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useKeyedState } from "@/hooks/useKeyedState";
 import type { FileChange } from "@/lib/api";
 import { basename } from "@/lib/paths";
@@ -7,8 +7,10 @@ import { overlayOpen, useUi } from "@/store/ui";
 /** Files whose **name** contains `query` (case-insensitive). Deliberately not
  * the full path: a query matching a directory would otherwise pull in every
  * file under it, which reads as "the filter is broken" when the listed names
- * don't contain the query. An empty/blank query keeps the list intact. */
-export function filterFilesByName(files: FileChange[], query: string): FileChange[] {
+ * don't contain the query. An empty/blank query keeps the list intact. Generic
+ * over `{ path: string }` so callers can filter `IncludeRow[]` directly without
+ * dropping `source` or `checked` state. */
+export function filterFilesByName<T extends { path: string }>(files: T[], query: string): T[] {
   const needle = query.trim().toLowerCase();
   if (!needle) return files;
   return files.filter((f) => basename(f.path).toLowerCase().includes(needle));
@@ -37,6 +39,10 @@ export function useFileFilter(files: FileChange[], resetKey?: string | null) {
     const onEsc = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.isComposing || e.keyCode === 229) return;
       if (overlayOpen(useUi.getState())) return;
+      // Base UI popovers (e.g. WorkingDisplayPopover) manage open state outside
+      // `useUi` and dismiss on Escape — let the first Escape close the popover
+      // without also clearing the active filter.
+      if (document.querySelector('[data-slot="popover-content"][data-open]') !== null) return;
       // Claim Escape so closing the filter does not also bubble to
       // useWorkspaceEscape and back out of the open diff/review workspace.
       e.stopPropagation();
@@ -48,7 +54,10 @@ export function useFileFilter(files: FileChange[], resetKey?: string | null) {
   }, [open, setOpen, setQuery]);
 
   const matchQuery = query.trim().toLowerCase();
-  const filtered = filterFilesByName(files, matchQuery);
+  const filtered = useMemo(
+    () => filterFilesByName(files, matchQuery),
+    [files, matchQuery],
+  );
 
   return {
     open,

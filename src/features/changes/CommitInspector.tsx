@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { CommitNode, StashEntry } from "@/lib/api";
 import { StashIcon } from "@/components/ui/icons";
@@ -14,7 +15,9 @@ import { useUi, fileMenuOf, FileMenuKind, MenuKind } from "@/store/ui";
 import { CommitBody } from "./CommitBody";
 import { CommitPeople, PersonAvatar } from "./CommitPeople";
 import { ChangeTypeCounts } from "./ChangeTypeCounts";
-import { ChangedFileList, FileFilterField, FileViewToggle, useFileFilter } from "./file-list";
+import { ChangedFileList, FileFilterField, useFileFilter } from "./file-list";
+import { WorkingDisplayPopover } from "./WorkingDisplayPopover";
+import { sortForView } from "./workingChangesModel";
 import { SearchIcon } from "@/components/ui/icons";
 import { canRestoreCommittedFile } from "./committedFileMenu";
 import { useInspectorCommit } from "./useInspectorCommit";
@@ -36,12 +39,18 @@ export function CommitInspector() {
   const showToast = useUi((state) => state.showToast);
   const view = useUi((state) => state.fileListView);
   const setView = useUi((state) => state.setFileListView);
+  const sort = useUi((state) => state.fileListSort);
+  const setSort = useUi((state) => state.setFileListSort);
   // The selected commit/stash identity is shared with the header's identity +
   // Checkout bar (`CommitCheckoutBar`), which renders the SHA pill and Checkout.
   const { selected, selectedStash, selectedOid, selectedShortLabel, selectedTitle, selectedBody, canEditMessage } =
     useInspectorCommit();
   const filter = useFileFilter(commitFiles, selectedOid);
   const filtering = !!filter.matchQuery;
+  const displayFiles = useMemo(
+    () => sortForView(filter.filtered, view, sort),
+    [filter.filtered, view, sort],
+  );
   const centerView = useCenterView();
   const activePath = activeCommittedFilePath(centerView, selectedFile);
   const cursorPath = selectedFile?.source === "commit" ? selectedFile.path : null;
@@ -145,7 +154,12 @@ export function CommitInspector() {
       {commitFiles.length > 0 && (
         <div className="flex items-center justify-between px-2">
           <ChangeTypeCounts summary={summarizeFiles(filter.filtered)} />
-          <FileViewToggle view={view} onChange={setView} />
+          <WorkingDisplayPopover
+            view={view}
+            sort={sort}
+            onViewChange={setView}
+            onSortChange={setSort}
+          />
         </div>
       )}
       {commitFiles.length === 0 ? (
@@ -167,7 +181,7 @@ export function CommitInspector() {
         </div>
       ) : (
         <ChangedFileList
-          files={filter.filtered}
+          files={displayFiles}
           forceExpanded={filtering}
           highlight={filter.matchQuery}
           view={view}
