@@ -75,10 +75,7 @@
   "viewToggle": {
     "changesViewAria": "Changes view",
     "stagingArea": "Staging area",
-    "include": "Include",
-    "fileListViewAria": "File list view",
-    "path": "Path",
-    "tree": "Tree"
+    "include": "Include"
   },
   "displayPopover": {
     "triggerAria": "Display options: {{view}}",

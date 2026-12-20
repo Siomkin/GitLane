@@ -78,12 +78,6 @@
         "lorelei": "Lorelei"
       }
     },
-    "navigator": {
-      "section": "NAVEGADOR DE RAMAS Y ETIQUETAS",
-      "ariaLabel": "Agrupación de ramas y etiquetas",
-      "tree": "Árbol",
-      "flat": "Plana"
-    },
     "backgroundFetch": {
       "section": "FETCH EN SEGUNDO PLANO",
       "title": "Hacer fetch de remotos automáticamente",

@@ -1,4 +1,4 @@
-import { type MouseEvent, useEffect, useRef, useState } from "react";
+import { type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { FileChange } from "@/lib/api";
 import { summarizeFiles } from "@/lib/changeSummary";
@@ -12,7 +12,9 @@ import { useRepo } from "@/store/repo";
 import { useUi, FileMenuKind, MenuKind } from "@/store/ui";
 import { ChangeTypeCounts } from "@/features/changes/ChangeTypeCounts";
 import { canRestoreCommittedFile } from "@/features/changes/committedFileMenu";
-import { ChangedFileList, FileViewToggle } from "@/features/changes/file-list";
+import { ChangedFileList } from "@/features/changes/file-list";
+import { WorkingDisplayPopover } from "@/features/changes/WorkingDisplayPopover";
+import { sortForView } from "@/features/changes/workingChangesModel";
 import { SelectionViewToggle } from "./SelectionViewToggle";
 import { rangeDisclosure, rangeDisplay, selectedCommitsInRange } from "./rangeSelection";
 
@@ -36,6 +38,8 @@ export function RangeSelectionInspector({ base, head }: { base: string; head: st
   const openMenu = useUi((s) => s.openMenu);
   const view = useUi((s) => s.fileListView);
   const setView = useUi((s) => s.setFileListView);
+  const sort = useUi((s) => s.fileListSort);
+  const setSort = useUi((s) => s.setFileListSort);
 
   const { swapped, left, right } = rangeDisplay(graph, selectedCommits, base, head);
   const leftShort = left?.shortId ?? base.slice(0, 7);
@@ -97,6 +101,7 @@ export function RangeSelectionInspector({ base, head }: { base: string; head: st
   const centerView = useCenterView();
   const activePath = activeCommittedFilePath(centerView, selectedFile);
   const cursorPath = selectedFile?.source === "commit" ? selectedFile.path : null;
+  const displayFiles = useMemo(() => sortForView(files, view, sort), [files, view, sort]);
 
   const reviewAll = () => {
     compareRange(
@@ -203,7 +208,12 @@ export function RangeSelectionInspector({ base, head }: { base: string; head: st
       {files.length > 0 && (
         <div className="flex items-center justify-between px-2">
           <ChangeTypeCounts summary={summarizeFiles(files)} />
-          <FileViewToggle view={view} onChange={setView} />
+          <WorkingDisplayPopover
+            view={view}
+            sort={sort}
+            onViewChange={setView}
+            onSortChange={setSort}
+          />
         </div>
       )}
 
@@ -215,7 +225,7 @@ export function RangeSelectionInspector({ base, head }: { base: string; head: st
         <p className="px-2 text-[13px] text-neutral-400">{t("rangeSelection.empty")}</p>
       ) : (
         <ChangedFileList
-          files={files}
+          files={displayFiles}
           view={view}
           activePath={activePath}
           cursorPath={cursorPath}

@@ -29,10 +29,10 @@ const sectionLabel = "mb-1.5 text-[11px] font-semibold uppercase tracking-wider 
 export function WorkingDisplayPopover({
   view,
   sort,
-  groupBy,
-  stagingOrder,
-  trackedOrder,
-  showGrouping,
+  groupBy = StagingGroupBy.StagedUnstaged,
+  stagingOrder = StagingOrder.UnstagedFirst,
+  trackedOrder = TrackedOrder.TrackedFirst,
+  showGrouping = false,
   onViewChange,
   onSortChange,
   onGroupByChange,
@@ -41,15 +41,15 @@ export function WorkingDisplayPopover({
 }: {
   view: FileListView;
   sort: FileListSort;
-  groupBy: StagingGroupBy;
-  stagingOrder: StagingOrder;
-  trackedOrder: TrackedOrder;
-  showGrouping: boolean;
+  groupBy?: StagingGroupBy;
+  stagingOrder?: StagingOrder;
+  trackedOrder?: TrackedOrder;
+  showGrouping?: boolean;
   onViewChange: (view: FileListView) => void;
   onSortChange: (sort: FileListSort) => void;
-  onGroupByChange: (groupBy: StagingGroupBy) => void;
-  onStagingOrderChange: (order: StagingOrder) => void;
-  onTrackedOrderChange: (order: TrackedOrder) => void;
+  onGroupByChange?: (groupBy: StagingGroupBy) => void;
+  onStagingOrderChange?: (order: StagingOrder) => void;
+  onTrackedOrderChange?: (order: TrackedOrder) => void;
 }) {
   const { t } = useTranslation("changes");
   const isTree = view === FileListView.Tree;
@@ -68,14 +68,15 @@ export function WorkingDisplayPopover({
               "inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border px-2 text-[12px] font-medium transition-colors",
               "border-black/10 bg-black/[0.02] text-neutral-700 hover:bg-black/[0.05]",
               "dark:border-white/10 dark:bg-white/[0.03] dark:text-neutral-200 dark:hover:bg-white/[0.07]",
-              "data-popup-open:border-[color:var(--accent)]/40 data-popup-open:bg-[var(--accent)]/10 data-popup-open:text-[color:var(--accent)]",
+              "data-popup-open:border-[color:var(--accent)]/40 data-popup-open:bg-[var(--accent-soft)] data-popup-open:text-[color:var(--accent)]",
+              "dark:data-popup-open:border-[color:var(--accent)]/40 dark:data-popup-open:bg-[var(--accent-soft)] dark:data-popup-open:text-[color:var(--accent)]",
               focusRing,
             )}
           />
         }
       >
         <span>{activeViewLabel}</span>
-        <SlidersIcon className="h-3.5 w-3.5 shrink-0" />
+        <SlidersIcon className="h-3 w-3 shrink-0" />
       </PopoverTrigger>
       <PopoverContent
         align="end"
@@ -169,7 +170,7 @@ export function WorkingDisplayPopover({
                             : "text-neutral-600 hover:bg-black/[0.04] dark:text-neutral-300 dark:hover:bg-white/[0.05]",
                           focusRing,
                         )}
-                        onClick={() => onGroupByChange(value)}
+                        onClick={() => onGroupByChange?.(value)}
                       >
                         <span>{label}</span>
                         {selected && (
@@ -194,7 +195,7 @@ export function WorkingDisplayPopover({
                         type="button"
                         aria-pressed={trackedOrder === TrackedOrder.TrackedFirst}
                         className={segBtn(trackedOrder === TrackedOrder.TrackedFirst)}
-                        onClick={() => onTrackedOrderChange(TrackedOrder.TrackedFirst)}
+                        onClick={() => onTrackedOrderChange?.(TrackedOrder.TrackedFirst)}
                       >
                         {t("displayPopover.trackedFirst")}
                       </button>
@@ -202,7 +203,7 @@ export function WorkingDisplayPopover({
                         type="button"
                         aria-pressed={trackedOrder === TrackedOrder.UntrackedFirst}
                         className={segBtn(trackedOrder === TrackedOrder.UntrackedFirst)}
-                        onClick={() => onTrackedOrderChange(TrackedOrder.UntrackedFirst)}
+                        onClick={() => onTrackedOrderChange?.(TrackedOrder.UntrackedFirst)}
                       >
                         {t("displayPopover.untrackedFirst")}
                       </button>
@@ -213,7 +214,7 @@ export function WorkingDisplayPopover({
                         type="button"
                         aria-pressed={stagingOrder === StagingOrder.UnstagedFirst}
                         className={segBtn(stagingOrder === StagingOrder.UnstagedFirst)}
-                        onClick={() => onStagingOrderChange(StagingOrder.UnstagedFirst)}
+                        onClick={() => onStagingOrderChange?.(StagingOrder.UnstagedFirst)}
                       >
                         {t("displayPopover.unstagedFirst")}
                       </button>
@@ -221,7 +222,7 @@ export function WorkingDisplayPopover({
                         type="button"
                         aria-pressed={stagingOrder === StagingOrder.StagedFirst}
                         className={segBtn(stagingOrder === StagingOrder.StagedFirst)}
-                        onClick={() => onStagingOrderChange(StagingOrder.StagedFirst)}
+                        onClick={() => onStagingOrderChange?.(StagingOrder.StagedFirst)}
                       >
                         {t("displayPopover.stagedFirst")}
                       </button>

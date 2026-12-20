@@ -75,10 +75,7 @@
   "viewToggle": {
     "changesViewAria": "更改视图",
     "stagingArea": "暂存区",
-    "include": "包含",
-    "fileListViewAria": "文件列表视图",
-    "path": "路径",
-    "tree": "目录树"
+    "include": "包含"
   },
   "displayPopover": {
     "triggerAria": "显示选项：{{view}}",

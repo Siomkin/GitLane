@@ -78,12 +78,6 @@
         "lorelei": "Lorelei"
       }
     },
-    "navigator": {
-      "section": "分支与标签导航",
-      "ariaLabel": "分支和标签分组方式",
-      "tree": "树形分组",
-      "flat": "平铺列表"
-    },
     "backgroundFetch": {
       "section": "后台获取",
       "title": "自动获取远程仓库",

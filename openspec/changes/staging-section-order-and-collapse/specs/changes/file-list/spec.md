@@ -4,7 +4,7 @@
 
 ### Requirement: Working Changes inspector provides an inline display options popover
 
-The Working Changes inspector SHALL display a compact options trigger showing the active view (`List` or `Tree`) with a sliders icon on the right, opening an inline popover for **View** (`List` | `Tree`), **Sort By** (`Path` | `Name`), and (in Staging-area view) **Group By** (`Staged & Unstaged` | `Tracked & Untracked`) and **Order**. All selections SHALL persist across repository switches and app restarts; corrupt values MUST degrade safely to defaults.
+The Working Changes, Commit, Merged Selection, and Range Selection inspectors SHALL display a compact options trigger showing the active view (`List` or `Tree`) with a sliders icon on the right, opening an inline popover for **View** (`List` | `Tree`), **Sort By** (`Path` | `Name`), and (in Working Changes Staging-area view) **Group By** (`Staged & Unstaged` | `Tracked & Untracked`) and **Order**. All selections SHALL persist across repository switches and app restarts; corrupt values MUST degrade safely to defaults.
 
 #### Scenario: Keyboard users can identify the selected display options
 

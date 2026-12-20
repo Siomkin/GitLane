@@ -78,12 +78,6 @@
         "lorelei": "Lorelei"
       }
     },
-    "navigator": {
-      "section": "BRANCH & TAG NAVIGATOR",
-      "ariaLabel": "Branch and tag grouping",
-      "tree": "Tree",
-      "flat": "Flat"
-    },
     "backgroundFetch": {
       "section": "BACKGROUND FETCH",
       "title": "Automatically fetch remotes",

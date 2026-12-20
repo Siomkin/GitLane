@@ -38,7 +38,7 @@ Issue #785 asks for staged-first ordering and collapsible sections. This change 
 - Do not include `Collapse all` / `Expand all` actions in the popover.
 - Do not change default grouping (`Staged & Unstaged`), default section order (`Unstaged first`), default view (`List`), or default sort (`Path`).
 - Do not make the **Conflicts** section collapsible — unresolved conflicts are mandatory git state that must stay visible above the file sections.
-- Do not change file ordering inside multi-file Review All (`ChangesWorkspace`), `CommitInspector`, or `MergedSelectionInspector`.
+- Do not change file ordering inside multi-file Review All (`StackedReview`).
 - No Rust, `libgit2`, `git` CLI, Tauri plugin, or IPC changes.
 
 ## Impact
@@ -50,5 +50,5 @@ Issue #785 asks for staged-first ordering and collapsible sections. This change 
   - Collapsible section header with independent sibling control: `SectionHeader` (`src/components/navigation/branch-navigator/rows/SectionHeader.tsx`).
   - Tri-state include row/folder rollup model: `includeRows`, `includeRowsByPath`, `rollupState`, `includeTarget` in `src/features/changes/includeList.ts`.
   - Contextual `h-8` sub-bar below `ReviewHeader` in `src/features/review/ReviewWorkspace.tsx`.
-- **Affected files:** `src/lib/ui.ts`, `src/store/ui/appearance.ts`, `src/store/ui/exports.ts`, `src/store/ui.ts`, `src/components/ui/icons.tsx`, `src/features/changes/file-list/ChangedFileList.tsx`, `src/features/changes/workingChangesModel.ts`, `src/features/changes/WorkingDisplayPopover.tsx`, `src/features/changes/WorkingFileSection.tsx`, `src/features/changes/StagingSections.tsx`, `src/features/changes/file-list/useFileFilter.ts`, `src/store/guardedExits.ts`, `src/features/changes/TrackedFileSection.tsx`, `src/features/changes/WorkingInspector.tsx`, `src/features/changes/IncludeFileSection.tsx`, `src/features/review/ReviewWorkspace.tsx`, `src/lib/i18n/locales/{en,de,es,fr,ru,zh-CN}/{changes,review}.json`, and co-located unit tests.
+- **Shared Display Options Popover across changed-files inspectors:** Replace `FileViewToggle` (`Path | Tree`) with `WorkingDisplayPopover` across `WorkingInspector`, `CommitInspector`, `MergedSelectionInspector`, and `RangeSelectionInspector` (`View: List | Tree` and `Sort by: Path | Name` everywhere; Staging-only `Group by` and `Order` shown only in Working Changes Staging-area view). Remove the superseded `FileViewToggle` and its dead locale keys.
 - **Secrets / auth / IPC risk:** None. Strictly frontend layout and non-sensitive UI view preferences; no credentials, tokens, or IPC commands are added or modified.

@@ -75,10 +75,7 @@
   "viewToggle": {
     "changesViewAria": "Vue des modifications",
     "stagingArea": "Zone d’index",
-    "include": "Inclure",
-    "fileListViewAria": "Vue de la liste de fichiers",
-    "path": "Chemin",
-    "tree": "Arborescence"
+    "include": "Inclure"
   },
   "displayPopover": {
     "triggerAria": "Options d’affichage : {{view}}",

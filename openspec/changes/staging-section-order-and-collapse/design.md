@@ -97,10 +97,10 @@ Create a pure `.ts` module (no React, no Zustand) with focused unit tests (`work
 Build a dedicated component using `Popover`, `PopoverTrigger`, and `PopoverContent` from `src/components/ui/popover.tsx`:
 - **Trigger:** Compact button on the right of the counts row displaying the active view label (`List` when `FileListView.Path`, `Tree` when `FileListView.Tree`) + `SlidersIcon` (new prop-only SVG icon added to `src/components/ui/icons.tsx`) on the right. Uses accent-tinted border/fill when open and subtle neutral border when closed, with `focusRing` and `dark:` variants.
 - **Accessibility:** Give each set of options a localized `role="group"` label. Use native buttons with `aria-pressed` and visible `focusRing` for every option, including Group By checkmark rows. Keep exactly one selected option per group.
-- **Popover content** (`w-[256px]`, `align="end"`, `sideOffset={6}`):
+- **Inline display options popover across all changed-files inspectors:** `WorkingInspector`, `CommitInspector`, `MergedSelectionInspector`, and `RangeSelectionInspector` all use `WorkingDisplayPopover` (`View: List | Tree`, `Sort by: Path | Name`; Staging-only `Group by` and `Order` only when `showGrouping` is true), removing the superseded `FileViewToggle`. `StackedReview` keeps its backend/tree ordering.
   - **`VIEW`**: full-width compact segmented pill `[ List | Tree ]` (same dark/light pill treatment as `FileViewToggle`).
   - **`SORT BY`**: full-width compact segmented pill `[ Path | Name ]`, `disabled` + dimmed when `view === FileListView.Tree` (with tooltip/title explaining sort applies to List view).
-  - When `showGrouping` is true (Staging-area view; hidden in Include view where `ChangesViewToggle` explicitly selects the single merged list):
+  - When `showGrouping` is true (Staging-area view; hidden in Include view, `CommitInspector`, `MergedSelectionInspector`, and `RangeSelectionInspector`):
     - Divider + **`GROUP BY`**: two checkmark rows (`Staged & Unstaged` / `Tracked & Untracked`) using `CheckIcon`.
     - **`ORDER`**: full-width compact segmented pill (`[ Unstaged first | Staged first ]` when `StagedUnstaged`, `[ Tracked first | Untracked first ]` when `TrackedUntracked`).
 

@@ -75,10 +75,7 @@
   "viewToggle": {
     "changesViewAria": "Vista de cambios",
     "stagingArea": "Área de preparación",
-    "include": "Incluir",
-    "fileListViewAria": "Vista de lista de archivos",
-    "path": "Ruta",
-    "tree": "Árbol"
+    "include": "Incluir"
   },
   "displayPopover": {
     "triggerAria": "Opciones de visualización: {{view}}",

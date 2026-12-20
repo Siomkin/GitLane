@@ -75,10 +75,7 @@
   "viewToggle": {
     "changesViewAria": "Änderungsansicht",
     "stagingArea": "Staging-Bereich",
-    "include": "Einbeziehen",
-    "fileListViewAria": "Dateilisten-Ansicht",
-    "path": "Pfad",
-    "tree": "Baum"
+    "include": "Einbeziehen"
   },
   "displayPopover": {
     "triggerAria": "Anzeigeoptionen: {{view}}",

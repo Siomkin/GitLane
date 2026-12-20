@@ -78,12 +78,6 @@
         "lorelei": "Lorelei"
       }
     },
-    "navigator": {
-      "section": "НАВИГАТОР ВЕТОК И ТЕГОВ",
-      "ariaLabel": "Группировка веток и тегов",
-      "tree": "Дерево",
-      "flat": "Список"
-    },
     "backgroundFetch": {
       "section": "ФОНОВЫЙ FETCH",
       "title": "Автоматически получать обновления",

@@ -1,10 +1,10 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CommitNode, FileChange, RepoGraph } from "@/lib/api";
 import { useRepo } from "@/store/repo";
 import { useUi, fileMenuOf, FileMenuKind } from "@/store/ui";
-import { FileListView } from "@/lib/ui";
+import { FileListSort, FileListView } from "@/lib/ui";
 import { summary } from "@/test/repoFixtures";
 import { MergedSelectionInspector } from "./MergedSelectionInspector";
 
@@ -57,6 +57,7 @@ beforeEach(() => {
     stackedReview: null,
     changesAll: false,
     fileListView: FileListView.Path,
+    fileListSort: FileListSort.Path,
     selectionView: "merged",
   });
 });
@@ -83,7 +84,34 @@ describe("MergedSelectionInspector", () => {
     // The aggregated file list and review entry are present.
     expect(screen.getByText("app.ts")).toBeInTheDocument();
     expect(screen.getByText("review all →")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Tree" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Display options: List" })).toBeInTheDocument();
+  });
+
+  it("uses the display options popover to sort by Name and switch to Tree view", async () => {
+    const user = userEvent.setup();
+    useRepo.setState({
+      selectedCommits: ["c3", "c2", "c1"],
+      selectionDiff: {
+        commits: ["c3", "c2", "c1"],
+        files: [file("docs/zebra.md", "M"), file("src/alpha.ts", "A")],
+        loading: false,
+        error: null,
+      },
+    });
+    render(<MergedSelectionInspector />);
+    expect(screen.getAllByRole("listitem").map((el) => el.textContent)[0]).toContain("zebra.md");
+
+    await user.click(screen.getByRole("button", { name: "Display options: List" }));
+    expect(await screen.findByRole("group", { name: "View" })).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Group by" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Order" })).not.toBeInTheDocument();
+
+    await user.click(within(screen.getByRole("group", { name: "Sort by" })).getByRole("button", { name: "Name" }));
+    expect(screen.getAllByRole("listitem").map((el) => el.textContent)[0]).toContain("alpha.ts");
+
+    await user.click(within(screen.getByRole("group", { name: "View" })).getByRole("button", { name: "Tree" }));
+    expect(screen.getByText("docs")).toBeInTheDocument();
+    expect(screen.getByText("src")).toBeInTheDocument();
   });
 
   it("renders the merged list for a non-contiguous selection too (no hint)", () => {

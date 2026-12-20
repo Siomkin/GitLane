@@ -75,10 +75,7 @@
   "viewToggle": {
     "changesViewAria": "Режим просмотра изменений",
     "stagingArea": "Индекс",
-    "include": "Включить",
-    "fileListViewAria": "Вид списка файлов",
-    "path": "Путь",
-    "tree": "Дерево"
+    "include": "Включить"
   },
   "displayPopover": {
     "triggerAria": "Параметры отображения: {{view}}",

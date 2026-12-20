@@ -307,7 +307,6 @@
   "src/features/changes/commitTree.ts": 100,
   "src/features/changes/file-list/ChangedFileList.tsx": 97.4,
   "src/features/changes/file-list/FileFilterField.tsx": 100,
-  "src/features/changes/file-list/FileViewToggle.tsx": 80,
   "src/features/changes/file-list/index.ts": 100,
   "src/features/changes/file-list/treeRows.tsx": 90,
   "src/features/changes/file-list/types.ts": 100,
