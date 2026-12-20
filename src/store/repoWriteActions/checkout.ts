@@ -45,29 +45,32 @@ export function createCheckoutActions(
     checkoutRemoteBranch: (remote, branch) => {
       // Becomes "update" once the probe finds the branch in another worktree.
       const feedback = { mode: "checkout" as CheckoutFeedbackMode };
+      const pendingRef = remote ? `${remote}/${branch}` : branch;
       return runPendingCheckout(
         set,
         get,
-        { ref: `${remote}/${branch}`, kind: "remote", label: branch, mode: () => feedback.mode },
+        { ref: pendingRef, kind: "remote", label: branch, mode: () => feedback.mode },
         (summary, owner, endProgress) =>
           checkoutRemoteBranchBody(remote, branch, summary, owner, feedback, endProgress),
       );
     },
 
-    checkoutDetached: (sha) => {
-      const short = sha.slice(0, 7);
+    checkoutDetached: (target, opts) => {
+      const pendingRef = opts?.ref ?? target;
+      const kind = opts?.kind ?? "commit";
+      const label = opts?.label ?? target.slice(0, 7);
       return runPendingCheckout(
         set,
         get,
-        { ref: sha, kind: "commit", label: short },
+        { ref: pendingRef, kind, label },
         (_summary, _owner, endProgress) =>
           runOp(get, async (summary, owner) => {
-            await withCheckoutFeedback(short, () => api.checkout(summary.path, sha, true), {
+            await withCheckoutFeedback(label, () => api.checkout(summary.path, target, true), {
               repoPath: owner.path,
               isCurrent: () => ownerIsCurrent(get, owner),
               endProgress,
             });
-            return t("errors:checkout.detached", { short });
+            return t("errors:checkout.detached", { short: label });
           }),
       );
     },
@@ -213,8 +216,9 @@ export function createCheckoutActions(
     }
     // The update runs in that worktree, so hold its checkout slot as well: a
     // checkout started from that worktree's own tab must not run alongside it.
+    const pendingRef = remote ? `${remote}/${branch}` : branch;
     const releaseHolder = existingWorktree
-      ? claimCheckout(set, get, existingWorktree.path, { ref: `${remote}/${branch}`, kind: "remote" })
+      ? claimCheckout(set, get, existingWorktree.path, { ref: pendingRef, kind: "remote" })
       : () => {};
     set({ loading: true, error: null });
     try {

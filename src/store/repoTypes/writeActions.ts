@@ -243,7 +243,10 @@ export interface RepoWriteActions {
    * grouped next to this repository's tabs. Resolves "deferred" when a dirty
    * editor put a discard prompt in front of the switch. */
   openWorktree: (worktreePath: string, opts?: { newTab?: boolean }) => Promise<void | "deferred">;
-  checkoutDetached: (sha: string) => Promise<string>;
+  checkoutDetached: (
+    target: string,
+    opts?: { ref?: string; kind?: "commit" | "remote"; label?: string },
+  ) => Promise<string>;
   stageFile: (path: string) => Promise<void>;
   unstageFile: (path: string) => Promise<void>;
   /** Stage every file under a directory at once (Tree-view folder roll-up). */

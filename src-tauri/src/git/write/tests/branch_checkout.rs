@@ -7,6 +7,8 @@ mod equivalent;
 mod hooks;
 mod refuses;
 mod tracking;
+mod unconfigured;
+mod unrelated;
 
 /// `main` at `base`, local `feature` at `base`, `origin/feature` one commit
 /// ahead. Returns (repo, base, remote tip).

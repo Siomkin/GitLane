@@ -32,7 +32,6 @@ export function quickActionItems(ctx: BranchMenuContext): MenuItem[] {
     isRemote,
     existingWorktree: existingWt,
     remoteCheckout,
-    remoteCheckoutHasLocal,
     prsUnsupported,
     pull,
     push,
@@ -41,6 +40,7 @@ export function quickActionItems(ctx: BranchMenuContext): MenuItem[] {
     openWorktree,
     checkoutBranch,
     checkoutRemoteBranch,
+    checkoutDetached,
     openCreatePr,
   } = ctx;
 
@@ -102,6 +102,8 @@ export function quickActionItems(ctx: BranchMenuContext): MenuItem[] {
     });
   }
   if (!isCurrent && !existingWt) {
+    const checkoutRemoteDetached = () =>
+      act(() => checkoutDetached(`refs/remotes/${b}`, { ref: b, kind: "remote", label: b }));
     top.push({
       label: remoteCheckout
         ? i18n.t("navigation:menus.branch.checkoutBranch", { branch: remoteCheckout.branch })
@@ -111,13 +113,15 @@ export function quickActionItems(ctx: BranchMenuContext): MenuItem[] {
       icon: <CheckIcon className="h-4 w-4" />,
       onClick: remoteCheckout
         ? () => act(() => checkoutRemoteBranch(remoteCheckout.remote, remoteCheckout.branch))
-        : () => act(() => checkoutBranch(b)),
+        : isRemote
+          ? checkoutRemoteDetached
+          : () => act(() => checkoutBranch(b)),
     });
-    if (isRemote && remoteCheckoutHasLocal) {
+    if (isRemote && remoteCheckout) {
       top.push({
         label: i18n.t("navigation:menus.branch.checkoutDetached", { branch: b }),
         icon: <HashIcon className="h-4 w-4" />,
-        onClick: () => act(() => checkoutBranch(b)),
+        onClick: checkoutRemoteDetached,
       });
     }
   }

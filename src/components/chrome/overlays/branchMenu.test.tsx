@@ -29,6 +29,7 @@ const realOpenWorktree = useRepo.getState().openWorktree;
 const realOpenCompare = useRepo.getState().openCompare;
 const realCheckoutBranch = useRepo.getState().checkoutBranch;
 const realCheckoutRemoteBranch = useRepo.getState().checkoutRemoteBranch;
+const realCheckoutDetached = useRepo.getState().checkoutDetached;
 const realRebaseOnto = useRepo.getState().rebaseOnto;
 const realResetBranchTo = useRepo.getState().resetBranchTo;
 const realMergeInto = useRepo.getState().mergeInto;
@@ -99,6 +100,7 @@ beforeEach(() => {
     openCompare: realOpenCompare,
     checkoutBranch: realCheckoutBranch,
     checkoutRemoteBranch: realCheckoutRemoteBranch,
+    checkoutDetached: realCheckoutDetached,
     rebaseOnto: realRebaseOnto,
     resetBranchTo: realResetBranchTo,
     mergeInto: realMergeInto,
@@ -1035,18 +1037,27 @@ describe("BranchContextMenu", () => {
 
   it("keeps detached inspection available for an existing local branch", async () => {
     const checkoutRemoteBranch = vi.fn().mockResolvedValue("Checked out feature");
-    const checkoutBranch = vi.fn().mockResolvedValue("detached");
+    const checkoutBranch = vi.fn().mockResolvedValue("Checked out feature");
+    const checkoutDetached = vi.fn().mockResolvedValue("Checked out origin/feature (detached)");
     useRepo.setState({
       branches: [localBranch("feature"), remoteBranch("origin/feature")],
       checkoutRemoteBranch,
       checkoutBranch,
+      checkoutDetached,
     });
     useUi.setState({ menu: { kind: MenuKind.Context, state: { x: 10, y: 10, branch: "origin/feature", isCurrent: false } } });
     render(<BranchContextMenu />);
 
     fireEvent.click(screen.getByRole("menuitem", { name: "Checkout origin/feature detached" }));
 
-    await waitFor(() => expect(checkoutBranch).toHaveBeenCalledWith("origin/feature"));
+    await waitFor(() =>
+      expect(checkoutDetached).toHaveBeenCalledWith("refs/remotes/origin/feature", {
+        ref: "origin/feature",
+        kind: "remote",
+        label: "origin/feature",
+      }),
+    );
+    expect(checkoutBranch).not.toHaveBeenCalled();
     expect(checkoutRemoteBranch).not.toHaveBeenCalled();
   });
 

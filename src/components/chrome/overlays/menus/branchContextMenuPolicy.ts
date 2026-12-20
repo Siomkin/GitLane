@@ -90,7 +90,7 @@ export function deriveBranchContextMenuPolicy({
   const upstream = info?.upstream ?? null;
   const isLocal = info?.kind === BranchKind.Local;
   const isRemote = info?.kind === BranchKind.Remote;
-  const remoteCheckout = remoteTrackingCheckoutCandidate(branch, branches);
+  const remoteCheckout = isRemote ? remoteTrackingCheckoutCandidate(branch, branches) : null;
   const remoteCheckoutHasLocal = remoteCheckout
     ? branches.some(
         (candidate) =>

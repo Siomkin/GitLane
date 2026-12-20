@@ -37,4 +37,36 @@ describe("remoteTrackingCheckoutCandidate", () => {
       ]),
     ).toEqual({ remote: "origin", branch: "feature" });
   });
+
+  it("splits unconfigured git-svn remote refs on the first slash", () => {
+    expect(
+      remoteTrackingCheckoutCandidate("origin/release", [
+        branch({ name: "origin/release", kind: "remote", remote: null }),
+      ]),
+    ).toEqual({ remote: "origin", branch: "release" });
+  });
+
+  it("preserves nested branch paths for unconfigured remote refs", () => {
+    expect(
+      remoteTrackingCheckoutCandidate("origin/feat/x", [
+        branch({ name: "origin/feat/x", kind: "remote", remote: null }),
+      ]),
+    ).toEqual({ remote: "origin", branch: "feat/x" });
+  });
+
+  it("resolves single-segment remote refs with an empty remote prefix", () => {
+    expect(
+      remoteTrackingCheckoutCandidate("git-svn", [
+        branch({ name: "git-svn", kind: "remote", remote: null }),
+      ]),
+    ).toEqual({ remote: "", branch: "git-svn" });
+  });
+
+  it("returns null when the ref is not present as a remote branch", () => {
+    expect(
+      remoteTrackingCheckoutCandidate("origin/release", [
+        branch({ name: "origin/release", kind: "local", remote: null }),
+      ]),
+    ).toBeNull();
+  });
 });

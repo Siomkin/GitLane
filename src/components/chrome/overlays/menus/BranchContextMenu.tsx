@@ -49,6 +49,7 @@ export function BranchContextMenu() {
   const worktrees = useRepo((s) => s.worktrees);
   const checkoutBranch = useRepo((s) => s.checkoutBranch);
   const checkoutRemoteBranch = useRepo((s) => s.checkoutRemoteBranch);
+  const checkoutDetached = useRepo((s) => s.checkoutDetached);
   const renameBranchTo = useRepo((s) => s.renameBranchTo);
   const setUpstreamFor = useRepo((s) => s.setUpstreamFor);
   const pushBranch = useRepo((s) => s.pushBranch);
@@ -129,6 +130,7 @@ export function BranchContextMenu() {
     createPatchAt,
     checkoutBranch,
     checkoutRemoteBranch,
+    checkoutDetached,
     renameBranchTo,
     setUpstreamFor,
     pushBranch,

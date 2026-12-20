@@ -42,6 +42,7 @@ export type BranchMenuContext = BranchContextMenuPolicy & {
   createPatchAt: RepoState["createPatchAt"];
   checkoutBranch: RepoState["checkoutBranch"];
   checkoutRemoteBranch: RepoState["checkoutRemoteBranch"];
+  checkoutDetached: RepoState["checkoutDetached"];
   renameBranchTo: RepoState["renameBranchTo"];
   setUpstreamFor: RepoState["setUpstreamFor"];
   pushBranch: RepoState["pushBranch"];

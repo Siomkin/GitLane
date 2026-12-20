@@ -358,6 +358,43 @@ describe("pending checkout", () => {
     expect(pending()).toEqual({});
   });
 
+  it("checks out a detached remote ref with full label and remote pending state", async () => {
+    invokeMock.mockImplementation(ipc({ delays: { checkout: 1000 } }));
+    const done = useRepo.getState().checkoutDetached("refs/remotes/origin/release", {
+      ref: "origin/release",
+      kind: "remote",
+      label: "origin/release",
+    });
+
+    expect(pending()).toEqual({ "/repo": { ref: "origin/release", kind: "remote" } });
+    await vi.advanceTimersByTimeAsync(CHECKOUT_PROGRESS_DELAY_MS);
+    expect(toasts()).toEqual([
+      expect.objectContaining({ kind: "progress", title: "Checking out origin/release…" }),
+    ]);
+    await vi.runAllTimersAsync();
+    await expect(done).resolves.toBe("Checked out origin/release (detached)");
+    expect(invokeMock).toHaveBeenCalledWith("checkout", {
+      path: "/repo",
+      target: "refs/remotes/origin/release",
+      detached: true,
+    });
+    expect(pending()).toEqual({});
+  });
+
+  it("computes the pending ref without a leading slash for single-segment remote refs", async () => {
+    invokeMock.mockImplementation(ipc());
+    const done = useRepo.getState().checkoutRemoteBranch("", "git-svn");
+    expect(pending()).toEqual({ "/repo": { ref: "git-svn", kind: "remote" } });
+    await vi.runAllTimersAsync();
+    await done;
+    expect(invokeMock).toHaveBeenCalledWith("checkout_remote_branch", {
+      path: "/repo",
+      remote: "",
+      branch: "git-svn",
+    });
+    expect(pending()).toEqual({});
+  });
+
   it("does not block a checkout while another repository has one pending", async () => {
     invokeMock.mockImplementation(ipc());
     useRepo.setState({ checkoutPending: { "/other": { ref: "main", kind: "local" } } });
