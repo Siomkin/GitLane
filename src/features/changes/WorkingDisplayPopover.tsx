@@ -22,39 +22,36 @@ const segBtn = (active: boolean) =>
 
 const sectionLabel = "mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-neutral-400";
 
-/** Inline display options popover for the Working Changes inspector: layout
- * (`List` | `Tree`), sort order (`Path` | `Name`, List view only), and in
- * Staging-area view, grouping (`Staged & Unstaged` | `Tracked & Untracked`)
- * and adaptive section order. */
-export function WorkingDisplayPopover({
-  view,
-  sort,
-  groupBy = StagingGroupBy.StagedUnstaged,
-  stagingOrder = StagingOrder.UnstagedFirst,
-  trackedOrder = TrackedOrder.TrackedFirst,
-  showGrouping = false,
-  onViewChange,
-  onSortChange,
-  onGroupByChange,
-  onStagingOrderChange,
-  onTrackedOrderChange,
-}: {
+type WorkingDisplayBaseProps = {
   view: FileListView;
   sort: FileListSort;
-  groupBy?: StagingGroupBy;
-  stagingOrder?: StagingOrder;
-  trackedOrder?: TrackedOrder;
-  showGrouping?: boolean;
   onViewChange: (view: FileListView) => void;
   onSortChange: (sort: FileListSort) => void;
-  onGroupByChange?: (groupBy: StagingGroupBy) => void;
-  onStagingOrderChange?: (order: StagingOrder) => void;
-  onTrackedOrderChange?: (order: TrackedOrder) => void;
-}) {
+};
+
+type WorkingDisplayGroupingProps = {
+  showGrouping: boolean;
+  groupBy: StagingGroupBy;
+  stagingOrder: StagingOrder;
+  trackedOrder: TrackedOrder;
+  onGroupByChange: (groupBy: StagingGroupBy) => void;
+  onStagingOrderChange: (order: StagingOrder) => void;
+  onTrackedOrderChange: (order: TrackedOrder) => void;
+};
+
+export type WorkingDisplayPopoverProps =
+  | (WorkingDisplayBaseProps & { showGrouping?: false })
+  | (WorkingDisplayBaseProps & WorkingDisplayGroupingProps);
+
+/** Inline display options popover for file-list inspectors: layout (`List` |
+ * `Tree`), sort order (`Path` | `Name`, List view only), and when grouping is
+ * enabled in Working Changes' Staging-area view, grouping (`Staged & Unstaged`
+ * | `Tracked & Untracked`) and adaptive section order. */
+export function WorkingDisplayPopover(props: WorkingDisplayPopoverProps) {
+  const { view, sort, onViewChange, onSortChange } = props;
   const { t } = useTranslation("changes");
   const isTree = view === FileListView.Tree;
   const activeViewLabel = isTree ? t("displayPopover.tree") : t("displayPopover.list");
-  const isTrackedGrouping = groupBy === StagingGroupBy.TrackedUntracked;
   const sortDisabledTitle = isTree ? t("displayPopover.sortDisabledInTree") : undefined;
 
   return (
@@ -140,7 +137,7 @@ export function WorkingDisplayPopover({
             </div>
           </div>
 
-          {showGrouping && (
+          {props.showGrouping && (
             <>
               <div className="border-t border-black/10 dark:border-white/10" />
 
@@ -157,7 +154,7 @@ export function WorkingDisplayPopover({
                       [StagingGroupBy.TrackedUntracked, t("displayPopover.groupTrackedUntracked")],
                     ] as const
                   ).map(([value, label]) => {
-                    const selected = groupBy === value;
+                    const selected = props.groupBy === value;
                     return (
                       <button
                         key={value}
@@ -170,7 +167,7 @@ export function WorkingDisplayPopover({
                             : "text-neutral-600 hover:bg-black/[0.04] dark:text-neutral-300 dark:hover:bg-white/[0.05]",
                           focusRing,
                         )}
-                        onClick={() => onGroupByChange?.(value)}
+                        onClick={() => props.onGroupByChange(value)}
                       >
                         <span>{label}</span>
                         {selected && (
@@ -189,21 +186,21 @@ export function WorkingDisplayPopover({
                   aria-label={t("displayPopover.order")}
                   className="flex rounded-lg bg-black/[0.06] p-0.5 dark:bg-white/[0.06]"
                 >
-                  {isTrackedGrouping ? (
+                  {props.groupBy === StagingGroupBy.TrackedUntracked ? (
                     <>
                       <button
                         type="button"
-                        aria-pressed={trackedOrder === TrackedOrder.TrackedFirst}
-                        className={segBtn(trackedOrder === TrackedOrder.TrackedFirst)}
-                        onClick={() => onTrackedOrderChange?.(TrackedOrder.TrackedFirst)}
+                        aria-pressed={props.trackedOrder === TrackedOrder.TrackedFirst}
+                        className={segBtn(props.trackedOrder === TrackedOrder.TrackedFirst)}
+                        onClick={() => props.onTrackedOrderChange(TrackedOrder.TrackedFirst)}
                       >
                         {t("displayPopover.trackedFirst")}
                       </button>
                       <button
                         type="button"
-                        aria-pressed={trackedOrder === TrackedOrder.UntrackedFirst}
-                        className={segBtn(trackedOrder === TrackedOrder.UntrackedFirst)}
-                        onClick={() => onTrackedOrderChange?.(TrackedOrder.UntrackedFirst)}
+                        aria-pressed={props.trackedOrder === TrackedOrder.UntrackedFirst}
+                        className={segBtn(props.trackedOrder === TrackedOrder.UntrackedFirst)}
+                        onClick={() => props.onTrackedOrderChange(TrackedOrder.UntrackedFirst)}
                       >
                         {t("displayPopover.untrackedFirst")}
                       </button>
@@ -212,17 +209,17 @@ export function WorkingDisplayPopover({
                     <>
                       <button
                         type="button"
-                        aria-pressed={stagingOrder === StagingOrder.UnstagedFirst}
-                        className={segBtn(stagingOrder === StagingOrder.UnstagedFirst)}
-                        onClick={() => onStagingOrderChange?.(StagingOrder.UnstagedFirst)}
+                        aria-pressed={props.stagingOrder === StagingOrder.UnstagedFirst}
+                        className={segBtn(props.stagingOrder === StagingOrder.UnstagedFirst)}
+                        onClick={() => props.onStagingOrderChange(StagingOrder.UnstagedFirst)}
                       >
                         {t("displayPopover.unstagedFirst")}
                       </button>
                       <button
                         type="button"
-                        aria-pressed={stagingOrder === StagingOrder.StagedFirst}
-                        className={segBtn(stagingOrder === StagingOrder.StagedFirst)}
-                        onClick={() => onStagingOrderChange?.(StagingOrder.StagedFirst)}
+                        aria-pressed={props.stagingOrder === StagingOrder.StagedFirst}
+                        className={segBtn(props.stagingOrder === StagingOrder.StagedFirst)}
+                        onClick={() => props.onStagingOrderChange(StagingOrder.StagedFirst)}
                       >
                         {t("displayPopover.stagedFirst")}
                       </button>

@@ -96,3 +96,22 @@ describe("useFileFilter Escape", () => {
     }
   });
 });
+
+describe("useFileFilter memoization", () => {
+  it("preserves filtered array identity across rerenders when files and matchQuery are unchanged", () => {
+    const files: FileChange[] = [
+      { path: "src/alpha.ts", status: "M", add: 1, del: 0, binary: false },
+      { path: "src/beta.ts", status: "M", add: 1, del: 0, binary: false },
+    ];
+    const { result, rerender } = renderHook(
+      ({ items }: { items: FileChange[] }) => useFileFilter(items),
+      { initialProps: { items: files } },
+    );
+    act(() => result.current.setQuery("alpha"));
+    const first = result.current.filtered;
+    expect(first).toHaveLength(1);
+
+    rerender({ items: files });
+    expect(result.current.filtered).toBe(first);
+  });
+});

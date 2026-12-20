@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useKeyedState } from "@/hooks/useKeyedState";
 import type { FileChange } from "@/lib/api";
 import { basename } from "@/lib/paths";
@@ -54,7 +54,10 @@ export function useFileFilter(files: FileChange[], resetKey?: string | null) {
   }, [open, setOpen, setQuery]);
 
   const matchQuery = query.trim().toLowerCase();
-  const filtered = filterFilesByName(files, matchQuery);
+  const filtered = useMemo(
+    () => filterFilesByName(files, matchQuery),
+    [files, matchQuery],
+  );
 
   return {
     open,
