@@ -28,39 +28,44 @@ impl RemoteCheckoutUpdate {
     }
 }
 
-/// Whether `remote` is a configured Git remote whose fetch refspecs map
-/// `remote_ref` (and no negative fetch refspec excludes its upstream source).
+/// Whether any configured Git remote has a fetch refspec mapping `remote_ref`
+/// (and no negative fetch refspec on that remote excludes its upstream source).
 /// `git switch --track` fails when this is false (e.g. `git-svn` refs without
-/// `[remote "<name>"]`, single-segment `refs/remotes/<name>` refs, or narrow
-/// fetch refspecs), so callers fall back to `--no-track`.
-pub(super) fn remote_ref_is_trackable(repo: &str, remote: &str, remote_ref: &str) -> bool {
-    if remote.is_empty() {
-        return false;
-    }
+/// `[remote "<name>"]`, unmapped single-segment refs, or narrow/excluded fetch
+/// refspecs), so callers fall back to `--no-track`.
+pub(super) fn remote_ref_is_trackable(repo: &str, remote_ref: &str) -> bool {
     let Ok(repo) = crate::git::read::open(repo) else {
         return false;
     };
-    let Ok(remote) = repo.find_remote(remote) else {
+    let Ok(remotes) = repo.remotes() else {
         return false;
     };
-    let fetch_specs: Vec<_> = remote
-        .refspecs()
-        .filter(|spec| spec.direction() == git2::Direction::Fetch)
-        .collect();
-    let is_excluded = |src_ref: &str| {
-        fetch_specs.iter().any(|spec| {
-            spec.str()
-                .is_ok_and(|raw| negative_refspec_matches(raw, src_ref))
-        })
-    };
-    fetch_specs.iter().any(|spec| {
-        if spec.str().is_ok_and(|raw| raw.starts_with('^')) || !spec.dst_matches(remote_ref) {
+    remotes.iter().any(|name| {
+        let Ok(Some(name)) = name else {
             return false;
-        }
-        spec.rtransform(remote_ref)
-            .ok()
-            .and_then(|buf| buf.as_str().ok().map(str::to_string))
-            .is_some_and(|matched_src| !is_excluded(&matched_src))
+        };
+        let Ok(remote) = repo.find_remote(name) else {
+            return false;
+        };
+        let fetch_specs: Vec<_> = remote
+            .refspecs()
+            .filter(|spec| spec.direction() == git2::Direction::Fetch)
+            .collect();
+        let is_excluded = |src_ref: &str| {
+            fetch_specs.iter().any(|spec| {
+                spec.str()
+                    .is_ok_and(|raw| negative_refspec_matches(raw, src_ref))
+            })
+        };
+        fetch_specs.iter().any(|spec| {
+            if spec.str().is_ok_and(|raw| raw.starts_with('^')) || !spec.dst_matches(remote_ref) {
+                return false;
+            }
+            spec.rtransform(remote_ref)
+                .ok()
+                .and_then(|buf| buf.as_str().ok().map(str::to_string))
+                .is_some_and(|matched_src| !is_excluded(&matched_src))
+        })
     })
 }
 

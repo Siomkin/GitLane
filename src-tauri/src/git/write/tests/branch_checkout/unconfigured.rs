@@ -295,3 +295,50 @@ fn checkout_detached_remote_ref_succeeds_from_unborn_head() {
         "detached checkout must not create a local release branch"
     );
 }
+
+#[test]
+fn checkout_remote_branch_tracks_custom_fetch_destination_prefix() {
+    let repo = TempRepo::new("checkout-custom-fetch-dest");
+    repo.git_ok(&["init", "-q", "-b", "main"]);
+    repo.git_ok(&["config", "user.name", "GitLane Test"]);
+    repo.git_ok(&["config", "user.email", "gitlane@example.test"]);
+    repo.git_ok(&["config", "commit.gpgsign", "false"]);
+    std::fs::write(repo.0.join("base.txt"), "base\n").unwrap();
+    repo.git_ok(&["add", "base.txt"]);
+    repo.git_ok(&["commit", "-q", "-m", "base"]);
+    let tip = rev_parse(&repo, "HEAD");
+    repo.git_ok(&["remote", "add", "origin", "https://example.test/repo.git"]);
+    repo.git_ok(&[
+        "config",
+        "remote.origin.fetch",
+        "+refs/heads/*:refs/remotes/mirror/*",
+    ]);
+    repo.git_ok(&["update-ref", "refs/remotes/mirror/release", &tip]);
+
+    checkout_remote_branch(repo.path(), "mirror", "release")
+        .expect("custom fetch destination prefix should track configured remote");
+
+    assert_eq!(rev_parse(&repo, "HEAD"), tip);
+    assert_eq!(
+        String::from_utf8_lossy(&repo.git(&["rev-parse", "--abbrev-ref", "HEAD"]).stdout).trim(),
+        "release"
+    );
+    let upstream = repo.git(&["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"]);
+    assert!(
+        upstream.status.success(),
+        "custom fetch destination should configure upstream tracking\nstderr:\n{}",
+        String::from_utf8_lossy(&upstream.stderr),
+    );
+    assert_eq!(
+        String::from_utf8_lossy(&upstream.stdout).trim(),
+        "mirror/release"
+    );
+    assert_eq!(
+        String::from_utf8_lossy(&repo.git(&["config", "branch.release.remote"]).stdout).trim(),
+        "origin"
+    );
+    assert_eq!(
+        String::from_utf8_lossy(&repo.git(&["config", "branch.release.merge"]).stdout).trim(),
+        "refs/heads/release"
+    );
+}

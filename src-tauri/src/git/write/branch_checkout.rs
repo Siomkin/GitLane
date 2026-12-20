@@ -81,7 +81,7 @@ pub fn checkout_remote_branch(
     };
     let local_ref = format!("refs/heads/{branch}");
     if !ref_exists(repo, &local_ref) {
-        let track_flag = if remote_ref_is_trackable(repo, remote, &remote_ref) {
+        let track_flag = if remote_ref_is_trackable(repo, &remote_ref) {
             "--track"
         } else {
             "--no-track"
