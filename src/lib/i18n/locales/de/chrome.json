@@ -245,5 +245,49 @@
   "shortcuts": {
     "reviewingCommits_one": "{{count}} Commit im Review",
     "reviewingCommits_other": "{{count}} Commits im Review"
+  },
+  "mergeHistory": {
+    "title": "Lokaler Merge-Verlauf",
+    "stepCount_one": "{{count}} Schritt",
+    "stepCount_other": "{{count}} Schritte",
+    "back": "Merge rückgängig",
+    "forward": "Merge wiederholen",
+    "backTooltip": "Zurück: Merge {{source}} → {{branch}} rückgängig machen ({{shortOid}})",
+    "forwardTooltip": "Vorwärts: Merge {{source}} → {{branch}} wiederherstellen ({{shortOid}})",
+    "triggerWithAction": "Wiederherstellen & Merge-Verlauf — {{action}}",
+    "confirmTitle": "{{branch}} auf {{target}} zurücksetzen?",
+    "empty": "Keine lokalen Merges auf {{branch}} erfasst.",
+    "emptyGeneric": "Keine lokalen Merges auf dem aktuellen Branch erfasst.",
+    "truncated": "Zeigt die neuesten Merges. Öffne die vollständige Reflog-Wiederherstellung für ältere Einträge.",
+    "refreshFailed": "Merge-Verlauf konnte nicht aktualisiert werden — letzte bekannte Liste wird angezeigt.",
+    "openReflog": "Vollständige Reflog-Wiederherstellung öffnen…",
+    "status": {
+      "active": "Aktiv",
+      "undone": "Rückgängig",
+      "unavailable": "Nicht verfügbar"
+    },
+    "row": {
+      "mergeCommit": "Merge-Commit",
+      "fastForward": "Fast-Forward",
+      "backHint": "Klicken, um zu {{shortOid}} zurückzugehen",
+      "forwardHint": "Klicken, um zu {{shortOid}} vorzugehen",
+      "missingCommit": "Commit {{shortOid}} ist nicht mehr in diesem Repository vorhanden"
+    },
+    "disabled": {
+      "noRepo": "Repository öffnen, um den Merge-Verlauf zu nutzen",
+      "inConflict": "Aktiven Konfliktvorgang zuerst abschließen oder abbrechen",
+      "unborn": "Noch keine Commits auf dem aktuellen Branch",
+      "detached": "Abgekoppelter HEAD — zu einem Branch wechseln, um den Merge-Verlauf zu nutzen",
+      "readError": "Reflog des aktuellen Branches konnte nicht gelesen werden",
+      "gcMissing": "Ursprünglicher Merge-Commit ist nicht mehr in diesem Repository vorhanden",
+      "noBack": "Kein Merge zum Rückgängigmachen auf {{branch}}",
+      "noForward": "Kein Merge zum Wiederholen auf {{branch}}"
+    },
+    "toast": {
+      "undidTitle": "Merge {{source}} → {{branch}} rückgängig gemacht",
+      "undidBody": "Branch zurückgesetzt auf {{shortOid}}",
+      "restoredTitle": "Merge {{source}} → {{branch}} wiederhergestellt",
+      "restoredBody": "Branch zurück auf Merge-Commit {{shortOid}}"
+    }
   }
 }

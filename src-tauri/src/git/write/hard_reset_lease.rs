@@ -18,7 +18,11 @@ mod scope;
 #[cfg(all(test, unix))]
 mod golden_tests;
 
-pub(super) use capture::{capture, ensure_source_is_checked_out, validate_at_mutation_boundary};
+pub(super) use capture::{
+    capture, capture_for_expected_head, ensure_source_is_checked_out,
+    validate_at_mutation_boundary, validate_clean_at_mutation_boundary,
+    validate_confirmed_merge_step_at_mutation_boundary,
+};
 pub(super) use fingerprint::preview_tracked_changes;
 pub(super) use obstructions::preview_untracked_obstructions;
 // The reset runs these test windows around its mutation; outside tests they

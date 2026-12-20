@@ -9,6 +9,7 @@ import { createCheckoutActions } from "./repoWriteActions/checkout";
 import { createCommitActions } from "./repoWriteActions/commits";
 import { createFileActions } from "./repoWriteActions/files";
 import { createHistoryActions } from "./repoWriteActions/history";
+import { createMergeHistoryActions } from "./repoWriteActions/mergeHistory";
 import { createPatchActions } from "./repoWriteActions/patches";
 import { createRemoteActions } from "./repoWriteActions/remotes";
 import { createStagingActions } from "./repoWriteActions/staging";
@@ -22,6 +23,7 @@ export function createRepoWriteActions(set: RepoSet, get: RepoGet) {
     ...createCheckoutActions(set, get),
     ...createBranchActions(set, get),
     ...createHistoryActions(get),
+    ...createMergeHistoryActions(get),
     ...createTagActions(set, get),
     ...createPatchActions(get),
     ...createStashActions(get),

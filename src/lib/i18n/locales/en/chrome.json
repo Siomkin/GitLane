@@ -245,5 +245,49 @@
   "shortcuts": {
     "reviewingCommits_one": "Reviewing {{count}} commit",
     "reviewingCommits_other": "Reviewing {{count}} commits"
+  },
+  "mergeHistory": {
+    "title": "Local merge history",
+    "stepCount_one": "{{count}} step",
+    "stepCount_other": "{{count}} steps",
+    "back": "Undo merge",
+    "forward": "Redo merge",
+    "backTooltip": "Back: undo merge {{source}} → {{branch}}, return to {{shortOid}}",
+    "forwardTooltip": "Forward: redo merge {{source}} → {{branch}} ({{shortOid}})",
+    "triggerWithAction": "Recover & local merge history — {{action}}",
+    "confirmTitle": "Reset {{branch}} to {{target}}?",
+    "empty": "No local merges recorded on {{branch}}.",
+    "emptyGeneric": "No local merges recorded on the current branch.",
+    "truncated": "Showing the most recent merges. Open full Reflog recovery for older entries.",
+    "refreshFailed": "Could not refresh merge history — showing the last known list.",
+    "openReflog": "Open full Reflog recovery…",
+    "status": {
+      "active": "Active",
+      "undone": "Undone",
+      "unavailable": "Unavailable"
+    },
+    "row": {
+      "mergeCommit": "Merge commit",
+      "fastForward": "Fast-forward",
+      "backHint": "Click to step Back to {{shortOid}}",
+      "forwardHint": "Click to step Forward to {{shortOid}}",
+      "missingCommit": "Commit {{shortOid}} is no longer in this repository"
+    },
+    "disabled": {
+      "noRepo": "Open a repository to use merge history",
+      "inConflict": "Finish or abort the active conflict operation first",
+      "unborn": "No commits on the current branch yet",
+      "detached": "Detached HEAD — switch to a branch to use merge history",
+      "readError": "Could not read the current branch reflog",
+      "gcMissing": "Original merge commit is no longer in this repository",
+      "noBack": "No merge to undo on {{branch}}",
+      "noForward": "No merge to redo on {{branch}}"
+    },
+    "toast": {
+      "undidTitle": "Undid merge {{source}} → {{branch}}",
+      "undidBody": "Branch returned to {{shortOid}}",
+      "restoredTitle": "Restored merge {{source}} → {{branch}}",
+      "restoredBody": "Branch returned to merge commit {{shortOid}}"
+    }
   }
 }

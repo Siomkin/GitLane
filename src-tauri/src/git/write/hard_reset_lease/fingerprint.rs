@@ -16,7 +16,9 @@ use super::super::state_lease::{self, RepositoryScope, read_porcelain_z};
 /// the paths whose content it then fingerprints.
 pub(super) struct ParsedStatus {
     pub(super) semantic_records: Vec<Vec<u8>>,
-    pub(super) dirty_paths: BTreeSet<Vec<u8>>,
+    pub(super) tracked_records: Vec<Vec<u8>>,
+    pub(super) tracked_dirty_paths: BTreeSet<Vec<u8>>,
+    pub(super) untracked_paths: BTreeSet<Vec<u8>>,
 }
 
 pub(super) fn effective_tree_oid_no_replace(
@@ -54,15 +56,27 @@ pub(super) fn capture_index_digest(repository: &Repository) -> Result<[u8; 32], 
 pub(super) fn read_status(scope: &RepositoryScope) -> Result<ParsedStatus, String> {
     let records = read_porcelain_z(scope).map_err(describe_lease_error)?;
     let mut semantic_records = Vec::with_capacity(records.len());
-    let mut dirty_paths = BTreeSet::new();
+    let mut tracked_records = Vec::new();
+    let mut tracked_dirty_paths = BTreeSet::new();
+    let mut untracked_paths = BTreeSet::new();
     for record in records {
-        semantic_records.push(record.semantic());
-        dirty_paths.insert(record.path);
-        dirty_paths.extend(record.orig);
+        let semantic = record.semantic();
+        let is_untracked = &record.code == b"??";
+        semantic_records.push(semantic.clone());
+        if is_untracked {
+            untracked_paths.insert(record.path);
+            untracked_paths.extend(record.orig);
+        } else {
+            tracked_records.push(semantic);
+            tracked_dirty_paths.insert(record.path);
+            tracked_dirty_paths.extend(record.orig);
+        }
     }
     Ok(ParsedStatus {
         semantic_records,
-        dirty_paths,
+        tracked_records,
+        tracked_dirty_paths,
+        untracked_paths,
     })
 }
 

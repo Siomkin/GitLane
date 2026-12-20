@@ -228,7 +228,9 @@
       "diffFileNav": "Previous / next changed file in the Include view",
       "editorSave": "Save the open file",
       "submitForm": "Submit the focused form — commit message, comment, or prompt",
-      "dismiss": "Close the open dialog, menu, or popover"
+      "dismiss": "Close the open dialog, menu, or popover",
+      "mergeBack": "Undo the last local merge (Back)",
+      "mergeForward": "Redo the undone local merge (Forward)"
     }
   },
   "identities": {

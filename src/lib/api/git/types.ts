@@ -15,6 +15,7 @@ export * from "./types/differences";
 export * from "./types/error";
 export * from "./types/files";
 export * from "./types/graph";
+export * from "./types/mergeHistory";
 export * from "./types/preview";
 export * from "./types/refs";
 export * from "./types/repo";

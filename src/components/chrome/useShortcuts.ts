@@ -34,6 +34,7 @@ import { COMMIT_DIFF_ROUTE, commitDiffRouteFromRepo } from "@/store/selection";
 import { inspectParentRangeFromGraph } from "@/lib/inspectParent";
 import { AiActionScopeKind, scopeFromSelection } from "@/features/agents/ai-actions";
 import type { ActionBarModel, NetOp } from "./action-bar/useActionBarModel";
+import type { MergeHistoryActions } from "./action-bar/merge-history";
 
 function isTextEntry(target: EventTarget | null): boolean {
   // `closest` also catches a node nested inside a contenteditable, which a
@@ -241,7 +242,10 @@ export function useChromeShortcuts(): void {
 /** Repository shortcuts. Mounted in the toolbar, which only renders with a repo
  *  open — the same condition under which these commands mean anything — so they
  *  can reuse its closures (`runPush` carries the publish-prompt flow). */
-export function useShortcuts(model: ActionBarModel): void {
+export function useShortcuts(
+  model: ActionBarModel,
+  mergeHistory?: Pick<MergeHistoryActions, "view" | "busy" | "runMergeBack" | "runMergeForward">,
+): void {
   useShortcutDispatch(() => {
     const ui = useUi.getState;
     const hasChanges = () => model.workCount > 0;
@@ -294,6 +298,14 @@ export function useShortcuts(model: ActionBarModel): void {
       [ShortcutId.Stash]: {
         run: () => model.stash(),
         enabled: () => !model.loading && hasChanges(),
+      },
+      [ShortcutId.MergeBack]: {
+        run: () => mergeHistory?.runMergeBack(),
+        enabled: () => !!mergeHistory && mergeHistory.view.canBack && !mergeHistory.busy,
+      },
+      [ShortcutId.MergeForward]: {
+        run: () => mergeHistory?.runMergeForward(),
+        enabled: () => !!mergeHistory && mergeHistory.view.canForward && !mergeHistory.busy,
       },
     };
   });

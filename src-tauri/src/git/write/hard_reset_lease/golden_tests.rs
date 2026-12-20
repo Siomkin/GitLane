@@ -45,8 +45,13 @@ fn status_parse_is_pinned() {
     let (_, scope) = discover_scope(repo.path()).unwrap();
     let status = read_status(&scope).unwrap();
     assert_eq!(status.semantic_records, golden_records());
+    let all_dirty_paths: BTreeSet<_> = status
+        .tracked_dirty_paths
+        .union(&status.untracked_paths)
+        .cloned()
+        .collect();
     assert_eq!(
-        status.dirty_paths,
+        all_dirty_paths,
         golden_paths().into_iter().collect::<BTreeSet<_>>()
     );
 }

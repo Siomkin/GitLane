@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { applyLocale, resetToDefaultLocale } from "@/lib/i18n";
-import { relativeTime } from "./relativeTime";
+import { applyLocale, formatUnixDate, resetToDefaultLocale } from "@/lib/i18n";
+import { relativeTime, relativeTimeOrDate } from "./relativeTime";
 
 const NOW = 1_700_000_000;
 const at = (secondsAgo: number) => NOW - secondsAgo;
@@ -8,6 +8,14 @@ const opts = { now: NOW * 1000 };
 
 afterEach(() => {
   resetToDefaultLocale();
+});
+
+describe("relativeTimeOrDate", () => {
+  it("switches from a relative age to a date at exactly 24 hours", () => {
+    expect(relativeTimeOrDate(at(86_399), opts)).toBe("23h ago");
+    expect(relativeTimeOrDate(at(86_400), opts)).toBe(formatUnixDate(at(86_400)));
+    expect(relativeTimeOrDate(0, opts)).toBe("");
+  });
 });
 
 describe("relativeTime", () => {

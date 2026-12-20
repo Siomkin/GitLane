@@ -154,7 +154,10 @@ export function claimCheckout(
 
 /** Run a write that switches the open working tree (merge, rebase, reset)
  *  unless a checkout is running there, which it would race. */
-export function unlessCheckingOut(get: RepoGet, run: () => Promise<string>): Promise<string> {
+export function unlessCheckingOut<T = string>(
+  get: RepoGet,
+  run: () => Promise<T>,
+): Promise<T> {
   const path = get().summary?.path;
   const running = path ? get().checkoutPending[checkoutKey(path)] : undefined;
   return running ? Promise.reject(new CheckoutBusyError(running)) : run();
