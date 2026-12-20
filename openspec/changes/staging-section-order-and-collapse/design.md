@@ -27,7 +27,7 @@ See `proposal.md` for motivation and scope. In the current frontend:
 - Keep `WorkingInspector.tsx` and `ReviewWorkspace.tsx` well under the 400-line ceiling by decomposing the popover, pure sort/partition helpers, and Tracked/Untracked section into cohesive sibling files.
 
 **Non-Goals:**
-- No Settings panel changes (`GeneralPanel.tsx` is untouched).
+- Do not duplicate file-list or navigator display-mode controls in **Settings → General** (the redundant branch-navigator `Tree | Flat` control is removed from `GeneralPanel.tsx` so view toggles stay inline in their respective surfaces).
 - No new Zustand store or `services/` layer.
 - No `persist` schema `version` bump (`version: 2` in `src/store/ui.ts` stays `2`; all fields have backward-compatible defaults sanitized in `merge`).
 - No `Collapse all` / `Expand all` controls in the popover.

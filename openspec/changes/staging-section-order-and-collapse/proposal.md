@@ -1,8 +1,8 @@
 # Proposal
 
 - **Tracking:** GitHub issue #785 (no Jira key)
-- **Process touched:** Frontend only (`src/` — `src/lib/ui.ts`, Zustand `useUi` store, `src/components/ui/icons.tsx`, Working Changes inspector components, `ReviewWorkspace` partial-stage diff switcher, pure sort/group helpers, and i18n locale files). No Settings panel, Rust backend, Tauri plugin, or IPC changes.
-- **Spec delta:** `openspec/specs/changes/file-list/spec.md`
+- **Process touched:** Frontend only (`src/` — `src/lib/ui.ts`, Zustand `useUi` store, `src/components/ui/icons.tsx`, `GeneralPanel.tsx` removing the redundant navigator view-mode control, changed-files inspector components, `ReviewWorkspace` partial-stage diff switcher, pure sort/group helpers, and i18n locale files). No Rust backend, Tauri plugin, or IPC changes.
+- **Spec delta:** `openspec/specs/changes/file-list/spec.md`, `openspec/specs/refs/navigator/spec.md`
 
 ## Why
 
@@ -30,11 +30,12 @@ Issue #785 asks for staged-first ordering and collapsible sections. This change 
 
 ### Modified Capabilities
 
-- `changes/file-list`: Add an inline Working Changes display options popover (`View: List/Tree`, `Sort By: Path/Name` in List view, `Group By: Staged & Unstaged / Tracked & Untracked`, and `Order` per grouping) with global persistence and hydration sanitization, partial-stage diff side switching in `Tracked & Untracked` grouping, and collapsible Working Changes section headers with persisted fold state and temporary expansion while filtering.
+- `changes/file-list`: Add an inline display options popover (`View: List/Tree`, `Sort By: Path/Name` in List view, plus `Group By: Staged & Unstaged / Tracked & Untracked` and `Order` per grouping in Working Changes Staging-area view) with global persistence and hydration sanitization, partial-stage diff side switching in `Tracked & Untracked` grouping, and collapsible Working Changes section headers with persisted fold state and temporary expansion while filtering.
+- `refs/navigator`: Keep the branch-navigator `Tree | Flat` view-mode toggle inline in the navigator only and remove the duplicate control from **Settings → General**.
 
 ## Non-goals
 
-- Do not duplicate these controls in **Settings → General** (`GeneralPanel.tsx` stays untouched).
+- Do not duplicate file-list or branch-navigator display controls in **Settings → General** (remove the redundant navigator `Tree | Flat` toggle from `GeneralPanel.tsx` so view toggles stay inline in their respective surfaces).
 - Do not include `Collapse all` / `Expand all` actions in the popover.
 - Do not change default grouping (`Staged & Unstaged`), default section order (`Unstaged first`), default view (`List`), or default sort (`Path`).
 - Do not make the **Conflicts** section collapsible — unresolved conflicts are mandatory git state that must stay visible above the file sections.
