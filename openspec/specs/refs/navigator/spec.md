@@ -101,22 +101,24 @@ When a search query is active in Tree mode, GitLane SHALL match against each ref
 - **WHEN** the user types `feature` into the search input
 - **THEN** the `feature` folder renders expanded with `feature` highlighted and shows `login` and `payment`, while `main` is filtered out
 
-### Requirement: Users can switch between Tree and Flat modes in both the navigator and Settings
+### Requirement: Users can switch between Tree and Flat modes in the navigator
 
-GitLane SHALL provide a persisted global view-mode preference supporting **Tree** (default) and **Flat** modes. Users SHALL be able to switch modes immediately via a compact icon-only segmented toggle next to the navigator search input, and via a matching segmented control in `Settings → General`. Switching in either location SHALL update the other immediately and persist across restarts and repository switches. Corrupt or unrecognized persisted values SHALL degrade safely to Tree mode.
+GitLane SHALL provide a persisted global view-mode preference supporting **Tree** (default) and **Flat** modes. Users SHALL be able to switch modes immediately via a compact icon-only segmented toggle next to the navigator search input, without duplicating this toggle in `Settings → General`. Mode changes SHALL persist across restarts and repository switches, and corrupt or unrecognized persisted values SHALL degrade safely to Tree mode.
 
-#### Scenario: Toggling between Tree and Flat in the navigator updates the list immediately
+#### Scenario: Toggling between Tree and Flat in the navigator updates the list immediately and persists
+
 - **GIVEN** the branch navigator is open in Tree mode showing folder rows
-- **WHEN** the user clicks the Flat mode button beside the search input
-- **THEN** folder rows disappear immediately and all refs render as a flat list with their full names
-- **AND** `Settings → General` reflects `Flat` as the selected navigator view mode
+- **WHEN** the user clicks the Flat mode button beside the search input and restarts GitLane
+- **THEN** folder rows disappear immediately, all refs render as a flat list with their full names, and Flat mode persists across the restart
 
-#### Scenario: Changing the preference in Settings persists across restart
-- **GIVEN** `Settings → General` is open with navigator grouping set to `Tree`
-- **WHEN** the user selects `Flat` and restarts GitLane
-- **THEN** opening the branch navigator renders refs in Flat mode
+#### Scenario: Settings General does not duplicate the navigator view-mode toggle
+
+- **GIVEN** `Settings → General` is open
+- **WHEN** the user inspects the General settings controls
+- **THEN** no branch navigator Tree/Flat view-mode control is displayed
 
 #### Scenario: Corrupt stored view mode degrades safely to Tree
+
 - **GIVEN** persisted UI preferences contain an unrecognized navigator view mode such as `"grid"` or a non-string
 - **WHEN** GitLane starts
 - **THEN** GitLane launches cleanly and uses Tree mode
