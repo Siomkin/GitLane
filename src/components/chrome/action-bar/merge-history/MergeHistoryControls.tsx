@@ -37,7 +37,7 @@ export const MergeHistoryControls = ({
   const { view, busy } = actions;
 
   return (
-    <div ref={wrapRef} className="relative">
+    <div ref={wrapRef} className="relative flex items-center">
       <ToolbarAction
         label={t("actionBar.recover")}
         icon={<ClockIcon />}
@@ -50,7 +50,7 @@ export const MergeHistoryControls = ({
         <span
           aria-hidden
           data-merge-history-dot=""
-          className="pointer-events-none absolute right-2 top-1.5 h-1.5 w-1.5 rounded-full bg-[color:var(--accent)] ring-2 ring-white dark:ring-neutral-900"
+          className="pointer-events-none absolute right-2 top-1.5 h-1.5 w-1.5 rounded-full bg-[color:var(--accent)] opacity-50 ring-2 ring-white dark:ring-neutral-900"
         />
       )}
       {open && (
