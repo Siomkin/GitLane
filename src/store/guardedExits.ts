@@ -37,7 +37,16 @@ const guarded =
 
 export const selectFileGuarded = guarded("selectFile");
 export const selectCommitMultiGuarded = guarded("selectCommitMulti");
-export const selectWipGuarded = guarded("selectWip");
+/** Select the WIP node through the dirty-draft guard. Optional `onProceed`
+ * runs only if the exit is confirmed (or no draft is dirty), so UI state like
+ * panel expansion never mutates when the user cancels. */
+export const selectWipGuarded = async (onProceed?: () => void): Promise<void> => {
+  const state = useRepo.getState();
+  await state.guardDirtyFileView(() => {
+    useRepo.getState().selectWip();
+    onProceed?.();
+  });
+};
 export const returnToGraphGuarded = guarded("returnToGraph");
 export const revealCommitGuarded = guarded("revealCommit");
 export const revealStashGuarded = guarded("revealStash");

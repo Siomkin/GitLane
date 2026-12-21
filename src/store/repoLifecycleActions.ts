@@ -176,7 +176,7 @@ export function createRepoLifecycleActions(
           selectionAnchor: honorPrior ? get().selectionAnchor : selectedCommit,
           // Honoring the prior selection keeps its merged diff (immutable by oid);
           // collapsing to a single default commit drops it.
-          ...(honorPrior ? {} : { commitFiles: [], selectionDiff: null, revealTarget: null }),
+          ...(honorPrior ? {} : { commitFiles: [], selectionDiff: null, rangeFiles: null, revealTarget: null }),
           graphLimit: INITIAL_GRAPH_LIMIT,
           graphLoading: false,
           loading: false,

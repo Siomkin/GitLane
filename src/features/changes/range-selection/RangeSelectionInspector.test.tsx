@@ -58,6 +58,7 @@ const selectionState = () => ({
   selectedCommit: "c3",
   selectedCommits: ["c3", "c1"],
   selectionDiff: { commits: ["c3", "c1"], files: [], loading: false, error: null },
+  rangeFiles: null,
   selectedFile: null,
   fileDiff: null,
   fileView: null,
@@ -388,5 +389,27 @@ describe("RangeSelectionInspector", () => {
     await user.click(within(screen.getByRole("group", { name: "View" })).getByRole("button", { name: "Tree" }));
     expect(screen.getByText("docs")).toBeInTheDocument();
     expect(screen.getByText("src")).toBeInTheDocument();
+  });
+
+  it("retries a failed range fetch when reopened without looping on error", async () => {
+    let attempts = 0;
+    invokeMock.mockImplementation(async (command: string) => {
+      if (command !== "compare_refs") return null;
+      attempts += 1;
+      if (attempts === 1) throw new Error("transient failure");
+      return compareResult(3, 0);
+    });
+
+    const first = render(<RangeSelectionInspector base="c0" head="c3" />);
+    await screen.findByText(/transient failure/);
+    // Must not auto-retry while staying mounted on the error state.
+    expect(attempts).toBe(1);
+
+    // Unmounting and remounting (e.g., collapse/expand or Details <-> Files) retries cleanly.
+    first.unmount();
+    render(<RangeSelectionInspector base="c0" head="c3" />);
+    await screen.findByText("app.ts");
+    expect(attempts).toBe(2);
+    expect(screen.queryByText(/transient failure/)).not.toBeInTheDocument();
   });
 });

@@ -18,6 +18,7 @@ import {
   deriveRailIdentity,
   summarizeRailDiffStats,
 } from "./rightPanelRailModel";
+import { useRangeFiles } from "./range-selection/useRangeFiles";
 import { useInspectorCommit } from "./useInspectorCommit";
 
 const EMPTY_FILES: FileChange[] = [];
@@ -62,11 +63,19 @@ export function RightPanelRail() {
   });
 
   const wipCount = useMemo(() => countWorkingPaths(changes), [changes]);
-  const isSelectionRoute =
-    route.kind === COMMIT_DIFF_ROUTE.Range ||
+  const isRangeRoute = route.kind === COMMIT_DIFF_ROUTE.Range;
+  const rangeFiles = useRangeFiles(
+    isRangeRoute ? route.base : null,
+    isRangeRoute ? route.head : null,
+  );
+  const isMergedSelectionRoute =
     route.kind === COMMIT_DIFF_ROUTE.Selection ||
     route.kind === COMMIT_DIFF_ROUTE.WorkingUnion;
-  const activeFiles = isSelectionRoute ? (selectionDiff?.files ?? EMPTY_FILES) : commitFiles;
+  const activeFiles = isRangeRoute
+    ? rangeFiles.files
+    : isMergedSelectionRoute
+      ? (selectionDiff?.files ?? EMPTY_FILES)
+      : commitFiles;
   const detailsCount = activeFiles.length;
   const diffStats = useMemo(() => summarizeRailDiffStats(activeFiles), [activeFiles]);
   const identity = deriveRailIdentity({
@@ -83,9 +92,15 @@ export function RightPanelRail() {
 
   const onExpand = () => setRightPanelCollapsed(false);
   const onJumpWip = () => {
-    if (!changesActive) void selectWipGuarded();
-    setRightTab("details");
-    setRightPanelCollapsed(false);
+    const revealWip = () => {
+      setRightTab("details");
+      setRightPanelCollapsed(false);
+    };
+    if (changesActive) {
+      revealWip();
+      return;
+    }
+    void selectWipGuarded(revealWip);
   };
   const onJumpDetails = () => {
     setRightTab("details");
