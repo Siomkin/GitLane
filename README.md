@@ -20,12 +20,6 @@ Bitbucket, and Cursor Origin pull requests without leaving the app.
 [Build from source](#build-from-source) · [Contributing](#contributing) ·
 [Architecture](#architecture)**
 
-**Documentation:** [docs.gitlane.space](https://docs.gitlane.space) — start with
-[Getting started](https://docs.gitlane.space/getting-started/), then
-[guides](https://docs.gitlane.space/guides/),
-[keyboard shortcuts](https://docs.gitlane.space/reference/keyboard-shortcuts/),
-and [troubleshooting](https://docs.gitlane.space/reference/troubleshooting/).
-
 ## Why GitLane
 
 - **A commit graph you can actually read.** Every line of history gets its own
@@ -101,7 +95,7 @@ from difference to difference, and edit the working-tree side in place.
 Diffs come in unified or split view with syntax highlighting, a change
 minimap, before/after image previews, and Markdown preview. Review a whole
 commit — or a multi-commit selection's combined diff — as one scrollable
-stack, and pin local [review notes](https://docs.gitlane.space/guides/review-notes/)
+stack, and pin local review notes
 to diff lines to hand to an AI agent as an instruction.
 
 ### Merge conflicts, resolved in-app
@@ -234,8 +228,6 @@ server**; only what you're looking at crosses the connection.
 - **A terminal on the server.** A remote tab's terminal is an `ssh` session in
   the repository.
 
-See the [remote repositories guide](https://docs.gitlane.space/guides/remote-repositories/).
-
 ### AI agents, using the CLI you already pay for
 
 Draft or improve a commit message, describe what changed, and run **AI
@@ -274,8 +266,8 @@ there's no API key to paste and nothing billed on top of your subscription.
 
 ### And the everyday things
 
-Multi-repo tabs with session restore · [file history and
-blame](https://docs.gitlane.space/guides/file-history/) · in-repo file
+Multi-repo tabs with session restore · file history and
+blame · in-repo file
 browser with a guarded text editor · background auto-fetch · fast-forward-only
 pull with explicit divergence handling · dark/light/system themes with nine
 accent colors · compact/comfortable density · persistent layout · built-in

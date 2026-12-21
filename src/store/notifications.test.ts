@@ -334,7 +334,7 @@ describe("legacy useUi.showToast forwarder", () => {
       );
       const t = useNotifications.getState().toasts.slice(-1)[0];
       expect(t.title).toContain("`gh auth login --hostname github.com`");
-      expect(t.actions?.map((a) => a.label)).toEqual(["Open terminal", "How to set this up"]);
+      expect(t.actions?.map((a) => a.label)).toEqual(["Open terminal"]);
       t.actions![0].onClick();
       expect(useUi.getState().terminalView).toBe("open");
       expect(useUi.getState().settingsOpen).toBe(false);
@@ -354,7 +354,7 @@ describe("legacy useUi.showToast forwarder", () => {
       );
       const t = useNotifications.getState().toasts.slice(-1)[0];
       expect(t.title).toContain("Git on devbox doesn't trust the remote's SSH host key");
-      expect(t.actions?.map((a) => a.label)).toEqual(["Open terminal", "How to set this up"]);
+      expect(t.actions?.map((a) => a.label)).toEqual(["Open terminal"]);
     } finally {
       useRepo.setState({ summary: before });
     }

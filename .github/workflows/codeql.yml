@@ -45,7 +45,6 @@ jobs:
               - '.github/**'
             javascript-typescript:
               - 'src/**'
-              - 'docs-site/**'
               - '*.ts'
               - '*.js'
               - 'package.json'
