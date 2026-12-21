@@ -3,7 +3,13 @@
   "rightPanel": {
     "viewAria": "Right panel view",
     "details": "Details",
-    "files": "Files"
+    "files": "Files",
+    "collapse": "Collapse inspector panel",
+    "expand": "Expand inspector panel",
+    "railAria": "Collapsed inspector rail",
+    "wipJump": "Working changes",
+    "detailsJump": "Commit details",
+    "filesJump": "Repository files"
   },
   "repoFiles": {
     "partialBadge": "Partial",

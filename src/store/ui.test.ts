@@ -557,6 +557,7 @@ describe("persisted UI preferences", () => {
       "prFilter",
       "repoGroups",
       "repoLabelsByIdentity",
+      "rightPanelCollapsed",
       "rightWidth",
       "selectionView",
       "shortcutOverrides",

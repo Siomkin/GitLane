@@ -72,4 +72,25 @@ describe("shellLayoutColumns", () => {
       "clamp(250px, calc(100% - clamp(280px, 34vw, 374px) - 312px), 520px) 6px minmax(0,1fr) 6px clamp(280px, 34vw, 374px)",
     );
   });
+
+  it("reserves the 44px utility rail track when rightPanelCollapsed is true", () => {
+    expect(
+      shellLayoutColumns("inspect", { leftWidth: 300, rightWidth: 420, rightPanelCollapsed: true }),
+    ).toBe("minmax(0,1fr) 6px 44px");
+    expect(
+      shellLayoutColumns("inspect-pinned", {
+        leftWidth: 300,
+        rightWidth: 420,
+        navSidebarWidth: 360,
+        rightPanelCollapsed: true,
+      }),
+    ).toBe("clamp(250px, calc(100% - 44px - 312px), 360px) 6px minmax(0,1fr) 6px 44px");
+    // Pulls and conflict layouts do not render the right inspector panel.
+    expect(
+      shellLayoutColumns("pulls", { leftWidth: 300, rightWidth: 420, rightPanelCollapsed: true }),
+    ).toBe("300px 6px minmax(0,1fr)");
+    expect(
+      shellLayoutColumns("conflict", { leftWidth: 300, rightWidth: 420, rightPanelCollapsed: true }),
+    ).toBe("minmax(0,1fr)");
+  });
 });

@@ -3,7 +3,13 @@
   "rightPanel": {
     "viewAria": "Vue du panneau droit",
     "details": "Détails",
-    "files": "Fichiers"
+    "files": "Fichiers",
+    "collapse": "Réduire le panneau d’inspection",
+    "expand": "Développer le panneau d’inspection",
+    "railAria": "Barre d’inspection réduite",
+    "wipJump": "Modifications en cours",
+    "detailsJump": "Détails du commit",
+    "filesJump": "Fichiers du dépôt"
   },
   "repoFiles": {
     "partialBadge": "Partiel",

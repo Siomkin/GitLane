@@ -36,7 +36,14 @@ vi.mock("./features/pull-requests/LeftPanel", () => ({
   },
 }));
 vi.mock("./features/conflicts", () => ({ OperationAdvisoryBanner: () => null }));
-vi.mock("./features/changes/RightPanel", () => ({ RightPanel: () => null }));
+vi.mock("./features/changes/RightPanel", () => ({ RightPanel: () => <div>Right inspector panel</div> }));
+vi.mock("./features/changes/RightPanelRail", () => ({
+  RightPanelRail: () => (
+    <button type="button" onClick={() => useUi.getState().setRightPanelCollapsed(false)}>
+      Collapsed inspector rail
+    </button>
+  ),
+}));
 vi.mock("./hooks/useResolvedTheme", () => ({ useResolvedTheme: () => "light" }));
 vi.mock("./hooks/useAutoFetch", () => ({ useAutoFetch: vi.fn() }));
 vi.mock("./hooks/useRemoteSessionEvents", () => ({ useRemoteSessionEvents: vi.fn() }));
@@ -494,5 +501,27 @@ describe("App branch sidebar and navigator overlay", () => {
     fireEvent.click(triggerLabel);
     expect(useUi.getState().navOpen).toBe(true);
     expect(container.querySelector("[data-nav-overlay]")).not.toBeNull();
+  });
+
+  it("collapses RightPanel into the 44px RightPanelRail via the seam button and expands back to saved width", () => {
+    useUi.setState({ navPinned: false, rightWidth: 440, rightPanelCollapsed: false });
+    const { container } = render(<App />);
+
+    const grid = container.querySelector(".grid.min-h-0.flex-1") as HTMLElement;
+    expect(screen.getByText("Right inspector panel")).toBeInTheDocument();
+    expect(grid.style.gridTemplateColumns).toBe("minmax(0,1fr) 6px clamp(280px, 34vw, 440px)");
+
+    // Clicking the hover-reveal collapse button on the right resizer folds to the 44px rail.
+    fireEvent.click(screen.getByRole("button", { name: "Collapse inspector panel" }));
+    expect(useUi.getState().rightPanelCollapsed).toBe(true);
+    expect(screen.queryByText("Right inspector panel")).not.toBeInTheDocument();
+    expect(screen.getByText("Collapsed inspector rail")).toBeInTheDocument();
+    expect(grid.style.gridTemplateColumns).toBe("minmax(0,1fr) 6px 44px");
+
+    // Expanding from the rail restores the full panel and saved width.
+    fireEvent.click(screen.getByText("Collapsed inspector rail"));
+    expect(useUi.getState().rightPanelCollapsed).toBe(false);
+    expect(screen.getByText("Right inspector panel")).toBeInTheDocument();
+    expect(grid.style.gridTemplateColumns).toBe("minmax(0,1fr) 6px clamp(280px, 34vw, 440px)");
   });
 });

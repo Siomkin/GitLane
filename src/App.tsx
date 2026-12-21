@@ -21,6 +21,7 @@ import { FolderDropLayer } from "./components/chrome/overlays/FolderDropLayer";
 import { LeftPanel } from "./features/pull-requests/LeftPanel";
 import { OperationAdvisoryBanner, OperationUnavailableBanner } from "./features/conflicts";
 import { RightPanel } from "./features/changes/RightPanel";
+import { RightPanelRail } from "./features/changes/RightPanelRail";
 import { cn } from "./lib/cn";
 import { accentVars } from "./lib/accent";
 import { isMac, isTauri } from "./lib/platform";
@@ -47,11 +48,13 @@ const App = () => {
   const accentStyle = useMemo(() => accentVars(accent, theme === "dark"), [accent, theme]);
   const leftWidth = useUi((state) => state.leftWidth);
   const rightWidth = useUi((state) => state.rightWidth);
+  const rightPanelCollapsed = useUi((state) => state.rightPanelCollapsed);
   const navOpen = useUi((state) => state.navOpen);
   const navPinned = useUi((state) => state.navPinned);
   const navSidebarWidth = useUi((state) => state.navSidebarWidth);
   const adjustLeftWidth = useUi((state) => state.adjustLeftWidth);
   const adjustRightWidth = useUi((state) => state.adjustRightWidth);
+  const setRightPanelCollapsed = useUi((state) => state.setRightPanelCollapsed);
   const adjustNavSidebarWidth = useUi((state) => state.adjustNavSidebarWidth);
   const closeNav = useUi((state) => state.closeNav);
   const onboardingOpen = useUi((state) => state.onboardingOpen);
@@ -82,7 +85,12 @@ const App = () => {
   // the column template and the JSX dispatch below, so the two cannot drift
   // apart. Screen chrome stays in shellView (GL-377); this is the layout arm.
   const layout = deriveShellLayout({ view, navPinned });
-  const gridTemplateColumns = shellLayoutColumns(layout, { leftWidth, rightWidth, navSidebarWidth });
+  const gridTemplateColumns = shellLayoutColumns(layout, {
+    leftWidth,
+    rightWidth,
+    navSidebarWidth,
+    rightPanelCollapsed,
+  });
 
   // The floating overlay and the docked sidebar are mutually exclusive: clear
   // any stale `navOpen` when returning from Pull Requests or Conflict into the
@@ -149,8 +157,25 @@ const App = () => {
                     <Resizer key="nav-resizer" onResize={adjustNavSidebarWidth} />
                   )}
                   <CenterWorkspace key="center-workspace" />
-                  <Resizer key="right-resizer" onResize={(dx) => adjustRightWidth(-dx)} />
-                  <RightPanel key="right-panel" />
+                  {rightPanelCollapsed ? (
+                    <>
+                      <div key="right-spacer" aria-hidden="true" />
+                      <RightPanelRail key="right-panel-rail" />
+                    </>
+                  ) : (
+                    <>
+                      <Resizer
+                        key="right-resizer"
+                        onResize={(dx) => adjustRightWidth(-dx)}
+                        collapseAction={{
+                          onClick: () => setRightPanelCollapsed(true),
+                          label: t("rightPanel.collapse", { ns: "changes" }),
+                          direction: "right",
+                        }}
+                      />
+                      <RightPanel key="right-panel" />
+                    </>
+                  )}
                 </>
               )}
             </div>

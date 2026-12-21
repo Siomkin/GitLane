@@ -30,7 +30,7 @@ export {
   sanitizeNavViewMode,
   type NavSectionKey,
 } from "./navigator";
-export { GRAPH_COL_WIDTH_LIMITS } from "./panels";
+export { GRAPH_COL_WIDTH_LIMITS, RIGHT_RAIL_WIDTH, sanitizeRightPanelCollapsed } from "./panels";
 export {
   AUTO_FETCH_MINUTES,
   DEFAULT_AUTO_FETCH_MINUTES,
