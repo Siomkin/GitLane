@@ -38,6 +38,3 @@ if has "$rust"; then
   (cd src-tauri && run cargo fmt --all -- --check)
   (cd src-tauri && run cargo clippy --all-targets --all-features -- -D warnings)
 fi
-if has '^docs-site/'; then
-  (cd docs-site && run bun run typecheck)
-fi

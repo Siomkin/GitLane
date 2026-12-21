@@ -8,16 +8,12 @@
 import { api, toCommandError, type CommandError } from "@/lib/api";
 import { authFailureProvider, friendlyStepError, StepOutcomeError } from "@/lib/gitError";
 import { t } from "@/lib/i18n";
-import { openExternalUrl } from "@/lib/openExternal";
 import { isRemoteLocator, remoteHost, remoteOrigin } from "@/lib/paths";
 import { useNotifications, type NotifyAction } from "@/store/notifications";
 import { connectionFor, useRemoteSessions } from "@/store/remoteSessions";
 import { storeLinks } from "@/store/links";
 import type { SettingsSlice } from "./settings";
 import type { TerminalChromeSlice } from "./terminalChrome";
-
-/** How a server gets credentials for fetch, pull and push (remote-ssh-repos). */
-const REMOTE_AUTH_HELP = "https://docs.gitlane.space/guides/remote-repositories/#pushing-and-pulling";
 
 /** What the recovery flow needs from the assembled store. */
 type ToastHost = () => ToastSlice &
@@ -153,7 +149,6 @@ export function createToastSlice(host: ToastHost): ToastSlice {
               ? [
                   // The fix runs on the server: its terminal is one click away.
                   { label: t("errors:toasts.openTerminal"), onClick: () => host().expandTerminal() },
-                  { label: t("errors:toasts.howToSetUp"), onClick: () => openExternalUrl(REMOTE_AUTH_HELP) },
                 ]
               : errorToastActions(host, error, options),
         });

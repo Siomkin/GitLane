@@ -104,7 +104,6 @@
     "repoClosedAfterRemove": "Sperre entfernt, aber dieses Repository ist nicht mehr geöffnet — wechsle zurück, um es erneut zu versuchen.",
     "indexLockInUse": "Die Index-Sperre ist noch in Verwendung.",
     "openTerminal": "Terminal öffnen",
-    "howToSetUp": "Einrichtungsanleitung",
     "openSettings": "Einstellungen öffnen"
   },
   "composer": {

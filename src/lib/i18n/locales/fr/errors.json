@@ -104,7 +104,6 @@
     "repoClosedAfterRemove": "Verrou supprimé, mais ce dépôt n’est plus ouvert — revenez dessus pour réessayer.",
     "indexLockInUse": "Le verrou d’index est toujours utilisé.",
     "openTerminal": "Ouvrir le terminal",
-    "howToSetUp": "Comment configurer ceci",
     "openSettings": "Ouvrir les paramètres"
   },
   "composer": {

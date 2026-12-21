@@ -104,7 +104,6 @@
     "repoClosedAfterRemove": "Bloqueo eliminado, pero ese repositorio ya no está abierto — vuelve a él para reintentar.",
     "indexLockInUse": "El bloqueo del índice sigue en uso.",
     "openTerminal": "Abrir terminal",
-    "howToSetUp": "Cómo configurarlo",
     "openSettings": "Abrir Ajustes"
   },
   "composer": {

@@ -104,7 +104,6 @@
     "repoClosedAfterRemove": "锁已移除，但该仓库已不再处于打开状态 — 请切换回该仓库后重试。",
     "indexLockInUse": "索引锁仍在使用中。",
     "openTerminal": "打开终端",
-    "howToSetUp": "如何配置",
     "openSettings": "打开设置"
   },
   "composer": {

@@ -104,7 +104,6 @@
     "repoClosedAfterRemove": "Lock removed, but that repository is no longer open — switch back to retry.",
     "indexLockInUse": "The index lock is still in use.",
     "openTerminal": "Open terminal",
-    "howToSetUp": "How to set this up",
     "openSettings": "Open Settings"
   },
   "composer": {

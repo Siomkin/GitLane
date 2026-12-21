@@ -5,7 +5,7 @@ updates:
   # bumped package.json alone and left the lockfile stale, which CI rejects at
   # `bun install --frozen-lockfile` — see #287.
   - package-ecosystem: bun
-    directories: ["/", "/docs-site"]
+    directory: /
     target-branch: latest
     schedule:
       interval: weekly
