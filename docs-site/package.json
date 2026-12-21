@@ -32,7 +32,7 @@
     "@tailwindcss/vite": "^4.3.5",
     "pagefind": "^1.6.0",
     "tailwindcss": "^4.3.5",
-    "typescript": "^5.8.3",
+    "typescript": "^7.1.2",
     "wrangler": "^4.176.0"
   }
 }
