@@ -48,6 +48,16 @@ export const GRAPH_PAGE_SIZE = 2_000;
  * deliberately carries `netOps`, `fetchingPath`, `checkoutPending`,
  * `sessionRestorePhase`, and `initMissingRepoRunning` across.
  */
+export interface RangeFilesState {
+  repoPath: string;
+  base: string;
+  head: string;
+  files: FileChange[];
+  spanned: number | null;
+  loading: boolean;
+  error: string | null;
+}
+
 export interface RepoDataState {
   summary: RepoSummary | null;
   /** The open repo's remote forge — drives the provider indicator and gates the
@@ -133,6 +143,10 @@ export interface RepoDataState {
   /** The merged diff for a multi-commit selection (GL-68), or null when a single
    * commit (or none) is selected — then [`commitFiles`] drives the inspector. */
   selectionDiff: SelectionDiffState | null;
+  /** Accumulated-range `compare_refs` state owned by the store and keyed by
+   * repo and ordered `(base, head)` endpoints so `RangeSelectionInspector` and
+   * `RightPanelRail` share one source of truth. */
+  rangeFiles: RangeFilesState | null;
   fileHistory: FileHistoryState | null;
   /** The active compare surface (branch/commit/working diff), or null. */
   compare: CompareState | null;
@@ -285,6 +299,7 @@ export function createInitialRepoData(
     commitFiles: [],
     inspectParentIndex: 0,
     selectionDiff: null,
+    rangeFiles: null,
     fileHistory: null,
     compare: null,
     repoFiles: null,

@@ -3,7 +3,13 @@
   "rightPanel": {
     "viewAria": "Ansicht im rechten Bereich",
     "details": "Details",
-    "files": "Dateien"
+    "files": "Dateien",
+    "collapse": "Inspektorbereich einklappen",
+    "expand": "Inspektorbereich ausklappen",
+    "railAria": "Eingeklappte Inspektorleiste",
+    "wipJump": "Arbeitsänderungen",
+    "detailsJump": "Commit-Details",
+    "filesJump": "Repository-Dateien"
   },
   "repoFiles": {
     "partialBadge": "Teilweise",

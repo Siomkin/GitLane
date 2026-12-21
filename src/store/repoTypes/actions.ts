@@ -159,8 +159,9 @@ export interface RepoActions {
    * open file's diff reloads under the flipped endpoints. */
   swapRangeDirection: () => void;
   /** One `compare_refs` read for the range view's current endpoints (issue
-   * #692). The inspector owns the result; this action only keeps the IPC call
-   * inside the store boundary. Resolves null when no repo is open. */
+   * #692), published into `rangeFiles` behind a request-lease and repo-session
+   * guard so the inspector and collapsed rail share one owner. Resolves null
+   * when no repo is open or when superseded mid-flight. */
   fetchRangeFiles: (base: string, head: string) => Promise<CompareResult | null>;
   /** Select the uncommitted WIP node (inspect working changes in the panel). */
   selectWip: () => void;

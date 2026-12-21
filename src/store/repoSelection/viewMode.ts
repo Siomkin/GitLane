@@ -7,9 +7,33 @@
 import { api, type CompareResult } from "@/lib/api";
 import type { DiffWhitespace } from "@/lib/ui";
 import { invalidateFileDiffReconciles } from "@/store/repoFileDiff";
+import { repoSessionIsCurrent } from "@/store/repoGuards";
+import { publishedRepoSession } from "@/store/repoRequests";
+import { requestLease } from "@/store/requestLease";
 import type { SelectionViewMode } from "@/store/selection";
 import type { RepoGet, RepoSet, RepoState } from "@/store/repoTypes";
 import { useUi } from "@/store/ui";
+
+const rangeFilesGeneration = requestLease();
+
+function stillTargetsRange(
+  get: RepoGet,
+  repoPath: string,
+  repoSession: number,
+  generation: number,
+  base: string,
+  head: string,
+): boolean {
+  const cur = get().rangeFiles;
+  return (
+    rangeFilesGeneration.isCurrent(generation) &&
+    repoSessionIsCurrent(get, repoPath, repoSession) &&
+    !!cur &&
+    cur.repoPath === repoPath &&
+    cur.base === base &&
+    cur.head === head
+  );
+}
 
 /** Reload the open committed file's diff under the current route. Clear the
  * previous route's patch immediately so a failed reload (or a null summary) can
@@ -97,15 +121,56 @@ export function createSelectionViewActions(
       refetchOpenCommitDiff(set, get);
     },
 
-    // One compare_refs read for the range view's current endpoints. The range
-    // inspector owns the result — presentation-local, unlike the merged union
-    // (see repoSelectionDiff.ts), because the list follows the displayed
-    // direction and dies with the view. This action exists so the IPC call
-    // stays inside the store boundary. Resolves null when no repo is open.
-    fetchRangeFiles: (base: string, head: string): Promise<CompareResult | null> => {
-      const { summary } = get();
-      if (!summary) return Promise.resolve(null);
-      return api.compareRefs(summary.path, base, head);
+    // One compare_refs read for the range view's current endpoints, stored on
+    // `rangeFiles` keyed by `(repoPath, base, head)` behind a request-lease and
+    // repo-session guard so out-of-order responses can never overwrite newer
+    // endpoints or another repository's state.
+    fetchRangeFiles: async (base: string, head: string): Promise<CompareResult | null> => {
+      const repoPath = get().summary?.path;
+      if (!repoPath) return null;
+      const generation = rangeFilesGeneration.claim();
+      const repoSession = publishedRepoSession.current();
+      set({
+        rangeFiles: {
+          repoPath,
+          base,
+          head,
+          files: [],
+          spanned: null,
+          loading: true,
+          error: null,
+        },
+      });
+      try {
+        const result = await api.compareRefs(repoPath, base, head);
+        if (!stillTargetsRange(get, repoPath, repoSession, generation, base, head)) return null;
+        set({
+          rangeFiles: {
+            repoPath,
+            base,
+            head,
+            files: result.files,
+            spanned: result.ahead + result.behind,
+            loading: false,
+            error: null,
+          },
+        });
+        return result;
+      } catch (e) {
+        if (!stillTargetsRange(get, repoPath, repoSession, generation, base, head)) return null;
+        set({
+          rangeFiles: {
+            repoPath,
+            base,
+            head,
+            files: [],
+            spanned: null,
+            loading: false,
+            error: String(e),
+          },
+        });
+        return null;
+      }
     },
   };
 }

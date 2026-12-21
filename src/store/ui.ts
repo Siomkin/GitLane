@@ -66,6 +66,7 @@ import {
   createPanelWidthsSlice,
   persistedPanelWidths,
   sanitizeNavSidebarWidth,
+  sanitizeRightPanelCollapsed,
   type PanelWidthsSlice,
 } from "./ui/panels";
 import { createPrViewSlice, overlayOpenPrView, persistedPrView, resetPrForm, type PrViewSlice } from "./ui/prView";
@@ -354,6 +355,7 @@ export const useUi = create<UiState>()(
           ),
           navPinned: sanitizeNavPinned(saved.navPinned),
           navSidebarWidth: sanitizeNavSidebarWidth(saved.navSidebarWidth),
+          rightPanelCollapsed: sanitizeRightPanelCollapsed(saved.rightPanelCollapsed),
           navViewMode: sanitizeNavViewMode(saved.navViewMode),
           collapsedNavGroupsByRepo: sanitizeCollapsedNavGroups(saved.collapsedNavGroupsByRepo),
           collapsedNavSections: sanitizeCollapsedNavSections(saved.collapsedNavSections),

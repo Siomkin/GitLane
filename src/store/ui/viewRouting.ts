@@ -4,6 +4,7 @@
 import type { LeftTab, RightTab } from "@/lib/ui";
 import type { ComposerSlice } from "./composer";
 import type { MenuSlice } from "./menus";
+import type { PanelWidthsSlice } from "./panels";
 import type { SliceSet } from "./slice";
 
 /** The stacked review's fetch mode, arm-named like `CommitDiffRoute`
@@ -67,7 +68,12 @@ export const resetViewRouting = () =>
   }) satisfies Partial<ViewRoutingSlice>;
 
 export function createViewRoutingSlice(
-  set: SliceSet<ViewRoutingSlice & Pick<MenuSlice, "menu"> & Pick<ComposerSlice, "commitMsg">>,
+  set: SliceSet<
+    ViewRoutingSlice &
+      Pick<MenuSlice, "menu"> &
+      Pick<ComposerSlice, "commitMsg"> &
+      Pick<PanelWidthsSlice, "rightPanelCollapsed">
+  >,
 ): ViewRoutingSlice {
   return {
     ...resetViewRouting(),
@@ -75,7 +81,8 @@ export function createViewRoutingSlice(
     setLeftTab: (tab) => set((s) => (s.leftTab === tab ? s : { leftTab: tab })),
     setRightTab: (tab) => set((s) => (s.rightTab === tab ? s : { rightTab: tab })),
     openChangesView: (all = false) => set({ leftTab: "changes", changesAll: all }),
-    openCommit: () => set({ leftTab: "changes", changesAll: false, rightTab: "details" }),
+    openCommit: () =>
+      set({ leftTab: "changes", changesAll: false, rightTab: "details", rightPanelCollapsed: false }),
     onWorkingTreeClean: () =>
       set((s) =>
         s.leftTab === "changes" ? { leftTab: "history", commitMsg: "" } : { commitMsg: "" },

@@ -3,7 +3,13 @@
   "rightPanel": {
     "viewAria": "右侧面板视图",
     "details": "详情",
-    "files": "文件"
+    "files": "文件",
+    "collapse": "折叠检查器面板",
+    "expand": "展开检查器面板",
+    "railAria": "已折叠的检查器侧栏",
+    "wipJump": "工作区更改",
+    "detailsJump": "提交详情",
+    "filesJump": "仓库文件"
   },
   "repoFiles": {
     "partialBadge": "部分",

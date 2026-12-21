@@ -1,6 +1,5 @@
-import { type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type MouseEvent, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import type { FileChange } from "@/lib/api";
 import { summarizeFiles } from "@/lib/changeSummary";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
@@ -17,6 +16,7 @@ import { WorkingDisplayPopover } from "@/features/changes/WorkingDisplayPopover"
 import { sortForView } from "@/features/changes/workingChangesModel";
 import { SelectionViewToggle } from "./SelectionViewToggle";
 import { rangeDisclosure, rangeDisplay, selectedCommitsInRange } from "./rangeSelection";
+import { useRangeFiles } from "./useRangeFiles";
 
 /** Inspector for the range view of a multi-commit selection (issue #692): the
  * **accumulated** diff between the picked endpoints — `base..head`, every
@@ -32,7 +32,6 @@ export function RangeSelectionInspector({ base, head }: { base: string; head: st
   const selectedCommits = useRepo((s) => s.selectedCommits);
   const selectedFile = useRepo((s) => s.selectedFile);
   const swapRangeDirection = useRepo((s) => s.swapRangeDirection);
-  const fetchRangeFiles = useRepo((s) => s.fetchRangeFiles);
   const compareRange = useRepo((s) => s.compareRange);
   const commitPathIsRestorable = useRepo((s) => s.commitPathIsRestorable);
   const openMenu = useUi((s) => s.openMenu);
@@ -45,13 +44,9 @@ export function RangeSelectionInspector({ base, head }: { base: string; head: st
   const leftShort = left?.shortId ?? base.slice(0, 7);
   const rightShort = right?.shortId ?? head.slice(0, 7);
 
-  // The range's file list is presentation-local: it follows the route's
-  // base/head (so a swap re-reads it) and dies with the view. Per-file diffs
-  // still go through the store's `selectFile` → `fileDiffForRoute`.
-  const [files, setFiles] = useState<FileChange[]>([]);
-  const [spanned, setSpanned] = useState<number | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  // Shared with `RightPanelRail` so collapsing/expanding or swapping direction
+  // keeps file counts and diff stats consistent with zero redundant reads.
+  const { files, spanned, loading, error } = useRangeFiles(base, head);
   const activeRouteRef = useRef({ repoPath, base, head, mounted: true });
   activeRouteRef.current = { repoPath, base, head, mounted: true };
 
@@ -61,38 +56,6 @@ export function RangeSelectionInspector({ base, head }: { base: string; head: st
       activeRouteRef.current.mounted = false;
     };
   }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    setError(null);
-    setFiles([]);
-    setSpanned(null);
-    fetchRangeFiles(base, head)
-      .then((result) => {
-        if (cancelled) return;
-        if (!result) {
-          setLoading(false);
-          return;
-        }
-        setFiles(result.files);
-        // Symmetric difference cardinality (`ahead + behind`): equals `ahead`
-        // for natural ancestry ranges, `behind` when swapped, and covers both
-        // sides for divergent branches.
-        setSpanned(result.ahead + result.behind);
-        setLoading(false);
-      })
-      .catch((e) => {
-        if (cancelled) return;
-        setFiles([]);
-        setSpanned(null);
-        setLoading(false);
-        setError(String(e));
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [fetchRangeFiles, repoPath, base, head]);
 
   const disclosure =
     spanned !== null

@@ -62,7 +62,12 @@ describe("view-tab transitions", () => {
   });
 
   it("openCommit reveals the inline composer in the Working Changes inspector", () => {
-    useUi.setState({ leftTab: "history", rightTab: "files", changesAll: true });
+    useUi.setState({
+      leftTab: "history",
+      rightTab: "files",
+      changesAll: true,
+      rightPanelCollapsed: true,
+    });
 
     useUi.getState().openCommit();
 
@@ -70,6 +75,7 @@ describe("view-tab transitions", () => {
       leftTab: "changes",
       rightTab: "details",
       changesAll: false,
+      rightPanelCollapsed: false,
     });
   });
 
@@ -557,6 +563,7 @@ describe("persisted UI preferences", () => {
       "prFilter",
       "repoGroups",
       "repoLabelsByIdentity",
+      "rightPanelCollapsed",
       "rightWidth",
       "selectionView",
       "shortcutOverrides",
