@@ -5,7 +5,8 @@ client for **macOS, Windows, and Linux** — a free, open-source alternative to
 GitKraken, Sourcetree, and Fork. A swimlane commit tree with drag-and-drop
 branch operations, staging down to the single line, in-app merge-conflict
 resolution, repositories on remote servers over SSH, and GitHub, GitLab,
-Bitbucket, and Cursor Origin pull requests without leaving the app.
+Bitbucket, Cursor Origin, Gitea, and Forgejo pull requests without leaving
+the app.
 
 [![Latest release](https://img.shields.io/github/v/release/Siomkin/GitLane?include_prereleases&label=release)](https://github.com/Siomkin/GitLane/releases)
 [![Downloads](https://img.shields.io/github/downloads/Siomkin/GitLane/total?label=downloads)](https://github.com/Siomkin/GitLane/releases)
@@ -146,10 +147,16 @@ layer. Cursor Origin works through the [Origin CLI](https://cursor.com/docs/orig
 token. Native Windows is not supported for Origin PRs — use macOS, Linux, or
 WSL.
 
-Repos on other forges (Azure DevOps, Gitea, Forgejo/Codeberg) work fine for
-everything else — commit, branch, push, pull. Only the pull-request view is
-unavailable there, and it says so plainly instead of failing with a cryptic
-error.
+For repositories opened locally, Gitea and Forgejo (including Codeberg)
+support browsing pull requests with read-only discussion comments, diffs and
+commits, creating PRs, approving without a comment, merging (merge commit,
+squash or rebase, with optional branch deletion), and closing or reopening
+PRs. In Repository → Remotes, select the forge type and set the Web & API Base
+URL if needed for a custom host, port or subpath. Add a host-specific access
+token in Settings → Accounts; it is stored in your OS keychain.
+
+Repos on other forges, such as Azure DevOps, work fine for everything else —
+commit, branch, push, pull — but the pull-request view is unavailable.
 
 ![Pull request list and detail](docs/screenshots/pull-requests.png)
 
@@ -225,6 +232,10 @@ server**; only what you're looking at crosses the connection.
   or arm64) and git 2.36+, with no internet access or admin rights.
 - **Server-side credentials.** Fetch, pull, and push use the server's own
   credentials, and no GitLane secret is sent there.
+- **Pull requests on the server.** GitHub and GitLab PRs/MRs work in remote
+  tabs using the server's own `gh` or `glab` login. Bitbucket, Cursor Origin,
+  Gitea and Forgejo PR views are unavailable in SSH-hosted tabs, even though
+  their PRs are supported in locally opened repositories.
 - **A terminal on the server.** A remote tab's terminal is an `ssh` session in
   the repository.
 
@@ -420,9 +431,9 @@ welcome in [issues](https://github.com/Siomkin/GitLane/issues).
   disabled
 - **Git writes:** shell out to your real `git` binary — honours hooks,
   credentials, config, signing, and the full conflict machinery
-- **Provider APIs:** GitHub via `gh`, GitLab via `glab`/REST, Bitbucket via
-  REST, Cursor Origin via `origin`; tokens live in the OS keychain / CLI and
-  never reach the frontend
+- **Provider APIs:** GitHub via `gh`, GitLab via `glab`/REST, Bitbucket and
+  Gitea/Forgejo via REST, Cursor Origin via `origin`; tokens live in the OS
+  keychain / CLI and never reach the frontend
 - **Graph layout:** computed in Rust — a topological walk assigns each commit
   a lane via a reservation scheme; the frontend just paints coordinates
 - **Remote repositories:** the same Rust core runs on the server as a headless
