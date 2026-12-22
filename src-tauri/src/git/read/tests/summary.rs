@@ -15,7 +15,7 @@ fn summary_flags_an_unborn_head_then_clears_it_after_the_first_commit() {
     let dir = TempRepo::new("unborn-summary");
     let repo = Repository::init_opts(
         dir.path(),
-        RepositoryInitOptions::new().initial_head("master"),
+        RepositoryInitOptions::new().initial_head("master").unwrap(),
     )
     .unwrap();
     let path = dir.path().to_str().unwrap();

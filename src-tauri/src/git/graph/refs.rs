@@ -202,7 +202,7 @@ fn seed_from_refs(repo: &Repository, walk: &mut git2::Revwalk<'_>, collect: bool
     // tolerated like the other seeds.
     if let Ok(names) = repo.worktrees() {
         for name in names.iter() {
-            let Ok(Some(name)) = name else { continue };
+            let Ok(name) = name else { continue };
             let head_path = repo.commondir().join("worktrees").join(name).join("HEAD");
             if let Ok(contents) = std::fs::read_to_string(head_path)
                 && let Ok(oid) = parse_oid(repo, contents.trim())

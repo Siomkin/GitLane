@@ -44,7 +44,7 @@ pub fn branches(path: &str) -> Result<Vec<BranchInfo>, git2::Error> {
         for entry in repo.branches(Some(branch_type))? {
             let (branch, _) = entry?;
             let name = match branch.name() {
-                Ok(Some(n)) => n.to_string(),
+                Ok(n) => n.to_string(),
                 _ => continue,
             };
             if name.ends_with("/HEAD") {
@@ -59,7 +59,7 @@ pub fn branches(path: &str) -> Result<Vec<BranchInfo>, git2::Error> {
             let upstream_branch = branch.upstream().ok();
             let resolved_upstream = upstream_branch
                 .as_ref()
-                .and_then(|u| u.name().ok().flatten().map(String::from));
+                .and_then(|u| u.name().ok().map(String::from));
             let upstream = resolved_upstream.or(configured_upstream);
             let sync = if kind == BranchKind::Local {
                 Some(branch_sync_state(

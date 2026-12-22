@@ -139,7 +139,7 @@ pub(super) fn stash_file_diff(
     let source = source_for(base.as_ref(), &sources, file).unwrap_or(&sources[0]);
 
     let mut out = render_with_layout(layout, limit, |context_lines, line_limit| {
-        let mut opts = literal_file_options(file, whitespace, context_lines);
+        let mut opts = literal_file_options(file, whitespace, context_lines)?;
         let diff = repo.diff_tree_to_tree(
             source.old(base.as_ref()),
             Some(&source.tree),

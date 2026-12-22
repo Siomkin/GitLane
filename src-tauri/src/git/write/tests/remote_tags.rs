@@ -128,7 +128,8 @@ fn suppresses_askpass_helper_and_enforces_timeout() {
         repo.path(),
         "hang",
         &TransportCredential::None,
-        Duration::from_millis(300),
+        // Long enough for the script to start and write its pid on a loaded machine.
+        Duration::from_secs(2),
     )
     .unwrap_err();
     assert!(

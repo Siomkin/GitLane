@@ -26,8 +26,8 @@ pub fn open_path(path: &Path) -> Result<Repository, git2::Error> {
 
 /// Parse a hex object id using `repo`'s object format (SHA-1 or SHA-256).
 ///
-/// `Oid::from_str` always parses as SHA-1 even with `git2`'s `unstable-sha256`
-/// feature enabled, so repository-scoped parses must go through this helper.
+/// `Oid::from_str` always parses as SHA-1, so repository-scoped parses must go
+/// through this helper.
 pub fn parse_oid(repo: &Repository, oid: &str) -> Result<Oid, git2::Error> {
     Oid::from_str_ext(oid, repo.object_format())
 }

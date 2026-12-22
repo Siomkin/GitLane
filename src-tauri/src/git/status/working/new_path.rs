@@ -49,9 +49,9 @@ pub(in crate::git::status) fn renamed_diff<'r>(
     opts.disable_pathspec_match(true)
         .context_lines(context_lines);
     apply_whitespace(&mut opts, whitespace);
-    opts.pathspec(file);
+    opts.pathspec(file)?;
     for path in &deleted {
-        opts.pathspec(path);
+        opts.pathspec(path)?;
     }
     let mut diff = compare(&mut opts)?;
     diff.find_similar(find)?;
@@ -95,7 +95,9 @@ pub(super) fn comparison<'a>(
             repo.diff_tree_to_index(head.as_ref(), None, Some(opts))
         }
         IndexSide::Unstaged => {
-            opts.include_untracked(true).recurse_untracked_dirs(true);
+            opts.update_index(false)
+                .include_untracked(true)
+                .recurse_untracked_dirs(true);
             repo.diff_index_to_workdir(None, Some(opts))
         }
     }

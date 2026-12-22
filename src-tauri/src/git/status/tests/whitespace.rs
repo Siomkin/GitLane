@@ -49,7 +49,7 @@ fn literal_file_options_maps_whitespace_modes_progressively() {
     let next_tree = repo.find_commit(next_oid).unwrap().tree().unwrap();
 
     let count_adds = |mode: DiffWhitespace| {
-        let mut opts = literal_file_options("f.txt", mode, 3);
+        let mut opts = literal_file_options("f.txt", mode, 3).unwrap();
         let diff = repo
             .diff_tree_to_tree(Some(&base_tree), Some(&next_tree), Some(&mut opts))
             .unwrap();

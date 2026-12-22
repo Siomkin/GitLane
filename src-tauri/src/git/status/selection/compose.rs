@@ -14,11 +14,11 @@ use super::blob_diff::diff_bytes;
 /// caller falls back rather than emit conflict markers into a diff).
 fn merge_text(ancestor: &[u8], ours: &[u8], theirs: &[u8], path: &str) -> Option<Vec<u8>> {
     let mut a = MergeFileInput::new();
-    a.content(ancestor).path(path);
+    a.content(ancestor).path(path).ok()?;
     let mut o = MergeFileInput::new();
-    o.content(ours).path(path);
+    o.content(ours).path(path).ok()?;
     let mut t = MergeFileInput::new();
-    t.content(theirs).path(path);
+    t.content(theirs).path(path).ok()?;
     let res = merge_file(&a, &o, &t, None).ok()?;
     res.is_automergeable().then(|| res.content().to_vec())
 }

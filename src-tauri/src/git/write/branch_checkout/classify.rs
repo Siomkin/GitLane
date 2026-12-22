@@ -41,7 +41,7 @@ pub(super) fn remote_ref_is_trackable(repo: &str, remote_ref: &str) -> bool {
         return false;
     };
     remotes.iter().any(|name| {
-        let Ok(Some(name)) = name else {
+        let Ok(name) = name else {
             return false;
         };
         let Ok(remote) = repo.find_remote(name) else {

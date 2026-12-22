@@ -213,3 +213,20 @@ fn discard_file_reports_a_failed_recapture_as_unverifiable_not_stale() {
     );
     assert_eq!(std::fs::read(repo.0.join("target.txt")).unwrap(), b"edit\n");
 }
+
+#[test]
+fn discard_preview_leaves_another_files_intent_to_add_unstaged() {
+    let repo = repo_with_file("discard-keeps-other-ita", "tracked.txt", b"base\n");
+    std::fs::write(repo.0.join("tracked.txt"), b"edit\n").unwrap();
+    std::fs::write(repo.0.join("planned.txt"), b"").unwrap();
+    repo.git_ok(&["add", "-N", "planned.txt"]);
+    let index = repo.0.join(".git/index");
+    let before = std::fs::read(&index).unwrap();
+
+    preview_discard_file(repo.path(), "tracked.txt", None, IndexSide::Unstaged).expect("preview");
+
+    assert!(
+        std::fs::read(&index).unwrap() == before,
+        "a discard preview wrote the index"
+    );
+}
