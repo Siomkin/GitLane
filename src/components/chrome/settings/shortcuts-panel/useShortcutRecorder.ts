@@ -1,5 +1,5 @@
 // Interactive key-chord recorder for Settings → Keyboard Shortcuts.
-// Captures the next non-modifier physical keydown in capture phase while
+// Captures the next non-modifier keydown in capture phase while
 // coordinating Escape ownership with the enclosing Settings modal so Escape
 // cancels recording or a pending conflict without closing Settings.
 

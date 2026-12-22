@@ -22,7 +22,7 @@ const renderEditor = (onSave: () => void) =>
   );
 
 describe("FileEditor save shortcut", () => {
-  it("saves by physical key on a non-Latin layout", () => {
+  it("saves on a non-Latin layout", () => {
     const onSave = vi.fn();
     renderEditor(onSave);
     // Russian layout: the S key reports `key: "ы"`, `code: "KeyS"`.

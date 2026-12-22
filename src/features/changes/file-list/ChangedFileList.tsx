@@ -4,7 +4,7 @@ import { isMac } from "@/lib/platform";
 import {
   ShortcutId,
   matchesContextualEvent,
-  normalizePhysicalCode,
+  keyCodeOf,
   shortcutById,
 } from "@/lib/shortcuts";
 import { buildRows } from "@/features/changes/commitTree";
@@ -113,7 +113,7 @@ export function ChangedFileList({
   const navPath = cursorPath !== undefined ? cursorPath : activePath;
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (!matchesContextualEvent(FILE_LIST_NAV, event, isMac) || filePaths.length === 0) return;
-    const delta = normalizePhysicalCode(event) === "ArrowDown" || event.key === "ArrowDown" ? 1 : -1;
+    const delta = keyCodeOf(event) === "ArrowDown" || event.key === "ArrowDown" ? 1 : -1;
     event.preventDefault();
     const current = navPath ? filePaths.indexOf(navPath) : -1;
     const next =

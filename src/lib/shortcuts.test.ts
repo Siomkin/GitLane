@@ -21,7 +21,7 @@ import {
   matchesContextualEvent,
   matchesEvent,
   matchesTerminalSafeShortcut,
-  normalizePhysicalCode,
+  keyCodeOf,
   sanitizeShortcutOverrides,
   shortcutDescription,
   shortcutParts,
@@ -80,7 +80,7 @@ describe("matchesEvent", () => {
     expect(matchesEvent(commits, chord({ code: "Digit1", metaKey: true }), true)).toBe(false);
   });
 
-  it("matches the physical key, so Option's remapped character is irrelevant", () => {
+  it("ignores the character Option replaces", () => {
     // ⌘⌥F produces "ƒ" on macOS; matching on code keeps the binding working.
     const nav = byId(ShortcutId.OpenNavigator);
     expect(matchesEvent(nav, chord({ code: "KeyF", metaKey: true, altKey: true }), true)).toBe(true);
@@ -642,9 +642,9 @@ describe("matchesContextualEvent", () => {
 
     // Num Lock off: Numpad8/Numpad2 reporting ArrowUp/ArrowDown navigate contextual views
     // and normalize to ArrowUp/ArrowDown in recording/matching; Num Lock on preserves Numpad8/Numpad2.
-    expect(normalizePhysicalCode({ code: "Numpad8", key: "ArrowUp" })).toBe("ArrowUp");
-    expect(normalizePhysicalCode({ code: "Numpad2", key: "ArrowDown" })).toBe("ArrowDown");
-    expect(normalizePhysicalCode({ code: "Numpad8", key: "8" })).toBe("Numpad8");
+    expect(keyCodeOf({ code: "Numpad8", key: "ArrowUp" })).toBe("ArrowUp");
+    expect(keyCodeOf({ code: "Numpad2", key: "ArrowDown" })).toBe("ArrowDown");
+    expect(keyCodeOf({ code: "Numpad8", key: "8" })).toBe("Numpad8");
     expect(matchesContextualEvent(fileNav, chord({ code: "Numpad8", key: "ArrowUp" }), false)).toBe(true);
     expect(matchesContextualEvent(fileNav, chord({ code: "Numpad2", key: "ArrowDown" }), false)).toBe(true);
     expect(matchesContextualEvent(fileNav, chord({ code: "Numpad8", key: "8" }), false)).toBe(false);
@@ -659,5 +659,44 @@ describe("matchesContextualEvent", () => {
     expect(matchesEvent(byId(ShortcutId.Push), chord({ code: "Numpad8", key: "ArrowUp" }), false, numpadPush)).toBe(
       false,
     );
+  });
+});
+
+describe("keyboard layouts", () => {
+  const mod = { metaKey: true, ctrlKey: false, shiftKey: false, altKey: false };
+  const matched = (event: Partial<KeyChord> & { code: string }) =>
+    SHORTCUTS.filter(
+      (s) => s.kind === ShortcutKind.Global && matchesEvent(s, { ...mod, ...event }, true),
+    ).map((s) => s.id);
+
+  it.each([
+    ["AZERTY Z", { code: "KeyW", key: "z" }, [ShortcutId.MergeBack]],
+    ["AZERTY W", { code: "KeyZ", key: "w" }, []],
+    ["AZERTY ⇧A", { code: "KeyQ", key: "A", shiftKey: true }, [ShortcutId.AiActions]],
+    ["AZERTY ⇧Q", { code: "KeyA", key: "Q", shiftKey: true }, []],
+    ["AZERTY comma", { code: "KeyM", key: "," }, [ShortcutId.OpenSettings]],
+    ["AZERTY digit row", { code: "Digit6", key: "-" }, [ShortcutId.RepoTabByIndex]],
+    ["QWERTZ Z", { code: "KeyY", key: "z" }, [ShortcutId.MergeBack]],
+    ["QWERTZ Y", { code: "KeyZ", key: "y" }, []],
+    ["QWERTZ ⇧Ü", { code: "BracketLeft", key: "Ü", shiftKey: true }, [ShortcutId.RepoTabPrev]],
+    ["Dvorak ⌥F", { code: "KeyY", key: "ƒ", keyCode: 70, altKey: true }, [ShortcutId.OpenNavigator]],
+    ["Russian Я", { code: "KeyZ", key: "я" }, [ShortcutId.MergeBack]],
+  ])("resolves %s by its printed character", (_name, event, expected) => {
+    expect(matched(event)).toEqual(expected);
+  });
+
+  it("records the printed character, so Settings shows the key that was pressed", () => {
+    expect(chordFromKeyboardEvent({ ...mod, code: "KeyW", key: "z" }, true)).toEqual({
+      mod: true,
+      code: "KeyZ",
+    });
+  });
+
+  it("does not take a symbol for the letter at its US position", () => {
+    expect(chordFromKeyboardEvent({ ...mod, code: "KeyM", key: "?" }, true)).toBeNull();
+  });
+
+  it("leaves keypad symbols alone", () => {
+    expect(keyCodeOf({ code: "NumpadDecimal", key: "." })).toBe("NumpadDecimal");
   });
 });

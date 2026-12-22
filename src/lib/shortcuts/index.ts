@@ -11,7 +11,7 @@ export {
   type ShortcutKeys,
 } from "./registry";
 
-export { isReservedShortcutKeys, isValidKeyCode, normalizePhysicalCode } from "./keyCodes";
+export { isReservedShortcutKeys, isValidKeyCode, keyCodeOf } from "./keyCodes";
 
 export {
   TERMINAL_SAFE_SHORTCUT_IDS,

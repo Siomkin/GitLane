@@ -13,7 +13,7 @@ import { isMac } from "@/lib/platform";
 import {
   ShortcutId,
   matchesContextualEvent,
-  normalizePhysicalCode,
+  keyCodeOf,
   shortcutById,
 } from "@/lib/shortcuts";
 import {
@@ -56,7 +56,7 @@ export function historyKeyDownHandler(
       (event.key === "Enter" || event.code === "Enter" || event.code === "NumpadEnter");
     if (!isNav && !isEnter) return;
     const step = isNav
-      ? normalizePhysicalCode(event) === "ArrowDown" || event.key === "ArrowDown"
+      ? keyCodeOf(event) === "ArrowDown" || event.key === "ArrowDown"
         ? 1
         : -1
       : 0;

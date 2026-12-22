@@ -4,8 +4,9 @@
 // drift from the behaviour.
 //
 // Bindings use an abstract `mod` modifier that resolves to ⌘ on macOS and Ctrl
-// elsewhere, and match on `KeyboardEvent.code` (the physical key) so layouts
-// and dead keys — Option+F yields "ƒ" on macOS — can't break them.
+// elsewhere. `code` names a key by its US `KeyboardEvent.code`, but matching goes
+// by the printed character (`keyCodeOf`), so `KeyZ` is the key labelled Z on every
+// Latin layout.
 
 import { getActiveLocale, i18n, type SupportedLocale } from "@/lib/i18n";
 

@@ -7,7 +7,7 @@ import { localized, t as i18nT } from "@/lib/i18n";
 import { isMac } from "@/lib/platform";
 import {
   matchesEvent,
-  normalizePhysicalCode,
+  keyCodeOf,
   SHORTCUTS,
   ShortcutId,
 } from "@/lib/shortcuts";
@@ -125,7 +125,7 @@ export function IncludeReview({
     if (!canHandleDifferenceShortcut(e)) return;
     if (FILE_NAV && matchesEvent(FILE_NAV, e, isMac)) {
       e.preventDefault();
-      onFile(normalizePhysicalCode(e) === "ArrowLeft" ? -1 : 1);
+      onFile(keyCodeOf(e) === "ArrowLeft" ? -1 : 1);
     }
   });
   useEffect(() => {
