@@ -11,6 +11,7 @@ import type { DiffHunk, DiffLine } from "@/lib/api";
 import type { CharRange } from "@/lib/wordDiff";
 import { cn } from "@/lib/cn";
 import { MONO_FONT } from "@/lib/ui";
+import { useVirtualCopy } from "@/hooks/useVirtualCopy";
 import { useVirtualRows } from "@/hooks/useVirtualRows";
 import { useUi } from "@/store/ui";
 import { CheckIcon, MinusIcon, PlusIcon } from "@/components/ui/icons";
@@ -280,7 +281,23 @@ export function UnifiedDiffBody({
   // these change.
   const estimateSize = useCallback((index: number) => (rows[index]?.kind === "header" ? 36 : 22), [rows]);
   const getItemKey = useCallback((index: number) => rows[index]?.key ?? String(index), [rows]);
-  const virtualizer = useVirtualRows(listRef, rows.length, estimateSize, getItemKey);
+  const rowText = useCallback(
+    (index: number) => {
+      const row = rows[index];
+      return row?.kind === "line" ? row.line.content : (row?.header ?? "");
+    },
+    [rows],
+  );
+  const selected = useVirtualCopy(listRef, rows.length, rowText);
+  // An open comment box keeps its row: unmounting it would drop the focus mid-typing.
+  const editing = rows.findIndex((row) => row.kind === "line" && row.seq === controller.editingSeq);
+  const virtualizer = useVirtualRows(
+    listRef,
+    rows.length,
+    estimateSize,
+    getItemKey,
+    editing < 0 ? selected : [...selected, editing],
+  );
   return (
     <div ref={listRef} className="relative" style={{ height: virtualizer.getTotalSize() }}>
       {virtualizer.getVirtualItems().map((item) => {

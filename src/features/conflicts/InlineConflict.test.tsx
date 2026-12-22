@@ -96,6 +96,25 @@ describe("InlineConflict — landing scroll lifetime (GL-179)", () => {
 });
 
 describe("InlineConflict — long files", () => {
+  it("sizes the number column for the lines inside conflicts too", () => {
+    const { container } = render(
+      <InlineConflict
+        regions={[
+          { kind: "ctx", lines: ["x"] },
+          { kind: "cf", ours: ["y"], theirs: Array.from({ length: 100_000 }, () => "z"), base: null, malformed: false },
+          { kind: "ctx", lines: ["end"] },
+        ]}
+        oursSub="main (ours)"
+        theirsSub="incoming (theirs)"
+        choiceFor={() => undefined}
+        onDecide={vi.fn()}
+        onUndo={vi.fn()}
+      />,
+    );
+    expect(container.textContent).toContain("100002end");
+    expect((container.firstElementChild as HTMLElement).style.getPropertyValue("--line-no")).toBe("6ch");
+  });
+
   const lines = (name: string) => Array.from({ length: 5000 }, (_, i) => `${name}-${i + 1}`);
 
   it("mounts only nearby lines, and every conflict so the nav can reach it", () => {

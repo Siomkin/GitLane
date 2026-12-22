@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useRef, type ReactNode, type Ref } from "react";
+import { useVirtualCopy } from "@/hooks/useVirtualCopy";
 import { useVirtualRows } from "@/hooks/useVirtualRows";
 import { cn } from "@/lib/cn";
 import { widestLineIndex } from "@/lib/widestLine";
@@ -60,34 +61,44 @@ interface VirtualLinesProps {
 }
 
 /** Code lines inside a scroll container they do not own. Only the ones near the
- * viewport are mounted, plus the widest line and any in `keep`. */
+ * viewport are mounted, plus the widest line and any in `keep`. Copying gives
+ * every selected line, mounted or not. */
 export function VirtualLines(props: VirtualLinesProps) {
   const { lines, tabSize } = props;
   const widest = useMemo(() => widestLineIndex(lines, tabSize), [lines, tabSize]);
-  if (lines.length > MOUNT_ALL_MAX) return <WindowedLines {...props} widest={widest} />;
-  return (
-    <MountedLines
-      count={lines.length}
-      lineHeight={props.lineHeight}
-      mounted={lines.map((_, index) => index)}
-      widest={widest}
-    >
-      {props.children}
-    </MountedLines>
-  );
+  const Lines = lines.length > MOUNT_ALL_MAX ? WindowedLines : AllLines;
+  return <Lines {...props} widest={widest} />;
 }
 
-function WindowedLines({ lines, lineHeight, keep, widest, children }: VirtualLinesProps & { widest: number }) {
+type LinesProps = VirtualLinesProps & { widest: number };
+
+function AllLines({ lines, lineHeight, widest, children }: LinesProps) {
   const listRef = useRef<HTMLDivElement>(null);
-  const estimateSize = useCallback(() => lineHeight, [lineHeight]);
-  const virtualizer = useVirtualRows(listRef, lines.length, estimateSize, getItemKey);
-  const visible = virtualizer.getVirtualItems().map((item) => item.index);
+  useVirtualCopy(listRef, lines.length, useCallback((index) => lines[index] ?? "", [lines]));
   return (
     <MountedLines
       ref={listRef}
       count={lines.length}
       lineHeight={lineHeight}
-      mounted={keep ? [...keep, ...visible] : visible}
+      mounted={lines.map((_, index) => index)}
+      widest={widest}
+    >
+      {children}
+    </MountedLines>
+  );
+}
+
+function WindowedLines({ lines, lineHeight, keep = [], widest, children }: LinesProps) {
+  const listRef = useRef<HTMLDivElement>(null);
+  const estimateSize = useCallback(() => lineHeight, [lineHeight]);
+  const selected = useVirtualCopy(listRef, lines.length, useCallback((index) => lines[index] ?? "", [lines]));
+  const virtualizer = useVirtualRows(listRef, lines.length, estimateSize, getItemKey, [...keep, ...selected]);
+  return (
+    <MountedLines
+      ref={listRef}
+      count={lines.length}
+      lineHeight={lineHeight}
+      mounted={virtualizer.getVirtualItems().map((item) => item.index)}
       widest={widest}
     >
       {children}
