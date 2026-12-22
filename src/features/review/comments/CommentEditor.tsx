@@ -23,7 +23,8 @@ export const CommentEditor = ({
   const ref = useRef<HTMLTextAreaElement>(null);
   // Focus once on open; re-focusing on every keystroke would fight the caret.
   useEffect(() => {
-    ref.current?.focus();
+    if (controller.claimFocus()) ref.current?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount only
   }, []);
 
   return (
