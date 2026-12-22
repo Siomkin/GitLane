@@ -10,7 +10,7 @@
 // window + overscan). Dragging a range taller than the viewport stops at the
 // edge; for a longer range, comment the lines individually.
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useUi } from "@/store/ui";
@@ -60,6 +60,9 @@ export interface LineCommentsController {
   save: () => void;
   cancel: () => void;
   onDraftKey: (e: ReactKeyboardEvent) => void;
+  /** True once per opened editor. Virtualized rows remount the editor when they
+   * scroll back into range, and focusing it again would jump the scroll to it. */
+  claimFocus: () => boolean;
   rowFor: (seq: number) => LineRowComments;
 }
 
@@ -176,6 +179,13 @@ export function useMultiFileLineComments(
     [save, cancel],
   );
 
+  const focusedEdit = useRef<EditRange | null>(null);
+  const claimFocus = useCallback(() => {
+    if (focusedEdit.current === editRange) return false;
+    focusedEdit.current = editRange;
+    return true;
+  }, [editRange]);
+
   const rowFor = useCallback(
     (file: string, seq: number): LineRowComments => {
       const context = contexts.get(file);
@@ -254,9 +264,10 @@ export function useMultiFileLineComments(
       save,
       cancel,
       onDraftKey,
+      claimFocus,
       rowFor: (seq) => rowFor(file, seq),
     }),
-    [cancel, drag, draft, editRange, onDraftKey, rowFor, save],
+    [cancel, claimFocus, drag, draft, editRange, onDraftKey, rowFor, save],
   );
 
   return { controllerFor };

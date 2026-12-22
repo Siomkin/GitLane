@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DiffHunk } from "@/lib/api";
 import { useUi } from "@/store/ui";
 import { UnifiedDiffBody } from "@/features/review/DiffBody";
+import { CommentEditor } from "./CommentEditor";
 import { HandToAgentBar } from "./HandToAgentBar";
 import { useMultiFileLineComments } from "./useLineComments";
 import type { LineMeta } from "./notes";
@@ -45,6 +46,32 @@ describe("in-diff local comments", () => {
     fireEvent.click(screen.getByRole("button", { name: "Toggle comment" }));
     expect(screen.getByText("please fix")).toBeInTheDocument();
     expect(screen.getAllByText("Local comment").length).toBeGreaterThan(0);
+  });
+
+  it("focuses the editor when opened, not when its row scrolls back into range", () => {
+    const lines: LineMeta[] = [{ seq: 0, side: "R", lineNo: 1, ref: "R1", code: "a" }];
+    const linesByFile = new Map([["a.ts", lines]]);
+    const { result } = renderHook(() => useMultiFileLineComments("work", linesByFile));
+    const controller = () => result.current.controllerFor("a.ts");
+    const open = () => {
+      act(() =>
+        controller().rowFor(0).onHandleDown({ preventDefault: vi.fn(), stopPropagation: vi.fn() } as never),
+      );
+      fireEvent.mouseUp(document);
+      return render(<CommentEditor scope="" controller={controller()} />);
+    };
+
+    const first = open();
+    expect(screen.getByRole("textbox")).toHaveFocus();
+    act(() => controller().setDraft("kept"));
+    first.unmount();
+    const remounted = render(<CommentEditor scope="" controller={controller()} />);
+    expect(screen.getByRole("textbox")).toHaveValue("kept");
+    expect(screen.getByRole("textbox")).not.toHaveFocus();
+    remounted.unmount();
+
+    open();
+    expect(screen.getByRole("textbox")).toHaveFocus();
   });
 
   it("does not attach a note from a different surface", () => {
