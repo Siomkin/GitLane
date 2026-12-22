@@ -1,11 +1,18 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CommitNode } from "@/lib/api";
 import { useUi } from "@/store/ui";
 import { isMac } from "@/lib/platform";
 import { HistorySearchBar } from "./HistorySearchBar";
 
+const revealCommit = vi.hoisted(() => vi.fn(async (_id: string) => {}));
+vi.mock("@/store/guardedExits", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/store/guardedExits")>()),
+  revealCommitGuarded: revealCommit,
+}));
+
 beforeEach(() => {
+  revealCommit.mockClear();
   useUi.setState({
     histSearchOpen: false,
     histQuery: "",
@@ -67,6 +74,36 @@ describe("HistorySearchBar quick results panel", () => {
     useUi.setState({ histSearchOpen: true, histQuery: "" });
     render(<HistorySearchBar countLabel="10 commits" selectedCount={0} matches={null} />);
     expect(screen.queryByText("No matching commits.")).not.toBeInTheDocument();
+  });
+});
+
+describe("HistorySearchBar Return", () => {
+  const commit = (id: string, summary: string) =>
+    ({ id, shortId: id, summary, body: "", authorName: "Ann", authorEmail: "", parents: [], refs: [] }) as unknown as CommitNode;
+  const matches = [commit("c1", "beta feature"), commit("c2", "beta fix")];
+  const press = (histQuery: string, init: Record<string, unknown> = {}) => {
+    useUi.setState({ histSearchOpen: true, histQuery });
+    render(<HistorySearchBar countLabel="2 matches" selectedCount={0} matches={matches} />);
+    fireEvent.keyDown(screen.getByRole("textbox", { name: "Search commits" }), { key: "Enter", ...init });
+  };
+
+  it("jumps to the first result", async () => {
+    press("beta");
+    await waitFor(() => expect(revealCommit).toHaveBeenCalledExactlyOnceWith("c1"));
+  });
+
+  it("skips results that no longer match what is typed", async () => {
+    press("beta fix");
+    await waitFor(() => expect(revealCommit).toHaveBeenCalledExactlyOnceWith("c2"));
+  });
+
+  it("does nothing without a match, with a modifier, or while confirming IME input", () => {
+    press("zzz");
+    cleanup();
+    press("beta", { metaKey: true });
+    cleanup();
+    press("beta", { keyCode: 229 });
+    expect(revealCommit).not.toHaveBeenCalled();
   });
 });
 

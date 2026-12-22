@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { CommitNode } from "@/lib/api";
 import { cn } from "@/lib/cn";
@@ -9,6 +9,7 @@ import { SHORTCUTS, ShortcutId, matchesEvent } from "@/lib/shortcuts";
 import { CloseIcon, FilterIcon, HashIcon, SearchIcon } from "@/components/ui/icons";
 import { AdvancedHistorySearch } from "./advanced-history-search";
 import { GraphColumnsPopover } from "./columns/GraphColumnsPopover";
+import { commitMatches } from "./historyFilter";
 import { SearchResultsList } from "./SearchResultsList";
 
 /** The registry's own mod+F binding, so this handler and the Shortcuts panel can
@@ -122,6 +123,18 @@ export function HistorySearchBar({
     }
   };
 
+  const onInputKeyDown = (e: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== "Enter" || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+    // Return that confirms an IME candidate; WebKit reports it as keyCode 229.
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+    // `matches` can trail fast typing, so re-check it against the current query.
+    const query = histQuery.trim().toLowerCase();
+    const first = matches?.find((commit) => commitMatches(commit, query, histFilter));
+    if (!first) return;
+    e.preventDefault();
+    void reveal(first.id);
+  };
+
   return (
     <div className="shrink-0">
       {/* Border on the row itself (not an outer wrapper) so the collapsed header
@@ -146,6 +159,7 @@ export function HistorySearchBar({
               ref={inputRef}
               value={histQuery}
               onChange={(e) => setHistQuery(e.target.value)}
+              onKeyDown={onInputKeyDown}
               autoFocus
               aria-label={t("searchBar.searchInputAriaLabel")}
               placeholder={t("searchBar.searchPlaceholder")}
