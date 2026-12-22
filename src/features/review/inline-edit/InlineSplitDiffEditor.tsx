@@ -1,4 +1,5 @@
 import { memo, useCallback, useDeferredValue, useLayoutEffect, useMemo, useRef } from "react";
+import { VirtualLines } from "@/components/ui/VirtualLines";
 import { languageForPath, type Language } from "@/lib/highlight";
 import { toLf } from "@/lib/lineEndings";
 import { useRepo } from "@/store/repo";
@@ -21,7 +22,7 @@ const BaselineLine = memo(function BaselineLine({
   return (
     <div
       className={removed ? "bg-rose-500/15 pr-4" : "pr-4"}
-      style={{ height: LINE_H, whiteSpace: "pre", width: "max-content", minWidth: "100%" }}
+      style={{ height: LINE_H, whiteSpace: "pre" }}
     >
       <span className="mr-3 inline-block w-12 select-none text-right text-neutral-400">{index + 1}</span>
       <Tokens content={line} lang={lang} />
@@ -62,9 +63,13 @@ export function InlineSplitDiffEditor() {
       }}
     >
       <div ref={pane} className="min-w-0 flex-1 overflow-auto border-r border-black/10 py-2 text-neutral-700 dark:border-white/10 dark:text-neutral-300" style={BOX}>
-        {model ? model.left.map((line, index) => (
-          <BaselineLine key={index} line={line} index={index} removed={model.removed.has(index)} lang={lang} />
-        )) : <pre>{base}</pre>}
+        {model ? (
+          <VirtualLines lines={model.left} lineHeight={LINE_H} tabSize={BOX.tabSize}>
+            {(index) => (
+              <BaselineLine line={model.left[index] ?? ""} index={index} removed={model.removed.has(index)} lang={lang} />
+            )}
+          </VirtualLines>
+        ) : <pre>{base}</pre>}
       </div>
       <FileEditor
         draft={view.edit.draft}

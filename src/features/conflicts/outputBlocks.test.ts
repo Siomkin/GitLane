@@ -6,12 +6,12 @@ import { groupOutputBlocks, splitOutputLines } from "./outputBlocks";
 const ONE = ["head", "<<<<<<< HEAD", "a1", "=======", "b1", ">>>>>>> x", "tail", ""].join("\n");
 
 describe("groupOutputBlocks", () => {
-  it("keeps context as individual rows and an open hunk as an editable block", () => {
+  it("keeps context as runs of lines and an open hunk as an editable block", () => {
     const editor = buildLineEditor(parseConflict(ONE), () => new Set());
     expect(groupOutputBlocks(editor.outRows)).toEqual([
-      { kind: "ctx", no: 1, tokens: expect.any(Array) },
+      { kind: "ctx", startNo: 1, lines: ["head"] },
       { kind: "hunk", regionIdx: 1, conflictNo: 1, startNo: 2, open: true, text: "" },
-      { kind: "ctx", no: 2, tokens: expect.any(Array) },
+      { kind: "ctx", startNo: 2, lines: ["tail"] },
     ]);
   });
 
@@ -57,9 +57,9 @@ describe("groupOutputBlocks", () => {
       idx === 1 ? new Set(["b:0"]) : new Set(),
     );
     expect(groupOutputBlocks(editor.outRows)).toEqual([
-      { kind: "ctx", no: 1, tokens: expect.any(Array) },
+      { kind: "ctx", startNo: 1, lines: ["{"] },
       { kind: "hunk", regionIdx: 1, conflictNo: 1, startNo: 2, open: false, text: '"a": 2' },
-      { kind: "ctx", no: 3, tokens: expect.any(Array) },
+      { kind: "ctx", startNo: 3, lines: ["}"] },
     ]);
   });
 });

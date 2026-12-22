@@ -1,5 +1,7 @@
 import { memo, useDeferredValue, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { useVirtualizer } from "@tanstack/react-virtual";
+import { MountedLines } from "@/components/ui/VirtualLines";
 import { WarningIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 import type { Language } from "@/lib/highlight";
@@ -7,6 +9,7 @@ import { isMac } from "@/lib/platform";
 import { SHORTCUTS, ShortcutId, matchesEvent } from "@/lib/shortcuts";
 import { toLf } from "@/lib/lineEndings";
 import { MONO_FONT } from "@/lib/ui";
+import { widestLineIndex } from "@/lib/widestLine";
 import { Tokens } from "@/features/review/DiffLineText";
 import { rulerMarksFrom } from "./changeMarks";
 import { ChangeBar, OverviewRuler } from "./changeMarkers";
@@ -23,11 +26,12 @@ import {
  * shows the same numbered, colour-by-language rows as the read-only Source view.
  * The textarea owns the caret, selection, and scrolling; the backdrop (built
  * from the same per-line `Tokens`) and the gutter are driven from its scroll
- * offset. ⌘S / Ctrl-S saves (bound to `window` only while mounted, so it doesn't
- * collide with other shortcuts once the viewer closes).
+ * offset, and both only mount the lines near its viewport. ⌘S / Ctrl-S saves
+ * (bound to `window` only while mounted, so it doesn't collide with other
+ * shortcuts once the viewer closes).
  *
- * Very large files (over the highlight cap) fall back to a plain textarea: one
- * DOM row per line for a huge buffer would jank on every keystroke.
+ * Very large files (over the highlight cap) fall back to a plain textarea:
+ * splitting and diffing a huge buffer would jank on every keystroke.
  *
  * A `<textarea>` normalizes CRLF to LF, so the draft is always LF: the store
  * writes a CRLF file back as CRLF on save (`lib/lineEndings`), and files with
@@ -36,10 +40,17 @@ import {
 const SAVE = SHORTCUTS.find((s) => s.id === ShortcutId.EditorSave);
 
 export const LINE_H = 20;
+const TAB_SIZE = 2;
+/** Lines mounted beyond each edge of the viewport. Generous, because the
+ * textarea's own text is transparent: an unmounted line reads as missing. */
+const OVERSCAN = 30;
+/** Viewport assumed until the textarea is measured. */
+const INITIAL_RECT = { width: 0, height: 1000 };
+const estimateSize = () => LINE_H;
 const PAD_Y = 8; // px — vertical padding shared by textarea, backdrop, and gutter
 /** Text box metrics shared verbatim by the textarea and the backdrop so their
  * glyphs land on the same pixels (any drift misaligns the highlight). */
-export const BOX = { fontFamily: MONO_FONT, fontSize: "12.5px", lineHeight: `${LINE_H}px`, tabSize: 2 } as const;
+export const BOX = { fontFamily: MONO_FONT, fontSize: "12.5px", lineHeight: `${LINE_H}px`, tabSize: TAB_SIZE } as const;
 const PAD_L = 12; // px — horizontal padding shared by textarea and each backdrop row
 const PAD_R = 16;
 const CODE_PAD = `${PAD_Y}px ${PAD_R}px ${PAD_Y}px ${PAD_L}px`;
@@ -51,7 +62,7 @@ const BackdropLine = memo(function BackdropLine({ content, lang, changed }: { co
   return (
     <div
       className={cn("whitespace-pre", changed && "bg-emerald-500/15")}
-      style={{ height: LINE_H, width: "max-content", minWidth: "100%", paddingLeft: PAD_L, paddingRight: PAD_R }}
+      style={{ height: LINE_H, paddingLeft: PAD_L, paddingRight: PAD_R }}
     >
       <Tokens content={content} lang={lang} />
     </div>
@@ -65,17 +76,19 @@ const BAR_LANE = 11; // px
 /** The line-number column, with a per-line uncommitted-change bar in a lane on
  * its right edge (added/modified) and a caret where baseline lines were deleted.
  * The far-right overview ruler mirrors these for whole-file navigation. */
-const Gutter = memo(function Gutter({ count, changes }: { count: number; changes: LineChanges | null }) {
+function Gutter({ count, mounted, changes }: { count: number; mounted: number[]; changes: LineChanges | null }) {
   return (
     <>
-      {Array.from({ length: count }, (_, i) => (
-        <div key={i} className="relative" style={{ height: LINE_H, paddingRight: BAR_LANE }}>
-          {i + 1}
-          {changes && (
-            <ChangeBar tag={changes.tags[i] ?? LineChange.None} deletedAbove={changes.deletedBefore.has(i)} />
-          )}
-        </div>
-      ))}
+      <MountedLines count={count} lineHeight={LINE_H} mounted={mounted}>
+        {(i) => (
+          <div className="relative" style={{ height: LINE_H, paddingRight: BAR_LANE }}>
+            {i + 1}
+            {changes && (
+              <ChangeBar tag={changes.tags[i] ?? LineChange.None} deletedAbove={changes.deletedBefore.has(i)} />
+            )}
+          </div>
+        )}
+      </MountedLines>
       {changes?.deletedAtEnd && (
         <div className="relative" style={{ height: 0 }}>
           <ChangeBar tag={LineChange.None} deletedAbove />
@@ -83,7 +96,7 @@ const Gutter = memo(function Gutter({ count, changes }: { count: number; changes
       )}
     </>
   );
-});
+}
 
 export function FileEditor({
   draft,
@@ -148,6 +161,16 @@ export function FileEditor({
   const lineCount = useMemo(() => countLines(draft), [draft]);
   const highlighted = lineCount <= FILE_VIEW_MAX_LINES;
   const lines = useMemo(() => (highlighted ? draft.split("\n") : []), [draft, highlighted]);
+  const widest = useMemo(() => widestLineIndex(lines, TAB_SIZE), [lines]);
+  const virtualizer = useVirtualizer({
+    count: lines.length,
+    getScrollElement: () => taRef.current,
+    estimateSize,
+    overscan: OVERSCAN,
+    initialRect: INITIAL_RECT,
+    useFlushSync: false,
+  });
+  const mounted = virtualizer.getVirtualItems().map((item) => item.index);
   const gutterWidth = `${Math.max(2, String(lineCount).length)}ch`;
 
   // Uncommitted-change markers vs the committed baseline. Deferred so the diff
@@ -167,8 +190,8 @@ export function FileEditor({
   const rulerMarks = useMemo(() => rulerMarksFrom(changes, deferredLineCount), [changes, deferredLineCount]);
 
   // The textarea is the only scrollable/interactive layer; mirror its offset onto
-  // the (overflow-hidden) backdrop and gutter imperatively so scrolling doesn't
-  // trigger a React render.
+  // the (overflow-hidden) backdrop and gutter imperatively so they never wait for
+  // the React render that mounts the next lines.
   const syncScroll = () => {
     const ta = taRef.current;
     if (!ta) return;
@@ -212,7 +235,7 @@ export function FileEditor({
             // edge; each row reserves `BAR_LANE` on its right so digits clear it.
             style={{ ...BOX, width: `calc(${gutterWidth} + 12px + ${BAR_LANE}px)`, padding: `${PAD_Y}px 0 ${PAD_Y}px 12px` }}
           >
-            <Gutter count={lineCount} changes={changes} />
+            <Gutter count={lineCount} mounted={mounted} changes={changes} />
           </div>
         )}
 
@@ -224,9 +247,11 @@ export function FileEditor({
               className="pointer-events-none absolute inset-0 m-0 overflow-hidden text-neutral-700 dark:text-neutral-300"
               style={{ ...BOX, padding: `${PAD_Y}px 0` }}
             >
-              {lines.map((line, i) => (
-                <BackdropLine key={i} content={line} lang={lang} changed={!!alignment?.tags[i] && alignment.tags[i] !== LineChange.None} />
-              ))}
+              <MountedLines count={lines.length} lineHeight={LINE_H} mounted={mounted} widest={widest}>
+                {(i) => (
+                  <BackdropLine content={lines[i] ?? ""} lang={lang} changed={!!alignment?.tags[i] && alignment.tags[i] !== LineChange.None} />
+                )}
+              </MountedLines>
             </pre>
           )}
 

@@ -94,3 +94,28 @@ describe("InlineConflict — landing scroll lifetime (GL-179)", () => {
     expect(scrollSpy).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("InlineConflict — long files", () => {
+  const lines = (name: string) => Array.from({ length: 5000 }, (_, i) => `${name}-${i + 1}`);
+
+  it("mounts only nearby lines, and every conflict so the nav can reach it", () => {
+    const { container } = render(
+      <InlineConflict
+        regions={[
+          { kind: "ctx", lines: lines("ctx") },
+          { kind: "cf", ours: lines("ours"), theirs: lines("theirs"), base: null, malformed: false },
+          { kind: "cf", ours: ["x"], theirs: lines("taken"), base: null, malformed: false },
+        ]}
+        oursSub="main (ours)"
+        theirsSub="incoming (theirs)"
+        choiceFor={(idx) => (idx === 2 ? { kind: "whole", decision: "theirs", print: "p" } : undefined)}
+        onDecide={vi.fn()}
+        onUndo={vi.fn()}
+      />,
+    );
+    expect(container.querySelectorAll("[data-index]").length).toBeLessThan(500);
+    expect(container.textContent).toContain("ctx-1");
+    expect(container.querySelector('[data-region="1"]')).not.toBeNull();
+    expect(container.querySelector('[data-region="2"]')).toHaveTextContent("taken-1");
+  });
+});

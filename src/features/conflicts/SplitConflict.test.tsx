@@ -219,3 +219,22 @@ describe("SplitConflict — editable output", () => {
     expect(document.querySelector("[data-start-no]")).toHaveAttribute("data-start-no", "2");
   });
 });
+
+describe("SplitConflict — long files", () => {
+  it("mounts only nearby lines, and keeps far conflicts reachable by the nav", () => {
+    const context = Array.from({ length: 5000 }, (_, i) => `ctx-${i + 1}`);
+    const far = parseConflict([...context, ONE_CONFLICT].join("\n"));
+    const { container } = render(editorForRegions(far, () => new Set()));
+    expect(container.querySelectorAll("[data-index]").length).toBeLessThan(500);
+    // Both panes and the output: each has its own scroll target.
+    expect(container.querySelectorAll('[data-region="1"]')).toHaveLength(3);
+    expect(scrollSpy).toHaveBeenCalledTimes(3);
+  });
+});
+
+it("sizes the line number columns for the longest number in a 10,000+ line file", () => {
+  const text = `${"x\n".repeat(12_000)}${ONE_CONFLICT}`;
+  const { container } = render(editorForRegions(parseConflict(text), () => new Set<string>()));
+  const panes = [...container.querySelectorAll<HTMLElement>(".overflow-auto.py-1")];
+  expect(panes.map((pane) => pane.style.getPropertyValue("--line-no"))).toEqual(["5ch", "5ch", "5ch"]);
+});
