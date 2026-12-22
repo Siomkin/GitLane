@@ -97,6 +97,9 @@ describe("SquashDialog", () => {
     expect(screen.getByText("Squash 2 commits on feature")).toBeInTheDocument();
     expect(screen.getByText(/Commit hooks do not run/)).toBeInTheDocument();
 
+    // The Enter that confirms an IME conversion must not submit.
+    fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter", metaKey: true, keyCode: 229 });
+    expect(run.spy).not.toHaveBeenCalled();
     fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter", metaKey: true });
     expect(run.spy).toHaveBeenCalledWith(
       ["c1abcdef", "c2abcdef"],

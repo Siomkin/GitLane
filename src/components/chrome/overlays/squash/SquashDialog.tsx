@@ -7,6 +7,7 @@
 
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { isImeKey } from "@/lib/ime";
 import {
   DIALOG_LAYER,
   DialogCancelButton,
@@ -108,7 +109,7 @@ function SquashDialogBody({ req }: { req: SquashRequest }) {
             onChange={(e) => setValue(e.target.value)}
             onFocus={(e) => e.target.select()}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) submit();
+              if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !isImeKey(e)) submit();
             }}
             placeholder={t("navigation:menus.squash.placeholder")}
             className="mt-4 h-[min(56vh,460px)] min-h-[320px] w-full resize-y rounded-lg border border-black/10 bg-transparent px-3.5 py-3 font-mono text-[13px] leading-relaxed text-neutral-800 outline-none focus:border-[color:var(--accent)] dark:border-white/10 dark:text-neutral-100"

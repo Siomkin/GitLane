@@ -93,6 +93,9 @@ describe("EditCommitMessageDialog", () => {
 
     const message = screen.getByRole("textbox", { name: "Commit message" });
     fireEvent.change(message, { target: { value: "  fix: better message  " } });
+    // The Enter that confirms an IME conversion must not submit.
+    fireEvent.keyDown(message, { key: "Enter", ctrlKey: true, keyCode: 229 });
+    expect(onSubmit).not.toHaveBeenCalled();
     fireEvent.keyDown(message, { key: "Enter", ctrlKey: true });
 
     expect(useUi.getState().editCommitMessage).toBeNull();

@@ -102,4 +102,16 @@ describe("SearchableSelect highlight", () => {
     fireEvent.keyDown(input, { key: "Enter" });
     expect(screen.getAllByRole("option")).toHaveLength(1);
   });
+
+  it("leaves arrows, Enter and Escape to the IME while composing", () => {
+    const { input, onChange } = setup();
+    fireEvent.focus(input);
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    for (const key of ["ArrowDown", "Enter", "Escape"]) fireEvent.keyDown(input, { key, keyCode: 229 });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByRole("listbox")).toBeInTheDocument();
+
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(onChange).toHaveBeenCalledWith("gpt-5");
+  });
 });

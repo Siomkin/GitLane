@@ -161,4 +161,16 @@ describe("SuggestInput", () => {
     fireEvent.focus(empty.input);
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
   });
+
+  it("leaves arrows, Enter and Escape to the IME while composing", () => {
+    const { input, onPick } = setup();
+    fireEvent.focus(input);
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    for (const key of ["ArrowDown", "Enter", "Escape"]) fireEvent.keyDown(input, { key, keyCode: 229 });
+    expect(onPick).not.toHaveBeenCalled();
+    expect(screen.getByRole("listbox")).toBeInTheDocument();
+
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(onPick).toHaveBeenCalledWith("latest");
+  });
 });

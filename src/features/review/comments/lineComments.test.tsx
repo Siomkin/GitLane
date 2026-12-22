@@ -34,7 +34,11 @@ describe("in-diff local comments", () => {
     const editor = screen.getByPlaceholderText(/Request change/);
     expect(screen.getByText(/Comment on line R2/)).toBeInTheDocument();
     fireEvent.change(editor, { target: { value: "please fix" } });
-    fireEvent.click(screen.getByRole("button", { name: "Comment" }));
+    // Enter and Escape belong to the IME while composing.
+    fireEvent.keyDown(editor, { key: "Escape", keyCode: 229 });
+    fireEvent.keyDown(editor, { key: "Enter", metaKey: true, keyCode: 229 });
+    expect(useUi.getState().reviewNotes).toHaveLength(0);
+    fireEvent.keyDown(editor, { key: "Enter", metaKey: true });
 
     // Saved to the store as a single-line range; editor closes.
     expect(useUi.getState().reviewNotes).toHaveLength(1);

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
+import { isImeKey } from "@/lib/ime";
 import { focusRing } from "@/lib/ui";
 import { Spinner } from "@/components/ui/Loading";
 
@@ -105,7 +106,7 @@ export function StashRenameField({
         onBlur={cancel}
         onKeyDown={(e) => {
           e.stopPropagation();
-          if (saving) return;
+          if (saving || isImeKey(e)) return;
           if (e.key === "Escape") {
             e.preventDefault();
             cancel();

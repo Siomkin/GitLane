@@ -139,6 +139,8 @@ describe("HistorySearchBar Escape", () => {
     useUi.setState({ histSearchOpen: true, histQuery: "aaa" });
     render(<HistorySearchBar countLabel="6 matches" selectedCount={0} matches={null} />);
 
+    fireEvent.keyDown(document.body, { key: "Escape", keyCode: 229 }); // cancels an IME composition
+    expect(useUi.getState().histSearchOpen).toBe(true);
     fireEvent.keyDown(document.body, { key: "Escape" });
 
     expect(useUi.getState().histSearchOpen).toBe(false);

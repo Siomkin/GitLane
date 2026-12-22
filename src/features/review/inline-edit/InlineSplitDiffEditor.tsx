@@ -1,6 +1,7 @@
 import { memo, useCallback, useDeferredValue, useLayoutEffect, useMemo, useRef } from "react";
 import { VirtualLines } from "@/components/ui/VirtualLines";
 import { languageForPath, type Language } from "@/lib/highlight";
+import { isImeKey } from "@/lib/ime";
 import { toLf } from "@/lib/lineEndings";
 import { useRepo } from "@/store/repo";
 import { isFileViewDirty } from "@/store/fileViewState";
@@ -56,7 +57,7 @@ export function InlineSplitDiffEditor() {
     <div
       className="flex min-h-0 flex-1"
       onKeyDown={(event) => {
-        if (event.key === "Escape" && !event.nativeEvent.isComposing && !event.defaultPrevented) {
+        if (event.key === "Escape" && !isImeKey(event) && !event.defaultPrevented) {
           event.preventDefault();
           repo.closeInlineDiffEdit();
         }

@@ -10,6 +10,7 @@ import {
   ModalFrame,
 } from "@/components/chrome/overlays/dialogs/frame";
 import { ComposerMode } from "@/lib/conventionalCommit";
+import { isImeKey } from "@/lib/ime";
 import type { EditCommitMessageRequest } from "@/store/ui";
 import { CommitMessageEditor } from "./CommitMessageEditor";
 import { useConventionalFields } from "./useConventionalFields";
@@ -44,7 +45,7 @@ export function EditCommitMessageForm({
 
   // Escape is the frame's (GL-350); this only adds the submit chord.
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+    if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && !isImeKey(event)) {
       event.preventDefault();
       submit();
     }

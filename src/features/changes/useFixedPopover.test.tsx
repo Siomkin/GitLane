@@ -27,6 +27,15 @@ describe("useFixedPopover dynamic resizing", () => {
     vi.unstubAllGlobals();
   });
 
+  it("closes on Escape, but not on the Escape that cancels an IME composition", () => {
+    render(<TestPopover placement="down" />);
+    fireEvent.click(screen.getByRole("button", { name: "Trigger" }));
+    fireEvent.keyDown(document, { key: "Escape", keyCode: 229 });
+    expect(screen.getByTestId("popover-menu")).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByTestId("popover-menu")).not.toBeInTheDocument();
+  });
+
   it("preserves bottom anchoring and clamps an upward-opening menu when it expands after opening", () => {
     const origInnerHeight = window.innerHeight;
     const origInnerWidth = window.innerWidth;

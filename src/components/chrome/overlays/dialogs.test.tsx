@@ -64,6 +64,9 @@ describe("CreateBranchDialog", () => {
 
     const input = screen.getByPlaceholderText("feature/my-branch");
     fireEvent.change(input, { target: { value: "  feature/new  " } });
+    // The Enter that confirms an IME conversion must not submit.
+    fireEvent.keyDown(input, { key: "Enter", keyCode: 229 });
+    expect(createBranchAt).not.toHaveBeenCalled();
     fireEvent.keyDown(input, { key: "Enter" });
 
     expect(createBranchAt).toHaveBeenCalledWith("feature/new", "main");
@@ -340,6 +343,9 @@ describe("PromptDialog (text variant)", () => {
     render(<PromptDialog />);
     const input = screen.getByRole("textbox");
     fireEvent.change(input, { target: { value: "  v1.2.0  " } });
+    // The Enter that confirms an IME conversion must not submit.
+    fireEvent.keyDown(input, { key: "Enter", keyCode: 229 });
+    expect(onSubmit).not.toHaveBeenCalled();
     fireEvent.keyDown(input, { key: "Enter" });
     expect(onSubmit).toHaveBeenCalledWith("v1.2.0");
     expect(useUi.getState().prompt).toBeNull();
@@ -479,6 +485,7 @@ describe("PromptDialog (multiline variant)", () => {
     fireEvent.change(area, { target: { value: "feat: squash" } });
 
     fireEvent.keyDown(area, { key: "Enter" });
+    fireEvent.keyDown(area, { key: "Enter", metaKey: true, keyCode: 229 });
     expect(onSubmit).not.toHaveBeenCalled();
 
     fireEvent.keyDown(area, { key: "Enter", metaKey: true });
@@ -554,6 +561,11 @@ describe("PromptDialog (picker variant)", () => {
     // The search box stays empty (it's a filter), but the default row is active.
     expect((screen.getByRole("combobox") as HTMLInputElement).value).toBe("");
     expect(screen.getByRole("option", { selected: true })).toHaveTextContent("develop");
+
+    // Arrows and Enter belong to the IME's candidate list while composing.
+    fireEvent.keyDown(screen.getByRole("combobox"), { key: "ArrowDown", keyCode: 229 });
+    fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter", keyCode: 229 });
+    expect(onSubmit).not.toHaveBeenCalled();
 
     fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter" });
     expect(onSubmit).toHaveBeenCalledWith("develop");

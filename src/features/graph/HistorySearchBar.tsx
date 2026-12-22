@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent }
 import { useTranslation } from "react-i18next";
 import type { CommitNode } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { isImeKey } from "@/lib/ime";
 import { revealCommitGuarded as revealCommit } from "@/store/guardedExits";
 import { overlayOpen, useUi, MenuKind, type HistFilter } from "@/store/ui";
 import { isMac } from "@/lib/platform";
@@ -78,7 +79,7 @@ export function HistorySearchBar({
     // `useFileFilter` captures). Capture also runs ahead of every overlay's own
     // Escape, so this stands down while one is open — that layer owns the key.
     const onEscape = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || overlayOpen(useUi.getState()) || columnsOpen) return;
+      if (e.key !== "Escape" || isImeKey(e) || overlayOpen(useUi.getState()) || columnsOpen) return;
       if (advancedOpen) {
         e.preventDefault();
         setAdvancedOpen(false);
@@ -125,8 +126,7 @@ export function HistorySearchBar({
 
   const onInputKeyDown = (e: ReactKeyboardEvent<HTMLInputElement>) => {
     if (e.key !== "Enter" || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
-    // Return that confirms an IME candidate; WebKit reports it as keyCode 229.
-    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+    if (isImeKey(e)) return;
     // `matches` can trail fast typing, so re-check it against the current query.
     const query = histQuery.trim().toLowerCase();
     const first = matches?.find((commit) => commitMatches(commit, query, histFilter));

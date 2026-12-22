@@ -13,6 +13,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { isImeKey } from "@/lib/ime";
 import { useUi } from "@/store/ui";
 import { buildNote, refIndex, scopeText, type LineMeta } from "./notes";
 
@@ -170,6 +171,7 @@ export function useMultiFileLineComments(
 
   const onDraftKey = useCallback(
     (e: ReactKeyboardEvent) => {
+      if (isImeKey(e)) return;
       if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
         e.preventDefault();
         save();

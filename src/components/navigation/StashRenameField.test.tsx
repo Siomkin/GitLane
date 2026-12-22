@@ -56,6 +56,11 @@ describe("StashRenameField", () => {
 
     const input = screen.getByRole("textbox", { name: "Rename stash" }) as HTMLInputElement;
     fireEvent.change(input, { target: { value: "  login refactor  " } });
+    // Enter and Escape belong to the IME while composing.
+    fireEvent.keyDown(input, { key: "Enter", keyCode: 229 });
+    fireEvent.keyDown(input, { key: "Escape", keyCode: 229 });
+    expect(onSave).not.toHaveBeenCalled();
+    expect(onCancel).not.toHaveBeenCalled();
     fireEvent.keyDown(input, { key: "Enter" });
 
     expect(onSave).toHaveBeenCalledWith("login refactor");
