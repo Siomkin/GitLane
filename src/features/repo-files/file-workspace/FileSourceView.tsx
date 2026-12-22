@@ -6,7 +6,8 @@ import { MONO_FONT } from "@/lib/ui";
 import type { Language } from "@/lib/highlight";
 import { useVirtualRows } from "@/hooks/useVirtualRows";
 import { widestLineIndex } from "@/features/repo-files/format";
-import { Tokens, numCell } from "@/features/review/DiffBody";
+import { numCell } from "@/features/review/DiffBody";
+import { Tokens } from "@/features/review/DiffLineText";
 import { ChangeBar } from "./changeMarkers";
 import { LineChange, type LineChanges } from "./lineChanges";
 

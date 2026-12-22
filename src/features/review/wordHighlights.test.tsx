@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 const invokeMock = vi.hoisted(() => vi.fn());
@@ -6,6 +6,7 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
 
 import type { FileDiff } from "@/lib/api";
 import { DIFF_ADD_WORD } from "@/lib/diffTones";
+import { LINE_PREVIEW_CHARS } from "./DiffLineText";
 import { SplitDiff } from "./SplitDiff";
 import { UnifiedDiff } from "./UnifiedDiff";
 
@@ -77,5 +78,26 @@ describe("changed-word highlights", () => {
   it("tints the changed word in the split view", () => {
     render(<SplitDiff file={file} hunkAction={null} surface="test" />);
     expect(markedWord()).toBe(DIFF_ADD_WORD);
+  });
+});
+
+describe("very long lines", () => {
+  const long = "x".repeat(LINE_PREVIEW_CHARS) + "y".repeat(LINE_PREVIEW_CHARS);
+  const longFile: FileDiff = {
+    ...file,
+    del: 0,
+    hunks: [{ header: "@@ -0,0 +1 @@", lines: [{ kind: "add", oldNo: null, newNo: 1, content: long }] }],
+  };
+
+  it.each([
+    ["unified", UnifiedDiff],
+    ["split", SplitDiff],
+  ])("cuts the line in the %s view until asked for more", (_name, View) => {
+    const { container } = render(<View file={longFile} hunkAction={null} surface="test" />);
+    expect(container.textContent).toContain("x".repeat(LINE_PREVIEW_CHARS));
+    expect(container.textContent).not.toContain("xy");
+    fireEvent.click(screen.getByRole("button", { name: /show more/ }));
+    expect(container.textContent).toContain(long);
+    expect(screen.queryByRole("button", { name: /show more/ })).toBeNull();
   });
 });

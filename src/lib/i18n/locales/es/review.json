@@ -98,6 +98,7 @@
     "cappedForPerformance": "Diff limitado por rendimiento.",
     "loading": "Cargando…",
     "showFullDiff": "Mostrar diff completo",
+    "showMoreOfLine": "Línea larga recortada por rendimiento: mostrar más",
     "unavailable": "No disponible",
     "unstageHunk": "Despreparar hunk",
     "stageHunk": "Preparar hunk",
