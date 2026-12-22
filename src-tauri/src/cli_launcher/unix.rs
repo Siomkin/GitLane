@@ -103,6 +103,7 @@ fn inspect_in(env: &UnixEnv) -> (PathBuf, CliLauncherStatus) {
         .then(|| format_posix_path_hint(dir, env.home.as_deref()))
         .flatten();
 
+    let mut usable = false;
     let state = match fs::symlink_metadata(&path) {
         Err(_) => CliLauncherState::NotInstalled,
         Ok(meta) => {
@@ -119,7 +120,14 @@ fn inspect_in(env: &UnixEnv) -> (PathBuf, CliLauncherStatus) {
                         } if is_executable
                             && env.target_exe.to_str() == Some(recorded.as_str()) =>
                         {
-                            CliLauncherState::Installed
+                            usable = true;
+                            if render_posix_shim(&recorded, env.profile)
+                                .is_ok_and(|current| current == content)
+                            {
+                                CliLauncherState::Installed
+                            } else {
+                                CliLauncherState::NeedsUpdate
+                            }
                         }
                         ShimInspection::Owned { .. } => CliLauncherState::NeedsUpdate,
                     },
@@ -130,13 +138,14 @@ fn inspect_in(env: &UnixEnv) -> (PathBuf, CliLauncherStatus) {
     };
 
     let command = env.profile.unix_command_name();
-    let shadowed_by = (state == CliLauncherState::Installed && on_path)
+    let shadowed_by = (usable && on_path)
         .then(|| find_shadowing_executable(&env.path_env, &path, command))
         .flatten();
 
     let status = CliLauncherStatus {
         state,
         command: command.to_owned(),
+        usable,
         path: path.to_string_lossy().into_owned(),
         target,
         on_path,
@@ -187,14 +196,27 @@ pub(super) fn uninstall_in(env: &UnixEnv) -> Result<CliLauncherStatus, String> {
 }
 
 fn resolve_target_executable() -> Result<PathBuf, String> {
+    let exe = std::env::current_exe()
+        .map_err(|err| format!("failed to resolve current executable: {err}"))?;
     #[cfg(target_os = "linux")]
-    if let Some(appimage) = std::env::var_os("APPIMAGE")
-        && !appimage.is_empty()
-    {
-        return Ok(PathBuf::from(appimage));
+    if let Some(appimage) = own_appimage(
+        &exe,
+        std::env::var_os("APPIMAGE").map(PathBuf::from),
+        std::env::var_os("APPDIR").map(PathBuf::from),
+    ) {
+        return Ok(appimage);
     }
+    Ok(exe)
+}
 
-    std::env::current_exe().map_err(|err| format!("failed to resolve current executable: {err}"))
+/// The AppImage `exe` runs from. An editor or terminal that is itself an
+/// AppImage leaks its own `APPIMAGE`/`APPDIR` to GitLane, so the variable counts
+/// only when `exe` is inside the mounted `APPDIR`.
+#[cfg(any(target_os = "linux", test))]
+fn own_appimage(exe: &Path, appimage: Option<PathBuf>, appdir: Option<PathBuf>) -> Option<PathBuf> {
+    // `current_exe` has symlinks resolved; `APPDIR` may not.
+    let appdir = fs::canonicalize(appdir?).ok()?;
+    appimage.filter(|path| !path.as_os_str().is_empty() && exe.starts_with(appdir))
 }
 
 fn default_user_bin_dir(home: Option<&Path>) -> Result<PathBuf, String> {
@@ -313,12 +335,14 @@ fn write_executable_atomic(parent: &Path, target: &Path, content: &str) -> Resul
 
 #[cfg(test)]
 mod tests {
+    mod launch;
+
     use std::fs;
     use std::os::unix::fs::PermissionsExt;
     use std::path::PathBuf;
     use std::time::{SystemTime, UNIX_EPOCH};
 
-    use super::{UnixEnv, install_in, status_in, uninstall_in};
+    use super::{UnixEnv, install_in, own_appimage, status_in, uninstall_in};
     use crate::cli_launcher::CliLauncherState;
     use crate::cli_launcher::shim::LauncherProfile;
 
@@ -333,6 +357,31 @@ mod tests {
         ));
         fs::create_dir_all(&dir).expect("create temp test dir");
         dir
+    }
+
+    #[test]
+    fn appimage_counts_only_when_the_executable_runs_from_it() {
+        let root = fs::canonicalize(unique_temp_dir("appimage")).expect("canonical temp dir");
+        let ours = root.join("GitLane.AppImage");
+        assert_eq!(
+            own_appimage(
+                &root.join("usr/bin/GitLane"),
+                Some(ours.clone()),
+                Some(root.clone())
+            ),
+            Some(ours),
+            "an executable inside APPDIR belongs to that AppImage"
+        );
+        assert_eq!(
+            own_appimage(
+                &PathBuf::from("/usr/bin/GitLane"),
+                Some(root.join("Editor.AppImage")),
+                Some(root.clone())
+            ),
+            None,
+            "a variable inherited from another AppImage must be ignored"
+        );
+        fs::remove_dir_all(&root).expect("remove temp test dir");
     }
 
     #[test]

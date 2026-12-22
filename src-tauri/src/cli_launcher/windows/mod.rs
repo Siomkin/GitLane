@@ -1,8 +1,10 @@
-//! Windows implementation of the `gitlane.cmd` command-line launcher and
-//! ownership-tracked `HKCU\Environment\Path` management.
+//! Windows implementation of the `gitlane.cmd` command-line launcher, its
+//! extensionless twin for Git Bash (which does not find `.cmd` files by bare
+//! name), and ownership-tracked `HKCU\Environment\Path` management.
 
 #[cfg(target_os = "windows")]
 mod registry;
+mod shims;
 #[cfg(test)]
 mod tests;
 
@@ -12,10 +14,11 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use super::shim::{
-    LauncherProfile, ShimInspection, inspect_shim, read_shim_header, render_windows_shim,
-    windows_path_add_dir, windows_path_contains_dir, windows_path_remove_dir,
+    LauncherProfile, ShimInspection, inspect_shim, read_shim_header, windows_path_add_dir,
+    windows_path_contains_dir, windows_path_remove_dir,
 };
 use super::{CliLauncherState, CliLauncherStatus};
+use shims::read_existing_path_managed;
 
 #[cfg(target_os = "windows")]
 const DEV_DIR_ENV: &str = "GITLANE_CLI_LAUNCHER_DIR";
@@ -24,6 +27,9 @@ struct WindowsPaths {
     profile: LauncherProfile,
     bin_dir: PathBuf,
     shim_path: PathBuf,
+    /// The extensionless shell script beside `shim_path`, for Git Bash.
+    bash_path: PathBuf,
+    local_app_data: String,
     target_exe: String,
 }
 
@@ -35,6 +41,10 @@ impl WindowsPaths {
             .map_err(|err| format!("failed to resolve current executable: {err}"))?
             .to_string_lossy()
             .into_owned();
+        let local_app_data = local_app_data()?;
+        let default_bin_dir = local_app_data
+            .join("GitLane")
+            .join(profile.windows_bin_dir_name());
 
         let bin_dir = if profile == LauncherProfile::Dev
             && let Some(raw) = std::env::var_os(DEV_DIR_ENV)
@@ -44,31 +54,31 @@ impl WindowsPaths {
             if override_dir.is_absolute() {
                 override_dir
             } else {
-                default_bin_dir(profile)?
+                default_bin_dir
             }
         } else {
-            default_bin_dir(profile)?
+            default_bin_dir
         };
 
         let shim_path = bin_dir.join(profile.windows_command_name());
+        let bash_path = bin_dir.join(profile.unix_command_name());
         Ok(Self {
             profile,
             bin_dir,
             shim_path,
+            bash_path,
+            local_app_data: local_app_data.to_string_lossy().into_owned(),
             target_exe,
         })
     }
 }
 
 #[cfg(target_os = "windows")]
-fn default_bin_dir(profile: LauncherProfile) -> Result<PathBuf, String> {
-    let local_app_data = std::env::var_os("LOCALAPPDATA")
+fn local_app_data() -> Result<PathBuf, String> {
+    std::env::var_os("LOCALAPPDATA")
         .filter(|v| !v.is_empty())
         .map(PathBuf::from)
-        .ok_or_else(|| "LOCALAPPDATA environment variable is not set".to_owned())?;
-    Ok(local_app_data
-        .join("GitLane")
-        .join(profile.windows_bin_dir_name()))
+        .ok_or_else(|| "LOCALAPPDATA environment variable is not set".to_owned())
 }
 
 /// Windows registry value type of `HKCU\Environment\Path`.
@@ -123,6 +133,14 @@ fn install_with(paths: &WindowsPaths, env: &dyn WindowsEnv) -> Result<CliLaunche
     }
 
     let previous_shim = fs::read(&paths.shim_path).ok();
+    let previous_bash = fs::read(&paths.bash_path).ok();
+    let owns_bash = !paths.bash_path_is_unmanaged();
+    let rollback = || {
+        restore_file(paths, &paths.shim_path, previous_shim.as_deref());
+        if owns_bash {
+            restore_file(paths, &paths.bash_path, previous_bash.as_deref());
+        }
+    };
     let previously_managed = read_existing_path_managed(paths);
 
     let bin_dir_str = paths.bin_dir.to_string_lossy();
@@ -130,11 +148,22 @@ fn install_with(paths: &WindowsPaths, env: &dyn WindowsEnv) -> Result<CliLaunche
     let (updated_path, added_now) = windows_path_add_dir(&user_path.value, &bin_dir_str);
 
     let path_managed = previously_managed || added_now;
-    let content = render_windows_shim(&paths.target_exe, paths.profile, path_managed)?;
+    let content = paths.render_shim(path_managed)?;
+    let bash_content = paths.render_bash_shim()?;
 
     fs::create_dir_all(&paths.bin_dir)
         .map_err(|err| format!("failed to create {}: {err}", paths.bin_dir.display()))?;
-    write_file_atomic(&paths.bin_dir, &paths.shim_path, content.as_bytes())?;
+    let written =
+        write_file_atomic(&paths.bin_dir, &paths.shim_path, content.as_bytes()).and_then(|()| {
+            if !owns_bash {
+                return Ok(());
+            }
+            write_file_atomic(&paths.bin_dir, &paths.bash_path, bash_content.as_bytes())
+        });
+    if let Err(err) = written {
+        rollback();
+        return Err(err);
+    }
 
     if added_now {
         let updated_entry = UserPathValue {
@@ -142,7 +171,7 @@ fn install_with(paths: &WindowsPaths, env: &dyn WindowsEnv) -> Result<CliLaunche
             kind: user_path.kind,
         };
         if let Err(err) = env.write_user_path(&updated_entry) {
-            rollback_shim(paths, previous_shim.as_deref());
+            rollback();
             return Err(err);
         }
         env.broadcast_environment_change();
@@ -172,15 +201,15 @@ fn write_file_atomic(parent: &Path, target: &Path, bytes: &[u8]) -> Result<(), S
     Ok(())
 }
 
-fn rollback_shim(paths: &WindowsPaths, previous_shim: Option<&[u8]>) {
-    match previous_shim {
-        Some(bytes) => {
-            let _ = write_file_atomic(&paths.bin_dir, &paths.shim_path, bytes);
-        }
-        None => {
-            let _ = fs::remove_file(&paths.shim_path);
-        }
-    }
+fn restore_file(paths: &WindowsPaths, path: &Path, previous: Option<&[u8]>) {
+    let _ = match previous {
+        Some(bytes) => write_file_atomic(&paths.bin_dir, path, bytes),
+        None => fs::remove_file(path).map_err(|err| err.to_string()),
+    };
+}
+
+fn remove_launcher_file(path: &Path) -> Result<(), String> {
+    fs::remove_file(path).map_err(|err| format!("failed to remove {}: {err}", path.display()))
 }
 
 fn uninstall_with(paths: &WindowsPaths, env: &dyn WindowsEnv) -> Result<CliLauncherStatus, String> {
@@ -192,6 +221,16 @@ fn uninstall_with(paths: &WindowsPaths, env: &dyn WindowsEnv) -> Result<CliLaunc
             current.path
         )),
         CliLauncherState::Installed | CliLauncherState::NeedsUpdate => {
+            // A script that cannot be read may be ours, so stop before changing
+            // anything rather than leave it behind as if it were the user's.
+            let previous_bash = if paths.bash_path.is_file() {
+                Some(fs::read(&paths.bash_path).map_err(|err| {
+                    format!("failed to read {}: {err}", paths.bash_path.display())
+                })?)
+            } else {
+                None
+            };
+            let owns_bash = previous_bash.is_some() && !paths.bash_path_is_unmanaged();
             let path_managed = read_existing_path_managed(paths);
             let mut restored_path: Option<UserPathValue> = None;
 
@@ -210,14 +249,22 @@ fn uninstall_with(paths: &WindowsPaths, env: &dyn WindowsEnv) -> Result<CliLaunc
                 }
             }
 
-            if let Err(err) = fs::remove_file(&paths.shim_path) {
+            // `gitlane.cmd` goes last: it is what marks the launcher as installed,
+            // so a failure before that point can be retried.
+            let removed = if owns_bash {
+                remove_launcher_file(&paths.bash_path)
+            } else {
+                Ok(())
+            }
+            .and_then(|()| remove_launcher_file(&paths.shim_path));
+            if let Err(err) = removed {
+                if owns_bash {
+                    restore_file(paths, &paths.bash_path, previous_bash.as_deref());
+                }
                 if let Some(original_path) = restored_path.as_ref() {
                     let _ = env.write_user_path(original_path);
                 }
-                return Err(format!(
-                    "failed to remove {}: {err}",
-                    paths.shim_path.display()
-                ));
+                return Err(err);
             }
 
             if restored_path.is_some() {
@@ -236,6 +283,7 @@ fn inspect_status(paths: &WindowsPaths, env: &dyn WindowsEnv) -> Result<CliLaunc
     let on_path = windows_path_contains_dir(&user_path.value, &bin_dir_str)
         || windows_path_contains_dir(&proc_path, &bin_dir_str);
 
+    let mut usable = false;
     let state = match fs::symlink_metadata(&paths.shim_path) {
         Err(_) => CliLauncherState::NotInstalled,
         Ok(meta) => {
@@ -249,7 +297,14 @@ fn inspect_status(paths: &WindowsPaths, env: &dyn WindowsEnv) -> Result<CliLaunc
                             target: Some(recorded),
                             ..
                         } if recorded.eq_ignore_ascii_case(&paths.target_exe) => {
-                            CliLauncherState::Installed
+                            let (batch_current, bash_current) = paths.shims_are_current();
+                            // Earlier versions wrote a non-ASCII path cmd.exe misreads.
+                            usable = batch_current || paths.target_exe.is_ascii();
+                            if batch_current && bash_current {
+                                CliLauncherState::Installed
+                            } else {
+                                CliLauncherState::NeedsUpdate
+                            }
                         }
                         ShimInspection::Owned { .. } => CliLauncherState::NeedsUpdate,
                     },
@@ -264,7 +319,7 @@ fn inspect_status(paths: &WindowsPaths, env: &dyn WindowsEnv) -> Result<CliLaunc
         .windows_command_name()
         .trim_end_matches(".cmd")
         .to_owned();
-    let shadowed_by = (state == CliLauncherState::Installed && on_path)
+    let shadowed_by = (usable && on_path)
         .then(|| {
             find_windows_shadowing_executable(
                 &proc_path,
@@ -278,6 +333,7 @@ fn inspect_status(paths: &WindowsPaths, env: &dyn WindowsEnv) -> Result<CliLaunc
     Ok(CliLauncherStatus {
         state,
         command,
+        usable,
         path: paths.shim_path.to_string_lossy().into_owned(),
         target: paths.target_exe.clone(),
         on_path,
@@ -320,17 +376,4 @@ fn find_windows_shadowing_executable(
         }
     }
     None
-}
-
-fn read_existing_path_managed(paths: &WindowsPaths) -> bool {
-    let Ok(content) = read_shim_header(&paths.shim_path) else {
-        return false;
-    };
-    matches!(
-        inspect_shim(&content, paths.profile.windows_marker()),
-        ShimInspection::Owned {
-            path_managed: true,
-            ..
-        }
-    )
 }

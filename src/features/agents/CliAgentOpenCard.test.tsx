@@ -81,6 +81,7 @@ describe("CliAgentOpenCard", () => {
       status: {
         state: "installed",
         command: "gitlane",
+        usable: true,
         path: "/opt/homebrew/bin/gitlane",
         target: "/Applications/GitLane.app/Contents/MacOS/GitLane",
         onPath: true,
@@ -106,11 +107,29 @@ describe("CliAgentOpenCard", () => {
     expect(screen.getByText("GitLane.exe C:\\path\\to\\repo")).toBeVisible();
   });
 
+  it("keeps the CLI launcher command while a working launcher has an update", () => {
+    useCliLauncher.setState({
+      status: {
+        state: "needsUpdate",
+        command: "gitlane",
+        usable: true,
+        path: "C:\\Users\\alice\\AppData\\Local\\GitLane\\bin\\gitlane.cmd",
+        target: "C:\\Program Files\\GitLane\\GitLane.exe",
+        onPath: true,
+      },
+    });
+
+    render(<CliAgentOpenCard initialPlatform="windows" />);
+    fireEvent.click(screen.getByRole("button", { name: "Toggle CLI and AI agent instructions" }));
+    expect(screen.getByText("gitlane C:\\path\\to\\repo")).toBeVisible();
+  });
+
   it("keeps the fallback command when the installed CLI launcher is not on PATH", async () => {
     useCliLauncher.setState({
       status: {
         state: "installed",
         command: "gitlane",
+        usable: true,
         path: "/Users/alice/.local/bin/gitlane",
         target: "/Applications/GitLane.app/Contents/MacOS/GitLane",
         onPath: false,
@@ -128,6 +147,7 @@ describe("CliAgentOpenCard", () => {
       status: {
         state: "installed",
         command: "gitlane",
+        usable: true,
         path: "/Users/alice/.local/bin/gitlane",
         target: "/Applications/GitLane.app/Contents/MacOS/GitLane",
         onPath: true,
@@ -152,6 +172,7 @@ describe("CliAgentOpenCard", () => {
       status: {
         state: "installed",
         command: "gitlane",
+        usable: true,
         path: "C:\\Users\\alice\\AppData\\Local\\GitLane\\bin\\gitlane.cmd",
         target: "C:\\Program Files\\GitLane\\GitLane.exe",
         onPath: true,

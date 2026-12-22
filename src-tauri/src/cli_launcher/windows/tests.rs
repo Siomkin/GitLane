@@ -1,3 +1,5 @@
+mod git_bash;
+
 use std::cell::{Cell, RefCell};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -107,10 +109,13 @@ fn make_paths(dir: &Path, target_exe: &str) -> WindowsPaths {
     let profile = LauncherProfile::Release;
     let bin_dir = dir.join("bin");
     let shim_path = bin_dir.join(profile.windows_command_name());
+    let bash_path = bin_dir.join(profile.unix_command_name());
     WindowsPaths {
         profile,
         bin_dir,
         shim_path,
+        bash_path,
+        local_app_data: r"C:\Users\alice\AppData\Local".to_owned(),
         target_exe: target_exe.to_owned(),
     }
 }

@@ -160,6 +160,39 @@ GitLane SHALL support checking status, installing, updating, and uninstalling a 
 - **THEN** GitLane creates the directory if missing and writes an executable `gitlane` launcher carrying the GitLane ownership marker targeting the running AppImage or executable
 - **AND** status reports `installed` with the launcher path and whether that directory is currently on `PATH`
 
+#### Scenario: Ignoring an AppImage variable inherited from another application
+
+- **GIVEN** GitLane is installed from a package and was started from an application that is itself an AppImage, so `APPIMAGE` names that application
+- **WHEN** GitLane checks status or installs the launcher
+- **THEN** the launcher target is GitLane's own executable
+
+#### Scenario: Running the launcher from Git Bash on Windows
+
+- **GIVEN** the launcher is installed on Windows
+- **WHEN** the user runs `gitlane .` in Git Bash
+- **THEN** an extensionless `gitlane` script installed beside `gitlane.cmd`, carrying the GitLane ownership marker, launches GitLane
+- **AND** uninstall removes both files, or reports an error and leaves the launcher installed
+
+#### Scenario: A user's own `gitlane` script in the Windows launcher directory
+
+- **GIVEN** a `gitlane` file without the GitLane ownership marker exists beside `gitlane.cmd`
+- **WHEN** the user installs, updates or uninstalls the launcher
+- **THEN** GitLane manages `gitlane.cmd` and its `PATH` entry as usual and leaves that file unchanged
+
+#### Scenario: Windows user name with non-ASCII characters
+
+- **GIVEN** GitLane is installed under a `%LOCALAPPDATA%` path containing non-ASCII characters
+- **WHEN** the user installs the launcher
+- **THEN** `gitlane.cmd` reaches the executable through `%LOCALAPPDATA%` instead of the literal path
+- **AND** an executable at any other non-ASCII path is read as UTF-8 and the console's code page is restored before GitLane starts
+
+#### Scenario: Launcher written by an earlier version
+
+- **GIVEN** an owned launcher that starts the running GitLane but whose files differ from what the running version would write
+- **WHEN** GitLane checks launcher status
+- **THEN** status reports `needsUpdate`
+- **AND** Settings keeps offering the `gitlane` command while that launcher still works
+
 #### Scenario: Installing and uninstalling the launcher on Windows
 
 - **GIVEN** no unmanaged `gitlane.cmd` exists in the per-user GitLane bin directory and that directory is not yet in the user's `PATH`
@@ -216,3 +249,23 @@ App settings → AI Agents (inside the expanded **Open from CLI & AI agents** ca
 - **GIVEN** GitLane is running on macOS with Settings closed (or open on another tab / with **Open from CLI & AI agents** collapsed)
 - **WHEN** the user triggers the Install `gitlane` Command Line Tool item in the `GitLane` app menu
 - **THEN** GitLane focuses its main window and opens App settings → AI Agents with **Open from CLI & AI agents** expanded so the user can view live status and install, update, copy the `PATH` hint, or uninstall in-app without a native alert popup
+
+### Requirement: Launch paths apply to one launch only
+
+A relaunch after installing an update SHALL restore the last session and MUST NOT replay the path arguments GitLane was originally started with.
+
+#### Scenario: Restarting to finish an update after `gitlane .`
+
+- **GIVEN** GitLane was started with `gitlane .`
+- **WHEN** the user restarts it to finish an update
+- **THEN** the new process receives no launch path and reopens the last active repository
+
+### Requirement: The window outlives the command that opened it
+
+On macOS and Linux, a release build started by the `gitlane` launcher SHALL be outside its caller's process group by the time the launcher returns, so stopping that group does not close GitLane.
+
+#### Scenario: An agent tool stops its process group
+
+- **GIVEN** an agent tool started GitLane with `gitlane .`
+- **WHEN** the tool terminates its own process group as soon as the command returns
+- **THEN** GitLane keeps running

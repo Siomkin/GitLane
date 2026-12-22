@@ -169,6 +169,7 @@ export function emptyIpcPayload(cmd: string): unknown {
       return {
         state: "notInstalled",
         command: "gitlane",
+        usable: false,
         path: "/usr/local/bin/gitlane",
         target: "/Applications/GitLane.app/Contents/MacOS/GitLane",
         onPath: true,
