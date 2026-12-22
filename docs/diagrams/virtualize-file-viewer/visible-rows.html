@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>#800 — Opening a long file in the file viewer</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Geist', system-ui, sans-serif; background: #f5f5f5; color: #2d3142; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 2rem; }
+    .frame { max-width: 1128px; width: 100%; padding: 24px; background: #f5f5f5; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: #4f5d75; margin-bottom: 0.45rem; }
+    h1 { font-family: 'Instrument Serif', serif; font-size: 2rem; font-weight: 400; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 1.25rem; }
+    svg { width: 100%; min-width: 1080px; display: block; }
+    .name { font: 600 13px 'Geist', sans-serif; fill: #2d3142; text-anchor: middle; }
+    .sub { font: 400 10px 'Geist Mono', monospace; fill: #4f5d75; text-anchor: middle; }
+    .panel { font: 600 10.5px 'Geist Mono', monospace; letter-spacing: 0.08em; fill: #4f5d75; }
+    .note { font: 400 11.5px 'Geist', sans-serif; fill: #4f5d75; }
+    .tag { font: 600 8.5px 'Geist Mono', monospace; fill: #ffffff; text-anchor: middle; }
+    .box { fill: #f9fafb; stroke: #cbd2df; stroke-width: 1.2; }
+    .focal { fill: #fff5f2; stroke: #bf4520; stroke-width: 1.8; }
+    .line { fill: none; stroke: #4f5d75; stroke-width: 1.5; }
+    .main { fill: none; stroke: #bf4520; stroke-width: 1.8; }
+  </style>
+</head>
+<body>
+  <figure class="frame" data-export>
+    <p class="eyebrow">#800 · Before / after</p>
+    <h1>The file viewer draws only the rows you can see</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1080 400" role="img" aria-labelledby="d-title d-desc" xmlns="http://www.w3.org/2000/svg">
+        <title id="d-title">Opening a long file in the file viewer</title>
+        <desc id="d-desc">Before, FileSourceView mounted all 20,000 lines of a file and the view froze for about 4 to 7 seconds. Now it uses useVirtualRows to mount only rows near the visible area plus the widest line, which takes 0.02 seconds.</desc>
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,2 L9,5 L1,8 Z" fill="#4f5d75" /></marker>
+          <marker id="arr-acc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,2 L9,5 L1,8 Z" fill="#bf4520" /></marker>
+        </defs>
+<rect x="8" y="8" width="1064" height="140" rx="10" fill="#ffffff" stroke="#d5d9e2" stroke-width="1.2" />
+<text x="24" y="32" class="panel">BEFORE</text>
+<line x1="240" y1="92" x2="288" y2="92" class="line" marker-end="url(#arr)" />
+<line x1="528" y1="92" x2="576" y2="92" class="line" marker-end="url(#arr)" />
+<line x1="800" y1="92" x2="848" y2="92" class="line" marker-end="url(#arr)" />
+<rect x="24" y="52" width="216" height="80" rx="8" class="box" />
+<text x="132.0" y="92" class="name">Open a file from Files</text><text x="132.0" y="112" class="sub">read-only source view</text>
+<rect x="288" y="52" width="240" height="80" rx="8" class="box" />
+<text x="408.0" y="92" class="name">FileSourceView</text><text x="408.0" y="112" class="sub">loops over every line</text>
+<rect x="576" y="52" width="224" height="80" rx="8" class="box" />
+<text x="688.0" y="92" class="name">All 20,000 rows are drawn</text><text x="688.0" y="112" class="sub">most are off screen</text>
+<rect x="848" y="52" width="208" height="80" rx="8" class="box" stroke-dasharray="5 3" />
+<text x="952.0" y="92" class="name">The app freezes</text><text x="952.0" y="112" class="sub">about 4 to 7 s</text>
+<rect x="8" y="164" width="1064" height="140" rx="10" fill="#ffffff" stroke="#d5d9e2" stroke-width="1.2" />
+<text x="24" y="188" class="panel">NOW</text>
+<line x1="240" y1="248" x2="288" y2="248" class="main" marker-end="url(#arr-acc)" />
+<line x1="528" y1="248" x2="576" y2="248" class="main" marker-end="url(#arr-acc)" />
+<line x1="800" y1="248" x2="848" y2="248" class="main" marker-end="url(#arr-acc)" />
+<rect x="24" y="208" width="216" height="80" rx="8" class="box" />
+<text x="132.0" y="248" class="name">Open a file from Files</text><text x="132.0" y="268" class="sub">read-only source view</text>
+<rect x="288" y="208" width="240" height="80" rx="8" class="focal" />
+<text x="408.0" y="248" class="name">FileSourceView</text><text x="408.0" y="268" class="sub">uses useVirtualRows</text>
+<rect x="576" y="208" width="224" height="80" rx="8" class="box" />
+<text x="688.0" y="248" class="name">Nearby rows + widest line</text><text x="688.0" y="268" class="sub">10 extra above and below</text>
+<rect x="848" y="208" width="208" height="80" rx="8" class="box" />
+<text x="952.0" y="248" class="name">The file opens</text><text x="952.0" y="268" class="sub">0.02 s</text>
+<text x="16" y="332" class="note">Scrolling draws the next rows and removes the ones left behind. Times are for a 20,000-line file.</text>
+<text x="16" y="350" class="note">The widest line always stays drawn, so the sideways scroll width does not change while scrolling.</text>
+<rect x="16" y="380" width="12" height="12" rx="2" class="focal" /><text x="36" y="390" class="note">Main fix</text>
+<rect x="148" y="380" width="12" height="12" rx="2" class="box" /><text x="168" y="390" class="note">Other step or result</text>
+<rect x="308" y="380" width="12" height="12" rx="2" class="box" stroke-dasharray="3 2" /><text x="328" y="390" class="note">Freeze</text>
+      </svg>
+    </div>
+  </figure>
+</body>
+</html>
