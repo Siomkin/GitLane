@@ -33,6 +33,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { registerFocusTrapPopover } from "@/hooks/useFocusTrap";
+import { isImeKey } from "@/lib/ime";
 
 const VIEWPORT_MARGIN = 8;
 const POPOVER_GAP = 6;
@@ -145,7 +146,7 @@ export function useFixedPopover({
       if (!isInside(event.target)) setPosition(null);
     };
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      if (event.key === "Escape" && !isImeKey(event)) {
         event.stopPropagation();
         setPosition(null);
         restoreTriggerFocus();

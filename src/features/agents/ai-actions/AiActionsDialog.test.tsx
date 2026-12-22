@@ -139,6 +139,19 @@ describe("AiActionsDialog", () => {
     expect(prompt).toContain("GL-12");
   });
 
+  it("runs on the chord, but not while an IME is composing", async () => {
+    const acpPrompt = vi.fn().mockResolvedValue("Virtualize the commit graph.");
+    useRepo.setState({ acpPrompt });
+    render(<AiActionsDialog />);
+    const chord = { key: "Enter", metaKey: true, ctrlKey: true };
+    fireEvent.keyDown(document, { ...chord, keyCode: 229 });
+    expect(screen.getByRole("button", { name: /Run implementation comment/i })).toBeInTheDocument();
+    expect(acpPrompt).not.toHaveBeenCalled();
+    fireEvent.keyDown(document, chord);
+    await screen.findByText("Virtualize the commit graph.");
+    expect(acpPrompt).toHaveBeenCalledOnce();
+  });
+
   it("uses the available width for formatted, raw, and edited results", async () => {
     render(<AiActionsDialog />);
     fireEvent.click(screen.getByRole("button", { name: /Run implementation comment/i }));

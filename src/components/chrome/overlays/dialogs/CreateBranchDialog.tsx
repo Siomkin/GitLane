@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
+import { isImeKey } from "@/lib/ime";
 import { validateBranchName } from "@/lib/refName";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
@@ -57,7 +58,7 @@ function CreateBranchDialogBody() {
         value={name}
         onChange={(e) => setName(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === "Enter") submit();
+          if (e.key === "Enter" && !isImeKey(e)) submit();
         }}
         placeholder={t("dialogs.createBranch.placeholder")}
         className="mt-4 w-full rounded-lg border border-black/10 bg-transparent px-3 py-2.5 text-[13.5px] text-neutral-800 outline-none focus:border-[color:var(--accent)] dark:border-white/10 dark:text-neutral-100"

@@ -6,6 +6,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
+import { isImeKey } from "@/lib/ime";
 import { useListboxHighlight } from "@/hooks/useListboxHighlight";
 import { ChevronDownIcon } from "./icons";
 
@@ -76,7 +77,7 @@ export function SearchableSelect({
       }
     };
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      if (event.key === "Escape" && !isImeKey(event)) {
         setOpen(false);
         setQuery("");
       }
@@ -111,6 +112,7 @@ export function SearchableSelect({
         }}
         onClick={() => setOpen(true)}
         onKeyDown={(event) => {
+          if (isImeKey(event)) return;
           if (event.key === "ArrowDown" || event.key === "ArrowUp") {
             if (filtered.length === 0) return;
             event.preventDefault();

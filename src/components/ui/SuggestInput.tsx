@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
+import { isImeKey } from "@/lib/ime";
 import { useListboxHighlight } from "@/hooks/useListboxHighlight";
 
 export interface SuggestItem {
@@ -73,6 +74,7 @@ export function SuggestInput({
   };
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (isImeKey(event)) return;
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       if (items.length === 0) return;
       event.preventDefault();

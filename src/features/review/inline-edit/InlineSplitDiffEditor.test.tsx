@@ -7,8 +7,10 @@ import { InlineSplitDiffEditor } from "./InlineSplitDiffEditor";
 it("keeps the baseline read-only, highlights edits and routes save to the shared draft", async () => {
   const initial = useRepo.getState();
   const saveFileEdit = vi.fn();
+  const closeInlineDiffEdit = vi.fn();
   useRepo.setState({
     saveFileEdit,
+    closeInlineDiffEdit,
     fileView: {
       path: "a.txt", surface: "diff", baseline: "before", loading: false, error: null,
       content: { text: "before", size: 6, binary: false, truncated: false, expectedState: "s" },
@@ -29,6 +31,11 @@ it("keeps the baseline read-only, highlights edits and routes save to the shared
     leftPane.scrollLeft = 120;
     fireEvent.change(input, { target: { value: "after more" } });
     expect(leftPane.scrollLeft).toBe(120);
+
+    fireEvent.keyDown(input, { key: "Escape", keyCode: 229 }); // cancels an IME composition
+    expect(closeInlineDiffEdit).not.toHaveBeenCalled();
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(closeInlineDiffEdit).toHaveBeenCalledOnce();
   } finally {
     result.unmount();
     useRepo.setState(initial, true);

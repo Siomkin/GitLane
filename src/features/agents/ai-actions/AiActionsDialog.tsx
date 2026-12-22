@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCopyFeedback } from "@/hooks/useCopyFeedback";
 import type { AcpAgent } from "@/lib/api";
+import { isImeKey } from "@/lib/ime";
 import { DIALOG_LAYER, ModalFrame } from "@/components/chrome/overlays/dialogs/frame";
 import { isMac } from "@/lib/platform";
 import { waitingStatus } from "@/features/changes/agentRun";
@@ -126,7 +127,7 @@ function AiActionsDialogBody({ req }: { req: AiActionsRequest }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!(isMac ? e.metaKey : e.ctrlKey) || e.key !== "Enter") return;
-      if (editingRef.current) return;
+      if (editingRef.current || isImeKey(e)) return;
       e.preventDefault();
       runOrStopRef.current();
     };

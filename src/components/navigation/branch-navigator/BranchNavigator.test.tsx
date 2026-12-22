@@ -931,6 +931,8 @@ describe("BranchNavigatorOverlay", () => {
     act(() => {
       useUi.setState({ navOpen: true });
     });
+    fireEvent.keyDown(document, { key: "Escape", keyCode: 229 }); // cancels an IME composition
+    expect(useUi.getState().navOpen).toBe(true);
     fireEvent.keyDown(document, { key: "Escape" });
     expect(useUi.getState().navOpen).toBe(false);
   });

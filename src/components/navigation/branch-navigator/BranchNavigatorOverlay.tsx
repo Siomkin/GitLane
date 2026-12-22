@@ -1,4 +1,5 @@
 import { useEffect, useRef, type RefObject } from "react";
+import { isImeKey } from "@/lib/ime";
 import { overlayOpenDialogs, useUi } from "@/store/ui";
 import { BranchNavigator, NavMode } from "./BranchNavigator";
 
@@ -33,7 +34,7 @@ function useOverlayDismiss(
       onCloseRef.current();
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+      if (e.key === "Escape" && !isImeKey(e)) {
         e.stopPropagation();
         onCloseRef.current();
       }

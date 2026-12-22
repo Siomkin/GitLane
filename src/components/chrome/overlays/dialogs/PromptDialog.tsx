@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
+import { isImeKey } from "@/lib/ime";
 import { SearchIcon } from "@/components/ui/icons";
 import { useUi } from "@/store/ui";
 import {
@@ -107,7 +108,7 @@ export function PromptDialog() {
           onChange={(e) => setValue(e.target.value)}
           onFocus={(e) => e.target.select()}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) submit();
+            if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !isImeKey(e)) submit();
           }}
           placeholder={prompt.placeholder}
           className="mt-4 h-[min(56vh,460px)] min-h-[320px] w-full resize-y rounded-lg border border-black/10 bg-transparent px-3.5 py-3 font-mono text-[13px] leading-relaxed text-neutral-800 outline-none focus:border-[color:var(--accent)] dark:border-white/10 dark:text-neutral-100"
@@ -127,6 +128,7 @@ export function PromptDialog() {
                 setHighlight(0);
               }}
               onKeyDown={(e) => {
+                if (isImeKey(e)) return;
                 if (e.key === "ArrowDown") {
                   e.preventDefault();
                   setHighlight((h) => Math.min(h + 1, filtered.length - 1));
@@ -183,7 +185,7 @@ export function PromptDialog() {
           onChange={(e) => setValue(e.target.value)}
           onFocus={(e) => e.target.select()}
           onKeyDown={(e) => {
-            if (e.key === "Enter") submit();
+            if (e.key === "Enter" && !isImeKey(e)) submit();
           }}
           placeholder={prompt.placeholder}
           className="mt-4 w-full rounded-lg border border-black/10 bg-transparent px-3 py-2.5 text-[13.5px] text-neutral-800 outline-none focus:border-[color:var(--accent)] dark:border-white/10 dark:text-neutral-100"
