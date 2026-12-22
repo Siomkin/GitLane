@@ -1,4 +1,4 @@
-import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DiffHunk } from "@/lib/api";
 import { useUi } from "@/store/ui";
@@ -72,6 +72,56 @@ describe("in-diff local comments", () => {
 
     open();
     expect(screen.getByRole("textbox")).toHaveFocus();
+  });
+
+  it("keeps an open comment box mounted and focused when its line scrolls far away", async () => {
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(22);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(600);
+    const lines = Array.from({ length: 5000 }, (_, i) => ({
+      kind: "add" as const,
+      oldNo: null,
+      newNo: i + 1,
+      content: `line-${i + 1}`,
+    }));
+    const { container } = render(
+      <div style={{ overflowY: "auto" }}>
+        <UnifiedDiffBody hunks={[{ header: "@@", lines }]} file="a.ts" surface="work" />
+      </div>,
+    );
+    fireEvent.mouseDown(screen.getAllByTitle("Click, or drag down, to comment on line(s)")[2]);
+    fireEvent.mouseUp(document);
+    const box = screen.getByPlaceholderText(/Request change/);
+    expect(box).toHaveFocus();
+
+    const scroller = container.firstElementChild as HTMLElement;
+    // There is no layout here: the content sits above the scroller by its offset.
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      return { top: this === scroller ? 0 : -scroller.scrollTop, height: 22 } as DOMRect;
+    });
+    vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(100_000);
+    scroller.scrollTop = 40_000;
+    fireEvent.scroll(scroller);
+    await waitFor(() => expect(container.querySelector('[data-index="1"]')).toBeNull());
+    expect(screen.getByPlaceholderText(/Request change/)).toBe(box);
+    expect(box).toHaveFocus();
+    vi.restoreAllMocks();
+  });
+
+  it("copies the hunk headers and code of rows that are not mounted", () => {
+    const lines = Array.from({ length: 5000 }, (_, i) => ({
+      kind: "add" as const,
+      oldNo: null,
+      newNo: i + 1,
+      content: `line-${i + 1}`,
+    }));
+    const height = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(22);
+    const { container } = render(<UnifiedDiffBody hunks={[{ header: "@@ one", lines }]} file="a.ts" surface="work" />);
+    document.getSelection()?.selectAllChildren(container);
+    const setData = vi.fn();
+    fireEvent.copy(document.body, { clipboardData: { setData } });
+    expect(setData).toHaveBeenCalledWith("text/plain", ["@@ one", ...lines.map((l) => l.content)].join("\n"));
+    document.getSelection()?.removeAllRanges();
+    height.mockRestore();
   });
 
   it("does not attach a note from a different surface", () => {

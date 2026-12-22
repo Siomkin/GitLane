@@ -18,6 +18,10 @@ const ROW = "grid grid-cols-[max(46px,calc(var(--line-no)+8px))_1fr] font-mono t
 const LINE_H = 21;
 const NUM = "select-none pr-2 text-right text-neutral-300 dark:text-neutral-600";
 
+/** How many line numbers a region takes up; a conflict takes its longer side. */
+const lineSpan = (region: Region) =>
+  region.kind === "ctx" ? region.lines.length : Math.max(region.ours.length, region.theirs.length);
+
 const SidePreview = ({
   title,
   sub,
@@ -147,7 +151,7 @@ export const InlineConflict = ({
   }, [initialTarget]);
 
   let lineNo = 0;
-  const lastNo = regions.reduce((n, region) => (region.kind === "ctx" ? n + region.lines.length : n), 0);
+  const lastNo = regions.reduce((n, region) => n + lineSpan(region), 0);
   return (
     <div ref={scrollRef} className="flex-1 overflow-auto py-1.5" style={lineNoWidth(lastNo)}>
       {/* One child, so each run of lines watches one element for shifts instead of every region. */}
@@ -156,7 +160,7 @@ export const InlineConflict = ({
       {regions.map((region, idx) => {
         if (region.kind === "ctx") {
           const startNo = lineNo + 1;
-          lineNo += region.lines.length;
+          lineNo += lineSpan(region);
           return (
             <VirtualLines key={idx} lines={region.lines} lineHeight={LINE_H}>
               {(k) => (
@@ -170,7 +174,7 @@ export const InlineConflict = ({
         }
         const choice = choiceFor(idx);
         const dec = effectiveDecision(choice);
-        lineNo += Math.max(region.ours.length, region.theirs.length);
+        lineNo += lineSpan(region);
         if (!dec) {
           return (
             <div

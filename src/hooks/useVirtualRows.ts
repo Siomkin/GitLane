@@ -1,5 +1,5 @@
-import { useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { useVirtualizer } from "@tanstack/react-virtual";
+import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { defaultRangeExtractor, useVirtualizer, type Range } from "@tanstack/react-virtual";
 
 /** Rows mounted beyond each edge of the viewport, so a fast scroll never shows a gap. */
 const OVERSCAN = 10;
@@ -9,7 +9,7 @@ const INITIAL_RECT = { width: 0, height: 1000 };
 
 /** The nearest ancestor that scrolls vertically: a shared `overflow-auto` body
  * that also holds the header and sibling sections. */
-function scrollParent(el: HTMLElement): HTMLElement | null {
+export function scrollParent(el: Element): HTMLElement | null {
   for (let node = el.parentElement; node; node = node.parentElement) {
     const { overflowY } = getComputedStyle(node);
     if (overflowY === "auto" || overflowY === "scroll") return node;
@@ -21,13 +21,22 @@ function scrollParent(el: HTMLElement): HTMLElement | null {
  * scrolling with the content around it, and `scrollMargin` (its offset in
  * that container) is re-read on scroll and whenever the container's children
  * resize or are added/removed, so content above the list never misaligns the
- * window. */
+ * window. Rows in `keep` stay mounted wherever the viewport is. */
 export function useVirtualRows(
   listRef: RefObject<HTMLElement | null>,
   count: number,
   estimateSize: (index: number) => number,
   getItemKey: (index: number) => string,
+  keep: number[] = [],
 ) {
+  const keepKey = keep.join();
+  const rangeExtractor = useCallback(
+    (range: Range) => {
+      const kept = keepKey === "" ? [] : keepKey.split(",").map(Number).filter((index) => index < range.count);
+      return [...new Set([...kept, ...defaultRangeExtractor(range)])].sort((a, b) => a - b);
+    },
+    [keepKey],
+  );
   const [scrollEl, setScrollEl] = useState<HTMLElement | null>(null);
   const [scrollMargin, setScrollMargin] = useState(0);
   // Set once the scroll parent is known; also run on every scroll, which
@@ -75,6 +84,7 @@ export function useVirtualRows(
     estimateSize,
     getItemKey,
     overscan: OVERSCAN,
+    rangeExtractor,
     scrollMargin,
     initialRect: INITIAL_RECT,
     useFlushSync: false,

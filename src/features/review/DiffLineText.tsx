@@ -66,10 +66,10 @@ export function Tokens({
   // no `lang` and keep the generic tokenizer (unchanged); the file viewer passes
   // the file's detected language to colour by type.
   const tokens = useMemo(() => highlight(content, dark, lang), [content, dark, lang]);
-  if (tokens.length === 0) return <span className={textClass}> </span>;
+  if (tokens.length === 0) return <span data-code className={textClass}> </span>;
   if (!marks?.length) {
     return (
-      <span className={textClass}>
+      <span data-code className={textClass}>
         {tokens.map((tok, i) => (
           <span key={i} style={{ color: tok.color }}>
             {tok.text}
@@ -97,7 +97,7 @@ export function Tokens({
     offset += tok.text.length;
   }
   return (
-    <span className={textClass}>
+    <span data-code className={textClass}>
       {pieces.map((piece, i) => (
         <span
           key={i}

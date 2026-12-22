@@ -60,6 +60,8 @@ export interface LineCommentsController {
   save: () => void;
   cancel: () => void;
   onDraftKey: (e: ReactKeyboardEvent) => void;
+  /** The line the inline editor is open under, if it is open in this file. */
+  editingSeq: number | null;
   /** True once per opened editor. Virtualized rows remount the editor when they
    * scroll back into range, and focusing it again would jump the scroll to it. */
   claimFocus: () => boolean;
@@ -265,6 +267,7 @@ export function useMultiFileLineComments(
       cancel,
       onDraftKey,
       claimFocus,
+      editingSeq: editRange?.file === file ? editRange.toSeq : null,
       rowFor: (seq) => rowFor(file, seq),
     }),
     [cancel, claimFocus, drag, draft, editRange, onDraftKey, rowFor, save],
