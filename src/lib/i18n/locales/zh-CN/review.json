@@ -98,6 +98,7 @@
     "cappedForPerformance": "为保证性能已截断差异。",
     "loading": "正在加载…",
     "showFullDiff": "显示完整差异",
+    "showMoreOfLine": "为保证性能，长行已截断 — 显示更多",
     "unavailable": "不可用",
     "unstageHunk": "取消暂存代码块",
     "stageHunk": "暂存代码块",

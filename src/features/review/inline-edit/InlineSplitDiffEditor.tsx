@@ -4,7 +4,7 @@ import { toLf } from "@/lib/lineEndings";
 import { useRepo } from "@/store/repo";
 import { isFileViewDirty } from "@/store/fileViewState";
 import { BOX, FileEditor, LINE_H } from "@/features/repo-files/file-workspace/FileEditor";
-import { Tokens } from "@/features/review/DiffBody";
+import { Tokens } from "@/features/review/DiffLineText";
 import { alignedDiffModel } from "./alignedDiffModel";
 
 const BaselineLine = memo(function BaselineLine({
