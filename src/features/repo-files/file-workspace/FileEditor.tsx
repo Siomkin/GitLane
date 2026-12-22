@@ -129,7 +129,16 @@ export function FileEditor({
   const gutterRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    taRef.current?.focus();
+    const ta = taRef.current;
+    if (!ta) return;
+    // React creates the textarea with its text already inside, which makes WebKit
+    // take seconds per selection query in large files (Cmd+A hang, #804).
+    // Reassigning the same text after mount avoids it.
+    const text = ta.value;
+    ta.value = "";
+    ta.value = text;
+    ta.setSelectionRange(0, 0);
+    ta.focus();
   }, []);
 
   // Keep the latest dirty/saving + onSave in refs so the window handler can read
