@@ -1,11 +1,11 @@
-// Windowed counterpart to `UnifiedDiffBody` (GL-234): the same hunk-card rows,
+// `UnifiedDiffBody` for panes that own their scrolling (GL-234): the same hunk-card rows,
 // routed through `VirtualDiffList` so a huge file mounts only its visible rows
 // instead of every line at once. "Show full diff" on a 50k-line lockfile used to
 // build that whole tree as raw DOM.
 //
 // Deliberately narrower than `UnifiedDiff`: no hunk staging and no line comments,
 // because the read-only panes that use this (file history, compare) offer
-// neither. `UnifiedDiffBody` stays for surfaces that render inline inside a
+// neither. `UnifiedDiffBody` is for surfaces that render inline inside a
 // page-level scroller and so cannot own a scroll container.
 //
 // Requires a positioned, bounded parent — `VirtualDiffList` fills it with

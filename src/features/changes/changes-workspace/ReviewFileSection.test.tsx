@@ -55,3 +55,34 @@ describe("ReviewFileSection header (a11y)", () => {
     expect(onHeader).not.toHaveBeenCalled();
   });
 });
+
+describe("ReviewFileSection diff body", () => {
+  it("mounts only the rows near the viewport of a very long diff", () => {
+    // happy-dom has no layout, and rows are measured: give each one its height.
+    const height = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(22);
+    const rect = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockReturnValue({ height: 22, width: 600, top: 0, left: 0, right: 600, bottom: 22, x: 0, y: 0 } as DOMRect);
+    const lines = Array.from({ length: 5000 }, (_, i) => ({
+      kind: "add" as const,
+      oldNo: null,
+      newNo: i + 1,
+      content: `line-${i + 1}`,
+    }));
+    const { container } = render(
+      <ReviewFileSection
+        {...props}
+        expanded
+        diff={{ ...file, truncated: false, hunks: [{ header: "@@ -0,0 +1,5000 @@", lines }] }}
+        onHeader={() => {}}
+        onToggle={() => {}}
+      />,
+    );
+    expect(screen.getByText("@@ -0,0 +1,5000 @@")).toBeInTheDocument();
+    expect(container.textContent).toContain("line-1");
+    expect(container.textContent).not.toContain("line-5000");
+    expect(container.querySelectorAll("[data-index]").length).toBeLessThan(100);
+    height.mockRestore();
+    rect.mockRestore();
+  });
+});

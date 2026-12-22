@@ -11,7 +11,7 @@ import { buildRows } from "@/features/changes/commitTree";
 import { FileRow } from "@/features/changes/FileRow";
 import { FileListView, type FileRowAction } from "./types";
 import { DirRow, TreeFileRow } from "./treeRows";
-import { useVirtualRows } from "./useVirtualRows";
+import { useVirtualRows } from "@/hooks/useVirtualRows";
 
 const FILE_LIST_NAV = shortcutById(ShortcutId.FileListNav);
 

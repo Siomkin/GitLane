@@ -7,8 +7,8 @@ const OVERSCAN = 10;
  * which have no layout): roughly one inspector's height of rows. */
 const INITIAL_RECT = { width: 0, height: 1000 };
 
-/** The nearest ancestor that scrolls vertically: the inspector's shared
- * `overflow-auto` body, which also holds the header and sibling sections. */
+/** The nearest ancestor that scrolls vertically: a shared `overflow-auto` body
+ * that also holds the header and sibling sections. */
 function scrollParent(el: HTMLElement): HTMLElement | null {
   for (let node = el.parentElement; node; node = node.parentElement) {
     const { overflowY } = getComputedStyle(node);
@@ -18,7 +18,7 @@ function scrollParent(el: HTMLElement): HTMLElement | null {
 }
 
 /** Virtualizes a list that does not own its scroll container. The list keeps
- * scrolling with the rest of the inspector, and `scrollMargin` (its offset in
+ * scrolling with the content around it, and `scrollMargin` (its offset in
  * that container) is re-read on scroll and whenever the container's children
  * resize or are added/removed, so content above the list never misaligns the
  * window. */

@@ -5,7 +5,7 @@
 // dragged range) that are later handed to an agent. The split view keeps its
 // simpler two-pane layout.
 
-import { memo, useMemo } from "react";
+import { memo, useCallback, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { DiffHunk, DiffLine } from "@/lib/api";
 import type { CharRange } from "@/lib/wordDiff";
@@ -13,8 +13,10 @@ import { cn } from "@/lib/cn";
 import { highlight, Language } from "@/lib/highlight";
 import { MONO_FONT } from "@/lib/ui";
 import { useResolvedTheme } from "@/hooks/useResolvedTheme";
+import { useVirtualRows } from "@/hooks/useVirtualRows";
 import { useUi } from "@/store/ui";
 import { CheckIcon, MinusIcon, PlusIcon } from "@/components/ui/icons";
+import { flattenUnified } from "./diffRows";
 import { markKey, wordMarks } from "./wordMarks";
 import {
   buildLineMeta,
@@ -322,12 +324,11 @@ export const UnifiedLine = memo(function UnifiedLine({
   return <div className="group/line">{body}</div>;
 });
 
-const countChanged = (hunk: DiffHunk) =>
-  hunk.lines.reduce((n, line) => (line.kind === "ctx" ? n : n + 1), 0);
-
-/** Full unified diff body for a file (all hunks), rendered as hunk cards. When
- * `file` and `surface` are given, each line gains the local-comment affordances
- * (the comment controller is scoped to this file + review surface). */
+/** Full unified diff body for a file (all hunks), rendered as hunk cards. It
+ * grows inside the surrounding page's scroller and mounts only the rows near the
+ * viewport. When `file` and `surface` are given, each line gains the
+ * local-comment affordances (the comment controller is scoped to this file +
+ * review surface). */
 export function UnifiedDiffBody({
   hunks,
   file,
@@ -341,26 +342,39 @@ export function UnifiedDiffBody({
   const lines = useMemo(() => (file ? buildLineMeta(hunks) : []), [hunks, file]);
   const marks = useMemo(() => wordMarks(hunks, diffWhitespace), [hunks, diffWhitespace]);
   const controller = useLineComments(surface ?? "", file ?? "", lines);
-  let seq = -1;
+  const rows = useMemo(() => flattenUnified(hunks), [hunks]);
+  const listRef = useRef<HTMLDivElement>(null);
+  // Stable callbacks: the virtualizer rebuilds every row's measurement whenever
+  // these change.
+  const estimateSize = useCallback((index: number) => (rows[index]?.kind === "header" ? 36 : 22), [rows]);
+  const getItemKey = useCallback((index: number) => rows[index]?.key ?? String(index), [rows]);
+  const virtualizer = useVirtualRows(listRef, rows.length, estimateSize, getItemKey);
   return (
-    <div>
-      {hunks.map((hunk, h) => (
-        <div key={`${hunk.header}:${h}`}>
-          <HunkCardHeader header={hunk.header} changed={countChanged(hunk)} />
-          {hunk.lines.map((line, l) => {
-            seq += 1;
-            return (
+    <div ref={listRef} className="relative" style={{ height: virtualizer.getTotalSize() }}>
+      {virtualizer.getVirtualItems().map((item) => {
+        const row = rows[item.index];
+        if (!row) return null;
+        return (
+          <div
+            key={item.key}
+            data-index={item.index}
+            ref={virtualizer.measureElement}
+            className="absolute inset-x-0 top-0"
+            style={{ transform: `translateY(${item.start - virtualizer.options.scrollMargin}px)` }}
+          >
+            {row.kind === "header" ? (
+              <HunkCardHeader header={row.header} changed={row.changed} />
+            ) : (
               <UnifiedLine
-                key={l}
-                line={line}
-                marks={marks.get(markKey(h, l))}
-                comments={file ? controller.rowFor(seq) : null}
+                line={row.line}
+                marks={marks.get(markKey(row.hunkIndex, row.lineIndex))}
+                comments={file ? controller.rowFor(row.seq) : null}
                 controller={file ? controller : null}
               />
-            );
-          })}
-        </div>
-      ))}
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }
