@@ -1,4 +1,4 @@
-<!-- Title: fix(scope): Short summary. Prefix with the Jira key when one exists: GL-12 fix(scope): Short summary -->
+<!-- Title: fix(scope): Short summary (#123), where #123 is the GitHub issue, if there is one -->
 
 ## Summary
 

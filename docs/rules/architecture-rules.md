@@ -289,10 +289,10 @@ payload that serializes differently than it deserializes.
   close that gap — GitHub-hosted `macos-14` bills minutes at 10x on a private
   repository.
 - Commits are GPG-signed with the repo's pinned identity (see `CLAUDE.local.md`). When a
-  Jira issue exists, reference the key (`GL-xx`) in the branch, commit message, and PR title.
-- Commit messages and PR titles use short human summaries. With a Jira issue, put the key
-  first: `GL-32 Persist graph and commit column widths per repository` or
-  `GL-32 fix(graph): Persist graph width per repository`. Without one, omit the key.
+  GitHub issue exists, reference its number (`#123`) in the commit message and PR title.
+- Commit messages and PR titles use short human summaries. With a GitHub issue, put the
+  number last: `fix(graph): Persist graph width per repository (#123)`, and add `Closes #123`
+  to the PR description. Without one, omit the number.
   The same typed style is allowed when useful, e.g. `docs(rules): Document commit and PR
   title style`.
 - For non-trivial changes, include a commit body / PR description that explains what changed,

@@ -450,9 +450,9 @@ Before approving a React change, ask these in order:
 6. Does every new import point downward (§1 Import direction), and does `bun run cycles` still
    report no added file?
 
-> Track concrete decomposition work as `GL` Jira tickets and reference the key in the branch
-> and commit — don't accumulate standing "refactor plan" docs that drift out of sync with the
-> code (the rules here are the durable guidance; the tickets are the backlog).
+> Track concrete decomposition work as GitHub issues and reference the number in the commit
+> and PR title — don't accumulate standing "refactor plan" docs that drift out of sync with the
+> code (the rules here are the durable guidance; the issues are the backlog).
 
 ---
 
