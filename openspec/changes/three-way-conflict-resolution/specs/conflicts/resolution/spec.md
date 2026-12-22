@@ -4,7 +4,7 @@
 
 ### Requirement: Three-way conflict view defaults to Yours, Result, and Theirs columns
 
-When opening a text conflict file, GitLane MUST default to a three-column merge view showing Yours (current) on the left, an editable Result in the center, and Theirs (incoming) on the right, with an option to switch to Inline mode. Vertical scrolling across the three columns MUST stay synchronized, and side labels MUST reflect rebase inversion where applicable.
+When opening a text conflict file, GitLane MUST default to a virtualized three-column merge view showing Yours (current) on the left, an editable Result in the center, and Theirs (incoming) on the right, with an option to switch to Inline mode. Vertical scrolling across the three columns MUST stay aligned in lockstep, and side labels MUST reflect rebase inversion where applicable.
 
 #### Scenario: Opening a text conflict shows three aligned columns
 - **GIVEN** an active merge with an unresolved text conflict file
@@ -23,26 +23,26 @@ When opening a text conflict file, GitLane MUST default to a three-column merge 
 
 ### Requirement: Conflict stage reads supply Base, Ours, and Theirs safely
 
-For an unmerged text conflict, GitLane MUST read the index's common-ancestor (stage 1), ours (stage 2), and theirs (stage 3) blobs alongside the worktree file using read-only repository access. Any stage that is binary, invalid UTF-8, or exceeds the 8 MiB text size cap MUST fall back to whole-file conflict handling instead of corrupting the file, and missing stage data (such as add/add conflicts or older remote agents) MUST degrade gracefully without failing to open the conflict.
+For an unmerged text conflict, GitLane MUST read index stages 1 (base), 2 (ours), and 3 (theirs) via read-only repository access, checking special modes and ODB size headers before reading blob bodies. Oversized (> 8 MiB), binary, special-mode, or non-UTF-8 `ours`/`theirs` stages MUST route to whole-file conflict handling; missing or unreadable `base` (or omitted remote-agent stages) MUST degrade cleanly without failing to open the conflict.
 
 #### Scenario: Standard three-way merge exposes ancestor and both branch versions
 - **GIVEN** an unmerged text file whose index contains stage 1 (base), stage 2 (ours), and stage 3 (theirs)
 - **WHEN** GitLane loads the conflicted file
 - **THEN** all three stage texts are available to classify non-conflicting changes, render word-level diffs, and display the Base view
 
-#### Scenario: Add/add conflict with no common ancestor loads cleanly
-- **GIVEN** an unmerged text file added independently on both branches (no index stage 1)
+#### Scenario: Add/add conflict or unreadable ancestor loads cleanly without Base
+- **GIVEN** an unmerged text file added independently on both branches (no index stage 1) or whose stage 1 blob is binary, oversized, or a symlink while stages 2 and 3 are valid text
 - **WHEN** GitLane loads the conflicted file
-- **THEN** the file opens in the three-way editor with an empty Base and both sides shown as conflicting additions
+- **THEN** the file opens in the three-way editor with no Base content and both sides shown for resolution
 
-#### Scenario: Oversized or binary stage blob routes to whole-file picker
-- **GIVEN** an unmerged path whose stage 2 or stage 3 blob exceeds 8 MiB or contains NUL bytes
+#### Scenario: Oversized or binary ours/theirs stage blob routes to whole-file picker
+- **GIVEN** an unmerged path whose stage 2 or stage 3 blob exceeds 8 MiB, has a symlink/submodule mode, or contains NUL bytes
 - **WHEN** GitLane loads the conflicted file
-- **THEN** GitLane routes the file to the whole-file side picker instead of rendering truncated or lossy text
+- **THEN** GitLane routes the file to the whole-file side picker without allocating oversized blobs into memory or rendering truncated/lossy text
 
-### Requirement: Non-conflicting hunks can be applied in one click
+### Requirement: Non-conflicting hunks can be applied in one click and gate staging safely
 
-When three-way stage data is available, GitLane MUST distinguish non-conflicting changes (modified by only one branch relative to Base) from true conflicts (modified differently by both branches) and provide an Apply non-conflicting action that merges every pending non-conflicting change into Result without deciding true conflicts.
+When three-way stage data matches the worktree conflict structure, GitLane MUST distinguish one-sided non-conflicting changes from true conflicts and provide an Apply non-conflicting action that merges all pending non-conflicting hunks into Result without deciding true conflicts. Staging from Three-way stage mode MUST remain disabled while any non-conflicting hunk is pending so unreviewed changes are never silently reverted.
 
 #### Scenario: Apply non-conflicting merges one-sided changes only
 - **GIVEN** a conflicted file containing two non-conflicting changes (one left-only, one right-only) and two true conflicts
@@ -54,19 +54,29 @@ When three-way stage data is available, GitLane MUST distinguish non-conflicting
 - **WHEN** the user clicks accept or ignore in the left gutter for that hunk
 - **THEN** Result either inserts or omits only that hunk while leaving all other hunks unchanged
 
+#### Scenario: Pending non-conflicting changes block staging until applied or ignored
+- **GIVEN** a conflicted file where all true conflict hunks are resolved but one right-only non-conflicting hunk is still pending
+- **WHEN** the user inspects the editor footer
+- **THEN** staging remains disabled with a clear prompt to apply or ignore the remaining non-conflicting change, and becomes enabled as soon as that hunk is applied or ignored
+
 ### Requirement: Per-hunk and whole-side resolution actions update Result immediately
 
-In the three-way view, each conflict hunk MUST offer gutter controls to accept Yours, accept Theirs, ignore a side, keep Both, or undo its decision, and the toolbar MUST offer Accept All Left and Accept All Right actions. No resolution MAY be written to disk or staged until the user explicitly stages the file.
+Each conflict hunk MUST offer gutter controls to accept Yours, accept Theirs, ignore a side, keep Both, or undo its decision, and the toolbar MUST offer Accept All Left and Accept All Right. Accept All Left/Right MUST resolve undecided conflicts and apply pending same-side non-conflicting hunks without silently discarding opposite-side pending hunks. No resolution MAY be written or staged until the user explicitly stages the file.
 
 #### Scenario: Accepting a side updates Result without staging
 - **GIVEN** an unresolved conflict hunk in Three-way mode
 - **WHEN** the user clicks the left accept arrow for that hunk
 - **THEN** Result replaces the conflict slot with Yours for that hunk, marks the hunk resolved, and leaves the worktree file and Git index unchanged until staged
 
-#### Scenario: Accept All Left resolves every unresolved conflict to Yours
-- **GIVEN** a file with three unresolved conflict hunks
+#### Scenario: Accept All Left resolves conflicts and left-only changes safely
+- **GIVEN** a file with three unresolved conflict hunks and no pending right-only non-conflicting hunks
 - **WHEN** the user clicks Accept All Left
-- **THEN** every conflict hunk resolves to Yours in Result and the file becomes ready to stage
+- **THEN** every conflict hunk resolves to Yours (and any pending left-only non-conflicting hunk is applied) in Result and the file becomes ready to stage
+
+#### Scenario: Accept All Left preserves pending right-only non-conflicting hunks
+- **GIVEN** a file with one unresolved conflict hunk and one pending right-only non-conflicting hunk
+- **WHEN** the user clicks Accept All Left
+- **THEN** the conflict hunk resolves to Yours while the right-only non-conflicting hunk remains pending for explicit apply or ignore before staging
 
 ### Requirement: Optional Base ancestor view reveals common ancestor context
 
@@ -91,9 +101,9 @@ Conflict lines in the three-way view MUST highlight changed words and tokens wit
 - **WHEN** the file is rendered in Three-way mode
 - **THEN** `undefined` and `null` carry distinct inline word-diff highlight marks over their syntax colors while the unchanged prefix stays lightly tinted
 
-### Requirement: Center Result pane supports direct inline editing
+### Requirement: Center Result pane supports direct inline editing with EOL and staleness safety
 
-The user MUST be able to edit the center Result pane directly—both inside conflict regions and on surrounding lines in the same file—while keeping per-hunk Undo available for decided hunks and refusing to stage stale edits if the file changed on disk outside GitLane.
+The user MUST be able to edit the center Result pane directly—both inside conflict regions and on surrounding lines in the same file—while keeping per-hunk Undo available for decided hunks, preserving the worktree file's line-ending style (LF or CRLF) and trailing newline, and refusing to stage stale edits if the file changed on disk outside GitLane.
 
 #### Scenario: Manual edit in Result combines both sides
 - **GIVEN** a conflict hunk in Three-way mode
@@ -105,8 +115,13 @@ The user MUST be able to edit the center Result pane directly—both inside conf
 - **WHEN** the user edits that import line directly in Result and stages the file after resolving all conflicts
 - **THEN** the staged file includes both the resolved conflicts and the edited import line
 
+#### Scenario: CRLF worktree file keeps CRLF line endings on stage
+- **GIVEN** a conflicted text file whose worktree copy uses CRLF (`\r\n`) while index stage blobs use LF (`\n`)
+- **WHEN** the user resolves and stages the file in Three-way mode
+- **THEN** Three-way non-conflicting detection works without false external-edit fallback and the staged file preserves CRLF line endings
+
 #### Scenario: External edit on disk invalidates stale decisions before staging
-- **GIVEN** the user has edited Result in-app and an external tool modifies the conflicted worktree file on disk
+- **GIVEN** the user has edited Result (a conflict hunk or context line) in-app and an external tool modifies the conflicted worktree file on disk
 - **WHEN** the user attempts to stage the file
 - **THEN** GitLane detects the changed file before writing, refuses to overwrite the external edit silently, and refreshes the conflict state
 
@@ -126,17 +141,22 @@ When Auto-next file is enabled (the default), staging a conflicted file MUST aut
 
 ### Requirement: Conflict workspace can be minimized to browse the repository and resumed anytime
 
-While a conflict operation is active, the user MUST be able to leave the conflict workspace via a Browse repo action to inspect commit history, branch graphs, commit diffs, and working changes without aborting the operation or losing in-progress draft decisions. While minimized, GitLane MUST display a persistent conflict banner with a Resume resolving action and surface Resolve triggers on conflicted files in the Changes inspector.
+While a conflict operation is active, the user MUST be able to leave via Browse repo without aborting, losing draft decisions, or cancelling in-flight AI resolve runs. While minimized, GitLane MUST show a persistent banner with Resume resolving (hiding Abort for `unmerged` conflicts and confirming Abort via dialog), expose Resolve actions in Changes, and gate Commit and Discard all until the operation finishes.
 
 #### Scenario: Minimizing conflict workspace allows browsing commit history
 - **GIVEN** an active merge with two unresolved files and unsaved hunk picks in file 1
 - **WHEN** the user clicks Browse repo
-- **THEN** GitLane displays the normal repository workspace with a persistent Merge in progress banner showing the remaining unresolved file count and a Resume resolving button
+- **THEN** GitLane displays the normal repository workspace with a persistent Merge in progress banner showing the remaining unresolved file count and a Resume resolving button, while normal commit and Discard all actions are gated behind resuming conflict resolution
 
-#### Scenario: Resuming conflict workspace restores draft decisions
-- **GIVEN** the user minimized the conflict workspace after making unsaved hunk picks in file 1 and inspected a commit on the history graph
+#### Scenario: Resuming conflict workspace restores draft decisions and AI runs
+- **GIVEN** the user minimized the conflict workspace after making unsaved hunk picks in file 1 (or starting an AI resolve run) and inspected a commit on the history graph
 - **WHEN** the user clicks Resume resolving in the banner (or Resolve on a conflicted file in Changes)
-- **THEN** GitLane returns to the conflict workspace with the unsaved draft choices for file 1 intact
+- **THEN** GitLane returns to the conflict workspace with the unsaved draft choices and AI run state intact
+
+#### Scenario: Minimized banner hides Abort for non-sequencer unmerged conflicts
+- **GIVEN** non-sequencer unmerged index conflicts (such as a conflicted stash apply) with the conflict workspace minimized
+- **WHEN** the user views the persistent conflict banner
+- **THEN** the banner shows the remaining unresolved count and Resume resolving button without displaying an Abort button
 
 #### Scenario: Starting a new conflict operation opens the workspace again
 - **GIVEN** the user had minimized an earlier conflict operation that subsequently ended
