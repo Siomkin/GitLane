@@ -7,12 +7,12 @@ GitHub issue #793: Single-file diff views in `Full file` (`wholeFile`) mode alwa
 ## What Changes
 
 - **Frontend-only change** (`src/features/review/`, `src/features/history-inspect/`). No Rust, IPC, or Tauri plugin changes.
-- Add an opt-in `{ landOnFirst?: boolean }` option to `useHunkNavigation` (`src/features/review/diff-hunk-nav/navigation/useHunkNavigation.ts`) so single-file diff views initialize at `{ index: 0, requestId: 1 }` whenever the selection/mode `landingKey` changes and at least one navigation target exists.
+- Add an opt-in `{ landOnFirst?: boolean }` option to `useHunkNavigation` (`src/features/review/diff-hunk-nav/navigation/useHunkNavigation.ts`) that explicitly resets stored navigation state on `key` transitions (preventing `A → B → A` stale-index recovery) and initializes at `{ index: 0, requestId: <next> }` whenever the selection/mode `landingKey` changes and at least one navigation target exists.
 - Fix `focusScrollKey` (`src/features/review/diff-hunk-nav/navigation/hunkNavModel.ts`) so when a `requestId` is present, scroll-request deduplication is keyed on `(landingKey, requestId)` rather than volatile `lineIndex` — preventing background watcher reconciles (`reconcileFileDiff`) from yanking the viewport when an external edit shifts lines above the first change.
 - Wire `ReviewWorkspace` (`UnifiedDiff` & `SplitDiff`) with a stable selection+mode `landingKey` (`selectedFile.path`, `selectedFile.source`, active commit/range route, `diffWholeFile`, `diffWhitespace`, `fileDiffFull`) and `landOnFirst: true`.
-- Wire `DiffPane` (Compare & File History) with a stable `landingKey` prop passed from `CompareView` and `FileHistoryView` and `landOnFirst: true`, so working-tree compare refreshes do not re-scroll and the toolbar counter opens at `1 / N` instead of `– / N`.
-- Wire `IncludeReview` (`src/features/review/include-diff/IncludeReview.tsx`) to default its `nav` state to `edge: "first"` keyed on `(path, wholeFile, diffWhitespace)` with a `requestId` — preserving explicit `edge: "last"` when entering from an adjacent file via `Alt+↑`, and avoiding scroll jumps when toggling Include checkboxes or receiving background `changes` refreshes.
-- Update existing hunk-navigation and context-expand tests and add coverage for Full file initial landing (Unified & Split), `DiffPane` landing, `IncludeReview` landing & cross-file `edge: "last"`, watcher-reconcile stability (including line-index shifts), and empty `navTargets`.
+- Wire `DiffPane` (Compare & File History) with a stable `landingKey` prop passed from `CompareView` and `FileHistoryView` and `landOnFirst: true`, and make `refreshCompare` (`src/store/repoSelection/compare.ts`) quietly refresh the still-selected file in place (preserving `diffFull` and keeping the mounted diff visible without flashing `diffLoading: true`) so background compare refreshes do not unmount `VirtualUnifiedDiffBody` or re-scroll, while the toolbar counter opens at `1 / N` instead of `– / N`.
+- Wire `IncludeReview` (`src/features/review/include-diff/IncludeReview.tsx`) to key `nav` on `(path, wholeFile, diffWhitespace)`, normalize ordinary file entry (`onFile` / initial open / mode toggle) to `edge: "first"` with a monotonic `requestId`, preserve explicit `edge: "last"` only for backward difference navigation across files (`Alt+↑`), and avoid scroll jumps when toggling Include checkboxes or receiving background `changes` refreshes.
+- Update existing hunk-navigation and context-expand tests and add coverage for Full file initial landing (Unified & Split), `A → B → A` navigation reset, `DiffPane` landing & quiet `refreshCompare` (including after "Show full diff" and `loading: false → true → false`), `IncludeReview` `onFile` (`edge: "first"`) vs backward cross-file (`edge: "last"`), watcher-reconcile stability (including line-index shifts), and empty `navTargets`.
 
 ## Capabilities
 
@@ -47,5 +47,6 @@ None. This change touches only client-side React diff navigation and virtualized
 - `src/features/history-inspect/DiffPane.tsx`
 - `src/features/history-inspect/CompareView.tsx`
 - `src/features/history-inspect/file-history/FileHistoryView.tsx`
+- `src/store/repoSelection/compare.ts`
 - `openspec/specs/review/diff/spec.md` (via delta spec)
 - Associated unit and UI tests under `src/features/review/` and `src/features/history-inspect/`
