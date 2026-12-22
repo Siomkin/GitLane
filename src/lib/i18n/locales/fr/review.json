@@ -98,6 +98,7 @@
     "cappedForPerformance": "Diff plafonné pour préserver les performances.",
     "loading": "Chargement…",
     "showFullDiff": "Afficher le diff complet",
+    "showMoreOfLine": "Ligne longue tronquée pour les performances – afficher plus",
     "unavailable": "Indisponible",
     "unstageHunk": "Désindexer le bloc",
     "stageHunk": "Indexer le bloc",

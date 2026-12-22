@@ -98,6 +98,7 @@
     "cappedForPerformance": "Diff capped for performance.",
     "loading": "Loading…",
     "showFullDiff": "Show full diff",
+    "showMoreOfLine": "Long line cut for performance — show more",
     "unavailable": "Unavailable",
     "unstageHunk": "Unstage hunk",
     "stageHunk": "Stage hunk",
