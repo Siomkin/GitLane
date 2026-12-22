@@ -53,3 +53,38 @@ describe("FileSourceView change bars", () => {
     expect(container.querySelectorAll('span[style*="background"]').length).toBe(0);
   });
 });
+
+describe("FileSourceView long files", () => {
+  const longFile = (name: string) => Array.from({ length: 5000 }, (_, i) => `${name}-${i + 1}`);
+  const view = (shownLines: string[]) => (
+    <FileSourceView
+      shownLines={shownLines}
+      totalLines={shownLines.length}
+      maxRenderLines={20000}
+      lang={Language.Generic}
+      changes={null}
+    />
+  );
+  const row = (container: HTMLElement, index: number) => container.querySelector(`[data-index="${index}"]`);
+
+  it("mounts only the rows near the viewport, plus the widest line", () => {
+    const lines = longFile("line");
+    lines[3000] = "wide ".repeat(50);
+    const { container } = render(view(lines));
+    expect(container.textContent).toContain("line-1");
+    expect(container.textContent).not.toContain("line-5000");
+    // The widest line stays mounted: it sets the sideways scroll width.
+    expect(row(container, 3000)).toHaveTextContent("wide wide");
+    expect(container.querySelectorAll("[data-index]").length).toBeLessThan(100);
+  });
+
+  it("shows the new content when the file changes, with or without a new length", () => {
+    const { container, rerender } = render(view(longFile("old")));
+    rerender(view(longFile("new")));
+    expect(row(container, 0)).toHaveTextContent("new-1");
+    expect(container.textContent).not.toContain("old-");
+    rerender(view(["only"]));
+    expect(container.querySelectorAll("[data-index]").length).toBe(1);
+    expect(row(container, 0)).toHaveTextContent("only");
+  });
+});
