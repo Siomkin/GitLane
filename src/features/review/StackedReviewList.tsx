@@ -45,9 +45,9 @@ export function StackedReviewList({
     estimateSize: (index) => estimatedStackedRowSize(model.rows[index]),
     getItemKey: (index) => model.rows[index].key,
     overscan: STACKED_OVERSCAN,
-    // File selection can issue scrollToIndex from an effect. Let React batch
-    // the resulting range update instead of forcing a nested synchronous flush.
-    useFlushSync: false,
+    // Mount new rows in the same frame as the scroll, or a fast fling shows blanks.
+    useFlushSync: true,
+    // Scrolls issued from effects are deferred to a timer, outside React's commit.
   });
   useVirtualScrollRequest(virtualizer, scrollToIndex, scrollToKey, { defer: true });
   const items = virtualizer.getVirtualItems();

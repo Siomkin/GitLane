@@ -177,7 +177,8 @@ export function FileEditor({
     estimateSize,
     overscan: OVERSCAN,
     initialRect: INITIAL_RECT,
-    useFlushSync: false,
+    // Mount new rows in the same frame as the scroll, or a fast fling shows blanks.
+    useFlushSync: true,
   });
   const mounted = virtualizer.getVirtualItems().map((item) => item.index);
   const gutterWidth = `${Math.max(2, String(lineCount).length)}ch`;

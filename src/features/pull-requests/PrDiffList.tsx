@@ -67,7 +67,8 @@ export function PrDiffList({
     },
     getItemKey: (index) => model.rows[index].key,
     overscan: PR_DIFF_OVERSCAN,
-    useFlushSync: false,
+    // Mount new rows in the same frame as the scroll, or a fast fling shows blanks.
+    useFlushSync: true,
   });
   const targetIndex = hunkNav.index != null ? (hunkRows[hunkNav.index] ?? null) : null;
   useVirtualScrollRequest(virtualizer, targetIndex, hunkNav.requestId);

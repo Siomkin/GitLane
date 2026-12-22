@@ -87,7 +87,8 @@ export function useVirtualRows(
     rangeExtractor,
     scrollMargin,
     initialRect: INITIAL_RECT,
-    useFlushSync: false,
+    // Mount new rows in the same frame as the scroll, or a fast fling shows blanks.
+    useFlushSync: true,
     onChange: () => updateMargin.current(),
   });
 }

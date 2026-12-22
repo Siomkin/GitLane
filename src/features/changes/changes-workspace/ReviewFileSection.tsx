@@ -60,7 +60,10 @@ export function ReviewFileSection({
             : t("changesWorkspace.expandPath", { path: file.path })
         }
         className={cn(
-          "group flex items-center gap-2 px-4 h-11 w-full sticky top-0 z-10 cursor-pointer text-left bg-white/95 dark:bg-neutral-800/95 backdrop-blur border-b border-black/5 dark:border-white/5 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)]",
+          "group flex items-center gap-2 px-4 h-11 w-full cursor-pointer text-left bg-white/95 dark:bg-neutral-800/95 border-b border-black/5 dark:border-white/5 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)]",
+          // A collapsed section is only its header, so there is nothing to stick
+          // over, and a blurred layer per file makes long lists scroll badly.
+          expanded && "sticky top-0 z-10 backdrop-blur",
           menuActive && "ring-2 ring-inset ring-[var(--accent)]",
         )}
         onClick={onHeader}
