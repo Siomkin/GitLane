@@ -94,7 +94,7 @@ As the single-file diff header narrows, GitLane MUST preserve usability through 
 - **WHEN** the user is focused on the second difference
 - **THEN** the diff header displays `2 / 3` beside the previous/next difference buttons on a single line
 
-#### Scenario: Overflow width folds the counter alongside secondary view controls
+#### Scenario: Overflow width hides the counter while keeping navigation buttons single-line
 - **GIVEN** a single-file diff is open and narrows into the `Overflow` width tier
 - **WHEN** the header adjusts to the available width
 - **THEN** the inline `current / total` counter is hidden while previous/next buttons and the `…` overflow menu remain single-line and unclipped
