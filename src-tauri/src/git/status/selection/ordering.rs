@@ -5,6 +5,8 @@ use std::collections::{HashMap, HashSet};
 
 use git2::{Commit, Oid, Repository, Sort};
 
+use crate::git::read::parse_oid;
+
 /// Resolve the selected oids to commits ordered **oldest first by ancestry**, so
 /// a parent always precedes its descendant regardless of commit timestamps —
 /// which can run backwards after amend/rebase/import or clock skew, and would
@@ -21,7 +23,7 @@ pub(super) fn ordered_commits<'r>(
 ) -> Result<Vec<Commit<'r>>, git2::Error> {
     let mut commits: Vec<Commit<'r>> = Vec::with_capacity(oids.len());
     for oid in oids {
-        commits.push(repo.find_commit(Oid::from_str(oid)?)?);
+        commits.push(repo.find_commit(parse_oid(repo, oid)?)?);
     }
     let ids: Vec<Oid> = commits.iter().map(|c| c.id()).collect();
 

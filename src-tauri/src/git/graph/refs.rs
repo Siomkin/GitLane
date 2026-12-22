@@ -4,6 +4,7 @@ use std::collections::{HashMap, HashSet};
 
 use git2::{ObjectType, Oid, Repository};
 
+use crate::git::read::parse_oid;
 use crate::git::types::RefLabel;
 
 #[derive(Clone, Copy)]
@@ -204,7 +205,7 @@ fn seed_from_refs(repo: &Repository, walk: &mut git2::Revwalk<'_>, collect: bool
             let Ok(Some(name)) = name else { continue };
             let head_path = repo.commondir().join("worktrees").join(name).join("HEAD");
             if let Ok(contents) = std::fs::read_to_string(head_path)
-                && let Ok(oid) = Oid::from_str(contents.trim())
+                && let Ok(oid) = parse_oid(repo, contents.trim())
                 && seeded.insert(oid)
             {
                 let _ = walk.push(oid);
@@ -216,7 +217,7 @@ fn seed_from_refs(repo: &Repository, walk: &mut git2::Revwalk<'_>, collect: bool
     // (`<commondir>/HEAD`) needs the same detached-form seed.
     if repo.is_worktree()
         && let Ok(contents) = std::fs::read_to_string(repo.commondir().join("HEAD"))
-        && let Ok(oid) = Oid::from_str(contents.trim())
+        && let Ok(oid) = parse_oid(repo, contents.trim())
         && seeded.insert(oid)
     {
         let _ = walk.push(oid);

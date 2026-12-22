@@ -2,7 +2,9 @@
 
 use std::io::Read;
 
-use git2::{Oid, Repository};
+use git2::Repository;
+
+use crate::git::read::parse_oid;
 
 use crate::git::types::{ChangeStatus, FileDiff};
 use crate::git::worktree_fs::open_regular_worktree_file;
@@ -153,7 +155,7 @@ pub(super) fn populate_new_line_count(repo: &Repository, file: &mut FileDiff, re
         return;
     }
     if let Some(oid_str) = file.new_oid.as_deref()
-        && let Ok(oid) = Oid::from_str(oid_str)
+        && let Ok(oid) = parse_oid(repo, oid_str)
         && let Ok(blob) = repo.find_blob(oid)
         && u64::try_from(blob.size()).is_ok_and(|s| s <= MAX_LINE_COUNT_BYTES)
     {

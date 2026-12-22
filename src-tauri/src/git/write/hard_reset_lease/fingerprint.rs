@@ -42,7 +42,7 @@ pub(super) fn effective_tree_oid_no_replace(
     if value.contains('\r') || value.contains('\n') {
         return Err("Git returned a malformed target tree object id.".to_string());
     }
-    let oid = Oid::from_str(value)
+    let oid = Oid::from_str_ext(value, scope.object_format)
         .map_err(|_| "Git returned a malformed target tree object id.".to_string())?;
     Ok(oid.to_string())
 }

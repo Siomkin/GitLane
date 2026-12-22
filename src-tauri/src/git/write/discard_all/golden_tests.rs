@@ -92,6 +92,7 @@ fn tracked_header_digest_is_pinned_for_a_synthetic_scope() {
         gitdir_identity: identity,
         commondir_identity: identity,
         is_worktree: false,
+        object_format: git2::ObjectFormat::Sha1,
     };
     let index = IndexSnapshot {
         digest: [7u8; 32],

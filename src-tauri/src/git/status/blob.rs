@@ -7,10 +7,9 @@
 
 use crate::num::u64_from_usize;
 use base64::Engine;
-use git2::Oid;
 use std::io::Read;
 
-use crate::git::read::open;
+use crate::git::read::{open, parse_oid};
 use crate::git::types::BinaryBlob;
 use crate::git::worktree_fs::open_regular_worktree_file;
 
@@ -49,7 +48,7 @@ pub fn read_binary_blob(
     // `metadata` a working-tree file's.
     let bytes: Vec<u8> = match oid.filter(|s| !s.is_empty()) {
         Some(oid) => {
-            let oid = Oid::from_str(oid)?;
+            let oid = parse_oid(&repo, oid)?;
             let (size, _kind) = repo.odb()?.read_header(oid)?;
             if u64_from_usize(size) > cap {
                 return Ok(BinaryBlob {

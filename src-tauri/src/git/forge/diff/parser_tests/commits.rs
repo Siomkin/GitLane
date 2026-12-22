@@ -141,3 +141,27 @@ fn boundary_without_subject_keeps_oid_and_no_subject() {
     assert_eq!(files[0].commit_subject, None);
     assert_eq!((files[0].add, files[0].del), (1, 0));
 }
+
+#[test]
+fn attributes_files_for_sha256_format_patch_boundaries() {
+    let sha256 = "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789";
+    let patch = format!(
+        "From {sha256} Mon Sep 17 00:00:00 2001\n\
+From: Alice <alice@example.com>\n\
+Subject: [PATCH] feat: sha256 patch\n\
+\n\
+diff --git a/hello.txt b/hello.txt\n\
+new file mode 100644\n\
+--- /dev/null\n\
++++ b/hello.txt\n\
+@@ -0,0 +1 @@\n\
++hello\n"
+    );
+    let files = parse_unified_diff(&patch);
+    assert_eq!(files.len(), 1, "expected 1 file in sha256 patch");
+    assert_eq!(files[0].commit_oid.as_deref(), Some(sha256));
+    assert_eq!(
+        files[0].commit_subject.as_deref(),
+        Some("feat: sha256 patch")
+    );
+}

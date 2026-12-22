@@ -40,12 +40,20 @@ struct TempRepo(PathBuf);
 
 impl TempRepo {
     fn new() -> Self {
+        Self::new_with_init_args(&["init", "-q", "-b", "main"])
+    }
+
+    fn new_sha256() -> Self {
+        Self::new_with_init_args(&["init", "-q", "--object-format=sha256", "-b", "main"])
+    }
+
+    fn new_with_init_args(init_args: &[&str]) -> Self {
         static SEQ: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
         let n = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let dir = std::env::temp_dir().join(format!("gitlane-smoke-{}-{n}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("create the scratch directory");
         let repo = TempRepo(dir);
-        repo.git(&["init", "-q", "-b", "main"]);
+        repo.git(init_args);
         repo.git(&["config", "user.email", "smoke@test.invalid"]);
         repo.git(&["config", "user.name", "Smoke Test"]);
         // The developer's global config signs by default; a test repo has no key.
@@ -282,4 +290,84 @@ fn squash_another_branch_over_ipc_preserves_dirty_head() {
     );
     let stale = invoke("squash_branch", payload).expect_err("a reused lease is stale");
     assert!(stale.to_string().contains("changed"));
+}
+
+#[test]
+fn open_stage_commit_squash_and_read_sha256_graph_over_ipc() {
+    let repo = TempRepo::new_sha256();
+    write(&repo.0, "hello.txt", "first\n");
+
+    let summary = ok("open_repo", json!({ "path": repo.path() }));
+    assert_eq!(summary["headBranch"], "main");
+    assert!(summary["headOid"].is_null(), "summary: {summary}");
+    let path = summary["path"]
+        .as_str()
+        .expect("a normalized path")
+        .to_string();
+
+    ok(
+        "stage_files",
+        json!({ "path": path, "files": ["hello.txt"] }),
+    );
+    ok(
+        "commit",
+        json!({
+            "path": path,
+            "request": {
+                "expectedBranch": "main",
+                "summary": "Initial SHA-256 commit",
+                "description": "",
+                "amend": false,
+                "identity": { "mode": "notCaptured" },
+            },
+        }),
+    );
+
+    let graph = ok("commit_graph", json!({ "path": path, "limit": 50 }));
+    let commits = graph["commits"].as_array().expect("commit list");
+    assert_eq!(commits.len(), 1, "graph: {graph}");
+    let base = commits[0]["id"]
+        .as_str()
+        .expect("commit id string")
+        .to_string();
+    assert_eq!(base.len(), 64, "SHA-256 commit id must be 64 hex chars");
+    assert_eq!(graph["head"], base);
+
+    // Squash a non-HEAD branch on the SHA-256 repo (exercises squash_range::target).
+    repo.git(&["switch", "-c", "feature"]);
+    for message in ["one", "two"] {
+        write(&repo.0, "hello.txt", message);
+        repo.git(&["add", "."]);
+        repo.git(&["commit", "-qm", message]);
+    }
+    let repository = git2::Repository::open(&repo.0).expect("open sha256 repo");
+    let tip = repository
+        .head()
+        .expect("head")
+        .target()
+        .expect("tip oid")
+        .to_string();
+    assert_eq!(tip.len(), 64, "SHA-256 tip oid must be 64 hex chars");
+    repo.git(&["switch", "main"]);
+
+    let squashed = ok(
+        "squash_branch",
+        json!({
+            "path": path,
+            "request": {
+                "expectedBranch": "feature",
+                "expectedOid": tip,
+                "newestOid": tip,
+                "parentOid": base,
+                "summary": "folded sha256",
+                "description": "",
+                "identity": { "mode": "notCaptured" },
+            },
+        }),
+    );
+    assert_eq!(
+        squashed.as_str().map(str::len),
+        Some(64),
+        "squashed SHA-256 commit id must be 64 hex chars"
+    );
 }

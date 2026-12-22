@@ -197,15 +197,17 @@ pub(super) fn parse_unified_diff_with_limits(
     files
 }
 
-/// The commit oid of a format-patch mailbox boundary line: `From <40-hex-sha>
+/// The commit oid of a format-patch mailbox boundary line: `From <40-or-64-hex-sha>
 /// Mon Sep 17 00:00:00 2001` - git's fixed magic date, so a commit-message
 /// line that merely starts with `From ` can't false-positive. `None` when the
 /// line is not a boundary.
 fn commit_boundary_sha(line: &str) -> Option<&str> {
     let rest = line.strip_prefix("From ")?;
-    let (sha, tail) = (rest.get(..40)?, rest.get(40..)?);
-    (sha.bytes().all(|b| b.is_ascii_hexdigit()) && tail.starts_with(" Mon Sep 17 00:00:00 2001"))
-        .then_some(sha)
+    let (sha, tail) = rest.split_once(' ')?;
+    (matches!(sha.len(), 40 | 64)
+        && sha.bytes().all(|b| b.is_ascii_hexdigit())
+        && tail.starts_with("Mon Sep 17 00:00:00 2001"))
+    .then_some(sha)
 }
 
 /// Strip the `[PATCH...]` marker format-patch prefixes subjects with
