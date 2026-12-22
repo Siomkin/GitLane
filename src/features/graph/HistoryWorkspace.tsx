@@ -184,7 +184,9 @@ export const HistoryWorkspace = () => {
     estimateSize: () => rowHeight,
     overscan: HISTORY_OVERSCAN_ROWS,
     getItemKey,
-    useFlushSync: false,
+    // Mount the new rows in the same frame as the scroll. Deferred renders paint
+    // the old rows first, which shows as blank space on a fast fling (#749).
+    useFlushSync: true,
     useScrollendEvent: true,
     scrollMargin,
     scrollPaddingStart: scrollMargin,

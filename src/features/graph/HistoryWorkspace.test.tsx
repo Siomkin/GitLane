@@ -372,6 +372,21 @@ describe("HistoryWorkspace — graph loading skeleton", () => {
 });
 
 describe("HistoryWorkspace — virtualized history", () => {
+  it("mounts the rows scrolled to before the scroll event returns", () => {
+    const commits = Array.from({ length: 1_000 }, (_, row) =>
+      commit({ id: `c${row}`, shortId: `c${row}`, summary: `commit ${row}`, row }),
+    );
+    useRepo.setState({
+      graph: { commits, edges: [], laneCount: 1, wipLane: null, head: "c0", truncated: false },
+    });
+    render(<HistoryWorkspace />);
+    const scroller = screen.getByTestId("history-scroll");
+    scroller.scrollTop = 500 * compactRowHeight;
+    // Dispatched outside `act`, which would flush a deferred render too.
+    scroller.dispatchEvent(new Event("scroll"));
+    expect(screen.getByText("commit 500")).toBeInTheDocument();
+  });
+
   it("bounds mounted commit rows and updates the window while scrolling", async () => {
     const commits = Array.from({ length: 10_000 }, (_, row) =>
       commit({
