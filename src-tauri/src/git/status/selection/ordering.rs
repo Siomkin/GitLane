@@ -1,7 +1,7 @@
 //! Ancestry-ordering the picked commits so the union diff derives the right
 //! base/head regardless of commit timestamps.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet};
 
 use git2::{Commit, Oid, Repository, Sort};
 
@@ -44,8 +44,8 @@ pub(super) fn ordered_commits<'r>(
             walk.hide(parent)?;
         }
     }
-    let wanted: HashSet<Oid> = ids.iter().copied().collect();
-    let mut position: HashMap<Oid, usize> = HashMap::with_capacity(wanted.len());
+    let wanted: BTreeSet<Oid> = ids.iter().copied().collect();
+    let mut position: BTreeMap<Oid, usize> = BTreeMap::new();
     for (index, oid) in walk.enumerate() {
         let oid = oid?;
         if wanted.contains(&oid) {

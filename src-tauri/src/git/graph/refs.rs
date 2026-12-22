@@ -1,6 +1,6 @@
 //! Ref and HEAD labels for visible graph commits, plus single-pass revwalk seeding.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet};
 
 use git2::{ObjectType, Oid, Repository};
 
@@ -46,10 +46,10 @@ impl ScannedRefs {
 
     pub(super) fn into_ref_map(
         self,
-        visible_oids: &HashSet<Oid>,
+        visible_oids: &BTreeSet<Oid>,
         hex: fn(Oid) -> String,
-    ) -> HashMap<Oid, Vec<RefLabel>> {
-        let mut map: HashMap<Oid, Vec<RefLabel>> = HashMap::new();
+    ) -> BTreeMap<Oid, Vec<RefLabel>> {
+        let mut map: BTreeMap<Oid, Vec<RefLabel>> = BTreeMap::new();
         for entry in self.refs {
             if !visible_oids.contains(&entry.oid) {
                 continue;
@@ -96,7 +96,7 @@ pub(super) fn scan_refs_and_seed(repo: &Repository, walk: &mut git2::Revwalk<'_>
 /// appear. Every seed failure is tolerated; an empty walk simply yields an
 /// empty graph rather than aborting the read.
 fn seed_from_refs(repo: &Repository, walk: &mut git2::Revwalk<'_>, collect: bool) -> ScannedRefs {
-    let mut seeded: HashSet<Oid> = HashSet::new();
+    let mut seeded: BTreeSet<Oid> = BTreeSet::new();
     let mut collected: Vec<RawRef> = Vec::new();
     let odb = repo.odb().ok();
 

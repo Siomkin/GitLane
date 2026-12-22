@@ -1,6 +1,6 @@
 //! In-window stash extraction and graph-order injection inputs.
 
-use std::collections::HashSet;
+use std::collections::BTreeSet;
 
 use git2::{Oid, Repository};
 
@@ -23,7 +23,7 @@ pub(super) struct StashMeta {
 /// preserved as the `stash@{index}` number.
 pub(super) fn read_in_window_stashes(
     repo: &Repository,
-    visible_oids: &HashSet<Oid>,
+    visible_oids: &BTreeSet<Oid>,
 ) -> Vec<StashMeta> {
     let Ok(reflog) = repo.reflog("refs/stash") else {
         return Vec::new();

@@ -95,6 +95,9 @@ thiserror = "2"
 # libgit2/libgit2#7266, so OpenSSL/`https` is not needed). `vendored-libgit2`
 # compiles the bundled libgit2 directly instead of probing for a system
 # `libgit2-experimental` package (still overridable via `LIBGIT2_NO_VENDOR=1`).
+# Never key a HashMap/HashSet by `Oid`: git2 hashes all 32 bytes, but libgit2
+# leaves the last 12 of a SHA-1 id uninitialized, so equal ids can miss. Use
+# BTreeMap/BTreeSet, whose ordering compares only the id's real length.
 git2 = { version = "0.21", default-features = false, features = ["unstable-sha256", "vendored-libgit2"] }
 regex = "1"
 # Base64-encodes binary blob bytes (image previews) for transport over IPC.
