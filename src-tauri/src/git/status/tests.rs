@@ -5,6 +5,7 @@ mod diff;
 mod differences;
 mod files;
 mod history;
+mod index_untouched;
 mod intent_to_add;
 mod renames;
 mod selection;

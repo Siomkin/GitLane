@@ -181,3 +181,46 @@ fn a_linked_worktree_tab_seeds_the_main_checkouts_detached_head() {
     let _ = fs::remove_dir_all(&dir);
     let _ = fs::remove_dir_all(&wt_dir);
 }
+
+/// Reftable keeps every HEAD in the ref tables, so both directions above must
+/// work without a readable `HEAD` file.
+#[test]
+fn detached_heads_seed_the_graph_in_a_reftable_repository() {
+    let dir = std::env::temp_dir().join(format!("gitlane-reftable-head-{}", std::process::id()));
+    let wt_dir = dir.with_extension("wt");
+    let _ = fs::remove_dir_all(&dir);
+    let _ = fs::remove_dir_all(&wt_dir);
+    let mut init = git2::RepositoryInitOptions::new();
+    init.ref_format(git2::RefFormat::Reftable);
+    let repo = Repository::init_opts(&dir, &init).unwrap();
+
+    let base = commit_on(&repo, &dir, "HEAD", "a.txt", "v1\n", &[], 100);
+    repo.branch("side", &repo.find_commit(base).unwrap(), false)
+        .unwrap();
+    let on_main = commit_on(&repo, &dir, "refs/heads/t1", "a.txt", "m\n", &[base], 200);
+    let on_wt = commit_on(&repo, &dir, "refs/heads/t2", "a.txt", "w\n", &[base], 300);
+    let side = repo.find_reference("refs/heads/side").unwrap();
+    let mut opts = git2::WorktreeAddOptions::new();
+    opts.reference(Some(&side));
+    repo.worktree("linked", &wt_dir, Some(&opts)).unwrap();
+    let linked = Repository::open(&wt_dir).unwrap();
+    linked.set_head_detached(on_wt).unwrap();
+    repo.set_head_detached(on_main).unwrap();
+    for temp in ["refs/heads/t1", "refs/heads/t2"] {
+        repo.find_reference(temp).unwrap().delete().unwrap();
+    }
+
+    for path in [&dir, &wt_dir] {
+        let graph = build(&Repository::open(path).unwrap(), 100).unwrap();
+        for oid in [on_main, on_wt] {
+            assert!(
+                graph.commits.iter().any(|c| c.id == oid.to_string()),
+                "{oid} missing from the graph of {}",
+                path.display()
+            );
+        }
+    }
+
+    let _ = fs::remove_dir_all(&dir);
+    let _ = fs::remove_dir_all(&wt_dir);
+}

@@ -57,7 +57,7 @@ pub fn commit_file_diff(
     let (tree, parent) = commit_trees(&repo, oid)?;
 
     let mut out = render_with_layout(layout, limit, |context_lines, line_limit| {
-        let mut opts = literal_file_options(file, whitespace, context_lines);
+        let mut opts = literal_file_options(file, whitespace, context_lines)?;
         let diff = repo.diff_tree_to_tree(parent.as_ref(), Some(&tree), Some(&mut opts))?;
 
         let mut files = diffs_to_files(&diff, line_limit, whitespace)?;

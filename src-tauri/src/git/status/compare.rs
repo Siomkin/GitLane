@@ -37,7 +37,10 @@ fn build_diff<'a>(
             let head_tree = tree_for(repo, head)?;
             repo.diff_tree_to_tree(Some(&base_tree), Some(&head_tree), Some(opts))
         }
-        None => repo.diff_tree_to_workdir_with_index(Some(&base_tree), Some(opts)),
+        None => {
+            opts.update_index(false);
+            repo.diff_tree_to_workdir_with_index(Some(&base_tree), Some(opts))
+        }
     }
 }
 
@@ -88,7 +91,7 @@ pub fn compare_file_diff(
 ) -> Result<FileDiff, git2::Error> {
     let repo = open(path)?;
     let mut out = render_with_layout(layout, limit, |context_lines, line_limit| {
-        let mut opts = literal_file_options(file, whitespace, context_lines);
+        let mut opts = literal_file_options(file, whitespace, context_lines)?;
         let mut diff = build_diff(&repo, base, head, &mut opts)?;
         diff.find_similar(None)?;
 

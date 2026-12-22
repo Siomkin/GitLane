@@ -83,13 +83,13 @@ pub(super) fn literal_file_options(
     file: &str,
     whitespace: DiffWhitespace,
     context_lines: u32,
-) -> DiffOptions {
+) -> Result<DiffOptions, git2::Error> {
     let mut opts = DiffOptions::new();
-    opts.pathspec(file)
+    opts.pathspec(file)?
         .disable_pathspec_match(true)
         .context_lines(context_lines);
     apply_whitespace(&mut opts, whitespace);
-    opts
+    Ok(opts)
 }
 
 /// Render one `Patch` (from a tree diff or a blob pair) into accurate add/del

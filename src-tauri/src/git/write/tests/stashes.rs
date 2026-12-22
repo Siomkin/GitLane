@@ -5,3 +5,4 @@ mod paths;
 mod preserve;
 mod push;
 mod rename;
+mod rename_reftable;

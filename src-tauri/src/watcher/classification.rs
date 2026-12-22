@@ -232,7 +232,10 @@ fn commondir_impact(relative: &Path) -> PathImpact {
 /// `components` starts after the leading `worktrees`.
 fn sibling_worktree_impact<'a>(mut components: impl Iterator<Item = Component<'a>>) -> PathImpact {
     match components.nth(1) {
-        Some(entry) if entry.as_os_str() == "HEAD" => PathImpact::Graph,
+        // Reftable repositories store that HEAD in `reftable/` instead.
+        Some(entry) if entry.as_os_str() == "HEAD" || entry.as_os_str() == "reftable" => {
+            PathImpact::Graph
+        }
         Some(_) => PathImpact::Ignored,
         // `worktrees/` or `worktrees/<name>` itself (directory-level event, or
         // a worktree added/pruned): fingerprint decides.

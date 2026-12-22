@@ -121,7 +121,9 @@ pub fn list_repo_files(path: &str) -> Result<RepoFiles, git2::Error> {
     }
 
     let mut opts = git2::StatusOptions::new();
-    opts.include_untracked(true).recurse_untracked_dirs(true);
+    opts.update_index(false)
+        .include_untracked(true)
+        .recurse_untracked_dirs(true);
     for s in repo.statuses(Some(&mut opts))?.iter() {
         let Ok(p) = s.path() else { continue };
         let st = s.status();

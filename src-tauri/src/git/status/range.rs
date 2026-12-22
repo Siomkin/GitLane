@@ -48,7 +48,7 @@ pub fn diff_range_file(
     let head_tree = tree_for(&repo, head)?;
 
     let mut out = render_with_layout(layout, limit, |context_lines, line_limit| {
-        let mut opts = literal_file_options(file, whitespace, context_lines);
+        let mut opts = literal_file_options(file, whitespace, context_lines)?;
         let diff = repo.diff_tree_to_tree(Some(&base_tree), Some(&head_tree), Some(&mut opts))?;
 
         let mut files = diffs_to_files(&diff, line_limit, whitespace)?;

@@ -176,6 +176,7 @@ pub(super) fn capture_discard_semantics(
 
     let mut options = StatusOptions::new();
     options
+        .update_index(false)
         .include_untracked(true)
         .recurse_untracked_dirs(true)
         .renames_head_to_index(true)

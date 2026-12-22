@@ -113,7 +113,7 @@ impl Fixture {
     fn repo(&self, name: &str, branch: &str) -> PathBuf {
         let dir = self.0.join(name);
         let mut opts = git2::RepositoryInitOptions::new();
-        opts.initial_head(branch);
+        opts.initial_head(branch).unwrap();
         let repo = git2::Repository::init_opts(&dir, &opts).unwrap();
         std::fs::write(dir.join("tracked.txt"), "seed\n").unwrap();
         let mut index = repo.index().unwrap();

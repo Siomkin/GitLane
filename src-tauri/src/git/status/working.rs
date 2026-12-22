@@ -48,7 +48,8 @@ pub fn working_changes(path: &str) -> Result<WorkingChanges, git2::Error> {
     let repo = open(path)?;
 
     let mut opts = git2::StatusOptions::new();
-    opts.include_untracked(true)
+    opts.update_index(false)
+        .include_untracked(true)
         .recurse_untracked_dirs(true)
         .renames_head_to_index(true)
         .renames_index_to_workdir(true);
@@ -78,7 +79,9 @@ pub fn working_changes(path: &str) -> Result<WorkingChanges, git2::Error> {
     let mut unstaged_counts = std::collections::HashMap::new();
     {
         let mut o = DiffOptions::new();
-        o.include_untracked(true).recurse_untracked_dirs(true);
+        o.update_index(false)
+            .include_untracked(true)
+            .recurse_untracked_dirs(true);
         let mut diff = repo.diff_index_to_workdir(None, Some(&mut o))?;
         // Mirror the status pass's index→workdir rename detection so a renamed
         // file's line counts group under one path instead of split add/del.
@@ -309,13 +312,14 @@ pub fn file_diff(
     let repo = open(path)?;
 
     let mut out = render_with_layout(layout, limit, |context_lines, line_limit| {
-        let mut opts = literal_file_options(file, whitespace, context_lines);
+        let mut opts = literal_file_options(file, whitespace, context_lines)?;
 
         let diff = if side == IndexSide::Staged {
             let head = head_tree(&repo);
             repo.diff_tree_to_index(head.as_ref(), None, Some(&mut opts))?
         } else {
-            opts.include_untracked(true)
+            opts.update_index(false)
+                .include_untracked(true)
                 .recurse_untracked_dirs(true)
                 .show_untracked_content(true);
             repo.diff_index_to_workdir(None, Some(&mut opts))?

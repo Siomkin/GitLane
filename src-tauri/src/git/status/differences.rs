@@ -82,7 +82,8 @@ fn head_to_worktree(
 ) -> Result<FileDiff, git2::Error> {
     let repo = open(path)?;
     let head = head_tree(&repo);
-    let mut opts = literal_file_options(file, whitespace, context);
+    let mut opts = literal_file_options(file, whitespace, context)?;
+    opts.update_index(false);
     let diff = repo.diff_tree_to_workdir_with_index(head.as_ref(), Some(&mut opts))?;
     let mut files = diffs_to_files(&diff, DIFF_LINE_LIMIT, whitespace)?;
     let mut out = files

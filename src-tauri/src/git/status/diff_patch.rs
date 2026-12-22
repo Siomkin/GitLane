@@ -38,7 +38,8 @@ pub fn diff_patch(
         (Some(base), None) => {
             let base = tree_for(&repo, base)?;
             let mut opts = DiffOptions::new();
-            opts.include_untracked(true)
+            opts.update_index(false)
+                .include_untracked(true)
                 .recurse_untracked_dirs(true)
                 .show_untracked_content(true);
             repo.diff_tree_to_workdir_with_index(Some(&base), Some(&mut opts))?
