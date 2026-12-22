@@ -4,7 +4,9 @@
 //! Exercises the main libgit2 reads and the format-sensitive OID parses/hashes
 //! across `git::read`, `git::graph`, `git::status`, and `git::write` against a
 //! real SHA-256 repository created by the `git` CLI. Stashes, conflicts, and
-//! merge history are not covered here.
+//! merge history live in [`operations`].
+
+mod operations;
 
 use std::process::Command;
 
