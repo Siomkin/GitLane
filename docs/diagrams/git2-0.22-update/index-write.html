@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>#797 — Reading status without writing the index with git2 0.22</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Geist', system-ui, sans-serif; background: #f5f5f5; color: #2d3142; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 2rem; }
+    .frame { max-width: 1128px; width: 100%; padding: 24px; background: #f5f5f5; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: #4f5d75; margin-bottom: 0.45rem; }
+    h1 { font-family: 'Instrument Serif', serif; font-size: 2rem; font-weight: 400; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 1.25rem; }
+    svg { width: 100%; min-width: 1080px; display: block; }
+    .name { font: 600 13px 'Geist', sans-serif; fill: #2d3142; text-anchor: middle; }
+    .sub { font: 400 10px 'Geist Mono', monospace; fill: #4f5d75; text-anchor: middle; }
+    .panel { font: 600 10.5px 'Geist Mono', monospace; letter-spacing: 0.08em; fill: #4f5d75; }
+    .note { font: 400 11.5px 'Geist', sans-serif; fill: #4f5d75; }
+    .tag { font: 600 8.5px 'Geist Mono', monospace; fill: #ffffff; text-anchor: middle; }
+    .box { fill: #f9fafb; stroke: #cbd2df; stroke-width: 1.2; }
+    .focal { fill: #fff5f2; stroke: #bf4520; stroke-width: 1.8; }
+    .line { fill: none; stroke: #4f5d75; stroke-width: 1.5; }
+    .main { fill: none; stroke: #bf4520; stroke-width: 1.8; }
+  </style>
+</head>
+<body>
+  <figure class="frame" data-export>
+    <p class="eyebrow">#797 · Before / after</p>
+    <h1>Viewing changes must not stage files after the git2 0.22 update</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1080 412" role="img" aria-labelledby="index-write-title index-write-desc" xmlns="http://www.w3.org/2000/svg">
+        <title id="index-write-title">Status reads and the Git index with git2 0.22</title>
+        <desc id="index-write-desc">With git2 0.22 defaults, reading status rewrites the Git index and stages an empty intent-to-add file; with update_index(false) the index is not written and the file stays unstaged.</desc>
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,2 L9,5 L1,8 Z" fill="#4f5d75" /></marker>
+          <marker id="arr-acc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,2 L9,5 L1,8 Z" fill="#bf4520" /></marker>
+        </defs>
+
+        <rect x="8" y="8" width="1064" height="140" rx="10" fill="#ffffff" stroke="#d5d9e2" stroke-width="1.2" />
+        <text x="24" y="32" class="panel">GIT2 0.22 WITH ITS DEFAULTS</text>
+        <line x1="240" y1="92" x2="288" y2="92" class="line" marker-end="url(#arr)" />
+        <line x1="528" y1="92" x2="576" y2="92" class="line" marker-end="url(#arr)" />
+        <line x1="800" y1="92" x2="848" y2="92" class="line" marker-end="url(#arr)" />
+        <rect x="24" y="52" width="216" height="80" rx="8" class="box" />
+        <text x="132" y="90" class="name">GitLane reads changes</text>
+        <text x="132" y="110" class="sub" xml:space="preserve">status · worktree diffs</text>
+        <rect x="288" y="52" width="240" height="80" rx="8" class="box" />
+        <text x="408" y="90" class="name">libgit2 2.0 refreshes file info</text>
+        <text x="408" y="110" class="sub" xml:space="preserve">new default behavior</text>
+        <rect x="576" y="52" width="224" height="80" rx="8" class="box" />
+        <text x="688" y="90" class="name">.git/index is rewritten</text>
+        <text x="688" y="110" class="sub" xml:space="preserve">git add -N mark is lost</text>
+        <rect x="848" y="52" width="208" height="80" rx="8" class="box" stroke-dasharray="5 3" />
+        <text x="952" y="90" class="name">File is now staged</text>
+        <text x="952" y="110" class="sub" xml:space="preserve">A  planned.txt</text>
+
+        <rect x="8" y="164" width="1064" height="140" rx="10" fill="#ffffff" stroke="#d5d9e2" stroke-width="1.2" />
+        <text x="24" y="188" class="panel">GIT2 0.22 IN THIS CHANGE</text>
+        <line x1="240" y1="248" x2="288" y2="248" class="main" marker-end="url(#arr-acc)" />
+        <line x1="528" y1="248" x2="576" y2="248" class="main" marker-end="url(#arr-acc)" />
+        <line x1="800" y1="248" x2="848" y2="248" class="main" marker-end="url(#arr-acc)" />
+        <rect x="24" y="208" width="216" height="80" rx="8" class="box" />
+        <text x="132" y="246" class="name">GitLane reads changes</text>
+        <text x="132" y="266" class="sub" xml:space="preserve">status · worktree diffs</text>
+        <rect x="288" y="208" width="240" height="80" rx="8" class="focal" />
+        <rect x="484" y="216" width="36" height="16" rx="2" fill="#bf4520" /><text x="502" y="227" class="tag">NEW</text>
+        <text x="408" y="246" class="name">update_index(false)</text>
+        <text x="408" y="266" class="sub" xml:space="preserve">set on all 9 of these reads</text>
+        <rect x="576" y="208" width="224" height="80" rx="8" class="box" />
+        <text x="688" y="246" class="name">.git/index is not written</text>
+        <text x="688" y="266" class="sub" xml:space="preserve">git add -N mark is kept</text>
+        <rect x="848" y="208" width="208" height="80" rx="8" class="box" />
+        <text x="952" y="246" class="name">File stays unstaged</text>
+        <text x="952" y="266" class="sub" xml:space="preserve"> A planned.txt</text>
+
+        <text x="16" y="332" class="note">planned.txt is an empty file added with git add -N. The last box shows its line in git status --short.</text>
+        <text x="16" y="350" class="note">git2 0.21 did not write the index during these reads, so this keeps GitLane's earlier behavior.</text>
+        <rect x="16" y="380" width="12" height="12" rx="2" class="focal" />
+        <text x="36" y="390" class="note">Main fix</text>
+        <rect x="108" y="380" width="12" height="12" rx="2" class="box" />
+        <text x="128" y="390" class="note">Other step or result</text>
+        <rect x="268" y="380" width="12" height="12" rx="2" class="box" stroke-dasharray="3 2" />
+        <text x="288" y="390" class="note">Failure</text>
+      </svg>
+    </div>
+  </figure>
+</body>
+</html>
