@@ -1,0 +1,324 @@
+{
+  "title": "プルリクエスト",
+  "actions": {
+    "cancel": "キャンセル",
+    "openOnForge": "{{forge}} で開く",
+    "retry": "再試行"
+  },
+  "checks": {
+    "empty": "この PR にチェックはありません。",
+    "loading": "チェックを読み込み中…",
+    "status": {
+      "fail": "失敗",
+      "pass": "成功",
+      "pending": "保留中",
+      "skipped": "スキップ"
+    },
+    "summary": {
+      "failing_one": "{{count}}件のチェックが失敗",
+      "failing_other": "{{count}}件のチェックが失敗",
+      "none": "チェックなし",
+      "passed": "すべてのチェックに成功しました",
+      "running_one": "{{count}}件のチェックを実行中",
+      "running_other": "{{count}}件のチェックを実行中",
+      "skipped_one": "{{count}}件のチェックをスキップ",
+      "skipped_other": "{{count}}件のチェックをスキップ"
+    }
+  },
+  "commits": {
+    "copySha": "完全な SHA をコピー: {{oid}}",
+    "empty": "このプルリクエストにコミットはありません。",
+    "loading": "コミットを読み込み中…",
+    "openOnForge": "コミットを {{forge}} で開く",
+    "partialError": "コミットの全一覧を読み込めませんでした。件数を制限した一覧を表示しているため、署名バッジが表示されないことがあります。",
+    "truncated_one": "最初の{{count}}件のコミットを表示しています。一部のコミットは読み込まれていません。",
+    "truncated_other": "最初の{{count}}件のコミットを表示しています。一部のコミットは読み込まれていません。",
+    "verified": "検証済み",
+    "verifiedTitle": "署名は {{forge}} で検証済みです"
+  },
+  "conversation": {
+    "approve": "承認",
+    "approveMessage": "コメントなしで承認します。",
+    "approveMessageWithWriter": "コメントなしで承認します。{{writer}}。",
+    "approveTitle": "#{{num}} を承認しますか？",
+    "approving": "承認中…",
+    "empty": "コメントはまだありません。",
+    "heading": "会話"
+  },
+  "createPr": {
+    "basePicker": {
+      "current": "現在",
+      "remote": "リモート"
+    },
+    "checkingRepo": "プルリクエストのリポジトリを確認中…",
+    "commits": {
+      "count_one": "{{count}}件のコミット",
+      "count_other": "{{count}}件のコミット",
+      "countPlus": "{{count}}件以上のコミット",
+      "empty": "マージするものがありません。ベースにはすでにこのブランチの内容が含まれています。",
+      "failed": "この範囲のコミットを読み取れませんでした。ベースブランチを解決できるか確認してください。",
+      "reading": "コミットを読み取り中…",
+      "thisLayerOnly": "このレイヤーのみ",
+      "truncated": "最初の{{count}}件のコミットを表示しています。ベースブランチを確認してください。"
+    },
+    "createAsDraft": "ドラフトとして作成",
+    "description": {
+      "ariaLabel": "説明",
+      "fromCommits": "コミットから作成",
+      "fromCommitsTitle": "この範囲のコミットの件名を説明に入力します",
+      "placeholder": "変更内容を説明… (Markdown 対応)",
+      "preview": "プレビュー",
+      "restoreDraft": "自分の下書きを復元",
+      "startFromTemplate": "テンプレートから始める",
+      "template": "テンプレート",
+      "write": "編集"
+    },
+    "errors": {
+      "cannotVerifyRepo": "GitLane は、公開先となるプルリクエストのリポジトリを確認できませんでした。ブランチを手動でプッシュするか、リモートエージェントを更新してください。",
+      "mismatchedPrRemote": "リポジトリをまたぐプルリクエストには対応していません。{{head}} を {{prRemote}} にプッシュするか、プルリクエストのリポジトリを変更してください。",
+      "noMatchingPrRemote": "リポジトリをまたぐプルリクエストには対応していません。検出されたプルリクエストのリポジトリにプッシュするリモートが設定されていません。",
+      "repoChanged": "プルリクエストのリポジトリが変更されました。リポジトリを確認し、プルリクエストのダイアログを開き直してください。"
+    },
+    "from": "ブランチ:",
+    "map": {
+      "baseBranchMeta": "ベースブランチ",
+      "baseTitle": "ベース",
+      "commitsUnknown": "コミット",
+      "files_one": "{{count}}個のファイル",
+      "files_other": "{{count}}個のファイル",
+      "layerOf": "レイヤー {{position}} / {{total}}",
+      "mergeOrder": "下から順にマージ: {{list}}、最後にこのプルリクエスト。",
+      "singlePr": "1件のプルリクエスト",
+      "stackTitle": "スタック",
+      "stateNew": "新規"
+    },
+    "notPushedWillPublish": "未プッシュ。公開先:",
+    "notSignedIn": "サインインしていません",
+    "notifications": {
+      "pushedBody": "プルリクエストは作成されませんでした。プッシュ中にダイアログが閉じられました。",
+      "pushedTitle": "{{head}} を {{target}} にプッシュしました"
+    },
+    "openingAs": "作成アカウント",
+    "openingAsTitle": "{{host}} の {{login}} として作成します。「リモート」で変更できます。",
+    "openingOnServerAs": "{{server}} での作成アカウント",
+    "reviewers": {
+      "add": "追加",
+      "remove": "{{login}} を削除"
+    },
+    "serverOwnLogin": "サーバー自身のログイン",
+    "submit": {
+      "create": "プルリクエストを作成",
+      "createDraft": "ドラフトを作成",
+      "creating": "作成中…",
+      "pushAndCreate": "プッシュしてプルリクエストを作成",
+      "pushAndCreateDraft": "プッシュしてドラフトを作成",
+      "pushing": "プッシュ中…"
+    },
+    "target": {
+      "baseBranch": "ベースブランチ",
+      "basePrefix": "ベース {{branch}}",
+      "stackOn": "#{{num}} の上に積む",
+      "stackOnTitle": "#{{num}} のヘッドブランチである {{branch}} をマージ先にする"
+    },
+    "templates": {
+      "readFailed": "{{file}} を読み取れませんでした: {{error}}",
+      "repositoryRoot": "リポジトリのルート",
+      "uncommitted": "{{file}} にはコミット済みの内容がありません。テンプレートは作業ツリーではなく、最後のコミットから読み取られます。"
+    },
+    "title": "新しいプルリクエスト",
+    "titlePlaceholder": "タイトル"
+  },
+  "detail": {
+    "empty": "この表示にはプルリクエストがありません"
+  },
+  "diff": {
+    "empty": "この PR にファイルの変更はありません。",
+    "loading": "差分を読み込み中…",
+    "truncated": "パフォーマンスのため、大きな PR の差分を制限しています。残りの行は表示されません。"
+  },
+  "forge": {
+    "invalidUrl": "この{{noun}}の {{forge}} URL は無効です",
+    "mergeRequests": "マージリクエスト",
+    "noUrl": "この{{noun}}の {{forge}} URL がありません",
+    "openFailed": "この{{noun}}を {{forge}} で開けませんでした: {{error}}",
+    "pullRequests": "プルリクエスト",
+    "remoteUnavailable": "リモートリポジトリでは {{forge}} のプルリクエストを利用できません"
+  },
+  "info": {
+    "comments": "コメント",
+    "description": "説明",
+    "diff": "差分",
+    "files": "ファイル",
+    "noDescription": "説明はありません。"
+  },
+  "lifecycle": {
+    "markingReady": "レビュー可能に変更中…",
+    "ready": "レビュー可能",
+    "readyConfirm": "レビュー可能にする",
+    "readyMessage": "PR のドラフト状態を解除し、レビューとマージができるようにします。",
+    "readyTitle": "#{{num}} をレビュー可能にしますか？",
+    "reopen": "再オープン",
+    "reopenMessage": "PR をオープン状態に戻します。",
+    "reopenTitle": "プルリクエスト #{{num}} を再オープンしますか？",
+    "reopening": "再オープン中…"
+  },
+  "list": {
+    "emptyAll": "プルリクエストはありません",
+    "emptyClosed": "クローズ済みのプルリクエストはありません",
+    "emptyOpen": "オープン中のプルリクエストはありません",
+    "filter": {
+      "all": "すべて",
+      "closed": "クローズ",
+      "open": "オープン"
+    },
+    "itemAriaLabel": "プルリクエスト #{{num}}: {{title}}",
+    "newPr": "新規 PR",
+    "newPrNoBranch": "先にブランチをチェックアウトしてください",
+    "newPrTitle": "新しいプルリクエストを作成",
+    "newPrUnborn": "プルリクエストを作成する前に、最初のコミットを作成してください",
+    "newPrUnavailable": "このリポジトリのリモートではプルリクエストを利用できません",
+    "newPrWithWriter": "新しいプルリクエストを作成。{{writer}}。",
+    "notLoaded": "未読み込み",
+    "refresh": "更新",
+    "refreshTitle": "プルリクエストを更新",
+    "addToken": "トークンを追加",
+    "configureRemote": "リモートを設定",
+    "switchAccount": "アカウントを切り替え",
+    "updateToken": "トークンを更新",
+    "updatedAgo": "{{age}}前に更新",
+    "updating": "更新中…"
+  },
+  "merge": {
+    "confirmMessage": "「{{method}}」を実行します。この操作は取り消せません。",
+    "confirmMessageWithDelete": "「{{method}}」を実行し、その後ブランチ {{branch}} を削除します。この操作は取り消せません。",
+    "confirmTitle": "プルリクエスト #{{num}} をマージしますか？",
+    "conflicts": "コンフリクト",
+    "conflictsTooltip": "このブランチには、解決が必要なコンフリクトがあります。",
+    "deleteBranchAfterMerge": "マージ後にブランチを削除",
+    "merge": "マージ",
+    "merging": "マージ中…",
+    "methods": {
+      "merge": {
+        "label": "マージコミットを作成",
+        "sub": "すべてのコミットを保持し、マージコミットを追加"
+      },
+      "rebase": {
+        "label": "リベースしてマージ",
+        "sub": "コミットをベースの上に再適用"
+      },
+      "squash": {
+        "label": "スカッシュしてマージ",
+        "sub": "ベース上の1つのコミットにまとめる"
+      }
+    }
+  },
+  "meta": {
+    "applyLabels": "ラベルを付ける",
+    "assignPeople": "担当者を割り当て",
+    "assignees": "担当者",
+    "labels": "ラベル",
+    "milestone": "マイルストーン",
+    "people": "関係者",
+    "planned": "対応予定",
+    "plannedDescription": "まだ実装されていません。現在は表示のみで、編集できません。",
+    "requestReviewers": "レビューを依頼",
+    "reviewState": {
+      "approved": "承認済み",
+      "changes_requested": "変更を依頼",
+      "commented": "コメント済み",
+      "pending": "保留中"
+    },
+    "reviewers": "レビュアー",
+    "setMilestone": "マイルストーンを設定",
+    "showLess": "表示を減らす",
+    "showMore": "さらに表示"
+  },
+  "more": {
+    "checkingOut": "チェックアウト中…",
+    "checkingOutBranch": "ブランチをチェックアウト中…",
+    "checkoutBranch": "ブランチをチェックアウト",
+    "closeConfirm": "プルリクエストをクローズ",
+    "closeMessage": "後で再オープンできます。",
+    "closeTitle": "プルリクエスト #{{num}} をクローズしますか？",
+    "closing": "プルリクエストをクローズ中…",
+    "moreActions": "その他の操作"
+  },
+  "serverLogin": {
+    "notInstalled": "{{server}} に {{tool}} がインストールされていません。{{forge}} のプルリクエストを使用するには、サーバーにインストールしてください。",
+    "notInstalledWithVersion": "{{server}} に {{tool}} がインストールされていません。{{forge}} のプルリクエストを使用するには、サーバーにインストールしてください。GitLane には {{version}} 以降が必要です。",
+    "notSignedIn": "{{server}} は {{host}} の {{forge}} にサインインしていません。{{server}} のターミナルで次を実行してください:",
+    "openTerminal": "ターミナルを開く",
+    "tooOld": "{{server}} の {{tool}} が古すぎます。サーバーでアップグレードしてください。",
+    "tooOldWithVersion": "{{server}} の {{tool}} が古すぎます。GitLane には {{version}} 以降が必要です。サーバーでアップグレードしてください。"
+  },
+  "stack": {
+    "badgeTitle": "スタック {{stackNumber}} のレイヤー {{position}} / {{size}}",
+    "blockedBy": "#{{num}} によりブロック中",
+    "collapse": "スタックを折りたたむ",
+    "confirmMessageMulti": "#{{num}} ({{branch}}) と、その下にあるマージされていないすべてのレイヤーに対して、一度の操作で「{{method}}」を実行します。マージできないレイヤーが1つでもある場合は、どれもマージされません。この操作は取り消せません。",
+    "confirmMessageSingle": "#{{num}} ({{branch}}) に対して「{{method}}」を実行します。この操作は取り消せません。",
+    "confirmTitle_one": "{{count}}件のプルリクエストをスタックとしてマージしますか？",
+    "confirmTitle_other": "{{count}}件のプルリクエストをスタックとしてマージしますか？",
+    "expand": "スタックを展開",
+    "headline": {
+      "blockedLayerDetail": "このスタックには、マージできないプルリクエストが含まれています。",
+      "blockedPartialDetail": "このスタックの一部のレイヤーが表示されていないため、ここからはマージできません。",
+      "blockedTitle": "スタックとしてマージできません",
+      "bottomDetail": "これはマージされていない最下層のレイヤーです。マージすると、このプルリクエストだけが取り込まれます。",
+      "bottomTitle": "スタックの最下層",
+      "mergingDetail_one": "{{count}}件のプルリクエストをマージしています。",
+      "mergingDetail_other": "{{count}}件のプルリクエストをマージしています。",
+      "mergingTitle": "スタックをマージ中…",
+      "readyDetail_one": "このプルリクエストをマージすると、その下にある{{count}}件のプルリクエストもマージされます。",
+      "readyDetail_other": "このプルリクエストをマージすると、その下にある{{count}}件のプルリクエストもマージされます。",
+      "readyTitle": "スタックとしてマージできます"
+    },
+    "mergeBlockedTitle": "このスタックには、マージできないプルリクエストが含まれています",
+    "mergeButton": "スタックをマージ",
+    "mergeMethodAria": "マージ方法",
+    "showingPartial": "{{total}} 個中 {{shown}} 個のレイヤーを表示しています。",
+    "status": {
+      "blocked": "準備未完了",
+      "blockedDownstack": "下層でブロック中",
+      "closed": "クローズ済み",
+      "conflicts": "コンフリクト",
+      "draft": "ドラフト",
+      "merged": "マージ済み",
+      "merging": "マージ中",
+      "ready": "準備完了"
+    }
+  },
+  "state": {
+    "closed": "クローズ済み",
+    "draft": "ドラフト",
+    "merged": "マージ済み",
+    "open": "オープン",
+    "other": "その他"
+  },
+  "tabs": {
+    "checks": "チェック",
+    "commits": "コミット",
+    "diff": "差分",
+    "info": "情報"
+  },
+  "threads": {
+    "allResolved_one": "{{count}}件のスレッドはすべて解決済みです。",
+    "allResolved_other": "{{count}}件のスレッドはすべて解決済みです。",
+    "author": "作成者",
+    "bot": "Bot",
+    "commentsTruncated": "このスレッドには、ここに表示されていないコメントがあります。すべて表示するには、GitHub でプルリクエストを開いてください。",
+    "heading": "レビュースレッド",
+    "hideResolved": "解決済みを非表示",
+    "line": "{{line}} 行目",
+    "loadError": "レビュースレッドを読み込めませんでした。",
+    "originalLine": "元の行",
+    "outdated": "古いコメント",
+    "resolve": "会話を解決済みにする",
+    "resolved": "解決済み",
+    "resolvedNotice": "この会話は解決済みです。",
+    "showResolved": "解決済みを表示 ({{count}})",
+    "truncated_one": "最初の{{count}}件のレビュースレッドを表示しています。一部のスレッドは読み込まれていません。",
+    "truncated_other": "最初の{{count}}件のレビュースレッドを表示しています。一部のスレッドは読み込まれていません。",
+    "unresolve": "会話を未解決に戻す"
+  }
+}

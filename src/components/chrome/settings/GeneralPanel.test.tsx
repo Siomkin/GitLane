@@ -115,6 +115,7 @@ describe("GeneralPanel language selector", () => {
       ["es", "Español"],
       ["fr", "Français"],
       ["ru", "Русский"],
+      ["ja", "日本語"],
       ["zh-CN", "简体中文"],
     ]);
 

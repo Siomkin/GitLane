@@ -90,11 +90,12 @@ describe("InspectHeader narrow layout", () => {
     expect(onBack).toHaveBeenCalledTimes(2);
   });
 
-  it("uses overflow at 300px/560px and restores inline controls at 860px in German and Russian", async () => {
+  it("uses overflow at 300px/560px and restores inline controls at 860px in German, Russian, and Japanese", async () => {
     observer = installMockResizeObserver();
     for (const [locale, overflowLabel] of [
       ["de", "Weitere Diff-Ansichtsoptionen"],
       ["ru", "Другие параметры просмотра diff"],
+      ["ja", "その他の差分表示オプション"],
     ] as const) {
       await applyLocale(locale);
       const { container, unmount } = render(

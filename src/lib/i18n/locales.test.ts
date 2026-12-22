@@ -12,13 +12,14 @@ import {
 describe("locale registry", () => {
   it("exposes all shipped locales ordered alphabetically by native autonym", () => {
     expect(DEFAULT_LOCALE).toBe("en");
-    expect(SUPPORTED_LOCALES).toEqual(["de", "en", "es", "fr", "ru", "zh-CN"]);
+    expect(SUPPORTED_LOCALES).toEqual(["de", "en", "es", "fr", "ru", "ja", "zh-CN"]);
     expect(LOCALE_METADATA.map((m) => [m.code, m.nativeName, m.englishName])).toEqual([
       ["de", "Deutsch", "German"],
       ["en", "English", "English"],
       ["es", "Español", "Spanish"],
       ["fr", "Français", "French"],
       ["ru", "Русский", "Russian"],
+      ["ja", "日本語", "Japanese"],
       ["zh-CN", "简体中文", "Simplified Chinese"],
     ]);
 
@@ -34,9 +35,10 @@ describe("locale registry", () => {
     expect(isSupportedLocale("fr")).toBe(true);
     expect(isSupportedLocale("de")).toBe(true);
     expect(isSupportedLocale("ru")).toBe(true);
+    expect(isSupportedLocale("ja")).toBe(true);
     expect(isSupportedLocale("system")).toBe(false);
     expect(isSupportedLocale("zh-TW")).toBe(false);
-    expect(isSupportedLocale("ja")).toBe(false);
+    expect(isSupportedLocale("ko")).toBe(false);
     expect(isSupportedLocale(null)).toBe(false);
   });
 });
@@ -50,6 +52,7 @@ describe("sanitizeLanguagePreference", () => {
     expect(sanitizeLanguagePreference("fr")).toBe("fr");
     expect(sanitizeLanguagePreference("de")).toBe("de");
     expect(sanitizeLanguagePreference("ru")).toBe("ru");
+    expect(sanitizeLanguagePreference("ja")).toBe("ja");
   });
 
   it("degrades unrecognized strings and non-strings safely to system", () => {
@@ -72,6 +75,7 @@ describe("resolveLocale", () => {
     expect(resolveLocale("fr", ["de-DE"])).toBe("fr");
     expect(resolveLocale("de", ["ru-RU"])).toBe("de");
     expect(resolveLocale("ru", ["es-MX"])).toBe("ru");
+    expect(resolveLocale("ja", ["en-US"])).toBe("ja");
   });
 
   it("resolves Simplified Chinese BCP 47 variants to zh-CN", () => {
@@ -83,7 +87,7 @@ describe("resolveLocale", () => {
     expect(resolveLocale("system", ["zh"])).toBe("zh-CN");
   });
 
-  it("resolves es, fr, de, and ru regional BCP 47 variants via primary subtag", () => {
+  it("resolves es, fr, de, ru, and ja regional BCP 47 variants via primary subtag", () => {
     expect(resolveLocale("system", ["es-MX", "en-US"])).toBe("es");
     expect(resolveLocale("system", ["es-ES"])).toBe("es");
     expect(resolveLocale("system", ["es_AR"])).toBe("es");
@@ -94,10 +98,14 @@ describe("resolveLocale", () => {
     expect(resolveLocale("system", ["de-CH"])).toBe("de");
     expect(resolveLocale("system", ["ru-RU", "en-US"])).toBe("ru");
     expect(resolveLocale("system", ["ru_RU"])).toBe("ru");
+    expect(resolveLocale("system", ["ja-JP", "en-US"])).toBe("ja");
+    expect(resolveLocale("system", ["ja_JP"])).toBe("ja");
+    expect(resolveLocale("system", ["ja"])).toBe("ja");
   });
 
   it("picks the first supported language in OS priority order", () => {
-    expect(resolveLocale("system", ["ja-JP", "zh-CN", "en-US"])).toBe("zh-CN");
+    expect(resolveLocale("system", ["ja-JP", "zh-CN", "en-US"])).toBe("ja");
+    expect(resolveLocale("system", ["ko-KR", "zh-CN", "en-US"])).toBe("zh-CN");
     expect(resolveLocale("system", ["ko-KR", "en-GB", "zh-CN"])).toBe("en");
     expect(resolveLocale("system", ["pt-BR", "fr-CA", "de-DE"])).toBe("fr");
   });
@@ -112,7 +120,7 @@ describe("resolveLocale", () => {
   });
 
   it("falls back to English when only unsupported or empty languages are present", () => {
-    expect(resolveLocale("system", ["ja-JP", "ko-KR", "pt-BR"])).toBe("en");
+    expect(resolveLocale("system", ["vi-VN", "ko-KR", "pt-BR"])).toBe("en");
     expect(resolveLocale("system", [])).toBe("en");
     expect(resolveLocale("system", null)).toBe("en");
     expect(resolveLocale("system", ["  ", "zh-Latn"])).toBe("en");
@@ -121,6 +129,6 @@ describe("resolveLocale", () => {
   it("treats corrupt runtime preferences like system", () => {
     expect(resolveLocale("xx-INVALID" as unknown as "system", ["zh-CN"])).toBe("zh-CN");
     expect(resolveLocale("xx-INVALID" as unknown as "system", ["de-AT"])).toBe("de");
-    expect(resolveLocale("xx-INVALID" as unknown as "system", ["ja-JP"])).toBe("en");
+    expect(resolveLocale("xx-INVALID" as unknown as "system", ["ko-KR"])).toBe("en");
   });
 });

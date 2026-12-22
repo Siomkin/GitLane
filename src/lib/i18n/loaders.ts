@@ -16,6 +16,7 @@ export const LOCALE_LOADERS: Record<LazyLocale, LocaleLoader> = {
   fr: async () => (await import("./locales/fr/index")).fr,
   de: async () => (await import("./locales/de/index")).de,
   ru: async () => (await import("./locales/ru/index")).ru,
+  ja: async () => (await import("./locales/ja/index")).ja,
 };
 
 export async function loadLocaleCatalog(locale: SupportedLocale): Promise<LocaleCatalog> {

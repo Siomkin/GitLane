@@ -1,0 +1,293 @@
+{
+  "rootError": {
+    "title": "GitLane でエラーが発生しました。",
+    "message": "GitLane でエラーが発生しました。\n{{message}}",
+    "reload": "再読み込み"
+  },
+  "shell": {
+    "prListError": "プルリクエスト一覧でエラーが発生しました。",
+    "restoringWorkspace": "ワークスペースを復元しています…",
+    "terminalError": "ターミナルパネルでエラーが発生しました。",
+    "viewError": "このビューで問題が発生しました。\n{{message}}",
+    "backToGraph": "グラフに戻る",
+    "dismiss": "閉じる",
+    "overlayErrorLabel": "問題が発生しました",
+    "overlayErrorMessage": "このウィンドウで問題が発生しました。\n{{message}}",
+    "closeGuard": {
+      "title": "このファイルはまだ保存中です",
+      "message": "今閉じると、書き込みが中断される可能性があります。",
+      "confirm": "それでも閉じる"
+    }
+  },
+  "titleBar": {
+    "scrollTabsLeft": "タブを左にスクロール",
+    "scrollTabsRight": "タブを右にスクロール",
+    "openOrCreateRepo": "リポジトリを開く、または作成",
+    "searchHistory": "履歴を検索",
+    "search": "検索",
+    "settings": "設定"
+  },
+  "appearance": {
+    "menuLabel": "外観",
+    "title": "外観: {{mode}}",
+    "options": {
+      "system": "自動",
+      "light": "ライト",
+      "dark": "ダーク"
+    }
+  },
+  "windowControls": {
+    "minimize": "最小化",
+    "restore": "元のサイズに戻す",
+    "maximize": "最大化"
+  },
+  "updateIndicator": {
+    "ready": "アップデートの準備完了 — 再起動してインストール",
+    "downloading": "アップデートをダウンロード中…",
+    "available": "アップデートがあります",
+    "availableVersion": "アップデートがあります ({{version}})"
+  },
+  "identityChip": {
+    "signedIn": "サインイン済み",
+    "noAccount": "アカウントなし",
+    "remotePullRequests": "{{host}} · リモート + プルリクエスト",
+    "remoteMergeRequests": "{{host}} · リモート + マージリクエスト",
+    "remotePrs": "{{host}} · リモート + PR",
+    "remoteHostMismatch": "{{host}} · ホスト不一致",
+    "remoteNeedsReauth": "{{host}} · 再認証が必要",
+    "systemCredsPullRequestsOff": "システムの Git 認証情報 (プルリクエストはオフ)",
+    "systemCredsMergeRequestsOff": "システムの Git 認証情報 (マージリクエストはオフ)",
+    "systemCredsPrsOff": "システムの Git 認証情報 (PR はオフ)",
+    "defaultGitIdentity": "デフォルトの Git 作成者情報",
+    "customIdentity": "カスタム作成者情報",
+    "noIdentityInConfig": "git config に作成者情報が設定されていません",
+    "buttonTitle": "このリポジトリのコミット作成者情報",
+    "heading": "作成者情報",
+    "commitAs": "コミット作成者",
+    "commitAsTitle": "「コミット作成者」設定ページで変更",
+    "remotePrAs": "リモートと PR のアカウント",
+    "remotePrAsTitle": "「リモートアクセス」設定ページで変更",
+    "remoteAccessSettings": "リモートアクセス設定…"
+  },
+  "repoTabs": {
+    "collapseGroupTitle": "{{name}} — クリックで折りたたみ、右クリックでグループの操作",
+    "expandGroupTitle": "{{name}} — クリックで展開、右クリックでグループの操作",
+    "expandGroupLabel_one": "グループ {{name}} を展開、タブ{{count}}個",
+    "expandGroupLabel_other": "グループ {{name}} を展開、タブ{{count}}個",
+    "dragToReorder": "ドラッグしてリポジトリを並べ替え",
+    "dragLabelToReorder": "ドラッグして {{label}} を並べ替え",
+    "closeRepository": "リポジトリを閉じる",
+    "closeLabel": "{{label}} を閉じる"
+  },
+  "actionBar": {
+    "commits": "コミット",
+    "prs": "PR",
+    "branchTriggerTitle": "ブランチ、ワークツリー、スタッシュ。{{syncTitle}}",
+    "branchTriggerPinnedTitle": "ブランチサイドバーの検索に移動。{{syncTitle}}",
+    "openPrTitle": "PR #{{num}} — {{title}}",
+    "fetch": "フェッチ",
+    "pull": "プル",
+    "pullUnavailable": "プルできません。{{syncTitle}}",
+    "push": "プッシュ",
+    "pushUnavailable": "プッシュできません。{{syncTitle}}",
+    "forcePush": "強制プッシュ",
+    "forcePushTitle": "{{branch}} を強制プッシュ (with lease)。{{syncTitle}}",
+    "branch": "ブランチ",
+    "recover": "復元",
+    "stash": "スタッシュ",
+    "terminal": "ターミナル",
+    "detachedAt": "分離 HEAD @ {{oid}}",
+    "noCommitsYet": "コミットはまだありません",
+    "noBranch": "ブランチなし",
+    "publish": {
+      "title": "{{branch}} を公開",
+      "message": "{{branch}} のプッシュ先およびプル元となるリモートブランチです。",
+      "placeholder": "origin/branch",
+      "confirm": "公開"
+    }
+  },
+  "remoteHost": {
+    "notSignedIn": "{{host}} は {{forge}} にサインインしていません。{{host}} のターミナルで `{{command}}` を実行してください。",
+    "cliMissingOrOld": "{{host}} の {{provider}} がないか、古すぎます。サーバーでインストールまたはアップグレードしてください。",
+    "cliMissingOrOldVersion": "{{host}} の {{provider}} がないか、古すぎます (GitLane には {{version}} 以降が必要です)。サーバーでインストールまたはアップグレードしてください。",
+    "statusTitle": "SSH 経由で {{host}} に接続 ({{state}})。Git はサーバー上で、サーバー自身の認証情報と設定を使って実行されます。リモートリポジトリでは、ファイルの編集、このコンピューターでファイルを開く操作、エージェントは使用できません。",
+    "openOnForge": "{{forge}} で開く",
+    "openOnForgeSignedIn": "{{forge}} で開く · {{host}} は {{login}} としてサインイン済み",
+    "asLogin": "{{login}} として",
+    "signIn": "サインイン"
+  },
+  "worktree": {
+    "noDestinations": "引き継ぎ先となる他のワークツリーがありません。",
+    "backToMainTitle": "メインのチェックアウトに戻る · {{path}}",
+    "backToMainLabel": "メインのチェックアウトに戻る",
+    "handoff": "{{branch}} を別のワークスペースに引き継ぐ",
+    "currentTitle": "現在のワークツリー: {{name}} · {{path}}",
+    "currentLabel": "現在のワークツリー {{name}}。ワークツリーを表示"
+  },
+  "provider": {
+    "remoteFallback": "リモート",
+    "thisRemoteFallback": "このリモート",
+    "repoSettings": "リポジトリ設定",
+    "repoSettingsTitle": "リポジトリ設定 — このリポジトリの作成者情報とリモート",
+    "ariaLabel": "リモートプロバイダー: {{title}}",
+    "inGitLane": "GitLane 内",
+    "repositorySettings": "リポジトリ設定…",
+    "manageRemotes": "リモートを管理…",
+    "tooltip": {
+      "missing": "リモートが設定されていません",
+      "error": "GitHub CLI を利用できません — プルリクエストは利用できません",
+      "pullRequestsUnavailable": "{{slug}} · プルリクエストは利用できません",
+      "pullRequestsEnabled": "{{slug}} · プルリクエストが有効です",
+      "mergeRequestsEnabled": "{{slug}} · マージリクエストが有効です",
+      "transportPullRequestsUnavailable": "{{slug}} · Git 認証は設定済み、プルリクエストは利用できません",
+      "transportMergeRequestsUnavailable": "{{slug}} · Git 認証は設定済み、マージリクエストは利用できません",
+      "bitbucketSetupAuth": "{{slug}} · プルリクエストを利用するには認証を設定してください",
+      "signInPullRequests": "{{slug}} · プルリクエストを表示するにはサインインしてください",
+      "signInMergeRequests": "{{slug}} · マージリクエストを表示するにはサインインしてください"
+    },
+    "popover": {
+      "onHost": "{{host}} 上",
+      "settingsOnHost": "{{host}} の設定",
+      "pullRequestsCount": "プルリクエスト ({{count}})",
+      "mergeRequestsCount": "マージリクエスト ({{count}})",
+      "issues": "Issue",
+      "general": "一般",
+      "branches": "ブランチ",
+      "collaboratorsTeams": "コラボレーターとチーム",
+      "webhooks": "Webhook",
+      "prsOn": "PR オン",
+      "mrsOn": "MR オン",
+      "gitAuth": "Git 認証",
+      "noPrs": "PR なし",
+      "error": "エラー",
+      "viewPullRequests": "プルリクエストを表示",
+      "viewPullRequestsCount_one": "{{count}}件のプルリクエストを表示",
+      "viewPullRequestsCount_other": "{{count}}件のプルリクエストを表示",
+      "viewMergeRequests": "マージリクエストを表示",
+      "viewMergeRequestsCount_one": "{{count}}件のマージリクエストを表示",
+      "viewMergeRequestsCount_other": "{{count}}件のマージリクエストを表示",
+      "signInForPullRequests": "サインインしてプルリクエストを利用",
+      "signInForMergeRequests": "サインインしてマージリクエストを利用",
+      "openOn": "{{label}} で開く",
+      "unsupportedNote": "{{label}} のリモートではプルリクエストを利用できません。閲覧、プッシュ、フェッチ、プルは引き続き利用できます。",
+      "missingTitle": "リモートなし",
+      "missingHost": "ローカル専用リポジトリ",
+      "missingNote": "このリポジトリにはリモートがありません。追加すると、プッシュ、フェッチ、プルリクエストを利用できます。",
+      "addRemote": "リモートを追加…",
+      "errorTitle": "GitHub CLI を利用できません",
+      "errorHostFallback": "プロバイダーを利用できません",
+      "errorNote": "プルリクエストには GitHub CLI (gh) が必要です。閲覧するには、インストールまたは更新してください。プッシュ、フェッチ、プルには影響しません。",
+      "setupGh": "gh をセットアップ",
+      "github": {
+        "transportNote": "Git のフェッチとプッシュには、このリモートの HTTPS URL と GCM/ヘルパー、または SSH を使用します。GitLane で GitHub のプルリクエストを有効にするには、gh でサインインしてください。",
+        "needsAuthChip": "サインイン",
+        "needsAuthNote": "GitHub のリモートですが、gh アカウントが関連付けられていません。プルリクエストを利用するには gh でサインインしてください。Git の通信には引き続き GCM/ヘルパーまたは SSH を使用できます。",
+        "needsAuthPrimary": "GitHub にサインイン"
+      },
+      "gitlab": {
+        "transportNote": "Git のフェッチとプッシュには、このリモートの HTTPS URL と GCM/ヘルパー、または SSH を使用します。GitLane でマージリクエストを有効にするには、glab でサインインしてください。",
+        "needsAuthChip": "サインイン",
+        "needsAuthNote": "GitLab のリモートですが、Git 認証がまだ設定されていません。GCM/ヘルパー用の HTTPS ユーザー名を追加するか、SSH を使用するか、glab でサインインしてください。",
+        "needsAuthPrimary": "GitLab にサインイン"
+      },
+      "bitbucket": {
+        "transportNote": "Git のフェッチとプッシュには、このリモートの HTTPS URL と GCM/ヘルパー、または SSH を使用します。GCM の認証情報だけでは、Bitbucket のプルリクエストは有効になりません。",
+        "needsAuthChip": "認証を設定",
+        "needsAuthNote": "Bitbucket のリモートですが、Git 認証がまだ設定されていません。GCM/ヘルパー用の HTTPS ユーザー名を追加するか、SSH を使用してください。",
+        "needsAuthPrimary": "Bitbucket の認証を設定"
+      },
+      "gitea": {
+        "transportNote": "Git のフェッチとプッシュには、SSH または HTTPS の認証情報を使用します。GitLane でプルリクエストを有効にするには、設定 → アカウント で Gitea のアクセストークンを保存してください。",
+        "needsAuthChip": "トークンを追加",
+        "needsAuthNote": "GitLane でプルリクエストを有効にするには、設定 → アカウント でこのサーバーの Gitea アクセストークンを保存してください。",
+        "needsAuthPrimary": "Gitea トークンを追加"
+      },
+      "forgejo": {
+        "transportNote": "Git のフェッチとプッシュには、SSH または HTTPS の認証情報を使用します。GitLane でプルリクエストを有効にするには、設定 → アカウント で Forgejo のアクセストークンを保存してください。",
+        "needsAuthChip": "トークンを追加",
+        "needsAuthNote": "GitLane でプルリクエストを有効にするには、設定 → アカウント でこのサーバーの Forgejo アクセストークンを保存してください。",
+        "needsAuthPrimary": "Forgejo トークンを追加"
+      },
+      "cursorOrigin": {
+        "transportNote": "Git のフェッチとプッシュには、このリモートの HTTPS URL と GCM/ヘルパー、または SSH を使用します。GitLane で Cursor Origin のプルリクエストを有効にするには、origin でサインインしてください。",
+        "needsAuthChip": "サインイン",
+        "needsAuthNote": "Cursor Origin のリモートですが、origin でサインインしていません。プルリクエストを利用するには origin でサインインしてください。Git の通信には引き続き GCM/ヘルパーまたは SSH を使用できます。",
+        "needsAuthPrimary": "Cursor Origin にサインイン"
+      }
+    }
+  },
+  "softwareUpdate": {
+    "whatsNew": "新機能",
+    "beta": "ベータ",
+    "noUpdateWaiting": "待機中のアップデートはありません。",
+    "later": "後で",
+    "skipVersion": "このバージョンをスキップ",
+    "installUpdate": "アップデートをインストール",
+    "hide": "非表示",
+    "installedRestart": "インストール済み — 再起動して完了",
+    "relaunch": "再起動",
+    "downloadFailed": "ダウンロードに失敗しました",
+    "downloadFailedDetail": "ダウンロードに失敗しました: {{error}}",
+    "retryDownload": "ダウンロードを再試行",
+    "progress": "{{pct}}% — {{downloaded}} / {{total}}",
+    "startingDownload": "ダウンロードを開始しています…",
+    "loadingReleaseNotes": "リリースノートを読み込み中",
+    "couldntLoadReleaseNotes": "リリースノートを読み込めませんでした。",
+    "viewOnGitHub": "GitHub で表示",
+    "noReleaseNotesForVersion": "{{version}} のリリースノートはありません。",
+    "latest": "最新",
+    "installed": "インストール済み",
+    "skipped": "スキップ済み",
+    "noReleaseNotes": "リリースノートはありません",
+    "earlierVersionsOnGitHub": "以前のバージョンは GitHub にあります。",
+    "viewAllReleases": "すべてのリリースを表示"
+  },
+  "shortcuts": {
+    "reviewingCommits_one": "{{count}}件のコミットをレビュー中",
+    "reviewingCommits_other": "{{count}}件のコミットをレビュー中"
+  },
+  "mergeHistory": {
+    "title": "ローカルのマージ履歴",
+    "stepCount_one": "{{count}}ステップ",
+    "stepCount_other": "{{count}}ステップ",
+    "back": "マージを元に戻す",
+    "forward": "マージをやり直す",
+    "backTooltip": "戻る: マージ {{source}} → {{branch}} を元に戻し、{{shortOid}} に戻ります",
+    "forwardTooltip": "進む: マージ {{source}} → {{branch}} をやり直します ({{shortOid}})",
+    "triggerWithAction": "復元とローカルのマージ履歴 — {{action}}",
+    "confirmTitle": "{{branch}} を {{target}} にリセットしますか？",
+    "empty": "{{branch}} にはローカルマージの記録がありません。",
+    "emptyGeneric": "現在のブランチにはローカルマージの記録がありません。",
+    "truncated": "最近のマージを表示しています。古い記録は「Reflog からの復元」を開いて確認してください。",
+    "refreshFailed": "マージ履歴を更新できませんでした。前回取得した一覧を表示しています。",
+    "openReflog": "Reflog からの復元を開く…",
+    "status": {
+      "active": "有効",
+      "undone": "取り消し済み",
+      "unavailable": "利用不可"
+    },
+    "row": {
+      "mergeCommit": "マージコミット",
+      "fastForward": "ファストフォワード",
+      "backHint": "クリックして {{shortOid}} に戻る",
+      "forwardHint": "クリックして {{shortOid}} に進む",
+      "missingCommit": "コミット {{shortOid}} はこのリポジトリに存在しません"
+    },
+    "disabled": {
+      "noRepo": "マージ履歴を使用するにはリポジトリを開いてください",
+      "inConflict": "先に進行中のコンフリクト操作を完了または中止してください",
+      "unborn": "現在のブランチにはまだコミットがありません",
+      "detached": "分離 HEAD — マージ履歴を使用するにはブランチに切り替えてください",
+      "readError": "現在のブランチの reflog を読み取れませんでした",
+      "gcMissing": "元のマージコミットはこのリポジトリに存在しません",
+      "noBack": "{{branch}} に元に戻せるマージはありません",
+      "noForward": "{{branch}} にやり直せるマージはありません"
+    },
+    "toast": {
+      "undidTitle": "マージ {{source}} → {{branch}} を元に戻しました",
+      "undidBody": "ブランチは {{shortOid}} に戻りました",
+      "restoredTitle": "マージ {{source}} → {{branch}} を復元しました",
+      "restoredBody": "ブランチはマージコミット {{shortOid}} に戻りました"
+    }
+  }
+}

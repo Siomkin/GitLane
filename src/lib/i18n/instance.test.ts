@@ -43,8 +43,8 @@ describe("i18n instance", () => {
     expect(t("actions.cancel")).toBe("Cancel");
   });
 
-  it("loads es, fr, de, and ru lazily, updates document lang, and renders localized strings", async () => {
-    for (const locale of ["es", "fr", "de", "ru"] as const) {
+  it("loads es, fr, de, ja, and ru lazily, updates document lang, and renders localized strings", async () => {
+    for (const locale of ["es", "fr", "de", "ja", "ru"] as const) {
       const active = await applyLocale(locale);
 
       expect(active).toBe(locale);
