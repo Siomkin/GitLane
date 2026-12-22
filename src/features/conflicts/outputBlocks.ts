@@ -2,10 +2,11 @@
 // a conflict can render as an editable field instead of a stack of read-only
 // picked lines.
 
-import type { OutputRow, Token } from "./conflictModel";
+import type { OutputRow } from "./conflictModel";
 
 export type OutputBlock =
-  | { kind: "ctx"; no: number; tokens: Token[] }
+  /** A run of context lines; `startNo` is the first one's merged-file number. */
+  | { kind: "ctx"; startNo: number; lines: string[] }
   | {
       kind: "hunk";
       regionIdx: number;
@@ -18,7 +19,7 @@ export type OutputBlock =
     };
 
 /** Collapse consecutive output rows that belong to one conflict into a hunk
- * block; context lines stay one-per-row. */
+ * block, and the context lines between them into runs. */
 export function groupOutputBlocks(rows: OutputRow[]): OutputBlock[] {
   const blocks: OutputBlock[] = [];
   let i = 0;
@@ -62,7 +63,9 @@ export function groupOutputBlocks(rows: OutputRow[]): OutputBlock[] {
       nextNo = startNo + lines.length;
       continue;
     }
-    blocks.push({ kind: "ctx", no: row.no, tokens: row.tokens });
+    const last = blocks[blocks.length - 1];
+    if (last?.kind === "ctx") last.lines.push(row.text);
+    else blocks.push({ kind: "ctx", startNo: row.no, lines: [row.text] });
     nextNo = row.no + 1;
     i += 1;
   }

@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { VirtualLines } from "@/components/ui/VirtualLines";
 import { cn } from "@/lib/cn";
 import {
   effectiveDecision,
   resolvedRows,
   tokenize,
   type HunkChoice,
+  type ConflictRegion,
   type Region,
   type RegionDecision,
   type WholeDecision,
@@ -13,6 +15,7 @@ import {
 import { Tokens } from "./ConflictLine";
 
 const ROW = "grid grid-cols-[46px_1fr] font-mono text-[12.5px] leading-[21px]";
+const LINE_H = 21;
 const NUM = "select-none pr-2 text-right text-neutral-300 dark:text-neutral-600";
 
 const SidePreview = ({
@@ -66,18 +69,40 @@ const SidePreview = ({
         </svg>
       </span>
     </div>
-    {/* Conflict lines are an immutable positional snapshot; duplicate text is valid. */}
-    {lines.map((line, i) => (
-      <div
-        key={i}
-        className={cn(ROW, tone === "ours" ? "bg-[var(--accent-body)]" : "bg-[var(--theirs-soft)]")}
-      >
-        <span className={NUM} />
-        <Tokens tokens={tokenize(line)} />
-      </div>
-    ))}
+    <VirtualLines lines={lines} lineHeight={LINE_H}>
+      {(i) => (
+        <div className={cn(ROW, tone === "ours" ? "bg-[var(--accent-body)]" : "bg-[var(--theirs-soft)]")}>
+          <span className={NUM} />
+          <Tokens tokens={tokenize(lines[i] ?? "")} />
+        </div>
+      )}
+    </VirtualLines>
   </button>
 );
+
+const ResolvedLines = ({ region, choice }: { region: ConflictRegion; choice: HunkChoice | undefined }) => {
+  const rows = useMemo(() => resolvedRows(region, choice), [region, choice]);
+  const lines = useMemo(() => rows.map((row) => row.line), [rows]);
+  return (
+    <VirtualLines lines={lines} lineHeight={LINE_H}>
+      {(i) => (
+        <div
+          className={cn(
+            ROW,
+            rows[i]?.side === "ai"
+              ? "bg-emerald-500/10"
+              : rows[i]?.side === "a"
+                ? "bg-[var(--accent-body)]"
+                : "bg-[var(--theirs-soft)]",
+          )}
+        >
+          <span className={NUM} />
+          <Tokens tokens={tokenize(lines[i] ?? "")} />
+        </div>
+      )}
+    </VirtualLines>
+  );
+};
 
 export const InlineConflict = ({
   regions,
@@ -124,18 +149,23 @@ export const InlineConflict = ({
   let lineNo = 0;
   return (
     <div ref={scrollRef} className="flex-1 overflow-auto py-1.5">
+      {/* One child, so each run of lines watches one element for shifts instead of every region. */}
+      <div>
       {/* Regions retain positional identity for this file; decisions only change their rendering. */}
       {regions.map((region, idx) => {
         if (region.kind === "ctx") {
-          return region.lines.map((line, k) => {
-            lineNo += 1;
-            return (
-              <div key={`${idx}-${k}`} className={cn(ROW, "text-neutral-600 dark:text-neutral-300")}>
-                <span className={NUM}>{lineNo}</span>
-                <Tokens tokens={tokenize(line)} />
-              </div>
-            );
-          });
+          const startNo = lineNo + 1;
+          lineNo += region.lines.length;
+          return (
+            <VirtualLines key={idx} lines={region.lines} lineHeight={LINE_H}>
+              {(k) => (
+                <div className={cn(ROW, "text-neutral-600 dark:text-neutral-300")}>
+                  <span className={NUM}>{startNo + k}</span>
+                  <Tokens tokens={tokenize(region.lines[k] ?? "")} />
+                </div>
+              )}
+            </VirtualLines>
+          );
         }
         const choice = choiceFor(idx);
         const dec = effectiveDecision(choice);
@@ -174,26 +204,9 @@ export const InlineConflict = ({
             </div>
           );
         }
-        const rows = resolvedRows(region, choice);
         return (
           <div key={idx} data-region={idx} className="group relative">
-            {/* Resolved rows are an immutable positional projection and may contain duplicate lines. */}
-            {rows.map((row, k) => (
-              <div
-                key={k}
-                className={cn(
-                  ROW,
-                  row.side === "ai"
-                    ? "bg-emerald-500/10"
-                    : row.side === "a"
-                      ? "bg-[var(--accent-body)]"
-                      : "bg-[var(--theirs-soft)]",
-                )}
-              >
-                <span className={NUM} />
-                <Tokens tokens={tokenize(row.line)} />
-              </div>
-            ))}
+            <ResolvedLines region={region} choice={choice} />
             <div className="absolute right-1.5 top-1 opacity-0 transition-opacity group-hover:opacity-100">
               <button type="button"
                 onClick={() => onUndo(idx)}
@@ -210,6 +223,7 @@ export const InlineConflict = ({
           </div>
         );
       })}
+      </div>
     </div>
   );
 };

@@ -219,3 +219,15 @@ describe("SplitConflict — editable output", () => {
     expect(document.querySelector("[data-start-no]")).toHaveAttribute("data-start-no", "2");
   });
 });
+
+describe("SplitConflict — long files", () => {
+  it("mounts only nearby lines, and keeps far conflicts reachable by the nav", () => {
+    const context = Array.from({ length: 5000 }, (_, i) => `ctx-${i + 1}`);
+    const far = parseConflict([...context, ONE_CONFLICT].join("\n"));
+    const { container } = render(editorForRegions(far, () => new Set()));
+    expect(container.querySelectorAll("[data-index]").length).toBeLessThan(500);
+    // Both panes and the output: each has its own scroll target.
+    expect(container.querySelectorAll('[data-region="1"]')).toHaveLength(3);
+    expect(scrollSpy).toHaveBeenCalledTimes(3);
+  });
+});

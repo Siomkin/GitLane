@@ -1,22 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { useTranslation } from "react-i18next";
+import { VirtualLines } from "@/components/ui/VirtualLines";
 import { cn } from "@/lib/cn";
 import type { FileEdit } from "./conflict-workspace/conflictWorkspaceModel";
-import type { LineEditor, PaneRow } from "./conflictModel";
+import { tokenize, type LineEditor } from "./conflictModel";
 import { Tokens } from "./ConflictLine";
 import { OutputHunk } from "./OutputHunk";
 import { groupOutputBlocks } from "./outputBlocks";
-import { CheckIcon } from "@/components/ui/icons";
+import { LINE_H, NUM, Pane, type Side } from "./SplitPane";
 
-type Side = "a" | "b";
-
-const Check = ({ w = "w-2.5 h-2.5" }: { w?: string }) => <CheckIcon strokeWidth="3" className={w} />;
-const DashIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" className="h-2.5 w-2.5">
-    <path d="M5 12h14" />
-  </svg>
-);
 const ChevronIcon = ({ dir }: { dir: "up" | "down" }) => (
   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" className="h-3 w-3">
     <path d={dir === "up" ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6"} />
@@ -30,10 +23,6 @@ const navBtn = (enabled: boolean) =>
     enabled ? "hover:bg-black/5 dark:hover:bg-white/5" : "cursor-not-allowed opacity-40",
   );
 
-const ROW = "grid grid-cols-[26px_32px_18px_1fr] font-mono text-[12px] leading-[20px]";
-const NUM = "select-none pr-1.5 text-right text-neutral-300 dark:text-neutral-600";
-const tint = (side: Side) => (side === "a" ? "bg-[var(--accent-soft)]" : "bg-[var(--theirs-soft)]");
-
 // Smoothly bring a conflict block to the centre of every scroll pane. jsdom has
 // no layout engine and throws on scrollIntoView, so the call is guarded for tests.
 const revealRegion = (refs: RefObject<HTMLDivElement | null>[], regionIdx: number, smooth: boolean) => {
@@ -46,140 +35,6 @@ const revealRegion = (refs: RefObject<HTMLDivElement | null>[], regionIdx: numbe
       /* scrollIntoView is unimplemented under jsdom */
     }
   });
-};
-
-// Small square toggle (per-line and per-block), tinted by side + state.
-const box = (side: Side, on: boolean, partial = false) =>
-  cn(
-    "grid h-[14px] w-[14px] shrink-0 cursor-pointer place-items-center rounded border transition",
-    side === "a"
-      ? on
-        ? "border-[color:var(--accent)] bg-[var(--accent)] text-white"
-        : partial
-          ? "border-[color:var(--accent)] bg-[var(--accent-soft)] text-[color:var(--accent)]"
-          : "border-[color:var(--accent)]/40 text-transparent hover:border-[color:var(--accent)]"
-      : on
-        ? "border-[color:var(--theirs)] bg-[var(--theirs)] text-[color:var(--bg)]"
-        : partial
-          ? "border-[color:var(--theirs)] bg-[var(--theirs-soft)] text-[color:var(--theirs)]"
-          : "border-[color:var(--theirs)]/40 text-transparent hover:border-[color:var(--theirs)]",
-  );
-
-const Pane = ({
-  side,
-  title,
-  sub,
-  rows,
-  all,
-  scrollRef,
-  onToggleLine,
-  onSetBlock,
-  onSelectAll,
-}: {
-  side: Side;
-  title: string;
-  sub: string;
-  rows: PaneRow[];
-  all: boolean;
-  scrollRef: RefObject<HTMLDivElement | null>;
-  onToggleLine: (regionIdx: number, side: Side, lineIdx: number) => void;
-  onSetBlock: (regionIdx: number, side: Side, on: boolean) => void;
-  onSelectAll: (side: Side, on: boolean) => void;
-}) => {
-  const { t } = useTranslation("conflicts");
-  const accent = side === "a";
-  return (
-    <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-black/5 dark:border-white/10">
-      <div
-        className={cn(
-          "flex h-8 shrink-0 items-center gap-2 border-b border-black/5 px-2.5 dark:border-white/5",
-          accent ? "bg-[var(--accent-soft)]" : "bg-[var(--theirs-soft)]",
-        )}
-      >
-        <span
-          className={cn(
-            "grid h-4 w-4 shrink-0 place-items-center rounded text-[10px] font-bold",
-            accent ? "bg-[var(--accent)] text-white" : "bg-[var(--theirs)] text-[color:var(--bg)]",
-          )}
-        >
-          {accent ? "A" : "B"}
-        </span>
-        <span
-          className={cn(
-            "shrink-0 whitespace-nowrap text-[11px] font-semibold",
-            accent ? "text-[color:var(--accent)]" : "text-[color:var(--theirs)]",
-          )}
-        >
-          {title}
-        </span>
-        <span
-          className={cn(
-            "hidden truncate font-mono text-[10.5px] lg:inline",
-            accent ? "text-[color:var(--accent)]/70" : "text-[color:var(--theirs)]/70",
-          )}
-        >
-          {sub}
-        </span>
-        <button type="button"
-          onClick={() => onSelectAll(side, !all)}
-          className={cn(
-            "ml-auto flex h-6 shrink-0 items-center gap-1 rounded-md px-2 text-[10.5px] font-semibold",
-            accent
-              ? "text-[color:var(--accent)] hover:bg-[color:var(--accent)]/12"
-              : "text-[color:var(--theirs)] hover:bg-[color:var(--theirs)]/12",
-          )}
-        >
-          {all && <Check w="w-3 h-3" />}
-          {all ? t("split.allAccepted") : t("split.acceptAll")}
-        </button>
-      </div>
-      <div ref={scrollRef} className="flex-1 overflow-auto py-1">
-        {rows.map((ln, k) => (
-          <div
-            key={k}
-            data-region={ln.conflict ? ln.regionIdx : undefined}
-            className={cn(
-              ROW,
-              ln.conflict ? tint(side) : "text-neutral-600 dark:text-neutral-300",
-              ln.blockFirst && "border-t border-black/5 dark:border-white/5",
-            )}
-          >
-            <span className="relative">
-              {ln.blockFirst && (
-                <button type="button"
-                  onClick={() => onSetBlock(ln.regionIdx, side, !ln.blockAll)}
-                  title={t("split.selectWholeBlock")}
-                  aria-label={t("split.selectWholeBlock")}
-                  className={cn(
-                    "absolute left-1.5 top-1/2 -translate-y-1/2",
-                    box(side, ln.blockAll, ln.blockSome),
-                  )}
-                >
-                  {ln.blockAll ? <Check /> : ln.blockSome ? <DashIcon /> : null}
-                </button>
-              )}
-            </span>
-            <span className={NUM}>{ln.no}</span>
-            <span className="grid place-items-center">
-              {ln.conflict && (
-                <button type="button"
-                  onClick={() => onToggleLine(ln.regionIdx, side, ln.lineIdx)}
-                  title={t("split.toggleLine")}
-                  aria-label={t("split.toggleLine")}
-                  className={box(side, ln.picked)}
-                >
-                  {ln.picked ? <Check /> : null}
-                </button>
-              )}
-            </span>
-            <span className="whitespace-pre pl-1 pr-2">
-              <Tokens tokens={ln.tokens} />
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
 };
 
 const OUT_ROW = "grid grid-cols-[40px_1fr] items-center font-mono text-[12px] leading-[20px]";
@@ -353,28 +208,35 @@ export const SplitConflict = ({
               onEdit={(lines) => fileEdit.onEdit(lines.join("\n"))}
             />
           ) : (
-            outBlocks.map((block, k) =>
-            block.kind === "hunk" ? (
-              <OutputHunk
-                key={k}
-                conflictNo={block.conflictNo}
-                regionIdx={block.regionIdx}
-                open={block.open}
-                startNo={block.startNo}
-                text={block.text}
-                onTakeBlock={(which) => onTakeBlock(block.regionIdx, which)}
-                onUndo={() => onUndo(block.regionIdx)}
-                onEdit={(lines) => onEditOutput(block.regionIdx, lines)}
-              />
-            ) : (
-              <div key={k} className={OUT_ROW}>
-                <span className={NUM}>{block.no}</span>
-                <span className="whitespace-pre pl-1 pr-2">
-                  <Tokens tokens={block.tokens} />
-                </span>
-              </div>
-            ),
-          )
+            // One child, so each run of lines watches one element for shifts instead of every block.
+            <div>
+              {outBlocks.map((block, k) =>
+                block.kind === "hunk" ? (
+                  <OutputHunk
+                    key={k}
+                    conflictNo={block.conflictNo}
+                    regionIdx={block.regionIdx}
+                    open={block.open}
+                    startNo={block.startNo}
+                    text={block.text}
+                    onTakeBlock={(which) => onTakeBlock(block.regionIdx, which)}
+                    onUndo={() => onUndo(block.regionIdx)}
+                    onEdit={(lines) => onEditOutput(block.regionIdx, lines)}
+                  />
+                ) : (
+                  <VirtualLines key={k} lines={block.lines} lineHeight={LINE_H}>
+                    {(i) => (
+                      <div className={OUT_ROW}>
+                        <span className={NUM}>{block.startNo + i}</span>
+                        <span className="whitespace-pre pl-1 pr-2">
+                          <Tokens tokens={tokenize(block.lines[i] ?? "")} />
+                        </span>
+                      </div>
+                    )}
+                  </VirtualLines>
+                ),
+              )}
+            </div>
           )}
         </div>
       </div>

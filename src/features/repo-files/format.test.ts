@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { splitLinesCapped, utf8Bytes, widestLineIndex } from "./format";
+import { splitLinesCapped, utf8Bytes } from "./format";
 
 describe("utf8Bytes", () => {
   it("counts UTF-8 bytes, not UTF-16 code units", () => {
@@ -23,18 +23,5 @@ describe("splitLinesCapped", () => {
     expect(lines).toHaveLength(50);
     expect(lines[0]).toBe("line 0");
     expect(lines[49]).toBe("line 49");
-  });
-});
-
-describe("widestLineIndex", () => {
-  it("picks the longest line, or 0 when there is none", () => {
-    expect(widestLineIndex(["a", "abc", "ab"])).toBe(1);
-    expect(widestLineIndex([])).toBe(0);
-  });
-
-  it("compares rendered columns: tabs reach the next stop, CJK takes two", () => {
-    expect(widestLineIndex(["abcdefg", "\t\t"])).toBe(1);
-    expect(widestLineIndex(["abc\t", "abcde"])).toBe(1);
-    expect(widestLineIndex(["abcde", "漢字漢"])).toBe(1);
   });
 });

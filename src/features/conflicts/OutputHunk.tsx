@@ -5,6 +5,7 @@
 
 import { useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { VirtualLines } from "@/components/ui/VirtualLines";
 import { cn } from "@/lib/cn";
 import { MONO_FONT } from "@/lib/ui";
 import { tokenize } from "./conflictModel";
@@ -133,11 +134,9 @@ export function OutputHunk({
           className="shrink-0 select-none overflow-hidden border-r border-black/5 bg-black/[0.02] text-right tabular-nums text-neutral-400 dark:border-white/10 dark:bg-white/[0.03] dark:text-neutral-600"
           style={{ ...BOX, width: `calc(${gutterWidth} + 14px)`, padding: `${PAD_Y}px 6px` }}
         >
-          {displayLines.map((_, i) => (
-            <div key={i} style={{ height: LINE_H }}>
-              {i < lines.length ? startNo + i : ""}
-            </div>
-          ))}
+          <VirtualLines lines={displayLines} lineHeight={LINE_H}>
+            {(i) => (i < lines.length ? startNo + i : "")}
+          </VirtualLines>
         </div>
         <div className="relative min-w-0 flex-1">
           {highlighted && (
@@ -147,19 +146,17 @@ export function OutputHunk({
               className="pointer-events-none absolute inset-0 m-0 overflow-hidden"
               style={{ ...BOX, padding: `${PAD_Y}px ${PAD_X}px` }}
             >
-              {displayLines.map((line, i) => (
-                <div
-                  key={i}
-                  className="whitespace-pre"
-                  style={{ height: LINE_H, width: "max-content", minWidth: "100%" }}
-                >
-                  {tokenize(line).map((t, j) => (
-                    <span key={j} className={t.cls}>
-                      {t.v}
-                    </span>
-                  ))}
-                </div>
-              ))}
+              <VirtualLines lines={displayLines} lineHeight={LINE_H} tabSize={BOX.tabSize}>
+                {(i) => (
+                  <div className="whitespace-pre">
+                    {tokenize(displayLines[i] ?? "").map((t, j) => (
+                      <span key={j} className={t.cls}>
+                        {t.v}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </VirtualLines>
             </pre>
           )}
           <textarea
