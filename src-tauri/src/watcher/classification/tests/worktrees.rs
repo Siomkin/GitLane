@@ -147,6 +147,10 @@ fn sibling_worktree_state_is_dropped_for_a_main_checkout_tab() {
             PathImpact::Ignored,
         ),
         ("/main/.git/worktrees/other/HEAD", PathImpact::Graph),
+        (
+            "/main/.git/worktrees/other/reftable/tables.list",
+            PathImpact::Graph,
+        ),
         ("/main/.git/worktrees/other", PathImpact::Ambiguous),
     ] {
         assert_eq!(

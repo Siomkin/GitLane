@@ -10,6 +10,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use super::cli::{run_git, run_git_env_stdout, run_git_stdout, run_git_stdout_raw};
 use super::operands::short_oid;
 use super::stashes::{lock_stash_writes, stash_ref_for_oid};
+use super::worktrees::drop_stash_by_oid;
 
 static STASH_RENAME_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 
@@ -63,7 +64,8 @@ impl Drop for LockFileGuard {
 /// entry is stored via `git stash store -m` (guaranteed distinct from the
 /// current `refs/stash` tip so Git always appends a new reflog entry) before
 /// the old entry is atomically removed from `logs/refs/stash` under Git's own
-/// `refs/stash.lock` + `logs/refs/stash.lock`.
+/// `refs/stash.lock` + `logs/refs/stash.lock`. Reftable repositories have no such
+/// file, so there `git stash drop` removes it.
 pub fn stash_rename(repo: &str, oid: &str, message: &str) -> Result<String, String> {
     let name = normalise_name(message);
     if name.is_empty() {
@@ -99,7 +101,13 @@ pub fn stash_rename(repo: &str, oid: &str, message: &str) -> Result<String, Stri
         )?
         .trim(),
     );
-    drop_stash_entry_atomically(&common_dir, oid, &new_oid).map_err(|err| {
+    let dropped = if common_dir.join("reftable").is_dir() {
+        // Never drop the original unless its replacement is still listed.
+        stash_ref_for_oid(repo, &new_oid).and_then(|_| drop_stash_by_oid(repo, oid))
+    } else {
+        drop_stash_entry_atomically(&common_dir, oid, &new_oid)
+    };
+    dropped.map_err(|err| {
         format!(
             "Saved the renamed stash, but could not drop the previous entry (you may see a duplicate): {err}"
         )

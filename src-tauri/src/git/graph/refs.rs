@@ -1,10 +1,11 @@
 //! Ref and HEAD labels for visible graph commits, plus single-pass revwalk seeding.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
 
 use git2::{ObjectType, Oid, Repository};
 
-use crate::git::read::parse_oid;
+use crate::git::read::{open_path, parse_oid};
 use crate::git::types::RefLabel;
 
 #[derive(Clone, Copy)]
@@ -87,6 +88,21 @@ pub(crate) fn seed_walk(repo: &Repository, walk: &mut git2::Revwalk<'_>) {
 /// Single-pass seeding + ref metadata collection for [`super::layout::build_profiled`].
 pub(super) fn scan_refs_and_seed(repo: &Repository, walk: &mut git2::Revwalk<'_>) -> ScannedRefs {
     seed_from_refs(repo, walk, true)
+}
+
+/// The commit a checkout's private `gitdir` is detached on, if it is. Reftable
+/// repositories keep HEAD in their ref tables and leave a fixed placeholder in
+/// the file, so only they pay for a repository open.
+fn detached_head(repo: &Repository, gitdir: &Path) -> Option<Oid> {
+    let contents = std::fs::read_to_string(gitdir.join("HEAD")).ok()?;
+    if contents.trim() != "ref: refs/heads/.invalid" {
+        return parse_oid(repo, contents.trim()).ok();
+    }
+    let checkout = open_path(gitdir).ok()?;
+    if !checkout.head_detached().ok()? {
+        return None;
+    }
+    checkout.head().ok()?.target()
 }
 
 /// Seed from every branch and remote-tracking tip so branches outside HEAD's
@@ -203,9 +219,8 @@ fn seed_from_refs(repo: &Repository, walk: &mut git2::Revwalk<'_>, collect: bool
     if let Ok(names) = repo.worktrees() {
         for name in names.iter() {
             let Ok(name) = name else { continue };
-            let head_path = repo.commondir().join("worktrees").join(name).join("HEAD");
-            if let Ok(contents) = std::fs::read_to_string(head_path)
-                && let Ok(oid) = parse_oid(repo, contents.trim())
+            let gitdir = repo.commondir().join("worktrees").join(name);
+            if let Some(oid) = detached_head(repo, &gitdir)
                 && seeded.insert(oid)
             {
                 let _ = walk.push(oid);
@@ -216,8 +231,7 @@ fn seed_from_refs(repo: &Repository, walk: &mut git2::Revwalk<'_>, collect: bool
     // loop above lists only the linked ones, so the main checkout's HEAD
     // (`<commondir>/HEAD`) needs the same detached-form seed.
     if repo.is_worktree()
-        && let Ok(contents) = std::fs::read_to_string(repo.commondir().join("HEAD"))
-        && let Ok(oid) = parse_oid(repo, contents.trim())
+        && let Some(oid) = detached_head(repo, repo.commondir())
         && seeded.insert(oid)
     {
         let _ = walk.push(oid);
