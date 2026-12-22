@@ -7,7 +7,7 @@ import { CheckIcon } from "@/components/ui/icons";
 import { VirtualLines } from "@/components/ui/VirtualLines";
 import { cn } from "@/lib/cn";
 import type { PaneRow } from "./conflictModel";
-import { Tokens } from "./ConflictLine";
+import { lineNoWidth, Tokens } from "./ConflictLine";
 
 export type Side = "a" | "b";
 
@@ -20,7 +20,7 @@ const DashIcon = () => (
 
 export const LINE_H = 20;
 // `h-5` keeps the block separator inside the fixed line height.
-const ROW = "grid h-5 grid-cols-[26px_32px_18px_1fr] font-mono text-[12px] leading-[20px]";
+const ROW = "grid h-5 grid-cols-[26px_max(32px,calc(var(--line-no)+6px))_18px_1fr] font-mono text-[12px] leading-[20px]";
 export const NUM = "select-none pr-1.5 text-right text-neutral-300 dark:text-neutral-600";
 const tint = (side: Side) => (side === "a" ? "bg-[var(--accent-soft)]" : "bg-[var(--theirs-soft)]");
 
@@ -168,7 +168,7 @@ export const Pane = ({
           {all ? t("split.allAccepted") : t("split.acceptAll")}
         </button>
       </div>
-      <div ref={scrollRef} className="flex-1 overflow-auto py-1">
+      <div ref={scrollRef} className="flex-1 overflow-auto py-1" style={lineNoWidth(rows.length)}>
         <VirtualLines lines={lines} lineHeight={LINE_H} keep={blockStarts}>
           {(k) => rows[k] && <PaneLine side={side} ln={rows[k]} onToggleLine={onToggleLine} onSetBlock={onSetBlock} />}
         </VirtualLines>

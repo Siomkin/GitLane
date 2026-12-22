@@ -5,7 +5,7 @@ import { VirtualLines } from "@/components/ui/VirtualLines";
 import { cn } from "@/lib/cn";
 import type { FileEdit } from "./conflict-workspace/conflictWorkspaceModel";
 import { tokenize, type LineEditor } from "./conflictModel";
-import { Tokens } from "./ConflictLine";
+import { lineNoWidth, Tokens } from "./ConflictLine";
 import { OutputHunk } from "./OutputHunk";
 import { groupOutputBlocks } from "./outputBlocks";
 import { LINE_H, NUM, Pane, type Side } from "./SplitPane";
@@ -37,7 +37,7 @@ const revealRegion = (refs: RefObject<HTMLDivElement | null>[], regionIdx: numbe
   });
 };
 
-const OUT_ROW = "grid grid-cols-[40px_1fr] items-center font-mono text-[12px] leading-[20px]";
+const OUT_ROW = "grid grid-cols-[max(40px,calc(var(--line-no)+6px))_1fr] items-center font-mono text-[12px] leading-[20px]";
 
 export const SplitConflict = ({
   editor,
@@ -198,7 +198,7 @@ export const SplitConflict = ({
             </div>
           )}
         </div>
-        <div ref={outRef} className="flex-1 overflow-auto py-1">
+        <div ref={outRef} className="flex-1 overflow-auto py-1" style={lineNoWidth(editor.outRows.length)}>
           {fileEdit ? (
             <OutputHunk
               open={false}

@@ -4,16 +4,16 @@
 
 import { useMemo } from "react";
 import { VirtualLines } from "@/components/ui/VirtualLines";
-import { Tokens } from "./ConflictLine";
+import { lineNoWidth, Tokens } from "./ConflictLine";
 import { tokenize } from "./conflictModel";
 
-const ROW = "grid grid-cols-[40px_1fr] items-center font-mono text-[12px] leading-[20px]";
+const ROW = "grid grid-cols-[max(40px,calc(var(--line-no)+6px))_1fr] items-center font-mono text-[12px] leading-[20px]";
 const NUM = "select-none pr-1.5 text-right text-neutral-300 dark:text-neutral-600";
 
 export const StagedResult = ({ text }: { text: string }) => {
   const lines = useMemo(() => text.replace(/\n$/, "").split("\n"), [text]);
   return (
-    <div className="min-h-0 flex-1 overflow-auto py-1">
+    <div className="min-h-0 flex-1 overflow-auto py-1" style={lineNoWidth(lines.length)}>
       <VirtualLines lines={lines} lineHeight={20}>
         {(i) => (
           <div className={ROW}>

@@ -12,9 +12,9 @@ import {
   type RegionDecision,
   type WholeDecision,
 } from "./conflictModel";
-import { Tokens } from "./ConflictLine";
+import { lineNoWidth, Tokens } from "./ConflictLine";
 
-const ROW = "grid grid-cols-[46px_1fr] font-mono text-[12.5px] leading-[21px]";
+const ROW = "grid grid-cols-[max(46px,calc(var(--line-no)+8px))_1fr] font-mono text-[12.5px] leading-[21px]";
 const LINE_H = 21;
 const NUM = "select-none pr-2 text-right text-neutral-300 dark:text-neutral-600";
 
@@ -147,8 +147,9 @@ export const InlineConflict = ({
   }, [initialTarget]);
 
   let lineNo = 0;
+  const lastNo = regions.reduce((n, region) => (region.kind === "ctx" ? n + region.lines.length : n), 0);
   return (
-    <div ref={scrollRef} className="flex-1 overflow-auto py-1.5">
+    <div ref={scrollRef} className="flex-1 overflow-auto py-1.5" style={lineNoWidth(lastNo)}>
       {/* One child, so each run of lines watches one element for shifts instead of every region. */}
       <div>
       {/* Regions retain positional identity for this file; decisions only change their rendering. */}
