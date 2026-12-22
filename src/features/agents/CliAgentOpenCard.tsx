@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/icons";
 import { SegmentedControl, type SegmentedOption } from "@/components/ui/SegmentedControl";
 import { useCopyFeedback } from "@/hooks/useCopyFeedback";
-import { CLI_LAUNCHER_STATE, type CliLauncherStatus } from "@/lib/api";
+import type { CliLauncherStatus } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { isMac, isTauri, isWindows } from "@/lib/platform";
 import { focusRing } from "@/lib/ui";
@@ -60,7 +60,7 @@ function resolveCliOpenCommand(
 ): { example: string; placeholder: string } {
   if (
     platform === hostPlatform &&
-    launcherStatus?.state === CLI_LAUNCHER_STATE.Installed &&
+    launcherStatus?.usable &&
     launcherStatus.onPath
   ) {
     if (!launcherStatus.shadowedBy) {

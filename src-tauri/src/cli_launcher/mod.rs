@@ -20,11 +20,12 @@ static LAUNCHER_LOCK: Mutex<()> = Mutex::new(());
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum CliLauncherState {
-    /// Owned launcher is installed and points at the current executable.
+    /// Owned launcher is installed, current, and points at this executable.
     Installed,
     /// No file exists at the target launcher path.
     NotInstalled,
-    /// Owned launcher exists but targets a different executable path.
+    /// Owned launcher exists but targets a different executable path, or was
+    /// written by a version whose launcher differs.
     NeedsUpdate,
     /// An unmanaged file (missing GitLane's ownership marker) occupies the target path.
     Conflict,
@@ -37,6 +38,9 @@ pub struct CliLauncherStatus {
     pub state: CliLauncherState,
     /// Command name (`gitlane` in release builds, `gitlane-dev` in debug builds).
     pub command: String,
+    /// Whether the launcher on disk starts this GitLane. Stays true under
+    /// `needsUpdate` when only its contents are outdated.
+    pub usable: bool,
     /// Full filesystem path where the launcher is (or would be) installed.
     pub path: String,
     /// Resolved executable path that the launcher invokes.

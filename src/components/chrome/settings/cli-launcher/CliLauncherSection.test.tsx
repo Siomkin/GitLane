@@ -21,6 +21,7 @@ import { CliLauncherSection } from "./CliLauncherSection";
 const NOT_INSTALLED: CliLauncherStatus = {
   state: "notInstalled",
   command: "gitlane",
+  usable: false,
   path: "/usr/local/bin/gitlane",
   target: "/Applications/GitLane.app/Contents/MacOS/GitLane",
   onPath: true,
@@ -29,6 +30,7 @@ const NOT_INSTALLED: CliLauncherStatus = {
 const INSTALLED_OFF_PATH: CliLauncherStatus = {
   state: "installed",
   command: "gitlane",
+  usable: true,
   path: "/Users/alice/.local/bin/gitlane",
   target: "/Applications/GitLane.app/Contents/MacOS/GitLane",
   onPath: false,
@@ -38,6 +40,7 @@ const INSTALLED_OFF_PATH: CliLauncherStatus = {
 const NEEDS_UPDATE: CliLauncherStatus = {
   state: "needsUpdate",
   command: "gitlane",
+  usable: false,
   path: "/usr/local/bin/gitlane",
   target: "/Applications/GitLane.app/Contents/MacOS/GitLane",
   onPath: true,
@@ -46,6 +49,7 @@ const NEEDS_UPDATE: CliLauncherStatus = {
 const CONFLICT: CliLauncherStatus = {
   state: "conflict",
   command: "gitlane",
+  usable: false,
   path: "/usr/local/bin/gitlane",
   target: "/Applications/GitLane.app/Contents/MacOS/GitLane",
   onPath: true,
@@ -181,6 +185,7 @@ describe("CliLauncherSection", () => {
     const windowsOffPath: CliLauncherStatus = {
       state: "installed",
       command: "gitlane",
+      usable: true,
       path: "C:\\Users\\alice\\AppData\\Local\\GitLane\\bin\\gitlane.cmd",
       target: "C:\\Program Files\\GitLane\\GitLane.exe",
       onPath: false,

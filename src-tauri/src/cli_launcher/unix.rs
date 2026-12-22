@@ -103,6 +103,7 @@ fn inspect_in(env: &UnixEnv) -> (PathBuf, CliLauncherStatus) {
         .then(|| format_posix_path_hint(dir, env.home.as_deref()))
         .flatten();
 
+    let mut usable = false;
     let state = match fs::symlink_metadata(&path) {
         Err(_) => CliLauncherState::NotInstalled,
         Ok(meta) => {
@@ -119,7 +120,14 @@ fn inspect_in(env: &UnixEnv) -> (PathBuf, CliLauncherStatus) {
                         } if is_executable
                             && env.target_exe.to_str() == Some(recorded.as_str()) =>
                         {
-                            CliLauncherState::Installed
+                            usable = true;
+                            if render_posix_shim(&recorded, env.profile)
+                                .is_ok_and(|current| current == content)
+                            {
+                                CliLauncherState::Installed
+                            } else {
+                                CliLauncherState::NeedsUpdate
+                            }
                         }
                         ShimInspection::Owned { .. } => CliLauncherState::NeedsUpdate,
                     },
@@ -130,13 +138,14 @@ fn inspect_in(env: &UnixEnv) -> (PathBuf, CliLauncherStatus) {
     };
 
     let command = env.profile.unix_command_name();
-    let shadowed_by = (state == CliLauncherState::Installed && on_path)
+    let shadowed_by = (usable && on_path)
         .then(|| find_shadowing_executable(&env.path_env, &path, command))
         .flatten();
 
     let status = CliLauncherStatus {
         state,
         command: command.to_owned(),
+        usable,
         path: path.to_string_lossy().into_owned(),
         target,
         on_path,
@@ -326,6 +335,8 @@ fn write_executable_atomic(parent: &Path, target: &Path, content: &str) -> Resul
 
 #[cfg(test)]
 mod tests {
+    mod launch;
+
     use std::fs;
     use std::os::unix::fs::PermissionsExt;
     use std::path::PathBuf;

@@ -120,30 +120,49 @@ pub(crate) fn escape_windows_batch_quoted(value: &str) -> Result<String, String>
     Ok(value.replace('%', "%%"))
 }
 
-/// The executable as the batch shim spells it. cmd.exe reads a batch file in the
-/// console's legacy code page, so a non-ASCII path cannot be written literally:
-/// one under `%LOCALAPPDATA%` (the default install, where the user name is the
-/// usual cause) goes through the variable, and any other is refused rather than
-/// installed broken.
+/// How the batch shim spells the executable: `(setup lines, quoted-string body)`.
+///
+/// cmd.exe reads a batch file in the console's code page, so a non-ASCII path
+/// cannot simply be written out. One under `%LOCALAPPDATA%` (the default install,
+/// where the user name is the usual cause) goes through that variable. Any other
+/// is read into a variable while the console is switched to UTF-8, and the
+/// console's own code page is restored before GitLane starts.
 #[cfg(any(target_os = "windows", test))]
-fn windows_batch_target(target_exe: &str, local_app_data: &str) -> Result<String, String> {
+fn windows_batch_target(
+    target_exe: &str,
+    local_app_data: &str,
+) -> Result<(String, String), String> {
+    let escaped = escape_windows_batch_quoted(target_exe)?;
     if target_exe.is_ascii() {
-        return escape_windows_batch_quoted(target_exe);
+        return Ok((String::new(), escaped));
     }
-    match target_exe.strip_prefix(local_app_data.trim_end_matches('\\')) {
-        Some(rest) if rest.starts_with('\\') && rest.is_ascii() => Ok(format!(
-            "%LOCALAPPDATA%{}",
-            escape_windows_batch_quoted(rest)?
-        )),
-        _ => Err(format!(
-            "The command line tool cannot run GitLane from a folder with non-English characters: {target_exe}"
-        )),
+    // Windows reports the executable's path in the case it was launched with.
+    let base = local_app_data.trim_end_matches('\\');
+    if let Some((prefix, rest)) = target_exe.split_at_checked(base.len())
+        && prefix.to_lowercase() == base.to_lowercase()
+        && rest.starts_with('\\')
+        && rest.is_ascii()
+    {
+        let rest = escape_windows_batch_quoted(rest)?;
+        return Ok((String::new(), format!("%LOCALAPPDATA%{rest}")));
     }
+    let setup = format!(
+        "for /f \"tokens=2 delims=:.\" %%c in ('chcp') do set \"GITLANE_CP=%%c\"\r\n\
+         chcp 65001 >nul\r\n\
+         set \"GITLANE_EXE={escaped}\"\r\n\
+         chcp %GITLANE_CP% >nul\r\n"
+    );
+    Ok((setup, "%GITLANE_EXE%".to_owned()))
 }
 
 /// Render a POSIX `#!/bin/sh` launcher script that runs `--help`/`--version`
 /// synchronously and launches normal invocations detached against the target
 /// executable.
+///
+/// The app is in its own process group before the script returns: a caller that
+/// stops its group as soon as the command finishes would otherwise reach GitLane
+/// while it is still loading. `setsid` is absent on macOS, where `set -m` does
+/// the same; `dash` on Linux ignores `set -m` without a terminal.
 pub(crate) fn render_posix_shim(
     target_exe: &str,
     profile: LauncherProfile,
@@ -167,7 +186,12 @@ pub(crate) fn render_posix_shim(
          \x20\x20\x20\x20-h|--help|-V|--version) exec {escaped} \"$@\" ;;\n\
          \x20\x20esac\n\
          done\n\
-         nohup {escaped} \"$@\" >/dev/null 2>&1 &\n"
+         if command -v setsid >/dev/null 2>&1; then\n\
+         \x20\x20setsid sh -c 'nohup \"$0\" \"$@\" </dev/null >/dev/null 2>&1 &' {escaped} \"$@\"\n\
+         else\n\
+         \x20\x20set -m\n\
+         \x20\x20nohup {escaped} \"$@\" </dev/null >/dev/null 2>&1 &\n\
+         fi\n"
     ))
 }
 
@@ -180,7 +204,7 @@ pub(crate) fn render_windows_shim(
     profile: LauncherProfile,
     path_managed: bool,
 ) -> Result<String, String> {
-    let escaped = windows_batch_target(target_exe, local_app_data)?;
+    let (setup, escaped) = windows_batch_target(target_exe, local_app_data)?;
     let encoded_target = serde_json::to_string(target_exe)
         .map_err(|err| format!("failed to encode target metadata: {err}"))?;
     let marker = profile.windows_marker();
@@ -191,7 +215,7 @@ pub(crate) fn render_windows_shim(
          {marker}\r\n\
          {WINDOWS_TARGET_PREFIX}{encoded_target}\r\n\
          {WINDOWS_PATH_MANAGED_PREFIX}{managed_str}\r\n\
-         :check_args\r\n\
+         {setup}:check_args\r\n\
          if \"%~1\"==\"\" goto :check_empty\r\n\
          if \"%~1\"==\"--\" goto :launch\r\n\
          if \"%~1\"==\"-h\" goto :sync\r\n\
@@ -391,7 +415,7 @@ mod tests {
         );
         assert!(
             shim.contains(&format!(
-                "nohup {expected_escaped} \"$@\" >/dev/null 2>&1 &"
+                "nohup {expected_escaped} \"$@\" </dev/null >/dev/null 2>&1 &"
             )),
             "POSIX shim must single-quote escape executable for detached launch"
         );
@@ -495,10 +519,44 @@ mod tests {
             "cmd.exe would misread non-ASCII text outside comments: {shim}"
         );
 
+        let other_case = render_windows_shim(
+            r"c:\users\Zoë\appdata\local\GitLane\GitLane.exe",
+            local,
+            LauncherProfile::Release,
+            true,
+        )
+        .expect("render shim for a path reported in another case");
         assert!(
-            render_windows_shim(r"D:\Zoë\GitLane.exe", local, LauncherProfile::Release, true)
-                .is_err(),
-            "a non-ASCII path outside LOCALAPPDATA must be refused, not installed broken"
+            other_case.contains("\"%LOCALAPPDATA%\\GitLane\\GitLane.exe\" %*"),
+            "{other_case}"
+        );
+    }
+
+    #[test]
+    fn windows_shim_reads_other_non_ascii_paths_as_utf8() {
+        let shim = render_windows_shim(
+            r"D:\100% Zoë\GitLane.exe",
+            r"C:\Users\alice\AppData\Local",
+            LauncherProfile::Release,
+            true,
+        )
+        .expect("render shim for a non-ASCII folder");
+        assert!(
+            shim.contains(
+                "chcp 65001 >nul\r\nset \"GITLANE_EXE=D:\\100%% Zoë\\GitLane.exe\"\r\nchcp %GITLANE_CP% >nul\r\n:check_args\r\n"
+            ),
+            "the path must be read as UTF-8 and the code page restored: {shim}"
+        );
+        assert!(shim.contains("start \"\" \"%GITLANE_EXE%\" %*"), "{shim}");
+        assert!(
+            matches!(
+                inspect_shim(&shim, LauncherProfile::Release.windows_marker()),
+                ShimInspection::Owned {
+                    path_managed: true,
+                    ..
+                }
+            ),
+            "the setup lines must not push the metadata out of the header"
         );
     }
 

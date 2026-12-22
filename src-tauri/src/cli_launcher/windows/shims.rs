@@ -23,22 +23,27 @@ impl WindowsPaths {
         render_posix_shim(&self.target_exe.replace('\\', "/"), self.profile)
     }
 
-    /// Whether both files on disk are what this version would write, so an
-    /// install from before the Git Bash script (or before a shim fix) is offered
-    /// an update. Windows may report the executable's path in another case.
-    pub(super) fn shims_are_current(&self) -> bool {
+    /// Whether the files on disk are what this version would write, as
+    /// `(gitlane.cmd, Git Bash script)`, so an outdated install is offered an
+    /// update. Windows may report the executable's path in another case. A script
+    /// the user put in place of ours is theirs to keep, so it counts as current.
+    pub(super) fn shims_are_current(&self) -> (bool, bool) {
         let matches = |path: &Path, expected: Result<String, String>| {
             expected.is_ok_and(|text| {
                 fs::read(path).is_ok_and(|bytes| bytes.eq_ignore_ascii_case(text.as_bytes()))
             })
         };
-        matches(
-            &self.shim_path,
-            self.render_shim(read_existing_path_managed(self)),
-        ) && matches(&self.bash_path, self.render_bash_shim())
+        (
+            matches(
+                &self.shim_path,
+                self.render_shim(read_existing_path_managed(self)),
+            ),
+            self.bash_path_is_unmanaged() || matches(&self.bash_path, self.render_bash_shim()),
+        )
     }
 
-    /// A file GitLane did not write sits where the Git Bash script goes.
+    /// A file GitLane did not write sits where the Git Bash script goes. Install
+    /// and uninstall leave it alone.
     pub(super) fn bash_path_is_unmanaged(&self) -> bool {
         fs::symlink_metadata(&self.bash_path).is_ok_and(|meta| {
             !meta.file_type().is_file()

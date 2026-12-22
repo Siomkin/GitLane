@@ -17,6 +17,8 @@ export type CliLauncherState = (typeof CLI_LAUNCHER_STATE)[keyof typeof CLI_LAUN
 export interface CliLauncherStatus {
   state: CliLauncherState;
   command: string;
+  /** The launcher on disk starts this GitLane, even if an update is offered. */
+  usable: boolean;
   path: string;
   target: string;
   onPath: boolean;
@@ -27,6 +29,7 @@ export interface CliLauncherStatus {
 export const cliLauncherStatusSchema = z.object({
   state: z.enum(["installed", "notInstalled", "needsUpdate", "conflict"]),
   command: z.string(),
+  usable: z.boolean(),
   path: z.string(),
   target: z.string(),
   onPath: z.boolean(),

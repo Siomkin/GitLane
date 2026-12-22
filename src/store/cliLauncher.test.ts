@@ -9,6 +9,7 @@ import { useCliLauncher } from "./cliLauncher";
 const NOT_INSTALLED: CliLauncherStatus = {
   state: "notInstalled",
   command: "gitlane",
+  usable: false,
   path: "/usr/local/bin/gitlane",
   target: "/Applications/GitLane.app/Contents/MacOS/GitLane",
   onPath: true,
@@ -17,6 +18,7 @@ const NOT_INSTALLED: CliLauncherStatus = {
 const INSTALLED_OFF_PATH: CliLauncherStatus = {
   state: "installed",
   command: "gitlane",
+  usable: true,
   path: "/Users/alice/.local/bin/gitlane",
   target: "/Applications/GitLane.app/Contents/MacOS/GitLane",
   onPath: false,
