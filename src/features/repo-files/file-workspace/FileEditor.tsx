@@ -10,7 +10,7 @@ import { SHORTCUTS, ShortcutId, matchesEvent } from "@/lib/shortcuts";
 import { toLf } from "@/lib/lineEndings";
 import { MONO_FONT } from "@/lib/ui";
 import { widestLineIndex } from "@/lib/widestLine";
-import { Tokens } from "@/features/review/DiffBody";
+import { Tokens } from "@/features/review/DiffLineText";
 import { rulerMarksFrom } from "./changeMarks";
 import { ChangeBar, OverviewRuler } from "./changeMarkers";
 import {

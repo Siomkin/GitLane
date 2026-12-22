@@ -8,7 +8,8 @@ import type { DiffLine, FileDiff } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { useUi } from "@/store/ui";
 import { ContextFoldRow } from "./ContextFoldRow";
-import { HunkCardHeader, LineStageButton, MONO, numCell, Tokens, wordMarkColor } from "./DiffBody";
+import { HunkCardHeader, LineStageButton, MONO, numCell, wordMarkColor } from "./DiffBody";
+import { DiffLineText } from "./DiffLineText";
 import { markKey, wordMarks, type WordMarks } from "./wordMarks";
 import type { CharRange } from "@/lib/wordDiff";
 import {
@@ -323,7 +324,7 @@ function SplitHalf({
       </span>
       {present ? (
         <span className={cn("min-w-0 flex-1 pr-2", dimContext && tone === "ctx" && "opacity-60")}>
-          <Tokens content={content} marks={marks} markColor={wordMarkColor(tone)} wrap />
+          <DiffLineText content={content} marks={marks} markColor={wordMarkColor(tone)} />
         </span>
       ) : (
         <span className="flex-1" />
