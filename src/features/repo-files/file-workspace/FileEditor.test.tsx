@@ -67,6 +67,15 @@ describe("FileEditor long files", () => {
     expect(container.querySelector("textarea")?.value).toBe(draft);
   });
 
+  // happy-dom has no WebKit slowdown to measure, so this pins the workaround itself (#804).
+  it("reassigns the text after mount, with the caret at the start", () => {
+    const setValue = vi.spyOn(HTMLTextAreaElement.prototype, "value", "set");
+    const draft = lines(3).join("\n");
+    const { container } = render(editor(draft));
+    expect(setValue.mock.calls.slice(-2)).toEqual([[""], [draft]]);
+    expect(container.querySelector("textarea")).toHaveProperty("selectionStart", 0);
+  });
+
   it("mounts the lines scrolled to, in the gutter and the backdrop", async () => {
     const { container } = render(editor(lines(5000).join("\n")));
     const textarea = container.querySelector("textarea") as HTMLTextAreaElement;
