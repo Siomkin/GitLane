@@ -237,6 +237,29 @@ pub(crate) fn prepare_cli_stdout() {
     }
 }
 
+/// Leave the caller's process group, so an agent tool or script that stops its
+/// own group after `gitlane .` does not take the window down with it. Fails
+/// harmlessly when GitLane already leads a group (Finder, or a foreground run).
+/// Debug builds stay attached so Ctrl-C still stops `tauri dev`.
+pub(crate) fn detach_from_caller() {
+    #[cfg(unix)]
+    if !cfg!(debug_assertions) {
+        // SAFETY: `setsid` takes no pointers and only changes this process's
+        // own session and process group.
+        let _ = unsafe { libc::setsid() };
+    }
+}
+
+/// The environment Tauri relaunches from after an update, without the launch
+/// paths: replaying `.` would resolve against the new process's directory (`/`
+/// on macOS) and replace the restored session. Managed on the builder, where it
+/// takes precedence over the default Tauri adds in `build`.
+pub(crate) fn restart_env() -> tauri::Env {
+    let mut env = tauri::Env::default();
+    env.args_os.truncate(1);
+    env
+}
+
 /// Release-only single-instance plugin that forwards direct CLI invocations
 /// (`gitlane .`, `gitlane` with no args) to the running window. Compiled in all
 /// desktop builds so CI checks it, but registered in `lib.rs` only under
@@ -331,9 +354,10 @@ mod tests {
     use std::path::PathBuf;
     use std::time::{SystemTime, UNIX_EPOCH};
 
-    use tauri::Url;
+    use tauri::test::{mock_builder, mock_context, noop_assets};
+    use tauri::{Manager, Url};
 
-    use super::{CliAction, LaunchPathsState, parse_cli_args, parse_file_urls};
+    use super::{CliAction, LaunchPathsState, parse_cli_args, parse_file_urls, restart_env};
 
     fn unique_temp_dir(label: &str) -> PathBuf {
         let nanos = SystemTime::now()
@@ -346,6 +370,20 @@ mod tests {
         ));
         fs::create_dir_all(&dir).expect("create temp test dir");
         dir
+    }
+
+    #[test]
+    fn relaunch_uses_the_managed_env_without_launch_paths() {
+        let mut env = restart_env();
+        assert_eq!(env.args_os.len(), 1, "only argv[0] may survive a relaunch");
+
+        // The marker proves Tauri relaunches from this env, not its own default.
+        env.args_os.push("marker".into());
+        let app = mock_builder()
+            .manage(env.clone())
+            .build(mock_context(noop_assets()))
+            .expect("build mock app");
+        assert_eq!(app.env().args_os, env.args_os);
     }
 
     #[test]

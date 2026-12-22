@@ -13,9 +13,7 @@ use std::path::Path;
 /// unmanaged binary occupies the target path.
 pub(crate) const MAX_SHIM_HEADER_BYTES: u64 = 4 * 1024;
 
-#[cfg(any(unix, test))]
 pub(crate) const POSIX_MARKER_RELEASE: &str = "# gitlane-cli-launcher";
-#[cfg(any(unix, test))]
 pub(crate) const POSIX_MARKER_DEV: &str = "# gitlane-cli-launcher-dev";
 #[cfg(any(target_os = "windows", test))]
 pub(crate) const WINDOWS_MARKER_RELEASE: &str = "REM gitlane-cli-launcher";
@@ -44,7 +42,6 @@ impl LauncherProfile {
         }
     }
 
-    #[cfg(any(unix, test))]
     pub(crate) const fn unix_command_name(self) -> &'static str {
         match self {
             Self::Release => "gitlane",
@@ -52,7 +49,6 @@ impl LauncherProfile {
         }
     }
 
-    #[cfg(any(unix, test))]
     pub(crate) const fn posix_marker(self) -> &'static str {
         match self {
             Self::Release => POSIX_MARKER_RELEASE,
@@ -96,7 +92,6 @@ pub(crate) enum ShimInspection {
 
 /// Escape an arbitrary string as a single-quoted POSIX shell literal (`'` ->
 /// `'\''`), rejecting control characters that would break a single-line script.
-#[cfg(any(unix, test))]
 pub(crate) fn escape_posix_single_quoted(value: &str) -> Result<String, String> {
     if value.contains(['\0', '\r', '\n']) {
         return Err("path contains unsupported control characters".to_owned());
@@ -125,10 +120,30 @@ pub(crate) fn escape_windows_batch_quoted(value: &str) -> Result<String, String>
     Ok(value.replace('%', "%%"))
 }
 
+/// The executable as the batch shim spells it. cmd.exe reads a batch file in the
+/// console's legacy code page, so a non-ASCII path cannot be written literally:
+/// one under `%LOCALAPPDATA%` (the default install, where the user name is the
+/// usual cause) goes through the variable, and any other is refused rather than
+/// installed broken.
+#[cfg(any(target_os = "windows", test))]
+fn windows_batch_target(target_exe: &str, local_app_data: &str) -> Result<String, String> {
+    if target_exe.is_ascii() {
+        return escape_windows_batch_quoted(target_exe);
+    }
+    match target_exe.strip_prefix(local_app_data.trim_end_matches('\\')) {
+        Some(rest) if rest.starts_with('\\') && rest.is_ascii() => Ok(format!(
+            "%LOCALAPPDATA%{}",
+            escape_windows_batch_quoted(rest)?
+        )),
+        _ => Err(format!(
+            "The command line tool cannot run GitLane from a folder with non-English characters: {target_exe}"
+        )),
+    }
+}
+
 /// Render a POSIX `#!/bin/sh` launcher script that runs `--help`/`--version`
 /// synchronously and launches normal invocations detached against the target
 /// executable.
-#[cfg(any(unix, test))]
 pub(crate) fn render_posix_shim(
     target_exe: &str,
     profile: LauncherProfile,
@@ -161,10 +176,11 @@ pub(crate) fn render_posix_shim(
 #[cfg(any(target_os = "windows", test))]
 pub(crate) fn render_windows_shim(
     target_exe: &str,
+    local_app_data: &str,
     profile: LauncherProfile,
     path_managed: bool,
 ) -> Result<String, String> {
-    let escaped = escape_windows_batch_quoted(target_exe)?;
+    let escaped = windows_batch_target(target_exe, local_app_data)?;
     let encoded_target = serde_json::to_string(target_exe)
         .map_err(|err| format!("failed to encode target metadata: {err}"))?;
     let marker = profile.windows_marker();
@@ -414,8 +430,13 @@ mod tests {
     #[test]
     fn windows_shim_escapes_percent_disables_delayed_expansion_and_tracks_path_ownership() {
         let tricky = r"C:\Users\Alice & Bob\AppData\Local\%TEMP%\!VAR!(x)\GitLane.exe";
-        let shim = render_windows_shim(tricky, LauncherProfile::Release, true)
-            .expect("render Windows shim with special characters");
+        let shim = render_windows_shim(
+            tricky,
+            r"C:\Users\Alice & Bob\AppData\Local",
+            LauncherProfile::Release,
+            true,
+        )
+        .expect("render Windows shim with special characters");
 
         assert!(
             shim.contains("setlocal DisableDelayedExpansion"),
@@ -451,6 +472,33 @@ mod tests {
             inspect_shim(&shim, LauncherProfile::Dev.windows_marker()),
             ShimInspection::Unmanaged,
             "debug profile must treat a release-owned Windows shim as unmanaged"
+        );
+    }
+
+    #[test]
+    fn windows_shim_keeps_non_ascii_paths_out_of_the_commands() {
+        let local = r"C:\Users\Zoë\AppData\Local";
+        let shim = render_windows_shim(
+            r"C:\Users\Zoë\AppData\Local\GitLane\GitLane.exe",
+            local,
+            LauncherProfile::Release,
+            true,
+        )
+        .expect("render shim for a non-ASCII user name");
+        assert!(
+            shim.contains("start \"\" \"%LOCALAPPDATA%\\GitLane\\GitLane.exe\" %*"),
+            "{shim}"
+        );
+        assert!(
+            shim.lines()
+                .all(|line| line.is_ascii() || line.starts_with("REM ")),
+            "cmd.exe would misread non-ASCII text outside comments: {shim}"
+        );
+
+        assert!(
+            render_windows_shim(r"D:\Zoë\GitLane.exe", local, LauncherProfile::Release, true)
+                .is_err(),
+            "a non-ASCII path outside LOCALAPPDATA must be refused, not installed broken"
         );
     }
 

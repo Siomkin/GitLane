@@ -117,6 +117,7 @@ pub fn run() {
         }
     };
 
+    launch_paths::detach_from_caller();
     let builder = tauri::Builder::default();
     #[cfg(not(debug_assertions))]
     let builder = builder.plugin(launch_paths::single_instance_plugin());
@@ -128,6 +129,7 @@ pub fn run() {
         // The process plugin (cross-platform) is how the updater relaunches the app.
         .plugin(tauri_plugin_process::init())
         .manage(launch_paths::LaunchPathsState::with_initial(initial_paths))
+        .manage(launch_paths::restart_env())
         .manage(WatcherState::default())
         .manage(TerminalState::default())
         .manage(commands::repo::CloneState::default())
