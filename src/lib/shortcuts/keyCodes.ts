@@ -1,4 +1,5 @@
-// Physical `KeyboardEvent.code` validation and reserved focus-navigation keys.
+// `KeyboardEvent.code` validation, layout-aware key resolution, and reserved
+// focus-navigation keys.
 // Code set follows the W3C UI Events KeyboardEvent `code` Values specification
 // (non-modifier writing-system, functional, international/IME, control-pad,
 // arrow-pad, numpad, function, and media/application keys).
@@ -148,20 +149,52 @@ const NUMPAD_NAV_KEY_TO_CODE: Record<string, string> = {
 
 const NUMPAD_DIGIT_OR_DECIMAL_RE = /^Numpad([0-9]|Decimal)$/;
 
-/** Resolve the effective physical code for a keyboard event. When Num Lock is
- *  off, keypad digits/decimal report navigation keys (`ArrowUp`, `ArrowDown`,
- *  `Home`, `PageUp`, …) as `key` while keeping `Numpad8`/`Numpad2` as `code`.
- *  Normalizing those Num-Lock-off events to their navigation code keeps keypad
- *  navigation, conflict detection, and dispatch aligned while preserving
- *  numeric `Numpad0`–`Numpad9` bindings when Num Lock is on. */
-export function normalizePhysicalCode(event: { code: string; key?: string }): string {
-  if (!event.code) return "";
-  if (
-    NUMPAD_DIGIT_OR_DECIMAL_RE.test(event.code) &&
-    event.key &&
-    NUMPAD_NAV_KEY_TO_CODE[event.key]
-  ) {
-    return NUMPAD_NAV_KEY_TO_CODE[event.key];
+/** Keys that type a character other than a digit, so their label depends on the
+ *  keyboard layout. The digit row keeps its position: AZERTY types `&é"` there,
+ *  and ⌘1…⌘9 must keep working. */
+const LAYOUT_DEPENDENT_CODE_RE =
+  /^(Key[A-Z]|Backquote|Backslash|Bracket(Left|Right)|Comma|Equal|Intl(Backslash|Ro|Yen)|Minus|Period|Quote|Semicolon|Slash)$/;
+
+const PUNCTUATION_KEY_TO_CODE: Record<string, string> = {
+  ",": "Comma",
+  ".": "Period",
+  "/": "Slash",
+  ";": "Semicolon",
+  "'": "Quote",
+  "[": "BracketLeft",
+  "]": "BracketRight",
+  "\\": "Backslash",
+  "-": "Minus",
+  "=": "Equal",
+  "`": "Backquote",
+};
+
+/** The code a keyboard event is matched, recorded and stored by: the key's
+ *  printed character, named by its US `KeyboardEvent.code`. On AZERTY the key
+ *  labelled Z is `KeyZ` even though it sits at the `KeyW` position, so what
+ *  Settings shows is what the user presses.
+ *
+ *  The position decides only when the layout types no Latin character there
+ *  (Cyrillic, dead keys, accented letters). Option replaces the character on
+ *  macOS (Option+F types "ƒ"), but `keyCode` still names the letter.
+ *
+ *  Num-Lock-off keypad digits report navigation keys (`ArrowUp`, `Home`, …) as
+ *  `key` while keeping `Numpad8` as `code`; those resolve to the navigation key. */
+export function keyCodeOf(event: {
+  code: string;
+  key?: string;
+  keyCode?: number;
+  altKey?: boolean;
+}): string {
+  const { code, key = "", keyCode = 0 } = event;
+  if (NUMPAD_DIGIT_OR_DECIMAL_RE.test(code) && NUMPAD_NAV_KEY_TO_CODE[key]) {
+    return NUMPAD_NAV_KEY_TO_CODE[key];
   }
-  return event.code;
+  if (!LAYOUT_DEPENDENT_CODE_RE.test(code)) return code;
+  if (/^[a-z]$/i.test(key)) return `Key${key.toUpperCase()}`;
+  if (event.altKey && keyCode >= 65 && keyCode <= 90) return `Key${String.fromCharCode(keyCode)}`;
+  if (PUNCTUATION_KEY_TO_CODE[key]) return PUNCTUATION_KEY_TO_CODE[key];
+  // A symbol typed at a letter's US position (AZERTY `?`) is not that letter.
+  if (code.startsWith("Key") && /^[!-~]$/.test(key)) return "";
+  return code;
 }

@@ -3,7 +3,7 @@ import {
   CONTEXTUAL_KEY_TO_CODE,
   isReservedShortcutKeys,
   isValidKeyCode,
-  normalizePhysicalCode,
+  keyCodeOf,
 } from "./keyCodes";
 import {
   SHORTCUTS,
@@ -14,8 +14,8 @@ import {
   type ShortcutKeys,
 } from "./registry";
 
-/** A single-key user override using platform-abstract `mod` semantics and
- *  physical `KeyboardEvent.code`. */
+/** A single-key user override using platform-abstract `mod` semantics and a
+ *  `code` resolved by `keyCodeOf`. */
 export interface CustomShortcutKeys {
   mod?: boolean;
   shift?: boolean;
@@ -67,6 +67,7 @@ export function keysFor(
 export interface KeyChord {
   code: string;
   key?: string;
+  keyCode?: number;
   metaKey: boolean;
   ctrlKey: boolean;
   shiftKey: boolean;
@@ -81,7 +82,7 @@ export function matchesEvent(
 ): boolean {
   const keys = keysFor(shortcut, isMac, overrides);
   if (!keys) return false;
-  const code = normalizePhysicalCode(event);
+  const code = keyCodeOf(event);
   if (!code) return false;
   const codes = Array.isArray(keys.code) ? keys.code : [keys.code];
   if (!codes.includes(code)) return false;
@@ -108,7 +109,7 @@ export function matchesContextualEvent(
   isMac: boolean,
 ): boolean {
   const code =
-    normalizePhysicalCode(event) || (event.key ? (CONTEXTUAL_KEY_TO_CODE[event.key] ?? "") : "");
+    keyCodeOf(event) || (event.key ? (CONTEXTUAL_KEY_TO_CODE[event.key] ?? "") : "");
   if (!code) return false;
   return matchesEvent(shortcut, { ...event, code }, isMac);
 }
@@ -131,7 +132,7 @@ const TERMINAL_SAFE_CTRL_SHIFT_CODE_RE =
  *  (`Tab` / `Shift+Tab`), or chords using the non-primary modifier (`Ctrl` on
  *  macOS, `Meta` on Windows/Linux). */
 export function chordFromKeyboardEvent(event: KeyChord, isMac: boolean): CustomShortcutKeys | null {
-  const code = normalizePhysicalCode(event);
+  const code = keyCodeOf(event);
   if (!code || !isValidKeyCode(code)) return null;
   const mod = isMac ? event.metaKey : event.ctrlKey;
   const otherMod = isMac ? event.ctrlKey : event.metaKey;

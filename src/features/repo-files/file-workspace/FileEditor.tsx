@@ -154,7 +154,7 @@ export function FileEditor({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      // Matched by physical key through the registry, like every shortcut, so
+      // Matched through the registry, like every shortcut, so
       // it works on any layout and uses only this platform's modifier.
       if (SAVE && matchesEvent(SAVE, e, isMac)) {
         // Only claim the shortcut when there's actually something to save.

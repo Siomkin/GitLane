@@ -1,7 +1,7 @@
 import { isMac } from "@/lib/platform";
 import {
   matchesEvent,
-  normalizePhysicalCode,
+  keyCodeOf,
   shortcutById,
   ShortcutId,
   type ShortcutKeys,
@@ -33,7 +33,7 @@ export function canHandleDifferenceShortcut(event: KeyboardEvent): boolean {
  * otherwise `null`. */
 export function matchDifferenceNavDirection(event: KeyboardEvent): 1 | -1 | null {
   if (!matchesEvent(DIFFERENCE_NAV, event, isMac)) return null;
-  return normalizePhysicalCode(event) === "ArrowUp" ? -1 : 1;
+  return keyCodeOf(event) === "ArrowUp" ? -1 : 1;
 }
 
 /** Derive the single-direction `ShortcutKeys` for Previous (`-1`) or Next (`1`)

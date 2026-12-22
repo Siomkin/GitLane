@@ -20,9 +20,9 @@ Settings → Keyboard Shortcuts SHALL allow rebinding every single-chord global 
 - **WHEN** the user inspects a contextual shortcut (such as Save the open file or Submit the focused form) or the tab 1–9 range shortcut
 - **THEN** the row is shown as read-only and offers no recording or reset control
 
-### Requirement: Recording captures physical key chords, cancels on Escape, and resets on Delete or Backspace
+### Requirement: Recording captures printed key chords, cancels on Escape, and resets on Delete or Backspace
 
-While recording, a non-modifier keypress (with optional platform modifier, Shift, or Alt, excluding reserved `Tab` and `Shift+Tab`) SHALL be captured as the shortcut chord. Modifier-only keys keep recording active, `Escape` cancels without closing Settings, and unmodified `Backspace` or `Delete` restores the default.
+While recording, a non-modifier keypress (with optional platform modifier, Shift, or Alt, excluding reserved `Tab` and `Shift+Tab`) SHALL be captured as the shortcut chord by the character printed on the key. Modifier-only keys keep recording active, `Escape` cancels without closing Settings, and unmodified `Backspace` or `Delete` restores the default.
 
 #### Scenario: Capturing a modified chord
 - **GIVEN** the Push shortcut row is in recording mode on macOS
@@ -31,7 +31,7 @@ While recording, a non-modifier keypress (with optional platform modifier, Shift
 
 #### Scenario: Capturing a bare single-key shortcut
 - **GIVEN** the Pull shortcut row is in recording mode
-- **WHEN** the user presses the physical L key without modifiers
+- **WHEN** the user presses the key labelled L without modifiers
 - **THEN** Pull is bound to L and recording ends
 
 #### Scenario: Pressing a modifier alone does not finish recording
@@ -59,6 +59,11 @@ While recording, a non-modifier keypress (with optional platform modifier, Shift
 - **GIVEN** the Push shortcut has a custom binding and its row is in recording mode
 - **WHEN** the user presses Push's default chord
 - **THEN** Push is restored to its default binding and is no longer marked as modified
+
+#### Scenario: Recording on a French keyboard shows the pressed letter
+- **GIVEN** the Push shortcut row is in recording mode and the active layout is French
+- **WHEN** the user presses ⌘ with the key labelled A and Alt
+- **THEN** Push is bound to ⌘⌥A and the row displays ⌘⌥A
 
 ### Requirement: Conflicting bindings prompt for replacement or re-entry
 
