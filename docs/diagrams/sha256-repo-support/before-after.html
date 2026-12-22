@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>#795 — Opening and reading SHA-256 repositories</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Geist', system-ui, sans-serif; background: #f5f5f5; color: #2d3142; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 2rem; }
+    .frame { max-width: 1128px; width: 100%; padding: 24px; background: #f5f5f5; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: #4f5d75; margin-bottom: 0.45rem; }
+    h1 { font-family: 'Instrument Serif', serif; font-size: 2rem; font-weight: 400; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 1.25rem; }
+    svg { width: 100%; min-width: 1080px; display: block; }
+    .name { font: 600 13px 'Geist', sans-serif; fill: #2d3142; text-anchor: middle; }
+    .sub { font: 400 10px 'Geist Mono', monospace; fill: #4f5d75; text-anchor: middle; }
+    .panel { font: 600 10.5px 'Geist Mono', monospace; letter-spacing: 0.08em; fill: #4f5d75; }
+    .note { font: 400 11.5px 'Geist', sans-serif; fill: #4f5d75; }
+    .tag { font: 600 8.5px 'Geist Mono', monospace; fill: #ffffff; text-anchor: middle; }
+    .box { fill: #f9fafb; stroke: #cbd2df; stroke-width: 1.2; }
+    .focal { fill: #fff5f2; stroke: #bf4520; stroke-width: 1.8; }
+    .line { fill: none; stroke: #4f5d75; stroke-width: 1.5; }
+    .main { fill: none; stroke: #bf4520; stroke-width: 1.8; }
+  </style>
+</head>
+<body>
+  <figure class="frame" data-export>
+    <p class="eyebrow">#795 · Before / after</p>
+    <h1>How GitLane opens and reads SHA-256 repositories</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1080 488" role="img" aria-labelledby="before-after-title before-after-desc" xmlns="http://www.w3.org/2000/svg">
+        <title id="before-after-title">Opening SHA-256 repositories, before and after</title>
+        <desc id="before-after-desc">Before, libgit2 had no SHA-256 support and the repository failed to open; now it opens, and object ids are parsed in the repository's own format by parse_oid or through RepositoryScope.object_format.</desc>
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,2 L9,5 L1,8 Z" fill="#4f5d75" /></marker>
+          <marker id="arr-acc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,2 L9,5 L1,8 Z" fill="#bf4520" /></marker>
+        </defs>
+
+        <rect x="8" y="8" width="1064" height="124" rx="10" fill="#ffffff" stroke="#d5d9e2" stroke-width="1.2" />
+        <text x="24" y="32" class="panel">BEFORE</text>
+        <line x1="220" y1="84" x2="276" y2="84" class="line" marker-end="url(#arr)" />
+        <line x1="500" y1="84" x2="576" y2="84" class="line" marker-end="url(#arr)" />
+        <rect x="24" y="48" width="196" height="72" rx="8" class="box" />
+        <text x="122" y="80" class="name">SHA-256 repository</text>
+        <text x="122" y="100" class="sub">64-character ids</text>
+        <rect x="276" y="48" width="224" height="72" rx="8" class="box" />
+        <text x="388" y="80" class="name">open()</text>
+        <text x="388" y="100" class="sub">libgit2 built for SHA-1 only</text>
+        <rect x="576" y="48" width="480" height="72" rx="8" class="box" stroke-dasharray="5 3" />
+        <text x="816" y="80" class="name">Repository does not open</text>
+        <text x="816" y="100" class="sub">unknown object format 'sha256'</text>
+
+        <rect x="8" y="148" width="1064" height="244" rx="10" fill="#ffffff" stroke="#d5d9e2" stroke-width="1.2" />
+        <text x="24" y="172" class="panel">AFTER</text>
+        <line x1="220" y1="280" x2="276" y2="280" class="main" marker-end="url(#arr-acc)" />
+        <path d="M 500 264 L 530 264 Q 538 264 538 256 L 538 232 Q 538 224 546 224 L 576 224" class="main" marker-end="url(#arr-acc)" />
+        <path d="M 500 296 L 530 296 Q 538 296 538 304 L 538 328 Q 538 336 546 336 L 576 336" class="line" marker-end="url(#arr)" />
+        <line x1="840" y1="224" x2="888" y2="224" class="main" marker-end="url(#arr-acc)" />
+        <line x1="840" y1="336" x2="888" y2="336" class="line" marker-end="url(#arr)" />
+        <rect x="24" y="240" width="196" height="80" rx="8" class="box" />
+        <text x="122" y="276" class="name">Any repository</text>
+        <text x="122" y="296" class="sub">SHA-1 or SHA-256</text>
+        <rect x="276" y="240" width="224" height="80" rx="8" class="box" />
+        <text x="388" y="268" class="name">open()</text>
+        <text x="388" y="288" class="sub">libgit2 + unstable-sha256</text>
+        <text x="388" y="306" class="sub">knows object_format()</text>
+        <rect x="576" y="184" width="264" height="80" rx="8" class="focal" />
+        <rect x="796" y="192" width="36" height="16" rx="2" fill="#bf4520" /><text x="814" y="203" class="tag">NEW</text>
+        <text x="708" y="220" class="name">parse_oid(repo, oid)</text>
+        <text x="708" y="242" class="sub">parses in the repository's format</text>
+        <rect x="576" y="296" width="264" height="80" rx="8" class="box" />
+        <rect x="796" y="304" width="36" height="16" rx="2" fill="#4f5d75" /><text x="814" y="315" class="tag">NEW</text>
+        <text x="708" y="336" class="name">RepositoryScope.object_format</text>
+        <text x="708" y="358" class="sub">format kept with the lease scope</text>
+        <rect x="888" y="184" width="168" height="80" rx="8" class="box" />
+        <text x="972" y="212" class="name">Reads and checks</text>
+        <text x="972" y="232" class="sub">graph · diffs · files</text>
+        <text x="972" y="248" class="sub">restore · squash</text>
+        <rect x="888" y="296" width="168" height="80" rx="8" class="box" />
+        <text x="972" y="332" class="name">Safety leases</text>
+        <text x="972" y="352" class="sub">discard all · hard reset</text>
+
+        <text x="16" y="420" class="note">Opening alone was not enough: Oid::from_str always parses as SHA-1 and rejects 64-character ids.</text>
+        <text x="16" y="438" class="note">SHA-1 repositories take the same path with 40-character ids.</text>
+        <rect x="16" y="460" width="12" height="12" rx="2" class="focal" />
+        <text x="36" y="470" class="note">Main fix</text>
+        <rect x="108" y="460" width="12" height="12" rx="2" class="box" />
+        <text x="128" y="470" class="note">Other step or result</text>
+        <rect x="268" y="460" width="12" height="12" rx="2" class="box" stroke-dasharray="3 2" />
+        <text x="288" y="470" class="note">Failure</text>
+      </svg>
+    </div>
+  </figure>
+</body>
+</html>
