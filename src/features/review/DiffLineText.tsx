@@ -34,9 +34,10 @@ export function DiffLineText({
         <button
           type="button"
           onClick={() => setShown({ content, limit: limit * 2 })}
-          className="block font-sans text-[11.5px] font-medium text-[color:var(--accent)] hover:underline"
+          className="block text-[11.5px] font-medium text-[color:var(--accent)] hover:underline"
         >
-          {t("diff.showMoreOfLine")}
+          {/* App.css's `button { font-family: inherit }` beats a font class on the button. */}
+          <span className="font-sans">{t("diff.showMoreOfLine")}</span>
         </button>
       )}
     </>
