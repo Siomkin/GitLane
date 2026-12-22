@@ -10,7 +10,7 @@ use std::path::Path;
 
 use git2::{ObjectType, Oid, Repository};
 
-use crate::git::read::open;
+use crate::git::read::{open, parse_oid};
 use crate::git::worktree_fs::{WorktreeLeafFingerprint, fingerprint_worktree_leaf};
 
 use super::cli::run_git_literal_paths;
@@ -43,12 +43,13 @@ pub fn worktree_differs_from_commit(
         // the link, so hash the target in-process instead.
         Ok((WorktreeLeafFingerprint::Symlink { target, .. }, _)) => {
             let work_oid =
-                Oid::hash_object(ObjectType::Blob, &target).map_err(|e| e.to_string())?;
+                Oid::hash_object_ext(ObjectType::Blob, &target, repository.object_format())
+                    .map_err(|e| e.to_string())?;
             Ok(work_oid != blob_oid)
         }
         Ok((WorktreeLeafFingerprint::Regular { .. }, _)) => {
             let hashed = run_git_literal_paths(repo, &["hash-object", "--", &relative])?;
-            let work_oid = Oid::from_str(hashed.trim()).map_err(|e| e.to_string())?;
+            let work_oid = parse_oid(&repository, hashed.trim()).map_err(|e| e.to_string())?;
             Ok(work_oid != blob_oid)
         }
         Ok((WorktreeLeafFingerprint::Other { .. }, _)) => Ok(true),
@@ -119,7 +120,7 @@ fn commit_path_blob_oid_in(
 ) -> Result<(Oid, String), String> {
     ensure_exact_oid(commit_oid)?;
     ensure_operand(commit_oid)?;
-    let oid = Oid::from_str(commit_oid).map_err(|e| e.to_string())?;
+    let oid = parse_oid(repository, commit_oid).map_err(|e| e.to_string())?;
     let commit = repository
         .find_commit(oid)
         .map_err(|e| format!("Couldn't resolve commit: {e}"))?;

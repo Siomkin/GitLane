@@ -1,9 +1,11 @@
 //! Ancestry-ordering the picked commits so the union diff derives the right
 //! base/head regardless of commit timestamps.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet};
 
 use git2::{Commit, Oid, Repository, Sort};
+
+use crate::git::read::parse_oid;
 
 /// Resolve the selected oids to commits ordered **oldest first by ancestry**, so
 /// a parent always precedes its descendant regardless of commit timestamps —
@@ -21,7 +23,7 @@ pub(super) fn ordered_commits<'r>(
 ) -> Result<Vec<Commit<'r>>, git2::Error> {
     let mut commits: Vec<Commit<'r>> = Vec::with_capacity(oids.len());
     for oid in oids {
-        commits.push(repo.find_commit(Oid::from_str(oid)?)?);
+        commits.push(repo.find_commit(parse_oid(repo, oid)?)?);
     }
     let ids: Vec<Oid> = commits.iter().map(|c| c.id()).collect();
 
@@ -42,8 +44,8 @@ pub(super) fn ordered_commits<'r>(
             walk.hide(parent)?;
         }
     }
-    let wanted: HashSet<Oid> = ids.iter().copied().collect();
-    let mut position: HashMap<Oid, usize> = HashMap::with_capacity(wanted.len());
+    let wanted: BTreeSet<Oid> = ids.iter().copied().collect();
+    let mut position: BTreeMap<Oid, usize> = BTreeMap::new();
     for (index, oid) in walk.enumerate() {
         let oid = oid?;
         if wanted.contains(&oid) {

@@ -12,7 +12,7 @@ use git2::{ObjectType, Oid, Status, TreeWalkMode, TreeWalkResult};
 use std::collections::BTreeSet;
 
 use crate::git::file_state;
-use crate::git::read::open;
+use crate::git::read::{open, parse_oid};
 use crate::git::types::{RepoFileContent, RepoFileTextError, RepoFiles};
 use crate::git::worktree_fs::open_worktree_file;
 
@@ -92,7 +92,7 @@ fn find_commit<'repo>(
     repo: &'repo git2::Repository,
     oid: &str,
 ) -> Result<git2::Commit<'repo>, git2::Error> {
-    let oid = Oid::from_str(oid)?;
+    let oid = parse_oid(repo, oid)?;
     repo.find_commit(oid)
 }
 

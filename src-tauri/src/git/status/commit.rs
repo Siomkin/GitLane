@@ -1,8 +1,8 @@
 //! Commit file-list and per-file commit diff reads.
 
-use git2::{DiffOptions, Oid, Repository};
+use git2::{DiffOptions, Repository};
 
-use crate::git::read::open;
+use crate::git::read::{open, parse_oid};
 use crate::git::types::{ChangeStatus, DiffWhitespace, FileChange, FileDiff};
 
 use super::diff::{
@@ -16,7 +16,7 @@ fn commit_trees<'repo>(
     repo: &'repo Repository,
     oid: &str,
 ) -> Result<(git2::Tree<'repo>, Option<git2::Tree<'repo>>), git2::Error> {
-    let oid = Oid::from_str(oid)?;
+    let oid = parse_oid(repo, oid)?;
     let commit = repo.find_commit(oid)?;
     let tree = commit.tree()?;
     let parent = commit.parent(0).ok().and_then(|p| p.tree().ok());
@@ -27,7 +27,7 @@ fn commit_trees<'repo>(
 /// root commit). Stash commits union worktree, index, and untracked parents.
 pub fn commit_files(path: &str, oid: &str) -> Result<Vec<FileChange>, git2::Error> {
     let repo = open(path)?;
-    let parsed = Oid::from_str(oid)?;
+    let parsed = parse_oid(&repo, oid)?;
     let commit = repo.find_commit(parsed)?;
     if super::stash::is_stash_oid(&repo, commit.id()) {
         return super::stash::stash_files(&repo, &commit);
@@ -49,7 +49,7 @@ pub fn commit_file_diff(
     layout: DiffLayout,
 ) -> Result<FileDiff, git2::Error> {
     let repo = open(path)?;
-    let parsed = Oid::from_str(oid)?;
+    let parsed = parse_oid(&repo, oid)?;
     let commit = repo.find_commit(parsed)?;
     if super::stash::is_stash_oid(&repo, commit.id()) {
         return super::stash::stash_file_diff(&repo, &commit, file, limit, whitespace, layout);

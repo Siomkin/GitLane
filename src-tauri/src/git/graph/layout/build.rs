@@ -1,7 +1,7 @@
 //! The graph walk: revwalk seeding, stash interleaving, lane assignment, and
 //! edge resolution.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet};
 use std::time::{Duration, Instant};
 
 use git2::{Oid, Repository, Sort};
@@ -156,7 +156,7 @@ fn push_stash_node(
     lanes: &mut Vec<Option<Lane>>,
     lane_count: &mut usize,
     nodes: &mut Vec<CommitNode>,
-    pos_of: &mut HashMap<Oid, (usize, usize)>,
+    pos_of: &mut BTreeMap<Oid, (usize, usize)>,
     pending_edges: &mut Vec<(usize, usize, usize, Oid)>,
 ) {
     let row = nodes.len();
@@ -232,10 +232,9 @@ pub fn build_profiled(
     let revwalk_elapsed = revwalk_started.elapsed();
 
     let refs_map_started = Instant::now();
-    let mut visible_oids: HashSet<Oid> = HashSet::with_capacity(oids.len());
-    visible_oids.extend(oids.iter().copied());
+    let visible_oids: BTreeSet<Oid> = oids.iter().copied().collect();
     let head_oid_raw = scanned_refs.head_oid();
-    let mut refs_map: HashMap<Oid, Vec<RefLabel>> =
+    let mut refs_map: BTreeMap<Oid, Vec<RefLabel>> =
         scanned_refs.into_ref_map(&visible_oids, oid_to_hex);
     let head = head_oid_raw.map(oid_to_hex);
     let head_target = head_oid_raw.filter(|oid| visible_oids.contains(oid));
@@ -248,7 +247,7 @@ pub fn build_profiled(
         .map(|oid| vec![Some(Lane::cont(oid))])
         .unwrap_or_default();
     let mut nodes: Vec<CommitNode> = Vec::with_capacity(total_nodes);
-    let mut pos_of: HashMap<Oid, (usize, usize)> = HashMap::with_capacity(total_nodes);
+    let mut pos_of: BTreeMap<Oid, (usize, usize)> = BTreeMap::new();
     let mut pending_edges: Vec<(usize, usize, usize, Oid)> = Vec::with_capacity(total_nodes);
     let mut parents_buf: Vec<Oid> = Vec::with_capacity(4);
     let mut lane_count = 0usize;

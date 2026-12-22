@@ -364,6 +364,7 @@ mod tests {
             gitdir_identity: identity,
             commondir_identity: identity,
             is_worktree: true,
+            object_format: git2::ObjectFormat::Sha1,
         }
     }
 

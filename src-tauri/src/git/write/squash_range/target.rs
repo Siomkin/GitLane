@@ -5,7 +5,7 @@ pub(super) fn ensure_target(repo: &str, branch: &str, expected: &str) -> Result<
     let reference = repository
         .find_reference(&format!("refs/heads/{branch}"))
         .map_err(|e| read_error(branch, &e))?;
-    let oid = git2::Oid::from_str(expected).map_err(|e| e.to_string())?;
+    let oid = crate::git::read::parse_oid(&repository, expected).map_err(|e| e.to_string())?;
     // Symbolic refs have no direct target, even if they resolve to this oid.
     if reference.target() != Some(oid) {
         return Err("Target branch changed. Refresh and try again.".to_string());

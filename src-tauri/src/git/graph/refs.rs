@@ -1,9 +1,10 @@
 //! Ref and HEAD labels for visible graph commits, plus single-pass revwalk seeding.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet};
 
 use git2::{ObjectType, Oid, Repository};
 
+use crate::git::read::parse_oid;
 use crate::git::types::RefLabel;
 
 #[derive(Clone, Copy)]
@@ -45,10 +46,10 @@ impl ScannedRefs {
 
     pub(super) fn into_ref_map(
         self,
-        visible_oids: &HashSet<Oid>,
+        visible_oids: &BTreeSet<Oid>,
         hex: fn(Oid) -> String,
-    ) -> HashMap<Oid, Vec<RefLabel>> {
-        let mut map: HashMap<Oid, Vec<RefLabel>> = HashMap::new();
+    ) -> BTreeMap<Oid, Vec<RefLabel>> {
+        let mut map: BTreeMap<Oid, Vec<RefLabel>> = BTreeMap::new();
         for entry in self.refs {
             if !visible_oids.contains(&entry.oid) {
                 continue;
@@ -95,7 +96,7 @@ pub(super) fn scan_refs_and_seed(repo: &Repository, walk: &mut git2::Revwalk<'_>
 /// appear. Every seed failure is tolerated; an empty walk simply yields an
 /// empty graph rather than aborting the read.
 fn seed_from_refs(repo: &Repository, walk: &mut git2::Revwalk<'_>, collect: bool) -> ScannedRefs {
-    let mut seeded: HashSet<Oid> = HashSet::new();
+    let mut seeded: BTreeSet<Oid> = BTreeSet::new();
     let mut collected: Vec<RawRef> = Vec::new();
     let odb = repo.odb().ok();
 
@@ -204,7 +205,7 @@ fn seed_from_refs(repo: &Repository, walk: &mut git2::Revwalk<'_>, collect: bool
             let Ok(Some(name)) = name else { continue };
             let head_path = repo.commondir().join("worktrees").join(name).join("HEAD");
             if let Ok(contents) = std::fs::read_to_string(head_path)
-                && let Ok(oid) = Oid::from_str(contents.trim())
+                && let Ok(oid) = parse_oid(repo, contents.trim())
                 && seeded.insert(oid)
             {
                 let _ = walk.push(oid);
@@ -216,7 +217,7 @@ fn seed_from_refs(repo: &Repository, walk: &mut git2::Revwalk<'_>, collect: bool
     // (`<commondir>/HEAD`) needs the same detached-form seed.
     if repo.is_worktree()
         && let Ok(contents) = std::fs::read_to_string(repo.commondir().join("HEAD"))
-        && let Ok(oid) = Oid::from_str(contents.trim())
+        && let Ok(oid) = parse_oid(repo, contents.trim())
         && seeded.insert(oid)
     {
         let _ = walk.push(oid);

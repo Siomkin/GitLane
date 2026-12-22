@@ -15,7 +15,7 @@ use crate::num::u64_from_usize;
 use std::ffi::{OsStr, OsString};
 use std::path::PathBuf;
 
-use git2::{Oid, Repository};
+use git2::{ObjectFormat, Oid, Repository};
 use sha2::{Digest, Sha256};
 
 #[cfg(unix)]
@@ -120,6 +120,7 @@ pub(super) struct RepositoryScope {
     pub(super) gitdir_identity: WorktreeDirectoryIdentity,
     pub(super) commondir_identity: WorktreeDirectoryIdentity,
     pub(super) is_worktree: bool,
+    pub(super) object_format: ObjectFormat,
 }
 
 /// Pin a git invocation to a captured scope with explicit `--git-dir` and
@@ -209,6 +210,7 @@ pub(super) fn discover_scope(repo: &str) -> Result<(Repository, RepositoryScope)
         ))
     })?;
     let is_worktree = repository.is_worktree();
+    let object_format = repository.object_format();
     Ok((
         repository,
         RepositoryScope {
@@ -219,6 +221,7 @@ pub(super) fn discover_scope(repo: &str) -> Result<(Repository, RepositoryScope)
             gitdir_identity,
             commondir_identity,
             is_worktree,
+            object_format,
         },
     ))
 }
@@ -369,7 +372,7 @@ pub(super) fn effective_head_tree_oid(
             "Git returned a malformed HEAD tree object id.".to_string(),
         ));
     }
-    let oid = Oid::from_str(value).map_err(|_| {
+    let oid = Oid::from_str_ext(value, scope.object_format).map_err(|_| {
         LeaseError::Worded("Git returned a malformed HEAD tree object id.".to_string())
     })?;
     Ok(Some(oid.to_string()))

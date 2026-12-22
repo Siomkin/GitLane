@@ -91,8 +91,8 @@ Landing is `--store landing` (referenced read-only). Capability IDs are nested (
 Requires `openspec >= 2.1.0`; skills live globally in `~/.agents/skills/openspec-*` (don't select
 per-tool adapters in `openspec init`/`update`). Docs-only or pure-refactor changes may `skip_specs`.
 
-## Jira & commits
+## Issues & commits
 
-Tracked in Jira under project key `GL`. Prefix branches, commit messages, and PR titles with the
-issue key when one exists (`GL-12 Short summary` or `GL-12 feat(scope): Short summary`); omit the
-key otherwise. Atlassian site/board connection details live in uncommitted `CLAUDE.local.md`.
+Tracked in GitHub Issues. End commit messages and PR titles with the issue number when one exists
+(`feat(scope): Short summary (#123)`), and put `Closes #123` in the PR description. Omit the
+number otherwise.

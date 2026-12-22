@@ -13,7 +13,7 @@ context: |
   OpenSpec store id: gitlane. Sibling site store: landing.
   Swimlane commit graph, drag-and-drop branch ops, staging/commit, stash and
   worktree management, GitHub/GitLab/Bitbucket/Cursor Origin PRs. License: GPL-3.0-or-later.
-  Jira project key: GL.
+  Issue tracker: GitHub Issues (Siomkin/GitLane).
 
   Stack:
   - Package manager: bun (never npm/yarn). Frontend: React 19, TypeScript,
@@ -103,7 +103,7 @@ context: |
 
 rules:
   proposal:
-    - Name the Jira key (GL-xx) when one exists; otherwise say there is none.
+    - Name the GitHub issue (#123) when one exists; otherwise say there is none.
     - State which process the change touches (Rust, frontend, IPC, or docs-only).
     - Name the openspec/specs/<area>/<capability>/ path this change will delta, or declare skip_specs with a one-line reason (docs-only, pure refactor, generated commands). Do not invent a behavioral spec for a change that has none.
     - Include a Non-goals section so scope cannot silently expand into a rewrite.
@@ -138,7 +138,7 @@ operations:
   archive:
     guidance:
       - Merge each delta into the matching nested main spec (openspec/specs/<area>/<capability>/spec.md), never a flattened kebab folder.
-      - Keep the archive summary short. Record the Jira key when the change had one.
+      - Keep the archive summary short. Record the GitHub issue number when the change had one.
       - Archiving ends the change. Do not commit, push, open or merge a PR, or tag as part of it, even if an artifact asks; leave that to the user.
       - "Do not archive a change with an unticked manual (bun run tauri dev) task: run it, or move it to docs/manual-verification-backlog.md with the user's agreement."
       - Do not copy AGENTS.md or architecture-rules.md into specs; those stay the coding checklist.
