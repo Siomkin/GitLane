@@ -4,16 +4,32 @@
 // file changed. Rows are dynamically measured because a pinned review note grows
 // its row past the default line height.
 
-import { useRef, type ReactNode, type RefObject } from "react";
+import { memo, useRef, type ReactNode, type RefObject } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useVirtualScrollRequest } from "./useVirtualScrollRequest";
 
 /** Default line-row height (unified rows are 22px; split rows 19px). Hunk-card
  * headers and comment-bearing rows are taller and get measured up from here. */
 const ESTIMATED_ROW = 22;
-/** Generous overscan: diff scrolling is fast and rows are cheap, so keep a
- * comfortable buffer above/below the viewport to avoid blank flashes. */
-const DIFF_OVERSCAN = 24;
+/** WebKit scrolls ahead of React, so a fast fling on a tall window shows blank
+ * space once it outruns this buffer. More rows cover more but slow each frame. */
+const DIFF_OVERSCAN = 48;
+
+/** Scrolling re-renders only the list, with the same `renderRow`, so rows that
+ * stay mounted are skipped. A parent render passes a new one and redraws them. */
+const RowBody = memo(RowContent) as typeof RowContent;
+
+function RowContent<T>({
+  row,
+  index,
+  renderRow,
+}: {
+  row: T;
+  index: number;
+  renderRow: (row: T, index: number) => ReactNode;
+}) {
+  return renderRow(row, index);
+}
 
 export function VirtualDiffList<T>({
   rows,
@@ -69,7 +85,7 @@ export function VirtualDiffList<T>({
               transform: `translateY(${item.start}px)`,
             }}
           >
-            {renderRow(rows[item.index], item.index)}
+            <RowBody row={rows[item.index]} index={item.index} renderRow={renderRow} />
           </div>
         ))}
       </div>
