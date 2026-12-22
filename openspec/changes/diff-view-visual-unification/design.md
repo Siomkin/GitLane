@@ -2,7 +2,7 @@
 
 ## Context
 
-GitLane's diff views (`UnifiedDiff`, `SplitDiff`, `VirtualUnifiedDiffBody`, `UnifiedDiffBody`, `IncludeReview`, `ReviewWorkspace`, `ReviewHeader`) render diffs via `@tanstack/react-virtual` (`VirtualDiffList`). Because rows are virtualized and rendered as independent siblings, block-level treatments (like focused hunk borders and full-file run headers) must be expressed as row-level metadata rather than DOM wrappers around all lines of a hunk.
+GitLane's diff views (`UnifiedDiff`, `SplitDiff`, `VirtualUnifiedDiffBody`, `UnifiedDiffBody`, `IncludeReview`, `ReviewWorkspace`, `ReviewHeader`) render diffs via `@tanstack/react-virtual` (`VirtualDiffList`). Because rows are virtualized and rendered as independent siblings—and because code columns and line numbers must stay strictly vertically aligned across the entire file—active difference cues belong on the flush header/run-header row rather than inset DOM wrappers around code lines.
 
 This is a **frontend-only** change:
 - **Engine:** None (no `libgit2` reads, `git` CLI writes, or `forge::context()` changes).
@@ -36,17 +36,16 @@ This is a **frontend-only** change:
 - In `diffRows.ts`, add a pure helper `spliceFullFileRunHeaders` that scans contiguous non-`ctx` runs when `hideHunkHeaders` is true and inserts a lightweight `kind: "run-header"` row before each run carrying `{ runIndex, totalRuns, addCount, delCount, startLine, endLine, hunkIndex, firstLineIndex }`. Update `UnifiedDisplayRow` / `SplitDisplayRow` (`contextExpand.ts`) and `diffFocus.ts` (`findUnifiedFocusRow` / `findSplitFocusRow`) so a `Full file` focus target (`focus.lineIndex != null` with a preceding `run-header`) resolves to the `run-header` row, keeping the label badge and top accent border inside the viewport on tall runs.
 - Render `run-header` rows via a shared `DiffRunHeader` component (`Change N of M · +a −d · lines X–Y`) across `UnifiedDiff`, `SplitDiff`, and `VirtualUnifiedDiffBody` (Compare and File History `DiffPane`). Context lines remain dimmed (`dimContext`).
 
-### 3. Virtualizer-aware focused hunk / run framing + scroll-away clear (`§3`)
-- Because `VirtualDiffList` renders flat sibling rows, compute the focused row index range `[startRow, endRow]` and per-row boundary flags (`focusBlock: "none" | "single" | "first" | "middle" | "last"`) purely in `diffRows.ts` across all three navigation shapes:
-  1. **`Changes` hunk focus** (`hideHunkHeaders = false`, `focus.lineIndex == null`): frame from the hunk's `HunkCardHeader` through its last row, showing the active amber `Hunk N of M` badge in `HunkCardHeader`.
-  2. **`IncludeReview` sub-hunk difference focus** (`hideHunkHeaders = false`, `focus.lineIndex != null`): because one Git hunk can contain multiple `Difference` blocks, frame only the contiguous non-`ctx` run (or `Difference` span) starting at `(focus.hunkIndex, focus.lineIndex)` rather than the entire hunk, displaying the active `Change N of M` badge using the difference ordinal/total passed from `IncludeReview`.
-  3. **`Full file` run focus** (`hideHunkHeaders = true`, `focus.lineIndex != null`): frame from the matching `run-header` row through the last changed row of that run, showing the active amber `Change N of M` badge in `DiffRunHeader`.
-- Apply focus-frame styling on an **outer row wrapper** outside `UnifiedLine` and `SplitLine` (so it never collides with the inline `borderLeft: 3px solid ...` add/del rails inside `UnifiedLine` and `SplitHalf`):
-  - `"first"` / `"single"`: top `2px` inset `var(--accent)` box-shadow, top rounded corners, left/right dashed amber border (`border-amber-400/60`).
-  - `"middle"`: left/right dashed amber border + subtle warm wash (`bg-amber-400/[0.03]`).
-  - `"last"` / `"single"`: bottom `2px` inset `var(--accent)` box-shadow, bottom rounded corners, left/right dashed amber border.
-  - When `UnifiedDiff` renders with `gutter` (`IncludeReview`), wrap the full row (including the `44px` gutter) so left/right borders stay flush with headers and `SplitDiff`.
-- **Scroll-away clear inside `VirtualDiffList` without fighting programmatic scroll or overscan:** Own the programmatic-scroll guard and viewport-visibility check inside `VirtualDiffList.tsx` alongside `useVirtualScrollRequest` via optional `focusedRange?: { start: number; end: number } | null` and `onFocusScrolledOut?: () => void`. Mark a short programmatic-scroll guard whenever `useVirtualScrollRequest` calls `scrollToIndex`. On user-initiated scroll events outside that guard, check whether `[start, end]` is completely outside the **actual viewport bounds** (`scrollTop` .. `scrollTop + clientHeight` against `virtualizer.measurementsCache[start].start` / `measurementsCache[end].end`, or `virtualizer.range` — never `getVirtualItems()`, which includes `DIFF_OVERSCAN = 24` / ~528px each way). When out of view, call `onFocusScrolledOut` to clear the local `focusFrameVisible` flag in `UnifiedDiff`, `SplitDiff`, and `VirtualUnifiedDiffBody`; re-enable `focusFrameVisible` whenever `focusScrollKey(focus)` changes.
+### 3. Flush active-header highlight + scroll-away clear (`§3`)
+- Keep all code rows 100% full-width with zero horizontal inset, zero side borders, and zero outer card wrappers so line numbers, add/del left rails, signs, code indentation, and the split/Include center divider remain strictly vertically aligned from top to bottom of the file.
+- Compute the focused row range `[startRow, endRow]` and active header row index purely in `diffRows.ts` across all three navigation shapes:
+  1. **`Changes` hunk focus** (`hideHunkHeaders = false`, `focus.lineIndex == null`): mark the hunk's `HunkCardHeader` active with plain `font-semibold text-[color:var(--accent)]` `Hunk N of M` text.
+  2. **`IncludeReview` sub-hunk difference focus** (`hideHunkHeaders = false`, `focus.lineIndex != null`): mark the owning `HunkCardHeader` active with `Diff N of M` (using the difference ordinal/total passed from `IncludeReview`) and track the focused difference's row span `[startRow, endRow]` for scroll-away visibility.
+  3. **`Full file` run focus** (`hideHunkHeaders = true`, `focus.lineIndex != null`): mark the matching `DiffRunHeader` active with `Change N of M` and track the run's `[startRow, endRow]` span.
+- Style the active `HunkCardHeader` / `DiffRunHeader` cleanly and flush across the full row width:
+  - `bg-[var(--accent-soft)]` surface wash, `box-shadow: inset 0 2px 0 var(--accent)` top accent rule, and crisp neutral `border-b border-black/5 dark:border-white/5`.
+  - Plain `font-semibold text-[color:var(--accent)]` ordinal label (`Hunk 2 of 3`, `Change 2 of 3`, `Diff 2 of 3`) — no filled capsule pill; `4px`-radius (`rounded`) change-count chip matching `StatusPill`; and `h-9` (36px) header height with compact `h-6`/`h-7` `Stage hunk` pill so the button has generous vertical clearance and never touches the top accent rule.
+- **Scroll-away clear inside `VirtualDiffList` without fighting programmatic scroll or overscan:** Own the programmatic-scroll guard and viewport-visibility check inside `VirtualDiffList.tsx` alongside `useVirtualScrollRequest` via optional `focusedRange?: { start: number; end: number } | null` and `onFocusScrolledOut?: () => void`. Mark a short programmatic-scroll guard whenever `useVirtualScrollRequest` calls `scrollToIndex`. On user-initiated scroll events outside that guard, check whether `[start, end]` is completely outside the **actual viewport bounds** (`scrollTop` .. `scrollTop + clientHeight` against `virtualizer.measurementsCache[start].start` / `measurementsCache[end].end`, or `virtualizer.range` — never `getVirtualItems()`, which includes `DIFF_OVERSCAN = 24` / ~528px each way). When out of view, call `onFocusScrolledOut` to clear the local `focusHeaderVisible` flag in `UnifiedDiff`, `SplitDiff`, and `VirtualUnifiedDiffBody`; re-enable `focusHeaderVisible` whenever `focusScrollKey(focus)` changes.
 
 ### 4. Framed split pane headers + `sideLabels` derivation (`§4`)
 - Extract a dedicated `SplitPaneHeader.tsx` component modeling `SplitPane.tsx`'s `Pane` header:
@@ -75,14 +74,14 @@ This is a **frontend-only** change:
 Several touched files are already in the 200–380 line watch band:
 - `ReviewWorkspace.tsx` (379 lines) → extract `ReviewStatusFooter.tsx` and `reviewSideLabels.ts` so `ReviewWorkspace.tsx` drops below ~340 lines.
 - `SplitDiff.tsx` (339 lines) → extract `SplitPaneHeader.tsx` (~80 lines) so `SplitDiff.tsx` stays ~320–345 lines.
-- `DiffBody.tsx` (329 lines) → extract `HunkCardHeader.tsx` (hosting `HunkCardHeader` + `DiffRunHeader` + focus-row wrapper helpers) so `DiffBody.tsx` drops to ~270 lines.
-- `diffRows.ts` (113 lines) → add pure full-file run-header splicing + focus-range boundary calculation (~75 lines; stays well under 200).
+- `DiffBody.tsx` (329 lines) → extract `HunkCardHeader.tsx` (hosting `HunkCardHeader` + `DiffRunHeader`) so `DiffBody.tsx` drops to ~270 lines.
+- `diffRows.ts` (113 lines) → add pure full-file run-header splicing + focused row-range lookup (~55 lines; stays well under 200).
 - `VirtualDiffList.tsx` (78 lines) → add viewport-range focus scroll-out detection (~35 lines; stays well under 200).
 - Update `scripts/coverage-baseline.json` (via `bun run coverage:update`) if any extracted/moved file requires coverage baseline alignment, and add unit/UI tests for all new modules.
 
 ## Risks / Trade-offs
 
-- **Virtualizer row height estimation:** `run-header` rows (24–26px) and focused borders (2px inset `box-shadow`) must not cause scroll-jump jitter in `VirtualDiffList`. Using `box-shadow` for the 2px top/bottom accent rule avoids changing row box height at all, keeping `VirtualDiffList` measurements rock-solid.
+- **Virtualizer row height estimation:** `run-header` rows (24–26px) and active header top accent rules (`box-shadow: inset 0 2px 0 var(--accent)`) must not cause scroll-jump jitter in `VirtualDiffList`. Using inset `box-shadow` avoids changing row box height at all, keeping `VirtualDiffList` measurements rock-solid.
 - **Interaction with #793 (`diff-land-on-first-change`):** Both changes touch `ReviewWorkspace`, `IncludeReview`, and `diff-hunk-nav`. By reading `focus` / `hunkNav.index` from existing props/hooks without altering `useHunkNavigation`'s landing contract, this change composes cleanly whether #793 lands before or after #794.
 - **Existing tests asserting old markup:** `IncludeReview.test.tsx` (`"HEAD · 3059071"` combined label) will be updated for the split title/subtitle header, and rendering each footer notice in its own `<span>` keeps `ReviewWorkspace.test.tsx` notice assertions green.
 - **i18n completeness:** New UI strings (run label, focused hunk/change badges, pane titles/subtitles, footer action) must be added across all 7 locale files (`en`, `de`, `es`, `fr`, `ja`, `ru`, `zh-CN`) in `review.json` so `catalogParity.test.ts` passes.

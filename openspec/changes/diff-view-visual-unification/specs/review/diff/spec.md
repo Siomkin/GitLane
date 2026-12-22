@@ -26,18 +26,18 @@ Diff hunk headers SHALL use neutral surface styling aligned with the diff palett
 - **THEN** unchanged context lines are visually dimmed
 - **AND** each contiguous changed block displays an in-flow label identifying its ordinal position, added/removed counts, and line range without showing raw `@@` hunk headers
 
-### Requirement: Focused difference navigation frames the active block until dismissed
+### Requirement: Focused difference navigation highlights the active header until dismissed
 
-When the user navigates to a hunk or change run using previous/next difference navigation (or initial difference landing), the active block SHALL display a visible focus frame (top and bottom accent rules, amber dashed outline, and an active block badge such as `Hunk 2 of 3` or `Change 2 of 3`). The focus frame SHALL move when stepping to another difference and SHALL clear when the user manually scrolls away from the focused block.
+When the user navigates to a hunk or change run using difference navigation (or initial difference landing), the active block's header row SHALL display a flush active highlight (accent wash, top accent rule, and inline ordinal label such as `Hunk 2 of 3` or `Change 2 of 3`) while keeping code rows flush and vertically aligned. The highlight SHALL move when stepping and SHALL clear when manually scrolling away.
 
-#### Scenario: Stepping to the next difference frames the target block
+#### Scenario: Stepping to the next difference highlights the target block header
 - **WHEN** the user clicks Next difference or presses the next-difference shortcut in a diff with three hunks
-- **THEN** the target hunk scrolls into view and displays the active focus frame with a `Hunk 2 of 3` indicator
+- **THEN** the target hunk scrolls into view and its header displays the flush active highlight with a `Hunk 2 of 3` label while code lines remain vertically aligned with surrounding hunks
 
-#### Scenario: Manual scroll away clears the active focus frame
-- **GIVEN** a hunk currently displays the active focus frame after difference navigation
+#### Scenario: Manual scroll away clears the active header highlight
+- **GIVEN** a hunk header currently displays the active highlight after difference navigation
 - **WHEN** the user manually scrolls the diff far enough that the focused hunk leaves the viewport
-- **THEN** the focus frame clears without snapping the scroll position back
+- **THEN** the active header highlight clears without snapping the scroll position back
 
 ### Requirement: Split diff displays framed pane headers while preserving the Include gutter
 
