@@ -56,6 +56,12 @@ describe("useResolvedLanguage", () => {
       osLanguages = ["ja-JP"];
       window.dispatchEvent(new Event("languagechange"));
     });
+    expect(result.current).toBe("ja");
+
+    act(() => {
+      osLanguages = ["ko-KR"];
+      window.dispatchEvent(new Event("languagechange"));
+    });
     expect(result.current).toBe("en");
   });
 });

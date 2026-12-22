@@ -56,6 +56,9 @@ describe("i18n Intl formatting helpers", () => {
     );
     expect(zhDate).not.toBe(enDate);
     expect(formatNumber(1234567)).toBe(new Intl.NumberFormat("zh-CN").format(1234567));
+
+    await applyLocale("ja");
+    expect(formatDate(sampleDate, "mediumDate")).toBe("2026年6月22日");
   });
 
   it("formats unix timestamps and returns empty string for invalid or zero inputs", () => {

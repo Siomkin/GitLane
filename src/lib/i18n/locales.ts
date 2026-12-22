@@ -3,7 +3,7 @@
 // so `store/ui/appearance.ts` and `hooks/useResolvedLanguage.ts` can depend on
 // it without upward imports or cycles.
 
-export const SUPPORTED_LOCALES = ["de", "en", "es", "fr", "ru", "zh-CN"] as const;
+export const SUPPORTED_LOCALES = ["de", "en", "es", "fr", "ru", "ja", "zh-CN"] as const;
 
 export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
 
@@ -24,6 +24,7 @@ export const LOCALE_METADATA: readonly LocaleMetadata[] = [
   { code: "es", nativeName: "Español", englishName: "Spanish" },
   { code: "fr", nativeName: "Français", englishName: "French" },
   { code: "ru", nativeName: "Русский", englishName: "Russian" },
+  { code: "ja", nativeName: "日本語", englishName: "Japanese" },
   { code: "zh-CN", nativeName: "简体中文", englishName: "Simplified Chinese" },
 ] as const;
 

@@ -1,0 +1,180 @@
+{
+  "actions": {
+    "cancel": "キャンセル",
+    "close": "閉じる",
+    "save": "保存",
+    "delete": "削除",
+    "retry": "再試行",
+    "reload": "再読み込み",
+    "copy": "コピー",
+    "confirm": "確認",
+    "apply": "適用",
+    "reset": "リセット",
+    "done": "完了",
+    "back": "戻る",
+    "continue": "続行"
+  },
+  "status": {
+    "loading": "読み込み中…"
+  },
+  "accents": {
+    "green": "グリーン",
+    "teal": "ティール",
+    "cyan": "シアン",
+    "blue": "ブルー",
+    "indigo": "インディゴ",
+    "purple": "パープル",
+    "pink": "ピンク",
+    "red": "レッド",
+    "orange": "オレンジ"
+  },
+  "relativeTime": {
+    "justNow": "たった今",
+    "short": {
+      "year": "{{count}}年前",
+      "month": "{{count}}か月前",
+      "day": "{{count}}日前",
+      "hour": "{{count}}時間前",
+      "minute": "{{count}}分前"
+    },
+    "long": {
+      "year_one": "{{count}}年前",
+      "year_other": "{{count}}年前",
+      "month_one": "{{count}}か月前",
+      "month_other": "{{count}}か月前",
+      "day_one": "{{count}}日前",
+      "day_other": "{{count}}日前",
+      "hour_one": "{{count}}時間前",
+      "hour_other": "{{count}}時間前",
+      "minute_one": "{{count}}分前",
+      "minute_other": "{{count}}分前"
+    },
+    "compact": {
+      "second": "{{count}}秒",
+      "minute": "{{count}}分",
+      "hour": "{{count}}時間",
+      "day": "{{count}}日",
+      "month": "{{count}}か月",
+      "year": "{{count}}年"
+    }
+  },
+  "remoteUnavailable": "リモートリポジトリでは利用できません",
+  "repository": "リポジトリ",
+  "thisRepository": "このリポジトリ",
+  "signing": {
+    "ssh": "SSH 署名済み",
+    "gpg": "GPG 署名済み"
+  },
+  "remotes": {
+    "mergeRequests": "マージリクエスト",
+    "pullRequests": "プルリクエスト",
+    "thisHost": "このホスト",
+    "enterUrl": "https または SSH の Git URL を入力してください。",
+    "invalidUrl": "有効な Git リモート URL ではありません。",
+    "prsEnabled": "{{provider}} · {{host}} — {{noun}}が有効です",
+    "prsUnavailable": "{{host}} — {{provider}} · プルリクエストは利用できません"
+  },
+  "graphActions": {
+    "fastForward": "{{from}} を {{to}} にファストフォワード",
+    "fastForwardSourceSub": "ドラッグしたブランチを進める (マージなし)",
+    "fastForwardTargetSub": "対象を進める (マージコミットなし)",
+    "merge": "{{from}} を {{to}} にマージ",
+    "mergeSub": "対象にマージコミットを作成",
+    "rebase": "{{from}} を {{to}} にリベース",
+    "rebaseSourceSub": "ドラッグしたコミットを対象の上に再適用",
+    "rebaseCounterpartSub": "ローカルの {{branch}} を対象の上に再適用",
+    "rebaseTargetSub": "対象のコミットを上に再適用",
+    "reset": "{{from}} を {{to}} にリセット",
+    "resetSourceSub": "ドラッグしたブランチを対象の位置に移動",
+    "resetTargetSub": "対象をドラッグした ref の位置に移動"
+  },
+  "branchName": {
+    "empty": "ブランチ名を入力してください。",
+    "leadingDash": "ブランチ名の先頭に「-」は使えません。",
+    "outerSlash": "ブランチ名の先頭や末尾に「/」は使えません。",
+    "trailingDot": "ブランチ名の末尾に「.」は使えません。",
+    "doubleSlash": "ブランチ名に「//」は使えません。",
+    "doubleDot": "ブランチ名に「..」は使えません。",
+    "atBrace": "ブランチ名に「@{」は使えません。",
+    "loneAt": "「@」だけのブランチ名は使えません。",
+    "reserved": "「{{name}}」は Git の予約名です。",
+    "controlChars": "ブランチ名に制御文字は使えません。",
+    "spaces": "ブランチ名にスペースは使えません。",
+    "invalidChar": "ブランチ名に「{{char}}」は使えません。",
+    "componentLeadingDot": "ブランチ名の各区切りの先頭に「.」は使えません。",
+    "componentDotLock": "ブランチ名の各区切りの末尾に「.lock」は使えません。"
+  },
+  "binaryFile": {
+    "image": "{{ext}} 画像",
+    "file": "{{ext}} ファイル",
+    "binaryFile": "バイナリファイル",
+    "types": {
+      "pdf": "PDF 文書",
+      "word": "Word 文書",
+      "spreadsheet": "スプレッドシート",
+      "presentation": "プレゼンテーション",
+      "archive": "アーカイブ",
+      "audio": "音声",
+      "video": "動画",
+      "font": "フォント"
+    },
+    "verb": {
+      "added": "追加",
+      "deleted": "削除",
+      "renamed": "名前変更",
+      "copied": "コピー",
+      "typeChanged": "種類の変更",
+      "conflicted": "コンフリクト",
+      "modified": "変更"
+    }
+  },
+  "advancedRepo": {
+    "submodulesDirty_one": "{{count}}個のサブモジュールに変更があります。サブモジュールの中身を更新するには、git submodule コマンドまたはターミナルを使用してください。",
+    "submodulesDirty_other": "{{count}}個のサブモジュールに変更があります。サブモジュールの中身を更新するには、git submodule コマンドまたはターミナルを使用してください。",
+    "submodulesConfigured_one": "{{count}}個のサブモジュールが設定されています。GitLane はサブモジュールの状態を表示しますが、更新にはまだ対応していません。",
+    "submodulesConfigured_other": "{{count}}個のサブモジュールが設定されています。GitLane はサブモジュールの状態を表示しますが、更新にはまだ対応していません。",
+    "sparseEnabled": "スパースチェックアウトが有効です。作業ツリーは選択したパスに限定されています。対象外のコミット済みファイルも履歴には表示されることがあります。",
+    "sparseTruncated": "このスパースチェックアウトには GitLane が確認できる数を超えるパターンがあるため、対象外に関する警告の一部が表示されないことがあります。ステージやコミットの際には、Git が引き続きスパースルールを適用します。",
+    "submoduleGuard": "{{message}}。サブモジュールの更新にはターミナルを使用してください。",
+    "sparseGuard": "{{message}}。スパースチェックアウトの範囲を広げるか、git add --sparse を使用してください。",
+    "outsideSparse": "スパースチェックアウトの対象外です。スパースチェックアウトの範囲を広げるか、git add --sparse を使用してください。",
+    "submoduleStatusGuard": "サブモジュール: {{status}}。サブモジュールの更新にはターミナルを使用してください。",
+    "discardAllUnborn": "最初のコミットを作成するまで「すべて破棄」は使用できません。ファイルを個別にステージ解除または削除するか、ターミナルを使用してください。",
+    "discardAllSparse": "スパースチェックアウトが有効です。「すべて破棄」を使用する前にスパースチェックアウトを無効にするか、ターミナルを使用してください。"
+  },
+  "pr": {
+    "unknown": "不明",
+    "unknownAuthor": "作成者不明"
+  },
+  "ui": {
+    "changeCounts": {
+      "binary": "バイナリ",
+      "cappedAdditions": "追加行は{{count}}行以上です (大きなファイルのため集計を打ち切りました)"
+    },
+    "errorFallback": {
+      "tryAgain": "再試行"
+    },
+    "markdown": {
+      "noDescription": "説明はありません。",
+      "imageFallback": "画像"
+    },
+    "resizer": {
+      "ariaLabel": "パネルのサイズを変更",
+      "title": "ドラッグしてサイズを変更"
+    },
+    "searchableSelect": {
+      "placeholder": "検索…",
+      "noMatches": "一致する項目がありません"
+    },
+    "fileStatus": {
+      "m": "変更",
+      "a": "追加",
+      "d": "削除",
+      "u": "未追跡",
+      "r": "名前変更",
+      "c": "コピー",
+      "t": "種類の変更",
+      "x": "コンフリクト"
+    }
+  }
+}

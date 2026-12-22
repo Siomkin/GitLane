@@ -1,0 +1,230 @@
+{
+  "title": "コンフリクト",
+  "operations": {
+    "merge": {
+      "label": "マージ",
+      "lower": "マージ"
+    },
+    "rebase": {
+      "label": "リベース",
+      "lower": "リベース"
+    },
+    "cherry-pick": {
+      "label": "チェリーピック",
+      "lower": "チェリーピック"
+    },
+    "revert": {
+      "label": "リバート",
+      "lower": "リバート"
+    },
+    "carry": {
+      "label": "持ち越し",
+      "lower": "持ち越し"
+    },
+    "unmerged": {
+      "label": "コンフリクト",
+      "lower": "コンフリクト解決"
+    }
+  },
+  "abort": {
+    "title": "{{operation}}を中止しますか？",
+    "carryBody": "ブランチを先端の状態に戻します。持ち越した作業はスタッシュに残ります。未解決のコンフリクトを含む追跡中の変更は、バックアップ用スタッシュに保存してから破棄します。持ち越し後に HEAD が移動している場合、ファイルは変更されません。",
+    "defaultBody": "git {{kind}} --abort を実行し、ブランチを{{operation}}の開始前の状態に戻します。ステージ済みの解決内容は破棄されます。",
+    "keepResolving": "解決を続ける",
+    "confirm": "{{operation}}を中止"
+  },
+  "banner": {
+    "inProgress": "{{operation}}の途中です",
+    "unmergedHeading": "未解決のコンフリクト",
+    "abort": "{{operation}}を中止",
+    "skipCommit": "コミットをスキップ",
+    "stageToContinue": "続行するには解決済みのファイルをステージしてください",
+    "allResolved": "すべてのコンフリクトが解決され、ステージ済みです — {{action}}できます",
+    "allResolvedUnmerged": "すべてのコンフリクトが解決され、ステージ済みです",
+    "unresolvedSingleFile": "{{total}}個のファイルのうち{{unresolved}}個に未解決のコンフリクトがあります",
+    "unresolvedOneOfMany": "{{total}}個のファイルのうち{{unresolved}}個に未解決のコンフリクトがあります",
+    "unresolvedMany": "{{total}}個のファイルのうち{{unresolved}}個に未解決のコンフリクトがあります",
+    "continue": {
+      "merge": "マージをコミット",
+      "carry": "持ち越しを完了",
+      "rebase": "リベースを続行",
+      "cherry-pick": "チェリーピックを続行",
+      "revert": "リバートを続行"
+    },
+    "continueLower": {
+      "merge": "マージをコミット",
+      "carry": "持ち越しを完了",
+      "rebase": "リベースを続行",
+      "cherry-pick": "チェリーピックを続行",
+      "revert": "リバートを続行"
+    }
+  },
+  "advisory": {
+    "applyMailbox": {
+      "label": "パッチを適用中 (git am)",
+      "detail": "git am の途中です。ターミナルで続行、スキップ、または中止してください。"
+    },
+    "bisect": {
+      "label": "bisect の途中です",
+      "detail": "git bisect セッションが有効です。ターミナルでコミットに印を付けるか、終了してください。"
+    },
+    "withConflicts": "コンフリクトのあるファイルは「変更」に一覧表示されています。解決してから、ターミナルでこの操作を続行してください。",
+    "readOnly": "読み取り専用"
+  },
+  "unavailable": {
+    "title": "操作の状態を読み取れませんでした",
+    "badge": "利用不可"
+  },
+  "fileList": {
+    "title": "コンフリクトのあるファイル",
+    "stageAllResolved": "解決済みをすべてステージ"
+  },
+  "fileRow": {
+    "aiState": {
+      "resolving": "このファイルを解決中",
+      "queued": "このファイルの解決を準備中",
+      "proposed": "解決案の準備が完了"
+    },
+    "openAria": "{{path}} のコンフリクトを開く",
+    "openAriaWithAi": "{{path}} のコンフリクトを開く — エージェント: {{state}}",
+    "deletedByBoth": " · 両方で削除",
+    "deletedOn": " · {{side}} で削除",
+    "binary": " · バイナリ",
+    "chipReady": "完了",
+    "chipQueued": "待機中",
+    "chipDel": "削除",
+    "chipBin": "bin",
+    "resolved": "解決済み",
+    "acceptTitle": "{{side}} を採用",
+    "acceptAria": "{{path}} で {{side}} を採用",
+    "ours": "現在側",
+    "theirs": "取り込み側"
+  },
+  "sideLabels": {
+    "rebasedOnto": "リベース先 (ours)",
+    "branchOurs": "{{branch}} (ours)",
+    "currentOurs": "現在側 (ours)",
+    "yourCommit": "自分のコミット (theirs)",
+    "carriedChanges": "持ち越した変更 (theirs)",
+    "incomingTheirs": "取り込み側 (theirs)"
+  },
+  "editor": {
+    "status": {
+      "resolved": "解決済み",
+      "readyToStage": "ステージできます",
+      "conflicted": "コンフリクト"
+    },
+    "footer": {
+      "malformed": "コンフリクトマーカーの形式が正しくないようです。エディターでこのファイルを修正してからステージしてください",
+      "staged": "解決してステージ済み",
+      "ready": "すべてのコンフリクトが解決されました。ステージするとこのファイルは完了です",
+      "progress_one": "コンフリクト{{count}}件中{{decided}}件を解決済み",
+      "progress_other": "コンフリクト{{count}}件中{{decided}}件を解決済み"
+    },
+    "mode": {
+      "split": "左右に並べて表示",
+      "inline": "インライン"
+    },
+    "stagedLoading": "ステージ済みの結果を読み込み中…",
+    "stagedEmpty": "このファイルは解決され、ステージ済みです。さらに編集するには、下でステージ解除してください。",
+    "loading": "コンフリクトを読み込み中…",
+    "unstage": "ステージ解除",
+    "stageCurrentVersion": "現在の内容をステージ",
+    "staged": "ステージ済み",
+    "markResolvedAndStage": "解決済みにしてステージ",
+    "wholeFile": {
+      "deletedBothTitle": "{{ours}} と {{theirs}} の両方で削除",
+      "deletedBothDetail": "両方の側で {{path}} が削除されており、残せるバージョンはありません。解決するには削除を確定してください。",
+      "acceptDeletion": "削除を受け入れる",
+      "deletedOursTitle": "{{ours}} で削除、{{theirs}} で変更",
+      "deletedTheirsTitle": "{{ours}} で変更、{{theirs}} で削除",
+      "deletedDetail": "{{path}} は自動マージできません。どちらかのバージョンを残すか、削除を受け入れてください。",
+      "keepSide": "{{side}} を残す",
+      "takeSide": "{{side}} を採用",
+      "tooLargeTitle": "大きすぎるため行単位でマージできません",
+      "binaryTitle": "バイナリファイル — 行単位のマージはできません",
+      "bothChangedDetail": "両方の側で {{name}} が変更されています。残すバージョンを選択してください。",
+      "resolvedExternally": "このファイルを別のツールで解決しましたか？"
+    }
+  },
+  "inline": {
+    "resolved": {
+      "ours": "解決済み — 現在側を採用",
+      "theirs": "解決済み — 取り込み側を採用",
+      "both": "解決済み — 両方を採用",
+      "custom": "解決済み — 書き換え",
+      "lines": "解決済み — 行単位で編集"
+    },
+    "useThis": "これを使用",
+    "currentOurs": "現在側 (ours)",
+    "incomingTheirs": "取り込み側 (theirs)",
+    "keepBoth": "両方を残す",
+    "undo": "元に戻す"
+  },
+  "split": {
+    "allAccepted": "すべて採用済み",
+    "acceptAll": "すべて採用",
+    "selectWholeBlock": "コンフリクトブロック全体を選択",
+    "toggleLine": "行の選択を切り替え",
+    "output": "出力",
+    "outputHint": "マージ結果 — A または B の行にチェックを入れるか、下で編集してください",
+    "conflictCounter": "コンフリクト {{current}} / {{total}}",
+    "previousConflict": "前のコンフリクト",
+    "nextConflict": "次のコンフリクト"
+  },
+  "outputHunk": {
+    "mergedFile": "マージ済みのファイル — 正しくない場合は編集してください",
+    "conflictOpen": "コンフリクト {{number}} — 上の行を選択するか、解決内容を入力してください",
+    "conflictResolved": "コンフリクト {{number}} — 正しくない場合は編集してください",
+    "allA": "A をすべて",
+    "allB": "B をすべて",
+    "both": "両方",
+    "undo": "元に戻す",
+    "placeholder": "マージ結果を入力…",
+    "mergedFileAria": "マージ済みファイルの解決内容",
+    "conflictAria": "コンフリクト {{number}} の解決内容"
+  },
+  "workspace": {
+    "emptyState": "解決が必要なコンフリクトは残っていません。{{operation}}を続行してください。",
+    "toasts": {
+      "loadFailed": "{{path}} のコンフリクトを読み込めませんでした",
+      "rereadFailed": "ステージする前に {{target}} を再度読み取れませんでした",
+      "changedOnDisk": "{{target}} がディスク上で変更されました — 更新されたコンフリクトを確認してください",
+      "reclassified": "{{target}} はテキストのコンフリクトではなくなりました — ファイル全体として解決してください"
+    }
+  },
+  "ai": {
+    "sectionAria": "AI によるコンフリクト解決",
+    "notePlaceholder": "{{name}} についてエージェントに伝えることはありますか？ (任意)",
+    "noteAria": "エージェントへのメモ",
+    "stop": "停止",
+    "discard": "破棄",
+    "resolveAll": "{{count}}件をすべて解決",
+    "resolveAllTitle": "未解決のテキストコンフリクトを、1回のエージェントセッションですべて解決します",
+    "resolveAllAria": "コンフリクトのある{{count}}個のファイルをすべてエージェントで解決",
+    "resolveAllMenu": "すべての解決に使うエージェント",
+    "waitTitle": "実行中のエージェントによる解決が終わるまでお待ちください",
+    "resolving": "解決中…",
+    "tryAgain": "再試行",
+    "resolveAgain": "もう一度解決",
+    "resolveWithAi": "AI で解決",
+    "resolveButtonAria": "{{label}} — このコンフリクトをエージェントで解決",
+    "resolveMenu": "解決に使うエージェント",
+    "preparing": "{{agent}} 用にファイルを準備中…",
+    "resolvedNotice": "{{agent}} が {{name}} を解決しました。「出力」で確認してから適用してください。",
+    "errors": {
+      "missingFile": "エージェントからこのファイルが返されませんでした。",
+      "incompleteResolution": "エージェントは、このファイルのすべてのコンフリクトを解決していません。",
+      "noContent": "エージェントからファイルの内容が返されませんでした。",
+      "markersRemaining": "エージェントの結果にコンフリクトマーカーが残っています。手動で解決してください。",
+      "markersIncomplete": "このファイルのコンフリクトマーカーは不完全です。手動で解決してください。",
+      "markersAmbiguous": "このファイルのコンフリクトマーカーはあいまいです。手動で解決してください。",
+      "sentinelInFile": "このファイルはエージェントに安全に送信できません。手動で解決してください。",
+      "tooLargeSweep": "一度に処理するには大きすぎます。ファイルを個別に解決してください。",
+      "tooLargeSingle": "エージェントで処理するには大きすぎます。手動で解決してください。",
+      "binary": "このファイルはバイナリです。ファイル全体として解決してください。",
+      "unreadable": "ファイルを読み取れませんでした。",
+      "changedOnDisk": "ファイルがディスク上で変更されました。もう一度解決してください。"
+    }
+  }
+}
