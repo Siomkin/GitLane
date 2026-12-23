@@ -8,12 +8,9 @@ interface NavState {
   requestId: number;
 }
 
-/** `index` while it still exists. When a refresh leaves fewer targets, `clamp`
- * keeps the last one rather than losing the position. */
-function positionWithin(index: number | null, count: number, clamp: boolean): number | null {
-  if (index == null || count <= 0) return null;
-  if (index < count) return index;
-  return clamp ? count - 1 : null;
+/** `index` while it still exists, else null. */
+function positionWithin(index: number | null, count: number): number | null {
+  return index != null && index < count ? index : null;
 }
 
 /** State plus Alt+↑ / Alt+↓ handling for hunk navigation. `key` identifies the
@@ -46,23 +43,24 @@ export function useHunkNavigation(
       index: lands ? 0 : null,
       requestId: state.requestId + (lands ? 1 : 0),
     });
+  } else if (landOnFirst && state.index != null && state.index >= count) {
+    // A refresh left fewer targets: move to the last one without scrolling, and
+    // store it so targets that come back do not move the position again. With
+    // none left, the next ones to arrive land afresh.
+    setState({ ...state, index: count > 0 ? count - 1 : null });
   }
-  const current = positionWithin(state.index, count, landOnFirst);
+  const current = positionWithin(state.index, count);
 
   const step = useCallback(
     (direction: 1 | -1) => {
       if (count <= 0) return;
       setState((prev) => {
-        const next = stepHunkIndex(
-          count,
-          positionWithin(prev.index, count, landOnFirst),
-          direction,
-        );
+        const next = stepHunkIndex(count, positionWithin(prev.index, count), direction);
         if (next == null) return prev;
         return { ...prev, index: next, requestId: prev.requestId + 1 };
       });
     },
-    [count, landOnFirst],
+    [count],
   );
 
   useDifferenceNavShortcut(step, enabled);

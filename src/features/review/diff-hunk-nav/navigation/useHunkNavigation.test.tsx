@@ -178,5 +178,22 @@ describe("useHunkNavigation", () => {
       act(() => result.current.step(-1));
       expect(result.current).toMatchObject({ index: 2, requestId: 3 });
     });
+
+    it("stays on the clamped target when targets come back", () => {
+      const { result, rerender } = renderLanding({ key: "a", count: 5 });
+      act(() => result.current.step(-1));
+      rerender({ key: "a", count: 3 });
+      rerender({ key: "a", count: 5 });
+      expect(result.current).toMatchObject({ index: 2, requestId: 2 });
+    });
+
+    it("lands on the first target again once all targets were gone", () => {
+      const { result, rerender } = renderLanding({ key: "a", count: 3 });
+      act(() => result.current.step(-1));
+      rerender({ key: "a", count: 0 });
+      expect(result.current).toMatchObject({ index: null, requestId: null });
+      rerender({ key: "a", count: 3 });
+      expect(result.current).toMatchObject({ index: 0, requestId: 3 });
+    });
   });
 });

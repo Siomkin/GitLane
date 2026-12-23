@@ -178,6 +178,7 @@ export function createCompareActions(
       // The refreshed file list defines the selected diff's snapshot too. Stop
       // an older diff from landing while this newer list read is still pending.
       compareGen.invalidateDiff();
+      const invalidated = compareGen.diffGeneration();
       // An invalidated load can no longer clear its own `diffLoading`. Leave it
       // up: every outcome below restarts or clears it, so a load the user asked
       // for never looks finished early.
@@ -235,9 +236,14 @@ export function createCompareActions(
         }
       } catch {
         // A best-effort background refresh: leave the prior view in place on
-        // error, but restart the diff load it invalidated.
+        // error, but restart the diff load it invalidated (a newer one is fine).
         const cur = get().compare;
-        if (fresh() && cur?.diffLoading && cur.selectedPath) {
+        if (
+          fresh() &&
+          compareGen.diffGeneration() === invalidated &&
+          cur?.diffLoading &&
+          cur.selectedPath
+        ) {
           void loadCompareDiff(cur.selectedPath, Boolean(cur.diffFull), false);
         }
       }

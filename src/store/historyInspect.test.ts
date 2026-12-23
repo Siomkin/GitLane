@@ -774,6 +774,44 @@ describe("repo store — compare", () => {
     expect(loading).not.toContain(true);
   });
 
+  it("leaves a file picked during a refresh alone when that refresh fails", async () => {
+    const files = [...compareResult.files, { ...compareResult.files[0], path: "src/z.ts" }];
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "compare_refs") return Promise.resolve({ ...compareResult, files });
+      if (cmd === "compare_file_diff") return Promise.resolve(fileDiff);
+      return Promise.resolve(null);
+    });
+    await useRepo.getState().openCompare({
+      base: "main",
+      head: "feature",
+      baseLabel: "main",
+      headLabel: "feature",
+      scope: "branch",
+      title: "t",
+    });
+    await vi.waitFor(() => expect(useRepo.getState().compare?.selectedDiff).toEqual(fileDiff));
+
+    const list = deferred<typeof compareResult>();
+    const picked = deferred<typeof fileDiff>();
+    let diffCalls = 0;
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "compare_refs") return list.promise;
+      if (cmd !== "compare_file_diff") return Promise.resolve(null);
+      diffCalls += 1;
+      return picked.promise;
+    });
+    const refresh = useRepo.getState().refreshCompare();
+    const pick = useRepo.getState().selectCompareFile("src/z.ts");
+    list.reject("fatal: locked");
+    await refresh;
+    expect(diffCalls).toBe(1);
+
+    const zDiff = { ...fileDiff, path: "src/z.ts" };
+    picked.resolve(zDiff);
+    await pick;
+    expect(useRepo.getState().compare).toMatchObject({ selectedDiff: zDiff, diffLoading: false });
+  });
+
   it.each(["succeeds", "fails"])(
     "keeps a full-diff load visible through a background refresh that %s",
     async (outcome) => {

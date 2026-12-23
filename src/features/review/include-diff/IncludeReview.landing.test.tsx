@@ -70,8 +70,8 @@ beforeEach(() => {
   scrollToIndexMock.mockReset();
   reply = (path) => fileDifferences(path);
   invokeMock.mockReset();
-  invokeMock.mockImplementation((cmd: string, args?: { file: string }) =>
-    cmd === "working_file_differences" ? Promise.resolve(reply(args!.file)) : emptyIpcInvoke(cmd),
+  invokeMock.mockImplementation(async (cmd: string, args?: { file: string }) =>
+    cmd === "working_file_differences" ? reply(args!.file) : emptyIpcInvoke(cmd),
   );
   useRepo.setState({
     summary,
@@ -158,5 +158,51 @@ describe("IncludeReview landing", () => {
     // The position fell back to the one that is left, so the next step leaves the file.
     press("ArrowDown");
     await expectScroll(3, "b.ts one");
+  });
+
+  /** Refresh a.ts so that it holds the first `count` of four differences. */
+  const refreshTo = async (count: number) => {
+    reply = (path) => {
+      const data = fileDifferences(path);
+      const at = [3, 8, 10, 11].slice(0, count);
+      return { ...data, differences: at.map((line) => ({ ...data.differences[0], lineStart: line, lineEnd: line })) };
+    };
+    act(() => useRepo.setState({ changes: changes() }));
+    await screen.findByText(new RegExp(`^${count} difference`));
+  };
+
+  it("visits a difference appended after stepping back into the file", async () => {
+    open();
+    await expectScroll(1, "a.ts one");
+    press("ArrowRight");
+    await expectScroll(2, "b.ts one");
+    press("ArrowUp");
+    await expectScroll(3, "a.ts two");
+
+    await refreshTo(3);
+    expect(scrollToIndexMock).toHaveBeenCalledTimes(3);
+    press("ArrowDown");
+    await expectScroll(4, "a.ts ctx10");
+  });
+
+  it("stays on the clamped difference when differences come back, and through a failed read", async () => {
+    open();
+    await expectScroll(1, "a.ts one");
+    await refreshTo(4);
+    press("ArrowDown");
+    press("ArrowDown");
+    press("ArrowDown");
+    await refreshTo(2);
+    await refreshTo(4);
+
+    reply = () => {
+      throw new Error("read failed");
+    };
+    act(() => useRepo.setState({ changes: changes() }));
+    await screen.findByText(/read failed/);
+    await refreshTo(4);
+    scrollToIndexMock.mockClear();
+    press("ArrowDown");
+    await expectScroll(1, "a.ts ctx10");
   });
 });

@@ -103,9 +103,14 @@ export function IncludeReview({
   const differences = data?.differences ?? [];
   const targets = useMemo(() => navigationTargets(data), [data]);
   const last = targets.length - 1;
-  const wanted = nav.edge === DifferenceEdge.First ? 0 : nav.edge === DifferenceEdge.Last ? last : nav.index;
-  const index =
-    nav.key === landingKey && wanted != null && last >= 0 ? Math.min(wanted, last) : null;
+  const here = nav.key === landingKey && last >= 0;
+  // Fix the position to a number once the file's targets are known, and to the
+  // last one when a refresh leaves fewer, so later refreshes cannot move it.
+  // With no targets (also a failed read) the position is kept.
+  if (here && (nav.edge !== null || (nav.index ?? 0) > last)) {
+    setNav({ ...nav, index: nav.edge === DifferenceEdge.First ? 0 : last, edge: null });
+  }
+  const index = here ? nav.index : null;
 
   const run = (write: () => Promise<void>) => {
     setBusy(true);
