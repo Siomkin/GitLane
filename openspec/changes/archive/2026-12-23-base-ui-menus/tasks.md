@@ -58,8 +58,8 @@ markdown, terminal and avatar chunks.
 
 6.2 was run on macOS (WebKit) on 2026-12-23 with a debug app bundle instead of
 `bun run tauri dev`, so the production content security policy applied, against a scratch
-repository. All listed cases matched the spec. The pull request menus were not opened there,
-because the scratch repository has no remote; their tests cover them.
+repository. All listed cases matched the spec. The pull request menus were checked
+the same day on a GitHub test repository.
 
 6.4 was moved to `docs/manual-verification-backlog.md` (Sitting A) with the user's agreement.
 Windows and Linux are not checked yet.

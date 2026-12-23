@@ -68,7 +68,7 @@ Setup: `git init` a scratch repo with a few commits, a second branch, a symlink,
   second row while a menu is open; click away over a commit row (the menu closes, the row is
   not selected); expand a submenu at the bottom edge; open the menus inside Settings and the
   AI actions dialog (Escape closes only the popup). macOS was checked on 2026-12-23.
-  *(base-ui-menus 6.4)*
+  *(archive/2026-12-23-base-ui-menus 6.4)*
 
 ## Sitting B: GitHub, two `gh` accounts (about 30 min)
 
