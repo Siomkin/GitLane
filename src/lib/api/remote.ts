@@ -4,64 +4,45 @@
 
 import { sshPromptEventSchema } from "@/lib/api/events";
 import { invoke } from "@/lib/api/invoke";
-import { assertEqual } from "@/lib/api/schemas/assertEqual";
 import { parse } from "@/lib/api/validate";
 import { z } from "zod";
 
 /** What connecting to a host learned (Rust `RemoteHost`). */
-export interface RemoteHost {
-  /** `ssh://[user@]host[:port]`. */
-  origin: string;
-  /** The connecting user's home directory on the host. */
-  home: string | null;
-  /** The host's `git --version`. */
-  git: string | null;
-}
+export type RemoteHost = z.infer<typeof remoteHostSchema>;
 
 /** A single environment variable exported before `gitlane-agent` starts (Rust `SshEnvVar`). */
-export interface SshEnvVar {
-  key: string;
-  value: string;
-}
+export type SshEnvVar = z.infer<typeof sshEnvVarSchema>;
 
 export const sshEnvVarSchema = z.object({
   key: z.string(),
   value: z.string(),
 });
-assertEqual<z.infer<typeof sshEnvVarSchema>, SshEnvVar>(true);
 
 /** A saved SSH connection (Rust `SshConnection`): one per
  * `ssh://[user@]host[:port]` origin. `identityFile` is a path, never a key. */
-export interface SshConnection {
-  name: string;
-  /** An address, IP or `~/.ssh/config` alias. */
-  host: string;
-  user: string | null;
-  port: number | null;
-  identityFile: string | null;
-  /** Environment variables exported for `gitlane-agent` (not the remote terminal). */
-  env: SshEnvVar[];
-  /** Optional POSIX `sh` command run before `gitlane-agent` starts. */
-  initCommand: string | null;
-}
+export type SshConnection = z.infer<typeof sshConnectionSchema>;
 
 export const sshConnectionSchema = z.object({
   name: z.string(),
+  /** An address, IP or `~/.ssh/config` alias. */
   host: z.string(),
   user: z.string().nullable(),
   port: z.number().nullable(),
   identityFile: z.string().nullable(),
+  /** Environment variables exported for `gitlane-agent` (not the remote terminal). */
   env: z.array(sshEnvVarSchema).default([]),
+  /** Optional POSIX `sh` command run before `gitlane-agent` starts. */
   initCommand: z.string().nullable().default(null),
 });
-assertEqual<z.infer<typeof sshConnectionSchema>, SshConnection>(true);
 
 export const remoteHostSchema = z.object({
+  /** `ssh://[user@]host[:port]`. */
   origin: z.string(),
+  /** The connecting user's home directory on the host. */
   home: z.string().nullable(),
+  /** The host's `git --version`. */
   git: z.string().nullable(),
 });
-assertEqual<z.infer<typeof remoteHostSchema>, RemoteHost>(true);
 
 export const remoteApi = {
   /** Connect to `locator`'s host now, installing GitLane's agent there first

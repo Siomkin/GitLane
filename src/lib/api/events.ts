@@ -19,8 +19,8 @@
 // because its identifier is not ALL-CAPS, so it can be written freely.
 //
 // ---- Payloads ----
-// The event-only DTOs live here beside their names, with a zod schema each and
-// an `assertEqual` guard holding schema and interface together. Two payload
+// The event-only DTOs live here beside their names, each derived from its zod
+// schema. Two payload
 // types stay in their domain modules, mirroring the Rust side, because they are
 // also those modules' own types: `CloneProgress` (`git/types/repo.ts` ↔
 // `git/write/lifecycle.rs`) and `ProviderOauthProgress` (`providers.ts` ↔
@@ -28,9 +28,6 @@
 
 import { emit, listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { z } from "zod";
-import type { CloneProgress } from "./git";
-import type { ProviderOauthProgress } from "./providers";
-import { assertEqual } from "./schemas/assertEqual";
 import { parse } from "./validate";
 
 /** A repository's worktree or git state changed on disk (filesystem watcher). */
@@ -66,93 +63,51 @@ export const OPEN_CLI_LAUNCHER_SETTINGS = "open-cli-launcher-settings";
 
 /** Which half of the repo a filesystem event touched — worktree/index churn, or
  *  something that moves refs and therefore the graph. */
-export type RepoChangeKind = "worktree" | "graph";
+export type RepoChangeKind = RepoChangedEvent["kind"];
 
 /** {@link REPO_CHANGED} payload. */
-export interface RepoChangedEvent {
-  kind: RepoChangeKind;
-  /** The open path whose watch fired (`summary.path`) — with one watcher per
-   * open tab, events must be routed to the tab they belong to. */
-  path: string;
-}
+export type RepoChangedEvent = z.infer<typeof repoChangedEventSchema>;
 
 /** {@link PTY_DATA} payload: raw bytes read from the session's master side. */
-export interface PtyDataEvent {
-  sessionId: number;
-  data: number[];
-}
+export type PtyDataEvent = z.infer<typeof ptyDataEventSchema>;
 
 /** {@link PTY_EXIT} payload: the session whose shell exited. */
-export interface PtyExitEvent {
-  sessionId: number;
-}
+export type PtyExitEvent = z.infer<typeof ptyExitEventSchema>;
 
 /** {@link ACP_PROGRESS} payload: the latest tool-call title of one agent turn,
  *  tagged with the run it belongs to so two banners never cross-talk. */
-export interface AcpProgress {
-  runId: string;
-  message: string;
-}
+export type AcpProgress = z.infer<typeof acpProgressSchema>;
 
 /** {@link HANDOFF_PROGRESS} payload — one per phase as it begins. */
-export interface HandoffProgressEvent {
-  step: string;
-}
+export type HandoffProgressEvent = z.infer<typeof handoffProgressEventSchema>;
 
 /** {@link DELETE_WORKTREE_PROGRESS} payload — one per phase as it begins. */
-export interface DeleteWorktreeProgressEvent {
-  step: string;
-}
+export type DeleteWorktreeProgressEvent = z.infer<typeof deleteWorktreeProgressEventSchema>;
 
 /** {@link GITHUB_SIGNIN_PROGRESS} payload (Rust `SignInProgress`). `code`/`url`
  *  are present only on the initial `"code"` step. */
-export interface SignInProgress {
-  /** `"code"` | `"browser"` | `"authorized"`. */
-  step: string;
-  code?: string;
-  url?: string;
-}
+export type SignInProgress = z.infer<typeof signInProgressSchema>;
 
 /** Where a remote host's session is. */
-export type RemoteSessionState = "connecting" | "installing" | "connected" | "disconnected" | "failed";
+export type RemoteSessionState = RemoteSessionEvent["state"];
 
 /** How far an agent install has got. */
-export interface RemoteProgress {
-  stage: "downloading" | "uploading";
-  percent: number;
-}
+export type RemoteProgress = NonNullable<RemoteSessionEvent["progress"]>;
 
 /** {@link REMOTE_SESSION_CHANGED} payload (Rust `RemoteSessionEvent`). */
-export interface RemoteSessionEvent {
-  /** `ssh://[user@]host[:port]`, shared by every repository on the host. */
-  origin: string;
-  state: RemoteSessionState;
-  progress?: RemoteProgress;
-  /** Why connecting failed (`state: "failed"`), as the IPC error shape. */
-  error?: { kind: string; message: string; code?: string };
-}
+export type RemoteSessionEvent = z.infer<typeof remoteSessionEventSchema>;
 
 /** {@link SSH_PROMPT} payload (Rust `SshPromptEvent`): a question waiting on
  * the user, answered through `answerSshPrompt` with the same `id`. */
-export interface SshPromptEvent {
-  id: number;
-  /** `ssh://[user@]host[:port]` being connected to. */
-  origin: string;
-  /** `ssh`'s own prompt text. */
-  prompt: string;
-  /** `hostKey`: trust a new host key? `secret`: a password, passphrase or code. */
-  kind: "hostKey" | "secret";
-}
+export type SshPromptEvent = z.infer<typeof sshPromptEventSchema>;
 
 /** {@link OPEN_PATHS_REQUESTED} payload (Rust `OpenPathsRequestedEvent`):
  * normalized local filesystem paths sent to a warm desktop instance. */
-export interface OpenPathsRequestedEvent {
-  paths: string[];
-}
+export type OpenPathsRequestedEvent = z.infer<typeof openPathsRequestedEventSchema>;
 
 /** {@link OPEN_CLI_LAUNCHER_SETTINGS} payload (Rust
  * `OpenCliLauncherSettingsEvent`): empty marker emitted from the macOS app menu. */
-export type OpenCliLauncherSettingsEvent = Record<string, never>;
+export type OpenCliLauncherSettingsEvent = z.infer<typeof openCliLauncherSettingsEventSchema>;
 
 // ---- schemas ----
 //
@@ -162,13 +117,15 @@ export type OpenCliLauncherSettingsEvent = Record<string, never>;
 
 export const repoChangedEventSchema = z.object({
   kind: z.enum(["worktree", "graph"]),
+  /** The open path whose watch fired (`summary.path`) — with one watcher per
+   * open tab, events must be routed to the tab they belong to. */
   path: z.string(),
 });
 
 // `data` is a 4 KiB-per-tick byte array on the terminal's hot render path, so it
 // is checked for shape rather than element-by-element: `z.array(z.number())`
 // would validate every byte of every chunk a `cat` produces. The drift this
-// guard exists to catch — a renamed, missing, or differently-typed field — is
+// check exists to catch — a renamed, missing, or differently-typed field — is
 // still caught; only per-byte checking is traded away.
 export const ptyDataEventSchema = z.object({
   sessionId: z.number(),
@@ -198,6 +155,7 @@ export const deleteWorktreeProgressEventSchema = z.object({
 });
 
 export const signInProgressSchema = z.object({
+  /** `"code"` | `"browser"` | `"authorized"`. */
   step: z.string(),
   code: z.string().optional(),
   url: z.string().optional(),
@@ -212,11 +170,13 @@ export const providerOauthProgressSchema = z.object({
 });
 
 export const remoteSessionEventSchema = z.object({
+  /** `ssh://[user@]host[:port]`, shared by every repository on the host. */
   origin: z.string(),
   state: z.enum(["connecting", "installing", "connected", "disconnected", "failed"]),
   progress: z
     .object({ stage: z.enum(["downloading", "uploading"]), percent: z.number() })
     .optional(),
+  /** Why connecting failed (`state: "failed"`), as the IPC error shape. */
   error: z
     .object({ kind: z.string(), message: z.string(), code: z.string().optional() })
     .optional(),
@@ -224,8 +184,11 @@ export const remoteSessionEventSchema = z.object({
 
 export const sshPromptEventSchema = z.object({
   id: z.number(),
+  /** `ssh://[user@]host[:port]` being connected to. */
   origin: z.string(),
+  /** `ssh`'s own prompt text. */
   prompt: z.string(),
+  /** `hostKey`: trust a new host key? `secret`: a password, passphrase or code. */
   kind: z.enum(["hostKey", "secret"]),
 });
 
@@ -239,23 +202,6 @@ export const openCliLauncherSettingsEventSchema = z.object({});
 // The same guard every `schemas/<domain>.ts` module ends with, kept here so the
 // event contract is readable in one file. Only typechecks when the two types are
 // identical, so a field added to one and not the other fails `tsc` here.
-
-assertEqual<z.infer<typeof repoChangedEventSchema>, RepoChangedEvent>(true);
-assertEqual<z.infer<typeof ptyDataEventSchema>, PtyDataEvent>(true);
-assertEqual<z.infer<typeof ptyExitEventSchema>, PtyExitEvent>(true);
-assertEqual<z.infer<typeof cloneProgressSchema>, CloneProgress>(true);
-assertEqual<z.infer<typeof acpProgressSchema>, AcpProgress>(true);
-assertEqual<z.infer<typeof handoffProgressEventSchema>, HandoffProgressEvent>(true);
-assertEqual<z.infer<typeof deleteWorktreeProgressEventSchema>, DeleteWorktreeProgressEvent>(true);
-assertEqual<z.infer<typeof signInProgressSchema>, SignInProgress>(true);
-assertEqual<z.infer<typeof providerOauthProgressSchema>, ProviderOauthProgress>(true);
-assertEqual<z.infer<typeof remoteSessionEventSchema>, RemoteSessionEvent>(true);
-assertEqual<z.infer<typeof sshPromptEventSchema>, SshPromptEvent>(true);
-assertEqual<z.infer<typeof openPathsRequestedEventSchema>, OpenPathsRequestedEvent>(true);
-assertEqual<
-  z.infer<typeof openCliLauncherSettingsEventSchema>,
-  OpenCliLauncherSettingsEvent
->(true);
 
 /**
  * Subscribe to a backend event, validating every payload before the handler

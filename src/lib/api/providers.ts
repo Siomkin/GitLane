@@ -1,94 +1,51 @@
+import type { providerOauthProgressSchema } from "@/lib/api/events";
 import { invoke } from "@/lib/api/invoke";
 import {
   credentialForgetResultSchema,
   credentialSaveResultSchema,
   forgeAccountSchema,
+  forgeAuthProviderSchema,
   forgeAuthStatusSchema,
   forgeProbeResultSchema,
   providerOauthResultSchema,
   providerTokenStatusSchema,
+  type tokenProviderSchema,
 } from "@/lib/api/schemas";
 import { parse } from "@/lib/api/validate";
 import { z } from "zod";
 
-import { ForgeKind, type ForgeProbeResult } from "./git/types/repo";
+import type { ForgeProbeResult } from "./git/types/repo";
 
-export type ForgeAuthProvider =
-  | "gitlab"
-  | "bitbucket"
-  | "azure-devops"
-  | "gitea"
-  | "forgejo"
-  | typeof ForgeKind.CursorOrigin;
+export type ForgeAuthProvider = z.infer<typeof forgeAuthProviderSchema>;
 
 /** Providers whose transport token GitLane can own in the OS keychain: every
  * forge-auth provider plus GitHub, where a pasted personal access token is
  * GitLane's own transport credential (PRs on GitHub stay on `gh`). */
-export type TokenProvider = ForgeAuthProvider | "github";
+export type TokenProvider = z.infer<typeof tokenProviderSchema>;
 
 /** Real signed-in account on a non-GitHub provider (from its CLI whoami).
  * Identity metadata only — never a token. */
-export interface ForgeAccount {
-  username: string;
-  name?: string;
-}
+export type ForgeAccount = z.infer<typeof forgeAccountSchema>;
 
-export interface ForgeAuthStatus {
-  provider: ForgeAuthProvider;
-  forge: string;
-  cli: string | null;
-  authMethod: string;
-  available: boolean;
-  authenticated: boolean | null;
-  loginCommand: string;
-  docsUrl: string;
-  notes: string;
-  /** Present only when authenticated and GitLane could resolve the account. */
-  account?: ForgeAccount;
-}
+export type ForgeAuthStatus = z.infer<typeof forgeAuthStatusSchema>;
 
-export interface CredentialSaveResult {
-  username: string;
-  helper: string;
-}
+export type CredentialSaveResult = z.infer<typeof credentialSaveResultSchema>;
 
-export interface CredentialForgetResult {
-  helper: string;
-}
+export type CredentialForgetResult = z.infer<typeof credentialForgetResultSchema>;
 
 /** Non-secret status of a GitLane-owned provider token (GL-132). Never carries
  * the token itself — `hasToken` reports keychain presence only. */
-export interface ProviderTokenStatus {
-  provider: string;
-  host: string;
-  accountId: string;
-  login: string;
-  hasToken: boolean;
-}
+export type ProviderTokenStatus = z.infer<typeof providerTokenStatusSchema>;
 
 /** Result of a completed native OAuth sign-in (GL-139). No token — the access
  * token is written straight to the OS keychain in Rust. `transportUsername` is
  * the git HTTPS username an OAuth token authenticates as (`oauth2` for GitLab,
  * `x-token-auth` for Bitbucket), which is not the human `login`. */
-export interface ProviderOauthResult {
-  provider: string;
-  host: string;
-  accountId: string;
-  login: string;
-  name?: string;
-  transportUsername: string;
-  hasToken: boolean;
-}
+export type ProviderOauthResult = z.infer<typeof providerOauthResultSchema>;
 
 /** One `provider-oauth-progress` event payload (GL-139). Display-safe only — the
  * device code (secret half) is never emitted; `userCode` is the human code. */
-export interface ProviderOauthProgress {
-  provider: string;
-  step: string;
-  userCode?: string;
-  verificationUri?: string;
-  expiresInSecs?: number;
-}
+export type ProviderOauthProgress = z.infer<typeof providerOauthProgressSchema>;
 
 export const providersApi = {
   /** Auth-only status for non-GitHub forge providers (fast; no identity). */

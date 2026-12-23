@@ -1,25 +1,23 @@
 // Repository identity, lifecycle, forge summary, and remotes — mirrors
 // `src-tauri/src/git/types/repo.rs`.
 
-import type { MergeMethod, PrStateAction } from "@/lib/api/github/types";
+import type { cloneProgressSchema } from "@/lib/api/events";
+import type { capturedIdentitySchema } from "@/lib/api/schemas/requests";
+import type { z } from "zod";
+import type {
+  droppedPathProbeSchema,
+  forgeCapabilitiesSchema,
+  forgeProbeResultSchema,
+  recentStatusSchema,
+  remoteInfoSchema,
+  repoForgeSchema,
+  repoIdentitySchema,
+  repoSummarySchema,
+  signingKeySchema,
+} from "@/lib/api/schemas/repo";
 import { isCommandError, type CommandError } from "@/lib/api/invoke";
 
-export interface RepoSummary {
-  path: string;
-  workdir: string | null;
-  headBranch: string | null;
-  headOid: string | null;
-  detached: boolean;
-  /** True when HEAD is unborn (fresh `git init`, no commits yet) — the UI
-   * shows "No commits yet" instead of "No branch". */
-  unborn: boolean;
-  /** True when this checkout is a *linked* worktree. */
-  isWorktree: boolean;
-  /** The main checkout's path for a linked worktree — the stable repository
-   * identity (GL-109/GL-110); null for the main checkout itself. Optional for
-   * fixtures; the backend always sends it. */
-  mainPath?: string | null;
-}
+export type RepoSummary = z.infer<typeof repoSummarySchema>;
 
 /** The one four-state reality the summary's head fields encode — a frontend
  * derivation, not a wire change: the raw fields stay on {@link RepoSummary}.
@@ -64,27 +62,13 @@ export function isRepoOpenError(e: unknown): e is RepoOpenError {
 /** Commit identity pinned for a repo: name + email, plus optional signing
  * config. Only the signing *reference* (GPG key id or SSH key path/literal) is
  * ever carried here — never a passphrase or private key. */
-export interface RepoIdentity {
-  name: string;
-  email: string;
-  /** `user.signingkey` pinned locally, if any. */
-  signingKey?: string;
-  /** `gpg.format` — "openpgp" or "ssh". */
-  gpgFormat?: string;
-  /** `commit.gpgsign` pinned locally, if any. */
-  gpgSign?: boolean;
-  /** `tag.gpgsign` pinned locally, if any. */
-  tagGpgSign?: boolean;
-}
+export type RepoIdentity = z.infer<typeof repoIdentitySchema>;
 
 /** The repo-identity snapshot a commit-creating write was composed against —
  * the tagged payload replacing the former `identity` + `identityCaptured` pair,
  * so "did not read one" and "read it; the repo had none" stay distinct. Build
  * it with `capturedIdentityArg` — the one place the distinction is decided. */
-export type CapturedIdentity =
-  | { mode: "notCaptured" }
-  | { mode: "capturedNone" }
-  | { mode: "card"; identity: RepoIdentity };
+export type CapturedIdentity = z.infer<typeof capturedIdentitySchema>;
 
 /** Optional signing config for {@link api.setRepoIdentity}. Tri-state per field
  * on the Rust side: omitted/`undefined` leaves the local key untouched, an
@@ -99,51 +83,28 @@ export interface RepoSigningConfig {
 /** A signing key the user already has, for the profile editor's key picker.
  * Reference only — a full GPG fingerprint or SSH public-key path, never private
  * material. */
-export interface SigningKey {
-  /** Written to `user.signingkey` — a full GPG fingerprint or SSH public-key
-   * path. */
-  value: string;
-  /** GPG uid, or SSH key type + comment. */
-  label: string;
-  format: "openpgp" | "ssh";
-}
+export type SigningKey = z.infer<typeof signingKeySchema>;
 
 /** Presence + current branch of a previously-opened repo path (see Rust
  * `RecentStatus`). `exists: false` marks a path that no longer resolves on disk
  * so the onboarding list can flag it "Missing" (and session restore can drop
  * the tab). The tab strip shares this probe for worktree-tab labeling. */
-export interface RecentStatus {
-  path: string;
-  exists: boolean;
-  branch: string | null;
-  /** True when the path is a *linked* worktree of some repository. */
-  isWorktree: boolean;
-  /** The main checkout's path when `isWorktree` (see RepoSummary.mainPath).
-   * Optional for fixtures; the backend always sends it. */
-  mainPath?: string | null;
-}
+export type RecentStatus = z.infer<typeof recentStatusSchema>;
 
 /** The verdict on one path dropped onto the window (see Rust
  * `DroppedPathKind`, issue #717). A local disk probe — dropped SSH locators
  * never reach it. */
-export type DroppedPathKind = "file" | "missing" | "folder" | "repository";
+export type DroppedPathKind = DroppedPathProbe["kind"];
 
 /** One dropped path's classification (see Rust `DroppedPathProbe`):
  * "repository" carries the canonical repo root in `repoRoot` (a dropped
  * subdirectory re-roots to it), "folder" is the confirm-to-init candidate,
  * "file" and "missing" are ignored. */
-export interface DroppedPathProbe {
-  path: string;
-  kind: DroppedPathKind;
-  repoRoot: string | null;
-}
+export type DroppedPathProbe = z.infer<typeof droppedPathProbeSchema>;
 
 /** Payload of the `clone-progress` event streamed during a clone (see Rust
  * `CloneProgress`). `pct` is the blended overall completion 0–100. */
-export interface CloneProgress {
-  stage: string;
-  pct: number;
-}
+export type CloneProgress = z.infer<typeof cloneProgressSchema>;
 
 /** Remote forge keys emitted by the backend's `ForgeKind::key()`
  * (`src-tauri/src/git/forge.rs`). This is the single source of truth on the TS
@@ -170,66 +131,14 @@ export const CURSOR_ORIGIN_HOST = "origin.cursor.com";
 export const CURSOR_ORIGIN_WEB_ROOT = "https://cursor.com/codebase";
 
 /** Remote-forge summary driving the toolbar provider indicator. */
-export interface RepoForge {
-  /** True when the repo has at least one remote with a URL. */
-  hasRemote: boolean;
-  /** Forge key (see {@link ForgeKind}), or null when the host is unrecognised. */
-  kind: ForgeKind | null;
-  /** Human forge label ("GitHub", "GitLab", …), or null when unrecognised. */
-  forge: string | null;
-  /** Remote host (e.g. "github.com"), or null when no remote is configured. */
-  host: string | null;
-  /** Browser URL for the repo (`https://host/owner/repo`), or null when none. */
-  webUrl: string | null;
-  /** The pull-request features this forge's adapter implements (Rust
-   * `ForgeCapabilities`), or null when there is no remote or the host is not a
-   * pull-request forge. Optional for fixtures; the backend always sends it. */
-  capabilities?: ForgeCapabilities | null;
-  /** Primary configured git remote whose effective push URL matches the
-   * repository resolved by the active PR provider, or null when no configured
-   * remote pushes to that repository. Optional for fixtures; the backend always
-   * sends it. */
-  prRemote?: string | null;
-  /** All configured git remotes whose effective push URLs exclusively match
-   * the resolved PR repository (same-repository aliases). Optional for
-   * fixtures; the backend always sends it. */
-  prRemotes?: string[];
-  /** Identifies the resolved PR repository across publish and create. */
-  prRepositoryId?: string | null;
-}
+export type RepoForge = z.infer<typeof repoForgeSchema>;
 
 /** What GitLane can do with pull requests on one forge — declared once by the
  * backend adapter. Mirrors Rust `ForgeCapabilities` (`git/types/repo.rs`). */
-export interface ForgeCapabilities {
-  create: boolean;
-  mergeMethods: MergeMethod[];
-  stateActions: PrStateAction[];
-  deleteBranch: boolean;
-  stacks: boolean;
-}
+export type ForgeCapabilities = z.infer<typeof forgeCapabilitiesSchema>;
 
 /** A configured git remote (Repository settings → Remotes). */
-export interface RemoteInfo {
-  /** Remote name (e.g. "origin"). */
-  name: string;
-  /** Fetch URL. */
-  fetchUrl: string;
-  /** Push URL — equals the fetch URL unless a separate push URL is set. */
-  pushUrl: string;
-  /** True for the repo's default (fetch/upstream) remote — not the push remote. */
-  isDefault: boolean;
-  /** Explicit per-remote forge override from `remote.<name>.gitlaneForge`. */
-  forgeOverride?: string;
-  /** Explicit per-remote Web/API base URL override from `remote.<name>.gitlaneWebUrl`. */
-  webUrlOverride?: string;
-}
+export type RemoteInfo = z.infer<typeof remoteInfoSchema>;
 
 /** Result of an explicit, unauthenticated server probe (`probe_remote_forge`). */
-export interface ForgeProbeResult {
-  /** Detected forge key (`"gitea"`, `"forgejo"`), or null when unrecognized. */
-  kind: string | null;
-  /** Server-reported version string (e.g. `"1.23.4"`), or null. */
-  version: string | null;
-  /** Canonicalized Web/API base URL that was probed. */
-  webUrl: string;
-}
+export type ForgeProbeResult = z.infer<typeof forgeProbeResultSchema>;

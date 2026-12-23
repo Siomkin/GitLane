@@ -3,17 +3,7 @@
 // optional expectation must fail immediately rather than silently drop a guard.
 
 import { z } from "zod";
-import type {
-  ApplyLineRequest,
-  CommitRequest,
-  ResetToRequest,
-  SquashBranchRequest,
-  SquashCommitsRequest,
-  SquashRangeRequest,
-} from "@/lib/api/git/types/requests";
-import type { CapturedIdentity } from "@/lib/api/git/types/repo";
 import { repoIdentitySchema } from "./repo";
-import { assertEqual } from "./assertEqual";
 
 export const capturedIdentitySchema = z.discriminatedUnion("mode", [
   z.object({ mode: z.literal("notCaptured") }),
@@ -97,11 +87,3 @@ export const resetToRequestSchema = z
     expectedHeadOid: z.string().optional(),
   })
   .strict();
-
-assertEqual<z.infer<typeof capturedIdentitySchema>, CapturedIdentity>(true);
-assertEqual<z.infer<typeof commitRequestSchema>, CommitRequest>(true);
-assertEqual<z.infer<typeof squashCommitsRequestSchema>, SquashCommitsRequest>(true);
-assertEqual<z.infer<typeof squashRangeRequestSchema>, SquashRangeRequest>(true);
-assertEqual<z.infer<typeof squashBranchRequestSchema>, SquashBranchRequest>(true);
-assertEqual<z.infer<typeof applyLineRequestSchema>, ApplyLineRequest>(true);
-assertEqual<z.infer<typeof resetToRequestSchema>, ResetToRequest>(true);

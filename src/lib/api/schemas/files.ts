@@ -1,19 +1,7 @@
 // Runtime schemas for the Files browser reads/writes, file history, blame, and
-// the range comparison — mirrors `git/types/files.ts`.
+// the range comparison — mirrors `src-tauri/src/git/types/files.rs`.
 
 import { z } from "zod";
-import type {
-  BlameLine,
-  DirectoryEntry,
-  CompareResult,
-  FileBlame,
-  FileHistoryEntry,
-  FileHistoryPage,
-  RepoFileContent,
-  RepoFileWriteResult,
-  RepoFiles,
-} from "@/lib/api/git/types/files";
-import { assertEqual } from "./assertEqual";
 import { fileChangeSchema, fileStatusSchema } from "./status";
 
 export const repoFilesSchema = z.object({
@@ -26,6 +14,9 @@ export const repoFileContentSchema = z.object({
   size: z.number(),
   truncated: z.boolean(),
   binary: z.boolean(),
+  /** Opaque lease for the exact repo/worktree/path, leaf identity, and raw bytes
+   * represented by `text`. Omitted for truncated, binary, or lossy/non-UTF-8
+   * reads, which are display-only. */
   expectedState: z.string().optional(),
 });
 
@@ -34,7 +25,7 @@ export const repoFileWriteResultSchema = z.object({
   expectedState: z.string(),
 });
 
-const fileHistoryEntrySchema = z.object({
+export const fileHistoryEntrySchema = z.object({
   oid: z.string(),
   shortOid: z.string(),
   subject: z.string(),
@@ -56,7 +47,7 @@ export const fileHistoryPageSchema = z.object({
   truncated: z.boolean(),
 });
 
-const blameLineSchema = z.object({
+export const blameLineSchema = z.object({
   lineNo: z.number(),
   content: z.string(),
   oid: z.string(),
@@ -85,18 +76,10 @@ export const compareResultSchema = z.object({
   behind: z.number(),
 });
 
-assertEqual<z.infer<typeof repoFilesSchema>, RepoFiles>(true);
-assertEqual<z.infer<typeof repoFileContentSchema>, RepoFileContent>(true);
-assertEqual<z.infer<typeof repoFileWriteResultSchema>, RepoFileWriteResult>(true);
-assertEqual<z.infer<typeof fileHistoryEntrySchema>, FileHistoryEntry>(true);
-assertEqual<z.infer<typeof fileHistoryPageSchema>, FileHistoryPage>(true);
-assertEqual<z.infer<typeof blameLineSchema>, BlameLine>(true);
-assertEqual<z.infer<typeof fileBlameSchema>, FileBlame>(true);
-assertEqual<z.infer<typeof compareResultSchema>, CompareResult>(true);
-
 export const directoryEntrySchema = z.object({
   name: z.string(),
+  /** The folder holds a `.git`, so it can be opened as a repository. */
   isRepo: z.boolean(),
+  /** False when the folder can't be listed (permissions). */
   readable: z.boolean(),
 });
-assertEqual<z.infer<typeof directoryEntrySchema>, DirectoryEntry>(true);

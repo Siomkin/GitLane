@@ -1,23 +1,16 @@
 // Runtime schemas for `working_file_differences` and the strict line-range
-// request — mirrors `git/types/differences.ts`.
+// request — mirrors `src-tauri/src/git/types/differences.rs`.
 
 import { z } from "zod";
-import type {
-  ApplyLineRangeRequest,
-  Difference,
-  DiffLineRange,
-  FileDifferences,
-} from "@/lib/api/git/types/differences";
-import { assertEqual } from "./assertEqual";
 import { diffLineSchema, fileDiffSchema } from "./diff";
 
-const diffLineRangeSchema = z.object({
+export const diffLineRangeSchema = z.object({
   hunkIndex: z.number(),
   lineStart: z.number(),
   expected: z.array(diffLineSchema),
 });
 
-const differenceSchema = z.object({
+export const differenceSchema = z.object({
   hunkIndex: z.number(),
   lineStart: z.number(),
   lineEnd: z.number(),
@@ -29,6 +22,8 @@ const differenceSchema = z.object({
 export const fileDifferencesSchema = z.object({
   diff: fileDiffSchema,
   differences: z.array(differenceSchema),
+  /** True when `diff` shows the whole file as one hunk; false for 3-line-context
+   * hunks, including a whole-file request for a file too long to show whole. */
   wholeFile: z.boolean(),
 });
 
@@ -40,8 +35,3 @@ export const applyLineRangeRequestSchema = z
     ranges: z.array(diffLineRangeSchema.strict()),
   })
   .strict();
-
-assertEqual<z.infer<typeof diffLineRangeSchema>, DiffLineRange>(true);
-assertEqual<z.infer<typeof differenceSchema>, Difference>(true);
-assertEqual<z.infer<typeof fileDifferencesSchema>, FileDifferences>(true);
-assertEqual<z.infer<typeof applyLineRangeRequestSchema>, ApplyLineRangeRequest>(true);

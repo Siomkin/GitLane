@@ -7,6 +7,7 @@
 // (rid + version fields), which reconstructs a plugin `Update` whose
 // download/install reuse the plugin's commands via the parked `rid`.
 
+import type { z } from "zod";
 import { invoke } from "@/lib/api/invoke";
 import { releaseNotesSchema, updateMetadataSchema } from "@/lib/api/schemas";
 import { parse } from "@/lib/api/validate";
@@ -17,13 +18,7 @@ import { Update } from "@tauri-apps/plugin-updater";
  * table so download/install resolve it. `body` is nullable here because the
  * Rust `Option<String>` serialises as `null`; it is normalised to the plugin's
  * `body?: string` before the handle is reconstructed. */
-export interface UpdateMetadata {
-  rid: number;
-  currentVersion: string;
-  version: string;
-  body?: string | null;
-  rawJson: Record<string, unknown>;
-}
+export type UpdateMetadata = z.infer<typeof updateMetadataSchema>;
 
 /** Check for an update on the selected channel. `beta` overrides the endpoint to
  * the beta manifest (stable uses the config endpoint); signature verification
@@ -41,18 +36,11 @@ export async function checkUpdateOnChannel(beta: boolean): Promise<Update | null
 /** One release's notes, mirroring the Rust `ReleaseNote` DTO. `body` is markdown
  * with the download-guide line and the unsigned-build footer already removed,
  * or null when nothing is left; `publishedAt` is GitHub's RFC 3339 string. */
-export interface ReleaseNote {
-  version: string;
-  publishedAt: string | null;
-  body: string | null;
-}
+export type ReleaseNote = ReleaseNotes["releases"][number];
 
 /** The releases after the running version, up to and including the offered one,
  * newest first (at most ten). `hasMore` means the range holds more than listed. */
-export interface ReleaseNotes {
-  releases: ReleaseNote[];
-  hasMore: boolean;
-}
+export type ReleaseNotes = z.infer<typeof releaseNotesSchema>;
 
 /** Release notes for `(currentVersion, offeredVersion]` on the selected channel
  * (stable leaves out pre-releases). Rust fetches the public GitHub Releases list. */
