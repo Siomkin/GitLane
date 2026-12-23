@@ -1,5 +1,5 @@
 import { cn } from "@/lib/cn";
-import { focusRing } from "@/lib/ui";
+import { MenuItem } from "@/components/ui/menu";
 import type { ResetModeAction } from "@/components/chrome/overlays/menus/resetSubmenu";
 
 /** Expanded soft/mixed/hard reset mode rows rendered inside the same unified
@@ -11,24 +11,23 @@ export function DropResetModes({ modes }: { modes: ResetModeAction[] }) {
       {modes.map((mode) => {
         const reasonId = mode.disabledReason ? `reset-mode-reason-${mode.mode}` : undefined;
         return (
-          <button
+          <MenuItem
             key={mode.mode}
-            type="button"
-            role="menuitem"
+            closeOnClick={false}
+            label={mode.label}
             disabled={mode.disabled}
             aria-label={mode.label}
             aria-describedby={reasonId}
             title={mode.disabledReason ?? undefined}
-            onClick={mode.disabled ? undefined : mode.confirm}
+            onClick={mode.confirm}
             className={cn(
               "flex w-full flex-col justify-center pl-[46px] pr-2.5 text-left text-[13px]",
-              focusRing,
               mode.disabledReason ? "min-h-10 py-1.5" : "h-8",
               mode.disabled
-                ? "cursor-not-allowed text-neutral-400 dark:text-neutral-500"
+                ? "cursor-not-allowed text-neutral-400 data-highlighted:bg-black/[0.03] dark:text-neutral-500 dark:data-highlighted:bg-white/[0.03]"
                 : mode.danger
-                  ? "text-rose-600 hover:bg-rose-500/10 dark:text-rose-400"
-                  : "text-neutral-700 hover:bg-black/5 dark:text-neutral-200 dark:hover:bg-white/5",
+                  ? "text-rose-600 data-highlighted:bg-rose-500/10 dark:text-rose-400"
+                  : "text-neutral-700 data-highlighted:bg-black/5 dark:text-neutral-200 dark:data-highlighted:bg-white/5",
             )}
           >
             <span>{mode.label}</span>
@@ -40,7 +39,7 @@ export function DropResetModes({ modes }: { modes: ResetModeAction[] }) {
                 {mode.disabledReason}
               </span>
             )}
-          </button>
+          </MenuItem>
         );
       })}
     </div>

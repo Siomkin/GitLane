@@ -1,19 +1,18 @@
-import { useLayoutEffect, useState, type ComponentProps } from "react";
+import { useRef, type ComponentProps, type ReactNode } from "react";
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { cn } from "@/lib/cn";
+import { CloseOnWindowBlur, mergeClassName, usePortalContainer } from "./popup";
 
 export type PopoverChangeEventDetails = PopoverPrimitive.Root.ChangeEventDetails;
 
-function mergeClassName<TState>(
-  base: string,
-  extra: string | ((state: TState) => string | undefined) | undefined,
-): string | ((state: TState) => string) {
-  if (typeof extra === "function") return (state) => cn(base, extra(state));
-  return cn(base, extra);
-}
-
-function Popover(props: PopoverPrimitive.Root.Props) {
-  return <PopoverPrimitive.Root data-slot="popover" {...props} />;
+function Popover(props: Omit<PopoverPrimitive.Root.Props, "actionsRef" | "children"> & { children?: ReactNode }) {
+  const actions = useRef<PopoverPrimitive.Root.Actions | null>(null);
+  return (
+    <PopoverPrimitive.Root {...props} actionsRef={actions}>
+      <CloseOnWindowBlur actions={actions} />
+      {props.children}
+    </PopoverPrimitive.Root>
+  );
 }
 
 function PopoverTrigger(props: PopoverPrimitive.Trigger.Props) {
@@ -40,13 +39,7 @@ function PopoverContent({
   Pick<PopoverPrimitive.Portal.Props, "container" | "keepMounted"> & {
     positionerClassName?: string;
   }) {
-  const [defaultContainer, setDefaultContainer] = useState<HTMLElement | null>(null);
-  useLayoutEffect(() => {
-    if (container !== undefined) return;
-    setDefaultContainer(document.querySelector<HTMLElement>(".gp-root") ?? document.body);
-  }, [container]);
-
-  const resolvedContainer = container !== undefined ? container : defaultContainer;
+  const resolvedContainer = usePortalContainer(container);
 
   return (
     <PopoverPrimitive.Portal container={resolvedContainer} keepMounted={keepMounted}>
@@ -58,13 +51,13 @@ function PopoverContent({
         sideOffset={sideOffset}
         collisionPadding={collisionPadding}
         anchor={anchor}
-        className={cn("isolate z-40 outline-none", positionerClassName)}
+        className={cn("isolate outline-none", positionerClassName ?? "z-40")}
       >
         <PopoverPrimitive.Popup
           data-slot="popover-content"
           className={mergeClassName(
             cn(
-              "z-40 w-72 origin-(--transform-origin) rounded-xl border border-[var(--border2)] bg-[var(--bg)] p-3 text-[var(--text)] shadow-[var(--shadow-pop)] outline-none dark:bg-[var(--elev)]",
+              "z-40 origin-(--transform-origin) outline-none",
               "transition-[opacity,transform] duration-150 ease-out data-starting-style:scale-[0.97] data-starting-style:opacity-0 data-ending-style:scale-[0.97] data-ending-style:opacity-0",
             ),
             className,

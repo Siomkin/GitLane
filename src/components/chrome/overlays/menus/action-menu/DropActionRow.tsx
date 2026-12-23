@@ -1,7 +1,7 @@
 import type { ComponentType, SVGProps } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
-import { focusRing } from "@/lib/ui";
+import { MenuItem } from "@/components/ui/menu";
 import type { GraphActionKind } from "@/lib/graphActions";
 import { ChevronRightIcon, FastForwardIcon, MergeIcon, RebaseIcon, ResetIcon } from "@/components/ui/icons";
 import { middleEllipsis } from "@/components/chrome/overlays/dialogs/impactLines";
@@ -48,21 +48,21 @@ export function DropActionRow({ kind, label, sub, disabled, heldBy, disabledReas
       ? t("menus.actionMenu.heldInWorktree", { worktree: heldBy })
       : sub;
   return (
-    <button
-      type="button"
-      role="menuitem"
+    <MenuItem
+      closeOnClick={false}
+      label={verb}
       disabled={disabled}
       aria-label={label}
       aria-describedby={reasonId}
       title={disabledReason ?? label}
       aria-haspopup={expandable ? "true" : undefined}
       aria-expanded={expandable ? !!expanded : undefined}
-      onClick={disabled ? undefined : onClick}
+      onClick={onClick}
       className={cn(
         "flex w-full items-center gap-2.5 px-2 py-[7px] text-left",
         expanded ? "rounded-none" : "rounded-lg",
-        focusRing,
-        disabled ? "cursor-not-allowed opacity-60" : "hover:bg-black/5 dark:hover:bg-white/5",
+        "data-highlighted:bg-black/5 dark:data-highlighted:bg-white/5",
+        disabled && "cursor-not-allowed opacity-60",
       )}
     >
       <span aria-hidden className={cn("grid h-7 w-7 flex-none place-items-center rounded-lg", tile)}>
@@ -87,6 +87,6 @@ export function DropActionRow({ kind, label, sub, disabled, heldBy, disabledReas
           {disabledReason}
         </span>
       )}
-    </button>
+    </MenuItem>
   );
 }

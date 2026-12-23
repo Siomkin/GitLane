@@ -23,6 +23,10 @@ if (typeof window !== "undefined" && !("onscrollend" in window)) {
   });
 }
 
+// Base UI keeps a closing popup mounted until its exit animation ends, which it
+// checks a frame later. Unmount it in the same tick instead.
+(globalThis as { BASE_UI_ANIMATIONS_DISABLED?: boolean }).BASE_UI_ANIMATIONS_DISABLED = true;
+
 // In-memory localStorage for the persisted Zustand store — see local-storage.ts.
 installLocalStorage();
 

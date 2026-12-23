@@ -22,7 +22,7 @@ import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import { effortPinOf, modelLabel } from "@/features/agents/acpFields";
 import { useAgentModelPicker } from "@/features/agents/useAgentModelPicker";
-import { useFixedPopover } from "@/features/changes/useFixedPopover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 export function AgentActionControl({
   agents,
@@ -63,24 +63,23 @@ export function AgentActionControl({
   const remote = useIsRemoteRepo();
   const off = disabled || remote;
   const offTitle = remote ? remoteUnavailableLabel() : disabledTitle;
-  const { ref, menuRef, open, menuStyle, toggle, close, portal } = useFixedPopover({ placement });
+  const [open, setOpen] = useState(false);
   const picker = useAgentModelPicker();
   // At most one agent's model list is open, so the menu never becomes a wall.
   const [modelsOpenFor, setModelsOpenFor] = useState<string | null>(null);
   const blocked = off || (variant === "action" && agents.length === 0);
 
   return (
-    <div ref={ref} className="relative shrink-0">
-      <button
-        type="button"
-        onClick={(event) => {
-          if (!open) onOpen?.();
-          toggle(event);
-        }}
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        if (next) onOpen?.();
+        setOpen(next);
+      }}
+    >
+      <PopoverTrigger
         disabled={blocked}
         aria-label={buttonAriaLabel}
-        aria-haspopup="menu"
-        aria-expanded={open}
         title={
           off
             ? offTitle
@@ -89,6 +88,7 @@ export function AgentActionControl({
               : (actionTitle ?? t("agentControl.actionWithAgent", { label }))
         }
         className={cn(
+          "shrink-0",
           variant === "select"
             ? cn(
                 "flex h-8 items-center gap-2 whitespace-nowrap rounded-lg border border-black/10 bg-black/[0.03] pl-2.5 pr-2 text-[12.5px] font-medium text-neutral-700 hover:bg-black/[0.06] disabled:cursor-not-allowed disabled:opacity-45 dark:border-white/[0.12] dark:bg-white/[0.05] dark:text-neutral-200 dark:hover:bg-white/[0.09]",
@@ -108,42 +108,40 @@ export function AgentActionControl({
         />
         {label}
         <ChevronDownIcon className={variant === "select" ? "h-3.5 w-3.5 text-neutral-400" : "h-3 w-3"} />
-      </button>
+      </PopoverTrigger>
 
-      {portal(() => (
-        <div
-          ref={menuRef}
-          role="menu"
-          aria-label={menuAriaLabel}
-          style={menuStyle}
-          className="fixed z-[80] max-h-[340px] w-[260px] overflow-auto rounded-xl border border-black/10 bg-white py-1 shadow-[0_18px_44px_-8px_rgba(0,0,0,0.42)] dark:border-white/10 dark:bg-neutral-800"
-        >
-          <div className="px-3 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
-            {menuLabel}
-          </div>
-          {agents.length === 0 ? (
-            <div className="px-3 py-2 text-[13px] text-neutral-500">{t("agentControl.addAdapterHint")}</div>
-          ) : (
-            agents.map((agent) => (
-              <AgentMenuItem
-                key={agent.id}
-                agent={agent}
-                active={agent.id === activeAgentId}
-                picker={picker}
-                expanded={modelsOpenFor === agent.id}
-                onToggleModels={() =>
-                  setModelsOpenFor((current) => (current === agent.id ? null : agent.id))
-                }
-                onRun={() => {
-                  close();
-                  onPick(agent);
-                }}
-              />
-            ))
-          )}
+      <PopoverContent
+        side={placement === "up" ? "top" : "bottom"}
+        align="end"
+        aria-label={menuAriaLabel}
+        positionerClassName="z-[90]"
+        className="max-h-[340px] w-[260px] overflow-auto rounded-xl border border-black/10 bg-white py-1 shadow-[0_18px_44px_-8px_rgba(0,0,0,0.42)] dark:border-white/10 dark:bg-neutral-800"
+      >
+        <div className="px-3 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+          {menuLabel}
         </div>
-      ))}
-    </div>
+        {agents.length === 0 ? (
+          <div className="px-3 py-2 text-[13px] text-neutral-500">{t("agentControl.addAdapterHint")}</div>
+        ) : (
+          agents.map((agent) => (
+            <AgentMenuItem
+              key={agent.id}
+              agent={agent}
+              active={agent.id === activeAgentId}
+              picker={picker}
+              expanded={modelsOpenFor === agent.id}
+              onToggleModels={() =>
+                setModelsOpenFor((current) => (current === agent.id ? null : agent.id))
+              }
+              onRun={() => {
+                setOpen(false);
+                onPick(agent);
+              }}
+            />
+          ))
+        )}
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -183,7 +181,6 @@ function AgentMenuItem({
       >
         <button
           type="button"
-          role="menuitem"
           onClick={onRun}
           title={agent.command}
           className={cn(

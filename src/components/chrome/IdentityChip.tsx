@@ -6,10 +6,10 @@
 // gh account for GitHub, or glab / a stored token for GitLab (GL-146) and
 // Bitbucket (GL-141).
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CURSOR_ORIGIN_HOST, ForgeKind } from "@/lib/api";
-import { useDismiss } from "@/hooks/useDismiss";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
 import { useAccounts } from "@/store/accounts";
@@ -49,9 +49,7 @@ export function IdentityChip() {
   const loadDefaultIdentity = useIdentities((s) => s.loadDefaultIdentity);
   const openRepoSettings = useUi((s) => s.openRepoSettings);
   const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
   const close = () => setOpen(false);
-  useDismiss(open, close, ref);
 
   useEffect(() => {
     loadIdentities();
@@ -137,9 +135,8 @@ export function IdentityChip() {
   };
 
   return (
-    <div ref={ref} className="relative">
-      <button type="button"
-        onClick={() => setOpen((v) => !v)}
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
         title={t("identityChip.buttonTitle")}
         className="flex h-8 items-center gap-1.5 rounded-full pl-1 pr-2.5 hover:bg-black/5 dark:hover:bg-white/5"
       >
@@ -158,99 +155,103 @@ export function IdentityChip() {
         <span className="max-w-[120px] truncate text-[13px] font-medium text-neutral-700 dark:text-neutral-200">
           {label}
         </span>
-      </button>
+      </PopoverTrigger>
 
-      {open && (
-        <div className="absolute right-0 top-[34px] z-[70] w-[280px] overflow-hidden rounded-xl border border-black/10 bg-white shadow-[0_18px_44px_-8px_rgba(0,0,0,0.42)] dark:border-white/10 dark:bg-neutral-800">
-          <div className="flex items-center justify-between gap-2 border-b border-black/10 px-3.5 py-2.5 dark:border-white/10">
-            <span className="text-[11px] font-semibold tracking-wider text-neutral-400">
-              {t("identityChip.heading")}
-            </span>
-            <span className="min-w-0 truncate text-[12px] text-neutral-600 dark:text-neutral-300">
-              {repoLabel(summary.workdir ?? summary.path)}
-            </span>
-          </div>
+      <PopoverContent
+        align="end"
+        sideOffset={2}
+        aria-label={t("identityChip.heading")}
+        positionerClassName="z-[70]"
+        className="w-[280px] overflow-hidden rounded-xl border border-black/10 bg-white shadow-[0_18px_44px_-8px_rgba(0,0,0,0.42)] dark:border-white/10 dark:bg-neutral-800"
+      >
+        <div className="flex items-center justify-between gap-2 border-b border-black/10 px-3.5 py-2.5 dark:border-white/10">
+          <span className="text-[11px] font-semibold tracking-wider text-neutral-400">
+            {t("identityChip.heading")}
+          </span>
+          <span className="min-w-0 truncate text-[12px] text-neutral-600 dark:text-neutral-300">
+            {repoLabel(summary.workdir ?? summary.path)}
+          </span>
+        </div>
 
-          {/* Status only — changing happens on each row's owning settings page. */}
+        {/* Status only — changing happens on each row's owning settings page. */}
+        <StatusRow
+          heading={t("identityChip.commitAs")}
+          onClick={goCommitSettings}
+          actionTitle={t("identityChip.commitAsTitle")}
+          avatar={
+            activeManual ? (
+              <span
+                className="grid h-[26px] w-[26px] place-items-center rounded-md text-[11px] font-bold text-white"
+                style={{ background: activeManual.color }}
+              >
+                {profileInitials(activeManual.label)}
+              </span>
+            ) : (
+              <span className="grid h-[26px] w-[26px] place-items-center rounded-md bg-black/[0.05] text-neutral-400 dark:bg-white/[0.06]">
+                <GitBranchIcon className="h-3.5 w-3.5" />
+              </span>
+            )
+          }
+          title={label}
+          subtitle={identityLine}
+        />
+
+        <div className="border-t border-black/10 dark:border-white/10">
           <StatusRow
-            heading={t("identityChip.commitAs")}
-            onClick={goCommitSettings}
-            actionTitle={t("identityChip.commitAsTitle")}
+            heading={t("identityChip.remotePrAs")}
+            onClick={goAccessSettings}
+            actionTitle={t("identityChip.remotePrAsTitle")}
             avatar={
-              activeManual ? (
+              remotePr.kind === "github" && account ? (
                 <span
                   className="grid h-[26px] w-[26px] place-items-center rounded-md text-[11px] font-bold text-white"
-                  style={{ background: activeManual.color }}
+                  style={{ background: account.color }}
                 >
-                  {profileInitials(activeManual.label)}
+                  {account.username.slice(0, 2).toUpperCase()}
+                </span>
+              ) : remotePr.kind === "github" ? (
+                <span className="grid h-[26px] w-[26px] place-items-center rounded-md bg-black/[0.05] text-neutral-500 dark:bg-white/[0.06] dark:text-neutral-300">
+                  <GitHubIcon className="h-3.5 w-3.5" />
+                </span>
+              ) : remotePr.kind === "gitlab" ? (
+                <span className="grid h-[26px] w-[26px] place-items-center rounded-md bg-black/[0.05] text-neutral-500 dark:bg-white/[0.06] dark:text-neutral-300">
+                  <GitLabIcon className="h-3.5 w-3.5" />
+                </span>
+              ) : remotePr.kind === "bitbucket" ? (
+                <span className="grid h-[26px] w-[26px] place-items-center rounded-md bg-black/[0.05] text-neutral-500 dark:bg-white/[0.06] dark:text-neutral-300">
+                  <BitbucketIcon className="h-3.5 w-3.5" />
+                </span>
+              ) : remotePr.kind === "gitea" ? (
+                <span className="grid h-[26px] w-[26px] place-items-center rounded-md bg-black/[0.05] text-neutral-500 dark:bg-white/[0.06] dark:text-neutral-300">
+                  <GiteaIcon className="h-3.5 w-3.5" />
+                </span>
+              ) : remotePr.kind === "forgejo" ? (
+                <span className="grid h-[26px] w-[26px] place-items-center rounded-md bg-black/[0.05] text-neutral-500 dark:bg-white/[0.06] dark:text-neutral-300">
+                  <ForgejoIcon className="h-3.5 w-3.5" />
+                </span>
+              ) : remotePr.kind === "origin" ? (
+                <span className="grid h-[26px] w-[26px] place-items-center rounded-md bg-black/[0.05] text-neutral-500 dark:bg-white/[0.06] dark:text-neutral-300">
+                  <CursorOriginIcon className="h-3.5 w-3.5" />
                 </span>
               ) : (
-                <span className="grid h-[26px] w-[26px] place-items-center rounded-md bg-black/[0.05] text-neutral-400 dark:bg-white/[0.06]">
-                  <GitBranchIcon className="h-3.5 w-3.5" />
+                <span className="grid h-[26px] w-[26px] place-items-center rounded-md bg-black/[0.05] text-[11px] text-neutral-400 dark:bg-white/[0.06] dark:text-neutral-500">
+                  —
                 </span>
               )
             }
-            title={label}
-            subtitle={identityLine}
+            title={remotePr.title}
+            subtitle={remotePr.subtitle}
           />
-
-          <div className="border-t border-black/10 dark:border-white/10">
-            <StatusRow
-              heading={t("identityChip.remotePrAs")}
-              onClick={goAccessSettings}
-              actionTitle={t("identityChip.remotePrAsTitle")}
-              avatar={
-                remotePr.kind === "github" && account ? (
-                  <span
-                    className="grid h-[26px] w-[26px] place-items-center rounded-md text-[11px] font-bold text-white"
-                    style={{ background: account.color }}
-                  >
-                    {account.username.slice(0, 2).toUpperCase()}
-                  </span>
-                ) : remotePr.kind === "github" ? (
-                  <span className="grid h-[26px] w-[26px] place-items-center rounded-md bg-black/[0.05] text-neutral-500 dark:bg-white/[0.06] dark:text-neutral-300">
-                    <GitHubIcon className="h-3.5 w-3.5" />
-                  </span>
-                ) : remotePr.kind === "gitlab" ? (
-                  <span className="grid h-[26px] w-[26px] place-items-center rounded-md bg-black/[0.05] text-neutral-500 dark:bg-white/[0.06] dark:text-neutral-300">
-                    <GitLabIcon className="h-3.5 w-3.5" />
-                  </span>
-                ) : remotePr.kind === "bitbucket" ? (
-                  <span className="grid h-[26px] w-[26px] place-items-center rounded-md bg-black/[0.05] text-neutral-500 dark:bg-white/[0.06] dark:text-neutral-300">
-                    <BitbucketIcon className="h-3.5 w-3.5" />
-                  </span>
-                ) : remotePr.kind === "gitea" ? (
-                  <span className="grid h-[26px] w-[26px] place-items-center rounded-md bg-black/[0.05] text-neutral-500 dark:bg-white/[0.06] dark:text-neutral-300">
-                    <GiteaIcon className="h-3.5 w-3.5" />
-                  </span>
-                ) : remotePr.kind === "forgejo" ? (
-                  <span className="grid h-[26px] w-[26px] place-items-center rounded-md bg-black/[0.05] text-neutral-500 dark:bg-white/[0.06] dark:text-neutral-300">
-                    <ForgejoIcon className="h-3.5 w-3.5" />
-                  </span>
-                ) : remotePr.kind === "origin" ? (
-                  <span className="grid h-[26px] w-[26px] place-items-center rounded-md bg-black/[0.05] text-neutral-500 dark:bg-white/[0.06] dark:text-neutral-300">
-                    <CursorOriginIcon className="h-3.5 w-3.5" />
-                  </span>
-                ) : (
-                  <span className="grid h-[26px] w-[26px] place-items-center rounded-md bg-black/[0.05] text-[11px] text-neutral-400 dark:bg-white/[0.06] dark:text-neutral-500">
-                    —
-                  </span>
-                )
-              }
-              title={remotePr.title}
-              subtitle={remotePr.subtitle}
-            />
-          </div>
-
-          <button type="button"
-            onClick={goAccessSettings}
-            className="flex w-full items-center gap-2 border-t border-black/10 px-3.5 py-2.5 text-left text-[12px] text-neutral-600 hover:bg-black/5 hover:text-neutral-800 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/5 dark:hover:text-neutral-100"
-          >
-            <GitBranchIcon className="h-3.5 w-3.5" /> {t("identityChip.remoteAccessSettings")}
-          </button>
         </div>
-      )}
-    </div>
+
+        <button type="button"
+          onClick={goAccessSettings}
+          className="flex w-full items-center gap-2 border-t border-black/10 px-3.5 py-2.5 text-left text-[12px] text-neutral-600 hover:bg-black/5 hover:text-neutral-800 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/5 dark:hover:text-neutral-100"
+        >
+          <GitBranchIcon className="h-3.5 w-3.5" /> {t("identityChip.remoteAccessSettings")}
+        </button>
+      </PopoverContent>
+    </Popover>
   );
 }
 

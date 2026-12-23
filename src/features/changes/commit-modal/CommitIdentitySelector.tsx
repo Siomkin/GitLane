@@ -6,20 +6,22 @@
 // picker's ProfileChoiceRow so the choices look identical to the
 // Commit-author settings page.
 
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Badge, HintBadges, ProfileChoiceRow } from "@/components/chrome/settings/identity-panel/identityChoices";
 import { GitBranchIcon } from "@/components/ui/icons";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/cn";
 import { profileInitials, signingLabel } from "@/lib/profiles";
 import { focusRing } from "@/lib/ui";
 import { type CommitIdentityModel } from "./useCommitIdentity";
-import { useFixedPopover } from "@/features/changes/useFixedPopover";
 
 export function CommitIdentitySelector({ identity }: { identity: CommitIdentityModel }) {
   const { t } = useTranslation("changes");
   const { loading, applying, error, usable, effective, identityText, sourceLabel, selection, activeManual, manuals, defaultIdentity, apply } =
     identity;
-  const { ref, menuRef, open, menuStyle, toggle, close, portal } = useFixedPopover();
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
 
   const choose = (target: { kind: "manual"; id: string } | null) => {
     close();
@@ -28,7 +30,7 @@ export function CommitIdentitySelector({ identity }: { identity: CommitIdentityM
 
   return (
     <div className="flex w-full min-w-0 items-center gap-2.5" aria-live="polite">
-      <div ref={ref} className="flex min-w-0 flex-1 items-center gap-2.5">
+      <div className="flex min-w-0 flex-1 items-center gap-2.5">
         {activeManual ? (
           <span
             className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-[10px] font-bold text-white"
@@ -70,30 +72,26 @@ export function CommitIdentitySelector({ identity }: { identity: CommitIdentityM
             <div className="text-[12.5px] leading-tight text-amber-700 dark:text-amber-300">{identityText}</div>
           )}
         </div>
-        <button
-          type="button"
-          aria-label={t("composer.identity.aria", {
-            text: applying ? t("composer.identity.applying") : identityText,
-          })}
-          aria-haspopup="true"
-          aria-expanded={open}
-          disabled={loading || applying}
-          onClick={toggle}
-          className={cn(
-            "shrink-0 text-[11.5px] font-medium text-neutral-400 hover:text-neutral-600 disabled:cursor-not-allowed disabled:opacity-45 dark:text-neutral-500 dark:hover:text-neutral-300",
-            focusRing,
-          )}
-        >
-          {t("composer.identity.change")}
-        </button>
+        <Popover open={open} onOpenChange={setOpen}>
+          <PopoverTrigger
+            aria-label={t("composer.identity.aria", {
+              text: applying ? t("composer.identity.applying") : identityText,
+            })}
+            disabled={loading || applying}
+            className={cn(
+              "shrink-0 text-[11.5px] font-medium text-neutral-400 hover:text-neutral-600 disabled:cursor-not-allowed disabled:opacity-45 dark:text-neutral-500 dark:hover:text-neutral-300",
+              focusRing,
+            )}
+          >
+            {t("composer.identity.change")}
+          </PopoverTrigger>
 
-        {portal(() => (
-          <div
-            ref={menuRef}
-            role="group"
+          <PopoverContent
+            side="top"
+            align="end"
             aria-label={t("composer.identity.choicesAria", { source: sourceLabel })}
-            style={menuStyle}
-            className="fixed z-[80] max-h-[320px] w-[min(520px,calc(100vw-4rem))] space-y-2 overflow-auto rounded-xl border border-black/10 bg-white p-2 shadow-[0_18px_44px_-8px_rgba(0,0,0,0.42)] dark:border-white/10 dark:bg-neutral-800"
+            positionerClassName="z-[90]"
+            className="max-h-[320px] w-[min(520px,calc(100vw-4rem))] space-y-2 overflow-auto rounded-xl border border-black/10 bg-white p-2 shadow-[0_18px_44px_-8px_rgba(0,0,0,0.42)] dark:border-white/10 dark:bg-neutral-800"
           >
             <ProfileChoiceRow
               title={t("composer.identity.defaultTitle")}
@@ -128,8 +126,8 @@ export function CommitIdentitySelector({ identity }: { identity: CommitIdentityM
                 />
               );
             })}
-          </div>
-        ))}
+          </PopoverContent>
+        </Popover>
       </div>
       {error && <span className="shrink-0 text-[11.5px] text-red-600 dark:text-red-400">{error}</span>}
     </div>

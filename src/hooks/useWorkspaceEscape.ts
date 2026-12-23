@@ -3,8 +3,8 @@ import { overlayOpen, useUi } from "@/store/ui";
 
 /** Bubble-phase Escape handler for center-pane workspaces (diff review,
  * read-only file viewer). Listening on `window` in the bubble phase lets
- * transient menus/popovers using `useDismiss` (document capture +
- * `stopPropagation`) claim Escape first so one keypress closes only the open
+ * transient menus/popovers (Base UI handles Escape on `document` and stops
+ * its propagation) claim Escape first so one keypress closes only the open
  * menu. Also stands down when disabled, already prevented, during IME
  * composition, while a store-tracked overlay owns the keyboard, or while focus
  * sits inside text entry or the embedded terminal. */

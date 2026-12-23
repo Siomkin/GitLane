@@ -5,6 +5,7 @@ import { isMac } from "@/lib/platform";
 import { formatKeys, keysFor, shortcutById, ShortcutId } from "@/lib/shortcuts";
 import { focusRing } from "@/lib/ui";
 import { useUi } from "@/store/ui";
+import { PopoverContent } from "@/components/ui/popover";
 import { ClockIcon, RedoIcon, UndoIcon } from "@/components/ui/icons";
 import type { MergeHistoryView } from "./model";
 import { MergeHistoryRow } from "./MergeHistoryRow";
@@ -39,9 +40,12 @@ export const MergeHistoryPopover = ({
   const forwardHint = forwardKeys ? formatKeys(forwardKeys, isMac) : null;
 
   return (
-    <div
+    <PopoverContent
       data-merge-history-popover=""
-      className="absolute right-0 top-[calc(100%+6px)] z-50 flex max-h-[min(520px,calc(100vh-116px))] w-[388px] flex-col overflow-hidden rounded-xl border border-black/10 bg-white shadow-[0_18px_44px_-8px_rgba(0,0,0,0.38)] dark:border-white/10 dark:bg-neutral-800"
+      align="end"
+      aria-label={t("mergeHistory.title")}
+      positionerClassName="z-50"
+      className="flex max-h-[min(520px,calc(100vh-116px))] w-[388px] flex-col overflow-hidden rounded-xl border border-black/10 bg-white shadow-[0_18px_44px_-8px_rgba(0,0,0,0.38)] dark:border-white/10 dark:bg-neutral-800"
     >
       {/* Pinned header */}
       <div className="flex flex-none items-center justify-between gap-2 border-b border-black/[0.06] px-3.5 py-2.5 dark:border-white/[0.07]">
@@ -172,6 +176,6 @@ export const MergeHistoryPopover = ({
         </span>
         <span aria-hidden>→</span>
       </button>
-    </div>
+    </PopoverContent>
   );
 };

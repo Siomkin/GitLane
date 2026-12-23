@@ -157,7 +157,7 @@ describe("FileContextMenu", () => {
 
     fireEvent.click(screen.getByRole("menuitem", { name: "Open" }));
     const defaultApp = screen.getByRole("menuitem", { name: "Default Application" });
-    expect(defaultApp).toBeDisabled();
+    expect(defaultApp).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(defaultApp);
     expect(openPathDefault).not.toHaveBeenCalled();
     expect(screen.getAllByText("Unavailable for remote repositories").length).toBeGreaterThan(0);
@@ -692,13 +692,13 @@ describe("FileContextMenu", () => {
       render(<FileContextMenu />);
 
       const direct = screen.getByRole("menuitem", { name: "Open in VS Code" });
-      expect(direct).toBeDisabled();
+      expect(direct).toHaveAttribute("aria-disabled", "true");
       fireEvent.click(direct);
       expect(openPathInEditor).not.toHaveBeenCalled();
 
       fireEvent.click(screen.getByRole("menuitem", { name: "Open in Editor" }));
       const zedItem = screen.getByRole("menuitem", { name: "Zed" });
-      expect(zedItem).toBeDisabled();
+      expect(zedItem).toHaveAttribute("aria-disabled", "true");
       fireEvent.click(zedItem);
       expect(openPathInEditor).not.toHaveBeenCalled();
       expect(screen.getAllByText("Unavailable for remote repositories").length).toBeGreaterThan(0);

@@ -1,9 +1,9 @@
 // The row header's "…" actions menu: configure/save, add another profile, copy
-// the adapter's install command, remove. Owns its own dismiss listeners.
+// the adapter's install command, remove.
 
-import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCopyFeedback } from "@/hooks/useCopyFeedback";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import type { AcpAdapter, AcpAgent } from "@/lib/api";
@@ -32,37 +32,15 @@ export function AgentOverflowMenu({
   onDelete: () => void;
 }) {
   const { t } = useTranslation("terminal");
-  const [open, setOpen] = useState(false);
   const { copied, copy } = useCopyFeedback();
-  const rootRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onPointer = (e: PointerEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("pointerdown", onPointer);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onPointer);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
 
   const itemCls =
-    "w-full rounded-lg px-3 h-9 text-left text-[13px] text-neutral-700 hover:bg-black/[0.05] dark:text-neutral-200 dark:hover:bg-white/[0.07]";
+    "w-full rounded-lg px-3 h-9 flex items-center text-left text-[13px] text-neutral-700 data-highlighted:bg-black/[0.05] dark:text-neutral-200 dark:data-highlighted:bg-white/[0.07]";
 
   return (
-    <div ref={rootRef} className="relative">
-      <button
-        type="button"
+    <Menu>
+      <MenuTrigger
         aria-label={t("aiAgents.actionsFor", { label: agent.name.trim() || t("terminalAgents.fallbackLabel") })}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
         className={cn(
           "grid h-8 w-8 place-items-center rounded-lg text-neutral-400 transition hover:bg-black/[0.05] hover:text-neutral-700 dark:text-neutral-500 dark:hover:bg-white/10 dark:hover:text-neutral-200",
           focusRing,
@@ -73,67 +51,48 @@ export function AgentOverflowMenu({
           <circle cx="12" cy="12" r="1.7" />
           <circle cx="19" cy="12" r="1.7" />
         </svg>
-      </button>
-      {open && (
-        <div
-          role="menu"
-          className="absolute right-0 top-9 z-20 w-[232px] rounded-xl border border-black/10 bg-white p-1 shadow-[0_18px_44px_-8px_rgba(0,0,0,0.25)] dark:border-white/10 dark:bg-neutral-800 dark:shadow-[0_18px_44px_-8px_rgba(0,0,0,0.6)]"
+      </MenuTrigger>
+      <MenuContent sideOffset={4} className="w-[232px] p-1">
+        <MenuItem
+          className={itemCls}
+          onClick={() => {
+            if (!editing) onEdit();
+            else if (dirty) onSave();
+            else onCollapse();
+          }}
         >
-          <button
-            type="button"
-            role="menuitem"
+          {editing ? (dirty ? t("aiAgents.menuSave") : t("aiAgents.menuClose")) : t("aiAgents.menuConfigure")}
+        </MenuItem>
+        <MenuItem
+          disabled={!canAddAnother || !agent.command.trim()}
+          title={
+            canAddAnother
+              ? t("aiAgents.addAnotherProfileTitle")
+              : t("aiAgents.addAnotherProfileDisabledTitle")
+          }
+          className={cn(itemCls, "data-disabled:opacity-45")}
+          onClick={onAddAnother}
+        >
+          {t("aiAgents.addAnotherProfile")}
+        </MenuItem>
+        {adapter?.install ? (
+          <MenuItem
+            closeOnClick={false}
             className={itemCls}
             onClick={() => {
-              setOpen(false);
-              if (!editing) onEdit();
-              else if (dirty) onSave();
-              else onCollapse();
+              void copy(adapter.install);
             }}
           >
-            {editing ? (dirty ? t("aiAgents.menuSave") : t("aiAgents.menuClose")) : t("aiAgents.menuConfigure")}
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            disabled={!canAddAnother || !agent.command.trim()}
-            title={
-              canAddAnother
-                ? t("aiAgents.addAnotherProfileTitle")
-                : t("aiAgents.addAnotherProfileDisabledTitle")
-            }
-            className={cn(itemCls, "disabled:cursor-default disabled:opacity-45")}
-            onClick={() => {
-              setOpen(false);
-              onAddAnother();
-            }}
-          >
-            {t("aiAgents.addAnotherProfile")}
-          </button>
-          {adapter?.install ? (
-            <button
-              type="button"
-              role="menuitem"
-              className={itemCls}
-              onClick={() => {
-                void copy(adapter.install);
-              }}
-            >
-              {copied ? t("aiAgents.copied") : t("aiAgents.copyInstallCommand")}
-            </button>
-          ) : null}
-          <button
-            type="button"
-            role="menuitem"
-            className="h-9 w-full rounded-lg px-3 text-left text-[13px] text-rose-600 hover:bg-rose-500/10 dark:text-rose-400"
-            onClick={() => {
-              setOpen(false);
-              onDelete();
-            }}
-          >
-            {t("aiAgents.remove")}
-          </button>
-        </div>
-      )}
-    </div>
+            {copied ? t("aiAgents.copied") : t("aiAgents.copyInstallCommand")}
+          </MenuItem>
+        ) : null}
+        <MenuItem
+          className="flex h-9 w-full items-center rounded-lg px-3 text-left text-[13px] text-rose-600 data-highlighted:bg-rose-500/10 dark:text-rose-400"
+          onClick={onDelete}
+        >
+          {t("aiAgents.remove")}
+        </MenuItem>
+      </MenuContent>
+    </Menu>
   );
 }

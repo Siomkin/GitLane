@@ -3,15 +3,15 @@
 // outcomes carrying a from/to pair, a fast-forward probe result and a verb-only
 // row under a header that names both refs once (`action-menu/`). It shares what
 // it can: `menuAction`, the confirm modules, and the shared reset mode block.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { localized } from "@/lib/i18n";
 import { api, BranchKind, headStateOf } from "@/lib/api";
 import { GraphTargetKind, type FastForwardMoves } from "@/lib/graphActions";
-import { useDismiss } from "@/hooks/useDismiss";
 import { useRepo } from "@/store/repo";
 import { useUi, actionMenuOf } from "@/store/ui";
-import { Backdrop, useBranchOp, useFittedMenuPosition } from "@/components/chrome/overlays/shared";
+import { useBranchOp } from "@/components/chrome/overlays/shared";
+import { PointMenu } from "@/components/ui/PointMenu";
 import { menuAction } from "./menuAction";
 import { resetModeActions } from "./resetSubmenu";
 import {
@@ -45,8 +45,6 @@ export function ActionMenu() {
   const worktrees = useRepo((s) => s.worktrees);
   const branches = useRepo((s) => s.branches);
   const run = useBranchOp();
-  const panelRef = useRef<HTMLDivElement>(null);
-  useDismiss(menu !== null, close, panelRef);
 
   const [ff, setFf] = useState<FastForwardMoves>({
     targetToSource: false,
@@ -86,8 +84,6 @@ export function ActionMenu() {
       alive = false;
     };
   }, [branches, menu, repoPath]);
-
-  const pos = useFittedMenuPosition(menu?.x ?? 0, menu?.y ?? 0, panelRef, [menu, ff, resetOpen]);
 
   if (!menu) return null;
 
@@ -151,39 +147,31 @@ export function ActionMenu() {
         : "branch";
 
   return (
-    <>
-      <Backdrop onClick={close} z={49} />
-      <div
-        ref={panelRef}
-        role="menu"
-        className="fixed z-50 w-[296px] overflow-y-auto rounded-xl p-1.5 border border-black/10 bg-white shadow-[0_18px_44px_-8px_rgba(0,0,0,0.42)] dark:border-white/10 dark:bg-neutral-800"
-        style={{ left: pos.left, top: pos.top, maxHeight: pos.maxHeight, animation: "gp-pop .12s ease-out" }}
-      >
-        <DropMenuHeader
-          from={{ name: from.name, kind: fromChipKind }}
-          to={
-            to.kind === GraphTargetKind.Commit
-              ? { name: to.shortSha, kind: "commit" }
-              : { name: to.name, kind: to.kind === GraphTargetKind.Remote ? "remote" : "branch" }
-          }
-        />
-        {items.map((item) => {
-          const showResetModes = item.expanded && !item.disabled && !!resetModes;
-          return (
-            <div
-              key={item.kind}
-              className={
-                showResetModes
-                  ? "overflow-hidden rounded-lg border border-black/5 bg-black/[0.025] dark:border-white/5 dark:bg-white/[0.03]"
-                  : undefined
-              }
-            >
-              <DropActionRow {...item} />
-              {showResetModes && <DropResetModes modes={resetModes} />}
-            </div>
-          );
-        })}
-      </div>
-    </>
+    <PointMenu x={menu.x} y={menu.y} onClose={close} className="w-[296px] p-1.5">
+      <DropMenuHeader
+        from={{ name: from.name, kind: fromChipKind }}
+        to={
+          to.kind === GraphTargetKind.Commit
+            ? { name: to.shortSha, kind: "commit" }
+            : { name: to.name, kind: to.kind === GraphTargetKind.Remote ? "remote" : "branch" }
+        }
+      />
+      {items.map((item) => {
+        const showResetModes = item.expanded && !item.disabled && !!resetModes;
+        return (
+          <div
+            key={item.kind}
+            className={
+              showResetModes
+                ? "overflow-hidden rounded-lg border border-black/5 bg-black/[0.025] dark:border-white/5 dark:bg-white/[0.03]"
+                : undefined
+            }
+          >
+            <DropActionRow {...item} />
+            {showResetModes && <DropResetModes modes={resetModes} />}
+          </div>
+        );
+      })}
+    </PointMenu>
   );
 }

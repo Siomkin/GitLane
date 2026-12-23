@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { localized } from "@/lib/i18n";
@@ -6,7 +6,7 @@ import type { MergeMethod } from "@/lib/api";
 import type { PrSummary } from "@/lib/prs";
 import { PR_PENDING_ACTION, anyPrActionPending, isPrActionPending, usePulls } from "@/store/pulls";
 import { useUi } from "@/store/ui";
-import { useDismiss } from "@/hooks/useDismiss";
+import { Menu, MenuCheckboxItem, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
 import { InlineSpinner } from "@/components/ui/Loading";
 import { useRunPrAction } from "@/features/pull-requests/usePrAction";
 import { ChevronDownIcon, WarningIcon } from "@/components/ui/icons";
@@ -39,13 +39,10 @@ export const PrMergeMenu = ({
   const busy = usePulls(anyPrActionPending());
   const requestConfirm = useUi((s) => s.requestConfirm);
   const run = useRunPrAction();
-  const [open, setOpen] = useState(false);
   const [deleteChecked, setDeleteBranch] = useState(allowDeleteBranch);
   // Seeded once, so gate on the live prop too: a forge resolved after mount
   // without branch deletion (Origin) must neither promise nor request it.
   const deleteBranch = allowDeleteBranch && deleteChecked;
-  const ref = useRef<HTMLDivElement>(null);
-  useDismiss(open, () => setOpen(false), ref);
 
   if (pr.mergeable === "CONFLICTING") {
     return (
@@ -65,7 +62,6 @@ export const PrMergeMenu = ({
   }
 
   const doMerge = (method: MergeMethod) => {
-    setOpen(false);
     const entry = MERGE_METHODS.find((m) => m.key === method);
     const label = entry ? localized(`pulls:${entry.labelKey}`) : localized("pulls:merge.merge");
     requestConfirm({
@@ -83,12 +79,11 @@ export const PrMergeMenu = ({
   };
 
   return (
-    <div ref={ref} className="relative">
-      <button type="button"
-        onClick={() => setOpen((o) => !o)}
+    <Menu>
+      <MenuTrigger
         disabled={busy}
         aria-busy={merging}
-        className="flex h-9 items-center rounded-lg bg-emerald-600 text-[13px] font-medium text-white hover:brightness-110 disabled:opacity-45 dark:bg-emerald-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--accent)]"
+        className="group flex h-9 items-center rounded-lg bg-emerald-600 text-[13px] font-medium text-white hover:brightness-110 disabled:opacity-45 dark:bg-emerald-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--accent)]"
       >
         <span className="flex items-center gap-1.5 pl-3.5 pr-2.5">
           {merging ? (
@@ -109,26 +104,32 @@ export const PrMergeMenu = ({
         </span>
         <span className="my-1.5 w-px self-stretch bg-white/30" />
         <span className="flex items-center px-2">
-          <ChevronDownIcon strokeWidth="2.4" className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-180")} />
+          <ChevronDownIcon strokeWidth="2.4" className="h-3.5 w-3.5 transition-transform group-data-popup-open:rotate-180" />
         </span>
-      </button>
-      {open && (
-        <div className="gp-pop absolute right-0 top-[calc(100%+6px)] z-50 w-[260px] overflow-hidden rounded-xl border border-black/10 bg-white shadow-[0_22px_50px_-10px_rgba(0,0,0,0.45)] dark:border-white/10 dark:bg-neutral-800">
-          <div className="p-1.5">
-            {methods.map((m) => (
-              <button type="button"
-                key={m.key}
-                onClick={() => doMerge(m.key)}
-                disabled={busy}
-                className="w-full rounded-lg px-2.5 py-2 text-left hover:bg-black/5 disabled:opacity-50 dark:hover:bg-white/5"
-              >
-                <div className="text-[13px] font-medium text-neutral-800 dark:text-neutral-100">{t(m.labelKey)}</div>
-                <div className="text-[12px] text-neutral-400">{t(m.subKey)}</div>
-              </button>
-            ))}
-          </div>
-          {allowDeleteBranch && (
-            <label className="flex cursor-pointer select-none items-center gap-2 border-t border-black/5 px-3 py-2.5 dark:border-white/5">
+      </MenuTrigger>
+      <MenuContent className="w-[260px]">
+        <div className="p-1.5">
+          {methods.map((m) => (
+            <MenuItem
+              key={m.key}
+              label={t(m.labelKey)}
+              onClick={() => doMerge(m.key)}
+              disabled={busy}
+              className="w-full rounded-lg px-2.5 py-2 text-left data-highlighted:bg-black/5 data-disabled:opacity-50 dark:data-highlighted:bg-white/5"
+            >
+              <div className="text-[13px] font-medium text-neutral-800 dark:text-neutral-100">{t(m.labelKey)}</div>
+              <div className="text-[12px] text-neutral-400">{t(m.subKey)}</div>
+            </MenuItem>
+          ))}
+        </div>
+        {allowDeleteBranch && (
+          <>
+            <MenuSeparator className="" />
+            <MenuCheckboxItem
+              checked={deleteBranch}
+              onCheckedChange={setDeleteBranch}
+              className="flex items-center gap-2 px-3 py-2.5 data-highlighted:bg-black/5 dark:data-highlighted:bg-white/5"
+            >
               <span
                 className={cn(
                   "grid h-4 w-4 place-items-center rounded border",
@@ -143,17 +144,11 @@ export const PrMergeMenu = ({
                   </svg>
                 )}
               </span>
-              <input
-                type="checkbox"
-                checked={deleteBranch}
-                onChange={(e) => setDeleteBranch(e.target.checked)}
-                className="sr-only"
-              />
               <span className="text-[12.5px] text-neutral-600 dark:text-neutral-300">{t("merge.deleteBranchAfterMerge")}</span>
-            </label>
-          )}
-        </div>
-      )}
-    </div>
+            </MenuCheckboxItem>
+          </>
+        )}
+      </MenuContent>
+    </Menu>
   );
 };

@@ -4,11 +4,10 @@
 // The trigger mirrors the stored *preference*, not the resolved paint mode, so
 // "Auto" keeps its own glyph even when the OS happens to be dark.
 
-import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
-import { useDismiss } from "@/hooks/useDismiss";
+import { Menu, MenuContent, MenuTrigger, MenuRadioGroup, MenuRadioItem } from "@/components/ui/menu";
 import { useUi, type Theme } from "@/store/ui";
 import { AutoThemeIcon, MoonIcon, SunIcon } from "@/components/ui/icons";
 
@@ -22,67 +21,52 @@ export function AppearanceMenu() {
   const { t } = useTranslation("chrome");
   const theme = useUi((s) => s.theme);
   const setTheme = useUi((s) => s.setTheme);
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useDismiss(open, () => setOpen(false), ref);
 
   const current = OPTIONS.find((o) => o.value === theme) ?? OPTIONS[2];
   const currentLabel = t(`appearance.options.${current.value}`);
   const triggerTitle = t("appearance.title", { mode: currentLabel });
 
   return (
-    <div ref={ref} className="relative">
-      <button
-        type="button"
+    <Menu>
+      <MenuTrigger
         className={cn(
-          "grid h-8 w-8 place-items-center rounded-lg",
-          open
-            ? "rounded-b-none bg-neutral-200 text-[color:var(--accent)] dark:bg-neutral-800"
-            : "text-neutral-500 hover:bg-black/5 dark:text-neutral-400 dark:hover:bg-white/5",
+          "grid h-8 w-8 place-items-center rounded-lg text-neutral-500 hover:bg-black/5 dark:text-neutral-400 dark:hover:bg-white/5",
+          "data-popup-open:rounded-b-none data-popup-open:bg-neutral-200 data-popup-open:text-[color:var(--accent)] dark:data-popup-open:bg-neutral-800 dark:data-popup-open:text-[color:var(--accent)]",
           focusRing,
         )}
-        onClick={() => setOpen((v) => !v)}
         title={triggerTitle}
         aria-label={triggerTitle}
-        aria-haspopup="menu"
-        aria-expanded={open}
       >
         <current.Icon className="h-4 w-4" />
-      </button>
+      </MenuTrigger>
 
       {/* Hangs straight off the trigger (no gap, same width) and lists only the
           other two choices — the current one is already showing in the trigger. */}
-      {open && (
-        <div
-          role="menu"
-          aria-label={t("appearance.menuLabel")}
-          className="absolute left-0 top-8 z-[70] flex w-8 flex-col rounded-b-lg bg-neutral-200 pb-1 dark:bg-neutral-800"
-        >
+      <MenuContent
+        surface={false}
+        align="start"
+        sideOffset={0}
+        aria-label={t("appearance.menuLabel")}
+        className="w-8 rounded-b-lg bg-neutral-200 pb-1 dark:bg-neutral-800"
+      >
+        <MenuRadioGroup value={theme} onValueChange={(value: Theme) => setTheme(value)}>
           {OPTIONS.filter((o) => o.value !== theme).map(({ value, Icon }) => {
             const label = t(`appearance.options.${value}`);
             return (
-              <button
+              <MenuRadioItem
                 key={value}
-                type="button"
-                role="menuitemradio"
-                aria-checked={false}
+                value={value}
+                label={label}
                 title={label}
                 aria-label={label}
-                className={cn(
-                  "grid h-[26px] w-8 place-items-center rounded-md text-neutral-500 hover:bg-black/5 hover:text-neutral-800 dark:text-neutral-400 dark:hover:bg-white/5 dark:hover:text-neutral-100",
-                  focusRing,
-                )}
-                onClick={() => {
-                  setTheme(value);
-                  setOpen(false);
-                }}
+                className="grid h-[26px] w-8 place-items-center rounded-md text-neutral-500 data-highlighted:bg-black/5 data-highlighted:text-neutral-800 dark:text-neutral-400 dark:data-highlighted:bg-white/5 dark:data-highlighted:text-neutral-100"
               >
                 <Icon className="h-4 w-4" />
-              </button>
+              </MenuRadioItem>
             );
           })}
-        </div>
-      )}
-    </div>
+        </MenuRadioGroup>
+      </MenuContent>
+    </Menu>
   );
 }

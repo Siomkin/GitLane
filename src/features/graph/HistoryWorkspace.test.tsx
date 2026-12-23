@@ -869,7 +869,7 @@ describe("HistoryWorkspace customizable columns", () => {
     expect(screen.queryByTitle("Drag to resize the graph column")).not.toBeInTheDocument();
 
     // Reset → back to headerless default with Graph handle restored
-    fireEvent.click(screen.getByRole("button", { name: "Reset" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Reset" }));
     expect(screen.queryByTestId("graph-column-header")).not.toBeInTheDocument();
     expect(screen.getByTitle("Drag to resize the graph column")).toBeInTheDocument();
   });

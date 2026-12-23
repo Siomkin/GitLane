@@ -695,7 +695,7 @@ describe("FileContextMenu", () => {
     render(<FileContextMenu />);
 
     const discard = screen.getByRole("menuitem", { name: "Discard changes" });
-    expect(discard).toBeDisabled();
+    expect(discard).toHaveAttribute("aria-disabled", "true");
     expect(
       screen.getAllByText(
         "Outside sparse checkout. Expand the sparse checkout or use git add --sparse.",

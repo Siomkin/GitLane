@@ -37,11 +37,11 @@ describe("AppearanceMenu", () => {
   });
 
   it("closes on an outside mousedown even when a target handler stops propagation", () => {
-    render(<AppearanceMenu />);
-    fireEvent.click(screen.getByLabelText("Appearance: Dark"));
     const outside = document.createElement("div");
     outside.addEventListener("mousedown", (e) => e.stopPropagation());
     document.body.append(outside);
+    render(<AppearanceMenu />);
+    fireEvent.click(screen.getByLabelText("Appearance: Dark"));
     fireEvent.mouseDown(outside);
     expect(screen.queryByRole("menu")).toBeNull();
     expect(useUi.getState().theme).toBe("dark");

@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
-import { focusRing } from "@/lib/ui";
+import { MenuCheckboxItem, MenuItem, MenuSeparator } from "@/components/ui/menu";
 import { CheckIcon, RestoreIcon } from "@/components/ui/icons";
 import {
   GRAPH_COLUMN_ORDER,
@@ -39,20 +39,19 @@ export function GraphColumnsChecklist({
           {t("columns.heading")}
         </span>
         {variant === "popover" && (
-          <button
-            type="button"
+          <MenuItem
+            closeOnClick={false}
             disabled={isDefault}
             onClick={resetGraphColumns}
             className={cn(
               "rounded px-1 text-[11px] font-medium transition-colors",
-              focusRing,
               isDefault
                 ? "cursor-default text-neutral-300 dark:text-neutral-600"
-                : "text-[color:var(--accent)] hover:underline",
+                : "text-[color:var(--accent)] data-highlighted:underline",
             )}
           >
             {t("columns.reset")}
-          </button>
+          </MenuItem>
         )}
       </div>
 
@@ -62,18 +61,15 @@ export function GraphColumnsChecklist({
           const toggleable = canToggleGraphColumn(graphColumns, id);
           return (
             <Fragment key={id}>
-              <button
-                type="button"
-                role="menuitemcheckbox"
-                aria-checked={checked}
+              <MenuCheckboxItem
+                checked={checked}
                 disabled={!toggleable}
-                onClick={() => toggleGraphColumn(id)}
+                onCheckedChange={() => toggleGraphColumn(id)}
                 className={cn(
                   "flex h-7 w-full items-center gap-2.5 rounded-md px-2 text-left text-[12.5px] transition-colors",
-                  focusRing,
                   toggleable
-                    ? "text-neutral-700 hover:bg-black/5 dark:text-neutral-200 dark:hover:bg-white/5"
-                    : "cursor-not-allowed text-neutral-400 dark:text-neutral-500",
+                    ? "text-neutral-700 data-highlighted:bg-black/5 dark:text-neutral-200 dark:data-highlighted:bg-white/5"
+                    : "cursor-not-allowed text-neutral-400 dark:text-neutral-500 data-highlighted:bg-black/[0.03] dark:data-highlighted:bg-white/[0.03]",
                 )}
               >
                 <span
@@ -89,20 +85,17 @@ export function GraphColumnsChecklist({
                   {checked && <CheckIcon className="h-2.5 w-2.5" />}
                 </span>
                 <span className="truncate">{t(`columns.labels.${id}`)}</span>
-              </button>
+              </MenuCheckboxItem>
               {id === GraphColumnId.Date && (
-                <button
-                  type="button"
-                  role="menuitemcheckbox"
-                  aria-checked={graphDateShowTime}
+                <MenuCheckboxItem
+                  checked={graphDateShowTime}
                   disabled={!graphColumns.date}
-                  onClick={toggleGraphDateShowTime}
+                  onCheckedChange={toggleGraphDateShowTime}
                   className={cn(
                     "flex h-6 w-full items-center gap-2 rounded-md pl-7 pr-2 text-left text-[12px] transition-colors",
-                    focusRing,
                     graphColumns.date
-                      ? "text-neutral-600 hover:bg-black/5 dark:text-neutral-300 dark:hover:bg-white/5"
-                      : "cursor-not-allowed text-neutral-400 dark:text-neutral-500",
+                      ? "text-neutral-600 data-highlighted:bg-black/5 dark:text-neutral-300 dark:data-highlighted:bg-white/5"
+                      : "cursor-not-allowed text-neutral-400 dark:text-neutral-500 data-highlighted:bg-black/[0.03] dark:data-highlighted:bg-white/[0.03]",
                   )}
                 >
                   <span
@@ -118,7 +111,7 @@ export function GraphColumnsChecklist({
                     {graphDateShowTime && <CheckIcon className="h-2.5 w-2.5" />}
                   </span>
                   <span className="truncate">{t("columns.showTime")}</span>
-                </button>
+                </MenuCheckboxItem>
               )}
             </Fragment>
           );
@@ -131,23 +124,21 @@ export function GraphColumnsChecklist({
         </p>
       ) : (
         <>
-          <div className="my-1.5 h-px bg-black/5 dark:bg-white/5" />
-          <button
-            type="button"
-            role="menuitem"
+          <MenuSeparator className="my-1.5" />
+          <MenuItem
+            closeOnClick={false}
             disabled={isDefault}
             onClick={resetGraphColumns}
             className={cn(
               "flex h-7 w-full items-center gap-2.5 rounded-md px-2 text-left text-[12.5px] transition-colors",
-              focusRing,
               isDefault
-                ? "cursor-default text-neutral-400 dark:text-neutral-500"
-                : "text-neutral-700 hover:bg-black/5 dark:text-neutral-200 dark:hover:bg-white/5",
+                ? "cursor-default text-neutral-400 dark:text-neutral-500 data-highlighted:bg-black/[0.03] dark:data-highlighted:bg-white/[0.03]"
+                : "text-neutral-700 data-highlighted:bg-black/5 dark:text-neutral-200 dark:data-highlighted:bg-white/5",
             )}
           >
             <RestoreIcon className="h-3.5 w-3.5 shrink-0 text-neutral-400" />
             <span>{t("columns.resetToDefault")}</span>
-          </button>
+          </MenuItem>
         </>
       )}
     </div>

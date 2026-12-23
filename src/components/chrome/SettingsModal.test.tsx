@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const invokeMock = vi.hoisted(() => vi.fn());
@@ -252,39 +253,30 @@ describe("SettingsModal", () => {
 
     render(<SettingsModal />);
 
+    const user = userEvent.setup();
     const trigger = await screen.findByRole("button", { name: "Seed" });
-    trigger.focus();
-    fireEvent.click(trigger);
+    await user.click(trigger);
 
+    // Opening moves focus in, and Tab stays usable there instead of being
+    // pulled back by the dialog's focus trap.
     const seedInput = screen.getByRole("textbox", { name: "Custom avatar seed" });
-    const randomBtn = screen.getByRole("button", { name: "Randomize avatar seed" });
-
-    // Tab from trigger enters the portaled seed input rather than skipping it.
-    fireEvent.keyDown(document, { key: "Tab" });
-    expect(document.activeElement).toBe(seedInput);
-
-    // Tab inside the portaled popover advances to Random instead of bouncing to the modal.
-    fireEvent.keyDown(document, { key: "Tab" });
-    expect(document.activeElement).toBe(randomBtn);
-
-    // Shift+Tab returns to the seed input.
-    fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
-    expect(document.activeElement).toBe(seedInput);
+    await waitFor(() => expect(seedInput).toHaveFocus());
+    await user.tab();
+    expect(screen.getByRole("button", { name: "Randomize avatar seed" })).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(seedInput).toHaveFocus();
 
     // Escape closes only the popover and restores focus to the trigger.
-    fireEvent.keyDown(document, { key: "Escape" });
+    await user.keyboard("{Escape}");
     expect(screen.queryByRole("textbox", { name: "Custom avatar seed" })).toBeNull();
     expect(useUi.getState().settingsOpen).toBe(true);
-    expect(document.activeElement).toBe(trigger);
+    expect(trigger).toHaveFocus();
 
     // Reset to default also closes the popover and restores focus to the trigger.
-    fireEvent.click(trigger);
-    const reopenedInput = screen.getByRole("textbox", { name: "Custom avatar seed" });
-    fireEvent.change(reopenedInput, { target: { value: "custom-seed" } });
-    const resetBtn = screen.getByRole("button", { name: "Reset to default" });
-    resetBtn.focus();
-    fireEvent.click(resetBtn);
+    await user.click(trigger);
+    await user.type(screen.getByRole("textbox", { name: "Custom avatar seed" }), "custom");
+    await user.click(screen.getByRole("button", { name: "Reset to default" }));
     expect(screen.queryByRole("textbox", { name: "Custom avatar seed" })).toBeNull();
-    expect(document.activeElement).toBe(trigger);
+    expect(trigger).toHaveFocus();
   });
 });

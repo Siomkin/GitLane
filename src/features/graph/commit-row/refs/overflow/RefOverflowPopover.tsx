@@ -8,6 +8,7 @@ import {
   PopoverTrigger,
   type PopoverChangeEventDetails,
 } from "@/components/ui/popover";
+import { POPUP_TOKEN_SURFACE } from "@/components/ui/popup";
 import { shouldCancelPopoverDismiss } from "./overflowDismissal";
 import { RefOverflowPopoverBody, type OverflowClusterModel } from "./RefOverflowPopoverBody";
 import { useOverflowDrag } from "./useOverflowDrag";
@@ -82,9 +83,10 @@ export function RefOverflowPopover({
         ref={popupRef}
         data-testid="ref-overflow-popover"
         anchor={cluster.overflowCount === 0 ? anchorRef : undefined}
-        positionerClassName={drag.isPassThrough ? "pointer-events-none" : undefined}
+        positionerClassName={cn("z-40", drag.isPassThrough && "pointer-events-none")}
         className={cn(
-          "w-[304px] max-w-[calc(100vw-16px)] p-2.5",
+          POPUP_TOKEN_SURFACE,
+          "w-[304px] max-w-[calc(100vw-16px)] p-3",
           drag.isPassThrough && "pointer-events-none opacity-0",
         )}
         onPointerEnter={drag.onContentPointerEnter}

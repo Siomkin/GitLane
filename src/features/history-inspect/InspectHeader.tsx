@@ -112,7 +112,6 @@ export function InspectHeader({
           <ToolbarOverflow
             label={t("header.moreViewOptions")}
             size="sm"
-            edgeInset="sm"
             className="space-y-2.5"
           >
             {!isBinary && <DiffContextToggle fullWidth />}

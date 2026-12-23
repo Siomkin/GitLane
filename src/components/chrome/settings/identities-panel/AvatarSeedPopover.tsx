@@ -1,13 +1,11 @@
-import type { CSSProperties, RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { ShuffleIcon } from "@/components/ui/icons";
+import { PopoverContent } from "@/components/ui/popover";
 import { cn } from "@/lib/cn";
 import { MAX_AVATAR_SEED_LENGTH, type CommitAvatarStyle } from "@/lib/commitAvatars";
 import { focusRing } from "@/lib/ui";
 
 export function AvatarSeedPopover({
-  menuRef,
-  menuStyle,
   normalizedEmail,
   color,
   avatarUrl,
@@ -22,8 +20,6 @@ export function AvatarSeedPopover({
   onRandomize,
   onReset,
 }: {
-  menuRef: RefObject<HTMLDivElement | null>;
-  menuStyle?: CSSProperties;
   normalizedEmail: string;
   color: string;
   avatarUrl: string | null;
@@ -48,13 +44,11 @@ export function AvatarSeedPopover({
       : t("identities.avatarSeed.usingEmailDefault");
 
   return (
-    <div
-      ref={menuRef}
-      style={menuStyle}
-      // Above the Settings modal (z-[80]); stop mousedown propagation so
-      // clicks inside the portaled popover don't dismiss the modal.
-      onMouseDown={(event) => event.stopPropagation()}
-      className="fixed z-[90] w-[280px] rounded-xl border border-black/10 bg-white p-3 shadow-[0_18px_44px_-8px_rgba(0,0,0,0.28)] dark:border-white/10 dark:bg-neutral-900"
+    <PopoverContent
+      align="end"
+      aria-label={t("identities.avatarSeed.title")}
+      positionerClassName="z-[90]"
+      className="w-[280px] rounded-xl border border-black/10 bg-white p-3 shadow-[0_18px_44px_-8px_rgba(0,0,0,0.28)] dark:border-white/10 dark:bg-neutral-900"
     >
       <div className="mb-2.5 flex items-center justify-between gap-2">
         <span className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
@@ -139,6 +133,6 @@ export function AvatarSeedPopover({
           {t("identities.avatarSeed.styleLabel", { style: styleName })}
         </span>
       </div>
-    </div>
+    </PopoverContent>
   );
 }

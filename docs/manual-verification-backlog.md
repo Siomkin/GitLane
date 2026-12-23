@@ -64,6 +64,11 @@ Setup: `git init` a scratch repo with a few commits, a second branch, a symlink,
   with a stationary pointer, drag a remote ref over a bare commit row (no highlight), and
   verify `Escape` / drop cleans up completely.
   *(archive/2026-12-14-branch-drag-drop-feedback 3.2)*
+- [ ] On Windows and on Linux, in Light and Dark: right-click near each window corner and on a
+  second row while a menu is open; click away over a commit row (the menu closes, the row is
+  not selected); expand a submenu at the bottom edge; open the menus inside Settings and the
+  AI actions dialog (Escape closes only the popup). macOS was checked on 2026-12-23.
+  *(archive/2026-12-23-base-ui-menus 6.4)*
 
 ## Sitting B: GitHub, two `gh` accounts (about 30 min)
 

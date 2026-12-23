@@ -864,7 +864,7 @@ describe("StackedReview — diffWhitespace invalidation", () => {
       screen.getByRole("button", { name: "AI actions" }).focus();
       fireEvent.keyDown(document, { key: "Escape" });
       expect(screen.queryByRole("dialog", { name: "More actions" })).toBeNull();
-      expect(document.activeElement).toBe(overflowTrigger);
+      await waitFor(() => expect(overflowTrigger).toHaveFocus());
 
       // Activating AI actions from inside overflow closes the popover and moves focus
       // to the persistent trigger before opening the modal so focus-trap restoration

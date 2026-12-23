@@ -1,6 +1,6 @@
 // The three-way and side-by-side views driven through the real workspace: what each control does
 // to the text that ends up staged.
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const invokeMock = vi.hoisted(() => vi.fn());
@@ -265,5 +265,6 @@ describe("side-by-side editing", () => {
     expect(screen.getByRole("menuitemradio", { name: "Side by side" })).toBeChecked();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("menu")).toBeNull();
+    await waitFor(() => expect(screen.getByRole("button", { name: /^View: Side by side/ })).toHaveFocus());
   });
 });

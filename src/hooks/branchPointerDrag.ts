@@ -290,8 +290,8 @@ export function beginBranchPointerDrag({ source, event, stopPropagation }: Begin
     abort();
   };
 
-  // Capture phase on `window` runs before `useDismiss`'s capture-phase Escape
-  // listener on `document`, so pressing Escape while dragging from
+  // Capture phase on `window` runs before the capture-phase Escape
+  // listeners on `document`, so pressing Escape while dragging from
   // `BranchNavigator` cancels only the drag instead of closing the popover
   // and stranding `draggingFrom` + the body drag class.
   const onKeyDown = (e: KeyboardEvent) => {

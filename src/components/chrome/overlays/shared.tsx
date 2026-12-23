@@ -1,57 +1,12 @@
-import {
-  useLayoutEffect,
-  useRef,
-  useState,
-  type DependencyList,
-  type ReactNode,
-  type RefObject,
-} from "react";
+import { useState, type ReactNode } from "react";
 import { useUi } from "@/store/ui";
-import { useDismiss } from "@/hooks/useDismiss";
 import { cn } from "@/lib/cn";
 import { isMac } from "@/lib/platform";
 import { shortcutParts, type ShortcutId } from "@/lib/shortcuts";
-import { focusRing } from "@/lib/ui";
 import { ChevronRightIcon } from "@/components/ui/icons";
+import { MenuItem as MenuRow, MenuSeparator } from "@/components/ui/menu";
+import { PointMenu } from "@/components/ui/PointMenu";
 import { ShortcutHint } from "@/components/ui/ShortcutHint";
-
-/**
- * Keep a menu anchored at (x, y) fully on-screen. Measures the panel's *real*
- * rendered size in a layout effect (before paint, so there's no flicker), then:
- *   - slides it left when it would overflow the right edge,
- *   - slides it up when it would overflow the bottom edge,
- *   - and, only when it's taller than the viewport, pins it to the top and caps
- *     its height so it scrolls internally instead of running off-screen.
- *
- * This replaces the old per-menu `window.innerHeight - <hardcoded guess>` clamps,
- * which cut tall menus (e.g. the branch context menu) off at the bottom.
- */
-export function useFittedMenuPosition(
-  x: number,
-  y: number,
-  ref: RefObject<HTMLElement | null>,
-  deps: DependencyList = [],
-) {
-  const [pos, setPos] = useState<{ left: number; top: number; maxHeight?: number }>({
-    left: x,
-    top: y,
-  });
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const margin = 8;
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    const w = el.offsetWidth;
-    const h = el.scrollHeight; // natural content height, ignoring any max-height cap
-    const maxHeight = vh - margin * 2;
-    const left = Math.max(margin, Math.min(x, vw - margin - w));
-    const top = h <= maxHeight ? Math.max(margin, Math.min(y, vh - margin - h)) : margin;
-    setPos({ left, top, maxHeight });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- ref is stable; x/y + caller-supplied deps drive recomputation
-  }, [x, y, ...deps]);
-  return pos;
-}
 
 /** Run a branch operation, surfacing only git errors as a toast. Routine success
  * (checkout, rebase, merge, …) is silent — the graph/navigator already update.
@@ -99,11 +54,6 @@ export interface MenuItem {
   trailing?: ReactNode;
 }
 
-/** A thin divider row between menu items — state-free. */
-const sep = (key: string) => (
-  <div key={key} className="my-1 mx-1.5 h-px bg-black/5 dark:bg-white/5" />
-);
-
 export function MenuPanel({
   left,
   top,
@@ -132,21 +82,11 @@ export function MenuPanel({
 }) {
   const sections = groups.filter((rows) => rows.length > 0);
   const shortcutOverrides = useUi((s) => s.shortcutOverrides);
-  // Close on Escape (and outside mousedown); the backdrop shields underlying
-  // content from the dismissing click. Mirrors ConfirmDialog/the navigator.
-  const panelRef = useRef<HTMLDivElement>(null);
-  useDismiss(true, onClose, panelRef);
   // Single-open accordion: key of the expanded submenu row (or null). Opening
   // one collapses the others so the panel stays compact. The key spans groups —
   // a per-group index would collide, expanding one group's first row alongside
   // another's.
   const [openIndex, setOpenIndex] = useState<string | null>(null);
-  // openIndex changes the panel height, so re-fit on toggle as well as count.
-  // Count rows, not sections: a row appearing inside an already non-empty group
-  // (a deferred verb resolving, a background re-sync) changes the height without
-  // changing the section count, and would otherwise keep a stale clamp.
-  const rowCount = sections.reduce((n, rows) => n + rows.length, 0);
-  const pos = useFittedMenuPosition(left, top, panelRef, [rowCount, sections.length, openIndex]);
 
   // A leaf row (also used for submenu children, with `nested` adding indent).
   const renderRow = (it: MenuItem, key: string, nested: boolean) => {
@@ -169,26 +109,28 @@ export function MenuPanel({
     const accent = !it.disabled && !it.danger && it.tone !== "danger" && it.emphasis === "accent";
     return (
       <div key={key}>
-        <button
-          type="button"
-          role="menuitem"
+        <MenuRow
+          // Handlers close the menu themselves; closing again here would also
+          // clear whatever surface the handler opened in its place.
+          closeOnClick={false}
+          label={it.label}
           disabled={it.disabled}
           data-emphasis={accent ? "accent" : undefined}
           aria-label={it.disabledReason ? it.label : undefined}
           aria-describedby={reasonId}
-          onClick={it.disabled ? undefined : it.onClick}
-          className={`flex w-full items-center gap-2.5 rounded-lg text-left text-[13px] ${focusRing} ${
+          onClick={it.onClick}
+          className={`flex w-full items-center gap-2.5 rounded-lg text-left text-[13px] ${
             it.disabledReason ? "min-h-10 py-1.5" : "h-8"
           } ${pad} ${
             it.disabled
-              ? "cursor-not-allowed text-neutral-400 dark:text-neutral-500"
+              ? "cursor-not-allowed text-neutral-400 data-highlighted:bg-black/[0.03] dark:text-neutral-500 dark:data-highlighted:bg-white/[0.03]"
               : it.danger
-              ? "text-rose-600 hover:bg-rose-500/10 dark:text-rose-400"
+              ? "text-rose-600 data-highlighted:bg-rose-500/10 dark:text-rose-400"
               : it.tone === "danger"
-              ? "group text-neutral-700 hover:bg-rose-500/10 hover:text-rose-600 dark:text-neutral-200 dark:hover:text-rose-400"
+              ? "group text-neutral-700 data-highlighted:bg-rose-500/10 data-highlighted:text-rose-600 dark:text-neutral-200 dark:data-highlighted:text-rose-400"
               : accent
-              ? "font-medium text-[color:var(--accent)] hover:bg-[var(--accent-soft)]"
-              : "text-neutral-700 hover:bg-black/5 dark:text-neutral-200 dark:hover:bg-white/5"
+              ? "font-medium text-[color:var(--accent)] data-highlighted:bg-[var(--accent-soft)]"
+              : "text-neutral-700 data-highlighted:bg-black/5 dark:text-neutral-200 dark:data-highlighted:bg-white/5"
           }`}
         >
           {/* Reserve the icon column on top-level rows so their labels align down
@@ -201,7 +143,7 @@ export function MenuPanel({
                 it.danger
                   ? ""
                   : it.tone === "danger"
-                    ? "text-neutral-400 group-hover:text-rose-500"
+                    ? "text-neutral-400 group-data-highlighted:text-rose-500"
                     : accent
                       ? "text-[color:var(--accent)]"
                       : "text-neutral-400"
@@ -222,7 +164,7 @@ export function MenuPanel({
           {it.shortcut && (
             <ShortcutHint keys={shortcutParts(it.shortcut, isMac, shortcutOverrides)} />
           )}
-        </button>
+        </MenuRow>
       </div>
     );
   };
@@ -237,19 +179,19 @@ export function MenuPanel({
     const accent = !danger && it.emphasis === "accent";
     return (
       <div key={key}>
-        <button
-          type="button"
-          role="menuitem"
+        <MenuRow
+          closeOnClick={false}
+          label={it.label}
           data-emphasis={accent ? "accent" : undefined}
           aria-haspopup="true"
           aria-expanded={open}
           onClick={() => setOpenIndex(open ? null : key)}
-          className={`group flex h-8 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] ${focusRing} ${
+          className={`group flex h-8 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] ${
             danger
-              ? "text-neutral-700 hover:bg-rose-500/10 hover:text-rose-600 dark:text-neutral-200 dark:hover:text-rose-400"
+              ? "text-neutral-700 data-highlighted:bg-rose-500/10 data-highlighted:text-rose-600 dark:text-neutral-200 dark:data-highlighted:text-rose-400"
               : accent
-                ? "font-medium text-[color:var(--accent)] hover:bg-[var(--accent-soft)]"
-                : "text-neutral-700 hover:bg-black/5 dark:text-neutral-200 dark:hover:bg-white/5"
+                ? "font-medium text-[color:var(--accent)] data-highlighted:bg-[var(--accent-soft)]"
+                : "text-neutral-700 data-highlighted:bg-black/5 dark:text-neutral-200 dark:data-highlighted:bg-white/5"
           }`}
         >
           {/* Same reserved icon column as leaf rows, so a submenu expander's
@@ -257,7 +199,7 @@ export function MenuPanel({
           <span
             className={`grid h-4 w-4 shrink-0 place-items-center ${
               accent ? "text-[color:var(--accent)]" : "text-neutral-400"
-            } ${danger ? "group-hover:text-rose-500" : ""}`}
+            } ${danger ? "group-data-highlighted:text-rose-500" : ""}`}
           >
             {it.icon}
           </span>
@@ -265,9 +207,9 @@ export function MenuPanel({
           <ChevronRightIcon
             className={`ml-auto -mr-1 h-3.5 w-3.5 shrink-0 text-neutral-400 transition-transform ${
               open ? "rotate-90" : ""
-            } ${danger ? "group-hover:text-rose-500" : ""}`}
+            } ${danger ? "group-data-highlighted:text-rose-500" : ""}`}
           />
-        </button>
+        </MenuRow>
         {open && (
           <div
             data-submenu-rail={danger ? "danger" : "neutral"}
@@ -289,33 +231,16 @@ export function MenuPanel({
   };
 
   return (
-    <>
-      <Backdrop onClick={onClose} z={49} />
-      <div
-        ref={panelRef}
-        role="menu"
-        className="fixed z-50 overflow-y-auto rounded-xl border border-black/10 bg-white p-1.5 shadow-[0_18px_44px_-8px_rgba(0,0,0,0.42)] dark:border-white/10 dark:bg-neutral-800"
-        style={{
-          left: pos.left,
-          top: pos.top,
-          minWidth: width,
-          maxHeight: pos.maxHeight,
-          animation: "gp-pop .12s ease-out",
-        }}
-      >
-        {heading && (
-          <div className="mb-1 border-b border-black/5 px-2.5 pb-1.5 pt-0.5 dark:border-white/5">{heading}</div>
-        )}
-        {sections.map((rows, g) => (
-          <div key={g}>
-            {g > 0 && sep(`group-${g}`)}
-            {rows.map((it, i) => renderItem(it, `${g}-${i}`))}
-          </div>
-        ))}
-      </div>
-    </>
+    <PointMenu x={left} y={top} onClose={onClose} className="p-1.5" style={{ minWidth: width }}>
+      {heading && (
+        <div className="mb-1 border-b border-black/5 px-2.5 pb-1.5 pt-0.5 dark:border-white/5">{heading}</div>
+      )}
+      {sections.map((rows, g) => (
+        <div key={g}>
+          {g > 0 && <MenuSeparator className="my-1 mx-1.5" />}
+          {rows.map((it, i) => renderItem(it, `${g}-${i}`))}
+        </div>
+      ))}
+    </PointMenu>
   );
-}
-export function Backdrop({ onClick, z }: { onClick: () => void; z: number }) {
-  return <div className="fixed inset-0" style={{ zIndex: z }} onClick={onClick} />;
 }

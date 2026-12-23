@@ -10,6 +10,7 @@ import {
 } from "@/lib/ui";
 import { CheckIcon, SlidersIcon } from "@/components/ui/icons";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { POPUP_TOKEN_SURFACE } from "@/components/ui/popup";
 
 const segBtn = (active: boolean) =>
   cn(
@@ -78,7 +79,7 @@ export function WorkingDisplayPopover(props: WorkingDisplayPopoverProps) {
       <PopoverContent
         align="end"
         sideOffset={6}
-        className="w-max min-w-[256px] max-w-[min(360px,calc(100vw-16px))] p-2.5"
+        className={cn(POPUP_TOKEN_SURFACE, "w-max min-w-[256px] max-w-[min(360px,calc(100vw-16px))] p-3")}
       >
         <div className="flex flex-col gap-3">
           <div>

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import type { ComponentType } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
@@ -8,7 +8,7 @@ import { ForgeKind } from "@/lib/api";
 import type { RepoForge } from "@/lib/api";
 import { prCapabilities } from "@/lib/forgeHelp";
 import type { RepoSettingsSection } from "@/store/ui";
-import { useDismiss } from "@/hooks/useDismiss";
+import { Popover, PopoverTrigger } from "@/components/ui/popover";
 import {
   CloudIcon,
   CloudOffIcon,
@@ -110,20 +110,18 @@ export const ProviderIndicator = ({
 }) => {
   const { t } = useTranslation("chrome");
   const [open, setOpen] = useState(false);
-  const wrapRef = useRef<HTMLDivElement>(null);
   const close = () => setOpen(false);
-  const toggle = () => {
-    if (!open) onOpen?.();
-    setOpen((v) => !v);
+  const handleOpenChange = (next: boolean) => {
+    if (next) onOpen?.();
+    setOpen(next);
   };
-  useDismiss(open, close, wrapRef);
 
   const Icon = buttonIcon(state, forge);
   const title = buttonTitle(state, forge);
   const dot = PROVIDER_DOT[state];
 
   return (
-    <div ref={wrapRef} className={cn("group/repo relative", className)}>
+    <div className={cn("group/repo relative", className)}>
       {/* Repository-settings shortcut — a pointer-only affordance revealed on
           hover (the design's slide-in link). It's aria-hidden and out of the tab
           order: keyboard and screen-reader users reach the same action via the
@@ -144,32 +142,28 @@ export const ProviderIndicator = ({
         {t("provider.repoSettings")}
       </button>
 
-      <button
-        type="button"
-        onClick={toggle}
-        title={title}
-        aria-label={t("provider.ariaLabel", { title })}
-        aria-haspopup="true"
-        aria-expanded={open}
-        className={cn(
-          "relative grid h-8 w-8 place-items-center rounded-lg transition-colors",
-          "hover:bg-black/5 dark:hover:bg-white/5",
-          open
-            ? "bg-[var(--accent-soft)] text-[color:var(--accent)]"
-            : "text-neutral-700 dark:text-neutral-200",
-          focusRing,
-        )}
-      >
-        <Icon className="h-[18px] w-[18px]" />
-        {dot && (
-          <span
-            className="absolute right-1 top-1 h-2 w-2 rounded-full ring-2 ring-white dark:ring-neutral-800"
-            style={{ background: dot }}
-          />
-        )}
-      </button>
+      <Popover open={open} onOpenChange={handleOpenChange}>
+        <PopoverTrigger
+          title={title}
+          aria-label={t("provider.ariaLabel", { title })}
+          className={cn(
+            "relative grid h-8 w-8 place-items-center rounded-lg transition-colors",
+            "hover:bg-black/5 dark:hover:bg-white/5",
+            open
+              ? "bg-[var(--accent-soft)] text-[color:var(--accent)]"
+              : "text-neutral-700 dark:text-neutral-200",
+            focusRing,
+          )}
+        >
+          <Icon className="h-[18px] w-[18px]" />
+          {dot && (
+            <span
+              className="absolute right-1 top-1 h-2 w-2 rounded-full ring-2 ring-white dark:ring-neutral-800"
+              style={{ background: dot }}
+            />
+          )}
+        </PopoverTrigger>
 
-      {open && (
         <ProviderPopover
           model={providerPopoverModel(state, forge, prCount, errorDetail)}
           onViewPrs={onViewPrs}
@@ -177,7 +171,7 @@ export const ProviderIndicator = ({
           onOpenRepoSettings={onOpenRepoSettings}
           onClose={close}
         />
-      )}
+      </Popover>
     </div>
   );
 };

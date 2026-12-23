@@ -1,7 +1,7 @@
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import { Spinner } from "@/components/ui/Loading";
-import type { MouseEvent, ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 /** Icon-first toolbar button: shows the icon at rest and crossfades to a centred
  * label on hover (fixed width, so the row never reflows). Network ops swap the
@@ -9,24 +9,23 @@ import type { MouseEvent, ReactNode } from "react";
 export const ToolbarAction = ({
   label,
   icon,
-  onClick,
   disabled = false,
   active = false,
   pending = false,
   wide = false,
   title,
-}: {
+  ...props
+}: Omit<ComponentProps<"button">, "children" | "className"> & {
   label: string;
   icon: ReactNode;
-  onClick?: (e: MouseEvent<HTMLButtonElement>) => void;
-  disabled?: boolean;
   active?: boolean;
   pending?: boolean;
   wide?: boolean;
-  title?: string;
 }) => {
   return (
-    <button type="button"
+    <button
+      {...props}
+      type="button"
       className={cn(
         "group relative inline-flex h-8 items-center justify-center rounded-lg",
         wide ? "w-16" : "w-12",
@@ -37,7 +36,6 @@ export const ToolbarAction = ({
         active && "bg-black/5 text-[color:var(--accent)] dark:bg-white/5",
         pending && "bg-[var(--accent-soft)] hover:bg-[var(--accent-soft)]",
       )}
-      onClick={onClick}
       disabled={disabled}
       title={title ?? label}
     >

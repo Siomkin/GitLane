@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BranchKind, api } from "@/lib/api";
 import { GraphTargetKind } from "@/lib/graphActions";
@@ -116,8 +117,8 @@ describe("ActionMenu", () => {
 
     const rebaseBtn = screen.getByRole("menuitem", { name: /Rebase/i });
     const resetBtn = screen.getByRole("menuitem", { name: /Reset/i });
-    expect((rebaseBtn as HTMLButtonElement).disabled).toBe(false);
-    expect((resetBtn as HTMLButtonElement).disabled).toBe(true);
+    expect(rebaseBtn).not.toHaveAttribute("aria-disabled", "true");
+    expect(resetBtn).toHaveAttribute("aria-disabled", "true");
 
     fireEvent.click(rebaseBtn);
     const confirm = useUi.getState().confirm;
@@ -188,7 +189,7 @@ describe("ActionMenu", () => {
 
     render(<ActionMenu />);
 
-    expect((screen.getByRole("menuitem", { name: /Rebase/i }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("menuitem", { name: /Rebase/i })).toHaveAttribute("aria-disabled", "true");
   });
 
   it("probes canFastForward against detached headOid and offers Fast-forward and Rebase without Merge or Reset", async () => {
@@ -293,5 +294,24 @@ describe("ActionMenu", () => {
       { value: "HEAD (1111111)", kind: "commit" },
       { value: "latest", kind: "ref" },
     ]);
+  });
+
+  it("is operable from the keyboard", async () => {
+    const user = userEvent.setup();
+    useUi.getState().openMenu({
+      kind: MenuKind.Action,
+      state: {
+        x: 100,
+        y: 100,
+        from: { kind: "worktree", path: "/repo/main", name: "main", headOid: "1111111111111111" },
+        to: { kind: GraphTargetKind.Local, name: "latest" },
+      },
+    });
+    render(<ActionMenu />);
+
+    await user.keyboard("{ArrowDown}");
+    expect(screen.getAllByRole("menuitem")[0]).toHaveFocus();
+    await user.keyboard("{Escape}");
+    expect(useUi.getState().menu).toBeNull();
   });
 });

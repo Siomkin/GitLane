@@ -17,6 +17,12 @@ import { ReviewWorkspace } from "./ReviewWorkspace";
 const invokeMock = vi.hoisted(() => vi.fn());
 vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
 
+// Load the lazy Markdown chunk up front: on a busy CI machine its first import
+// can take longer than the async queries wait.
+beforeAll(async () => {
+  await import("@/components/ui/MarkdownRenderer");
+});
+
 // jsdom has no layout, so feed TanStack Virtual a viewport (the scroll element)
 // and a measured height per row; otherwise the window degenerates to 0-height
 // rows and the assertion is meaningless.
