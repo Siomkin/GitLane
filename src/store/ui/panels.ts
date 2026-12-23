@@ -13,6 +13,10 @@ export interface PanelWidthsSlice {
   rightWidth: number;
   /** Whether the right inspector panel is collapsed into the 44px slim rail. */
   rightPanelCollapsed: boolean;
+  /** Whether the conflicted-files list is folded into the editor header. */
+  conflictListCollapsed: boolean;
+  /** Open the next unresolved file after staging one. */
+  conflictAutoNext: boolean;
   /** Docked branch-navigator sidebar width. Global, persisted. */
   navSidebarWidth: number;
   /** Graph column width, keyed by normalized repo path. */
@@ -22,6 +26,8 @@ export interface PanelWidthsSlice {
   adjustRightWidth: (dx: number) => void;
   setRightPanelCollapsed: (collapsed: boolean) => void;
   toggleRightPanelCollapsed: () => void;
+  toggleConflictListCollapsed: () => void;
+  toggleConflictAutoNext: () => void;
   adjustNavSidebarWidth: (dx: number) => void;
   setRepoGraphWidth: (repoPath: string, w: number) => void;
 }
@@ -31,6 +37,8 @@ const PERSISTED = [
   "leftWidth",
   "rightWidth",
   "rightPanelCollapsed",
+  "conflictListCollapsed",
+  "conflictAutoNext",
   "navSidebarWidth",
   "graphWidthsByRepo",
 ] as const;
@@ -50,11 +58,18 @@ export function sanitizeRightPanelCollapsed(value: unknown): boolean {
   return value === true;
 }
 
+export const sanitizeConflictListCollapsed = (value: unknown): boolean => value === true;
+
+/** On unless the user turned it off. */
+export const sanitizeConflictAutoNext = (value: unknown): boolean => value !== false;
+
 export function createPanelWidthsSlice(set: SliceSet<PanelWidthsSlice>): PanelWidthsSlice {
   return {
     leftWidth: 300,
     rightWidth: 374,
     rightPanelCollapsed: false,
+    conflictListCollapsed: false,
+    conflictAutoNext: true,
     navSidebarWidth: NAV_SIDEBAR_DEFAULT_WIDTH,
     graphWidthsByRepo: {},
 
@@ -64,6 +79,9 @@ export function createPanelWidthsSlice(set: SliceSet<PanelWidthsSlice>): PanelWi
       set((s) => (s.rightPanelCollapsed === collapsed ? s : { rightPanelCollapsed: collapsed })),
     toggleRightPanelCollapsed: () =>
       set((s) => ({ rightPanelCollapsed: !s.rightPanelCollapsed })),
+    toggleConflictListCollapsed: () =>
+      set((s) => ({ conflictListCollapsed: !s.conflictListCollapsed })),
+    toggleConflictAutoNext: () => set((s) => ({ conflictAutoNext: !s.conflictAutoNext })),
     adjustNavSidebarWidth: (dx) =>
       set((s) => ({
         navSidebarWidth: clamp(

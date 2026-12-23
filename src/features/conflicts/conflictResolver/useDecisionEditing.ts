@@ -1,8 +1,8 @@
-// The decision-editing callbacks: picking a whole side, ticking individual
-// lines, writing a custom hunk or a whole-file rewrite, and undoing either.
+// The decision-editing callbacks: picking a whole side, writing a custom hunk
+// or a whole-file rewrite, applying or typing over the blocks between the
+// conflicts, and undoing any of it.
 //
-// All of them are pure state updaters over the resolver's single per-cell
-// `HunkChoice` map — no fetches, no effects — so they live apart from the
+// All of them are pure state updaters — no fetches, no effects — so they live apart from the
 // content lifecycle they are edited against. A cell holds exactly one choice,
 // so superseding a prior kind is just replacing the entry; there is no "clear
 // the other maps" step to get wrong. Each choice records the fingerprint of
@@ -12,7 +12,14 @@
 import { useCallback } from "react";
 import type { ConflictFileContent } from "@/lib/api";
 import type { HunkChoice, WholeDecision } from "@/features/conflicts/conflictModel";
-import { cell, dropFileCells, printAt, without } from "./keys";
+import {
+  editsFor,
+  pendingBlocks,
+  type BlockEdit,
+  type FileBlockEdits,
+} from "@/features/conflicts/three-way/blockEdits";
+import { mergeFileOf, type MergeBlock } from "@/features/conflicts/three-way/mergeBlocks";
+import { cell, dropFileCells, printAt, printsOf, without } from "./keys";
 
 type Setter<T> = React.Dispatch<React.SetStateAction<T>>;
 
@@ -20,6 +27,7 @@ export interface DecisionEditingSetters {
   setSelected: Setter<string | null>;
   setChoices: Setter<Record<string, HunkChoice>>;
   setFileText: Setter<Record<string, { text: string; from: string }>>;
+  setBlockEdits: Setter<Record<string, FileBlockEdits>>;
 }
 
 export function useDecisionEditing(
@@ -28,7 +36,7 @@ export function useDecisionEditing(
    * as it stands now rather than as it stood when the callback was created. */
   latestInputs: React.RefObject<{ cache: Record<string, ConflictFileContent> }>,
 ) {
-  const { setSelected, setChoices, setFileText } = setters;
+  const { setSelected, setChoices, setFileText, setBlockEdits } = setters;
   const select = useCallback((path: string) => setSelected(path), [setSelected]);
 
   // A whole-file rewrite replaces every per-hunk choice for this path.
@@ -54,21 +62,6 @@ export function useDecisionEditing(
     [dropFileText, printNow, setChoices],
   );
 
-  const setLineSelection = useCallback(
-    (path: string, idx: number, selection: Set<string>) => {
-      const key = cell(path, idx);
-      // An emptied selection clears the hunk back to undecided.
-      if (selection.size === 0) {
-        setChoices(without(key));
-      } else {
-        const print = printNow(path, idx);
-        if (print) setChoices((m) => ({ ...m, [key]: { kind: "lines", selection, print } }));
-      }
-      dropFileText(path);
-    },
-    [dropFileText, printNow, setChoices],
-  );
-
   const setCustomResolution = useCallback(
     (path: string, idx: number, lines: string[]) => {
       const print = printNow(path, idx);
@@ -80,12 +73,68 @@ export function useDecisionEditing(
     [dropFileText, printNow, setChoices],
   );
 
+  /** Rewrite one file's block edits, against the text cached right now. */
+  const editBlocks = useCallback(
+    (path: string, update: (blocks: MergeBlock[], edits: Record<number, BlockEdit>) => Record<number, BlockEdit>) => {
+      const content = latestInputs.current.cache[path];
+      if (!content) return;
+      setBlockEdits((m) => ({
+        ...m,
+        [path]: {
+          from: content.content,
+          blocks: update(mergeFileOf(content).blocks, editsFor(m[path], content)),
+        },
+      }));
+      dropFileText(path);
+    },
+    [dropFileText, latestInputs, setBlockEdits],
+  );
+
+  const setBlockEdit = useCallback(
+    (path: string, idx: number, edit: BlockEdit | null) =>
+      editBlocks(path, (_, edits) => {
+        const next = { ...edits };
+        if (edit) next[idx] = edit;
+        else delete next[idx];
+        return next;
+      }),
+    [editBlocks],
+  );
+
+  const applyPending = useCallback(
+    (path: string, side?: "left" | "right") =>
+      editBlocks(path, (blocks, edits) => {
+        const next = { ...edits };
+        for (const idx of pendingBlocks(blocks, edits)) {
+          if (!side || blocks[idx].kind === side) next[idx] = { kind: "apply" };
+        }
+        return next;
+      }),
+    [editBlocks],
+  );
+
+  const takeAll = useCallback(
+    (path: string, decision: "ours" | "theirs") => {
+      const content = latestInputs.current.cache[path];
+      if (!content) return;
+      const prints = printsOf(path, content);
+      setChoices((m) => {
+        const next = { ...m };
+        for (const [key, print] of Object.entries(prints)) next[key] ??= { kind: "whole", decision, print };
+        return next;
+      });
+      applyPending(path, decision === "ours" ? "left" : "right");
+    },
+    [applyPending, latestInputs, setChoices],
+  );
+
   const setFileResolution = useCallback(
     (path: string, text: string, from: string) => {
       setChoices(dropFileCells(path));
+      setBlockEdits(without(path));
       setFileText((f) => ({ ...f, [path]: { text, from } }));
     },
-    [setChoices, setFileText],
+    [setBlockEdits, setChoices, setFileText],
   );
 
   const undo = useCallback(
@@ -99,16 +148,19 @@ export function useDecisionEditing(
   const resetFile = useCallback(
     (path: string) => {
       setChoices(dropFileCells(path));
+      setBlockEdits(without(path));
       dropFileText(path);
     },
-    [dropFileText, setChoices],
+    [dropFileText, setBlockEdits, setChoices],
   );
 
   return {
     select,
     decide,
-    setLineSelection,
     setCustomResolution,
+    setBlockEdit,
+    applyPending,
+    takeAll,
     setFileResolution,
     undo,
     resetFile,

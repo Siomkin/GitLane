@@ -4,6 +4,8 @@ use std::path::PathBuf;
 use std::process::Command;
 use std::sync::atomic::{AtomicU32, Ordering};
 
+mod stages;
+
 /// A throwaway temp directory that cleans itself up on drop (mirrors the
 /// dependency-free harness in `write.rs` tests).
 struct TempRepo(PathBuf);

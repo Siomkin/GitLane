@@ -151,4 +151,11 @@ pub struct ConflictFileContent {
     /// True when the file is past the worktree read cap (8 MiB), so it is too
     /// large to merge line by line. Always comes with `binary: true`.
     pub too_large: bool,
+    /// The common ancestor (index stage 1). `None` for an add/add conflict, an
+    /// unusable ancestor blob, or a file that is already staged.
+    pub base: Option<String>,
+    /// Our version (index stage 2); `None` once the file is staged.
+    pub ours: Option<String>,
+    /// Their version (index stage 3); `None` once the file is staged.
+    pub theirs: Option<String>,
 }

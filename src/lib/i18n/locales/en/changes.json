@@ -171,6 +171,19 @@
     "collapseSectionAria": "Collapse {{title}} ({{count}})",
     "expandSectionAria": "Expand {{title}} ({{count}})"
   },
+  "conflicted": {
+    "resolve": "Resolve",
+    "resolveAria": "Resolve conflict in {{path}}",
+    "openResolver": "Open resolver",
+    "draft": "draft saved",
+    "draftCount": "draft saved ({{decided}}/{{total}})",
+    "gateTitle": "Conflicts remaining: {{count}}",
+    "gateBody": "Resolve and stage the remaining files to finish the operation.",
+    "gateDoneTitle": "All conflicts resolved",
+    "gateDoneBody": "Finish the operation to create its commit.",
+    "gateResume": "Resume conflict resolution",
+    "gateFinish": "Finish the operation"
+  },
   "changesWorkspace": {
     "summaryAria": "AI change description",
     "aiDescription": "AI description",

@@ -66,7 +66,7 @@ fn classify(repo: &Repository, conflict: &IndexConflict) -> (ConflictKind, &'sta
 /// True for a symlink (`120000`) or submodule gitlink (`160000`) index entry —
 /// not a regular blob, so it can't be line-merged or safely read from the
 /// worktree path and must be handled as a whole-file conflict.
-fn is_special_mode(entry: &IndexEntry) -> bool {
+pub(super) fn is_special_mode(entry: &IndexEntry) -> bool {
     matches!(entry.mode & 0o170000, 0o120000 | 0o160000)
 }
 

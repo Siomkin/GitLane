@@ -1,19 +1,19 @@
-// Where an agent's answer goes once it arrives: into the Output pane, as the
+// Where an agent's answer goes once it arrives: into the Result pane, as the
 // user's own editable resolution — never straight to disk.
 //
-// An answer that aligns onto the file's hunks becomes per-hunk state (ticks
-// where the agent picked one side wholesale, custom text where it rewrote), so
+// An answer that aligns onto the file's hunks becomes per-hunk state (a
+// side where the agent picked one wholesale, custom text where it rewrote), so
 // the user can still undo a single hunk. One that doesn't align becomes a
-// whole-file rewrite, which the Output pane shows as one editor.
+// whole-file rewrite, which the Result pane shows as one editor.
 
 import type { ConflictResolver } from "@/features/conflicts/useConflictResolver";
-import { alignProposal, picksForHunk } from "./proposalPicks";
+import { alignProposal } from "./proposalPicks";
 
 /** Land one agent answer in the resolver, and switch to the pane that shows it. */
 export function landProposal(
   resolver: Pick<
     ConflictResolver,
-    "setFileResolution" | "setLineSelection" | "setCustomResolution" | "setMode"
+    "setFileResolution" | "decide" | "setCustomResolution" | "applyPending" | "setMode"
   >,
   path: string,
   proposal: string,
@@ -25,10 +25,14 @@ export function landProposal(
     resolver.setFileResolution(path, proposal, source);
   } else {
     for (const hunk of hunks) {
-      const picks = picksForHunk(hunk);
-      if (picks) resolver.setLineSelection(path, hunk.idx, picks);
-      else resolver.setCustomResolution(path, hunk.idx, hunk.ai);
+      if (hunk.verdict === "rewrote" || hunk.verdict === "dropped") {
+        resolver.setCustomResolution(path, hunk.idx, hunk.ai);
+      } else {
+        resolver.decide(path, hunk.idx, hunk.verdict);
+      }
     }
+    // The agent worked from git's merged text, which already has these.
+    resolver.applyPending(path);
   }
-  resolver.setMode("split");
+  resolver.setMode("three-way");
 }

@@ -120,3 +120,13 @@ export function hasMalformedHunk(regions: Region[]): boolean {
 export function endsWithNewline(content: string): boolean {
   return content.endsWith("\n");
 }
+
+/** Whether most of these lines end in CRLF. */
+export function usesCrlf(lines: string[]): boolean {
+  return lines.filter((line) => line.endsWith("\r")).length * 2 > lines.length;
+}
+
+/** Give lines GitLane inserts the file's own line ending. */
+export function matchEol(lines: string[], crlf: boolean): string[] {
+  return lines.map((line) => line.replace(/\r$/, "") + (crlf ? "\r" : ""));
+}

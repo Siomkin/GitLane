@@ -57,7 +57,10 @@
       "rebase": "继续变基",
       "cherry-pick": "继续拣选",
       "revert": "继续还原"
-    }
+    },
+    "browseRepo": "浏览仓库",
+    "backToConflicts": "返回冲突",
+    "resume": "继续解决 ({{count}})"
   },
   "advisory": {
     "applyMailbox": {
@@ -119,10 +122,11 @@
       "staged": "已解决并暂存",
       "ready": "所有冲突已解决 — 暂存以完成此文件",
       "progress_one": "已解决 {{decided}} / {{count}} 处冲突",
-      "progress_other": "已解决 {{decided}} / {{count}} 处冲突"
+      "progress_other": "已解决 {{decided}} / {{count}} 处冲突",
+      "pending": "待处理的非冲突更改：{{count}}（应用或忽略后才能暂存）"
     },
     "mode": {
-      "split": "并排",
+      "threeWay": "三方",
       "inline": "行内"
     },
     "stagedLoading": "正在加载已暂存的结果…",
@@ -145,6 +149,24 @@
       "binaryTitle": "二进制文件 — 不支持逐行合并",
       "bothChangedDetail": "双方都修改了 {{name}}。请选择要保留的版本。",
       "resolvedExternally": "已在其他工具中解决此文件？"
+    },
+    "markResolvedAndNext": "标记已解决并继续",
+    "autoNext": "自动打开下一个文件",
+    "fileSwitcher": "冲突文件",
+    "filesLeft": "剩余 {{count}}",
+    "showList": "显示冲突文件列表",
+    "hideList": "隐藏冲突文件列表",
+    "tools": {
+      "applyNonConflicting": "应用非冲突更改 ({{count}})",
+      "allLeft": "全部采用左侧",
+      "allLeftTitle": "所有未解决的冲突采用你的版本，并应用其非冲突更改",
+      "allRight": "全部采用右侧",
+      "allRightTitle": "所有未解决的冲突采用对方版本，并应用其非冲突更改",
+      "base": "基准",
+      "baseTitle": "显示当前冲突的共同祖先",
+      "conflictCounter": "冲突 {{current}} / {{total}}",
+      "previousConflict": "上一个冲突",
+      "nextConflict": "下一个冲突"
     }
   },
   "inline": {
@@ -152,8 +174,7 @@
       "ours": "已解决 — 保留当前更改",
       "theirs": "已解决 — 保留传入更改",
       "both": "已解决 — 保留双方更改",
-      "custom": "已解决 — 已重写",
-      "lines": "已解决 — 已逐行编辑"
+      "custom": "已解决 — 已重写"
     },
     "useThis": "采用此版本",
     "currentOurs": "当前更改",
@@ -161,28 +182,55 @@
     "keepBoth": "保留双方",
     "undo": "撤销"
   },
-  "split": {
-    "allAccepted": "已全部采用",
-    "acceptAll": "全部采用",
-    "selectWholeBlock": "选择整个冲突块",
-    "toggleLine": "切换行选择",
-    "output": "输出",
-    "outputHint": "合并结果 — 从 A 或 B 勾选行，或在下方编辑",
-    "conflictCounter": "冲突 {{current}} / {{total}}",
-    "previousConflict": "上一处冲突",
-    "nextConflict": "下一处冲突"
-  },
-  "outputHunk": {
-    "mergedFile": "合并后的文件 — 如有不妥请直接编辑",
-    "conflictOpen": "冲突 {{number}} — 在上方勾选行或输入解决方案",
-    "conflictResolved": "冲突 {{number}} — 如有不妥请直接编辑",
-    "allA": "全选 A",
-    "allB": "全选 B",
-    "both": "保留双方",
+  "threeWay": {
+    "yours": "你的",
+    "theirs": "对方",
+    "result": "结果",
+    "editable": "可编辑",
+    "unresolved": "{{count}} 个未解决",
+    "rewrittenFile": "代理重写了整个文件 · 可编辑",
+    "conflictOpen": "冲突 {{number}} / {{total}} · 显示基准 · 点击 » / « 或直接编辑",
+    "conflictOpenNoBase": "冲突 {{number}} / {{total}} · 点击 » / « 或直接输入",
+    "conflictResolved": "冲突 {{number}} 已解决 · {{how}}",
+    "how": {
+      "ours": "采用你的",
+      "theirs": "采用对方",
+      "both": "保留两者",
+      "custom": "已编辑"
+    },
+    "both": "两者",
     "undo": "撤销",
-    "placeholder": "输入合并结果…",
-    "mergedFileAria": "合并后的文件解决方案",
-    "conflictAria": "冲突 {{number}} 的解决方案"
+    "pendingOurs": "来自你的非冲突新增 (+{{count}})",
+    "pendingTheirs": "来自对方的非冲突新增 (+{{count}})",
+    "apply": "应用",
+    "typeResult": "输入合并结果…",
+    "conflictAria": "冲突 {{number}} 的结果",
+    "linesAria": "结果第 {{from}} 至 {{to}} 行",
+    "accept": {
+      "ours": "采用你的",
+      "theirs": "采用对方"
+    },
+    "applyChange": {
+      "ours": "应用你的这处更改",
+      "theirs": "应用对方的这处更改"
+    },
+    "ignoreConflict": {
+      "ours": "忽略你的（保留对方）",
+      "theirs": "忽略对方（保留你的）"
+    },
+    "ignoreChange": {
+      "ours": "忽略你的这处更改",
+      "theirs": "忽略对方的这处更改"
+    }
+  },
+  "base": {
+    "badge": "基准",
+    "title": "共同祖先",
+    "conflict": "冲突 {{current}} / {{total}}",
+    "close": "隐藏共同祖先",
+    "none": "双方都新增了此文件，因此没有共同祖先。",
+    "empty": "共同祖先在此处没有内容。",
+    "unavailable": "此冲突的共同祖先不可用。"
   },
   "workspace": {
     "emptyState": "没有剩余冲突需要解决 — 请继续{{operation}}。",
@@ -211,7 +259,7 @@
     "resolveButtonAria": "{{label}} — 使用代理解决此冲突",
     "resolveMenu": "使用以下代理解决",
     "preparing": "正在为 {{agent}} 准备文件…",
-    "resolvedNotice": "{{agent}} 已解决 {{name}} — 请在输出中审查后应用。",
+    "resolvedNotice": "{{agent}} 已解决 {{name}} — 请在结果中审查后应用。",
     "errors": {
       "missingFile": "代理未返回此文件。",
       "incompleteResolution": "代理未解决此文件中的所有冲突。",

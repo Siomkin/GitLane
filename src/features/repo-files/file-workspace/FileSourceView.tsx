@@ -4,7 +4,7 @@ import { MONO_FONT } from "@/lib/ui";
 import type { Language } from "@/lib/highlight";
 import { VirtualLines } from "@/components/ui/VirtualLines";
 import { numCell } from "@/features/review/DiffBody";
-import { Tokens } from "@/features/review/DiffLineText";
+import { CodeTokens } from "@/components/ui/CodeTokens";
 import { ChangeBar } from "./changeMarkers";
 import { LineChange, type LineChanges } from "./lineChanges";
 
@@ -39,7 +39,7 @@ export function FileSourceView({
               )}
             </span>
             <span className="min-w-0 flex-1 whitespace-pre pl-3 pr-4 text-neutral-700 dark:text-neutral-300">
-              <Tokens content={shownLines[i] ?? ""} lang={lang} />
+              <CodeTokens content={shownLines[i] ?? ""} lang={lang} />
             </span>
           </div>
         )}

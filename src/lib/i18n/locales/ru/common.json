@@ -153,6 +153,7 @@
     "sparseGuard": "{{message}}. Расширьте sparse checkout или используйте git add --sparse.",
     "outsideSparse": "Вне области sparse checkout. Расширьте sparse checkout или используйте git add --sparse.",
     "submoduleStatusGuard": "Подмодуль: {{status}}. Используйте терминал для обновления подмодулей.",
+    "discardAllOperation": "Слияние или другая операция ещё не завершена. Завершите или прервите её, прежде чем использовать «Отменить все».",
     "discardAllUnborn": "«Отменить все» недоступно до первого коммита. Убирайте из индекса или удаляйте файлы по одному либо используйте терминал.",
     "discardAllSparse": "Включён sparse checkout. Отключите sparse checkout перед использованием «Отменить все» или используйте терминал."
   },

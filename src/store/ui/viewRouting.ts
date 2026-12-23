@@ -15,6 +15,14 @@ export type StackedReviewRoute =
   | { kind: "range"; base: string; head: string; title: string }
   | { kind: "selection"; commits: string[]; title: string };
 
+/** A conflict workspace the user stepped out of with "Browse repo". */
+export interface MinimizedConflict {
+  /** The operation it belongs to: another kind of operation opens on its own. */
+  kind: string;
+  /** Files with unstaged decisions when the user left, for the Changes list. */
+  drafts: Record<string, { decided: number; total: number }>;
+}
+
 export interface ViewRoutingSlice {
   /** Which center view the toolbar tabs select: the history graph, the changes
    * (staging/review) view, or the PR list + detail. Transient — every repo
@@ -35,6 +43,12 @@ export interface ViewRoutingSlice {
    * the per-file diff fetch cannot disagree about which diff is showing. */
   stackedReview: StackedReviewRoute | null;
 
+  /** Set while the user browses the repo with an operation still open. */
+  conflictMinimized: MinimizedConflict | null;
+  /** The file the conflict workspace was asked to open. A new object per
+   * request, so asking for the same file twice still counts. */
+  conflictTarget: { path: string } | null;
+
   setLeftTab: (tab: LeftTab) => void;
   setRightTab: (tab: RightTab) => void;
   /** Open the changes view from the working-tree inspector: `all` picks the
@@ -54,6 +68,11 @@ export interface ViewRoutingSlice {
   /** Open the stacked review for the merged diff across a multi-commit selection. */
   openSelectionReview: (commits: string[], title: string) => void;
   closeStackedReview: () => void;
+  minimizeConflict: (minimized: MinimizedConflict) => void;
+  /** Bring the conflict workspace back, on `path` when given. */
+  resumeConflict: (path?: string) => void;
+  /** The operation finished or was aborted: the next one opens the workspace. */
+  onOperationEnded: () => void;
 }
 
 /** Where the workspace is pointed. A stacked review outranks the history tab in
@@ -65,6 +84,8 @@ export const resetViewRouting = () =>
     rightTab: "details",
     changesAll: false,
     stackedReview: null,
+    conflictMinimized: null,
+    conflictTarget: null,
   }) satisfies Partial<ViewRoutingSlice>;
 
 export function createViewRoutingSlice(
@@ -94,5 +115,12 @@ export function createViewRoutingSlice(
     openSelectionReview: (commits, title) =>
       set({ menu: null, stackedReview: { kind: "selection", commits, title } }),
     closeStackedReview: () => set({ stackedReview: null }),
+    minimizeConflict: (conflictMinimized) => set({ conflictMinimized }),
+    resumeConflict: (path) =>
+      set({ conflictMinimized: null, conflictTarget: path === undefined ? null : { path } }),
+    onOperationEnded: () =>
+      set((s) =>
+        s.conflictMinimized || s.conflictTarget ? { conflictMinimized: null, conflictTarget: null } : s,
+      ),
   };
 }

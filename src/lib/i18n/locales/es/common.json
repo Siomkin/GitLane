@@ -139,6 +139,7 @@
     "sparseGuard": "{{message}}. Amplía el sparse checkout o usa git add --sparse.",
     "outsideSparse": "Fuera del sparse checkout. Amplía el sparse checkout o usa git add --sparse.",
     "submoduleStatusGuard": "Submódulo: {{status}}. Usa la terminal para actualizar submódulos.",
+    "discardAllOperation": "Hay un merge u otra operación en curso. Termínala o abórtala antes de usar Descartar todo.",
     "discardAllUnborn": "Descartar todo no está disponible antes del primer commit. Desprepara o elimina los archivos individualmente, o usa la terminal.",
     "discardAllSparse": "El sparse checkout está habilitado. Desactívalo antes de usar Descartar todo, o usa la terminal."
   },

@@ -57,7 +57,10 @@
       "rebase": "Rebase fortsetzen",
       "cherry-pick": "Cherry-Pick fortsetzen",
       "revert": "Revert fortsetzen"
-    }
+    },
+    "browseRepo": "Repo ansehen",
+    "backToConflicts": "Zurück zu den Konflikten",
+    "resume": "Weiter auflösen ({{count}})"
   },
   "advisory": {
     "applyMailbox": {
@@ -119,10 +122,11 @@
       "staged": "Gelöst und gestagt",
       "ready": "Alle Konflikte gelöst — stagen, um diese Datei abzuschließen",
       "progress_one": "{{decided}} von {{count}} Konflikt gelöst",
-      "progress_other": "{{decided}} von {{count}} Konflikten gelöst"
+      "progress_other": "{{decided}} von {{count}} Konflikten gelöst",
+      "pending": "nicht kollidierende Änderungen offen: {{count}} (zum Stagen übernehmen oder ignorieren)"
     },
     "mode": {
-      "split": "Nebeneinander",
+      "threeWay": "3-Wege",
       "inline": "Inline"
     },
     "stagedLoading": "Gestagtes Ergebnis wird geladen…",
@@ -145,6 +149,24 @@
       "binaryTitle": "Binärdatei — kein zeilenweises Mergen",
       "bothChangedDetail": "Beide Seiten haben {{name}} geändert. Wähle, welche Version behalten werden soll.",
       "resolvedExternally": "Diese Datei in einem anderen Tool gelöst?"
+    },
+    "markResolvedAndNext": "Als gelöst markieren & weiter",
+    "autoNext": "Automatisch zur nächsten Datei",
+    "fileSwitcher": "Konfliktdatei",
+    "filesLeft": "{{count}} offen",
+    "showList": "Liste der Konfliktdateien einblenden",
+    "hideList": "Liste der Konfliktdateien ausblenden",
+    "tools": {
+      "applyNonConflicting": "Nicht kollidierende übernehmen ({{count}})",
+      "allLeft": "Alle links",
+      "allLeftTitle": "Für jeden offenen Konflikt deine Version nehmen und ihre nicht kollidierenden Änderungen übernehmen",
+      "allRight": "Alle rechts",
+      "allRightTitle": "Für jeden offenen Konflikt die eingehende Version nehmen und ihre nicht kollidierenden Änderungen übernehmen",
+      "base": "Basis",
+      "baseTitle": "Gemeinsamen Vorfahren des aktuellen Konflikts anzeigen",
+      "conflictCounter": "Konflikt {{current}} von {{total}}",
+      "previousConflict": "Vorheriger Konflikt",
+      "nextConflict": "Nächster Konflikt"
     }
   },
   "inline": {
@@ -152,8 +174,7 @@
       "ours": "Gelöst — aktuell behalten",
       "theirs": "Gelöst — eingehend behalten",
       "both": "Gelöst — beide behalten",
-      "custom": "Gelöst — neu geschrieben",
-      "lines": "Gelöst — zeilenweise bearbeitet"
+      "custom": "Gelöst — neu geschrieben"
     },
     "useThis": "Diese verwenden",
     "currentOurs": "Aktuell (ours)",
@@ -161,28 +182,55 @@
     "keepBoth": "Beide behalten",
     "undo": "Rückgängig"
   },
-  "split": {
-    "allAccepted": "Alle übernommen",
-    "acceptAll": "Alle übernehmen",
-    "selectWholeBlock": "Ganzen Konfliktblock auswählen",
-    "toggleLine": "Zeilenauswahl umschalten",
-    "output": "Ergebnis",
-    "outputHint": "zusammengeführtes Ergebnis — Zeilen aus A oder B anhaken oder unten bearbeiten",
-    "conflictCounter": "Konflikt {{current}} von {{total}}",
-    "previousConflict": "Vorheriger Konflikt",
-    "nextConflict": "Nächster Konflikt"
-  },
-  "outputHunk": {
-    "mergedFile": "Zusammengeführte Datei — bearbeiten, falls dies nicht stimmt",
-    "conflictOpen": "Konflikt {{number}} — Zeilen oben auswählen oder Lösung eingeben",
-    "conflictResolved": "Konflikt {{number}} — bearbeiten, falls dies nicht stimmt",
-    "allA": "Alle A",
-    "allB": "Alle B",
+  "threeWay": {
+    "yours": "Deine",
+    "theirs": "Eingehend",
+    "result": "Ergebnis",
+    "editable": "bearbeitbar",
+    "unresolved": "{{count}} ungelöst",
+    "rewrittenFile": "Ganze Datei vom Agenten neu geschrieben · bearbeitbar",
+    "conflictOpen": "Konflikt {{number}} von {{total}} · Basis angezeigt · » / « klicken oder bearbeiten",
+    "conflictOpenNoBase": "Konflikt {{number}} von {{total}} · » / « klicken oder tippen",
+    "conflictResolved": "Konflikt {{number}} gelöst · {{how}}",
+    "how": {
+      "ours": "deine übernommen",
+      "theirs": "eingehende übernommen",
+      "both": "beide behalten",
+      "custom": "bearbeitet"
+    },
     "both": "Beide",
     "undo": "Rückgängig",
-    "placeholder": "Zusammengeführtes Ergebnis eingeben…",
-    "mergedFileAria": "Auflösung der zusammengeführten Datei",
-    "conflictAria": "Auflösung von Konflikt {{number}}"
+    "pendingOurs": "Nicht kollidierende Ergänzung aus deiner Version (+{{count}})",
+    "pendingTheirs": "Nicht kollidierende Ergänzung aus der eingehenden Version (+{{count}})",
+    "apply": "Übernehmen",
+    "typeResult": "Zusammengeführtes Ergebnis eingeben…",
+    "conflictAria": "Ergebnis für Konflikt {{number}}",
+    "linesAria": "Ergebniszeilen {{from}} bis {{to}}",
+    "accept": {
+      "ours": "Deine Version übernehmen",
+      "theirs": "Eingehende Version übernehmen"
+    },
+    "applyChange": {
+      "ours": "Diese Änderung aus deiner Version übernehmen",
+      "theirs": "Diese eingehende Änderung übernehmen"
+    },
+    "ignoreConflict": {
+      "ours": "Deine Version ignorieren (eingehende bleibt)",
+      "theirs": "Eingehende Version ignorieren (deine bleibt)"
+    },
+    "ignoreChange": {
+      "ours": "Diese Änderung aus deiner Version ignorieren",
+      "theirs": "Diese eingehende Änderung ignorieren"
+    }
+  },
+  "base": {
+    "badge": "Basis",
+    "title": "Gemeinsamer Vorfahre",
+    "conflict": "Konflikt {{current}} von {{total}}",
+    "close": "Gemeinsamen Vorfahren ausblenden",
+    "none": "Beide Seiten haben diese Datei hinzugefügt, daher gibt es keinen gemeinsamen Vorfahren.",
+    "empty": "Der gemeinsame Vorfahre hat hier keine Zeilen.",
+    "unavailable": "Der gemeinsame Vorfahre ist für diesen Konflikt nicht verfügbar."
   },
   "workspace": {
     "emptyState": "Keine Konflikte mehr zu lösen — setze {{operation}} fort.",

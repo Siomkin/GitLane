@@ -40,7 +40,7 @@ export const ConflictFileList = ({
   const { t } = useTranslation("conflicts");
   const progress = total > 0 ? Math.round((resolved / total) * 100) : 0;
   return (
-    <aside className="flex w-[330px] shrink-0 flex-col overflow-hidden rounded-xl border border-black/5 bg-white shadow-sm dark:border-white/5 dark:bg-neutral-800">
+    <aside className="flex w-60 shrink-0 flex-col overflow-hidden rounded-xl border border-black/5 bg-white shadow-sm dark:border-white/5 dark:bg-neutral-800">
       <div className="flex h-12 shrink-0 items-center gap-2 border-b border-black/5 px-4 dark:border-white/5">
         <span className="text-[13px] font-semibold text-neutral-800 dark:text-neutral-100">
           {t("fileList.title")}

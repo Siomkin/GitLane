@@ -1,219 +1,125 @@
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FileIcon } from "@/components/ui/FileIcon";
-import { AlertCircleIcon, CheckIcon, WarningIcon } from "@/components/ui/icons";
-import { cn } from "@/lib/cn";
-import { basename, dirname } from "@/lib/paths";
 import type { OperationFile } from "@/store/repo";
-import type { FileEdit } from "./conflict-workspace/conflictWorkspaceModel";
-import type { HunkChoice, LineEditor, Region, WholeDecision } from "./conflictModel";
+import type { FileResolutionState } from "./conflict-workspace/conflictWorkspaceModel";
+import type { ThreeWayModel } from "./conflict-workspace/useThreeWayModel";
+import { ConflictEditorHeader } from "./ConflictEditorHeader";
+import { TextFooter, WholeFileFooter } from "./ConflictEditorFooter";
+import type { HunkChoice, Region, WholeDecision } from "./conflictModel";
 import { InlineConflict } from "./InlineConflict";
-import { SplitConflict } from "./SplitConflict";
 import { StagedResult } from "./StagedResult";
+import { BaseDrawer, ThreeWayConflict, type RevealRow } from "./three-way";
 import type { EditorMode } from "./useConflictResolver";
-
-/** Segmented-toggle button classes (Inline / Split) — state-free. */
-const seg = (active: boolean) =>
-  cn(
-    "h-6 rounded-md px-2.5",
-    active
-      ? "bg-white font-medium text-neutral-800 shadow-sm dark:bg-neutral-700 dark:text-neutral-100"
-      : "text-neutral-500 dark:text-neutral-400",
-  );
-
-const WholeFileCard = ({
-  title,
-  detail,
-  primaryLabel,
-  primaryTone,
-  secondaryLabel,
-  secondaryTone,
-  onPrimary,
-  onSecondary,
-}: {
-  title: string;
-  detail: string;
-  primaryLabel: string;
-  primaryTone: "accent" | "theirs";
-  /** Omitted when there's only one sensible resolution (both-deleted). */
-  secondaryLabel?: string;
-  secondaryTone?: "rose" | "theirs";
-  onPrimary: () => void;
-  onSecondary?: () => void;
-}) => (
-  <div className="mx-auto max-w-[640px] px-6 py-10">
-    <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-400/20 dark:bg-amber-400/10">
-      <WarningIcon strokeWidth="1.9" className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" />
-      <div>
-        <div className="text-[13.5px] font-semibold text-neutral-800 dark:text-neutral-100">{title}</div>
-        <div className="mt-0.5 text-[12.5px] text-neutral-500 dark:text-neutral-400">{detail}</div>
-      </div>
-    </div>
-    <div className={cn("mt-4 grid gap-3", secondaryLabel ? "grid-cols-2" : "grid-cols-1")}>
-      <button type="button"
-        onClick={onPrimary}
-        className={cn(
-          "rounded-xl border p-3.5 text-left transition-colors",
-          primaryTone === "accent"
-            ? "border-black/10 hover:border-[color:var(--accent)]/50 dark:border-white/10"
-            : "border-black/10 hover:border-[color:var(--theirs)]/50 dark:border-white/10",
-        )}
-      >
-        <span
-          className={cn(
-            "text-[13px] font-semibold",
-            primaryTone === "accent" ? "text-[color:var(--accent)]" : "text-[color:var(--theirs)]",
-          )}
-        >
-          {primaryLabel}
-        </span>
-      </button>
-      {secondaryLabel && (
-        <button type="button"
-          onClick={onSecondary}
-          className={cn(
-            "rounded-xl border p-3.5 text-left transition-colors",
-            secondaryTone === "rose"
-              ? "border-black/10 hover:border-rose-400/50 dark:border-white/10"
-              : "border-black/10 hover:border-[color:var(--theirs)]/50 dark:border-white/10",
-          )}
-        >
-          <span
-            className={cn(
-              "text-[13px] font-semibold",
-              secondaryTone === "rose" ? "text-rose-500" : "text-[color:var(--theirs)]",
-            )}
-          >
-            {secondaryLabel}
-          </span>
-        </button>
-      )}
-    </div>
-  </div>
-);
+import { WholeFileConflict } from "./WholeFileConflict";
 
 export const ConflictEditor = ({
   file,
+  files,
   regions,
-  binaryContent,
-  tooLargeContent,
+  state,
+  tooLarge,
   content,
   loading,
   mode,
   onMode,
-  decidedCount,
-  totalHunks,
-  resolved,
-  malformed,
-  staged,
+  threeWay,
   choiceFor,
   oursSub,
   theirsSub,
-  lineEditor,
+  listCollapsed,
+  onToggleList,
+  onSelectFile,
+  autoNext,
+  hasNext,
+  onToggleAutoNext,
   onDecide,
   onUndo,
-  onToggleLine,
-  onSetBlock,
-  onTakeBlock,
-  onSelectAllSide,
   onMarkResolved,
   onUnstage,
   onAcceptSide,
-  onEditOutput,
-  fileEdit,
 }: {
   file: OperationFile;
+  files: OperationFile[];
   regions: Region[];
-  /** The fetched content came back binary (non-UTF-8 / NUL) even though the file
-   * was classified "text" — render the whole-file picker instead of the editor. */
-  binaryContent: boolean;
-  /** The fetched content is past the worktree read cap (it also comes back
-   * binary) — the whole-file picker says so instead of "binary". */
-  tooLargeContent: boolean;
+  state: FileResolutionState;
+  /** The content is past the read cap (it also comes back binary) — the
+   * whole-file picker says so instead of "binary". */
+  tooLarge: boolean;
   /** The file's current worktree text — the staged result once resolved, so the
    * pane can show what was staged instead of an empty box. */
   content: string | null;
   loading: boolean;
   mode: EditorMode;
   onMode: (mode: EditorMode) => void;
-  decidedCount: number;
-  totalHunks: number;
-  resolved: boolean;
-  /** The file has structurally broken conflict markers — in-app resolution is
-   * disabled and the user is told to fix it in their own editor. */
-  malformed: boolean;
-  staged: boolean;
-  /** The one choice recorded for a hunk, if any (whole side / lines / custom). */
+  threeWay: ThreeWayModel;
+  /** The one choice recorded for a hunk, if any (whole side or custom text). */
   choiceFor: (idx: number) => HunkChoice | undefined;
   oursSub: string;
   theirsSub: string;
-  /** Prebuilt side-by-side line editor view-model (only used in split mode). */
-  lineEditor: LineEditor;
+  listCollapsed: boolean;
+  onToggleList: () => void;
+  onSelectFile: (path: string) => void;
+  autoNext: boolean;
+  hasNext: boolean;
+  onToggleAutoNext: () => void;
   onDecide: (idx: number, decision: WholeDecision) => void;
   onUndo: (idx: number) => void;
-  onToggleLine: (regionIdx: number, side: "a" | "b", lineIdx: number) => void;
-  onSetBlock: (regionIdx: number, side: "a" | "b", on: boolean) => void;
-  onTakeBlock: (regionIdx: number, which: "a" | "b" | "both") => void;
-  onSelectAllSide: (side: "a" | "b", on: boolean) => void;
-  onEditOutput: (idx: number, lines: string[]) => void;
-  /** The whole-file Output editor, when an agent rewrite replaced every hunk. */
-  fileEdit: FileEdit | null;
   onMarkResolved: () => void;
   onUnstage: () => void;
   onAcceptSide: (side: "ours" | "theirs") => void;
 }) => {
   const { t } = useTranslation("conflicts");
-  // A "text" file whose content loaded as binary is handled like a binary file:
-  // the whole-file picker, not the (empty) line editor. `editableText` gates the
-  // line-editor chrome (mode toggle + resolve footer).
-  const showWholeFile = file.kind === "binary" || (file.kind === "text" && binaryContent);
-  // Whole-file conflicts (binary, text-as-binary, or modify/delete) share one
-  // footer: stage a manual external resolution (`git add`) when unstaged, or
-  // re-conflict (unstage) when already staged.
-  const wholeFile = file.kind === "deleted" || showWholeFile;
-  const editableText = file.kind === "text" && !binaryContent;
-  const statusLabel = staged
-    ? t("editor.status.resolved")
-    : resolved
-      ? t("editor.status.readyToStage")
-      : t("editor.status.conflicted");
-  const statusClass = staged
-    ? "bg-[var(--accent-soft)] text-[color:var(--accent)]"
-    : resolved
-      ? "bg-sky-100 text-sky-600 dark:bg-sky-400/15 dark:text-sky-300"
-      : "bg-amber-100 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300";
+  const [baseOpen, setBaseOpen] = useState(false);
+  const revealRef = useRef<RevealRow | null>(null);
+  const conflicts = threeWay.layout.items.filter((item) => item.conflictNo !== null);
+  const [focused, setFocused] = useState(1);
+  // The count can shrink while the file stays open (an external edit), so the
+  // raw position is clamped here instead of corrected in an effect.
+  const current = Math.min(focused, Math.max(conflicts.length, 1));
 
-  const footLabel = malformed
-    ? t("editor.footer.malformed")
-    : staged
-      ? t("editor.footer.staged")
-      : resolved
-        ? t("editor.footer.ready")
-        : t("editor.footer.progress", { decided: decidedCount, count: totalHunks });
+  const { staged, resolved, wholeFile, malformed } = state;
+  const editable = !wholeFile && !staged;
+  const showThreeWay = editable && !loading && content !== null && mode === "three-way";
+  const unresolved = conflicts.filter((item) => !item.decided).length;
+  const status = staged
+    ? { label: t("editor.status.resolved"), className: "bg-[var(--accent-soft)] text-[color:var(--accent)]" }
+    : resolved
+      ? { label: t("editor.status.readyToStage"), className: "bg-sky-100 text-sky-600 dark:bg-sky-400/15 dark:text-sky-300" }
+      : { label: t("editor.status.conflicted"), className: "bg-amber-100 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300" };
+
+  const go = (delta: 1 | -1) => {
+    const next = Math.min(Math.max(current + delta, 1), conflicts.length);
+    setFocused(next);
+    revealRef.current?.(conflicts[next - 1].top);
+  };
 
   return (
     <section className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-black/5 bg-white shadow-sm dark:border-white/5 dark:bg-neutral-800">
-      <div className="flex h-12 shrink-0 items-center gap-2.5 border-b border-black/5 px-4 dark:border-white/5">
-        <span className="text-[color:var(--accent)]">
-          <FileIcon path={file.path} size={18} />
-        </span>
-        <span className="text-[14px] font-semibold text-neutral-800 dark:text-neutral-100">
-          {basename(file.path)}
-        </span>
-        <span className="truncate text-[12px] text-neutral-400">{dirname(file.path)}</span>
-        <span className={cn("grid h-5 place-items-center rounded px-1.5 text-[10px] font-semibold", statusClass)}>
-          {statusLabel}
-        </span>
-        {editableText && !staged && (
-          <div className="ml-auto flex rounded-lg bg-black/[0.06] p-0.5 text-[12px] dark:bg-white/[0.06]">
-            <button type="button" onClick={() => onMode("split")} className={seg(mode === "split")}>
-              {t("editor.mode.split")}
-            </button>
-            <button type="button" onClick={() => onMode("inline")} className={seg(mode === "inline")}>
-              {t("editor.mode.inline")}
-            </button>
-          </div>
-        )}
-      </div>
+      <ConflictEditorHeader
+        file={file}
+        files={files}
+        status={status}
+        mode={editable ? mode : null}
+        onMode={onMode}
+        tools={
+          showThreeWay
+            ? {
+                pending: state.pending,
+                unresolved,
+                current,
+                total: conflicts.length,
+                baseOpen,
+                onApplyPending: threeWay.onApplyPending,
+                onTakeAll: threeWay.onTakeAll,
+                onToggleBase: () => setBaseOpen((open) => !open),
+                onGo: go,
+              }
+            : null
+        }
+        listCollapsed={listCollapsed}
+        onToggleList={onToggleList}
+        onSelectFile={onSelectFile}
+      />
 
       <div className="flex min-h-0 flex-1 flex-col">
         {staged ? (
@@ -226,71 +132,39 @@ export const ConflictEditor = ({
               {loading ? t("editor.stagedLoading") : t("editor.stagedEmpty")}
             </div>
           )
-        ) : file.kind === "deleted" ? (
-          file.deletedSide === "both" ? (
-            // DD conflict (e.g. rename/rename): neither side kept a version,
-            // so the only resolution is confirming the deletion.
-            <WholeFileCard
-              title={t("editor.wholeFile.deletedBothTitle", { ours: oursSub, theirs: theirsSub })}
-              detail={t("editor.wholeFile.deletedBothDetail", { path: file.path })}
-              primaryLabel={t("editor.wholeFile.acceptDeletion")}
-              primaryTone="accent"
-              onPrimary={() => onAcceptSide("ours")}
-            />
-          ) : (
-            <WholeFileCard
-              title={
-                file.deletedSide === "ours"
-                  ? t("editor.wholeFile.deletedOursTitle", { ours: oursSub, theirs: theirsSub })
-                  : t("editor.wholeFile.deletedTheirsTitle", { ours: oursSub, theirs: theirsSub })
-              }
-              detail={t("editor.wholeFile.deletedDetail", { path: file.path })}
-              primaryLabel={
-                file.deletedSide === "ours"
-                  ? t("editor.wholeFile.acceptDeletion")
-                  : t("editor.wholeFile.keepSide", { side: oursSub })
-              }
-              primaryTone="accent"
-              secondaryLabel={
-                file.deletedSide === "ours"
-                  ? t("editor.wholeFile.keepSide", { side: theirsSub })
-                  : t("editor.wholeFile.acceptDeletion")
-              }
-              secondaryTone={file.deletedSide === "ours" ? "theirs" : "rose"}
-              onPrimary={() => onAcceptSide("ours")}
-              onSecondary={() => onAcceptSide("theirs")}
-            />
-          )
-        ) : showWholeFile ? (
-          <WholeFileCard
-            title={
-              tooLargeContent
-                ? t("editor.wholeFile.tooLargeTitle")
-                : t("editor.wholeFile.binaryTitle")
-            }
-            detail={t("editor.wholeFile.bothChangedDetail", { name: basename(file.path) })}
-            primaryLabel={t("editor.wholeFile.keepSide", { side: oursSub })}
-            primaryTone="accent"
-            secondaryLabel={t("editor.wholeFile.takeSide", { side: theirsSub })}
-            secondaryTone="theirs"
-            onPrimary={() => onAcceptSide("ours")}
-            onSecondary={() => onAcceptSide("theirs")}
+        ) : wholeFile ? (
+          <WholeFileConflict
+            file={file}
+            tooLarge={tooLarge}
+            oursSub={oursSub}
+            theirsSub={theirsSub}
+            onAcceptSide={onAcceptSide}
           />
         ) : loading ? (
           <div className="px-4 py-3 text-xs text-neutral-400">{t("editor.loading")}</div>
-        ) : mode === "split" ? (
-          <SplitConflict
-            editor={lineEditor}
-            oursSub={oursSub}
-            theirsSub={theirsSub}
-            onToggleLine={onToggleLine}
-            onSetBlock={onSetBlock}
-            onTakeBlock={onTakeBlock}
-            onSelectAll={onSelectAllSide}
-            onUndo={onUndo}
-            onEditOutput={onEditOutput}
-            fileEdit={fileEdit}
-          />
+        ) : content === null ? null : showThreeWay ? (
+          <>
+            <ThreeWayConflict
+              path={file.path}
+              layout={threeWay.layout}
+              oursSub={oursSub}
+              theirsSub={theirsSub}
+              unresolved={unresolved}
+              total={conflicts.length}
+              actions={threeWay.actions}
+              onFocusConflict={setFocused}
+              revealRef={revealRef}
+            />
+            {baseOpen && (
+              <BaseDrawer
+                path={file.path}
+                item={conflicts[current - 1]}
+                total={conflicts.length}
+                noAncestor={threeWay.noAncestor}
+                onClose={() => setBaseOpen(false)}
+              />
+            )}
+          </>
         ) : (
           <InlineConflict
             regions={regions}
@@ -302,61 +176,22 @@ export const ConflictEditor = ({
           />
         )}
 
-        {wholeFile && (
-          // Whole-file conflicts can't be merged line by line, but a user who
-          // resolved the file in an external tool (custom binary merge, a kept
-          // modify/delete version, or its deletion) still needs to stage that
-          // worktree copy — `git add -A` via onMarkResolved — or undo a wrong
-          // side pick with Unstage once it's staged.
-          <div className="flex shrink-0 items-center gap-3 border-t border-black/5 bg-white px-4 py-2.5 dark:border-white/5 dark:bg-neutral-800">
-            <span className="text-[12.5px] text-neutral-500 dark:text-neutral-400">
-              {staged ? t("editor.footer.staged") : t("editor.wholeFile.resolvedExternally")}
-            </span>
-            <button type="button"
-              onClick={staged ? onUnstage : onMarkResolved}
-              className="ml-auto h-9 rounded-lg border border-black/10 px-3.5 text-[13px] font-medium text-neutral-700 hover:bg-black/5 dark:border-white/10 dark:text-neutral-200 dark:hover:bg-white/5"
-            >
-              {staged ? t("editor.unstage") : t("editor.stageCurrentVersion")}
-            </button>
-          </div>
-        )}
-
-        {editableText && (
-          <div className="flex shrink-0 items-center gap-3 border-t border-black/5 bg-white px-4 py-2.5 dark:border-white/5 dark:bg-neutral-800">
-            <span
-              className={cn(
-                "grid h-5 w-5 shrink-0 place-items-center rounded-full",
-                resolved
-                  ? "bg-[var(--accent-soft)] text-[color:var(--accent)]"
-                  : "bg-amber-100 text-amber-600 dark:bg-amber-400/15 dark:text-amber-300",
-              )}
-            >
-              {resolved ? <CheckIcon strokeWidth="2.5" className="h-3.5 w-3.5" /> : <AlertCircleIcon strokeWidth="2" className="h-3.5 w-3.5" />}
-            </span>
-            <span className="text-[12.5px] text-neutral-600 dark:text-neutral-300">{footLabel}</span>
-            <div className="ml-auto flex items-center gap-2">
-              {staged && (
-                <button type="button"
-                  onClick={onUnstage}
-                  className="h-9 rounded-lg border border-black/10 px-3.5 text-[13px] font-medium text-neutral-600 hover:bg-black/5 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/5"
-                >
-                  {t("editor.unstage")}
-                </button>
-              )}
-              <button type="button"
-                onClick={onMarkResolved}
-                disabled={!resolved || staged}
-                className={cn(
-                  "h-9 rounded-lg px-3.5 text-[13px] font-medium",
-                  !resolved || staged
-                    ? "cursor-not-allowed bg-black/[0.06] text-neutral-400 dark:bg-white/10"
-                    : "bg-[var(--accent)] text-white hover:brightness-110",
-                )}
-              >
-                {staged ? t("editor.staged") : t("editor.markResolvedAndStage")}
-              </button>
-            </div>
-          </div>
+        {wholeFile ? (
+          <WholeFileFooter staged={staged} onUnstage={onUnstage} onMarkResolved={onMarkResolved} />
+        ) : (
+          <TextFooter
+            decided={state.decided}
+            total={state.totalHunks}
+            pending={state.pending}
+            resolved={resolved}
+            malformed={malformed}
+            staged={staged}
+            autoNext={autoNext}
+            hasNext={hasNext}
+            onToggleAutoNext={onToggleAutoNext}
+            onUnstage={onUnstage}
+            onMarkResolved={onMarkResolved}
+          />
         )}
       </div>
     </section>

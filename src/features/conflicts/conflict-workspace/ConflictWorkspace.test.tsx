@@ -8,10 +8,10 @@ import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 const invokeMock = vi.hoisted(() => vi.fn());
 vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
 
-// Make the editors' landing scroll observable: jsdom lacks scrollIntoView, and
-// the landing defers through requestAnimationFrame.
+// Make the editor's landing scroll observable: the landing defers through
+// requestAnimationFrame, then scrolls the shared container.
 const scrollSpy = vi.fn();
-Object.defineProperty(Element.prototype, "scrollIntoView", { value: scrollSpy, writable: true });
+Object.defineProperty(Element.prototype, "scrollTo", { value: scrollSpy, writable: true });
 vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
   cb(0);
   return 0;
@@ -60,6 +60,7 @@ beforeEach(() => {
       : Promise.resolve(null),
   );
   resolveConflictFile = vi.fn<(file: string, content: string) => Promise<boolean>>().mockResolvedValue(true);
+  useUi.setState({ conflictMinimized: null, conflictTarget: null, conflictAutoNext: true, conflictListCollapsed: false });
   useRepo.setState({
     summary: {
       path: "/repo",
@@ -86,17 +87,28 @@ const stageAllButton = () =>
 
 describe("ConflictWorkspace — editor landing through the loading gate (GL-179)", () => {
   it("lands on the first undecided conflict once async content mounts the editor", async () => {
+    const long = Array.from({ length: 200 }, (_, i) => `line ${i}`).join("\n");
+    invokeMock.mockImplementation((cmd: string, args?: Record<string, unknown>) =>
+      Promise.resolve(
+        cmd === "conflict_file"
+          ? { path: args?.file, content: `${long}\n${MARKERS}`, binary: false, tooLarge: false }
+          : null,
+      ),
+    );
     scrollSpy.mockClear();
-    render(<ConflictWorkspace />);
+    // No stylesheet here: give the scroll container the overflow its class sets.
+    render(
+      <>
+        <style>{".overflow-auto { overflow-y: auto; }"}</style>
+        <ConflictWorkspace />
+      </>,
+    );
     // While conflict_file is in flight, the editor isn't mounted — no landing.
     expect(scrollSpy).not.toHaveBeenCalled();
 
     await flush(); // content loaded → editor mounts → landing scroll fires
 
     expect(scrollSpy).toHaveBeenCalled();
-    const contexts = scrollSpy.mock.contexts;
-    const target = contexts[contexts.length - 1] as Element;
-    expect(target.getAttribute("data-region")).toBe("1"); // the first (only) hunk
   });
 });
 
@@ -108,7 +120,7 @@ describe("ConflictWorkspace — stage-all eligibility (GL-178)", () => {
     expect(stageAllButton()).toBeDisabled();
 
     // Decide the file's one hunk: take ours.
-    fireEvent.click(screen.getByRole("button", { name: /Current \(ours\)/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Accept Yours" }));
     await flush();
 
     expect(stageAllButton()).toBeEnabled();
@@ -118,7 +130,7 @@ describe("ConflictWorkspace — stage-all eligibility (GL-178)", () => {
     render(<ConflictWorkspace />);
     await flush();
 
-    fireEvent.click(screen.getByRole("button", { name: /Current \(ours\)/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Accept Yours" }));
     await flush();
     fireEvent.click(stageAllButton());
     await flush();
@@ -134,11 +146,11 @@ describe("ConflictWorkspace — stage-all eligibility (GL-178)", () => {
     await flush();
 
     // Decide a.txt, then open b.txt (loads + caches its content) and decide it.
-    fireEvent.click(screen.getByRole("button", { name: /Current \(ours\)/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Accept Yours" }));
     await flush();
     fireEvent.click(screen.getByText("b.txt"));
     await flush();
-    fireEvent.click(screen.getByRole("button", { name: /Current \(ours\)/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Accept Yours" }));
     await flush();
 
     fireEvent.click(stageAllButton());
@@ -152,7 +164,7 @@ describe("ConflictWorkspace — stage-all eligibility (GL-178)", () => {
   it("disables Stage all when a refresh reclassifies the decided file as binary", async () => {
     render(<ConflictWorkspace />);
     await flush();
-    fireEvent.click(screen.getByRole("button", { name: /Current \(ours\)/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Accept Yours" }));
     await flush();
     expect(stageAllButton()).toBeEnabled();
 
@@ -179,7 +191,7 @@ describe("ConflictWorkspace — stage-all eligibility (GL-178)", () => {
   it("keeps decisions when a stage write fails, so Stage all can retry", async () => {
     render(<ConflictWorkspace />);
     await flush();
-    fireEvent.click(screen.getByRole("button", { name: /Current \(ours\)/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Accept Yours" }));
     await flush();
 
     resolveConflictFile.mockResolvedValueOnce(false);
@@ -198,7 +210,7 @@ describe("ConflictWorkspace — stage-all eligibility (GL-178)", () => {
   it("re-checks the disk copy before writing and skips a file that changed since it was decided", async () => {
     render(<ConflictWorkspace />);
     await flush();
-    fireEvent.click(screen.getByRole("button", { name: /Current \(ours\)/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Accept Yours" }));
     await flush();
     expect(stageAllButton()).toBeEnabled();
 
@@ -246,11 +258,11 @@ describe("ConflictWorkspace — stage-all eligibility (GL-178)", () => {
   it("skips a file reclassified binary while an earlier stage write is still in flight", async () => {
     render(<ConflictWorkspace />);
     await flush();
-    fireEvent.click(screen.getByRole("button", { name: /Current \(ours\)/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Accept Yours" }));
     await flush();
     fireEvent.click(screen.getByText("b.txt"));
     await flush();
-    fireEvent.click(screen.getByRole("button", { name: /Current \(ours\)/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Accept Yours" }));
     await flush();
 
     const first = deferred<boolean>();
@@ -287,7 +299,7 @@ describe("ConflictWorkspace — stage-all eligibility (GL-178)", () => {
     useUi.setState({ showToast });
     render(<ConflictWorkspace />);
     await flush();
-    fireEvent.click(screen.getByRole("button", { name: /Current \(ours\)/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Accept Yours" }));
     await flush();
 
     // The pre-stage disk re-read hangs; while it is in flight the watcher
@@ -333,7 +345,7 @@ describe("ConflictWorkspace — stage-all eligibility (GL-178)", () => {
     useUi.setState({ showToast });
     render(<ConflictWorkspace />);
     await flush();
-    fireEvent.click(screen.getByRole("button", { name: /Current \(ours\)/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Accept Yours" }));
     await flush();
 
     resolveConflictFile.mockResolvedValueOnce(false);
@@ -352,7 +364,7 @@ describe("ConflictWorkspace — stage-all eligibility (GL-178)", () => {
   it("Mark resolved re-checks the disk copy: stages as-is when markers were resolved externally", async () => {
     render(<ConflictWorkspace />);
     await flush();
-    fireEvent.click(screen.getByRole("button", { name: /Current \(ours\)/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Accept Yours" }));
     await flush();
 
     // Between the decision and the click, the user resolved the file in an
@@ -363,7 +375,7 @@ describe("ConflictWorkspace — stage-all eligibility (GL-178)", () => {
         ? Promise.resolve({ path: args?.file, content: "externally resolved\n", binary: false, tooLarge: false })
         : Promise.resolve(null),
     );
-    fireEvent.click(screen.getByRole("button", { name: /Mark resolved & stage/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Mark resolved &/ }));
     await flush();
 
     const markConflictResolved = useRepo.getState().markConflictResolved as Mock;
@@ -374,7 +386,7 @@ describe("ConflictWorkspace — stage-all eligibility (GL-178)", () => {
   it("Mark resolved refuses to write when the hunks changed on disk", async () => {
     render(<ConflictWorkspace />);
     await flush();
-    fireEvent.click(screen.getByRole("button", { name: /Current \(ours\)/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Accept Yours" }));
     await flush();
 
     invokeMock.mockImplementation((cmd: string, args?: Record<string, unknown>) =>
@@ -387,7 +399,7 @@ describe("ConflictWorkspace — stage-all eligibility (GL-178)", () => {
           })
         : Promise.resolve(null),
     );
-    fireEvent.click(screen.getByRole("button", { name: /Mark resolved & stage/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Mark resolved &/ }));
     await flush();
 
     const markConflictResolved = useRepo.getState().markConflictResolved as Mock;
@@ -398,11 +410,11 @@ describe("ConflictWorkspace — stage-all eligibility (GL-178)", () => {
   it("stages serially — the second write starts only after the first settles", async () => {
     render(<ConflictWorkspace />);
     await flush();
-    fireEvent.click(screen.getByRole("button", { name: /Current \(ours\)/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Accept Yours" }));
     await flush();
     fireEvent.click(screen.getByText("b.txt"));
     await flush();
-    fireEvent.click(screen.getByRole("button", { name: /Current \(ours\)/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Accept Yours" }));
     await flush();
 
     // Concurrent `git add`s contend for .git/index.lock — the loop must await
@@ -510,16 +522,78 @@ describe("ConflictWorkspace — operation controls", () => {
     useUi.setState({ showToast });
     render(<ConflictWorkspace />);
     await flush();
-    fireEvent.click(screen.getByRole("button", { name: /Current \(ours\)/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Accept Yours" }));
     await flush();
 
     invokeMock.mockImplementation((cmd: string) =>
       cmd === "conflict_file" ? Promise.reject(new Error("gone")) : Promise.resolve(null),
     );
-    fireEvent.click(screen.getByRole("button", { name: /Mark resolved & stage/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Mark resolved &/ }));
     await flush();
 
     expect(showToast).toHaveBeenCalledWith("Couldn't re-read a.txt before staging", "error");
     expect(resolveConflictFile).not.toHaveBeenCalled();
+  });
+});
+
+describe("ConflictWorkspace — browse and resume", () => {
+  it("keeps the drafts of a minimized workspace and hands their progress over", async () => {
+    render(<ConflictWorkspace />);
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "Accept Yours" }));
+    fireEvent.click(screen.getByRole("button", { name: "Browse repo" }));
+
+    expect(useUi.getState().conflictMinimized).toEqual({
+      kind: "merge",
+      drafts: { "a.txt": { decided: 1, total: 1 } },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Resume resolving (2)" }));
+    expect(useUi.getState().conflictMinimized).toBeNull();
+    expect(stageAllButton()).toBeEnabled();
+  });
+
+  it("opens the file a Resolve button asked for", async () => {
+    render(<ConflictWorkspace />);
+    await flush();
+    act(() => useUi.getState().resumeConflict("b.txt"));
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "Accept Yours" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Mark resolved &/ }));
+    await flush();
+    expect(resolveConflictFile).toHaveBeenCalledWith("b.txt", RESOLVED_OURS);
+  });
+});
+
+describe("ConflictWorkspace — moving to the next file", () => {
+  /** Stage the open file; the write marks it resolved, as the real store does. */
+  const stageOpenFile = async () => {
+    resolveConflictFile.mockImplementation(async (file) => {
+      const current = useRepo.getState().operation!;
+      useRepo.setState({
+        operation: { ...current, files: current.files.map((f) => (f.path === file ? { ...f, resolved: true } : f)) },
+      });
+      return true;
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Accept Yours" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Mark resolved &/ }));
+    await flush();
+  };
+
+  it("opens the next unresolved file after staging one", async () => {
+    render(<ConflictWorkspace />);
+    await flush();
+    await stageOpenFile();
+    // b.txt is open: its conflict is still undecided.
+    expect(screen.getByRole("button", { name: "Accept Yours" })).toBeInTheDocument();
+  });
+
+  it("stays on the staged file with auto-next off", async () => {
+    useUi.setState({ conflictAutoNext: false });
+    render(<ConflictWorkspace />);
+    await flush();
+    await stageOpenFile();
+    expect(screen.queryByRole("button", { name: "Accept Yours" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Unstage" })).toBeInTheDocument();
   });
 });

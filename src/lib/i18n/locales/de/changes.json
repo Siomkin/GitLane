@@ -171,6 +171,19 @@
     "collapseSectionAria": "{{title}} einklappen ({{count}})",
     "expandSectionAria": "{{title}} ausklappen ({{count}})"
   },
+  "conflicted": {
+    "resolve": "Auflösen",
+    "resolveAria": "Konflikt in {{path}} auflösen",
+    "openResolver": "Konfliktansicht öffnen",
+    "draft": "Entwurf gespeichert",
+    "draftCount": "Entwurf gespeichert ({{decided}}/{{total}})",
+    "gateTitle": "Verbleibende Konflikte: {{count}}",
+    "gateBody": "Löse und stage die übrigen Dateien, um den Vorgang abzuschließen.",
+    "gateDoneTitle": "Alle Konflikte gelöst",
+    "gateDoneBody": "Schließe den Vorgang ab, um seinen Commit zu erstellen.",
+    "gateResume": "Konfliktlösung fortsetzen",
+    "gateFinish": "Vorgang abschließen"
+  },
   "changesWorkspace": {
     "summaryAria": "KI-Änderungsbeschreibung",
     "aiDescription": "KI-Beschreibung",

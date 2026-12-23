@@ -126,7 +126,7 @@ export const InlineConflict = ({
 }) => {
   const { t } = useTranslation("conflicts");
   const scrollRef = useRef<HTMLDivElement>(null);
-  const resolvedLabel = (dec: RegionDecision | undefined) => t(`inline.resolved.${dec ?? "lines"}`);
+  const resolvedLabel = (dec: RegionDecision) => t(`inline.resolved.${dec}`);
 
   // On open, land on the first still-undecided conflict instead of the file top.
   // The target is captured once per mounted file (the workspace remounts this

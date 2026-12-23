@@ -1,19 +1,17 @@
 // Focused tests for the pure conflict-workspace model (GL-179): label
-// derivation, per-file cell mapping, effective selections, next-selection
-// builders, stage readiness, and the selected file's resolution flags.
+// derivation, per-file cell mapping, stage readiness, the next file and drafts,
+// and the selected file's resolution flags.
 import { describe, expect, it } from "vitest";
 
 import {
   fileCells,
   fileResolutionState,
-  pickSelection,
+  nextUnresolved,
+  draftProgress,
   resolvedTextFor,
   sideLabels,
   stageAllEligible,
   stagePlanFor,
-  takenBlock,
-  toggledLine,
-  withBlock,
   type Resolutions,
 } from "./conflictWorkspaceModel";
 import {
@@ -23,12 +21,15 @@ import {
   type HunkChoice,
   type WholeDecision,
 } from "@/features/conflicts/conflictModel";
+import type { ConflictFileContent } from "@/lib/api";
 import type { OperationFile } from "@/store/repo";
 
 /** The resolver's state, defaulted — each test names only what it sets. */
 const res = (over: Partial<Resolutions> = {}): Resolutions => ({
   choices: {},
   fileText: {},
+  blockEdits: {},
+  mode: "three-way",
   ...over,
 });
 
@@ -43,15 +44,15 @@ const whole = (decision: WholeDecision, print = hunkFingerprint(cf)): HunkChoice
   decision,
   print,
 });
-const picks = (keys: string[], print = hunkFingerprint(cf)): HunkChoice => ({
-  kind: "lines",
-  selection: new Set(keys),
-  print,
-});
 const custom = (ls: string[], print = hunkFingerprint(cf)): HunkChoice => ({
   kind: "custom",
   lines: ls,
   print,
+});
+
+/** Loaded content without the index stages, so nothing outside a hunk is pending. */
+const content = (text: string, binary = false): ConflictFileContent => ({
+  path: "a.txt", content: text, binary, tooLarge: false, base: null, ours: null, theirs: null,
 });
 
 const textFile = (path: string, resolved = false): OperationFile => ({
@@ -100,47 +101,7 @@ describe("fileCells", () => {
   });
 });
 
-describe("pickSelection", () => {
-  it("prefers a \"lines\" choice's picks over deriving from a whole-hunk decision", () => {
-    const explicit = new Set(["b:0"]);
-    const picked = pickSelection(regions, cfIdx, {
-      [cfIdx]: { kind: "lines", selection: explicit, print: "p" },
-    });
-    expect(picked).toBe(explicit);
-  });
-
-  it("derives the picks implied by a whole-hunk decision", () => {
-    const picked = pickSelection(regions, cfIdx, { [cfIdx]: whole("ours") });
-    expect([...picked]).toEqual(["a:0"]);
-  });
-
-  it("returns an empty selection for context regions", () => {
-    expect(pickSelection(regions, 0, {}).size).toBe(0);
-  });
-});
-
-describe("next-selection builders", () => {
-  it("toggledLine adds then removes a line", () => {
-    const once = toggledLine(new Set(), "a", 0);
-    expect([...once]).toEqual(["a:0"]);
-    expect(toggledLine(once, "a", 0).size).toBe(0);
-  });
-
-  it("withBlock switches a whole side on and off without touching the other", () => {
-    const withB = new Set(["b:0"]);
-    const on = withBlock(withB, cf, "a", true);
-    expect([...on].sort()).toEqual(["a:0", "b:0"]);
-    expect([...withBlock(on, cf, "a", false)]).toEqual(["b:0"]);
-  });
-
-  it("takenBlock replaces the selection with one side or both", () => {
-    expect([...takenBlock(cf, "a")]).toEqual(["a:0"]);
-    expect([...takenBlock(cf, "both")].sort()).toEqual(["a:0", "b:0"]);
-  });
-});
-
 describe("resolvedTextFor / stageAllEligible", () => {
-  const content = (text: string, binary = false) => ({ path: "a.txt", content: text, binary, tooLarge: false });
 
   it("returns null while a hunk is undecided, the merged text once decided", () => {
     expect(resolvedTextFor(content(MARKERS), "a.txt", res())).toBeNull();
@@ -164,10 +125,6 @@ describe("resolvedTextFor / stageAllEligible", () => {
     // it must not assemble a merge…
     expect(
       resolvedTextFor(changed, "a.txt", res({ choices: { [`a.txt::${cfIdx}`]: whole("ours") } })),
-    ).toBeNull();
-    // Line picks are bound the same way.
-    expect(
-      resolvedTextFor(changed, "a.txt", res({ choices: { [`a.txt::${cfIdx}`]: picks(["a:0"]) } })),
     ).toBeNull();
   });
 
@@ -198,7 +155,6 @@ describe("resolvedTextFor / stageAllEligible", () => {
 });
 
 describe("stagePlanFor (GL-180)", () => {
-  const content = (text: string, binary = false) => ({ path: "a.txt", content: text, binary, tooLarge: false });
   const decided = { [`a.txt::${cfIdx}`]: whole("ours") };
 
   it("writes the validated merge for a decided text file", () => {
@@ -232,7 +188,7 @@ describe("stagePlanFor (GL-180)", () => {
 });
 
 describe("fileResolutionState", () => {
-  const loaded = { path: "a.txt", content: MARKERS, binary: false, tooLarge: false };
+  const loaded = content(MARKERS);
 
   it("reports an undecided text file as unresolved", () => {
     const s = fileResolutionState(textFile("a.txt"), loaded, regions, {});
@@ -247,7 +203,7 @@ describe("fileResolutionState", () => {
   it("counts marker-free loaded content as resolved (stage as-is)", () => {
     const s = fileResolutionState(
       textFile("a.txt"),
-      { path: "a.txt", content: "plain\n", binary: false, tooLarge: false },
+      content("plain\n"),
       parseConflict("plain\n"),
       {},
     );
@@ -257,7 +213,7 @@ describe("fileResolutionState", () => {
   it("flags text-classified files with binary content for the whole-file picker", () => {
     const s = fileResolutionState(
       textFile("a.txt"),
-      { path: "a.txt", content: "", binary: true, tooLarge: false },
+      content("", true),
       [],
       {},
     );
@@ -276,7 +232,7 @@ describe("fileResolutionState", () => {
     const bad = parseConflict("x\n<<<<<<< HEAD\nours\n=======\ntheirs\n"); // truncated hunk
     const s = fileResolutionState(
       textFile("a.txt"),
-      { path: "a.txt", content: "", binary: false, tooLarge: false },
+      content(""),
       bad,
       {},
     );
@@ -297,31 +253,89 @@ describe("fileResolutionState", () => {
 
 describe("custom resolutions in staging", () => {
   const text = ["ctx", "<<<<<<< HEAD", "a", "=======", "b", ">>>>>>> x", "end", ""].join("\n");
-  const content = { path: "f.ts", content: text, binary: false, tooLarge: false };
+  const loaded = content(text);
   const regions = parseConflict(text);
   const print = hunkFingerprint(regions[1] as ConflictRegion);
 
   it("stages the custom text a rewritten hunk was resolved with", () => {
     expect(
-      resolvedTextFor(content, "f.ts", res({ choices: { "f.ts::1": custom(["merged"], print) } })),
+      resolvedTextFor(loaded, "f.ts", res({ choices: { "f.ts::1": custom(["merged"], print) } })),
     ).toBe("ctx\nmerged\nend\n");
   });
 
   it("drops a custom resolution whose hunk changed on disk", () => {
     // Stale fingerprint → the choice no longer applies, so nothing is ready.
     expect(
-      resolvedTextFor(content, "f.ts", res({ choices: { "f.ts::1": custom(["merged"], "stale") } })),
+      resolvedTextFor(loaded, "f.ts", res({ choices: { "f.ts::1": custom(["merged"], "stale") } })),
     ).toBeNull();
   });
 
   it("stages a whole-file rewrite that still matches the conflicted body", () => {
     expect(
-      resolvedTextFor(content, "f.ts", res({ fileText: { "f.ts": { text: "rewritten\n", from: text } } })),
+      resolvedTextFor(loaded, "f.ts", res({ fileText: { "f.ts": { text: "rewritten\n", from: text } } })),
     ).toBe("rewritten\n");
     expect(
-      resolvedTextFor(content, "f.ts", res({ fileText: {
+      resolvedTextFor(loaded, "f.ts", res({ fileText: {
         "f.ts": { text: "rewritten\n", from: "stale" },
       } })),
     ).toBeNull();
+  });
+});
+
+describe("one-side changes in staging", () => {
+  // Theirs also added "extra" after "end": git merged it, and Yours never had it.
+  const loaded: ConflictFileContent = {
+    ...content(`${MARKERS}mid\nextra\n`),
+    base: "start\nold\nend\nmid\n",
+    ours: "start\nour line\nend\nmid\n",
+    theirs: "start\ntheir line\nend\nmid\nextra\n",
+  };
+  const choices = { [`a.txt::${cfIdx}`]: whole("ours") };
+  const edited = (blocks: Resolutions["blockEdits"][string]["blocks"], from = loaded.content) => ({
+    "a.txt": { from, blocks },
+  });
+  const extra = 3;
+
+  it("holds the three-way view back until each is applied or ignored", () => {
+    expect(resolvedTextFor(loaded, "a.txt", res({ choices }))).toBeNull();
+    expect(resolvedTextFor(loaded, "a.txt", res({ choices, blockEdits: edited({ [extra]: { kind: "apply" } }) }))).toBe(
+      "start\nour line\nend\nmid\nextra\n",
+    );
+    expect(resolvedTextFor(loaded, "a.txt", res({ choices, blockEdits: edited({ [extra]: { kind: "ignore" } }) }))).toBe(
+      "start\nour line\nend\nmid\n",
+    );
+  });
+
+  it("stages git's merge of them from Inline", () => {
+    expect(resolvedTextFor(loaded, "a.txt", res({ choices, mode: "inline" }))).toBe(
+      "start\nour line\nend\nmid\nextra\n",
+    );
+  });
+
+  it("never stages over text typed against another version of the file", () => {
+    const blockEdits = edited({ 0: { kind: "custom", lines: ["typed"] } }, "older");
+    expect(stagePlanFor(textFile("a.txt"), loaded, res({ choices, blockEdits })).action).toBe("skip");
+    expect(stagePlanFor(textFile("a.txt"), content("clean\n"), res({ blockEdits })).action).toBe("skip");
+  });
+});
+
+describe("nextUnresolved", () => {
+  const files = [textFile("a"), textFile("b", true), textFile("c")];
+  it("goes down the list, wraps, and stops when nothing is left", () => {
+    expect(nextUnresolved(files, "a")).toBe("c");
+    expect(nextUnresolved(files, "c")).toBe("a");
+    expect(nextUnresolved([textFile("a"), textFile("b", true)], "a")).toBeNull();
+  });
+});
+
+describe("draftProgress", () => {
+  it("reports only files with unstaged work", () => {
+    const files = [textFile("a.txt"), textFile("b.txt"), textFile("c.txt", true)];
+    const choices = { [`a.txt::${cfIdx}`]: whole("ours"), "c.txt::1": whole("ours") };
+    expect(draftProgress(files, () => content(MARKERS), res({ choices }))).toEqual({
+      "a.txt": { decided: 1, total: 1 },
+    });
+    // The content was evicted: there is a draft, but nothing to count against.
+    expect(draftProgress(files, () => undefined, res({ choices }))["a.txt"].total).toBe(0);
   });
 });

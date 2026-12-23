@@ -98,7 +98,12 @@ export const guardedAdvancedWriteMessage = (changes: WorkingChanges): string | n
 export const discardAllGuardMessage = (
   changes: WorkingChanges,
   unborn = false,
+  /** A merge, rebase, … is still open: a hard reset would silently drop it. */
+  operationActive = false,
 ): string | null => {
+  if (operationActive || changes.conflicted.length > 0) {
+    return i18n.t("common:advancedRepo.discardAllOperation");
+  }
   if (unborn) {
     return i18n.t("common:advancedRepo.discardAllUnborn");
   }

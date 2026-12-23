@@ -171,6 +171,19 @@
     "collapseSectionAria": "Contraer {{title}} ({{count}})",
     "expandSectionAria": "Expandir {{title}} ({{count}})"
   },
+  "conflicted": {
+    "resolve": "Resolver",
+    "resolveAria": "Resolver el conflicto en {{path}}",
+    "openResolver": "Abrir la resolución",
+    "draft": "borrador guardado",
+    "draftCount": "borrador guardado ({{decided}}/{{total}})",
+    "gateTitle": "Conflictos restantes: {{count}}",
+    "gateBody": "Resuelve y prepara los archivos restantes para terminar la operación.",
+    "gateDoneTitle": "Todos los conflictos resueltos",
+    "gateDoneBody": "Termina la operación para crear su commit.",
+    "gateResume": "Reanudar la resolución de conflictos",
+    "gateFinish": "Terminar la operación"
+  },
   "changesWorkspace": {
     "summaryAria": "Descripción de cambios con IA",
     "aiDescription": "Descripción con IA",

@@ -139,6 +139,7 @@
     "sparseGuard": "{{message}}. Erweitere das Sparse-Checkout oder verwende git add --sparse.",
     "outsideSparse": "Außerhalb des Sparse-Checkouts. Erweitere das Sparse-Checkout oder verwende git add --sparse.",
     "submoduleStatusGuard": "Submodul: {{status}}. Verwende das Terminal für Submodul-Aktualisierungen.",
+    "discardAllOperation": "Ein Merge oder ein anderer Vorgang ist noch offen. Schließe ihn ab oder brich ihn ab, bevor du „Alle verwerfen“ nutzt.",
     "discardAllUnborn": "„Alle verwerfen“ ist vor dem ersten Commit nicht verfügbar. Entstage oder entferne Dateien einzeln oder verwende das Terminal.",
     "discardAllSparse": "Sparse-Checkout ist aktiviert. Deaktiviere Sparse-Checkout, bevor du „Alle verwerfen“ nutzt, oder verwende das Terminal."
   },

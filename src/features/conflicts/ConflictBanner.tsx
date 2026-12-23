@@ -1,7 +1,10 @@
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import type { ActiveOperationKind } from "@/store/repo";
-import { CheckIcon, WarningIcon } from "@/components/ui/icons";
+import { ArrowLeftIcon, CheckIcon, WarningIcon } from "@/components/ui/icons";
+
+const NEUTRAL =
+  "h-8 rounded-lg border border-black/10 px-3 text-[12.5px] font-medium text-neutral-700 hover:bg-black/5 dark:border-white/10 dark:text-neutral-200 dark:hover:bg-white/5";
 
 export const ConflictBanner = ({
   kind,
@@ -12,6 +15,8 @@ export const ConflictBanner = ({
   onContinue,
   onAbort,
   onSkip,
+  onBrowse,
+  onResume,
 }: {
   kind: ActiveOperationKind;
   canSkip: boolean;
@@ -21,6 +26,10 @@ export const ConflictBanner = ({
   onContinue: () => void;
   onAbort: () => void;
   onSkip: () => void;
+  /** Step out to the repository; absent while already browsing it. */
+  onBrowse?: () => void;
+  /** Come back to the conflicts; set only while browsing the repository. */
+  onResume?: () => void;
 }) => {
   const { t } = useTranslation("conflicts");
   const unmerged = kind === "unmerged";
@@ -79,22 +88,37 @@ export const ConflictBanner = ({
         </span>
         <span className="truncate text-[12px] text-neutral-500 dark:text-neutral-400">{sub}</span>
       </div>
-      {!unmerged && (
-        <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2">
+        {onBrowse && (
+          <button type="button" onClick={onBrowse} className={cn(NEUTRAL, "flex items-center gap-1.5")}>
+            <ArrowLeftIcon className="h-3.5 w-3.5" />
+            {t("banner.browseRepo")}
+          </button>
+        )}
+        {!unmerged && (
           <button type="button"
             onClick={onAbort}
             className="h-8 rounded-lg border border-rose-300/60 px-3 text-[12.5px] font-medium text-rose-600 hover:bg-rose-500/10 dark:border-rose-500/30 dark:text-rose-400"
           >
             {t("banner.abort", { operation: lower })}
           </button>
-          {canSkip && (
-            <button type="button"
-              onClick={onSkip}
-              className="h-8 rounded-lg border border-black/10 px-3 text-[12.5px] font-medium text-neutral-700 hover:bg-black/5 dark:border-white/10 dark:text-neutral-200 dark:hover:bg-white/5"
-            >
-              {t("banner.skipCommit")}
-            </button>
-          )}
+        )}
+        {!unmerged && canSkip && (
+          <button type="button" onClick={onSkip} className={NEUTRAL}>
+            {t("banner.skipCommit")}
+          </button>
+        )}
+        {onResume && (
+          <button
+            type="button"
+            onClick={onResume}
+            className={allResolved ? NEUTRAL : "h-8 rounded-lg bg-[var(--accent)] px-3 text-[12.5px] font-medium text-white hover:brightness-110"}
+          >
+            {allResolved ? t("banner.backToConflicts") : t("banner.resume", { count: unresolved })}
+          </button>
+        )}
+        {/* While browsing, Resume takes the place of a Continue that can't run yet. */}
+        {!unmerged && (allResolved || !onResume) && (
           <button type="button"
             onClick={onContinue}
             disabled={!allResolved}
@@ -110,8 +134,8 @@ export const ConflictBanner = ({
             </svg>
             {t(`banner.continue.${kind}`)}
           </button>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 };

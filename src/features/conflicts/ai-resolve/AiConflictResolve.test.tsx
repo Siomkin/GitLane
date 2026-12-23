@@ -59,17 +59,17 @@ describe("AiConflictResolve", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("does not show a review card — Output is the review", () => {
+  it("does not show a review card — Result is the review", () => {
     renderRow({ runs: runsProp({ runs: { "a.ts": run({ error: "couldn't map" }) } }) });
 
     expect(screen.queryByLabelText("Proposed resolution")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /apply/i })).not.toBeInTheDocument();
   });
 
-  it("points at Output for the review, and stages through the editor's own footer", () => {
+  it("points at Result for the review, and stages through the editor's own footer", () => {
     renderRow({ runs: runsProp({ runs: { "a.ts": run({ proposed: true }) } }) });
 
-    expect(screen.getByRole("status")).toHaveTextContent("review it in Output");
+    expect(screen.getByRole("status")).toHaveTextContent("review it in Result");
     // Staging has one button — the editor footer's "Mark resolved & stage".
     expect(screen.queryByRole("button", { name: /stage/i })).not.toBeInTheDocument();
   });

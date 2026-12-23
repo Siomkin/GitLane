@@ -3,7 +3,8 @@ import { landProposal } from "./landProposal";
 
 const target = () => ({
   setFileResolution: vi.fn(),
-  setLineSelection: vi.fn(),
+  decide: vi.fn(),
+  applyPending: vi.fn(),
   setCustomResolution: vi.fn(),
   setMode: vi.fn(),
 });
@@ -11,11 +12,13 @@ const target = () => ({
 const CONFLICTED = ["ctx", "<<<<<<< HEAD", "a", "=======", "b", ">>>>>>> x", "end", ""].join("\n");
 
 describe("landProposal", () => {
-  it("lands a side the agent took as line picks, not custom text", () => {
+  it("lands a side the agent took as that side, not custom text", () => {
     const t = target();
     landProposal(t, "f.ts", "ctx\na\nend\n", CONFLICTED);
 
-    expect(t.setLineSelection).toHaveBeenCalledWith("f.ts", 1, new Set(["a:0"]));
+    expect(t.decide).toHaveBeenCalledWith("f.ts", 1, "ours");
+    // The agent saw git's merged text, so its one-side changes are accepted too.
+    expect(t.applyPending).toHaveBeenCalledWith("f.ts");
     expect(t.setCustomResolution).not.toHaveBeenCalled();
     expect(t.setFileResolution).not.toHaveBeenCalled();
   });
@@ -25,7 +28,7 @@ describe("landProposal", () => {
     landProposal(t, "f.ts", "ctx\nmerged\nend\n", CONFLICTED);
 
     expect(t.setCustomResolution).toHaveBeenCalledWith("f.ts", 1, ["merged"]);
-    expect(t.setLineSelection).not.toHaveBeenCalled();
+    expect(t.decide).not.toHaveBeenCalled();
   });
 
   it("falls back to a whole-file resolution when the answer can't be aligned", () => {
@@ -35,13 +38,13 @@ describe("landProposal", () => {
     landProposal(t, "f.ts", "different\nentirely\n", CONFLICTED);
 
     expect(t.setFileResolution).toHaveBeenCalledWith("f.ts", "different\nentirely\n", CONFLICTED);
-    expect(t.setLineSelection).not.toHaveBeenCalled();
+    expect(t.decide).not.toHaveBeenCalled();
     expect(t.setCustomResolution).not.toHaveBeenCalled();
   });
 
   it("switches to the pane that shows the landing", () => {
     const t = target();
     landProposal(t, "f.ts", "ctx\na\nend\n", CONFLICTED);
-    expect(t.setMode).toHaveBeenCalledWith("split");
+    expect(t.setMode).toHaveBeenCalledWith("three-way");
   });
 });

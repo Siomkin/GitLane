@@ -65,6 +65,8 @@ import {
 import {
   createPanelWidthsSlice,
   persistedPanelWidths,
+  sanitizeConflictAutoNext,
+  sanitizeConflictListCollapsed,
   sanitizeNavSidebarWidth,
   sanitizeRightPanelCollapsed,
   type PanelWidthsSlice,
@@ -185,6 +187,8 @@ type RepoSwitchReset = Pick<
   | "rightTab"
   | "changesAll"
   | "stackedReview"
+  | "conflictMinimized"
+  | "conflictTarget"
   | "repoSettingsOpen"
   | "createBranchOpen"
   | "createBranchStart"
@@ -356,6 +360,8 @@ export const useUi = create<UiState>()(
           navPinned: sanitizeNavPinned(saved.navPinned),
           navSidebarWidth: sanitizeNavSidebarWidth(saved.navSidebarWidth),
           rightPanelCollapsed: sanitizeRightPanelCollapsed(saved.rightPanelCollapsed),
+          conflictListCollapsed: sanitizeConflictListCollapsed(saved.conflictListCollapsed),
+          conflictAutoNext: sanitizeConflictAutoNext(saved.conflictAutoNext),
           navViewMode: sanitizeNavViewMode(saved.navViewMode),
           collapsedNavGroupsByRepo: sanitizeCollapsedNavGroups(saved.collapsedNavGroupsByRepo),
           collapsedNavSections: sanitizeCollapsedNavSections(saved.collapsedNavSections),

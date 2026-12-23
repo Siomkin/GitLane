@@ -540,6 +540,8 @@ describe("persisted UI preferences", () => {
       "commitAvatarStyle",
       "commitComposerMode",
       "commitDraftAgent",
+      "conflictAutoNext",
+      "conflictListCollapsed",
       "density",
       "diffMode",
       "diffWhitespace",

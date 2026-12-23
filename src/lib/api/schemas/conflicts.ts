@@ -33,6 +33,10 @@ export const conflictFileContentSchema = z.object({
   content: z.string(),
   binary: z.boolean(),
   tooLarge: z.boolean(),
+  // An older remote agent omits the stages.
+  base: z.string().nullable().default(null),
+  ours: z.string().nullable().default(null),
+  theirs: z.string().nullable().default(null),
 });
 
 assertEqual<z.infer<typeof operationKindSchema>, OperationKind>(true);

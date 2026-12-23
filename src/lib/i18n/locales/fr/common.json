@@ -139,6 +139,7 @@
     "sparseGuard": "{{message}}. Étendez le sparse checkout ou utilisez git add --sparse.",
     "outsideSparse": "En dehors du sparse checkout. Étendez le sparse checkout ou utilisez git add --sparse.",
     "submoduleStatusGuard": "Sous-module : {{status}}. Utilisez le terminal pour mettre à jour les sous-modules.",
+    "discardAllOperation": "Un merge ou une autre opération est en cours. Terminez-la ou abandonnez-la avant d’utiliser Tout abandonner.",
     "discardAllUnborn": "L’abandon total est indisponible avant le premier commit. Désindexez ou supprimez les fichiers individuellement, ou utilisez le terminal.",
     "discardAllSparse": "Le sparse checkout est activé. Désactivez-le avant d’utiliser Tout abandonner, ou utilisez le terminal."
   },

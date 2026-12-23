@@ -244,6 +244,24 @@ describe("WorkingInspector", () => {
     expect(stagePaths).toHaveBeenCalledWith(["src/a.ts", "src/b.ts"]);
   });
 
+  it("opens a conflict in the resolver and holds the commit back during a merge", () => {
+    const conflict = (path: string): FileChange => ({ path, status: "X", add: 0, del: 0, binary: false });
+    const file = (path: string) => ({ path, kind: "text", deletedSide: "", resolved: false }) as const;
+    useRepo.setState({
+      changes: { staged: [], unstaged: [], conflicted: [conflict("src/a.ts"), conflict("src/b.ts")], advanced: emptyAdvancedState },
+      operation: { kind: "merge", canSkip: false, files: [file("src/a.ts"), file("src/b.ts")] },
+    });
+    useUi.setState({ conflictMinimized: { kind: "merge", drafts: { "src/b.ts": { decided: 1, total: 2 } } } });
+    render(<WorkingInspector onOpenChanges={() => {}} />);
+
+    expect(screen.queryByRole("button", { name: "Expand commit composer" })).not.toBeInTheDocument();
+    expect(screen.getByText("Conflicts remaining: 2")).toBeInTheDocument();
+    expect(screen.getByText("src · draft saved (1/2)")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Resolve conflict in src/b.ts" }));
+    expect(useUi.getState()).toMatchObject({ conflictMinimized: null, conflictTarget: { path: "src/b.ts" } });
+  });
+
   it("shows the display options trigger for a conflict-only tree and groups conflicts under a folder", async () => {
     // Mid-merge the staged/unstaged lists can be empty while conflicts remain;
     // the trigger must still appear (it drives the read-only conflicts list) and

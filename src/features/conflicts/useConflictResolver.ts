@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { i18n } from "@/lib/i18n";
-import { cellMatcher, printsOf } from "./conflictResolver/keys";
+import { cellMatcher, printsOf, without } from "./conflictResolver/keys";
 import { useDecisionEditing } from "./conflictResolver/useDecisionEditing";
 // eslint-disable-next-line no-restricted-imports -- feature hook owning the conflict-resolution flow (architecture-rules-react.md §1)
 import { api, type ConflictFileContent } from "@/lib/api";
 import type { OperationState } from "@/store/repo";
 import { useUi } from "@/store/ui";
 import { type HunkChoice, type WholeDecision } from "./conflictModel";
+import type { BlockEdit, FileBlockEdits } from "./three-way/blockEdits";
 
-export type EditorMode = "inline" | "split";
+export type EditorMode = "three-way" | "inline";
 
 /** Stable stand-in while no operation is active, so derived values and effect
  * inputs don't churn identity on every no-operation render. */
@@ -25,8 +26,7 @@ export interface ConflictResolver {
   contentLoading: boolean;
   /** Cached content for any previously-opened file (used by "Stage all"). */
   contentFor: (path: string) => ConflictFileContent | undefined;
-  /** The one in-progress resolution per hunk — a whole side, a line selection,
-   * or custom (rewritten) text, each carrying the fingerprint of the hunk it
+  /** The one in-progress resolution per hunk — a whole side (or both) or custom (rewritten) text, each carrying the fingerprint of the hunk it
    * was made against — keyed by `path::idx` (GL-180). Fresh content
    * invalidates only mismatching cells here; stage-time validation re-checks
    * them against the disk copy so a choice can never apply to a hunk that
@@ -38,16 +38,20 @@ export interface ConflictResolver {
    * decisions are kept). Staging paths call this immediately before writing. */
   revalidate: (path: string) => Promise<ConflictFileContent | null>;
   decide: (path: string, idx: number, decision: WholeDecision) => void;
-  /** Replace a hunk's line selection (the line editor's single mutation). An
-   * empty set clears the hunk back to undecided; a non-empty set supersedes any
-   * whole-hunk decision. */
-  setLineSelection: (path: string, idx: number, selection: Set<string>) => void;
   /** Resolve a hunk with literal lines (an empty array = keep nothing). */
   setCustomResolution: (path: string, idx: number, lines: string[]) => void;
   /** Whole-file resolution when an agent rewrite cannot be mapped onto hunks.
    * `from` is the conflicted body it was produced from (GL-180). */
   fileText: Record<string, { text: string; from: string }>;
   setFileResolution: (path: string, text: string, from: string) => void;
+  /** Edits to the blocks between the conflicts: one-side changes applied or
+   * ignored, lines typed over. Dropped whenever the file's text changes. */
+  blockEdits: Record<string, FileBlockEdits>;
+  setBlockEdit: (path: string, blockIdx: number, edit: BlockEdit | null) => void;
+  /** Apply every pending one-side change, or only those of one side. */
+  applyPending: (path: string, side?: "left" | "right") => void;
+  /** Take one side for every undecided conflict and apply its pending changes. */
+  takeAll: (path: string, decision: "ours" | "theirs") => void;
   undo: (path: string, idx: number) => void;
   /** Drop all local decisions for a file (after it's staged/unstaged). */
   resetFile: (path: string) => void;
@@ -70,10 +74,11 @@ export function useConflictResolver(
   operation: OperationState | null,
   repoPath: string | null,
 ): ConflictResolver {
-  const [mode, setMode] = useState<EditorMode>("inline");
+  const [mode, setMode] = useState<EditorMode>("three-way");
   const [selected, setSelected] = useState<string | null>(null);
   const [choices, setChoices] = useState<Record<string, HunkChoice>>({});
   const [fileText, setFileText] = useState<Record<string, { text: string; from: string }>>({});
+  const [blockEdits, setBlockEdits] = useState<Record<string, FileBlockEdits>>({});
   const [confirmAbort, setConfirmAbort] = useState(false);
   const [cache, setCache] = useState<Record<string, ConflictFileContent>>({});
   const [contentLoading, setContentLoading] = useState(false);
@@ -96,6 +101,15 @@ export function useConflictResolver(
     setSelected((prev) =>
       prev && files.some((f) => f.path === prev) ? prev : firstUnresolved,
     );
+  }
+
+  // "Resolve" on a file in Changes: open that file. Each request is a new
+  // object, so asking for the same file twice still counts.
+  const target = useUi((s) => s.conflictTarget);
+  const [prevTarget, setPrevTarget] = useState<typeof target>(null);
+  if (target !== prevTarget) {
+    setPrevTarget(target);
+    if (target && files.some((f) => f.path === target.path)) setSelected(target.path);
   }
 
   // Fetch the selected text file's content (cached). Deleted/binary files carry
@@ -146,6 +160,7 @@ export function useConflictResolver(
       delete next[path];
       return next;
     });
+    setBlockEdits((m) => (m[path] && m[path].from !== content.content ? without<FileBlockEdits>(path)(m) : m));
     const fresh = printsOf(path, content);
     const isCell = cellMatcher(path);
     setChoices((m) => {
@@ -262,12 +277,14 @@ export function useConflictResolver(
   const {
     select,
     decide,
-    setLineSelection,
     setCustomResolution,
+    setBlockEdit,
+    applyPending,
+    takeAll,
     setFileResolution,
     undo,
     resetFile,
-  } = useDecisionEditing({ setSelected, setChoices, setFileText }, latestInputs);
+  } = useDecisionEditing({ setSelected, setChoices, setFileText, setBlockEdits }, latestInputs);
 
   const revalidate = useCallback(
     async (path: string): Promise<ConflictFileContent | null> => {
@@ -305,9 +322,12 @@ export function useConflictResolver(
       contentFor,
       choices,
       fileText,
+      blockEdits,
       decide,
-      setLineSelection,
       setCustomResolution,
+      setBlockEdit,
+      applyPending,
+      takeAll,
       setFileResolution,
       undo,
       resetFile,
@@ -324,9 +344,12 @@ export function useConflictResolver(
       contentFor,
       choices,
       fileText,
+      blockEdits,
       decide,
-      setLineSelection,
       setCustomResolution,
+      setBlockEdit,
+      applyPending,
+      takeAll,
       setFileResolution,
       undo,
       resetFile,

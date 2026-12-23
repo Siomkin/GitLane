@@ -2,52 +2,66 @@ import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { ConflictEditor } from "./ConflictEditor";
-import { buildLineEditor, type Region } from "./conflictModel";
+import type { FileResolutionState } from "./conflict-workspace/conflictWorkspaceModel";
+import { layoutFile } from "./three-way/layout";
 
 type Props = ComponentProps<typeof ConflictEditor>;
 
 // A full prop set for the (otherwise pure) editor; override per test.
-const props = (over: Partial<Props> = {}): Props => {
-  const regions: Region[] = over.regions ?? [];
-  return {
-    file: { path: "src/a.ts", kind: "text", deletedSide: "", resolved: false },
-    regions,
-    binaryContent: false,
-    tooLargeContent: false,
-    content: null,
-    loading: false,
-    mode: "inline",
-    onMode: vi.fn(),
-    decidedCount: 0,
-    totalHunks: 0,
-    resolved: false,
-    malformed: false,
-    staged: false,
-    choiceFor: () => undefined,
-    oursSub: "current (ours)",
-    theirsSub: "incoming (theirs)",
-    lineEditor: buildLineEditor(regions, () => new Set<string>()),
-    onDecide: vi.fn(),
-    onUndo: vi.fn(),
-    onToggleLine: vi.fn(),
-    onSetBlock: vi.fn(),
-    onTakeBlock: vi.fn(),
-    onSelectAllSide: vi.fn(),
-    onMarkResolved: vi.fn(),
-    onUnstage: vi.fn(),
-    onAcceptSide: vi.fn(),
-    onEditOutput: vi.fn(),
-    fileEdit: null,
-    ...over,
-  };
-};
+const file = { path: "src/a.ts", kind: "text", deletedSide: "", resolved: false } as const;
+const state = (over: Partial<FileResolutionState> = {}): FileResolutionState => ({
+  totalHunks: 1,
+  decided: 0,
+  pending: 0,
+  malformed: false,
+  noMarkers: false,
+  binary: false,
+  wholeFile: false,
+  staged: false,
+  resolved: false,
+  ...over,
+});
+const props = (over: Partial<Props> = {}): Props => ({
+  file,
+  files: [file],
+  regions: [],
+  state: state(),
+  tooLarge: false,
+  content: "",
+  loading: false,
+  mode: "inline",
+  onMode: vi.fn(),
+  threeWay: {
+    layout: layoutFile({ regions: [], blocks: [] }, {}, {}),
+    actions: { onDecide: vi.fn(), onApply: vi.fn(), onIgnore: vi.fn(), onUndo: vi.fn(), onEdit: vi.fn() },
+    noAncestor: false,
+    onApplyPending: vi.fn(),
+    onTakeAll: vi.fn(),
+  },
+  choiceFor: () => undefined,
+  oursSub: "current (ours)",
+  theirsSub: "incoming (theirs)",
+  listCollapsed: false,
+  onToggleList: vi.fn(),
+  onSelectFile: vi.fn(),
+  autoNext: true,
+  hasNext: false,
+  onToggleAutoNext: vi.fn(),
+  onDecide: vi.fn(),
+  onUndo: vi.fn(),
+  onMarkResolved: vi.fn(),
+  onUnstage: vi.fn(),
+  onAcceptSide: vi.fn(),
+  ...over,
+});
+const wholeFile = { state: state({ wholeFile: true, binary: true }), content: null };
 
 describe("ConflictEditor", () => {
   it("falls back to the whole-file picker when a text file's content is binary", () => {
     // Regression guard: a file libgit2 calls "text" can return binary content
     // (non-UTF-8); without the fallback the user gets an empty line editor.
     const onAcceptSide = vi.fn();
-    render(<ConflictEditor {...props({ binaryContent: true, onAcceptSide })} />);
+    render(<ConflictEditor {...props({ ...wholeFile, onAcceptSide })} />);
 
     // The line-editor resolve footer is gone...
     expect(screen.queryByText(/Mark resolved/i)).not.toBeInTheDocument();
@@ -59,20 +73,20 @@ describe("ConflictEditor", () => {
   });
 
   it("says an over-cap text file is too large, not binary", () => {
-    render(<ConflictEditor {...props({ binaryContent: true, tooLargeContent: true })} />);
+    render(<ConflictEditor {...props({ ...wholeFile, tooLarge: true })} />);
     expect(screen.getByText("Too large to merge line by line")).toBeInTheDocument();
     expect(screen.queryByText(/Binary file/)).not.toBeInTheDocument();
     expect(screen.getByText("Keep current (ours)")).toBeInTheDocument();
   });
 
   it("shows the line editor for normal (non-binary) text content", () => {
-    render(<ConflictEditor {...props({ binaryContent: false })} />);
+    render(<ConflictEditor {...props()} />);
     expect(screen.getByText(/Mark resolved/i)).toBeInTheDocument();
     expect(screen.queryByText("Keep current (ours)")).not.toBeInTheDocument();
   });
 
   it("warns and keeps the stage button disabled for malformed markers", () => {
-    render(<ConflictEditor {...props({ malformed: true })} />);
+    render(<ConflictEditor {...props({ state: state({ malformed: true }) })} />);
     expect(screen.getByText(/markers look malformed/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Mark resolved/i })).toBeDisabled();
   });
@@ -83,6 +97,7 @@ describe("ConflictEditor", () => {
       <ConflictEditor
         {...props({
           file: { path: "img.png", kind: "binary", deletedSide: "", resolved: false },
+          ...wholeFile,
           onMarkResolved,
         })}
       />,
@@ -94,7 +109,7 @@ describe("ConflictEditor", () => {
   it("offers Stage current version for a modify/delete conflict", () => {
     render(
       <ConflictEditor
-        {...props({ file: { path: "a.ts", kind: "deleted", deletedSide: "ours", resolved: false } })}
+        {...props({ file: { path: "a.ts", kind: "deleted", deletedSide: "ours", resolved: false }, ...wholeFile })}
       />,
     );
     expect(screen.getByRole("button", { name: /Stage current version/i })).toBeInTheDocument();
@@ -106,6 +121,7 @@ describe("ConflictEditor", () => {
       <ConflictEditor
         {...props({
           file: { path: "orig.ts", kind: "deleted", deletedSide: "both", resolved: false },
+          ...wholeFile,
           onAcceptSide,
         })}
       />,
@@ -124,8 +140,7 @@ describe("ConflictEditor", () => {
       <ConflictEditor
         {...props({
           file: { path: "img.png", kind: "binary", deletedSide: "", resolved: true },
-          staged: true,
-          resolved: true,
+          state: state({ wholeFile: true, staged: true, resolved: true }),
           onUnstage,
         })}
       />,
@@ -135,7 +150,7 @@ describe("ConflictEditor", () => {
   });
 
   it("shows the staged result instead of an empty pane", () => {
-    render(<ConflictEditor {...props({ staged: true, resolved: true, content: "merged line\n" })} />);
+    render(<ConflictEditor {...props({ state: state({ staged: true, resolved: true }), content: "merged line\n" })} />);
 
     // Highlighting splits the line across token spans — match the pieces.
     expect(screen.getByText("merged")).toBeInTheDocument();
@@ -148,8 +163,7 @@ describe("ConflictEditor", () => {
     render(
       <ConflictEditor
         {...props({
-          staged: true,
-          resolved: true,
+          state: state({ staged: true, resolved: true }),
           content: 'import json\nTIMEOUT = 20\n',
         })}
       />,
@@ -157,5 +171,22 @@ describe("ConflictEditor", () => {
 
     expect(screen.getByText("import").className).toMatch(/violet/);
     expect(screen.getByText("20").className).toMatch(/teal/);
+  });
+
+  it("switches files from the toolbar while the list is hidden", () => {
+    const onSelectFile = vi.fn();
+    const other = { ...file, path: "src/b.ts" };
+    render(<ConflictEditor {...props({ files: [file, other], listCollapsed: true, onSelectFile })} />);
+    fireEvent.change(screen.getByRole("combobox", { name: "Conflicted file" }), { target: { value: "src/b.ts" } });
+    expect(onSelectFile).toHaveBeenCalledWith("src/b.ts");
+    expect(screen.getByText("2 left")).toBeInTheDocument();
+  });
+
+  it("names the next step on the stage button", () => {
+    const resolved = { state: state({ decided: 1, resolved: true }), hasNext: true };
+    const { rerender } = render(<ConflictEditor {...props(resolved)} />);
+    expect(screen.getByRole("button", { name: "Mark resolved & next" })).toBeEnabled();
+    rerender(<ConflictEditor {...props({ ...resolved, autoNext: false })} />);
+    expect(screen.getByRole("button", { name: "Mark resolved & stage" })).toBeEnabled();
   });
 });

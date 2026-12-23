@@ -41,7 +41,7 @@ export function createFileActions(
   return {
     discardAll: (preview) => {
       const state = get();
-      const guard = discardAllGuardMessage(state.changes, state.summary?.unborn === true);
+      const guard = discardAllGuardMessage(state.changes, state.summary?.unborn === true, !!state.operation);
       if (guard) return Promise.reject(new Error(guard));
       return runOp(
         get,

@@ -175,6 +175,19 @@
     "collapseSectionAria": "Свернуть {{title}} ({{count}})",
     "expandSectionAria": "Развернуть {{title}} ({{count}})"
   },
+  "conflicted": {
+    "resolve": "Разрешить",
+    "resolveAria": "Разрешить конфликт в {{path}}",
+    "openResolver": "Открыть разрешение конфликтов",
+    "draft": "черновик сохранён",
+    "draftCount": "черновик сохранён ({{decided}}/{{total}})",
+    "gateTitle": "Осталось конфликтов: {{count}}",
+    "gateBody": "Разрешите и добавьте в индекс остальные файлы, чтобы завершить операцию.",
+    "gateDoneTitle": "Все конфликты разрешены",
+    "gateDoneBody": "Завершите операцию, чтобы создать её коммит.",
+    "gateResume": "Продолжить разрешение конфликтов",
+    "gateFinish": "Завершить операцию"
+  },
   "changesWorkspace": {
     "summaryAria": "ИИ-описание изменений",
     "aiDescription": "ИИ-описание",

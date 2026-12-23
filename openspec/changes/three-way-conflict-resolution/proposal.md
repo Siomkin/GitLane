@@ -21,7 +21,7 @@ User feedback comparing GitLane with IntelliJ IDEA repeatedly points to IDEA's 3
 - **Editable `Result` pane with CRLF and GL-180 safety:** Allow direct inline editing in the center `Result` column—both inside conflict regions and across surrounding context lines—while preserving the worktree file's EOL style (`\r\n` vs `\n`), hunk-level `Undo`, and fingerprint/external-edit staleness checks.
 - **Auto-advance & dismissible conflict workspace:**
   - Automatically advance selection to the next unresolved file after staging a file (controlled by an opt-out `Auto-next file` toggle; clicking any resolved file in the list still opens `StagedResult`).
-  - Allow leaving `ConflictWorkspace` mid-operation via **Browse repo** (minimizing the conflict view in UI routing state while keeping draft resolutions and in-flight AI resolve runs alive in a leaf store) and re-entering at any time from a persistent top conflict banner (**Resume resolving**) or `Resolve` / gated commit triggers in `WorkingInspector` and `CommitComposer`.
+  - Allow leaving `ConflictWorkspace` mid-operation via **Browse repo** (the conflict workspace shrinks to its banner but stays mounted, so drafts and in-flight AI runs carry on) and re-entering at any time from that banner (**Resume resolving**) or from `Resolve` and the commit gate in `WorkingInspector`.
 
 ## Capabilities
 
@@ -29,20 +29,21 @@ User feedback comparing GitLane with IntelliJ IDEA repeatedly points to IDEA's 3
 <!-- None — this extends the existing `conflicts/resolution` capability. -->
 
 ### Modified Capabilities
-- `conflicts/resolution`: Adds 3-way stage-backed conflict resolution (`Yours | Result | Theirs`, optional `Base`, `Apply non-conflicting`, explicit pending-hunk staging gate, per-hunk accept/ignore, word-level diff highlighting, full `Result` editing), auto-advance to the next unresolved file on stage, and dismiss/re-enter flow from the normal repository workspace.
+- `conflicts/resolution`: Adds 3-way stage-backed conflict resolution (`Yours | Result | Theirs`, optional `Base`, `Apply non-conflicting`, explicit pending-hunk staging gate, per-hunk accept/ignore, word-level diff highlighting, full `Result` editing), auto-advance to the next unresolved file on stage, and dismiss/re-enter flow from the normal repository workspace. "Proposals wait for review" now names the Result pane.
 
 ## Non-goals
 
 - Launching or configuring external 3-way mergetool binaries (`git mergetool`).
 - Replacing or removing the existing `Inline` conflict mode (kept as a narrow-window fallback) or modifying binary/delete-modify whole-file resolution cards.
 - Changing how writes execute: all conflict writes (`resolve_conflict_file`, `accept_conflict_side`, `mark_conflict_resolved`, `reconflict_file`, `continue/abort/skip`) stay on real `git` CLI via `src-tauri/src/git/write/conflict_resolution.rs` — never `libgit2`.
-- Redesigning the AI conflict prompt/session protocol (`features/conflicts/ai-resolve/`); only minimal compatibility updates are in scope (`landProposal.ts` targeting `"three-way"` + marking non-conflicting hunks applied, and keeping active AI runs alive while minimized).
-- Semantic/AST-aware auto-merging beyond standard line-level 3-way diffing.
+- Redesigning the AI conflict prompt/session protocol (`features/conflicts/ai-resolve/`); only `landProposal.ts` changes (it targets `"three-way"` and marks non-conflicting hunks applied).
+- Semantic/AST-aware auto-merging beyond Git's own line-level merge.
+- Picking single lines out of a side (the retired split view's line ticks): editing Result covers it.
 
 ## Impact
 
 - **Rust / IPC:** `src-tauri/src/git/conflicts/content.rs`, `src-tauri/src/git/types/conflicts.rs`, `docs/rules/architecture-rules-rust.md` (§1a bounds table), `src/lib/api/git/types/conflicts.ts`, `src/lib/api/schemas/conflicts.ts`, `src/lib/api/git/conflicts.ts` (extending `ConflictFileContent` with `base`/`ours`/`theirs` defaulting to `null` for older remote `gitlane-agent` builds; `conflict_file` is already registered in `src-tauri/src/lib.rs` and `src-tauri/src/agent/dispatch.rs`).
-- **Frontend:** `src/lib/conflictTypes.ts`, `src/components/ui/CodeTokens.tsx`, `src/store/conflictDrafts.ts`, `src/features/conflicts/` (folder module for 3-way merge model + virtualized 3-column UI + Base strip + `ai-resolve/landProposal.ts` & `useAiResolveRuns.ts` updates), `src/store/centerView.ts`, `src/store/ui/viewRouting.ts`, `src/store/repoRefresh/worktreeScope.ts`, `src/hooks/useCenterView.ts`, `src/App.tsx`, `src/features/changes/WorkingInspector.tsx`, `src/features/changes/commit-modal/CommitComposer.tsx`, `src/features/changes/commit-modal/commitComposerModel.ts`, `src/lib/advancedRepoState.ts`, and `src/lib/i18n/locales/*/{conflicts,changes}.json`.
+- **Frontend:** `src/components/ui/CodeTokens.tsx`, `src/features/conflicts/` (`three-way/` folder module + `ai-resolve/landProposal.ts`), `src/store/centerView.ts`, `src/store/ui/viewRouting.ts`, `src/store/ui/panels.ts`, `src/store/repoRefresh/worktreeScope.ts`, `src/hooks/useCenterView.ts`, `src/App.tsx`, `src/features/changes/WorkingInspector.tsx`, `src/features/changes/ConflictedSection.tsx`, `src/features/changes/commit-modal/ConflictCommitGate.tsx`, `src/lib/advancedRepoState.ts`, and `src/lib/i18n/locales/*/{common,conflicts,changes}.json`.
 - **Existing modules to reuse:**
   - `src-tauri/src/git/conflicts/content.rs` & `files.rs` (index conflict stage reads + size/binary guards)
   - `src/components/ui/VirtualLines.tsx` + `src/hooks/useVirtualRows.ts` (row virtualization from #802)

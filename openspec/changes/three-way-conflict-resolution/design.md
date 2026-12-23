@@ -42,95 +42,58 @@ Currently (on `latest` / `v2.20.0`):
 
 *Alternative considered:* Adding a separate `conflict_stages` command. Rejected because it requires two IPC calls per file selection (two SSH round-trips on remote repos), risks index/worktree skew between the two reads, and adds unnecessary command surface.
 
-### 2. Unified Three-Way Block Model, CRLF Safety & External-Edit Reconciliation
-- **CRLF normalization & preservation:** `libgit2` object-database blobs (`base`, `ours`, `theirs`) store LF (`\n`), whereas the worktree copy (`content`) uses CRLF (`\r\n`) on Windows / `core.autocrlf=true` repositories.
-  - Detect the worktree file's EOL style (`eol = content.includes("\r\n") ? "\r\n" : "\n"`) and trailing newline (`endsWithNewline(normalizedContent)`).
-  - Normalize `\r\n` → `\n` across `base`, `ours`, `theirs`, and `content` before diffing, parity-checking, or rendering; re-apply `eol` and `trailingNewline` (preserving empty files as `""` without a spurious newline) when assembling the merged output text for `resolve_conflict_file`.
-- **Block partitioning (`src/features/conflicts/three-way/threeWayDiff.ts`):** Run a line-level Myers O(N·D) diff of `base → ours` and `base → theirs`, then partition the file into ordered blocks:
-  - `context`: unchanged on both sides.
-  - `left-only` (non-conflicting): changed only in `ours` relative to `base`.
-  - `right-only` (non-conflicting): changed only in `theirs` relative to `base`.
-  - `both-same` (auto-convergent non-conflicting): both sides made the exact same edit relative to `base`.
-  - `conflict`: overlapping or divergent edits from `ours` and `theirs`.
-- **Add/add conflicts (`base === null`, `ours !== null`, `theirs !== null`):** Treat `base` as `""`; identical lines yield `context`, differing regions yield `conflict` hunks (and the Base drawer displays "No common ancestor").
-- **Canonical reconciliation with `parseConflict(content)` (one decision identity across `3-Way`, `Inline`, `ai-resolve`, and GL-180):**
-  - After computing 3-way blocks, verify full structural parity against `parseConflict(normalizedContent)`: the auto-merged text (non-conflicting blocks applied, context/both-same unchanged) and every `conflict` block's `(ours, theirs)` must match `parseConflict(normalizedContent)`'s `ctx` and `cf` regions in exact order.
-  - When parity holds, every 3-way `conflict` block binds to its corresponding `parseConflict` `regionIdx` and `hunkFingerprint(region)`. That guarantees `choices[path::regionIdx]` is 100% shared across `3-Way`, `Inline`, `ai-resolve`'s `alignProposal`/`landProposal`, and GL-180 `printsOf` — switching modes or landing AI answers never mis-indexes a hunk.
-  - When parity fails (external edits to either a conflict hunk or a context line on disk, custom `.gitattributes` merge driver, `zdiff3`/histogram conflict boundary divergence, or missing stages from an older remote agent), fall back cleanly to the marker-derived `parseConflict(normalizedContent)` model in 3-column mode (`Apply non-conflicting` hidden, while stage-1 `Base` remains viewable in the drawer if available). External worktree edits are never silently overwritten.
-- **Explicit non-conflicting staging contract (zero silent reversion):**
-  - On open (when 3-way stage parity holds), non-conflicting blocks (`left-only`, `right-only`) start **pending** (clearly tinted and counted in `Apply non-conflicting (N)`), matching IDEA's explicit review-and-apply model. Non-conflicting decisions (`"apply" | "ignore"`) live in `nonConflictChoices` keyed by block content fingerprint.
-  - Clicking **Apply non-conflicting** marks every pending `left-only` and `right-only` block as `"apply"` in one click without touching `conflict` blocks. Each non-conflicting block also offers gutter `»`/`«` (apply) and `×` (ignore).
-  - Clicking **All Left »** resolves every undecided `conflict` block to `ours` and applies pending `left-only` blocks (leaving pending `right-only` blocks untouched so the user never silently drops the incoming branch's unrelated changes); **« All Right** mirrors this for `theirs` / `right-only`.
-  - **Staging gate:** In 3-way stage mode, a file is ready to stage **only when** every `conflict` block is resolved **and** zero non-conflicting blocks remain pending (each is either applied or explicitly ignored). While conflicts are all resolved but non-conflicting blocks remain pending, `Mark resolved & next` stays disabled and the footer prompts the user to apply or ignore the remaining non-conflicting changes. (If the user switches to `Inline` mode and stages there, `Inline` builds from the marker-parsed worktree file where Git already auto-merged non-conflicting changes.)
-- **GL-180 validation for context edits & AI resolve:**
-  - Store edited context blocks as `contextEdits: Record<string, { from: string; blocks: Record<number, string[]> }>` keyed by file `path` with the exact worktree `from` snapshot they were edited against (matching `fileText[path].from`). If the worktree file changes on disk, `applyFresh` drops stale `contextEdits` and `stagePlanFor` returns `{ action: "skip" }` ("changed on disk").
-  - Update `stagePlanFor` in `conflictWorkspaceModel.ts` so a file with active `contextEdits` or pending non-conflicting hunks never bypasses validation via `stageAsIs`.
-  - Update `src/features/conflicts/ai-resolve/landProposal.ts` to switch to `"three-way"` (replacing `"split"`) and mark pending non-conflicting blocks as `"apply"` when landing aligned hunk picks/custom text (because the AI prompt was built from the worktree file, which already includes Git's non-conflicting merges).
+### 2. Block Model: Git's Worktree Text Is the Authority
+- **Why not our own diff3:** A JavaScript diff3 cuts hunks differently from `merge-ort` (which trims lines both sides share), from histogram diffs, and from custom merge drivers. Requiring it to match `parseConflict(content)` hunk for hunk would switch the three-way features off in ordinary merges. So GitLane never re-runs the merge.
+- **How one-side changes are found (`three-way/mergeBlocks.ts`):** `parseConflict(content)` says where the conflicts are, and its context regions are Git's own auto-merge. Then:
+  - Diff the `ours` stage against the worktree text with every conflict taken as ours. What differs is what only **Theirs** changed (`right`).
+  - Diff the `theirs` stage against the worktree text with every conflict taken as theirs. What differs is what only **Yours** changed (`left`).
+  - A run that differs from both stages was edited outside the merge. It is nobody's pending change and stays context, exactly as on disk.
+  - Conflicts keep their `parseConflict` `regionIdx` and `hunkFingerprint`, so `choices` is shared by Three-way, Inline, `ai-resolve` and GL-180 without any mapping.
+- **Fallback:** Without stages (older remote agent), when a difference reaches into a conflict, or when the diff gives up (2,000 edits), the file opens with marker-derived context and conflicts and no pending changes.
+- **Ancestor lines:** A conflict's Base comes from its diff3 marker section when there is one, otherwise from locating the conflict in stage 1.
+- **Line endings:** Lines are compared without a trailing `\r`. Git's own lines are written back untouched, so a file with mixed endings is not rewritten; only lines the user typed or an ignored change restored take the file's ending. An empty result stays `""`.
+- **Block edits (`three-way/blockEdits.ts`):** `apply`, `ignore`, or typed lines per non-conflict block, stored with the exact worktree text they were made against. Another text on disk drops them.
+- **Staging gate:** In Three-way, a file is ready when every conflict is decided and no one-side change is pending. In Inline there is no gate: it shows, and stages, Git's merge of those changes, together with any lines typed in Three-way.
+- **What `×` means:** On a one-side change it ignores the change and keeps the ancestor's lines. On a conflict it ignores that side, which decides the conflict for the other one.
+- **All Left / All Right:** Decide every undecided conflict for that side and apply that side's pending changes. The other side's changes stay pending, and earlier decisions are kept.
+- **Staleness (GL-180):** `stagePlanFor` skips a file whose block edits were made against another text whenever lines were typed or conflicts remain, so an external edit is never overwritten.
+- **AI proposals:** `landProposal` lands an aligned hunk as a side (`ours`/`theirs`/`both`) or as typed text, applies the pending one-side changes (the agent worked from Git's merged text), and switches to Three-way. Line ticks (`LineSelection`) are retired with the split view.
 
 ### 3. Virtualized Single-Scroller 3-Column UI, Word Diffs & Full Result Editing
-- **Default mode:** Change initial `EditorMode` in `src/lib/conflictTypes.ts` / `useConflictResolver` from `"inline"` to `"three-way"` (retiring `"split"`, while preserving `"inline"` in the `3-Way | Inline` segmented control).
+- **Default mode:** Change the initial `EditorMode` in `useConflictResolver` from `"inline"` to `"three-way"` (retiring `"split"`, while preserving `"inline"` in the `3-Way | Inline` segmented control).
 - **Single shared vertical scroller + virtualization (preserving `#802`):**
   - Layout uses a 5-track CSS grid: `minmax(0, 1fr) 34px minmax(0, 1.08fr) 34px minmax(0, 1fr)` (`Yours | Left Gutter | Result | Right Gutter | Theirs`).
-  - `threeWayModel.ts` derives height-aligned visual rows (`alignedRows`, fixed `LINE_H = 20px` matching `SplitPane`/`OutputHunk`/`VirtualLines`) by padding shorter columns within each block — including dynamically matching `Result`'s live line count when `Both` or manual edits grow a block.
-  - Because all three columns share identical vertical pixel coordinates per row, mount them inside **one shared vertical scroll container** driven by a single `@tanstack/react-virtual` virtualizer (`useVirtualRows` / `VirtualLines`), with independent horizontal scroll per code column. This eliminates `useSyncedScroll.ts` completely (zero WebKit momentum/rubber-band jitter, zero feedback loops, and O(viewport) DOM nodes even on 20,000-line files).
+  - `layout.ts` derives height-aligned rows (fixed `LINE_H = 20px`) by padding shorter columns within each block — including dynamically matching `Result`'s live line count when `Both` or manual edits grow a block.
+  - Because all three columns share identical vertical pixel coordinates per row, mount them inside **one shared vertical scroll container** driven by a single `@tanstack/react-virtual` virtualizer (`useVirtualRows`), with independent horizontal scroll per code column. This eliminates `useSyncedScroll.ts` completely (zero WebKit momentum/rubber-band jitter, zero feedback loops, and O(viewport) DOM nodes even on 20,000-line files).
   - The two `34px` connector gutters paint SVG connector ribbons **only for blocks intersecting the visible viewport range**, with `»` / `«` and `×` action controls anchored to each visible active block.
 - **Word-level diff & syntax highlighting (clean layer boundary):**
-  - Extract the `Tokens` renderer from `src/features/review/DiffLineText.tsx` into `src/components/ui/CodeTokens.tsx` (domain-free; imports only `@/lib/highlight`, `@/lib/wordDiff` types, and `@/hooks/useResolvedTheme`, permitted by `UI_PURITY` in `oxlint.config.ts`) and reuse it in both `DiffLineText.tsx` and `three-way/ThreeWayPane.tsx` (avoiding cross-feature `conflicts → review` imports).
+  - Extract the `Tokens` renderer from `src/features/review/DiffLineText.tsx` into `src/components/ui/CodeTokens.tsx` (domain-free; imports only `@/lib/highlight`, `@/lib/wordDiff` types, and `@/hooks/useResolvedTheme`, permitted by `UI_PURITY` in `oxlint.config.ts`) and reuse it in both `DiffLineText.tsx` and `three-way/SidePane.tsx` (avoiding cross-feature `conflicts → review` imports).
   - Pair each changed line on `Yours`/`Theirs` against its corresponding `Base` line (or against the opposite side when `Base` is empty/divergent) using `wordDiff()` from `src/lib/wordDiff.ts`, passing `languageForPath(file.path)` to `highlight()` (`src/lib/highlight/index.ts`).
-- **Direct Result editing (hunks + context):**
-  - Inside `Result`, each conflict block can be edited directly via a syntax-highlighted transparent-textarea editor (matching `FileEditor.tsx` / `OutputHunk.tsx` metrics), and context blocks become editable on click/focus (stored in `contextEdits[path].blocks[blockIdx]` with per-block `Undo`), so editing an import or helper above Conflict 1 preserves per-hunk `Undo` and `All Left` / `All Right` on every conflict block.
-- **Optional Base Ancestor Strip:** Toggled by the `Base` button in the editor header; renders a compact docked drawer below the 3 columns showing the stage-1 ancestor lines for the currently focused conflict block (updating on conflict nav `↑` / `↓` or block focus).
-- **Collapsible `Conflicted files` sidebar:** Reduce open sidebar width from `330px` to `240px` and add a collapse toggle button in the editor header (persisted in `useUi`). When collapsed, the editor header renders a compact file-switcher dropdown (`forecast.ts · 2 left ▾`) so users can switch files without reopening the drawer.
+- **Direct Result editing:** Every block in Result is a transparent `<textarea>` over highlighted rows (the `FileEditor.tsx` technique). Typing in a conflict records a custom resolution; typing elsewhere records a block edit with its own Undo. Until something is decided, a block shows the ancestor's lines; a pure addition shows a placeholder with **Apply** instead.
+- **Optional Base Ancestor Strip:** Toggled by the `Base` button in the editor header; renders a compact docked drawer below the 3 columns showing the ancestor lines, with their stage-1 line numbers, for the currently focused conflict (updating on conflict nav `↑` / `↓` or block focus).
+- **Collapsible `Conflicted files` sidebar:** Reduce open sidebar width from `330px` to `240px` and add a collapse toggle button in the editor header (persisted in `useUi`). When collapsed, the editor header renders a compact file-switcher dropdown with the unresolved count so users can switch files without reopening the drawer.
 
-### 4. Auto-Advance, Leaf Draft Store & Dismissible Conflict Workspace
-- **Pure types + leaf draft store (respecting `oxlint.config.ts` `STORE_PURITY` & `STORE_DIRECTION`):**
-  - Move the pure conflict choice types (`EditorMode`, `HunkChoice`, `LineSelection`, `WholeDecision`, `NonConflictDecision`) down to `src/lib/conflictTypes.ts` and re-export them from `src/features/conflicts/conflictModel/types.ts` (matching the existing `Theme` / `AiActionScope` pattern in `architecture-rules-react.md` §1).
-  - Add a transient leaf store `src/store/conflictDrafts.ts` (`leaves < ui < accounts < pulls < identities < repo`) keyed by `repoPath` holding `choices`, `nonConflictChoices`, `contextEdits`, `fileText`, `selected`, `mode`, `autoNext`, and `draftProgressByPath` (`{ resolved, total }` per path). Because it sits at the `leaves` tier with zero `@/features/*` imports:
-    - `ConflictWorkspace` / `useConflictResolver` survive unmount cleanly when minimizing.
-    - `WorkingInspector` (`features/changes`) can display `"draft saved (x/y)"` without any cross-feature import from `features/conflicts`.
-    - `MinimizedConflictBanner` can display which files have preserved drafts.
-    - `repoRefresh/worktreeScope.ts` (`followWorkingTree`) and `useUi.onRepoSwitched()` can reset drafts directly without breaking store direction.
-- **Preserving in-flight AI resolve runs across minimize:**
-  - Hoist active AI conflict resolution run state/controllers out of `<ConflictWorkspace />` (into a repo-scoped controller/hook mounted in `App.tsx` or a dedicated store/controller module) so clicking **Browse repo** while an AI resolve run is in flight or proposed **never calls `acpCancel` or drops `proposed` badges**. Switching repos or ending/aborting the conflict operation still cancels every active run via `stopAll()`.
-- **Zustand UI routing (`src/store/ui/viewRouting.ts`) & store-owned transitions:**
-  - Add transient `conflictMinimized: boolean` (default `false`), `pendingConflictFile: string | null`, `minimizeConflictWorkspace()`, `resumeConflictWorkspace(targetPath?: string)`, and `onConflictOperationStarted()` to `ViewRoutingSlice`.
-  - Reset `conflictMinimized: false` and `pendingConflictFile: null` in `resetViewRouting()` (repo switch).
-  - In `src/store/repoRefresh/worktreeScope.ts` (`followWorkingTree`, shared by full and worktree-scope refreshes — never a React `useEffect`), observe previous vs next `operation`:
-    - `null → active` or `kind` changed: call `useUi.getState().onConflictOperationStarted()` (auto-opens the conflict workspace for new conflicts) and reset `useConflictDrafts` for the new operation.
-    - `active → null`: reset `conflictMinimized: false`, clear `useConflictDrafts`, and cancel any lingering AI conflict runs.
-- **View routing (`src/store/centerView.ts` + all callers):**
-  - Extend `CenterViewInput` with `conflictMinimized: boolean`:
-    `if (input.inConflict && !input.conflictMinimized) return "conflict";`
-  - Update `centerViewInputOf` (called by `src/hooks/useCenterView.ts`, `src/store/guardedExits.ts`, and `src/components/chrome/useShortcuts.ts`) and subscribe to `conflictMinimized` in `useCenterView.ts`.
-- **Persistent minimized banner & Changes / CommitComposer gating:**
-  - In `src/App.tsx`, when `operation && layout !== "conflict"`, render `MinimizedConflictBanner` above the workspace grid showing operation kind, unresolved count, preserved draft summary, and primary **`Resume resolving (N) →`** (or **`Continue <op> →`** / **`Resume`** when `unresolved === 0`).
-  - **Existing `unmerged`/`carry` spec compliance:** Hide `Abort` on `MinimizedConflictBanner` when `operation.kind === "unmerged"`; for all other kinds (`merge`, `rebase`, `cherry-pick`, `revert`, `carry`), clicking `Abort` opens `<AbortConfirm />` (preserving carry backup-stash confirmation copy) instead of calling `abortOperation` directly.
-  - In `src/features/changes/WorkingInspector.tsx`, when `operation` is active and minimized, render `Resolve` on each conflicted row (with optional `draft saved (x/y)` from `useConflictDrafts`), `Open resolver →` in the `Conflicted` header, and disable `Discard all` (`discardAllGuardMessage` / `WorkingInspector` guard whenever `operation !== null || changes.conflicted.length > 0`).
-  - In `src/features/changes/commit-modal/CommitComposer.tsx` and `commitComposerModel.ts`, when `operation` is active, disable commit/amend/agent-commit/draft actions and replace the commit bar with an amber conflict card + **`Resume conflict resolution →`** (or `Continue <operation> →` when `unresolved === 0`).
-- **Auto-advance on stage:**
-  - `autoNext` (default `true`, toggleable in the editor footer as `Auto-next file`). When staging via `Mark resolved & next` (or per-row `Ours`/`Theirs`), if `autoNext` is enabled and another unresolved file remains in `operation.files`, select the next unresolved file (wrapping around to the first unresolved file if staging the last one). Clicking any resolved file in the list still selects it to view `StagedResult` or unstage.
+### 4. Auto-Advance & Dismissible Conflict Workspace
+- **Keep the workspace mounted instead of hoisting its state:** `App.tsx` mounts `ConflictWorkspace` above the workspace grid for as long as an operation lasts, keyed by repository and operation kind. Minimized, it renders only its banner and hides its body. Drafts, the selected file, the editor mode and AI runs simply stay where they are, with no draft store and no run controller to keep in step. Ending the operation or switching repository unmounts it, which clears the drafts and cancels the runs as before.
+- **UI routing (`src/store/ui/viewRouting.ts`):**
+  - `conflictMinimized: { kind, drafts } | null` records which operation kind was minimized and each file's draft progress at that moment, which is all Changes needs for "draft saved (x/y)".
+  - `centerViewInputOf` reports a conflict only when `conflictMinimized.kind` differs from the active operation's kind, so a different operation opens by itself.
+  - `resumeConflict(path?)` clears it and sets `conflictTarget`, which the resolver follows to open a requested file.
+  - `followWorkingTree` calls `onOperationEnded()` when no operation is left, and `resetViewRouting()` clears both on a repository switch.
+- **One banner:** `ConflictBanner` gains **Browse repo** and, minimized, **Resume resolving (N)**. Abort, Skip and Continue keep their existing rules, so `unmerged` conflicts still show none of them and Abort still confirms.
+- **Changes while an operation is open:** `ConflictedSection` lists **Resolve** per file and **Open resolver**; `ConflictCommitGate` replaces the commit composer; `discardAllGuardMessage` refuses Discard all, because a hard reset would silently drop the merge. Without an operation GitLane can drive (`git am`, `bisect`), the read-only list stays.
+- **Auto-advance:** `conflictAutoNext` (persisted, default on) selects the next unresolved file, wrapping around, after the open file is staged. Accepting a side from another file's row does not move the user.
 
-### 5. Size-Ceiling & Folder-Module Split Plan
-Touched files and retirement plan (verified against `latest`):
-- `ConflictEditor.tsx` (`364` lines) → split into `ConflictEditor.tsx` (~150 lines), `ConflictEditorHeader.tsx` (~130 lines), `ConflictEditorFooter.tsx` (~80 lines), `WholeFileCard.tsx` (~90 lines).
-- Retire `SplitConflict.tsx` (`245` lines), `SplitPane.tsx` (`178` lines), and `outputBlocks.ts` (`79` lines) (updating `scripts/coverage-baseline.json` via `bun run coverage:update`) and replace with `src/features/conflicts/three-way/`:
-  - `threeWayDiff.ts` (pure CRLF-normalizing 3-way Myers diff + block partitioning + `parseConflict` parity check)
-  - `threeWayModel.ts` (pure height-aligned row builder, word-diff pairing, aggregate conflict/non-conflicting counters, EOL-preserving text assembly)
-  - `ThreeWayConflict.tsx` (orchestrator, single shared vertical scroller + virtualizer, keyboard/nav state)
-  - `ThreeWayPane.tsx` (Yours / Theirs read-only syntax + word-diff cells using `CodeTokens`)
-  - `ThreeWayResultPane.tsx` (center editable Result cells supporting hunk + context edits)
-  - `ThreeWayGutter.tsx` (viewport-scoped SVG connector ribbons + `»` / `«` / `×` action controls)
-  - `BaseAncestorDrawer.tsx` (docked stage-1 ancestor viewer)
-  - `index.ts` (barrel)
-- `src/components/ui/CodeTokens.tsx` (~85 lines) extracted from `src/features/review/DiffLineText.tsx`.
-- `src/lib/conflictTypes.ts` (~75 lines) + `src/store/conflictDrafts.ts` (~140 lines).
-- `useConflictResolver.ts` (`337` lines) → consume `useConflictDrafts` and extract `conflictResolver/autoAdvance.ts`, keeping `useConflictResolver.ts` under 250 lines.
-- `src-tauri/src/git/conflicts/content.rs` (`114` lines) → add `read_stage_blob` helper (stays ~190 lines; split into `stages.rs` if it approaches 240 lines).
+### 5. File Layout
+- `ConflictEditor.tsx` splits into `ConflictEditor.tsx`, `ConflictEditorHeader.tsx`, `ConflictEditorFooter.tsx` and `WholeFileConflict.tsx`.
+- `SplitConflict.tsx`, `SplitPane.tsx`, `OutputHunk.tsx`, `outputBlocks.ts` and `conflictModel/lineEditor.ts` are replaced by `three-way/`: `lineDiff.ts` (Myers), `mergeBlocks.ts`, `blockEdits.ts`, `layout.ts`, `wordMarks.ts` (pure), and `ThreeWayConflict.tsx`, `SidePane.tsx`, `ResultPane.tsx`, `Gutter.tsx`, `BaseDrawer.tsx`.
+- `conflict-workspace/useThreeWayModel.ts` connects that layout to the resolver.
 
 ## Risks / Trade-offs
 
-- **[Risk] Large text files (thousands of lines) make naive O(N·M) LCS slow in JS and unvirtualized 3-column DOMs hang WebKit** → Mitigation: Use Myers O(N·D) line diff, memoize `buildThreeWayBlocks` + `wordDiff` per file snapshot, skip per-line word-diff marks above a line-count cap (e.g., 15,000 lines), and render all 3 columns inside a single `@tanstack/react-virtual` vertical scroller (`LINE_H = 20px`) with viewport-scoped SVG ribbons.
-- **[Risk] Stage blobs (LF) vs worktree content (CRLF) or Git `merge-ort` / custom merge drivers diverging from JS 3-way diff** → Mitigation: Normalize `\r\n` → `\n` before diffing/reconciling and restore the worktree file's EOL on write; require full structural parity with `parseConflict(normalizedContent)` before enabling stage-backed non-conflicting blocks, falling back cleanly to marker-derived 3-column mode (with Base drawer still available) whenever external edits or boundary differences exist.
+- **[Risk] Large text files (thousands of lines) make naive O(N·M) LCS slow in JS and unvirtualized 3-column DOMs hang WebKit** → Mitigation: Use Myers O(N·D) line diff, give up past 2,000 edits, memoize blocks per loaded file, compute word marks only for visible lines, and render all 3 columns inside a single `@tanstack/react-virtual` vertical scroller (`LINE_H = 20px`) with viewport-scoped SVG ribbons.
+- **[Risk] Stage blobs (LF) vs worktree content (CRLF), or a merge driver GitLane doesn't know** → Mitigation: compare lines without `\r`, and read the merge result from Git's own worktree text rather than recomputing it.
 - **[Risk] 4× payload size on `conflict_file` (worktree + 3 stages, up to 32 MiB)** → Mitigation: Pre-check ODB headers before allocating blobs so oversized binaries fail in O(1); cap each stage at `MAX_WORKTREE_TEXT_BYTES` (8 MiB); document the bound in `docs/rules/architecture-rules-rust.md` §1a. Over SSH, `agent/protocol.rs` zlib-compresses frames above 64 KiB under its 256 MiB `MAX_FRAME` cap.
 - **[Risk] Older remote `gitlane-agent` over SSH omits `base`/`ours`/`theirs` fields** → Mitigation: Use `z.string().nullable().default(null)` in `schemas/conflicts.ts` so omitted keys decode to `null` and gracefully degrade to marker-based 3-column mode (hiding `Apply non-conflicting`).
-- **[Risk] Minimized conflict drafts or AI runs leaking across repo switches or finished operations** → Mitigation: Scope `useConflictDrafts` and hoisted AI conflict runs to `(repoPath, operationKind)` and reset/cancel both in `followWorkingTree` and `onRepoSwitched()` when switching repos, aborting, or finishing an operation.
+- **[Risk] Minimized drafts leaking across repositories or operations** → Mitigation: the workspace is keyed by repository and operation kind, so it remounts empty.
+- **[Trade-off] "Draft saved (x/y)" in Changes is a snapshot** taken when the user leaves the workspace. Drafts can't change while it is hidden, except when an AI answer lands; the count then catches up on the next visit.

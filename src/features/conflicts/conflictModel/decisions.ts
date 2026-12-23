@@ -5,46 +5,21 @@
 import type {
   ConflictRegion,
   HunkChoice,
-  LineSelection,
   Region,
   RegionDecision,
   ResolvedRow,
 } from "./types";
-import { conflictRegionCount, endsWithNewline, hasMalformedHunk } from "./parse";
-/**
- * The decision a hunk's choice boils down to for counting and rendering. A
- * cell holds exactly one {@link HunkChoice}, so this is a plain switch — the
- * old reader-side reconciliation (a non-empty line selection beating a
- * whole-hunk decision) has no precedence left to encode.
- */
+import {
+  conflictRegionCount,
+  endsWithNewline,
+  hasMalformedHunk,
+  matchEol,
+  usesCrlf,
+} from "./parse";
+
+/** The decision a hunk's choice boils down to, for counting and rendering. */
 export function effectiveDecision(choice: HunkChoice | undefined): RegionDecision | undefined {
-  switch (choice?.kind) {
-    case "whole":
-      return choice.decision;
-    case "lines":
-      return "lines";
-    case "custom":
-      return "custom";
-    default:
-      return undefined;
-  }
-}
-
-/** The lines a "custom" choice keeps, else undefined. */
-export function customLinesOf(choice: HunkChoice | undefined): string[] | undefined {
-  return choice?.kind === "custom" ? choice.lines : undefined;
-}
-
-/** Seed a line selection from a whole-hunk decision, so switching a hunk that
- * was accepted ours/theirs/both into the line editor starts pre-ticked. */
-export function deriveSelection(
-  region: ConflictRegion,
-  decision: RegionDecision | undefined,
-): LineSelection {
-  const sel = new Set<string>();
-  if (decision === "ours" || decision === "both") region.ours.forEach((_, i) => sel.add(`a:${i}`));
-  if (decision === "theirs" || decision === "both") region.theirs.forEach((_, i) => sel.add(`b:${i}`));
-  return sel;
+  return choice?.kind === "whole" ? choice.decision : choice?.kind;
 }
 
 /** How many conflict hunks have a choice recorded. */
@@ -87,16 +62,14 @@ export function buildResolved(
   choices: Record<number, HunkChoice>,
   trailingNewline = true,
 ): string {
-  const out: string[] = [];
-  regions.forEach((region, idx) => {
-    if (region.kind === "ctx") {
-      out.push(...region.lines);
-      return;
-    }
+  const crlf = usesCrlf(regions.flatMap((r) => (r.kind === "ctx" ? r.lines : r.ours.concat(r.theirs))));
+  const out = regions.flatMap((region, idx) => {
+    if (region.kind === "ctx") return region.lines;
     // One choice for the whole model: the text is the rows without their side
     // provenance, so the two can never drift apart.
-    const rows = resolvedRows(region, choices[idx]);
-    out.push(...rows.map((r) => r.line));
+    const lines = resolvedRows(region, choices[idx]).map((r) => r.line);
+    // Typed lines come from a textarea, which drops the CR.
+    return choices[idx]?.kind === "custom" ? matchEol(lines, crlf) : lines;
   });
   // A resolution that contributes no lines (e.g. accepting an empty side for a
   // whole-file conflict) is a genuinely empty file — return "" rather than the
@@ -104,7 +77,7 @@ export function buildResolved(
   // intended empty resolution.
   if (out.length === 0) return "";
   const text = out.join("\n");
-  return trailingNewline ? text + "\n" : text;
+  return trailingNewline ? text + "\n" : text.replace(/\r$/, "");
 }
 
 /** The lines a decided hunk contributes, with their side, for rendering the
@@ -123,16 +96,6 @@ export function resolvedRows(
         ...region.ours.map((line) => ({ line, side: "a" as const })),
         ...region.theirs.map((line) => ({ line, side: "b" as const })),
       ];
-    case "lines": {
-      const rows: ResolvedRow[] = [];
-      region.ours.forEach((line, i) => {
-        if (choice.selection.has(`a:${i}`)) rows.push({ line, side: "a" });
-      });
-      region.theirs.forEach((line, i) => {
-        if (choice.selection.has(`b:${i}`)) rows.push({ line, side: "b" });
-      });
-      return rows;
-    }
     default:
       return [];
   }

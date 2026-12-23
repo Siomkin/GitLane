@@ -57,7 +57,10 @@
       "rebase": "continuar el rebase",
       "cherry-pick": "continuar el cherry-pick",
       "revert": "continuar el revert"
-    }
+    },
+    "browseRepo": "Explorar el repositorio",
+    "backToConflicts": "Volver a los conflictos",
+    "resume": "Seguir resolviendo ({{count}})"
   },
   "advisory": {
     "applyMailbox": {
@@ -119,10 +122,11 @@
       "staged": "Resuelto y preparado",
       "ready": "Todos los conflictos resueltos — prepara el archivo para terminar",
       "progress_one": "{{decided}} de {{count}} conflicto resuelto",
-      "progress_other": "{{decided}} de {{count}} conflictos resueltos"
+      "progress_other": "{{decided}} de {{count}} conflictos resueltos",
+      "pending": "cambios sin conflicto pendientes: {{count}} (aplícalos o ignóralos para preparar)"
     },
     "mode": {
-      "split": "Lado a lado",
+      "threeWay": "3 vías",
       "inline": "En línea"
     },
     "stagedLoading": "Cargando el resultado preparado…",
@@ -145,6 +149,24 @@
       "binaryTitle": "Archivo binario — sin fusión por líneas",
       "bothChangedDetail": "Ambos lados modificaron {{name}}. Elige qué versión conservar.",
       "resolvedExternally": "¿Resolviste este archivo en otra herramienta?"
+    },
+    "markResolvedAndNext": "Marcar resuelto y seguir",
+    "autoNext": "Pasar al siguiente archivo",
+    "fileSwitcher": "Archivo en conflicto",
+    "filesLeft": "quedan {{count}}",
+    "showList": "Mostrar la lista de archivos en conflicto",
+    "hideList": "Ocultar la lista de archivos en conflicto",
+    "tools": {
+      "applyNonConflicting": "Aplicar sin conflicto ({{count}})",
+      "allLeft": "Todo izquierda",
+      "allLeftTitle": "Tomar tu versión en cada conflicto sin resolver y aplicar sus cambios sin conflicto",
+      "allRight": "Todo derecha",
+      "allRightTitle": "Tomar la versión entrante en cada conflicto sin resolver y aplicar sus cambios sin conflicto",
+      "base": "Base",
+      "baseTitle": "Mostrar el ancestro común del conflicto actual",
+      "conflictCounter": "Conflicto {{current}} de {{total}}",
+      "previousConflict": "Conflicto anterior",
+      "nextConflict": "Conflicto siguiente"
     }
   },
   "inline": {
@@ -152,8 +174,7 @@
       "ours": "Resuelto — se conservó el actual",
       "theirs": "Resuelto — se conservó el entrante",
       "both": "Resuelto — se conservaron ambos",
-      "custom": "Resuelto — reescrito",
-      "lines": "Resuelto — editado por línea"
+      "custom": "Resuelto — reescrito"
     },
     "useThis": "Usar esto",
     "currentOurs": "Actual (ours)",
@@ -161,28 +182,55 @@
     "keepBoth": "Conservar ambos",
     "undo": "Deshacer"
   },
-  "split": {
-    "allAccepted": "Todo aceptado",
-    "acceptAll": "Aceptar todo",
-    "selectWholeBlock": "Seleccionar todo el bloque en conflicto",
-    "toggleLine": "Alternar selección de línea",
-    "output": "Resultado",
-    "outputHint": "resultado fusionado — marca líneas de A o B, o edita abajo",
-    "conflictCounter": "conflicto {{current}} de {{total}}",
-    "previousConflict": "Conflicto anterior",
-    "nextConflict": "Conflicto siguiente"
-  },
-  "outputHunk": {
-    "mergedFile": "Archivo fusionado — edítalo si no es correcto",
-    "conflictOpen": "Conflicto {{number}} — elige líneas arriba o escribe una resolución",
-    "conflictResolved": "Conflicto {{number}} — edítalo si no es correcto",
-    "allA": "Todo A",
-    "allB": "Todo B",
+  "threeWay": {
+    "yours": "Tuyo",
+    "theirs": "Entrante",
+    "result": "Resultado",
+    "editable": "editable",
+    "unresolved": "{{count}} sin resolver",
+    "rewrittenFile": "Archivo completo reescrito por el agente · editable",
+    "conflictOpen": "Conflicto {{number}} de {{total}} · se muestra la base · pulsa » / « o edita",
+    "conflictOpenNoBase": "Conflicto {{number}} de {{total}} · pulsa » / « o escribe",
+    "conflictResolved": "Conflicto {{number}} resuelto · {{how}}",
+    "how": {
+      "ours": "se tomó lo tuyo",
+      "theirs": "se tomó lo entrante",
+      "both": "se conservaron ambos",
+      "custom": "editado"
+    },
     "both": "Ambos",
     "undo": "Deshacer",
-    "placeholder": "Escribe un resultado fusionado…",
-    "mergedFileAria": "Resolución del archivo fusionado",
-    "conflictAria": "Resolución del conflicto {{number}}"
+    "pendingOurs": "Adición tuya sin conflicto (+{{count}})",
+    "pendingTheirs": "Adición entrante sin conflicto (+{{count}})",
+    "apply": "Aplicar",
+    "typeResult": "Escribe el resultado combinado…",
+    "conflictAria": "Resultado del conflicto {{number}}",
+    "linesAria": "Líneas {{from}} a {{to}} del resultado",
+    "accept": {
+      "ours": "Aceptar lo tuyo",
+      "theirs": "Aceptar lo entrante"
+    },
+    "applyChange": {
+      "ours": "Aplicar este cambio tuyo",
+      "theirs": "Aplicar este cambio entrante"
+    },
+    "ignoreConflict": {
+      "ours": "Ignorar lo tuyo (conserva lo entrante)",
+      "theirs": "Ignorar lo entrante (conserva lo tuyo)"
+    },
+    "ignoreChange": {
+      "ours": "Ignorar este cambio tuyo",
+      "theirs": "Ignorar este cambio entrante"
+    }
+  },
+  "base": {
+    "badge": "Base",
+    "title": "Ancestro común",
+    "conflict": "Conflicto {{current}} de {{total}}",
+    "close": "Ocultar el ancestro común",
+    "none": "Ambos lados añadieron este archivo, así que no hay ancestro común.",
+    "empty": "El ancestro común no tiene líneas aquí.",
+    "unavailable": "El ancestro común no está disponible para este conflicto."
   },
   "workspace": {
     "emptyState": "No quedan conflictos por resolver — continúa con {{operation}}.",

@@ -42,7 +42,7 @@ For an unmerged text conflict, GitLane MUST read index stages 1 (base), 2 (ours)
 
 ### Requirement: Non-conflicting hunks can be applied in one click and gate staging safely
 
-When three-way stage data matches the worktree conflict structure, GitLane MUST distinguish one-sided non-conflicting changes from true conflicts and provide an Apply non-conflicting action that merges all pending non-conflicting hunks into Result without deciding true conflicts. Staging from Three-way stage mode MUST remain disabled while any non-conflicting hunk is pending so unreviewed changes are never silently reverted.
+When the index stages are available, GitLane MUST distinguish one-sided non-conflicting changes from true conflicts and provide an Apply non-conflicting action that merges all pending non-conflicting hunks into Result without deciding true conflicts. Changes made on disk outside the merge MUST be kept as they are and never counted as pending. Staging from Three-way mode MUST remain disabled while any non-conflicting hunk is pending so unreviewed changes are never silently reverted.
 
 #### Scenario: Apply non-conflicting merges one-sided changes only
 - **GIVEN** a conflicted file containing two non-conflicting changes (one left-only, one right-only) and two true conflicts
@@ -52,7 +52,12 @@ When three-way stage data matches the worktree conflict structure, GitLane MUST 
 #### Scenario: Per-hunk accept and ignore on non-conflicting changes
 - **GIVEN** a conflicted file with a pending left-only non-conflicting hunk
 - **WHEN** the user clicks accept or ignore in the left gutter for that hunk
-- **THEN** Result either inserts or omits only that hunk while leaving all other hunks unchanged
+- **THEN** Result takes that change, or keeps the common ancestor's lines, while leaving all other hunks unchanged
+
+#### Scenario: Inline mode stages Git's merge
+- **GIVEN** a conflicted file with a pending non-conflicting change and every conflict resolved
+- **WHEN** the user switches to Inline mode and stages the file
+- **THEN** the staged file includes that change as Git merged it
 
 #### Scenario: Pending non-conflicting changes block staging until applied or ignored
 - **GIVEN** a conflicted file where all true conflict hunks are resolved but one right-only non-conflicting hunk is still pending
@@ -61,12 +66,17 @@ When three-way stage data matches the worktree conflict structure, GitLane MUST 
 
 ### Requirement: Per-hunk and whole-side resolution actions update Result immediately
 
-Each conflict hunk MUST offer gutter controls to accept Yours, accept Theirs, ignore a side, keep Both, or undo its decision, and the toolbar MUST offer Accept All Left and Accept All Right. Accept All Left/Right MUST resolve undecided conflicts and apply pending same-side non-conflicting hunks without silently discarding opposite-side pending hunks. No resolution MAY be written or staged until the user explicitly stages the file.
+Each conflict hunk MUST offer gutter controls to accept Yours, accept Theirs, ignore a side, keep Both, or undo its decision. Ignoring one side of a conflict MUST resolve it to the other side. The toolbar MUST offer Accept All Left and Accept All Right. Accept All Left/Right MUST resolve undecided conflicts and apply pending same-side non-conflicting hunks without silently discarding opposite-side pending hunks. No resolution MAY be written or staged until the user explicitly stages the file.
 
 #### Scenario: Accepting a side updates Result without staging
 - **GIVEN** an unresolved conflict hunk in Three-way mode
 - **WHEN** the user clicks the left accept arrow for that hunk
 - **THEN** Result replaces the conflict slot with Yours for that hunk, marks the hunk resolved, and leaves the worktree file and Git index unchanged until staged
+
+#### Scenario: Ignoring one side keeps the other
+- **GIVEN** an unresolved conflict hunk in Three-way mode
+- **WHEN** the user clicks ignore in the Theirs gutter
+- **THEN** the hunk is resolved to Yours
 
 #### Scenario: Accept All Left resolves conflicts and left-only changes safely
 - **GIVEN** a file with three unresolved conflict hunks and no pending right-only non-conflicting hunks
@@ -103,7 +113,7 @@ Conflict lines in the three-way view MUST highlight changed words and tokens wit
 
 ### Requirement: Center Result pane supports direct inline editing with EOL and staleness safety
 
-The user MUST be able to edit the center Result pane directly—both inside conflict regions and on surrounding lines in the same file—while keeping per-hunk Undo available for decided hunks, preserving the worktree file's line-ending style (LF or CRLF) and trailing newline, and refusing to stage stale edits if the file changed on disk outside GitLane.
+The user MUST be able to edit the center Result pane directly—both inside conflict regions and on surrounding lines in the same file—while keeping per-hunk Undo available for decided hunks, writing typed lines in the worktree file's line-ending style (LF or CRLF), leaving every other line's ending and the trailing newline as they are, and refusing to stage stale edits if the file changed on disk outside GitLane.
 
 #### Scenario: Manual edit in Result combines both sides
 - **GIVEN** a conflict hunk in Three-way mode
@@ -118,7 +128,7 @@ The user MUST be able to edit the center Result pane directly—both inside conf
 #### Scenario: CRLF worktree file keeps CRLF line endings on stage
 - **GIVEN** a conflicted text file whose worktree copy uses CRLF (`\r\n`) while index stage blobs use LF (`\n`)
 - **WHEN** the user resolves and stages the file in Three-way mode
-- **THEN** Three-way non-conflicting detection works without false external-edit fallback and the staged file preserves CRLF line endings
+- **THEN** non-conflicting changes are still detected and the staged file preserves CRLF line endings
 
 #### Scenario: External edit on disk invalidates stale decisions before staging
 - **GIVEN** the user has edited Result (a conflict hunk or context line) in-app and an external tool modifies the conflicted worktree file on disk
@@ -127,12 +137,17 @@ The user MUST be able to edit the center Result pane directly—both inside conf
 
 ### Requirement: Staging a conflicted file advances to the next unresolved file
 
-When Auto-next file is enabled (the default), staging a conflicted file MUST automatically select the next remaining unresolved file in the conflict list. The user MUST still be able to click any already-resolved file in the list to inspect its staged result or unstage it, and MUST be able to collapse the conflicted files sidebar into a compact header file switcher to maximize three-column width.
+When Auto-next file is enabled (the default, remembered across sessions), staging the open file MUST automatically select the next remaining unresolved file in the conflict list. The user MUST still be able to click any already-resolved file in the list to inspect its staged result or unstage it, and MUST be able to collapse the conflicted files sidebar into a compact header file switcher to maximize three-column width.
 
 #### Scenario: Staging advances to the next unresolved file
 - **GIVEN** three conflicted files where file 1 is open and files 2 and 3 remain unresolved
 - **WHEN** the user clicks Mark resolved & next on file 1
 - **THEN** file 1 is staged and selection automatically moves to file 2
+
+#### Scenario: Accepting a side for another file keeps the open one
+- **GIVEN** file 1 is open with undecided conflicts
+- **WHEN** the user accepts a side for file 2 from its row in the list
+- **THEN** file 2 is staged and file 1 stays open
 
 #### Scenario: Collapsing the file sidebar preserves file switching
 - **GIVEN** the conflict workspace is open with multiple conflicted files
@@ -162,3 +177,13 @@ While a conflict operation is active, the user MUST be able to leave via Browse 
 - **GIVEN** the user had minimized an earlier conflict operation that subsequently ended
 - **WHEN** a later merge, rebase, cherry-pick, revert, or stash apply encounters conflicts
 - **THEN** GitLane opens the conflict workspace automatically rather than keeping it minimized
+
+## MODIFIED Requirements
+
+### Requirement: Proposals wait for review
+
+A landed proposal MUST appear in that file's Result pane only, with the file's pending non-conflicting changes applied. Nothing MUST be written to the worktree or staged until the user stages the file, and the agent MUST NOT be allowed to write files itself.
+
+#### Scenario: Sweep finishes
+- **WHEN** a "Resolve all" answer lands for every file
+- **THEN** each file shows a proposal in Result awaiting staging or Discard, and the worktree is unchanged

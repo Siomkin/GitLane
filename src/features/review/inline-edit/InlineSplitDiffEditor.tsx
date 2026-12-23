@@ -6,7 +6,7 @@ import { toLf } from "@/lib/lineEndings";
 import { useRepo } from "@/store/repo";
 import { isFileViewDirty } from "@/store/fileViewState";
 import { BOX, FileEditor, LINE_H } from "@/features/repo-files/file-workspace/FileEditor";
-import { Tokens } from "@/features/review/DiffLineText";
+import { CodeTokens } from "@/components/ui/CodeTokens";
 import { alignedDiffModel } from "./alignedDiffModel";
 
 const BaselineLine = memo(function BaselineLine({
@@ -26,7 +26,7 @@ const BaselineLine = memo(function BaselineLine({
       style={{ height: LINE_H, whiteSpace: "pre" }}
     >
       <span className="mr-3 inline-block w-12 select-none text-right text-neutral-400">{index + 1}</span>
-      <Tokens content={line} lang={lang} />
+      <CodeTokens content={line} lang={lang} />
     </div>
   );
 });

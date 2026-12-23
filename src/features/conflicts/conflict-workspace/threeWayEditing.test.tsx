@@ -1,0 +1,147 @@
+// The three-way view driven through the real workspace: what each control does
+// to the text that ends up staged.
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const invokeMock = vi.hoisted(() => vi.fn());
+vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
+
+import { ConflictWorkspace } from "./ConflictWorkspace";
+import { useRepo } from "@/store/repo";
+import { useUi } from "@/store/ui";
+
+// Yours added "left", Theirs added "right", and both changed "one" and "two".
+const hunk = (ours: string, theirs: string) => `<<<<<<< HEAD\n${ours}\n=======\n${theirs}\n>>>>>>> feat\n`;
+const FILE = {
+  path: "a.txt",
+  binary: false,
+  tooLarge: false,
+  content: `left\ntop\n${hunk("one ours", "one theirs")}mid\n${hunk("two ours", "two theirs")}end\nright\n`,
+  base: "top\none\nmid\ntwo\nend\n" as string | null,
+  ours: "left\ntop\none ours\nmid\ntwo ours\nend\n",
+  theirs: "top\none theirs\nmid\ntwo theirs\nend\nright\n",
+};
+const resolveConflictFile = vi.fn(async (_file: string, _text: string) => true);
+
+const button = (name: string | RegExp, nth = 0) => screen.getAllByRole("button", { name })[nth];
+const click = (name: string | RegExp, nth = 0) => fireEvent.click(button(name, nth));
+const type = (name: string, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } });
+const flush = () => act(async () => {});
+
+async function open(file = FILE) {
+  invokeMock.mockImplementation((cmd: string) => Promise.resolve(cmd === "conflict_file" ? { ...file } : null));
+  render(<ConflictWorkspace />);
+  await flush();
+}
+
+async function staged() {
+  click(/^Mark resolved &/);
+  await flush();
+  return resolveConflictFile.mock.calls[0]?.[1];
+}
+
+beforeEach(() => {
+  resolveConflictFile.mockClear();
+  useUi.setState({ conflictMinimized: null, conflictTarget: null, conflictListCollapsed: false });
+  useRepo.setState({
+    summary: {
+      path: "/repo",
+      workdir: "/repo",
+      headBranch: "main",
+      headOid: "x",
+      detached: false,
+      unborn: false,
+      isWorktree: false,
+    },
+    operation: {
+      kind: "merge",
+      canSkip: false,
+      files: [{ path: "a.txt", kind: "text", deletedSide: "", resolved: false }],
+    },
+    resolveConflictFile,
+  });
+});
+
+describe("three-way editing", () => {
+  it("needs every one-side change applied or ignored before staging", async () => {
+    await open();
+    click("Accept Yours");
+    click("Accept Theirs");
+    expect(button(/^Mark resolved &/)).toBeDisabled();
+
+    click("Apply this change from Yours");
+    click("Ignore this change from Theirs");
+    expect(await staged()).toBe("left\ntop\none ours\nmid\ntwo theirs\nend\n");
+  });
+
+  it("takes one side everywhere but leaves the other side's changes to the user", async () => {
+    await open();
+    click(/^All Left/);
+    expect(button(/^Mark resolved &/)).toBeDisabled();
+    click(/^Apply non-conflicting \(1\)/);
+    expect(await staged()).toBe("left\ntop\none ours\nmid\ntwo ours\nend\nright\n");
+  });
+
+  it("ignoring a side of a conflict keeps the other one", async () => {
+    await open();
+    click(/^Apply non-conflicting/);
+    click("Ignore Yours (keeps Theirs)");
+    click("Both");
+    expect(await staged()).toBe("left\ntop\none theirs\nmid\ntwo ours\ntwo theirs\nend\nright\n");
+  });
+
+  it("stages lines typed in and around the conflicts", async () => {
+    await open();
+    click(/^Apply non-conflicting/);
+    type("Conflict 1 result", "one merged\none more");
+    type("Conflict 2 result", "");
+    type("Result lines 2 to 2", "top edited");
+    expect(await staged()).toBe("left\ntop edited\none merged\none more\nmid\nend\nright\n");
+  });
+
+  it("undoes a typed line, an applied change and a conflict", async () => {
+    await open();
+    click(/^Apply non-conflicting/);
+    click("Accept Yours");
+    type("Result lines 2 to 2", "top edited");
+    // Typing git's own text back is not an edit any more.
+    type("Result lines 2 to 2", "top");
+    while (screen.queryAllByRole("button", { name: "Undo" }).length > 0) click("Undo");
+    expect(button(/^Apply non-conflicting \(2\)/)).toBeInTheDocument();
+    expect(screen.getByText("0 of 2 conflicts resolved")).toBeInTheDocument();
+  });
+
+  it("shows the ancestor of the conflict the user moves to", async () => {
+    await open();
+    click("Base");
+    const drawer = screen.getByRole("region", { name: "Common ancestor" });
+    expect(drawer).toHaveTextContent(/Conflict 1 of 2.*one$/);
+    click("Next conflict");
+    expect(drawer).toHaveTextContent(/Conflict 2 of 2.*two$/);
+    click("Hide the common ancestor");
+    expect(drawer).not.toBeInTheDocument();
+  });
+
+  it("says when both sides added the file", async () => {
+    await open({
+      ...FILE,
+      base: null,
+      content: hunk("one ours", "one theirs"),
+      ours: "one ours\n",
+      theirs: "one theirs\n",
+    });
+    click("Base");
+    expect(screen.getByText(/Both sides added this file/)).toBeInTheDocument();
+  });
+
+  it("keeps decisions when switching to Inline and back", async () => {
+    await open();
+    click("Accept Yours");
+    click("Inline");
+    expect(screen.getByText("1 of 2 conflicts resolved")).toBeInTheDocument();
+    click("Undo");
+    click(/Current \(ours\)/);
+    click("3-Way");
+    expect(screen.getByText(/Conflict 1 resolved · took Yours/)).toBeInTheDocument();
+  });
+});
