@@ -2,7 +2,7 @@
 // for recovered / partial-cleanup outcomes.
 
 import { api } from "@/lib/api";
-import { guardedAdvancedWriteMessage } from "@/lib/advancedRepoState";
+import { operationFileGuard, stashAllGuardMessage } from "@/lib/advancedRepoState";
 import { t } from "@/lib/i18n";
 import type { RepoGet, RepoState } from "@/store/repoTypes";
 import {
@@ -61,7 +61,7 @@ export function createStashActions(
       const { summary } = get();
       if (!summary) return;
       const owner = captureOwner(summary);
-      if (toastAdvancedGuard(guardedPathMessage(get, path))) return;
+      if (toastAdvancedGuard(operationFileGuard(get().operation, [path]) ?? guardedPathMessage(get, path))) return;
       try {
         const message = await api.stashPaths(
           summary.path,
@@ -80,7 +80,7 @@ export function createStashActions(
       const { summary } = get();
       if (!summary) return;
       const owner = captureOwner(summary);
-      if (toastAdvancedGuard(guardedAdvancedWriteMessage(get().changes))) return;
+      if (toastAdvancedGuard(stashAllGuardMessage(get().changes, !!get().operation))) return;
       try {
         const message = await api.stash(summary.path, summary.headBranch, summary.headOid);
         await refreshIfCurrent(get, owner);

@@ -3,7 +3,7 @@
 // diff pane never renders a bucket the path just left.
 
 import { api } from "@/lib/api";
-import { fileWriteGuard, findGuardedFile } from "@/lib/advancedRepoState";
+import { operationFileGuard, stageAllGuardMessage, unstageAllGuardMessage } from "@/lib/advancedRepoState";
 import {
   ChangeSource,
   type RepoGet,
@@ -50,6 +50,15 @@ async function reselectAfterPatch(
   }
 }
 
+const unstageGuard = (get: RepoGet, paths: string[]): string | null =>
+  operationFileGuard(get().operation, paths) ??
+  paths.map((path) => guardedPathMessage(get, path)).find(Boolean) ??
+  null;
+
+/** A hunk or line patch taken out of the index is an unstage too. */
+const patchGuard = (get: RepoGet, path: string, staged: boolean) =>
+  staged ? unstageGuard(get, [path]) : guardedPathMessage(get, path);
+
 export function createStagingActions(
   set: RepoSet,
   get: RepoGet,
@@ -95,7 +104,7 @@ export function createStagingActions(
       if (!summary) return;
       const owner = captureOwner(summary);
       const fileSelection = captureFileSelection(get);
-      if (toastAdvancedGuard(guardedPathMessage(get, path))) return;
+      if (toastAdvancedGuard(unstageGuard(get, [path]))) return;
       try {
         // Mirror of stageFile: restore both sides of a staged rename at once so
         // unstaging the new path doesn't leave the old path's deletion staged.
@@ -134,8 +143,7 @@ export function createStagingActions(
       const { summary } = get();
       if (!summary || paths.length === 0) return;
       const owner = captureOwner(summary);
-      const blocked = paths.map((p) => guardedPathMessage(get, p)).find(Boolean) ?? null;
-      if (toastAdvancedGuard(blocked)) return;
+      if (toastAdvancedGuard(unstageGuard(get, paths))) return;
       try {
         // Symmetric to stagePaths: unstage each rolled-up rename's old side too.
         await api.unstageFiles(summary.path, withRenameCounterparts(get().changes.staged, paths));
@@ -150,7 +158,7 @@ export function createStagingActions(
       if (!summary) return;
       const owner = captureOwner(summary);
       const fileSelection = captureFileSelection(get);
-      if (toastAdvancedGuard(guardedPathMessage(get, path))) return;
+      if (toastAdvancedGuard(patchGuard(get, path, staged))) return;
       try {
         await api.applyHunk(
           summary.path,
@@ -173,7 +181,7 @@ export function createStagingActions(
       if (!summary) return;
       const owner = captureOwner(summary);
       const fileSelection = captureFileSelection(get);
-      if (toastAdvancedGuard(guardedPathMessage(get, path))) return;
+      if (toastAdvancedGuard(patchGuard(get, path, staged))) return;
       try {
         await api.applyLine(summary.path, {
           file: path,
@@ -196,7 +204,7 @@ export function createStagingActions(
       if (!summary) return;
       const owner = captureOwner(summary);
       const fileSelection = captureFileSelection(get);
-      if (toastAdvancedGuard(guardedPathMessage(get, path))) return;
+      if (toastAdvancedGuard(patchGuard(get, path, staged))) return;
       try {
         await api.applyLineRange(summary.path, { file: path, staged, ranges });
         await reselectAfterPatch(set, get, path, staged, owner, fileSelection);
@@ -224,7 +232,7 @@ export function createStagingActions(
       if (!summary) return;
       const owner = captureOwner(summary);
       const { changes } = get();
-      if (toastAdvancedGuard(fileWriteGuard(findGuardedFile(changes.unstaged, changes), changes))) return;
+      if (toastAdvancedGuard(stageAllGuardMessage(changes))) return;
       try {
         await api.stageAll(summary.path);
         await refreshIfCurrent(get, owner);
@@ -238,7 +246,7 @@ export function createStagingActions(
       if (!summary) return;
       const owner = captureOwner(summary);
       const { changes } = get();
-      if (toastAdvancedGuard(fileWriteGuard(findGuardedFile(changes.staged, changes), changes))) return;
+      if (toastAdvancedGuard(unstageAllGuardMessage(changes, !!get().operation))) return;
       try {
         await api.unstageAll(summary.path);
         await refreshIfCurrent(get, owner);

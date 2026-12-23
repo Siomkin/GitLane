@@ -251,6 +251,12 @@ describe("advancedRepoState", () => {
     );
   });
 
+  it("blocks whole-tree discard while a merge or rebase is open", () => {
+    const changes: WorkingChanges = { staged: [], unstaged: [], conflicted: [], advanced: emptyAdvancedState };
+    expect(discardAllGuardMessage(changes, false, true)).toMatch(/Discard all/);
+    expect(discardAllGuardMessage(changes)).toBeNull();
+  });
+
   it("keeps LFS issues informational unless a file has an explicit guard", () => {
     const changes: WorkingChanges = {
       staged: [],

@@ -1,9 +1,8 @@
 // Pure view-model derivations for the conflict workspace (GL-179): operation-
 // aware side labels, per-file decision/pick mapping out of the resolver's
-// `path::idx` maps, effective line selections, next-selection builders for the
-// line editor's mutations, per-file stage readiness, and the selected file's
-// resolution flags. Framework-free — `useConflictWorkspaceModel` memoizes over
-// these; the tests drive them directly.
+// `path::idx` maps, per-file stage readiness, the next file to open, and the
+// selected file's resolution flags. Framework-free — `useConflictWorkspaceModel`
+// memoizes over these; the tests drive them directly.
 
 import type { ConflictFileContent } from "@/lib/api";
 import { i18n } from "@/lib/i18n";
@@ -12,21 +11,23 @@ import {
   buildResolved,
   conflictRegionCount,
   decidedCount,
-  deriveSelection,
-  effectiveDecision,
   endsWithNewline,
   hasMalformedHunk,
   hunkFingerprint,
   isResolved,
   parseConflict,
-  type ConflictRegion,
   type HunkChoice,
-  type LineSelection,
   type Region,
 } from "@/features/conflicts/conflictModel";
-
-/** One side of a conflict hunk in the line editor's pick encoding. */
-export type EditorSide = "a" | "b";
+import {
+  editedRegions,
+  editsFor,
+  pendingBlocks,
+  type FileBlockEdits,
+} from "@/features/conflicts/three-way/blockEdits";
+import { cellMatcher } from "@/features/conflicts/conflictResolver/keys";
+import { mergeFileOf } from "@/features/conflicts/three-way/mergeBlocks";
+import type { EditorMode } from "@/features/conflicts/useConflictResolver";
 
 /** The resolver's per-cell state, which every staging derivation reads as a
  * set: each `HunkChoice` carries the hunk fingerprint it must be validated
@@ -36,6 +37,10 @@ export type EditorSide = "a" | "b";
 export interface Resolutions {
   choices: Record<string, HunkChoice>;
   fileText: Record<string, { text: string; from: string }>;
+  blockEdits: Record<string, FileBlockEdits>;
+  /** Pending one-side changes hold staging back only in the three-way view:
+   * the others show, and stage, git's own merge of them. */
+  mode: EditorMode;
 }
 
 /**
@@ -82,60 +87,6 @@ export function fileCells<T>(
   return out;
 }
 
-/** Effective picks for one hunk: a "lines" choice's picks, else the picks
- * implied by a whole-hunk decision (so switching editor modes carries the
- * choice over). */
-export function pickSelection(
-  regions: Region[],
-  idx: number,
-  fileChoices: Record<number, HunkChoice>,
-): LineSelection {
-  const choice = fileChoices[idx];
-  if (choice?.kind === "lines") return choice.selection;
-  const region = regions[idx];
-  return region && region.kind === "cf"
-    ? deriveSelection(region, effectiveDecision(choice))
-    : new Set<string>();
-}
-
-/** Keys for one side's lines in a hunk (the line editor's pick encoding). */
-export function sideKeys(region: ConflictRegion, side: EditorSide): string[] {
-  return (side === "a" ? region.ours : region.theirs).map((_, i) => `${side}:${i}`);
-}
-
-/** The selection after toggling one line. */
-export function toggledLine(
-  current: LineSelection,
-  side: EditorSide,
-  lineIdx: number,
-): LineSelection {
-  const next = new Set(current);
-  const key = `${side}:${lineIdx}`;
-  if (next.has(key)) next.delete(key);
-  else next.add(key);
-  return next;
-}
-
-/** The selection after switching one side's whole block on or off. */
-export function withBlock(
-  current: LineSelection,
-  region: ConflictRegion,
-  side: EditorSide,
-  on: boolean,
-): LineSelection {
-  const next = new Set(current);
-  sideKeys(region, side).forEach((k) => (on ? next.add(k) : next.delete(k)));
-  return next;
-}
-
-/** A fresh selection taking one side (or both) of a hunk wholesale. */
-export function takenBlock(region: ConflictRegion, which: "a" | "b" | "both"): LineSelection {
-  const next = new Set<string>();
-  if (which === "a" || which === "both") sideKeys(region, "a").forEach((k) => next.add(k));
-  if (which === "b" || which === "both") sideKeys(region, "b").forEach((k) => next.add(k));
-  return next;
-}
-
 /**
  * The merged text for one cached file when its local decisions fully resolve
  * it, else null: unloaded/binary content or an undecided hunk means the file is
@@ -150,12 +101,14 @@ export function takenBlock(region: ConflictRegion, which: "a" | "b" | "both"): L
 export function resolvedTextFor(
   content: ConflictFileContent | undefined,
   path: string,
-  { choices, fileText }: Resolutions,
+  { choices, fileText, blockEdits, mode }: Resolutions,
 ): string | null {
   if (!content || content.binary) return null;
   const whole = fileText[path];
   if (whole && whole.from === content.content) return whole.text;
-  const regions = parseConflict(content.content);
+  const { regions, blocks } = mergeFileOf(content);
+  const edits = editsFor(blockEdits[path], content);
+  if (mode === "three-way" && pendingBlocks(blocks, edits).length > 0) return null;
   const cells = fileCells(regions, choices, path);
   // Every choice must carry a fingerprint matching the hunk it applies to
   // (GL-180): a choice recorded against different hunk content — the file
@@ -169,7 +122,7 @@ export function resolvedTextFor(
   }
   const ready = conflictRegionCount(regions) === 0 || isResolved(regions, cells);
   if (!ready) return null;
-  return buildResolved(regions, cells, endsWithNewline(content.content));
+  return buildResolved(editedRegions(content, edits), cells, endsWithNewline(content.content));
 }
 
 /** Stage-all eligibility: any unstaged text file is fully decided locally.
@@ -211,24 +164,50 @@ export function stagePlanFor(
 ): StagePlan {
   if (!file || file.resolved || file.kind !== "text") return { action: "skip" };
   if (!fresh || fresh.binary) return { action: "skip" };
-  if (conflictRegionCount(parseConflict(fresh.content)) === 0) return { action: "stageAsIs" };
+  const unmarked = conflictRegionCount(parseConflict(fresh.content)) === 0;
+  const edits = resolutions.blockEdits[file.path];
+  const typed = Object.values(edits?.blocks ?? {}).some((edit) => edit.kind === "custom");
+  // The text moved under the edits, so they are about to be dropped. Staging
+  // now would lose lines the user typed or bring back a change they ignored.
+  if (edits && edits.from !== fresh.content && (typed || !unmarked)) return { action: "skip" };
+  if (unmarked && !typed) return { action: "stageAsIs" };
   const text = resolvedTextFor(fresh, file.path, resolutions);
   return text == null ? { action: "skip" } : { action: "write", text };
 }
 
-/** The whole-file Output editor: its text plus the two things you can do to it.
- * One value, so the editor renders it on presence instead of tri-guarding three
- * optional props that are only ever supplied together. */
-export interface FileEdit {
-  text: string;
-  onEdit: (text: string) => void;
-  onUndo: () => void;
+/** The file to open after `path` is staged: the next unresolved one, wrapping
+ * around; null when none is left. */
+export function nextUnresolved(files: OperationFile[], path: string): string | null {
+  const at = files.findIndex((f) => f.path === path);
+  const rest = [...files.slice(at + 1), ...files.slice(0, Math.max(at, 0))];
+  return rest.find((f) => !f.resolved)?.path ?? null;
+}
+
+/** How far each unstaged file's local decisions got, for the files that have
+ * any. The total is 0 when the file's content is no longer loaded. */
+export function draftProgress(
+  files: OperationFile[],
+  contentFor: (path: string) => ConflictFileContent | undefined,
+  { choices, fileText, blockEdits }: Resolutions,
+): Record<string, { decided: number; total: number }> {
+  const drafts: Record<string, { decided: number; total: number }> = {};
+  for (const { path, resolved } of files) {
+    const decided = Object.keys(choices).filter(cellMatcher(path)).length;
+    const touched = decided > 0 || path in fileText || Object.keys(blockEdits[path]?.blocks ?? {}).length > 0;
+    if (resolved || !touched) continue;
+    const content = contentFor(path);
+    const total = content ? conflictRegionCount(mergeFileOf(content).regions) : 0;
+    drafts[path] = { decided: path in fileText ? total : decided, total };
+  }
+  return drafts;
 }
 
 /** The selected file's resolution flags driving the editor chrome. */
 export interface FileResolutionState {
   totalHunks: number;
   decided: number;
+  /** One-side changes still to apply or ignore before the three-way view stages. */
+  pending: number;
   /** Corrupt/truncated markers can't be reconstructed in-app — block staging
    * and tell the user to fix the file in their own editor. */
   malformed: boolean;
@@ -254,7 +233,10 @@ export function fileResolutionState(
   fileChoices: Record<number, HunkChoice>,
   /** A whole-file agent rewrite that still matches the loaded conflicted body. */
   fileOverride = false,
+  /** Pending one-side changes that hold staging back in the current mode. */
+  pendingChanges = 0,
 ): FileResolutionState {
+  const pending = fileOverride ? 0 : pendingChanges;
   const totalHunks = conflictRegionCount(regions);
   const decided = fileOverride ? totalHunks : decidedCount(regions, fileChoices);
   const malformed = hasMalformedHunk(regions);
@@ -270,6 +252,6 @@ export function fileResolutionState(
     staged ||
     noMarkers ||
     fileOverride ||
-    (totalHunks > 0 && isResolved(regions, fileChoices));
-  return { totalHunks, decided, malformed, noMarkers, binary, wholeFile, staged, resolved };
+    (totalHunks > 0 && pending === 0 && isResolved(regions, fileChoices));
+  return { totalHunks, decided, pending, malformed, noMarkers, binary, wholeFile, staged, resolved };
 }

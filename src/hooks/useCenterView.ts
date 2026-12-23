@@ -11,7 +11,8 @@ export const useCenterView = (): CenterViewKey => {
   const leftTab = useUi((state) => state.leftTab);
   const stackedReview = useUi((state) => state.stackedReview);
   const changesAll = useUi((state) => state.changesAll);
+  const conflictMinimized = useUi((state) => state.conflictMinimized);
   return useRepo((state) =>
-    deriveCenterView(centerViewInputOf(state, { leftTab, stackedReview, changesAll })),
+    deriveCenterView(centerViewInputOf(state, { leftTab, stackedReview, changesAll, conflictMinimized })),
   );
 };

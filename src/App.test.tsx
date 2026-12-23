@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const shellMock = vi.hoisted(() => ({ view: "history", leftPanelThrows: false }));
+const shellMock = vi.hoisted(() => ({ view: "history", leftPanelThrows: false, conflictThrows: false }));
 
 vi.mock("./app-shell", () => ({
   AppOverlays: () => null,
@@ -35,7 +35,13 @@ vi.mock("./features/pull-requests/LeftPanel", () => ({
     return <div>PR list</div>;
   },
 }));
-vi.mock("./features/conflicts", () => ({ OperationAdvisoryBanner: () => null }));
+vi.mock("./features/conflicts", () => ({
+  OperationAdvisoryBanner: () => null,
+  ConflictWorkspace: () => {
+    if (shellMock.conflictThrows) throw new Error("editor exploded");
+    return <div>Conflict workspace</div>;
+  },
+}));
 vi.mock("./features/changes/RightPanel", () => ({ RightPanel: () => <div>Right inspector panel</div> }));
 vi.mock("./features/changes/RightPanelRail", () => ({
   RightPanelRail: () => (
@@ -407,17 +413,40 @@ describe("App branch sidebar and navigator overlay", () => {
     expect(grid.style.gridTemplateColumns).toBe("340px 6px minmax(0,1fr)");
 
     shellMock.view = "conflict";
+    act(() => useRepo.setState({ operation: { kind: "merge", canSkip: false, files: [] } }));
     rerender(<App />);
     expect(screen.queryByText("PR list")).not.toBeInTheDocument();
     expect(screen.queryByRole("complementary", { name: "Branch sidebar" })).not.toBeInTheDocument();
-    expect(grid.style.gridTemplateColumns).toBe("minmax(0,1fr)");
+    // The conflict workspace takes the whole body: there are no columns at all.
+    expect(screen.getByText("Conflict workspace")).toBeInTheDocument();
+    expect(grid).not.toBeInTheDocument();
 
+    // Minimized, it stays above the browsing grid.
     shellMock.view = "history";
     rerender(<App />);
+    expect(screen.getByText("Conflict workspace")).toBeInTheDocument();
+    act(() => useRepo.setState({ operation: null }));
+    rerender(<App />);
     expect(screen.getByRole("complementary", { name: "Branch sidebar" })).toBeInTheDocument();
-    expect(grid.style.gridTemplateColumns).toBe(
+    expect((container.querySelector(".grid.min-h-0.flex-1") as HTMLElement).style.gridTemplateColumns).toBe(
       shellLayoutColumns("inspect-pinned", { leftWidth: 340, rightWidth: 440, navSidebarWidth: 300 }),
     );
+  });
+
+  it("keeps the app usable when the conflict workspace crashes", () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    shellMock.view = "conflict";
+    shellMock.conflictThrows = true;
+    act(() => useRepo.setState({ operation: { kind: "merge", canSkip: false, files: [] } }));
+    render(<App />);
+    expect(screen.getByText("Branch trigger")).toBeInTheDocument();
+    expect(screen.getByText(/editor exploded/)).toBeInTheDocument();
+
+    shellMock.conflictThrows = false;
+    fireEvent.click(screen.getByRole("button", { name: /retry|try again/i }));
+    expect(screen.getByText("Conflict workspace")).toBeInTheDocument();
+    act(() => useRepo.setState({ operation: null }));
+    consoleError.mockRestore();
   });
 
   it("yields the docked sidebar on non-history views, allows opening the floating overlay, and auto-closes it when returning to history", () => {

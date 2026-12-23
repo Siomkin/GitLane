@@ -171,6 +171,19 @@
     "collapseSectionAria": "折叠 {{title}} ({{count}})",
     "expandSectionAria": "展开 {{title}} ({{count}})"
   },
+  "conflicted": {
+    "resolve": "解决",
+    "resolveAria": "解决 {{path}} 中的冲突",
+    "openResolver": "打开冲突解决",
+    "draft": "草稿已保存",
+    "draftCount": "草稿已保存 ({{decided}}/{{total}})",
+    "gateTitle": "剩余冲突：{{count}}",
+    "gateBody": "解决并暂存剩余文件以完成该操作。",
+    "gateDoneTitle": "所有冲突已解决",
+    "gateDoneBody": "完成该操作以创建提交。",
+    "gateResume": "继续解决冲突",
+    "gateFinish": "完成操作"
+  },
   "changesWorkspace": {
     "summaryAria": "AI 更改描述",
     "aiDescription": "AI 描述",

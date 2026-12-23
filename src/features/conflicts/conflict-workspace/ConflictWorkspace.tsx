@@ -1,15 +1,16 @@
-import type { CSSProperties } from "react";
+import { useRef, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { useRepo } from "@/store/repo";
 import { useNotifications } from "@/store/notifications";
 import { useUi } from "@/store/ui";
+import { cn } from "@/lib/cn";
 import { AbortConfirm } from "@/features/conflicts/AbortConfirm";
 import { ConflictBanner } from "@/features/conflicts/ConflictBanner";
 import { ConflictEditor } from "@/features/conflicts/ConflictEditor";
 import { ConflictFileList } from "@/features/conflicts/ConflictFileList";
 import { useConflictResolver } from "@/features/conflicts/useConflictResolver";
 import { AiConflictResolve, aiRunState, landProposal, useAiResolveRuns } from "@/features/conflicts/ai-resolve";
-import { stagePlanFor } from "./conflictWorkspaceModel";
+import { draftProgress, nextUnresolved, stagePlanFor } from "./conflictWorkspaceModel";
 import { useConflictWorkspaceModel } from "./useConflictWorkspaceModel";
 
 // The conflict body tint the design uses, derived once here so every child can
@@ -22,8 +23,9 @@ const ACCENT_TINTS = {
 /** The first-class merge/rebase/cherry-pick/revert conflict-resolution view
  * (GL-36). Rendered by `App` whenever the repo store reports an active
  * `operation`; takes over the center pane so normal commit/stage flows are
- * gated while conflicts remain. The container owns store/API wiring and the
- * durable-write commands; every rendering input comes from the view model
+ * gated while conflicts remain. Minimized ("Browse repo") it shrinks to its
+ * banner but stays mounted, so drafts and agent runs carry
+ * on. The container owns store/API wiring and the durable-write commands; every rendering input comes from the view model
  * (`useConflictWorkspaceModel` over the pure `conflictWorkspaceModel`), and
  * the transient editing state lives in `useConflictResolver` (GL-179). */
 export const ConflictWorkspace = () => {
@@ -39,14 +41,26 @@ export const ConflictWorkspace = () => {
   const abortOperation = useRepo((s) => s.abortOperation);
   const skipOperation = useRepo((s) => s.skipOperation);
   const showToast = useUi((s) => s.showToast);
+  const minimized = useUi((s) => s.conflictMinimized?.kind === operation?.kind);
+  const minimizeConflict = useUi((s) => s.minimizeConflict);
+  const resumeConflict = useUi((s) => s.resumeConflict);
+  const listCollapsed = useUi((s) => s.conflictListCollapsed);
+  const toggleList = useUi((s) => s.toggleConflictListCollapsed);
+  const autoNext = useUi((s) => s.conflictAutoNext);
+  const toggleAutoNext = useUi((s) => s.toggleConflictAutoNext);
+
+  const setConflictView = useUi((s) => s.setConflictView);
 
   const resolver = useConflictResolver(operation, repoPath);
   const model = useConflictWorkspaceModel(operation, headBranch, resolver);
+  // Read after a write settles, when the user may have opened another file.
+  const selectedNow = useRef(resolver.selected);
+  selectedNow.current = resolver.selected;
   const { selectedFile, state } = model;
   // Agent runs live here, above the selection, so a run started on one file
   // survives switching to another (and "Resolve all" runs them in one session). Every
-  // answer lands in Output — aligned hunks as ticks/custom text, unalignable
-  // rewrites as a whole-file Output editor.
+  // answer lands in Result — aligned hunks as side picks/custom text, unalignable
+  // rewrites as one whole-file editor.
   const aiRuns = useAiResolveRuns({
     repoPath,
     readContent: resolver.revalidate,
@@ -66,6 +80,15 @@ export const ConflictWorkspace = () => {
     aiRuns.clear(target);
   };
 
+  // The write already refreshed the store, so its file list is the live one. A
+  // file accepted from the list while another is open leaves that one open.
+  const settle = (target: string) => {
+    clearFile(target);
+    if (!autoNext || target !== selectedNow.current) return;
+    const next = nextUnresolved(useRepo.getState().operation?.files ?? [], target);
+    if (next) resolver.select(next);
+  };
+
   const op = (fn: () => Promise<string>, announce = false) => {
     void fn()
       .then((message) => {
@@ -79,7 +102,7 @@ export const ConflictWorkspace = () => {
   // resolve/stage leaves the file conflicted, so the user's choices must survive.
   const acceptSide = (target: string, side: "ours" | "theirs") => {
     void acceptConflictSide(target, side).then((ok) => {
-      if (ok) clearFile(target);
+      if (ok) settle(target);
     });
   };
 
@@ -138,11 +161,14 @@ export const ConflictWorkspace = () => {
     // so there is nothing to go stale.
     if (state.wholeFile) {
       void markConflictResolved(target).then((ok) => {
-        if (ok) clearFile(target);
+        if (ok) settle(target);
       });
       return;
     }
-    void stagePlanned(target).then((outcome) => notStaged(target, outcome));
+    void stagePlanned(target).then((outcome) => {
+      if (outcome === "staged") settle(target);
+      else notStaged(target, outcome);
+    });
   };
 
   const stageAll = async () => {
@@ -157,7 +183,10 @@ export const ConflictWorkspace = () => {
   };
 
   return (
-    <div className="relative flex min-h-0 min-w-0 flex-col gap-2.5 overflow-hidden" style={ACCENT_TINTS}>
+    <div
+      className={cn("relative flex min-w-0 flex-col gap-2.5", minimized ? "mb-2.5 shrink-0" : "min-h-0 flex-1")}
+      style={ACCENT_TINTS}
+    >
       <ConflictBanner
         kind={operation.kind}
         canSkip={operation.canSkip}
@@ -167,92 +196,103 @@ export const ConflictWorkspace = () => {
         onContinue={() => op(continueOperation)}
         onAbort={() => resolver.setConfirmAbort(true)}
         onSkip={() => op(skipOperation)}
+        onBrowse={
+          minimized
+            ? undefined
+            : () => minimizeConflict({ kind: operation.kind, drafts: draftProgress(model.files, resolver.contentFor, resolver) })
+        }
+        onResume={minimized ? () => resumeConflict() : undefined}
       />
 
-      {/* Text conflicts only: the agent answers with a file body, which is
-          meaningless for a binary or modify/delete conflict, pointless for a
-          worktree copy that already has no markers left, and wrong on a file
-          that is already staged (the conflicted snapshot can linger in cache
-          for one frame while the staged result loads). */}
-      {selectedFile && !state.wholeFile && !state.staged && !state.noMarkers && (
-        <AiConflictResolve
-          path={selectedFile.path}
-          allPaths={aiTargets}
-          runs={aiRuns}
-          // The proposal was landed across the whole file, and nothing snapshots
-          // what was there before it — so discarding resets the file's decisions.
-          onDiscardProposal={clearFile}
-        />
-      )}
-
-      <div className="flex min-h-0 flex-1 flex-row-reverse gap-2.5">
-        <ConflictFileList
-          files={model.files}
-          selected={resolver.selected}
-          aiStateFor={(path) => aiRunState(aiRuns.runs[path])}
-          total={model.total}
-          resolved={model.resolvedCount}
-          unresolved={model.unresolved}
-          canStageAll={model.canStageAll}
-          oursSub={model.oursSub}
-          theirsSub={model.theirsSub}
-          onSelect={resolver.select}
-          onAcceptOurs={(p) => acceptSide(p, "ours")}
-          onAcceptTheirs={(p) => acceptSide(p, "theirs")}
-          onStageAll={() => void stageAll()}
-        />
-
-        {selectedFile ? (
-          <ConflictEditor
-            // Remount per file so the editor's scroll-to-first-conflict effect
-            // re-runs when a different conflicted file is opened.
-            key={selectedFile.path}
-            file={selectedFile}
-            regions={model.regions}
-            // A file libgit2 classified "text" can still return binary content
-            // (non-UTF-8, or a NUL in the worktree copy) — fall back to the
-            // whole-file picker so the user isn't stranded in an empty editor.
-            binaryContent={!!resolver.content?.binary}
-            tooLargeContent={!!resolver.content?.tooLarge}
-            content={resolver.content && !resolver.content.binary ? resolver.content.content : null}
-            loading={resolver.contentLoading}
-            mode={resolver.mode}
-            onMode={resolver.setMode}
-            decidedCount={state.decided}
-            totalHunks={state.totalHunks}
-            resolved={state.resolved}
-            malformed={state.malformed}
-            staged={state.staged}
-            choiceFor={model.choiceFor}
-            oursSub={model.oursSub}
-            theirsSub={model.theirsSub}
-            lineEditor={model.lineEditor}
-            onDecide={(idx, dec) => resolver.decide(model.path, idx, dec)}
-            onUndo={(idx) => resolver.undo(model.path, idx)}
-            onToggleLine={model.onToggleLine}
-            onSetBlock={model.onSetBlock}
-            onTakeBlock={model.onTakeBlock}
-            onSelectAllSide={model.onSelectAllSide}
-            onEditOutput={model.onEditOutput}
-            fileEdit={
-              model.fileEdit
-                ? { ...model.fileEdit, onUndo: () => clearFile(selectedFile.path) }
-                : null
-            }
-            onMarkResolved={markResolved}
-            onUnstage={() => {
-              const target = selectedFile.path;
-              void reconflictFile(target).then((ok) => {
-                if (ok) clearFile(target);
-              });
-            }}
-            onAcceptSide={(side) => acceptSide(selectedFile.path, side)}
+      <div className={cn("flex min-h-0 flex-1 flex-col gap-2.5", minimized && "hidden")}>
+        {/* Text conflicts only: the agent answers with a file body, which is
+            meaningless for a binary or modify/delete conflict, pointless for a
+            worktree copy that already has no markers left, and wrong on a file
+            that is already staged (the conflicted snapshot can linger in cache
+            for one frame while the staged result loads). */}
+        {selectedFile && !state.wholeFile && !state.staged && !state.noMarkers && (
+          <AiConflictResolve
+            path={selectedFile.path}
+            allPaths={aiTargets}
+            runs={aiRuns}
+            // The proposal was landed across the whole file, and nothing snapshots
+            // what was there before it — so discarding resets the file's decisions.
+            onDiscardProposal={clearFile}
           />
-        ) : (
-          <section className="grid flex-1 place-content-center rounded-xl border border-black/5 bg-white text-[13px] text-neutral-400 dark:border-white/5 dark:bg-neutral-800">
-            {t("workspace.emptyState", { operation: t(`operations.${operation.kind}.lower`) })}
-          </section>
         )}
+
+        <div className="flex min-h-0 flex-1 flex-row-reverse gap-2.5">
+          {!listCollapsed && (
+            <ConflictFileList
+              files={model.files}
+              selected={resolver.selected}
+              aiStateFor={(path) => aiRunState(aiRuns.runs[path])}
+              total={model.total}
+              resolved={model.resolvedCount}
+              unresolved={model.unresolved}
+              canStageAll={model.canStageAll}
+              oursSub={model.oursSub}
+              theirsSub={model.theirsSub}
+              onSelect={resolver.select}
+              onAcceptOurs={(p) => acceptSide(p, "ours")}
+              onAcceptTheirs={(p) => acceptSide(p, "theirs")}
+              onStageAll={() => void stageAll()}
+            />
+          )}
+
+          {selectedFile ? (
+            <ConflictEditor
+              // Remount per file so the editor's scroll-to-first-conflict effect
+              // re-runs when a different conflicted file is opened.
+              key={selectedFile.path}
+              file={selectedFile}
+              files={model.files}
+              regions={model.regions}
+              state={state}
+              tooLarge={!!resolver.content?.tooLarge}
+              content={resolver.content && !resolver.content.binary ? resolver.content.content : null}
+              loading={resolver.contentLoading}
+              mode={resolver.mode}
+              onMode={(mode) => {
+                resolver.setMode(mode);
+                setConflictView(mode);
+              }}
+              split={model.split}
+              threeWay={{
+                ...model.threeWay,
+                actions: {
+                  ...model.threeWay.actions,
+                  // Undoing an agent's whole-file rewrite retires its run too.
+                  onUndo: (item) =>
+                    item.rewrite ? clearFile(selectedFile.path) : model.threeWay.actions.onUndo(item),
+                },
+              }}
+              choiceFor={model.choiceFor}
+              oursSub={model.oursSub}
+              theirsSub={model.theirsSub}
+              listCollapsed={listCollapsed}
+              onToggleList={toggleList}
+              onSelectFile={resolver.select}
+              autoNext={autoNext}
+              hasNext={model.hasNext}
+              onToggleAutoNext={toggleAutoNext}
+              onDecide={(idx, dec) => resolver.decide(model.path, idx, dec)}
+              onUndo={(idx) => resolver.undo(model.path, idx)}
+              onMarkResolved={markResolved}
+              onUnstage={() => {
+                const target = selectedFile.path;
+                void reconflictFile(target).then((ok) => {
+                  if (ok) clearFile(target);
+                });
+              }}
+              onAcceptSide={(side) => acceptSide(selectedFile.path, side)}
+            />
+          ) : (
+            <section className="grid flex-1 place-content-center rounded-xl border border-black/5 bg-white text-[13px] text-neutral-400 dark:border-white/5 dark:bg-neutral-800">
+              {t("workspace.emptyState", { operation: t(`operations.${operation.kind}.lower`) })}
+            </section>
+          )}
+        </div>
       </div>
 
       {resolver.confirmAbort && (

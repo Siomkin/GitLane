@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { localized } from "@/lib/i18n";
-import { fileWriteGuard } from "@/lib/advancedRepoState";
+import { fileWriteGuard, operationFileGuard } from "@/lib/advancedRepoState";
 import { remoteUnavailableLabel, useIsRemoteRepo } from "@/hooks/useIsRemoteRepo";
 import type { DiscardFilePreview } from "@/lib/api";
 import { basename } from "@/lib/paths";
@@ -45,6 +45,7 @@ export function WorkingFileMenu({
   const stashFile = useRepo((s) => s.stashFile);
   const repoPath = useRepo((s) => s.summary?.path ?? null);
   const changes = useRepo((s) => s.changes);
+  const operation = useRepo((s) => s.operation);
   const { path, discard } = menu;
   const fileName = basename(path);
   const copyCluster = useCopyCluster(path);
@@ -54,7 +55,8 @@ export function WorkingFileMenu({
   const entry = lookupWorkingEntry(changes.unstaged, changes.staged, path, discard.staged);
   const untracked = entry?.status === "U";
   const renamed = entry?.status === "R";
-  const fileGuard = fileWriteGuard(entry, changes);
+  const fileGuard =
+    (discard.staged ? operationFileGuard(operation, [path]) : null) ?? fileWriteGuard(entry, changes);
   const deferred = uncommittedFileMenuActions(entry);
 
   const { staged } = discard;

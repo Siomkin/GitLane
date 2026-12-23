@@ -57,7 +57,10 @@
       "rebase": "continue rebase",
       "cherry-pick": "continue cherry-pick",
       "revert": "continue revert"
-    }
+    },
+    "browseRepo": "Browse repo",
+    "backToConflicts": "Back to conflicts",
+    "resume": "Resume resolving ({{count}})"
   },
   "advisory": {
     "applyMailbox": {
@@ -119,9 +122,12 @@
       "staged": "Resolved and staged",
       "ready": "All conflicts resolved — stage to finish this file",
       "progress_one": "{{decided}} of {{count}} conflict resolved",
-      "progress_other": "{{decided}} of {{count}} conflicts resolved"
+      "progress_other": "{{decided}} of {{count}} conflicts resolved",
+      "pending": "non-conflicting changes pending: {{count}} (apply or ignore to stage)"
     },
     "mode": {
+      "label": "View",
+      "threeWay": "3-Way",
       "split": "Side by side",
       "inline": "Inline"
     },
@@ -145,6 +151,24 @@
       "binaryTitle": "Binary file — no line-level merge",
       "bothChangedDetail": "Both sides changed {{name}}. Choose which version to keep.",
       "resolvedExternally": "Resolved this file in another tool?"
+    },
+    "markResolvedAndNext": "Mark resolved & next",
+    "autoNext": "Auto-next file",
+    "fileSwitcher": "Conflicted file",
+    "filesLeft": "{{count}} left",
+    "showList": "Show the conflicted files list",
+    "hideList": "Hide the conflicted files list",
+    "tools": {
+      "applyNonConflicting": "Apply non-conflicting ({{count}})",
+      "allLeft": "All Left",
+      "allLeftTitle": "Take Yours for every unresolved conflict and apply its non-conflicting changes",
+      "allRight": "All Right",
+      "allRightTitle": "Take Theirs for every unresolved conflict and apply its non-conflicting changes",
+      "base": "Base",
+      "baseTitle": "Show the common ancestor of the focused conflict",
+      "conflictCounter": "Conflict {{current}} of {{total}}",
+      "previousConflict": "Previous conflict",
+      "nextConflict": "Next conflict"
     }
   },
   "inline": {
@@ -166,7 +190,7 @@
     "acceptAll": "Accept all",
     "selectWholeBlock": "Select whole conflict block",
     "toggleLine": "Toggle line selection",
-    "output": "Output",
+    "output": "Result",
     "outputHint": "merged result — tick lines from A or B, or edit below",
     "conflictCounter": "conflict {{current}} of {{total}}",
     "previousConflict": "Previous conflict",
@@ -183,6 +207,57 @@
     "placeholder": "Type a merged result…",
     "mergedFileAria": "Merged file resolution",
     "conflictAria": "Conflict {{number}} resolution"
+  },
+  "threeWay": {
+    "yours": "Yours",
+    "theirs": "Theirs",
+    "result": "Result",
+    "editable": "editable",
+    "unresolved": "{{count}} unresolved",
+    "rewrittenFile": "Whole file rewritten by the agent · editable",
+    "conflictOpen": "Conflict {{number}} of {{total}} · Base shown · click » / « or edit",
+    "conflictOpenNoBase": "Conflict {{number}} of {{total}} · click » / « or type",
+    "conflictResolved": "Conflict {{number}} resolved · {{how}}",
+    "how": {
+      "ours": "took Yours",
+      "theirs": "took Theirs",
+      "both": "kept both",
+      "custom": "edited"
+    },
+    "both": "Both",
+    "undo": "Undo",
+    "pendingOurs": "Non-conflicting addition from Yours (+{{count}})",
+    "pendingTheirs": "Non-conflicting addition from Theirs (+{{count}})",
+    "apply": "Apply",
+    "decideFirst": "Apply or ignore this change before editing it",
+    "typeResult": "Type a merged result…",
+    "conflictAria": "Conflict {{number}} result",
+    "linesAria": "Result lines {{from}} to {{to}}",
+    "accept": {
+      "ours": "Accept Yours",
+      "theirs": "Accept Theirs"
+    },
+    "applyChange": {
+      "ours": "Apply this change from Yours",
+      "theirs": "Apply this change from Theirs"
+    },
+    "ignoreConflict": {
+      "ours": "Ignore Yours (keeps Theirs)",
+      "theirs": "Ignore Theirs (keeps Yours)"
+    },
+    "ignoreChange": {
+      "ours": "Ignore this change from Yours",
+      "theirs": "Ignore this change from Theirs"
+    }
+  },
+  "base": {
+    "badge": "Base",
+    "title": "Common ancestor",
+    "conflict": "Conflict {{current}} of {{total}}",
+    "close": "Hide the common ancestor",
+    "none": "Both sides added this file, so it has no common ancestor.",
+    "empty": "The common ancestor has no lines here.",
+    "unavailable": "The common ancestor isn't available for this conflict."
   },
   "workspace": {
     "emptyState": "No conflicts left to resolve — continue the {{operation}}.",
@@ -211,7 +286,7 @@
     "resolveButtonAria": "{{label}} — resolve this conflict with an agent",
     "resolveMenu": "Resolve with",
     "preparing": "Preparing files for {{agent}}…",
-    "resolvedNotice": "{{agent}} resolved {{name}} — review it in Output, then apply.",
+    "resolvedNotice": "{{agent}} resolved {{name}} — review it in Result, then apply.",
     "errors": {
       "missingFile": "The agent didn't return this file.",
       "incompleteResolution": "The agent didn't resolve every conflict in this file.",

@@ -171,6 +171,19 @@
     "collapseSectionAria": "{{title}} を折りたたむ ({{count}})",
     "expandSectionAria": "{{title}} を展開 ({{count}})"
   },
+  "conflicted": {
+    "resolve": "解決",
+    "resolveAria": "{{path}} のコンフリクトを解決",
+    "openResolver": "解決画面を開く",
+    "draft": "下書き保存済み",
+    "draftCount": "下書き保存済み ({{decided}}/{{total}})",
+    "gateTitle": "残りのコンフリクト: {{count}}",
+    "gateBody": "残りのファイルを解決してステージし、操作を完了してください。",
+    "gateDoneTitle": "すべてのコンフリクトを解決しました",
+    "gateDoneBody": "操作を完了してコミットを作成してください。",
+    "gateResume": "コンフリクトの解決を再開",
+    "gateFinish": "操作を完了"
+  },
   "changesWorkspace": {
     "summaryAria": "AI による変更の説明",
     "aiDescription": "AI による説明",

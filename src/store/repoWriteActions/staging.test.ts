@@ -5,7 +5,7 @@
 
 import { emptyIpcInvoke } from "@/test/ipcFixtures";
 import { emptyAdvancedState } from "@/lib/advancedRepoState";
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { afterEach, describe, it, expect, beforeEach, vi } from "vitest";
 
 // Mock the IPC boundary so the store's async actions run headlessly. `vi.mock`
 // is hoisted above the import below; `vi.hoisted` makes `invokeMock` exist in time.
@@ -539,5 +539,54 @@ describe("repo store — write-error recovery targets the owning repo", () => {
     } finally {
       useUi.setState({ showToast: originalShowToast });
     }
+  });
+});
+
+describe("repo store — index writes during a merge", () => {
+  const change = (path: string) => ({ path, status: "M" as const, add: 1, del: 0, binary: false });
+  const setup = (conflicted: string[]) =>
+    useRepo.setState({
+      changes: {
+        staged: [change("done.ts"), change("own.ts")],
+        unstaged: [change("other.ts")],
+        conflicted: conflicted.map(change),
+        advanced: emptyAdvancedState,
+      },
+      operation: {
+        kind: "merge",
+        canSkip: false,
+        files: ["done.ts", ...conflicted].map((path) => ({ path, kind: "text", deletedSide: "", resolved: path === "done.ts" })),
+      },
+    });
+  const called = (cmd: string) => invokeMock.mock.calls.some(([name]) => name === cmd);
+  afterEach(() => useRepo.setState({ operation: null }));
+
+  it("refuses the whole-tree writes that would end it", async () => {
+    setup([]);
+    await useRepo.getState().unstageAll();
+    await useRepo.getState().stash();
+    expect(called("unstage_all") || called("stash_push") || called("stash")).toBe(false);
+  });
+
+  it("refuses Stage all only while conflicts remain", async () => {
+    setup(["open.ts"]);
+    await useRepo.getState().stageAll();
+    expect(called("stage_all")).toBe(false);
+    setup([]);
+    await useRepo.getState().stageAll();
+    expect(called("stage_all")).toBe(true);
+  });
+
+  it("keeps a resolved file in the index, and still unstages the others", async () => {
+    setup([]);
+    const store = useRepo.getState();
+    await store.unstageFile("done.ts");
+    await store.unstagePaths(["own.ts", "done.ts"]);
+    await store.stashFile("done.ts");
+    await store.discardFile("/repo", "done.ts", null, true, "s");
+    await store.applyLineRange("done.ts", true, []);
+    expect(["unstage_files", "stash_paths", "discard_file", "apply_line_range"].filter(called)).toEqual([]);
+    await store.unstageFile("own.ts");
+    expect(called("unstage_files")).toBe(true);
   });
 });

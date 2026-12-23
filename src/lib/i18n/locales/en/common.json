@@ -139,6 +139,10 @@
     "sparseGuard": "{{message}}. Expand the sparse checkout or use git add --sparse.",
     "outsideSparse": "Outside sparse checkout. Expand the sparse checkout or use git add --sparse.",
     "submoduleStatusGuard": "Submodule: {{status}}. Use the terminal for submodule updates.",
+    "stageAllConflicts": "Resolve the conflicts first. Stage all would also stage files that still have conflict markers.",
+    "operationOpen": "A merge or other operation is still open. Finish it first, or this would drop it.",
+    "operationFile": "This file belongs to the open merge or other operation. Unstage it from the conflict view.",
+    "discardAllOperation": "A merge or other operation is still open. Finish or abort it before using Discard all.",
     "discardAllUnborn": "Discard all is unavailable before the first commit. Unstage or remove files individually, or use the terminal.",
     "discardAllSparse": "Sparse checkout is enabled. Disable sparse checkout before using Discard all, or use the terminal."
   },

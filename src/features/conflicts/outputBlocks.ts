@@ -3,6 +3,7 @@
 // picked lines.
 
 import type { OutputRow } from "./conflictModel";
+import { stripCr } from "./three-way/lineDiff";
 
 export type OutputBlock =
   /** A run of context lines; `startNo` is the first one's merged-file number. */
@@ -15,7 +16,7 @@ export type OutputBlock =
       startNo: number;
       /** No decision yet — an empty field must not count as "dropped both". */
       open: boolean;
-      text: string;
+      lines: string[];
     };
 
 /** Collapse consecutive output rows that belong to one conflict into a hunk
@@ -35,7 +36,7 @@ export function groupOutputBlocks(rows: OutputRow[]): OutputBlock[] {
         conflictNo: row.conflictNo,
         startNo: nextNo,
         open: !row.dropped,
-        text: "",
+        lines: [],
       });
       i += 1;
       continue;
@@ -48,7 +49,8 @@ export function groupOutputBlocks(rows: OutputRow[]): OutputBlock[] {
         const next = rows[i];
         if (next.kind !== "line" || next.regionIdx !== regionIdx) break;
         if (!next.removable && next.side !== "ai") break;
-        lines.push(next.text);
+        // The field drops every CR; a value that kept them would never match it.
+        lines.push(stripCr(next.text));
         i += 1;
       }
       conflictNo += 1;
@@ -58,7 +60,7 @@ export function groupOutputBlocks(rows: OutputRow[]): OutputBlock[] {
         conflictNo,
         startNo,
         open: false,
-        text: lines.join("\n"),
+        lines,
       });
       nextNo = startNo + lines.length;
       continue;
@@ -70,10 +72,4 @@ export function groupOutputBlocks(rows: OutputRow[]): OutputBlock[] {
     i += 1;
   }
   return blocks;
-}
-
-/** Textarea value → custom-resolution lines. Empty means "keep nothing". */
-export function splitOutputLines(text: string): string[] {
-  if (text === "") return [];
-  return text.split("\n");
 }

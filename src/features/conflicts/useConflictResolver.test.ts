@@ -16,7 +16,6 @@ import type { HunkChoice } from "./conflictModel";
 import type { OperationState } from "@/store/repo";
 
 const wholeOf = (c: HunkChoice | undefined) => (c?.kind === "whole" ? c.decision : undefined);
-const selectionOf = (c: HunkChoice | undefined) => (c?.kind === "lines" ? c.selection : undefined);
 const customOf = (c: HunkChoice | undefined) => (c?.kind === "custom" ? c.lines : undefined);
 
 const MARKERS = "start\n<<<<<<< HEAD\nour line\n=======\ntheir line\n>>>>>>> feat\nend\n";
@@ -298,7 +297,7 @@ describe("useConflictResolver — stale-decision invalidation (GL-180)", () => {
     await flush();
     act(() => {
       result.current.decide("a.txt", 1, "ours");
-      result.current.setLineSelection("a.txt", 3, new Set(["b:0"]));
+      result.current.setCustomResolution("a.txt", 3, ["merged"]);
     });
 
     // A plain watcher refresh: fresh operation object, unchanged file content.
@@ -306,20 +305,20 @@ describe("useConflictResolver — stale-decision invalidation (GL-180)", () => {
     await flush();
 
     expect(wholeOf(result.current.choices["a.txt::1"])).toBe("ours");
-    expect(selectionOf(result.current.choices["a.txt::3"])).toEqual(new Set(["b:0"]));
+    expect(customOf(result.current.choices["a.txt::3"])).toEqual(["merged"]);
   });
 
-  it("drops line picks bound to a changed hunk", async () => {
+  it("drops typed lines bound to a changed hunk", async () => {
     serveConflictFile(TWO_HUNKS);
     const { result, rerender } = renderResolver(op([{ path: "a.txt" }]));
     await flush();
-    act(() => result.current.setLineSelection("a.txt", 1, new Set(["a:0", "b:0"])));
+    act(() => result.current.setCustomResolution("a.txt", 1, ["merged"]));
 
     serveConflictFile(TWO_HUNKS_FIRST_EDITED);
     rerender({ operation: op([{ path: "a.txt" }]), repoPath: "/repo" });
     await flush();
 
-    // Stale picks reference lines that may no longer exist in the new hunk.
+    // They merged two versions that no longer exist.
     expect(result.current.choices["a.txt::1"]).toBeUndefined();
   });
 
@@ -443,19 +442,6 @@ describe("useConflictResolver — facade identity (GL-178)", () => {
     expect(result.current).toBe(before);
   });
 
-  it("a line selection supersedes a prior whole-hunk decision (and vice versa)", async () => {
-    const { result } = renderResolver(op([{ path: "a.txt" }]));
-    await flush();
-
-    act(() => result.current.decide("a.txt", 1, "ours"));
-    act(() => result.current.setLineSelection("a.txt", 1, new Set(["b:0"])));
-    // The picks own the hunk now — the cell holds exactly one choice.
-    expect(result.current.choices["a.txt::1"]).toMatchObject({ kind: "lines" });
-
-    act(() => result.current.decide("a.txt", 1, "theirs"));
-    expect(wholeOf(result.current.choices["a.txt::1"])).toBe("theirs");
-  });
-
   it("a whole-hunk decision drops a prior custom rewrite", async () => {
     const { result } = renderResolver(op([{ path: "a.txt" }]));
     await flush();
@@ -466,20 +452,13 @@ describe("useConflictResolver — facade identity (GL-178)", () => {
     expect(wholeOf(result.current.choices["a.txt::1"])).toBe("ours");
   });
 
-  it("switching a cell whole → lines → custom → undo leaves no residue", async () => {
-    // Exactly what the four parallel maps could get wrong: each switch had to
-    // clear the other three, and a missed clear left a stale whole-hunk
-    // decision, pick set, or rewrite behind the newest choice. One map makes
-    // the cell hold exactly one variant — then nothing at all.
+  it("switching a cell whole → custom → undo leaves no residue", async () => {
     serveConflictFile(TWO_HUNKS);
     const { result } = renderResolver(op([{ path: "a.txt" }]));
     await flush();
 
     act(() => result.current.decide("a.txt", 1, "ours"));
     expect(result.current.choices["a.txt::1"]).toMatchObject({ kind: "whole", decision: "ours" });
-
-    act(() => result.current.setLineSelection("a.txt", 1, new Set(["a:0"])));
-    expect(result.current.choices["a.txt::1"]).toMatchObject({ kind: "lines" });
 
     act(() => result.current.setCustomResolution("a.txt", 1, ["merged"]));
     expect(result.current.choices["a.txt::1"]).toMatchObject({ kind: "custom", lines: ["merged"] });
@@ -497,5 +476,57 @@ describe("useConflictResolver — facade identity (GL-178)", () => {
     act(() => result.current.decide("a.txt", 1, "ours"));
     expect(result.current).not.toBe(before);
     expect(wholeOf(result.current.choices["a.txt::1"])).toBe("ours");
+  });
+});
+
+describe("useConflictResolver — one-side changes", () => {
+  // Yours added "left" on top and Theirs added "right" at the end.
+  const STAGES = {
+    base: "start\nold\nend\nmid\n",
+    ours: "left\nstart\nour line\nend\nmid\n",
+    theirs: "start\ntheir line\nend\nmid\nright\n",
+  };
+  const content = `left\n${MARKERS}mid\nright\n`;
+  const serve = (text: string) =>
+    invokeMock.mockImplementation((cmd: string, args?: Record<string, unknown>) =>
+      Promise.resolve(
+        cmd === "conflict_file"
+          ? { path: args?.file, content: text, binary: false, tooLarge: false, ...STAGES }
+          : null,
+      ),
+    );
+  const open = async () => {
+    serve(content);
+    const view = renderResolver(op([{ path: "a.txt" }]));
+    await flush();
+    return view;
+  };
+
+  it("takeAll decides the open conflicts and applies that side's changes", async () => {
+    const { result } = await open();
+    act(() => result.current.takeAll("a.txt", "ours"));
+    expect(Object.values(result.current.choices).map(wholeOf)).toEqual(["ours"]);
+    // Only the change Yours made: the incoming one stays for the user.
+    expect(result.current.blockEdits["a.txt"].blocks).toEqual({ 0: { kind: "apply" } });
+
+    act(() => result.current.applyPending("a.txt"));
+    expect(Object.keys(result.current.blockEdits["a.txt"].blocks)).toHaveLength(2);
+  });
+
+  it("takeAll keeps a conflict the user already resolved", async () => {
+    const { result } = await open();
+    act(() => result.current.setCustomResolution("a.txt", 1, ["mine"]));
+    act(() => result.current.takeAll("a.txt", "theirs"));
+    expect(customOf(result.current.choices["a.txt::1"])).toEqual(["mine"]);
+  });
+
+  it("forgets them when the file changes on disk", async () => {
+    const { result } = await open();
+    act(() => result.current.applyPending("a.txt"));
+    serve(content.replace("mid", "mid edited"));
+    await act(async () => {
+      await result.current.revalidate("a.txt");
+    });
+    expect(result.current.blockEdits["a.txt"]?.blocks ?? {}).toEqual({});
   });
 });

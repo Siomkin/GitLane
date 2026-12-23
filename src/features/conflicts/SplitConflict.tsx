@@ -3,7 +3,6 @@ import type { RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { VirtualLines } from "@/components/ui/VirtualLines";
 import { cn } from "@/lib/cn";
-import type { FileEdit } from "./conflict-workspace/conflictWorkspaceModel";
 import { tokenize, type LineEditor } from "./conflictModel";
 import { lineNoWidth, Tokens } from "./ConflictLine";
 import { OutputHunk } from "./OutputHunk";
@@ -36,6 +35,13 @@ const revealRegion = (refs: RefObject<HTMLDivElement | null>[], regionIdx: numbe
     }
   });
 };
+
+/** The whole-file Output editor: its lines and the two things to do to them. */
+export interface FileEdit {
+  lines: string[];
+  onEdit: (lines: string[]) => void;
+  onUndo: () => void;
+}
 
 const OUT_ROW = "grid grid-cols-[max(40px,calc(var(--line-no)+6px))_1fr] items-center font-mono text-[12px] leading-[20px]";
 
@@ -203,9 +209,9 @@ export const SplitConflict = ({
             <OutputHunk
               open={false}
               startNo={1}
-              text={fileEdit.text}
+              lines={fileEdit.lines}
               onUndo={fileEdit.onUndo}
-              onEdit={(lines) => fileEdit.onEdit(lines.join("\n"))}
+              onEdit={fileEdit.onEdit}
             />
           ) : (
             // One child, so each run of lines watches one element for shifts instead of every block.
@@ -218,7 +224,7 @@ export const SplitConflict = ({
                     regionIdx={block.regionIdx}
                     open={block.open}
                     startNo={block.startNo}
-                    text={block.text}
+                    lines={block.lines}
                     onTakeBlock={(which) => onTakeBlock(block.regionIdx, which)}
                     onUndo={() => onUndo(block.regionIdx)}
                     onEdit={(lines) => onEditOutput(block.regionIdx, lines)}

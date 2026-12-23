@@ -9,7 +9,7 @@ import { VirtualLines } from "@/components/ui/VirtualLines";
 import { cn } from "@/lib/cn";
 import { MONO_FONT } from "@/lib/ui";
 import { tokenize } from "./conflictModel";
-import { splitOutputLines } from "./outputBlocks";
+import { erasesBlankLine, typedLines } from "./three-way/blockEdits";
 
 const LINE_H = 20;
 const PAD_Y = 4;
@@ -21,7 +21,7 @@ export function OutputHunk({
   regionIdx,
   open,
   startNo,
-  text,
+  lines: value,
   onTakeBlock,
   onUndo,
   onEdit,
@@ -34,7 +34,8 @@ export function OutputHunk({
   open: boolean;
   /** Merged-file line number of the first row in this hunk. */
   startNo: number;
-  text: string;
+  /** What the hunk keeps, without line endings. */
+  lines: string[];
   onTakeBlock?: (which: "a" | "b" | "both") => void;
   onUndo: () => void;
   onEdit: (lines: string[]) => void;
@@ -45,7 +46,8 @@ export function OutputHunk({
   const backdropRef = useRef<HTMLPreElement>(null);
   const gutterRef = useRef<HTMLDivElement>(null);
 
-  const lines = useMemo(() => (text === "" ? [""] : text.split("\n")), [text]);
+  const text = useMemo(() => value.join("\n"), [value]);
+  const lines = useMemo(() => (value.length === 0 ? [""] : value), [value]);
   const displayCount = Math.max(lines.length, open ? 3 : 1);
   const displayLines = useMemo(() => {
     const out = lines.slice();
@@ -64,7 +66,8 @@ export function OutputHunk({
   };
 
   const highlighted = text !== "";
-  const height = displayCount * LINE_H + PAD_Y * 2;
+  // The 2 is the box's own border.
+  const height = displayCount * LINE_H + PAD_Y * 2 + 2;
   const lastNo = startNo + displayCount - 1;
   const gutterWidth = `${Math.max(2, String(lastNo).length)}ch`;
 
@@ -162,7 +165,12 @@ export function OutputHunk({
           <textarea
             ref={taRef}
             value={text}
-            onChange={(e) => onEdit(splitOutputLines(e.target.value))}
+            onChange={(e) => onEdit(typedLines(e.target.value, value))}
+            onKeyDown={(e) => {
+              if (!erasesBlankLine(e.key, value)) return;
+              e.preventDefault();
+              onEdit([]);
+            }}
             onScroll={syncScroll}
             spellCheck={false}
             wrap="off"

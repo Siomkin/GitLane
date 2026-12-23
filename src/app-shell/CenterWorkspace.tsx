@@ -2,7 +2,6 @@ import { useTranslation } from "react-i18next";
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import { ErrorFallback } from "@/components/ui/ErrorFallback";
 import { ChangesWorkspace } from "@/features/changes/changes-workspace";
-import { ConflictWorkspace } from "@/features/conflicts";
 import { HistoryInspectWorkspace } from "@/features/history-inspect";
 import { HistoryWorkspace } from "@/features/graph/HistoryWorkspace";
 import { PullRequestDetail } from "@/features/pull-requests/PullRequestDetail";
@@ -23,7 +22,7 @@ const backToGraph = () => void returnToGraphGuarded();
 
 /** The center pane: maps the derived view key to its workspace and wraps every
  * one of them in a single error boundary, so a render-time crash in any
- * (History/Changes/Review/PR/Conflict/…) is contained to the center pane — the
+ * (History/Changes/Review/PR/…) is contained to the center pane — the
  * toolbar, side panels, and terminal stay interactive.
  *
  * Scope note: the boundary catches *render/commit-time* throws only. An
@@ -82,7 +81,8 @@ export const CenterWorkspace = () => {
 const workspaceFor = (view: CenterViewKey, backToGraph: () => void) => {
   switch (view) {
     case "conflict":
-      return <ConflictWorkspace />;
+      // Mounted by App above the grid, so minimizing it keeps the drafts.
+      return null;
     case "pulls":
       return <PullRequestDetail />;
     case "inspect":

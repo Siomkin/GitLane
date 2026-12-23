@@ -57,7 +57,10 @@
       "rebase": "リベースを続行",
       "cherry-pick": "チェリーピックを続行",
       "revert": "リバートを続行"
-    }
+    },
+    "browseRepo": "リポジトリを表示",
+    "backToConflicts": "コンフリクトに戻る",
+    "resume": "解決を再開 ({{count}})"
   },
   "advisory": {
     "applyMailbox": {
@@ -119,9 +122,12 @@
       "staged": "解決してステージ済み",
       "ready": "すべてのコンフリクトが解決されました。ステージするとこのファイルは完了です",
       "progress_one": "コンフリクト{{count}}件中{{decided}}件を解決済み",
-      "progress_other": "コンフリクト{{count}}件中{{decided}}件を解決済み"
+      "progress_other": "コンフリクト{{count}}件中{{decided}}件を解決済み",
+      "pending": "競合しない変更が未処理: {{count}} 件 (ステージするには適用または無視)"
     },
     "mode": {
+      "label": "表示",
+      "threeWay": "3-Way",
       "split": "左右に並べて表示",
       "inline": "インライン"
     },
@@ -145,6 +151,24 @@
       "binaryTitle": "バイナリファイル — 行単位のマージはできません",
       "bothChangedDetail": "両方の側で {{name}} が変更されています。残すバージョンを選択してください。",
       "resolvedExternally": "このファイルを別のツールで解決しましたか？"
+    },
+    "markResolvedAndNext": "解決済みにして次へ",
+    "autoNext": "次のファイルへ自動移動",
+    "fileSwitcher": "コンフリクト中のファイル",
+    "filesLeft": "残り {{count}}",
+    "showList": "コンフリクトファイル一覧を表示",
+    "hideList": "コンフリクトファイル一覧を隠す",
+    "tools": {
+      "applyNonConflicting": "競合しない変更を適用 ({{count}})",
+      "allLeft": "すべて左",
+      "allLeftTitle": "未解決のコンフリクトすべてで自分側を採用し、自分側の競合しない変更を適用",
+      "allRight": "すべて右",
+      "allRightTitle": "未解決のコンフリクトすべてで相手側を採用し、相手側の競合しない変更を適用",
+      "base": "ベース",
+      "baseTitle": "現在のコンフリクトの共通祖先を表示",
+      "conflictCounter": "コンフリクト {{current}} / {{total}}",
+      "previousConflict": "前のコンフリクト",
+      "nextConflict": "次のコンフリクト"
     }
   },
   "inline": {
@@ -166,7 +190,7 @@
     "acceptAll": "すべて採用",
     "selectWholeBlock": "コンフリクトブロック全体を選択",
     "toggleLine": "行の選択を切り替え",
-    "output": "出力",
+    "output": "結果",
     "outputHint": "マージ結果 — A または B の行にチェックを入れるか、下で編集してください",
     "conflictCounter": "コンフリクト {{current}} / {{total}}",
     "previousConflict": "前のコンフリクト",
@@ -183,6 +207,57 @@
     "placeholder": "マージ結果を入力…",
     "mergedFileAria": "マージ済みファイルの解決内容",
     "conflictAria": "コンフリクト {{number}} の解決内容"
+  },
+  "threeWay": {
+    "yours": "自分",
+    "theirs": "相手",
+    "result": "結果",
+    "editable": "編集可能",
+    "unresolved": "未解決 {{count}}",
+    "rewrittenFile": "エージェントがファイル全体を書き換えました · 編集可能",
+    "conflictOpen": "コンフリクト {{number}} / {{total}} · ベースを表示中 · » / « をクリックまたは編集",
+    "conflictOpenNoBase": "コンフリクト {{number}} / {{total}} · » / « をクリックまたは入力",
+    "conflictResolved": "コンフリクト {{number}} 解決済み · {{how}}",
+    "how": {
+      "ours": "自分側を採用",
+      "theirs": "相手側を採用",
+      "both": "両方を保持",
+      "custom": "編集済み"
+    },
+    "both": "両方",
+    "undo": "元に戻す",
+    "pendingOurs": "自分側の競合しない追加 (+{{count}})",
+    "pendingTheirs": "相手側の競合しない追加 (+{{count}})",
+    "apply": "適用",
+    "decideFirst": "編集する前に、この変更を適用するか無視してください",
+    "typeResult": "マージ結果を入力…",
+    "conflictAria": "コンフリクト {{number}} の結果",
+    "linesAria": "結果の {{from}}〜{{to}} 行",
+    "accept": {
+      "ours": "自分側を採用",
+      "theirs": "相手側を採用"
+    },
+    "applyChange": {
+      "ours": "自分側のこの変更を適用",
+      "theirs": "相手側のこの変更を適用"
+    },
+    "ignoreConflict": {
+      "ours": "自分側を無視 (相手側を保持)",
+      "theirs": "相手側を無視 (自分側を保持)"
+    },
+    "ignoreChange": {
+      "ours": "自分側のこの変更を無視",
+      "theirs": "相手側のこの変更を無視"
+    }
+  },
+  "base": {
+    "badge": "ベース",
+    "title": "共通祖先",
+    "conflict": "コンフリクト {{current}} / {{total}}",
+    "close": "共通祖先を隠す",
+    "none": "両側でこのファイルが追加されたため、共通祖先はありません。",
+    "empty": "共通祖先にはこの部分の行がありません。",
+    "unavailable": "このコンフリクトの共通祖先は利用できません。"
   },
   "workspace": {
     "emptyState": "解決が必要なコンフリクトは残っていません。{{operation}}を続行してください。",
@@ -211,7 +286,7 @@
     "resolveButtonAria": "{{label}} — このコンフリクトをエージェントで解決",
     "resolveMenu": "解決に使うエージェント",
     "preparing": "{{agent}} 用にファイルを準備中…",
-    "resolvedNotice": "{{agent}} が {{name}} を解決しました。「出力」で確認してから適用してください。",
+    "resolvedNotice": "{{agent}} が {{name}} を解決しました。「結果」で確認してから適用してください。",
     "errors": {
       "missingFile": "エージェントからこのファイルが返されませんでした。",
       "incompleteResolution": "エージェントは、このファイルのすべてのコンフリクトを解決していません。",

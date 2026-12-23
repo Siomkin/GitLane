@@ -1,6 +1,6 @@
 // Which workspace owns the center pane — the single encoding of the app's
 // priority-ordered view machine. An active conflict operation supersedes
-// everything (the repo is in a blocking state); the PR view follows the tab;
+// everything until the user minimizes it to browse the repo; the PR view follows the tab;
 // a history inspection (compare / file history) and the stacked review are
 // overlays raised on top of whichever tab is active; the changes tab splits
 // into the multi-file vs single-file review; and a committed file opened from
@@ -33,7 +33,8 @@ export type CenterViewKey =
   | "history";
 
 export interface CenterViewInput {
-  /** An active merge/rebase/cherry-pick/revert (repo store `operation`). */
+  /** An active merge/rebase/cherry-pick/revert (repo store `operation`) whose
+   * workspace is not minimized. */
   inConflict: boolean;
   /** The toolbar tab (ui store `leftTab`). */
   leftTab: LeftTab;
@@ -69,10 +70,10 @@ export function deriveCenterView(input: CenterViewInput): CenterViewKey {
  * view input is added here once rather than at every caller. */
 export function centerViewInputOf(
   repo: Pick<RepoDataState, "operation" | "compare" | "fileHistory" | "fileView" | "selectedFile">,
-  ui: Pick<ViewRoutingSlice, "leftTab" | "stackedReview" | "changesAll">,
+  ui: Pick<ViewRoutingSlice, "leftTab" | "stackedReview" | "changesAll" | "conflictMinimized">,
 ): CenterViewInput {
   return {
-    inConflict: !!repo.operation,
+    inConflict: !!repo.operation && ui.conflictMinimized?.kind !== repo.operation.kind,
     leftTab: ui.leftTab,
     comparing: !!repo.compare,
     fileHistoryOpen: !!repo.fileHistory,

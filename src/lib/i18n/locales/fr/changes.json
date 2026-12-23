@@ -171,6 +171,19 @@
     "collapseSectionAria": "Replier {{title}} ({{count}})",
     "expandSectionAria": "Déplier {{title}} ({{count}})"
   },
+  "conflicted": {
+    "resolve": "Résoudre",
+    "resolveAria": "Résoudre le conflit dans {{path}}",
+    "openResolver": "Ouvrir la résolution",
+    "draft": "brouillon enregistré",
+    "draftCount": "brouillon enregistré ({{decided}}/{{total}})",
+    "gateTitle": "Conflits restants : {{count}}",
+    "gateBody": "Résolvez et indexez les fichiers restants pour terminer l’opération.",
+    "gateDoneTitle": "Tous les conflits sont résolus",
+    "gateDoneBody": "Terminez l’opération pour créer son commit.",
+    "gateResume": "Reprendre la résolution des conflits",
+    "gateFinish": "Terminer l’opération"
+  },
   "changesWorkspace": {
     "summaryAria": "Description IA des modifications",
     "aiDescription": "Description IA",

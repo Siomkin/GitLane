@@ -57,7 +57,10 @@
       "rebase": "continuer le rebase",
       "cherry-pick": "continuer le cherry-pick",
       "revert": "continuer le revert"
-    }
+    },
+    "browseRepo": "Parcourir le dépôt",
+    "backToConflicts": "Retour aux conflits",
+    "resume": "Reprendre la résolution ({{count}})"
   },
   "advisory": {
     "applyMailbox": {
@@ -119,9 +122,12 @@
       "staged": "Résolu et indexé",
       "ready": "Tous les conflits sont résolus — indexez pour terminer ce fichier",
       "progress_one": "Conflit résolu : {{decided}} sur {{count}}",
-      "progress_other": "Conflits résolus : {{decided}} sur {{count}}"
+      "progress_other": "Conflits résolus : {{decided}} sur {{count}}",
+      "pending": "modifications sans conflit en attente : {{count}} (appliquez ou ignorez pour indexer)"
     },
     "mode": {
+      "label": "Affichage",
+      "threeWay": "3 voies",
       "split": "Côte à côte",
       "inline": "En ligne"
     },
@@ -145,6 +151,24 @@
       "binaryTitle": "Fichier binaire — pas de fusion ligne par ligne",
       "bothChangedDetail": "Les deux côtés ont modifié {{name}}. Choisissez la version à conserver.",
       "resolvedExternally": "Vous avez résolu ce fichier dans un autre outil ?"
+    },
+    "markResolvedAndNext": "Marquer résolu et suivant",
+    "autoNext": "Fichier suivant automatique",
+    "fileSwitcher": "Fichier en conflit",
+    "filesLeft": "{{count}} restants",
+    "showList": "Afficher la liste des fichiers en conflit",
+    "hideList": "Masquer la liste des fichiers en conflit",
+    "tools": {
+      "applyNonConflicting": "Appliquer sans conflit ({{count}})",
+      "allLeft": "Tout à gauche",
+      "allLeftTitle": "Prendre votre version pour chaque conflit non résolu et appliquer ses modifications sans conflit",
+      "allRight": "Tout à droite",
+      "allRightTitle": "Prendre la version entrante pour chaque conflit non résolu et appliquer ses modifications sans conflit",
+      "base": "Base",
+      "baseTitle": "Afficher l’ancêtre commun du conflit actif",
+      "conflictCounter": "Conflit {{current}} sur {{total}}",
+      "previousConflict": "Conflit précédent",
+      "nextConflict": "Conflit suivant"
     }
   },
   "inline": {
@@ -183,6 +207,57 @@
     "placeholder": "Saisissez un résultat fusionné…",
     "mergedFileAria": "Résolution du fichier fusionné",
     "conflictAria": "Résolution du conflit {{number}}"
+  },
+  "threeWay": {
+    "yours": "Le vôtre",
+    "theirs": "Entrant",
+    "result": "Résultat",
+    "editable": "modifiable",
+    "unresolved": "{{count}} non résolus",
+    "rewrittenFile": "Fichier entier réécrit par l’agent · modifiable",
+    "conflictOpen": "Conflit {{number}} sur {{total}} · base affichée · cliquez » / « ou modifiez",
+    "conflictOpenNoBase": "Conflit {{number}} sur {{total}} · cliquez » / « ou saisissez",
+    "conflictResolved": "Conflit {{number}} résolu · {{how}}",
+    "how": {
+      "ours": "votre version",
+      "theirs": "version entrante",
+      "both": "les deux conservées",
+      "custom": "modifié"
+    },
+    "both": "Les deux",
+    "undo": "Annuler",
+    "pendingOurs": "Ajout sans conflit de votre version (+{{count}})",
+    "pendingTheirs": "Ajout sans conflit de la version entrante (+{{count}})",
+    "apply": "Appliquer",
+    "decideFirst": "Appliquez ou ignorez cette modification avant de l’éditer",
+    "typeResult": "Saisissez le résultat fusionné…",
+    "conflictAria": "Résultat du conflit {{number}}",
+    "linesAria": "Lignes {{from}} à {{to}} du résultat",
+    "accept": {
+      "ours": "Accepter votre version",
+      "theirs": "Accepter la version entrante"
+    },
+    "applyChange": {
+      "ours": "Appliquer cette modification de votre version",
+      "theirs": "Appliquer cette modification entrante"
+    },
+    "ignoreConflict": {
+      "ours": "Ignorer votre version (garde l’entrante)",
+      "theirs": "Ignorer la version entrante (garde la vôtre)"
+    },
+    "ignoreChange": {
+      "ours": "Ignorer cette modification de votre version",
+      "theirs": "Ignorer cette modification entrante"
+    }
+  },
+  "base": {
+    "badge": "Base",
+    "title": "Ancêtre commun",
+    "conflict": "Conflit {{current}} sur {{total}}",
+    "close": "Masquer l’ancêtre commun",
+    "none": "Les deux côtés ont ajouté ce fichier : il n’a pas d’ancêtre commun.",
+    "empty": "L’ancêtre commun n’a aucune ligne ici.",
+    "unavailable": "L’ancêtre commun n’est pas disponible pour ce conflit."
   },
   "workspace": {
     "emptyState": "Plus aucun conflit à résoudre — poursuivez l’opération ({{operation}}).",

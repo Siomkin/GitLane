@@ -1,9 +1,9 @@
 import { useTranslation } from "react-i18next";
 import {
   discardAllGuardMessage,
-  fileWriteGuard,
-  findGuardedFile,
-  guardedAdvancedWriteMessage,
+  stageAllGuardMessage,
+  stashAllGuardMessage,
+  unstageAllGuardMessage,
 } from "@/lib/advancedRepoState";
 import { remoteUnavailableLabel, useIsRemoteRepo } from "@/hooks/useIsRemoteRepo";
 import { ShortcutId } from "@/lib/shortcuts";
@@ -30,6 +30,7 @@ export function WipContextMenu() {
   const selectedCommits = useRepo((s) => s.selectedCommits);
   const wipSelected = useRepo((s) => s.wipSelected);
   const selectionDiff = useRepo((s) => s.selectionDiff);
+  const operationActive = useRepo((s) => s.operation !== null);
   const stageAll = useRepo((s) => s.stageAll);
   const unstageAll = useRepo((s) => s.unstageAll);
   const stash = useRepo((s) => s.stash);
@@ -38,10 +39,10 @@ export function WipContextMenu() {
 
   const hasStaged = changes.staged.length > 0;
   const hasUnstaged = changes.unstaged.length > 0;
-  const stageAllGuard = fileWriteGuard(findGuardedFile(changes.unstaged, changes), changes);
-  const unstageAllGuard = fileWriteGuard(findGuardedFile(changes.staged, changes), changes);
-  const bulkGuard = guardedAdvancedWriteMessage(changes);
-  const discardGuard = discardAllGuardMessage(changes, summary?.unborn === true);
+  const stageAllGuard = stageAllGuardMessage(changes);
+  const unstageAllGuard = unstageAllGuardMessage(changes, operationActive);
+  const bulkGuard = stashAllGuardMessage(changes, operationActive);
+  const discardGuard = discardAllGuardMessage(changes, summary?.unborn === true, operationActive);
 
   // Groups: commit · stage/unstage · stash · discard. An absent bulk row simply
   // leaves its group empty; the panel skips it rather than the menu having to

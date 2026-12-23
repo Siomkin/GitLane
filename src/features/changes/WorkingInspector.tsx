@@ -19,9 +19,9 @@ import { IncludeFileSection } from "./IncludeFileSection";
 import { StagingSections } from "./StagingSections";
 import { WorkingDisplayPopover } from "./WorkingDisplayPopover";
 import { sortForView } from "./workingChangesModel";
-import { CommitComposer } from "./commit-modal";
+import { CommitComposer, ConflictCommitGate } from "./commit-modal";
+import { ConflictedSection } from "./ConflictedSection";
 import {
-  ChangedFileList,
   FileFilterField,
   filterFilesByName,
   useFileFilter,
@@ -40,6 +40,7 @@ export function WorkingInspector({ onOpenChanges }: { onOpenChanges: (all?: bool
   const ensureWorkingFileSelection = useRepo((state) => state.ensureWorkingFileSelection);
   const guardDirtyFileView = useRepo((state) => state.guardDirtyFileView);
   const summary = useRepo((state) => state.summary);
+  const operation = useRepo((state) => state.operation);
   const view = useUi((state) => state.fileListView);
   const setView = useUi((state) => state.setFileListView);
   const sort = useUi((state) => state.fileListSort);
@@ -68,10 +69,7 @@ export function WorkingInspector({ onOpenChanges }: { onOpenChanges: (all?: bool
   // Whole-tree discard is stricter than staging/stashing: even an in-cone
   // sparse edit is unsafe because the backend must preserve skip-worktree bits.
   const discardAllBlocked =
-    inlineDraftReason ?? discardAllGuardMessage(changes, summary?.unborn === true);
-  // Unmerged paths whose owning operation isn't currently driving the conflict
-  // workspace (e.g. `git am`/`bisect`, or a transient detection failure). Shown
-  // read-only here so they never vanish from the UI.
+    inlineDraftReason ?? discardAllGuardMessage(changes, summary?.unborn === true, operation !== null);
   const conflicted = changes.conflicted ?? EMPTY_CONFLICTED;
   const centerView = useCenterView();
 
@@ -233,32 +231,7 @@ export function WorkingInspector({ onOpenChanges }: { onOpenChanges: (all?: bool
             narrow this section, never erase it — unresolved paths are git state
             the user has to act on, so they can't look absent. */}
         {conflicted.length > 0 && (
-          <div>
-            <div className="mb-1 flex items-center justify-between px-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                {t("workingInspector.conflictsHeading")} (
-                {filtering ? `${fConflicted.length} / ${conflicted.length}` : conflicted.length})
-              </span>
-            </div>
-            <div className="mb-1.5 px-2 text-[12px] text-neutral-400">
-              {t("workingInspector.conflictsHelp")}
-            </div>
-            {fConflicted.length === 0 ? (
-              <div className="px-2 py-1 text-[13px] text-neutral-400">
-                {t("fileList.noFilterMatch")}
-              </div>
-            ) : (
-              <ChangedFileList
-                files={fConflicted}
-                view={view}
-                compact={false}
-                activePath={null}
-                onSelect={() => {}}
-                forceExpanded={filtering}
-                highlight={filter.matchQuery}
-              />
-            )}
-          </div>
+          <ConflictedSection files={fConflicted} total={conflicted.length} view={view} query={filter.matchQuery} />
         )}
 
         {notices.length > 0 && (
@@ -293,7 +266,11 @@ export function WorkingInspector({ onOpenChanges }: { onOpenChanges: (all?: bool
 
       {/* The composer owns its padding — collapsed it is a full-bleed bar. */}
       <div className="max-h-[55%] shrink-0 overflow-auto border-t border-black/5 dark:border-white/5">
-        <CommitComposer />
+        {operation ? (
+          <ConflictCommitGate unresolved={operation.files.filter((file) => !file.resolved).length} />
+        ) : (
+          <CommitComposer />
+        )}
       </div>
     </div>
   );

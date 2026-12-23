@@ -1,6 +1,6 @@
 // Split a whole-file agent proposal back into per-hunk resolutions so they
-// can land in the Output pane as ticks (a side the agent took) or custom
-// hunk text (a rewrite or a drop).
+// can land in the Result pane as a side the agent took or custom hunk text (a
+// rewrite or a drop).
 //
 // Alignment leans on GitLane already knowing where the conflicts are: the
 // context between two hunks is identical in both texts, so whatever the proposal
@@ -8,17 +8,11 @@
 // fails closed — an agent that reformatted untouched context (or dropped a
 // section) breaks the alignment, and a wrong alignment would attribute the wrong
 // lines to a hunk, which is worse than showing none.
-//
-// Applying splits by verdict: a hunk the agent resolved to one side (or both)
-// becomes ticks; a rewrite or a drop has no tick representation and becomes the
-// hunk's custom resolution text instead.
 
 import {
-  deriveSelection,
   parseConflict,
   splitFileLines,
   type ConflictRegion,
-  type LineSelection,
 } from "@/features/conflicts/conflictModel";
 
 export interface HunkProposal {
@@ -95,14 +89,4 @@ export function alignProposal(conflicted: string, proposal: string): HunkProposa
   if (pending) close(lines.length);
   else if (cursor !== lines.length) return null;
   return out;
-}
-
-/** The ticks that express one aligned hunk, or null when the agent's lines are
- * not a side (a rewrite or a drop) — those resolve as custom text instead. */
-export function picksForHunk(hunk: HunkProposal): LineSelection | null {
-  if (hunk.verdict === "rewrote" || hunk.verdict === "dropped") return null;
-  return deriveSelection(
-    { kind: "cf", ours: hunk.ours, theirs: hunk.theirs, base: [], malformed: false },
-    hunk.verdict,
-  );
 }

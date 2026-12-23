@@ -2,14 +2,70 @@
 // user picks individual lines rather than a whole side.
 
 import type {
+  ConflictRegion,
+  HunkChoice,
   LineEditor,
   LineSelection,
   OutputRow,
   PaneRow,
   Region,
   Token,
+  WholeDecision,
 } from "./types";
 import { tokenize } from "./tokenize";
+
+export type EditorSide = "a" | "b";
+
+const sideKeys = (region: ConflictRegion, side: EditorSide): string[] =>
+  (side === "a" ? region.ours : region.theirs).map((_, i) => `${side}:${i}`);
+
+/** The lines ticked for a hunk: its picks, or those a whole side stands for. */
+export function pickSelection(region: ConflictRegion, choice: HunkChoice | undefined): LineSelection {
+  if (choice?.kind === "lines") return choice.selection;
+  const taken = choice?.kind === "whole" ? choice.decision : null;
+  return new Set([
+    ...(taken === "ours" || taken === "both" ? sideKeys(region, "a") : []),
+    ...(taken === "theirs" || taken === "both" ? sideKeys(region, "b") : []),
+  ]);
+}
+
+/** The selection after ticking or unticking one line. */
+export function toggledLine(current: LineSelection, side: EditorSide, lineIdx: number): LineSelection {
+  const next = new Set(current);
+  const key = `${side}:${lineIdx}`;
+  if (!next.delete(key)) next.add(key);
+  return next;
+}
+
+/** The selection after switching one side's whole block on or off. */
+export function withBlock(
+  current: LineSelection,
+  region: ConflictRegion,
+  side: EditorSide,
+  on: boolean,
+): LineSelection {
+  const next = new Set(current);
+  for (const key of sideKeys(region, side)) {
+    if (on) next.add(key);
+    else next.delete(key);
+  }
+  return next;
+}
+
+/** The whole side a selection amounts to, so every view names it the same way;
+ * null when it is only some of the lines. */
+export function wholeSideOf(region: ConflictRegion, selection: LineSelection): WholeDecision | null {
+  const a = sideKeys(region, "a").filter((key) => selection.has(key)).length;
+  const b = sideKeys(region, "b").filter((key) => selection.has(key)).length;
+  if (a + b === 0 || (a > 0 && a < region.ours.length) || (b > 0 && b < region.theirs.length)) return null;
+  return a === 0 ? "theirs" : b === 0 ? "ours" : "both";
+}
+
+/** Lines the picks can't stand for: typed text, or a side that has none. */
+export function unpickedLines(region: ConflictRegion, choice: HunkChoice | undefined): string[] | undefined {
+  if (choice?.kind === "custom") return choice.lines;
+  return choice?.kind === "whole" && pickSelection(region, choice).size === 0 ? [] : undefined;
+}
 
 /**
  * Build the three-pane line editor view-model (ours pane, theirs pane, merged
@@ -58,8 +114,12 @@ export function buildLineEditor(
     const bAll = region.theirs.length > 0 && region.theirs.every((_, i) => sel.has(`b:${i}`));
     const bSome = region.theirs.some((_, i) => sel.has(`b:${i}`));
 
+    // A custom resolution owns the hunk's output — including an empty one,
+    // which is a deliberate "drop both sides", not an undecided hunk.
+    const custom = customFor(idx);
     region.ours.forEach((line, i) => {
-      aTot += 1;
+      // Typed text stays when a whole side is accepted, so it doesn't count.
+      if (!custom) aTot += 1;
       const picked = sel.has(`a:${i}`);
       if (picked) aSel += 1;
       aRows.push({
@@ -68,7 +128,7 @@ export function buildLineEditor(
       });
     });
     region.theirs.forEach((line, i) => {
-      bTot += 1;
+      if (!custom) bTot += 1;
       const picked = sel.has(`b:${i}`);
       if (picked) bSel += 1;
       bRows.push({
@@ -77,9 +137,6 @@ export function buildLineEditor(
       });
     });
 
-    // A custom resolution owns the hunk's output — including an empty one,
-    // which is a deliberate "drop both sides", not an undecided hunk.
-    const custom = customFor(idx);
     if (custom) {
       custom.forEach((line, i) =>
         outRows.push({

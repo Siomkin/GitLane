@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  buildLineEditor,
   buildResolved,
   conflictRegionCount,
   decidedCount,
-  deriveSelection,
   effectiveDecision,
   endsWithNewline,
   hasMalformedHunk,
@@ -21,11 +19,6 @@ import {
 // Choice fixtures. The pure model never reads the fingerprint (only the
 // staging derivations validate it), so tests use a stand-in print.
 const whole = (decision: WholeDecision): HunkChoice => ({ kind: "whole", decision, print: "p" });
-const lines = (...keys: string[]): HunkChoice => ({
-  kind: "lines",
-  selection: new Set(keys),
-  print: "p",
-});
 const custom = (...ls: string[]): HunkChoice => ({ kind: "custom", lines: ls, print: "p" });
 
 const TWO_WAY = [
@@ -166,10 +159,8 @@ describe("buildResolved", () => {
     );
   });
 
-  it("emits only the selected lines in line mode", () => {
-    expect(buildResolved(regions, { 1: lines("b:0") })).toBe(
-      'function greet() {\n  return "theirs";\n}\n',
-    );
+  it("leaves an undecided hunk out", () => {
+    expect(buildResolved(regions, {})).toBe("function greet() {\n}\n");
   });
 
   it("returns an empty string when the resolution contributes no lines", () => {
@@ -218,53 +209,8 @@ describe("malformed markers", () => {
 describe("effectiveDecision", () => {
   it("maps each choice kind — there is no precedence to reconcile", () => {
     expect(effectiveDecision(whole("ours"))).toBe("ours");
-    expect(effectiveDecision(lines("b:0"))).toBe("lines");
     expect(effectiveDecision(custom("merged"))).toBe("custom");
     expect(effectiveDecision(undefined)).toBeUndefined();
-  });
-});
-
-describe("deriveSelection", () => {
-  const region = parseConflict(TWO_WAY).find((r): r is ConflictRegion => r.kind === "cf")!;
-
-  it("seeds all ours/theirs/both lines from a whole-hunk decision", () => {
-    expect([...deriveSelection(region, "ours")]).toEqual(["a:0"]);
-    expect([...deriveSelection(region, "theirs")]).toEqual(["b:0"]);
-    expect([...deriveSelection(region, "both")].sort()).toEqual(["a:0", "b:0"]);
-    expect(deriveSelection(region, undefined).size).toBe(0);
-  });
-});
-
-describe("decidedCount with line selections", () => {
-  const regions = parseConflict(TWO_WAY);
-  it("counts a hunk with any picked line as decided", () => {
-    expect(decidedCount(regions, { 1: lines("a:0") })).toBe(1);
-    expect(isResolved(regions, { 1: lines("b:0") })).toBe(true);
-    expect(decidedCount(regions, {})).toBe(0);
-  });
-});
-
-describe("buildLineEditor", () => {
-  const regions = parseConflict(TWO_WAY);
-  const noneSelected = () => new Set<string>();
-
-  it("emits A/B pane rows with context + conflict lines and a placeholder output", () => {
-    const ed = buildLineEditor(regions, noneSelected);
-    // ours pane: context "function greet() {", conflict line, context "}".
-    expect(ed.aRows.map((r) => r.conflict)).toEqual([false, true, false]);
-    expect(ed.bRows.find((r) => r.conflict)?.tokens.map((t) => t.v).join("")).toContain("theirs");
-    // No picks yet → the output shows a single placeholder for the one conflict.
-    const placeholders = ed.outRows.filter((r) => r.kind === "placeholder");
-    expect(placeholders).toHaveLength(1);
-    expect(ed.aAll).toBe(false);
-  });
-
-  it("reflects a line selection as picked rows and a removable output line", () => {
-    const ed = buildLineEditor(regions, (idx) => (idx === 1 ? new Set(["b:0"]) : new Set()));
-    expect(ed.bRows.find((r) => r.conflict)?.picked).toBe(true);
-    expect(ed.bAll).toBe(true);
-    const outLine = ed.outRows.find((r) => r.kind === "line" && r.removable);
-    expect(outLine).toBeTruthy();
   });
 });
 
@@ -318,13 +264,8 @@ describe("custom (rewritten) hunk resolutions", () => {
     expect(isResolved(regions, { 1: custom() })).toBe(true);
   });
 
-  it("renders custom lines in the output pane, tagged as neither side", () => {
-    const editor = buildLineEditor(regions, () => new Set<string>(), (idx) =>
-      idx === 1 ? ["merged"] : undefined,
-    );
-    const custom = editor.outRows.filter((r) => r.kind === "line" && r.side === "ai");
-    expect(custom).toHaveLength(1);
-    // No leftover "pick lines above" placeholder — the hunk is decided.
-    expect(editor.outRows.some((r) => r.kind === "placeholder" && !r.dropped)).toBe(false);
+  it("gives typed lines the file's CRLF ending", () => {
+    const crlf = parseConflict(text.replace(/\n/g, "\r\n"));
+    expect(buildResolved(crlf, { 1: custom("one", "two") })).toBe("ctx\r\none\r\ntwo\r\nend\r\n");
   });
 });

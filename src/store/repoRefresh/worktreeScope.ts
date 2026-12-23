@@ -73,6 +73,7 @@ export function followWorkingTree(
   path: string,
   reconciliation: WorktreeReconciliation,
 ): void {
+  if (!get().operation) useUi.getState().onOperationEnded();
   // The changes view has nothing to show over a clean tree — the ui
   // store falls back to the graph when it was the active view.
   if (reconciliation.noWip && get().fileView?.surface !== "diff") useUi.getState().onWorkingTreeClean();

@@ -41,4 +41,11 @@ export interface ConflictFileContent {
   binary: boolean;
   /** Past the 8 MiB worktree read cap; always comes with `binary: true`. */
   tooLarge: boolean;
+  /** Common ancestor (index stage 1); null for add/add, an unusable ancestor,
+   * a staged file, or an older remote agent. */
+  base: string | null;
+  /** Our version (index stage 2); null once staged or from an older agent. */
+  ours: string | null;
+  /** Their version (index stage 3); null once staged or from an older agent. */
+  theirs: string | null;
 }

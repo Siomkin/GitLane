@@ -19,7 +19,7 @@ import { MissingRepoScreen } from "./features/missing-repo";
 import { ONBOARDING_MODE, RepoOnboarding } from "./features/onboarding";
 import { FolderDropLayer } from "./components/chrome/overlays/FolderDropLayer";
 import { LeftPanel } from "./features/pull-requests/LeftPanel";
-import { OperationAdvisoryBanner, OperationUnavailableBanner } from "./features/conflicts";
+import { ConflictWorkspace, OperationAdvisoryBanner, OperationUnavailableBanner } from "./features/conflicts";
 import { RightPanel } from "./features/changes/RightPanel";
 import { RightPanelRail } from "./features/changes/RightPanelRail";
 import { cn } from "./lib/cn";
@@ -38,6 +38,7 @@ const App = () => {
   const restoringSession = useRepo((state) =>
     isRestoringShell(state.sessionRestorePhase, state.pendingOpen !== null),
   );
+  const operationKind = useRepo((state) => state.operation?.kind);
   const operationAdvisory = useRepo((state) => state.operationAdvisory);
   // The last operation-status read failed: the operation shown (if any) is the
   // last known one, and the banner says so until a read succeeds again.
@@ -128,57 +129,75 @@ const App = () => {
             {operationAdvisory && layout !== "conflict" && (
               <OperationAdvisoryBanner advisory={operationAdvisory} hasConflicts={hasConflictedFiles} />
             )}
-            <div className="grid min-h-0 flex-1" style={{ gridTemplateColumns }}>
-              {layout === "conflict" ? (
-                <CenterWorkspace />
-              ) : layout === "pulls" ? (
-                <>
-                  {/* Boundaried so a PR-list crash drops only the list, and the
-                      selected PR's detail stays usable beside it. */}
-                  <ErrorBoundary
-                    resetKeys={[summary?.path]}
-                    fallback={({ reset }) => (
-                      <ErrorFallback
-                        message={t("shell.prListError")}
-                        onRetry={reset}
-                        className="rounded-xl border border-black/5 bg-white shadow-sm dark:border-white/5 dark:bg-neutral-800"
-                      />
+            {/* Mounted for as long as the operation lasts: "Browse repo" shrinks
+                it to its banner above the grid, and coming back finds every
+                draft and agent run where it was. */}
+            {operationKind && (
+              <ErrorBoundary
+                key={`${summary?.path}:${operationKind}`}
+                resetKeys={[layout]}
+                fallback={({ error, reset }) => (
+                  <ErrorFallback
+                    message={t("shell.viewError", { message: error.message })}
+                    onRetry={reset}
+                    className="mb-2.5 rounded-xl border border-black/5 bg-white shadow-sm dark:border-white/5 dark:bg-neutral-800"
+                  />
+                )}
+              >
+                <ConflictWorkspace />
+              </ErrorBoundary>
+            )}
+            {layout !== "conflict" && (
+              <div className="grid min-h-0 flex-1" style={{ gridTemplateColumns }}>
+                {layout === "pulls" ? (
+                  <>
+                    {/* Boundaried so a PR-list crash drops only the list, and the
+                        selected PR's detail stays usable beside it. */}
+                    <ErrorBoundary
+                      resetKeys={[summary?.path]}
+                      fallback={({ reset }) => (
+                        <ErrorFallback
+                          message={t("shell.prListError")}
+                          onRetry={reset}
+                          className="rounded-xl border border-black/5 bg-white shadow-sm dark:border-white/5 dark:bg-neutral-800"
+                        />
+                      )}
+                    >
+                      <LeftPanel />
+                    </ErrorBoundary>
+                    <Resizer onResize={adjustLeftWidth} />
+                    <CenterWorkspace />
+                  </>
+                ) : (
+                  <>
+                    {layout === "inspect-pinned" && <BranchSidebar key="branch-sidebar" />}
+                    {layout === "inspect-pinned" && (
+                      <Resizer key="nav-resizer" onResize={adjustNavSidebarWidth} />
                     )}
-                  >
-                    <LeftPanel />
-                  </ErrorBoundary>
-                  <Resizer onResize={adjustLeftWidth} />
-                  <CenterWorkspace />
-                </>
-              ) : (
-                <>
-                  {layout === "inspect-pinned" && <BranchSidebar key="branch-sidebar" />}
-                  {layout === "inspect-pinned" && (
-                    <Resizer key="nav-resizer" onResize={adjustNavSidebarWidth} />
-                  )}
-                  <CenterWorkspace key="center-workspace" />
-                  {rightPanelCollapsed ? (
-                    <>
-                      <div key="right-spacer" aria-hidden="true" />
-                      <RightPanelRail key="right-panel-rail" />
-                    </>
-                  ) : (
-                    <>
-                      <Resizer
-                        key="right-resizer"
-                        onResize={(dx) => adjustRightWidth(-dx)}
-                        collapseAction={{
-                          onClick: () => setRightPanelCollapsed(true),
-                          label: t("rightPanel.collapse", { ns: "changes" }),
-                          direction: "right",
-                        }}
-                      />
-                      <RightPanel key="right-panel" />
-                    </>
-                  )}
-                </>
-              )}
-            </div>
+                    <CenterWorkspace key="center-workspace" />
+                    {rightPanelCollapsed ? (
+                      <>
+                        <div key="right-spacer" aria-hidden="true" />
+                        <RightPanelRail key="right-panel-rail" />
+                      </>
+                    ) : (
+                      <>
+                        <Resizer
+                          key="right-resizer"
+                          onResize={(dx) => adjustRightWidth(-dx)}
+                          collapseAction={{
+                            onClick: () => setRightPanelCollapsed(true),
+                            label: t("rightPanel.collapse", { ns: "changes" }),
+                            direction: "right",
+                          }}
+                        />
+                        <RightPanel key="right-panel" />
+                      </>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
           </div>
         ) : shell.view === SHELL_VIEW.Missing ? (
           // A tab whose path no longer resolves (GL-108): the dedicated recovery

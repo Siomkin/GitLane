@@ -33,7 +33,7 @@ describe("deriveCenterView", () => {
         selectedFile: { path: "a.ts", source: "unstaged" },
         fileView: { surface, path: "a.ts", loading: false, content: null, error: null },
       },
-      { leftTab: "changes", stackedReview: null, changesAll: false },
+      { leftTab: "changes", stackedReview: null, changesAll: false, conflictMinimized: null },
     );
     expect(deriveCenterView(input)).toBe(surface === "diff" ? "review" : "file");
   });
@@ -54,6 +54,25 @@ describe("deriveCenterView", () => {
         selectedFileSource: "commit",
       }),
     ).toBe("conflict");
+  });
+
+  it("lets the user browse the repo while that operation's workspace is minimized", () => {
+    const view = (kind: string) =>
+      deriveCenterView(
+        centerViewInputOf(
+          {
+            operation: { kind: "merge", canSkip: false, files: [] },
+            compare: null,
+            fileHistory: null,
+            selectedFile: null,
+            fileView: null,
+          },
+          { leftTab: "history", stackedReview: null, changesAll: false, conflictMinimized: { kind, drafts: {} } },
+        ),
+      );
+    expect(view("merge")).toBe("history");
+    // Minimizing one operation must not hide the next one.
+    expect(view("rebase")).toBe("conflict");
   });
 
   it("shows the PR detail on the pulls tab", () => {
@@ -188,7 +207,7 @@ describe("activeRepoFilePath", () => {
           selectedFile: { path: "a.ts", source: "unstaged" },
           fileView: { surface: "diff", path: "a.ts", loading: false, content: null, error: null },
         },
-        { leftTab: "changes", stackedReview: null, changesAll: false },
+        { leftTab: "changes", stackedReview: null, changesAll: false, conflictMinimized: null },
       ),
     );
     expect(inlineDiffView).toBe("review");

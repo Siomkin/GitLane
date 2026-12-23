@@ -10,7 +10,7 @@ import { SHORTCUTS, ShortcutId, matchesEvent } from "@/lib/shortcuts";
 import { toLf } from "@/lib/lineEndings";
 import { MONO_FONT } from "@/lib/ui";
 import { widestLineIndex } from "@/lib/widestLine";
-import { Tokens } from "@/features/review/DiffLineText";
+import { CodeTokens } from "@/components/ui/CodeTokens";
 import { rulerMarksFrom } from "./changeMarks";
 import { ChangeBar, OverviewRuler } from "./changeMarkers";
 import {
@@ -64,7 +64,7 @@ const BackdropLine = memo(function BackdropLine({ content, lang, changed }: { co
       className={cn("whitespace-pre", changed && "bg-emerald-500/15")}
       style={{ height: LINE_H, paddingLeft: PAD_L, paddingRight: PAD_R }}
     >
-      <Tokens content={content} lang={lang} />
+      <CodeTokens content={content} lang={lang} />
     </div>
   );
 });
