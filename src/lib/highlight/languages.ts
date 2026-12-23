@@ -4,7 +4,7 @@
 // set. TS/TSX/JS, Rust, and JSON are tuned to be genuinely good — they dominate
 // this repo — while CSS/TOML/shell/YAML/Markdown are best-effort. Anything
 // unrecognised falls back to `Language.Generic`, whose config reproduces the
-// original diff tokenizer verbatim, so the diff highlighting is unchanged.
+// original diff tokenizer verbatim.
 
 /** A tokenizer language key. Compare against `Language.Rust`, never a bare
  * `"rust"` literal, so a typo fails to compile (the RefKind/ForgeKind idiom). */
@@ -37,7 +37,7 @@ export interface LangConfig {
 const set = (words: string): Set<string> => new Set(words.split(/\s+/).filter(Boolean));
 
 // The Generic keyword set is the original tokenizer's combined JS+Rust list,
-// kept intact so diff lines (which pass no language) tokenize exactly as before.
+// used for every file type without a config of its own.
 const GENERIC_KEYWORDS = set(
   "const let var function return if else for while do new typeof instanceof " +
     "import from export default await async class extends implements interface " +

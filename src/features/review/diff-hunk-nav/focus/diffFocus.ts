@@ -1,4 +1,4 @@
-import type { SplitDisplayRow, UnifiedDisplayRow } from "@/features/review/contextExpand";
+import type { SplitDisplayRow, UnifiedDisplayRow } from "@/features/review/context-expand/contextExpand";
 import type { HunkFocusTarget } from "@/features/review/diff-hunk-nav/navigation/hunkNavModel";
 
 /** Row index to scroll to for a focus target in a unified diff body. A missing

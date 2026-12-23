@@ -4,8 +4,8 @@
 
 import type { FileChange, FileDiff } from "@/lib/api";
 import { i18n } from "@/lib/i18n";
-import { buildLineMeta, type LineMeta } from "./comments";
-import { emptyDiffNotice, flattenUnified, type UnifiedRow } from "./diffRows";
+import { buildLineMeta, type LineMeta } from "@/features/review/comments";
+import { emptyDiffNotice, flattenUnified, type UnifiedRow } from "@/features/review/diff-view/model/diffRows";
 
 type UnifiedHeaderRow = Extract<UnifiedRow, { kind: "header" }>;
 type UnifiedLineRow = Extract<UnifiedRow, { kind: "line" }>;

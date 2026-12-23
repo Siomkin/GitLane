@@ -10,14 +10,16 @@ import { useTranslation } from "react-i18next";
 import type { DiffHunk, DiffLine } from "@/lib/api";
 import type { CharRange } from "@/lib/wordDiff";
 import { cn } from "@/lib/cn";
+import { languageForPath, type Language } from "@/lib/highlight";
 import { MONO_FONT } from "@/lib/ui";
 import { useVirtualCopy } from "@/hooks/useVirtualCopy";
 import { useVirtualRows } from "@/hooks/useVirtualRows";
 import { useUi } from "@/store/ui";
-import { CheckIcon, MinusIcon, PlusIcon } from "@/components/ui/icons";
-import { DiffLineText } from "./DiffLineText";
-import { flattenUnified } from "./diffRows";
-import { markKey, wordMarks } from "./wordMarks";
+import { MinusIcon, PlusIcon } from "@/components/ui/icons";
+import { DiffLineText } from "./rows/DiffLineText";
+import { flattenUnified } from "./model/diffRows";
+import { HunkCardHeader } from "./rows/HunkCardHeader";
+import { markKey, wordMarks } from "./model/wordMarks";
 import {
   buildLineMeta,
   CommentCard,
@@ -26,7 +28,7 @@ import {
   useLineComments,
   type LineCommentsController,
   type LineRowComments,
-} from "./comments";
+} from "@/features/review/comments";
 import { DIFF_ADD, DIFF_ADD_BG, DIFF_ADD_WORD, DIFF_DEL, DIFF_DEL_BG, DIFF_DEL_WORD } from "@/lib/diffTones";
 
 export const MONO = MONO_FONT;
@@ -76,68 +78,8 @@ export function DiffTruncatedNotice({
 // Unified + split views — flat hunk header, line staging, in-diff comments.
 // ===========================================================================
 
-/** A hunk's stage/unstage affordance. `mode` flips label + icon; `disabledReason`
- * (e.g. truncated/untracked) shows a disabled pill with an explanatory title. */
-export type HunkStage = { mode: "stage" | "unstage"; onClick: () => void; disabledReason?: string | null };
-
 /** A single changed line's stage/unstage affordance (the sign-column button). */
 export type LineStage = { mode: "stage" | "unstage"; onClick: () => void };
-
-/** Flat full-width hunk header bar: the @@ header, the changed-line count, and
- * (when staging is available) a Stage/Unstage hunk pill. */
-export const HunkCardHeader = ({
-  header,
-  changed,
-  stage,
-}: {
-  header: string;
-  changed: number;
-  stage?: HunkStage | null;
-}) => {
-  const { t } = useTranslation("review");
-  const disabled = !!stage?.disabledReason;
-  return (
-    <div className="group/hunk flex h-9 items-center gap-2 border-b border-violet-500/10 bg-violet-500/[0.06] px-3 dark:border-white/5 dark:bg-violet-400/[0.08]">
-      <span
-        className="min-w-0 flex-1 truncate font-mono text-[12px] text-violet-600 dark:text-violet-300"
-        style={{ fontFamily: MONO }}
-      >
-        {header}
-      </span>
-      {stage && (
-        <button
-          type="button"
-          disabled={disabled}
-          title={stage.disabledReason ?? undefined}
-          onClick={(e) => {
-            e.stopPropagation();
-            stage.onClick();
-          }}
-          className={cn(
-            "flex h-7 flex-none items-center gap-1 rounded-lg px-2.5 text-[11.5px] font-semibold opacity-0 transition group-hover/hunk:opacity-100 focus:opacity-100",
-            disabled
-              ? "cursor-not-allowed border border-black/10 text-neutral-400 dark:border-white/10"
-              : stage.mode === "unstage"
-                ? "border border-[color:var(--accent)]/40 bg-[color:var(--accent)]/10 text-[color:var(--accent)]"
-                : "border border-black/10 text-neutral-600 hover:bg-black/5 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/5",
-          )}
-        >
-          {!disabled && stage.mode === "unstage" && <CheckIcon width={10} height={10} />}
-          {disabled
-            ? t("diff.unavailable")
-            : stage.mode === "unstage"
-              ? t("diff.unstageHunk")
-              : t("diff.stageHunk")}
-        </button>
-      )}
-      <span className="flex-none text-[11px] text-neutral-500 dark:text-neutral-400">
-        {stage?.mode === "unstage"
-          ? t("diff.changedLinesStaged", { count: changed })
-          : t("diff.changedLines", { count: changed })}
-      </span>
-    </div>
-  );
-};
 
 /** The small hover icon button to stage/unstage one line. Overlaid on the sign
  * column in the unified view, and placed at the end of a changed half in the
@@ -173,6 +115,7 @@ export const LineStageButton = ({ stage, className }: { stage: LineStage; classN
 // re-renders of the diff body skip unchanged rows.
 export const UnifiedLine = memo(function UnifiedLine({
   line,
+  lang,
   stage,
   comments,
   controller,
@@ -180,6 +123,8 @@ export const UnifiedLine = memo(function UnifiedLine({
   dimContext = false,
 }: {
   line: DiffLine;
+  /** The file's language, for syntax colours. */
+  lang?: Language;
   stage?: LineStage | null;
   comments?: LineRowComments | null;
   controller?: LineCommentsController | null;
@@ -238,7 +183,7 @@ export const UnifiedLine = memo(function UnifiedLine({
         </span>
       </div>
       <span className={cn("min-w-0 pl-2", dimContext && tone === "ctx" && "opacity-60")}>
-        <DiffLineText content={line.content} marks={marks} markColor={wordMarkColor(tone)} />
+        <DiffLineText content={line.content} lang={lang} marks={marks} markColor={wordMarkColor(tone)} />
       </span>
       <span className="flex items-center justify-end pr-3">{comments ? <CommentHandle row={comments} /> : null}</span>
     </div>
@@ -276,6 +221,7 @@ export function UnifiedDiffBody({
   const marks = useMemo(() => wordMarks(hunks, diffWhitespace), [hunks, diffWhitespace]);
   const controller = useLineComments(surface ?? "", file ?? "", lines);
   const rows = useMemo(() => flattenUnified(hunks), [hunks]);
+  const lang = languageForPath(file ?? "");
   const listRef = useRef<HTMLDivElement>(null);
   // Stable callbacks: the virtualizer rebuilds every row's measurement whenever
   // these change.
@@ -312,10 +258,11 @@ export function UnifiedDiffBody({
             style={{ transform: `translateY(${item.start - virtualizer.options.scrollMargin}px)` }}
           >
             {row.kind === "header" ? (
-              <HunkCardHeader header={row.header} changed={row.changed} />
+              <HunkCardHeader header={row.header} add={row.add} del={row.del} />
             ) : (
               <UnifiedLine
                 line={row.line}
+                lang={lang}
                 marks={marks.get(markKey(row.hunkIndex, row.lineIndex))}
                 comments={file ? controller.rowFor(row.seq) : null}
                 controller={file ? controller : null}

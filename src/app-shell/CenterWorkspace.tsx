@@ -7,7 +7,7 @@ import { HistoryWorkspace } from "@/features/graph/HistoryWorkspace";
 import { PullRequestDetail } from "@/features/pull-requests/PullRequestDetail";
 import { RepoFileWorkspace } from "@/features/repo-files";
 import { ReviewWorkspace } from "@/features/review/ReviewWorkspace";
-import { StackedReview } from "@/features/review/StackedReview";
+import { StackedReview } from "@/features/review/stacked-review/StackedReview";
 import { returnToGraphGuarded } from "@/store/guardedExits";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";

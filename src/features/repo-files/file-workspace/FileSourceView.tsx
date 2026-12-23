@@ -3,7 +3,7 @@ import { formatNumber } from "@/lib/i18n/format";
 import { MONO_FONT } from "@/lib/ui";
 import type { Language } from "@/lib/highlight";
 import { VirtualLines } from "@/components/ui/VirtualLines";
-import { numCell } from "@/features/review/DiffBody";
+import { numCell } from "@/features/review/diff-view/DiffBody";
 import { CodeTokens } from "@/components/ui/CodeTokens";
 import { ChangeBar } from "./changeMarkers";
 import { LineChange, type LineChanges } from "./lineChanges";

@@ -120,6 +120,24 @@ describe("ReviewHeader", () => {
     }
   });
 
+  it("shows the difference position except in the overflow tier", () => {
+    const mock = installMockResizeObserver();
+    try {
+      const { container } = render(
+        <ReviewHeader {...baseProps({ onStepDifference: vi.fn(), differencePosition: { current: 1, total: 3 } })} />,
+      );
+      mock.resizeHeader(container, 1000);
+      expect(screen.getByText("2 / 3").className).toContain("whitespace-nowrap");
+      mock.resizeHeader(container, 700);
+      expect(screen.getByText("2 / 3")).toBeInTheDocument();
+      mock.resizeHeader(container, 500);
+      expect(screen.queryByText("2 / 3")).toBeNull();
+      expect(screen.getByRole("button", { name: "Next difference" })).toBeInTheDocument();
+    } finally {
+      mock.restore();
+    }
+  });
+
   it("uses markdown and markdown-preview thresholds with programmatic aria-pressed state", () => {
     const mock = installMockResizeObserver();
     const onMdViewChange = vi.fn();

@@ -102,10 +102,6 @@
     "unavailable": "利用不可",
     "unstageHunk": "ハンクをステージ解除",
     "stageHunk": "ハンクをステージ",
-    "changedLines_one": "{{count}}行",
-    "changedLines_other": "{{count}}行",
-    "changedLinesStaged_one": "{{count}}行をステージ済み",
-    "changedLinesStaged_other": "{{count}}行をステージ済み",
     "unstageLine": "行をステージ解除",
     "stageLine": "行をステージ",
     "renamedUnchanged": "名前変更 — 内容に変更はありません",
@@ -118,7 +114,11 @@
     "showUp": "↑ {{count}}行を表示",
     "hiddenLines_one": "{{count}}行が非表示",
     "hiddenLines_other": "{{count}}行が非表示",
-    "contextExpandUnavailable": "ファイルが大きすぎるため、前後の行をここで展開できません。"
+    "contextExpandUnavailable": "ファイルが大きすぎるため、前後の行をここで展開できません。",
+    "hunkPosition": "ハンク {{current}} / {{total}}",
+    "changePosition": "変更 {{current}} / {{total}}",
+    "differencePosition": "差分 {{current}} / {{total}}",
+    "switchToChanges": "「変更箇所」に切り替え"
   },
   "differenceNav": {
     "aria": "差分の移動",
@@ -165,6 +165,15 @@
     "switcherAria": "差分の対象",
     "unstaged": "未ステージ",
     "staged": "ステージ済み"
+  },
+  "sides": {
+    "index": "インデックス",
+    "parent": "親",
+    "commit": "コミット",
+    "emptyTree": "空のツリー",
+    "beforeSelection": "選択範囲の前",
+    "commits_one": "{{count}}件のコミット",
+    "commits_other": "{{count}}件のコミット"
   },
   "hunkUnavailable": {
     "truncated": "ハンクをステージする前に差分をすべて読み込んでください",
@@ -224,7 +233,6 @@
     "tooLongNotice": "このファイルは長すぎて全体を表示できないため、変更箇所のみ表示しています。",
     "loadDiffError": "この差分を読み込めませんでした。{{error}}",
     "noDiffFromHead": "HEAD との差分はありません。ステージ済みの変更はステージングエリア表示に表示されます。",
-    "headWithOid": "HEAD · {{oid}}",
     "head": "HEAD",
     "workingTree": "作業ツリー",
     "toolbarAria": "含める差分",

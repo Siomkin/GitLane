@@ -1,21 +1,23 @@
 import { useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { FileDiff } from "@/lib/api";
+import { languageForPath } from "@/lib/highlight";
 import { useUi } from "@/store/ui";
-import { ContextFoldRow } from "./ContextFoldRow";
-import { HunkCardHeader, UnifiedLine } from "./DiffBody";
-import { buildLineMeta, useLineComments } from "./comments";
-import { spliceUnifiedContextRows } from "./contextExpand";
-import { flattenUnified } from "./diffRows";
-import { unifiedTones } from "./diffTones";
-import { hunkBody, hunkStaging, type HunkActionApi } from "./hunkActions";
+import { ContextFoldRow } from "@/features/review/context-expand/ContextFoldRow";
+import { UnifiedLine } from "./DiffBody";
+import { DiffRunHeader } from "./rows/DiffRunHeader";
+import { HunkCardHeader } from "./rows/HunkCardHeader";
+import { buildLineMeta, useLineComments } from "@/features/review/comments";
+import { spliceUnifiedContextRows } from "@/features/review/context-expand/contextExpand";
+import { currentHeaderIndex, flattenUnified, labelRuns } from "./model/diffRows";
+import { unifiedTones } from "./model/diffTones";
+import { hunkBody, hunkStaging, type HunkActionApi } from "@/features/review/hunkActions";
 import { ChangeMinimap } from "./ChangeMinimap";
-import { findUnifiedFocusRow, focusScrollKey, type HunkFocusTarget } from "./diff-hunk-nav";
-import { FullDiffNotice } from "./FullDiffNotice";
+import { findUnifiedFocusRow, focusScrollKey, type HunkFocusTarget } from "@/features/review/diff-hunk-nav";
 import { VirtualDiffList } from "./VirtualDiffList";
 import { GUTTER_WIDTH, type DiffGutter } from "./SplitDiff";
-import { useContextExpand, type ContextSource } from "./useContextExpand";
-import { markKey, wordMarks } from "./wordMarks";
+import { useContextExpand, type ContextSource } from "@/features/review/context-expand/useContextExpand";
+import { markKey, wordMarks } from "./model/wordMarks";
 
 export function UnifiedDiff({
   file,
@@ -23,6 +25,7 @@ export function UnifiedDiff({
   surface,
   gutter,
   focus,
+  focusLabel,
   hideHunkHeaders = false,
   dimContext = false,
   repoPath = null,
@@ -33,7 +36,10 @@ export function UnifiedDiff({
   surface: string;
   gutter?: DiffGutter;
   focus?: HunkFocusTarget | null;
-  /** Drop the `@@` cards — a whole-file diff is one hunk with nothing to label. */
+  /** Position text for the focused hunk's header, when the caller counts
+   * something other than hunks. */
+  focusLabel?: string;
+  /** Drop the `@@` cards and label each changed run — a whole-file diff is one hunk. */
   hideHunkHeaders?: boolean;
   /** Subtly dim unchanged context lines in full-file mode. */
   dimContext?: boolean;
@@ -42,7 +48,8 @@ export function UnifiedDiff({
   /** Which side to read hidden context lines from. */
   contextSource?: ContextSource;
 }) {
-  useTranslation("review");
+  const { t } = useTranslation("review");
+  const lang = languageForPath(file.path);
   const scrollRef = useRef<HTMLDivElement>(null);
   const { gaps, expansions, fileLines, loadingGapId, unavailable, onExpand } = useContextExpand({
     file,
@@ -54,10 +61,11 @@ export function UnifiedDiff({
   });
   const rows = useMemo(() => {
     const all = flattenUnified(file.hunks);
-    if (hideHunkHeaders) return all.filter((r) => r.kind !== "header");
+    if (hideHunkHeaders) return labelRuns(all);
     return spliceUnifiedContextRows(all, gaps, expansions, fileLines, loadingGapId, unavailable);
   }, [file.hunks, hideHunkHeaders, gaps, expansions, fileLines, loadingGapId, unavailable]);
   const focusIndex = focus ? findUnifiedFocusRow(rows, focus) : null;
+  const currentHeader = currentHeaderIndex(rows, focusIndex);
   const diffWhitespace = useUi((s) => s.diffWhitespace);
   const tones = useMemo(() => unifiedTones(file.hunks), [file.hunks]);
   const marks = useMemo(() => wordMarks(file.hunks, diffWhitespace), [file.hunks, diffWhitespace]);
@@ -74,7 +82,7 @@ export function UnifiedDiff({
           scrollToIndex={focusIndex}
           scrollToKey={focusScrollKey(focus)}
           scrollElementRef={scrollRef}
-          renderRow={(row) =>
+          renderRow={(row, index) =>
             row.kind === "fold" ? (
               <ContextFoldRow
                 gap={row.gap}
@@ -84,11 +92,17 @@ export function UnifiedDiff({
                 onExpand={onExpand}
               />
             ) : row.kind === "expanded" ? (
-              <UnifiedLine line={row.line} dimContext />
+              <UnifiedLine line={row.line} lang={lang} dimContext />
             ) : row.kind === "header" ? (
               <HunkCardHeader
                 header={row.header}
-                changed={row.changed}
+                add={row.add}
+                del={row.del}
+                position={
+                  index === currentHeader
+                    ? (focusLabel ?? t("diff.hunkPosition", { current: row.hunkIndex + 1, total: file.hunks.length }))
+                    : null
+                }
                 stage={
                   hunkAction
                     ? {
@@ -100,6 +114,8 @@ export function UnifiedDiff({
                     : null
                 }
               />
+            ) : row.kind === "run-header" ? (
+              <DiffRunHeader run={row} current={index === currentHeader} />
             ) : gutter ? (
               <div className="flex">
                 <div className="flex flex-none items-center justify-center" style={{ width: GUTTER_WIDTH }}>
@@ -108,6 +124,7 @@ export function UnifiedDiff({
                 <div className="min-w-0 flex-1">
                   <UnifiedLine
                     line={row.line}
+                    lang={lang}
                     comments={comments.rowFor(row.seq)}
                     controller={comments}
                     stage={null}
@@ -119,6 +136,7 @@ export function UnifiedDiff({
             ) : (
               <UnifiedLine
                 line={row.line}
+                lang={lang}
                 marks={marks.get(markKey(row.hunkIndex, row.lineIndex))}
                 comments={comments.rowFor(row.seq)}
                 controller={comments}
@@ -134,7 +152,6 @@ export function UnifiedDiff({
         />
         <ChangeMinimap tones={tones} />
       </div>
-      {file.truncated && <FullDiffNotice />}
     </div>
   );
 }

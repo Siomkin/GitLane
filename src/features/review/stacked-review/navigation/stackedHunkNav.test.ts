@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FileChange, FileDiff } from "@/lib/api";
-import { buildStackedReviewModel } from "@/features/review/stackedReviewRows";
+import { buildStackedReviewModel } from "@/features/review/stacked-review/stackedReviewRows";
 import {
   findCurrentStopIndex,
   nextStopAfterSettledEmpty,

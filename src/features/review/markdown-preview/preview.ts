@@ -3,7 +3,7 @@
 
 import { ChangeSource } from "@/store/repoTypes";
 import type { FileDiff } from "@/lib/api";
-import type { ContextSource } from "@/features/review/useContextExpand";
+import type { ContextSource } from "@/features/review/context-expand/useContextExpand";
 
 /** Which blob the preview reads: a committed/staged blob (`oid`) or the
  * working-tree file (`file`, repo-relative). Mirrors `BinaryDiff`'s sources. */

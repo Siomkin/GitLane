@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { DiffHunk, DiffLine } from "@/lib/api";
-import { emptyDiffNotice, flattenSplit, flattenUnified, toSplitRows } from "./diffRows";
+import { diffNavigationTargets } from "@/features/review/diff-hunk-nav";
+import {
+  countsLabel,
+  currentHeaderIndex,
+  emptyDiffNotice,
+  flattenSplit,
+  flattenUnified,
+  labelRuns,
+  toSplitRows,
+} from "./diffRows";
 
 const line = (
   kind: DiffLine["kind"],
@@ -70,6 +79,69 @@ describe("flattenSplit", () => {
     expect(new Set(rows.map((r) => r.key)).size).toBe(rows.length);
     expect(rows[0]).toMatchObject({ kind: "header", hunkIndex: 0 });
     expect(rows[1]).toMatchObject({ kind: "row", hunkIndex: 0 });
+  });
+});
+
+describe("labelRuns", () => {
+  const whole = [
+    hunk("@@ -1,6 +1,8 @@", [
+      line("add", "top", null, 1),
+      line("ctx", "a", 1, 2),
+      line("del", "b", 2, null),
+      line("add", "B", null, 3),
+      line("add", "B2", null, 4),
+      line("del", "c", 3, null),
+      line("ctx", "d", 4, 5),
+      line("del", "e", 5, null),
+    ]),
+  ];
+
+  it.each([
+    ["unified", labelRuns(flattenUnified(whole))],
+    ["split", labelRuns(flattenSplit(whole))],
+  ])("replaces the @@ header with one label per run (%s)", (_name, rows) => {
+    const labels = rows.flatMap((r) => (r.kind === "run-header" ? [r] : []));
+    expect(rows.some((r) => (r.kind as string) === "header")).toBe(false);
+    expect(labels.map((r) => [r.runIndex, r.totalRuns, r.add, r.del])).toEqual([
+      [0, 3, 1, 0],
+      [1, 3, 2, 2],
+      [2, 3, 0, 1],
+    ]);
+    expect(rows[0].kind).toBe("run-header");
+    expect(new Set(rows.map((r) => r.key)).size).toBe(rows.length);
+    // The header counter counts these targets, so the two must agree.
+    expect(labels).toHaveLength(
+      diffNavigationTargets({ binary: false, wholeFile: true, hunks: whole }).length,
+    );
+  });
+
+  it("splits runs that touch across a hunk boundary", () => {
+    const rows = labelRuns(
+      flattenUnified([hunk("@@ a @@", [line("add", "x", null, 1)]), hunk("@@ b @@", [line("add", "y", null, 9)])]),
+    );
+    expect(rows.map((r) => r.kind)).toEqual(["run-header", "line", "run-header", "line"]);
+  });
+});
+
+describe("currentHeaderIndex", () => {
+  const rows = [{ kind: "fold" }, { kind: "header" }, { kind: "line" }, { kind: "line" }, { kind: "run-header" }];
+
+  it("finds the header that owns the focused row", () => {
+    expect(currentHeaderIndex(rows, 1)).toBe(1);
+    expect(currentHeaderIndex(rows, 3)).toBe(1);
+    expect(currentHeaderIndex(rows, 4)).toBe(4);
+  });
+
+  it("is null without a focus or a header above it", () => {
+    expect(currentHeaderIndex(rows, null)).toBeNull();
+    expect(currentHeaderIndex(rows, -1)).toBeNull();
+    expect(currentHeaderIndex(rows, 0)).toBeNull();
+  });
+});
+
+describe("countsLabel", () => {
+  it("leaves out a side with no lines", () => {
+    expect([countsLabel(4, 3), countsLabel(2, 0), countsLabel(0, 1)]).toEqual(["+4 −3", "+2", "−1"]);
   });
 });
 

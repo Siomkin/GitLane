@@ -29,7 +29,7 @@ live on the DOM list — persist/rehydration assertions belong in `ui.test.ts`.
 **happy-dom vs jsdom fidelity.** happy-dom is not byte-for-byte jsdom. A test that
 needs jsdom-level fidelity opts out per-file with a `// @vitest-environment jsdom`
 docblock (jsdom stays installed for these) — see
-[`StackedReview.test.tsx`](../features/review/StackedReview.test.tsx), whose LRU
+[`StackedReview.test.tsx`](../features/review/stacked-review/StackedReview.test.tsx), whose LRU
 eviction assertion depends on the virtualizer's scroll-measurement timing. Known
 gaps already handled: `navigator.clipboard` is getter-only (shimmed centrally in
 `setup.ts`); `document.visibilityState` can't be spied on `Document.prototype`

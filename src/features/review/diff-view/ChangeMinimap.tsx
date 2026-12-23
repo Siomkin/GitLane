@@ -1,4 +1,4 @@
-import type { Tone } from "./diffTones";
+import type { Tone } from "./model/diffTones";
 import { DIFF_ADD, DIFF_DEL } from "@/lib/diffTones";
 
 /** Shortest visible mark, as a fraction of the strip. */

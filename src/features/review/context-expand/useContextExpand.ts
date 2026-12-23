@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 // eslint-disable-next-line no-restricted-imports -- local disposable blob/diff read for expanding hidden diff context lines (same preview boundary as useMarkdownText, architecture-rules-react.md §1)
 import { api, type DiffWhitespace, type FileDiff } from "@/lib/api";
-import { decodeBase64Text } from "./markdown-preview/preview";
+import { decodeBase64Text } from "@/features/review/markdown-preview/preview";
 import {
   computeGaps,
   expandGap,

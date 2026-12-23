@@ -6,11 +6,16 @@ import { useMemo, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { DiffLine, FileDiff } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { languageForPath, type Language } from "@/lib/highlight";
 import { useUi } from "@/store/ui";
-import { ContextFoldRow } from "./ContextFoldRow";
-import { HunkCardHeader, LineStageButton, MONO, numCell, wordMarkColor } from "./DiffBody";
-import { DiffLineText } from "./DiffLineText";
-import { markKey, wordMarks, type WordMarks } from "./wordMarks";
+import { ContextFoldRow } from "@/features/review/context-expand/ContextFoldRow";
+import { LineStageButton, MONO, numCell, wordMarkColor } from "./DiffBody";
+import { DiffLineText } from "./rows/DiffLineText";
+import { DiffRunHeader } from "./rows/DiffRunHeader";
+import { HunkCardHeader } from "./rows/HunkCardHeader";
+import type { SplitSide } from "./model/reviewSideLabels";
+import { SplitSideHeader } from "./rows/SplitSideHeader";
+import { markKey, wordMarks, type WordMarks } from "./model/wordMarks";
 import type { CharRange } from "@/lib/wordDiff";
 import {
   buildLineMeta,
@@ -20,15 +25,14 @@ import {
   useLineComments,
   type LineCommentsController,
   type LineRowComments,
-} from "./comments";
-import { spliceSplitContextRows } from "./contextExpand";
-import { flattenSplit, type SplitRow } from "./diffRows";
-import { splitTones } from "./diffTones";
-import { hunkBody, hunkStaging, type HunkActionApi } from "./hunkActions";
+} from "@/features/review/comments";
+import { spliceSplitContextRows } from "@/features/review/context-expand/contextExpand";
+import { currentHeaderIndex, flattenSplit, labelRuns, type SplitRow } from "./model/diffRows";
+import { splitTones } from "./model/diffTones";
+import { hunkBody, hunkStaging, type HunkActionApi } from "@/features/review/hunkActions";
 import { ChangeMinimap } from "./ChangeMinimap";
-import { findSplitFocusRow, focusScrollKey, type HunkFocusTarget } from "./diff-hunk-nav";
-import { FullDiffNotice } from "./FullDiffNotice";
-import { useContextExpand, type ContextSource } from "./useContextExpand";
+import { findSplitFocusRow, focusScrollKey, type HunkFocusTarget } from "@/features/review/diff-hunk-nav";
+import { useContextExpand, type ContextSource } from "@/features/review/context-expand/useContextExpand";
 import { VirtualDiffList } from "./VirtualDiffList";
 import { DIFF_ADD, DIFF_ADD_BG, DIFF_DEL, DIFF_DEL_BG } from "@/lib/diffTones";
 
@@ -46,6 +50,7 @@ export function SplitDiff({
   surface,
   gutter,
   focus,
+  focusLabel,
   hideHunkHeaders = false,
   dimContext = false,
   sideLabels,
@@ -58,18 +63,22 @@ export function SplitDiff({
   gutter?: DiffGutter;
   /** Scroll the row showing this hunk line into view. */
   focus?: HunkFocusTarget | null;
-  /** Drop the `@@` cards — a whole-file diff is one hunk with nothing to label. */
+  /** Position text for the focused hunk's header, when the caller counts
+   * something other than hunks. */
+  focusLabel?: string;
+  /** Drop the `@@` cards and label each changed run — a whole-file diff is one hunk. */
   hideHunkHeaders?: boolean;
   /** Subtly dim unchanged context lines in full-file mode. */
   dimContext?: boolean;
   /** Column headings for the old and new sides (e.g. HEAD / Working tree). */
-  sideLabels?: [string, string];
+  sideLabels?: [SplitSide, SplitSide];
   /** Repository path for lazy stepped context expansion in `Changes` mode. */
   repoPath?: string | null;
   /** Which side to read hidden context lines from. */
   contextSource?: ContextSource;
 }) {
-  useTranslation("review");
+  const { t } = useTranslation("review");
+  const lang = languageForPath(file.path);
   const scrollRef = useRef<HTMLDivElement>(null);
   const { gaps, expansions, fileLines, loadingGapId, unavailable, onExpand } = useContextExpand({
     file,
@@ -81,10 +90,11 @@ export function SplitDiff({
   });
   const rows = useMemo(() => {
     const all = flattenSplit(file.hunks);
-    if (hideHunkHeaders) return all.filter((r) => r.kind !== "header");
+    if (hideHunkHeaders) return labelRuns(all);
     return spliceSplitContextRows(all, gaps, expansions, fileLines, loadingGapId, unavailable);
   }, [file.hunks, hideHunkHeaders, gaps, expansions, fileLines, loadingGapId, unavailable]);
   const focusIndex = focus ? findSplitFocusRow(rows, focus) : null;
+  const currentHeader = currentHeaderIndex(rows, focusIndex);
   const diffWhitespace = useUi((s) => s.diffWhitespace);
   const tones = useMemo(() => splitTones(file.hunks), [file.hunks]);
   const marks = useMemo(() => wordMarks(file.hunks, diffWhitespace), [file.hunks, diffWhitespace]);
@@ -97,11 +107,12 @@ export function SplitDiff({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {sideLabels && (
-        <div className="flex h-7 flex-none items-center border-b border-black/5 text-[11.5px] text-neutral-500 dark:border-white/5 dark:text-neutral-400">
-          <span className="min-w-0 flex-1 truncate px-3">{sideLabels[0]}</span>
-          {gutter && <span className="flex-none" style={{ width: GUTTER_WIDTH }} />}
-          <span className="min-w-0 flex-1 truncate px-3">{sideLabels[1]}</span>
-        </div>
+        <SplitSideHeader
+          sides={sideLabels}
+          add={file.add}
+          del={file.del}
+          gutterWidth={gutter ? GUTTER_WIDTH : undefined}
+        />
       )}
       <div className="relative min-h-0 flex-1">
         <VirtualDiffList
@@ -111,7 +122,7 @@ export function SplitDiff({
           scrollToIndex={focusIndex}
           scrollToKey={focusScrollKey(focus)}
           scrollElementRef={scrollRef}
-          renderRow={(row) =>
+          renderRow={(row, index) =>
             row.kind === "fold" ? (
               <ContextFoldRow
                 gap={row.gap}
@@ -130,12 +141,19 @@ export function SplitDiff({
                 lineStage={null}
                 gutter={gutter ? () => null : undefined}
                 marks={marks}
+                lang={lang}
                 dimContext
               />
             ) : row.kind === "header" ? (
               <HunkCardHeader
                 header={row.header}
-                changed={row.changed}
+                add={row.add}
+                del={row.del}
+                position={
+                  index === currentHeader
+                    ? (focusLabel ?? t("diff.hunkPosition", { current: row.hunkIndex + 1, total: file.hunks.length }))
+                    : null
+                }
                 stage={
                   hunkAction
                     ? {
@@ -147,6 +165,8 @@ export function SplitDiff({
                     : null
                 }
               />
+            ) : row.kind === "run-header" ? (
+              <DiffRunHeader run={row} current={index === currentHeader} />
             ) : (
               <SplitLine
                 row={row.row}
@@ -159,6 +179,7 @@ export function SplitDiff({
                 }
                 gutter={gutter}
                 marks={marks}
+                lang={lang}
                 dimContext={dimContext}
               />
             )
@@ -166,7 +187,6 @@ export function SplitDiff({
         />
         <ChangeMinimap tones={tones} />
       </div>
-      {file.truncated && <FullDiffNotice />}
     </div>
   );
 }
@@ -180,12 +200,14 @@ function SplitLine({
   right,
   gutter,
   marks,
+  lang,
   dimContext = false,
 }: {
   row: SplitRow;
   hunkIndex: number;
   gutter?: DiffGutter;
   marks: WordMarks;
+  lang: Language;
   dimContext?: boolean;
   lineStage: {
     mode: "stage" | "unstage";
@@ -204,6 +226,7 @@ function SplitLine({
           content={leftCell ? leftCell.line.content : null}
           tone={leftCell?.line.kind === "del" ? "del" : "ctx"}
           marks={leftCell ? marks.get(markKey(hunkIndex, leftCell.lineIndex)) : undefined}
+          lang={lang}
           comments={left}
           dimContext={dimContext}
           action={
@@ -235,6 +258,7 @@ function SplitLine({
           content={rightCell ? rightCell.line.content : null}
           tone={rightCell?.line.kind === "add" ? "add" : "ctx"}
           marks={rightCell ? marks.get(markKey(hunkIndex, rightCell.lineIndex)) : undefined}
+          lang={lang}
           comments={right}
           dimContext={dimContext}
           action={
@@ -278,6 +302,7 @@ function SplitHalf({
   content,
   tone,
   marks,
+  lang,
   action,
   comments,
   border,
@@ -287,6 +312,7 @@ function SplitHalf({
   content: string | null;
   tone: "ctx" | "add" | "del";
   marks?: CharRange[];
+  lang: Language;
   action?: ReactNode;
   comments?: LineRowComments | null;
   border?: boolean;
@@ -324,7 +350,7 @@ function SplitHalf({
       </span>
       {present ? (
         <span className={cn("min-w-0 flex-1 pr-2", dimContext && tone === "ctx" && "opacity-60")}>
-          <DiffLineText content={content} marks={marks} markColor={wordMarkColor(tone)} />
+          <DiffLineText content={content} lang={lang} marks={marks} markColor={wordMarkColor(tone)} />
         </span>
       ) : (
         <span className="flex-1" />

@@ -6,14 +6,15 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
 
 import type { FileDiff } from "@/lib/api";
 import { DIFF_ADD_WORD } from "@/lib/diffTones";
-import { LINE_PREVIEW_CHARS } from "./DiffLineText";
+import { LINE_PREVIEW_CHARS } from "./rows/DiffLineText";
 import { SplitDiff } from "./SplitDiff";
 import { UnifiedDiff } from "./UnifiedDiff";
+import { VirtualUnifiedDiffBody } from "./VirtualUnifiedDiffBody";
 
 // No layout in the DOM test environment: give the virtual list a viewport and
 // rows a height, as ReviewWorkspace.test.tsx does.
 beforeAll(() => {
-  const isScroll = (el: HTMLElement) => /review-(unified|split)-scroll/.test(el.getAttribute("data-testid") ?? "");
+  const isScroll = (el: HTMLElement) => /(review-(unified|split)|inspect)-scroll/.test(el.getAttribute("data-testid") ?? "");
   const rect = (height: number) =>
     ({ height, width: 600, top: 0, left: 0, right: 600, bottom: height, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
   Object.defineProperty(HTMLElement.prototype, "offsetHeight", {
@@ -78,6 +79,29 @@ describe("changed-word highlights", () => {
   it("tints the changed word in the split view", () => {
     render(<SplitDiff file={file} hunkAction={null} surface="test" />);
     expect(markedWord()).toBe(DIFF_ADD_WORD);
+  });
+});
+
+describe("syntax colours", () => {
+  // YAML reads this line as one comment; the generic tokenizer splits it.
+  const comment = "# note: it is fine";
+  const commented = (path: string): FileDiff => ({
+    ...file,
+    path,
+    hunks: [{ header: "@@ -1 +1 @@", lines: [{ kind: "add", oldNo: null, newNo: 1, content: comment }] }],
+  });
+
+  it.each([
+    ["unified", (f: FileDiff) => <UnifiedDiff file={f} hunkAction={null} surface="test" />],
+    ["split", (f: FileDiff) => <SplitDiff file={f} hunkAction={null} surface="test" />],
+    ["history", (f: FileDiff) => <VirtualUnifiedDiffBody hunks={f.hunks} file={f} testId="inspect-scroll" />],
+  ])("follow the file's language in the %s view", (_name, view) => {
+    const { unmount } = render(view(commented("a.yml")));
+    expect(screen.getByText(comment).style.color).not.toBe("");
+    unmount();
+    const { container } = render(view(commented("a.ts")));
+    expect(screen.queryByText(comment)).toBeNull();
+    expect(container.textContent).toContain(comment);
   });
 });
 

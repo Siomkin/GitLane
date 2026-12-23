@@ -24,10 +24,10 @@ vi.mock("@tanstack/react-virtual", () => ({
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
 import { InspectHeader } from "@/features/history-inspect/InspectHeader";
-import { ReviewWorkspace } from "./ReviewWorkspace";
-import { VirtualUnifiedDiffBody } from "./VirtualUnifiedDiffBody";
-import { UnifiedDiff } from "./UnifiedDiff";
-import { SplitDiff } from "./SplitDiff";
+import { ReviewWorkspace } from "@/features/review/ReviewWorkspace";
+import { VirtualUnifiedDiffBody } from "@/features/review/diff-view/VirtualUnifiedDiffBody";
+import { UnifiedDiff } from "@/features/review/diff-view/UnifiedDiff";
+import { SplitDiff } from "@/features/review/diff-view/SplitDiff";
 
 const makeTwoHunkDiff = (gapSize: number): FileDiff => {
   const secondStart = 4 + gapSize;
@@ -111,6 +111,31 @@ describe("Stepped context expansion in UnifiedDiff and SplitDiff", () => {
     const stageButtons = screen.getAllByRole("button", { name: "Stage hunk" });
     fireEvent.click(stageButtons[1]);
     expect(onApply).toHaveBeenCalledWith(1, file.hunks[1].header, expect.any(String));
+  });
+
+  it.each([
+    ["unified", UnifiedDiff, 1],
+    ["split", SplitDiff, 2],
+  ] as const)("colours expanded lines by the file's language (%s)", async (_name, View, copies) => {
+    const comment = "# note: it is fine"; // one token in YAML, several in the generic tokenizer
+    invokeMock.mockImplementation((cmd: string) =>
+      Promise.resolve(
+        cmd === "read_binary_blob"
+          ? { base64: btoa(`${comment}\n`.repeat(20)), size: 300, truncated: false }
+          : null,
+      ),
+    );
+    render(
+      <View
+        file={{ ...makeTwoHunkDiff(1), path: "config.yml" }}
+        hunkAction={null}
+        surface="test"
+        repoPath="/repo"
+        contextSource="unstaged"
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Show all" }));
+    await waitFor(() => expect(screen.getAllByText(comment)).toHaveLength(copies));
   });
 
   it("expands a large gap (> 40 lines) in 20-line steps with scroll anchoring on upward expand in SplitDiff", async () => {

@@ -2,7 +2,7 @@ import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DiffHunk } from "@/lib/api";
 import { useUi } from "@/store/ui";
-import { UnifiedDiffBody } from "@/features/review/DiffBody";
+import { UnifiedDiffBody } from "@/features/review/diff-view/DiffBody";
 import { CommentEditor } from "./CommentEditor";
 import { HandToAgentBar } from "./HandToAgentBar";
 import { useMultiFileLineComments } from "./useLineComments";

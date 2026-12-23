@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useReducer } from "react";
 import { useDifferenceNavShortcut } from "@/features/review/diff-hunk-nav";
-import type { StackedReviewModel } from "@/features/review/stackedReviewRows";
+import type { StackedReviewModel } from "@/features/review/stacked-review/stackedReviewRows";
 import { stackedNavStops } from "./stackedHunkNav";
 import {
   createInitialStackedNavState,

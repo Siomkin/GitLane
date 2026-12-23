@@ -102,10 +102,6 @@
     "unavailable": "No disponible",
     "unstageHunk": "Despreparar hunk",
     "stageHunk": "Preparar hunk",
-    "changedLines_one": "{{count}} línea",
-    "changedLines_other": "{{count}} líneas",
-    "changedLinesStaged_one": "{{count}} línea preparada",
-    "changedLinesStaged_other": "{{count}} líneas preparadas",
     "unstageLine": "Quitar línea de preparación",
     "stageLine": "Preparar línea",
     "renamedUnchanged": "Renombrado — el contenido no ha cambiado",
@@ -118,7 +114,11 @@
     "showUp": "↑ Mostrar {{count}}",
     "hiddenLines_one": "{{count}} línea oculta",
     "hiddenLines_other": "{{count}} líneas ocultas",
-    "contextExpandUnavailable": "El archivo es demasiado grande para expandir el contexto en línea."
+    "contextExpandUnavailable": "El archivo es demasiado grande para expandir el contexto en línea.",
+    "hunkPosition": "Hunk {{current}} de {{total}}",
+    "changePosition": "Cambio {{current}} de {{total}}",
+    "differencePosition": "Diferencia {{current}} de {{total}}",
+    "switchToChanges": "Cambiar a Cambios"
   },
   "differenceNav": {
     "aria": "Navegación de diferencias",
@@ -165,6 +165,15 @@
     "switcherAria": "Lado del diff",
     "unstaged": "Sin preparar",
     "staged": "Preparados"
+  },
+  "sides": {
+    "index": "Índice",
+    "parent": "Padre",
+    "commit": "Commit",
+    "emptyTree": "Árbol vacío",
+    "beforeSelection": "Antes de la selección",
+    "commits_one": "{{count}} commit",
+    "commits_other": "{{count}} commits"
   },
   "hunkUnavailable": {
     "truncated": "Carga el diff completo antes de preparar hunks",
@@ -224,7 +233,6 @@
     "tooLongNotice": "Este archivo es demasiado largo para mostrarlo completo, así que solo se muestran sus cambios.",
     "loadDiffError": "No se pudo cargar este diff. {{error}}",
     "noDiffFromHead": "Sin diferencias respecto a HEAD. Los cambios preparados se muestran en la vista de Área de preparación.",
-    "headWithOid": "HEAD · {{oid}}",
     "head": "HEAD",
     "workingTree": "Árbol de trabajo",
     "toolbarAria": "Diff de inclusión",

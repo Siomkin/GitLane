@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { useMultiFileLineComments, type LineCommentsController } from "./comments";
+import { useMultiFileLineComments, type LineCommentsController } from "@/features/review/comments";
 import { StackedFileBreadcrumb } from "./StackedFileBreadcrumb";
 import { StackedReviewRow } from "./StackedReviewRow";
-import { useVirtualScrollRequest } from "./useVirtualScrollRequest";
+import { useVirtualScrollRequest } from "@/features/review/diff-view/useVirtualScrollRequest";
 import {
   estimatedStackedRowSize,
   stackedFileAtViewportTop,

@@ -10,7 +10,7 @@ import { StatusPill } from "@/components/ui/StatusBadge";
 import { ChangeCounts } from "@/components/ui/ChangeCounts";
 import { DiffContextToggle } from "./DiffContextToggle";
 import { DiffWhitespaceSelect } from "./DiffWhitespaceSelect";
-import { DiffHunkNavButtons } from "./diff-hunk-nav";
+import { DiffHunkNavButtons } from "@/features/review/diff-hunk-nav";
 import { ReviewHeaderOverflowMenu } from "./ReviewHeaderOverflowMenu";
 import { DiffLayoutToggle, MarkdownViewToggle, type MdView } from "./ReviewViewControls";
 import { REVIEW_HEADER_TIER, resolveReviewHeaderProfile } from "./reviewHeaderLayout";
@@ -37,6 +37,7 @@ export function ReviewHeader({
   editDisabled,
   editDisabledReason,
   onStepDifference,
+  differencePosition,
   differenceNavDisabled,
 }: {
   file: FileDiff | null;
@@ -54,6 +55,8 @@ export function ReviewHeader({
   editDisabledReason?: string | null;
   /** Step to the previous / next hunk in the diff body. */
   onStepDifference?: (step: 1 | -1) => void;
+  /** 0-based position among the diff's differences, shown beside the step buttons. */
+  differencePosition?: { current: number | null; total: number };
   differenceNavDisabled?: boolean;
 }) {
   const { t, i18n } = useTranslation(["review", "changes"]);
@@ -130,7 +133,11 @@ export function ReviewHeader({
       )}
       <div ref={layout.controlsRef} className="ml-auto flex shrink-0 items-center gap-2">
         {onStepDifference && (
-          <DiffHunkNavButtons onStep={onStepDifference} disabled={differenceNavDisabled} />
+          <DiffHunkNavButtons
+            onStep={onStepDifference}
+            disabled={differenceNavDisabled}
+            position={layout.tier === REVIEW_HEADER_TIER.Overflow ? undefined : differencePosition}
+          />
         )}
         {editing && (
           <>

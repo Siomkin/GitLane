@@ -1,100 +1,105 @@
 ## ADDED Requirements
 
-### Requirement: Diff lines render language-aware syntax highlighting under word-level diff marks
+### Requirement: Diff lines use the file's syntax colors
 
-Text diff views (single-file unified and split diffs, Include review, file history, compare, stacked review, and pull request diffs) SHALL apply language-aware syntax highlighting derived from the file's path or filename, preserving word-level diff highlights on top of syntax colors. Files with unrecognized extensions SHALL fall back cleanly to the generic tokenizer.
+Text diffs (single-file unified and split, Include review, file history, Compare, stacked review, and pull request diffs) SHALL color code by the language detected from the file's path, including context lines revealed by expansion. Where a view highlights changed words, those highlights SHALL stay visible on top of the syntax colors. Files with an unrecognized extension SHALL still render with generic coloring.
 
-#### Scenario: Known language file highlights syntax tokens and word changes together
-- **WHEN** the user opens a diff for a TypeScript file (`forecast.ts`) with a modified line
-- **THEN** keywords, types, strings, numbers, and comments render in their language syntax colors in both unified and split views
-- **AND** changed words on paired removed/added lines remain highlighted on top of the syntax colors
+#### Scenario: Syntax colors and changed words show together
+- **WHEN** the user opens a single-file diff of `forecast.ts` with a modified line, in unified or split view
+- **THEN** keywords, strings, numbers, and comments use TypeScript syntax colors
+- **AND** the changed words on the removed and added lines remain highlighted
 
-#### Scenario: Unknown extension falls back to generic tokenization
-- **WHEN** the user opens a diff for a file with an unrecognized extension (`notes.custom`)
-- **THEN** the diff renders without error using the generic tokenizer
+#### Scenario: Unknown extension
+- **WHEN** the user opens a diff of `notes.custom`
+- **THEN** the diff renders with generic coloring and no error
 
-### Requirement: Hunk headers use neutral framing and Full file mode labels contiguous change runs
+### Requirement: Hunk headers are neutral and Full file mode labels each change
 
-Diff hunk headers SHALL use neutral surface styling aligned with the diff palette rather than violet styling, showing the monospace hunk range, a compact changed-line chip, and the right-aligned staging action when available. In `Full file` mode (where `@@` headers are hidden), each contiguous run of changed lines SHALL render a compact in-flow run label so change blocks remain visually bounded against dimmed context.
+Hunk headers SHALL use a neutral strip with the hunk range, the added and removed line counts, and, when staging is offered, an always-visible stage or unstage action. In `Full file` mode, where `@@` headers are hidden, each contiguous run of changed lines SHALL have a label row above it with its position and its added and removed counts.
 
-#### Scenario: Changes mode renders neutral hunk headers
-- **WHEN** the user views a text diff in `Changes` mode
-- **THEN** each hunk header renders on a neutral tinted strip with muted monospace range text, a compact changed-line chip, and a right-aligned `Stage hunk` or `Unstage hunk` action when staging is available
+#### Scenario: Hunk header in Changes mode
+- **WHEN** the user views an unstaged text diff in `Changes` mode
+- **THEN** each hunk header shows its range, its counts such as `+4 −3`, and a `Stage hunk` action without hovering
 
-#### Scenario: Full file mode displays in-flow labels for each changed run
-- **WHEN** the user views a text diff in `Full file` mode with multiple separated change blocks
-- **THEN** unchanged context lines are visually dimmed
-- **AND** each contiguous changed block displays an in-flow label identifying its ordinal position, added/removed counts, and line range without showing raw `@@` hunk headers
+#### Scenario: Counts omit an empty side
+- **WHEN** a hunk only adds two lines
+- **THEN** its header shows `+2` and no removed count
 
-### Requirement: Focused difference navigation highlights the active header until dismissed
+#### Scenario: Labels in Full file mode
+- **WHEN** the user views a file with three separate changes in `Full file` mode
+- **THEN** the changes are labeled `Change 1 of 3`, `Change 2 of 3`, and `Change 3 of 3` with their counts, and no `@@` header is shown
 
-When the user navigates to a hunk or change run using difference navigation (or initial difference landing), the active block's header row SHALL display a flush active highlight (accent wash, top accent rule, and inline ordinal label such as `Hunk 2 of 3` or `Change 2 of 3`) while keeping code rows flush and vertically aligned. The highlight SHALL move when stepping and SHALL clear when manually scrolling away.
+### Requirement: The current difference is labeled in its header
 
-#### Scenario: Stepping to the next difference highlights the target block header
-- **WHEN** the user clicks Next difference or presses the next-difference shortcut in a diff with three hunks
-- **THEN** the target hunk scrolls into view and its header displays the flush active highlight with a `Hunk 2 of 3` label while code lines remain vertically aligned with surrounding hunks
+In single-file diffs, the header of the block that difference navigation is on SHALL show its position as accent-colored text: `Hunk N of M` in `Changes` mode, `Change N of M` in `Full file` mode, and `Diff N of M` in Include review when the file has individually includable differences. The header strip SHALL stay neutral, so it is not mistaken for an added line. The label SHALL follow navigation, not scrolling.
 
-#### Scenario: Manual scroll away clears the active header highlight
-- **GIVEN** a hunk header currently displays the active highlight after difference navigation
-- **WHEN** the user manually scrolls the diff far enough that the focused hunk leaves the viewport
-- **THEN** the active header highlight clears without snapping the scroll position back
+#### Scenario: Opening a diff labels the first block
+- **WHEN** the user opens a single-file diff with three hunks
+- **THEN** the first hunk's header shows `Hunk 1 of 3`
 
-### Requirement: Split diff displays framed pane headers while preserving the Include gutter
+#### Scenario: Stepping moves the label
+- **WHEN** the user moves from the first hunk to the next difference
+- **THEN** the second hunk's header shows `Hunk 2 of 3` and the first no longer shows a position
 
-Single-file split diffs SHALL display framed pane headers above the left (before/old) and right (after/new) columns using the diff deletion and addition tint families, each with a `−` / `+` badge, title, optional monospace subtitle, and changed-line chip. The conflict incoming color (`--theirs`) MUST NOT be used in diff pane headers, and Include view SHALL preserve the center gutter between the two headers.
+#### Scenario: Scrolling keeps the label
+- **WHEN** the user scrolls the current hunk out of view and back
+- **THEN** its header still shows its position
 
-#### Scenario: Working-tree split diff names both sides with line-count chips
-- **WHEN** the user opens an unstaged file in Split view
-- **THEN** the left pane header uses the deletion tint family with a `−` badge, title, and removed-line chip
-- **AND** the right pane header uses the addition tint family with a `+` badge, title, and added-line chip
+#### Scenario: Several differences in one hunk
+- **WHEN** Include review is on the second of three differences and it shares a hunk with the first
+- **THEN** that hunk's header shows `Diff 2 of 3`
 
-#### Scenario: Include view keeps the center gutter aligned between framed pane headers
-- **WHEN** the user opens a file in Include review in Split view
-- **THEN** the left (`HEAD`) and right (`Working tree`) framed pane headers align over their respective code columns with the center difference checkbox and revert gutter preserved between them
+### Requirement: Split diffs name both sides
 
-### Requirement: Single-file diff consolidates workspace notices into a single status footer
+Single-file split diffs SHALL show a heading row that names the old and new sides, each with a `−` or `+` badge, a title, an optional ref, and its removed or added line count. The names SHALL describe the diff on screen, whatever is selected in the graph. The heading MUST NOT use the conflict incoming color, and in Include review it SHALL stay aligned with the columns on both sides of the center gutter.
 
-When a single-file review diff has active workspace notices (such as whitespace-ignore disabling hunk staging, whole-file staging restriction, or whole-file size fallback), GitLane SHALL present them in a single compact status footer below the diff with a status icon, combined concise message, and a contextual primary action when applicable, rather than stacking multiple notice bars above the diff.
+#### Scenario: Unstaged file
+- **WHEN** the user opens an unstaged file in split view
+- **THEN** the left side is named `Index` with its removed count and the right side `Working tree` with its added count
 
-#### Scenario: Multiple active notices collapse into one footer with an action
-- **GIVEN** an unstaged diff has whitespace-ignore active and also fell back from `Full file` due to file size
-- **WHEN** the single-file review renders
-- **THEN** a single status footer bar appears below the diff summarizing the active notices with a `Show whitespace` action, and no stacked notice bars appear above the diff body
+#### Scenario: Staged file while a commit is selected
+- **GIVEN** a commit is selected in the graph
+- **WHEN** the user opens a staged file in split view
+- **THEN** the sides are named `HEAD` and `Staged`, not after the selected commit
 
-## MODIFIED Requirements
+#### Scenario: Merge commit compared with its second parent
+- **WHEN** the user opens a file of a merge commit that is being compared with its second parent
+- **THEN** the left side shows the second parent's short id and the right side the merge commit's
 
-### Requirement: Single-file diff header degrades controls progressively as width narrows
+#### Scenario: Include review
+- **WHEN** the user opens a file in Include review in split view
+- **THEN** `HEAD` and `Working tree` sit above their own columns with the gutter between them
 
-As the single-file diff header narrows, GitLane MUST preserve usability through ordered width tiers: first compacting secondary metadata, shortcut hints, and icon-bearing actions (`Edit`, `Graph`) to icon-only with tooltips, and then moving secondary view controls into an overflow (`…`) menu while keeping primary actions reachable. When difference targets exist, the header SHALL show the `current / total` counter inline in `Full` and `Compact` tiers and hide it in the `Overflow` tier.
+### Requirement: Single-file diffs show notices in one status footer
 
-#### Scenario: Medium width switches action buttons to icon-only with tooltips
-- **GIVEN** a single-file diff is open and the header narrows into the compact width tier
-- **WHEN** the header adjusts to the available width
-- **THEN** the `Esc` shortcut hint and directory path are hidden, and icon-bearing action buttons (`Edit`, `Graph`) display as icon-only buttons that retain their full accessible names and hover tooltips
+Notices about a single-file text diff (whitespace ignored, staging unavailable in `Full file` mode, file too long for `Full file`, file only includable as a whole, diff truncated) SHALL appear together in one footer below the diff, with none stacked above it. The footer SHALL offer at most one action, chosen in this order: load the full diff, show whitespace, switch to `Changes`. An action SHALL only be offered where it changes the diff on screen.
 
-#### Scenario: Narrow width moves secondary view controls into an overflow menu
-- **GIVEN** a single-file diff is open and the header narrows into the overflow width tier
-- **WHEN** the header adjusts to the available width
-- **THEN** the secondary view controls (whitespace filter, `Changes | Full file`, `Unified | Split`, and Markdown `Code | Preview` when applicable) are accessible inside a `…` overflow popover menu
-- **AND** primary actions (`Edit`, `Graph`, or inline-edit `Revert`, `Save`, `Done`) remain directly accessible in the header without wrapping
+#### Scenario: Several notices, one footer
+- **GIVEN** an unstaged diff ignores whitespace and is too long for `Full file`
+- **WHEN** the diff renders
+- **THEN** one footer states both notices and offers `Show whitespace`, and no notice bar appears above the diff
 
-#### Scenario: Overflow menu updates diff view settings and dismisses cleanly
-- **GIVEN** the single-file diff header is in the overflow width tier and the user opens the `…` overflow menu
-- **WHEN** the user changes the diff layout (`Unified` / `Split`), context mode (`Changes` / `Full file`), or whitespace filter inside the menu, or presses `Escape`
-- **THEN** the selected diff setting takes effect immediately
-- **AND** pressing `Escape` closes the overflow menu without navigating away from the diff view
+#### Scenario: Truncated diff that also ignores whitespace
+- **WHEN** a truncated unstaged diff is shown while whitespace is ignored
+- **THEN** one footer states both notices and offers `Show full diff`
 
-#### Scenario: Widening the pane restores the full toolbar
-- **GIVEN** the single-file diff header is in the compact or overflow tier
-- **WHEN** the user widens the window or unpins the sidebar so full width is available again
-- **THEN** all toolbar controls return inline with their full labels
+#### Scenario: Full file mode on a working-tree file
+- **WHEN** the user views an unstaged file in `Full file` mode
+- **THEN** the footer states that staging is available in `Changes` mode and offers `Switch to Changes`
 
-#### Scenario: Full and Compact widths show the difference position counter inline
-- **GIVEN** a single-file diff with three differences is open in the `Full` or `Compact` width tier
-- **WHEN** the user is focused on the second difference
-- **THEN** the diff header displays `2 / 3` beside the previous/next difference buttons on a single line
+#### Scenario: Truncated diff in Include review
+- **WHEN** Include review shows a truncated diff
+- **THEN** the footer states that the diff is truncated and does not offer `Show full diff`
 
-#### Scenario: Overflow width hides the counter while keeping navigation buttons single-line
-- **GIVEN** a single-file diff is open and narrows into the `Overflow` width tier
-- **WHEN** the header adjusts to the available width
-- **THEN** the inline `current / total` counter is hidden while previous/next buttons and the `…` overflow menu remain single-line and unclipped
+### Requirement: Single-file diff header shows the difference position
+
+When the single-file diff header offers previous/next difference buttons, it SHALL show the current position and total beside them on the same line at the full and compact widths. At the overflow width the position SHALL be hidden and the buttons SHALL stay visible.
+
+#### Scenario: Position at full and compact widths
+- **GIVEN** a diff with three differences is open at the full or compact width
+- **WHEN** the user moves to the second difference
+- **THEN** the header shows `2 / 3` beside the difference buttons on a single line
+
+#### Scenario: Position hidden at the overflow width
+- **WHEN** the header narrows to the overflow width
+- **THEN** `2 / 3` is hidden while the previous/next buttons and the `…` menu stay visible and unclipped

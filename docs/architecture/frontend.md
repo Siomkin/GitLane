@@ -88,12 +88,12 @@ acyclic ([architecture-rules-react.md §1](../rules/architecture-rules-react.md)
   - `features/review/ReviewWorkspace` — single-file diff (unified/split); Changes tab's Include
     view renders `features/review/include-diff/IncludeReview` (checkbox per difference + revert,
     backed by `working_file_differences` / `apply_line_range` / `revert_line_range`).
-  - `features/review/StackedReview` — all files of one commit in a scrollable review.
+  - `features/review/stacked-review/StackedReview` — all files of one commit in a scrollable review.
   - `features/pull-requests/PullRequestDetail` — PR body, files, lazily-loaded CI checks.
   - `features/conflicts/conflict-workspace/ConflictWorkspace.tsx` — merge/rebase conflict UI.
   - `features/history-inspect/HistoryInspectWorkspace.tsx` — commit/range inspector.
   - `features/repo-files/` — worktree file tree (`FilesPanel`) + `file-workspace/RepoFileWorkspace.tsx`.
-- Shared diff renderer: `features/review/DiffBody`. Working inspector (`RightPanel` →
+- Shared diff renderer: `features/review/diff-view/DiffBody`. Working inspector (`RightPanel` →
   `WorkingInspector`, `changesView` Include / Staging switch) and `CommitModal` live in
   `features/changes/`. Per-file diff caching goes through `hooks/useLazyDiffs`. Keyboard chords
   live in `src/lib/shortcuts.ts`.

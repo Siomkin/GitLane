@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CodeTokens } from "@/components/ui/CodeTokens";
+import type { Language } from "@/lib/highlight";
 import type { CharRange } from "@/lib/wordDiff";
 
 /** Characters of one wrapped line laid out up front. Row virtualization cannot
@@ -15,10 +16,12 @@ export const LINE_PREVIEW_CHARS = 10_000;
  * doubles what is shown. */
 export function DiffLineText({
   content,
+  lang,
   marks,
   markColor,
 }: {
   content: string;
+  lang?: Language;
   marks?: CharRange[];
   markColor?: string;
 }) {
@@ -28,7 +31,7 @@ export function DiffLineText({
   const limit = shown.content === content ? shown.limit : LINE_PREVIEW_CHARS;
   return (
     <>
-      <CodeTokens content={content.slice(0, limit)} marks={marks} markColor={markColor} wrap />
+      <CodeTokens content={content.slice(0, limit)} lang={lang} marks={marks} markColor={markColor} wrap />
       {content.length > limit && (
         <button
           type="button"

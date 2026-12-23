@@ -4,7 +4,7 @@
 // unified/split row lists without shifting hunk or line staging indices.
 
 import type { DiffHunk, DiffLine } from "@/lib/api";
-import type { SplitDiffRow, SplitRow, UnifiedRow } from "./diffRows";
+import type { RunHeaderRow, SplitDiffRow, SplitRow, UnifiedRow } from "@/features/review/diff-view/model/diffRows";
 
 /** Number of hidden lines revealed per click on large gaps (> SHOW_ALL_THRESHOLD). */
 export const EXPAND_STEP = 20;
@@ -56,6 +56,7 @@ export type GapActionModel =
 
 export type UnifiedDisplayRow =
   | UnifiedRow
+  | RunHeaderRow
   | { kind: "expanded"; line: DiffLine; key: string }
   | {
       kind: "fold";
@@ -68,6 +69,7 @@ export type UnifiedDisplayRow =
 
 export type SplitDisplayRow =
   | SplitDiffRow
+  | RunHeaderRow
   | { kind: "expanded"; row: SplitRow; key: string }
   | {
       kind: "fold";

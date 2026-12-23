@@ -14,7 +14,7 @@ import { cn } from "@/lib/cn";
 import { useRepo } from "@/store/repo";
 import { ChangeSource } from "@/store/repoTypes";
 import { FileIcon } from "@/components/ui/FileIcon";
-import type { ContextSource } from "./useContextExpand";
+import type { ContextSource } from "@/features/review/context-expand/useContextExpand";
 
 /** Which blob a preview reads: a committed/staged blob (`oid`) or the
  * working-tree file (`file`, repo-relative). `revision` changes with that

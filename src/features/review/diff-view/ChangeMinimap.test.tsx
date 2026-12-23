@@ -5,7 +5,7 @@ import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { ChangeMinimap } from "./ChangeMinimap";
-import type { Tone } from "./diffTones";
+import type { Tone } from "./model/diffTones";
 
 describe("ChangeMinimap", () => {
   it("renders nothing for an empty or change-free tone sequence", () => {

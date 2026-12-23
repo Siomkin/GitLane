@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DiffLine } from "@/lib/api";
-import type { SplitDisplayRow, UnifiedDisplayRow } from "@/features/review/contextExpand";
+import type { SplitDisplayRow, UnifiedDisplayRow } from "@/features/review/context-expand/contextExpand";
 import { findSplitFocusRow, findUnifiedFocusRow } from "./diffFocus";
 
 const line = (content: string): DiffLine => ({
@@ -11,17 +11,17 @@ const line = (content: string): DiffLine => ({
 });
 
 const unifiedRows: UnifiedDisplayRow[] = [
-  { kind: "header", header: "@@ -1 +1 @@", hunkIndex: 0, changed: 1, key: "h0" },
+  { kind: "header", header: "@@ -1 +1 @@", hunkIndex: 0, add: 1, del: 0, key: "h0" },
   { kind: "line", line: line("a"), hunkIndex: 0, lineIndex: 0, seq: 0, key: "h0l0" },
-  { kind: "header", header: "@@ -5 +5 @@", hunkIndex: 1, changed: 1, key: "h1" },
+  { kind: "header", header: "@@ -5 +5 @@", hunkIndex: 1, add: 1, del: 0, key: "h1" },
   { kind: "line", line: line("b"), hunkIndex: 1, lineIndex: 0, seq: 1, key: "h1l0" },
   { kind: "line", line: line("c"), hunkIndex: 1, lineIndex: 1, seq: 2, key: "h1l1" },
 ];
 
 const splitRows: SplitDisplayRow[] = [
-  { kind: "header", header: "@@ -1 +1 @@", hunkIndex: 0, changed: 1, key: "h0" },
+  { kind: "header", header: "@@ -1 +1 @@", hunkIndex: 0, add: 1, del: 0, key: "h0" },
   { kind: "row", row: { left: null, right: { line: line("a"), lineIndex: 0 } }, hunkIndex: 0, leftSeq: null, rightSeq: 0, key: "h0r0" },
-  { kind: "header", header: "@@ -5 +5 @@", hunkIndex: 1, changed: 1, key: "h1" },
+  { kind: "header", header: "@@ -5 +5 @@", hunkIndex: 1, add: 1, del: 0, key: "h1" },
   { kind: "row", row: { left: { line: line("b"), lineIndex: 1 }, right: null }, hunkIndex: 1, leftSeq: 1, rightSeq: null, key: "h1r0" },
 ];
 

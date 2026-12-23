@@ -16,10 +16,10 @@ import { FileListView } from "@/lib/ui";
 import { treeOrderedFiles } from "@/features/changes/commitTree";
 import { AiActionId, scopeFromStackedReview } from "@/features/agents/ai-actions";
 import { ErrorState } from "@/features/history-inspect/file-history/ErrorState";
-import { HandToAgentBar } from "./comments";
-import { commitSurface, rangeSurface, selectionSurface } from "./reviewSurface";
+import { HandToAgentBar } from "@/features/review/comments";
+import { commitSurface, rangeSurface, selectionSurface } from "@/features/review/reviewSurface";
 import { StackedReviewHeader } from "./StackedReviewHeader";
-import { useStackedHunkNavigation } from "./stacked-review/navigation/useStackedHunkNavigation";
+import { useStackedHunkNavigation } from "./navigation/useStackedHunkNavigation";
 import { StackedReviewList } from "./StackedReviewList";
 import {
   buildStackedReviewModel,

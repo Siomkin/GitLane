@@ -2,86 +2,72 @@
 
 ## Context
 
-GitLane's diff views (`UnifiedDiff`, `SplitDiff`, `VirtualUnifiedDiffBody`, `UnifiedDiffBody`, `IncludeReview`, `ReviewWorkspace`, `ReviewHeader`) render diffs via `@tanstack/react-virtual` (`VirtualDiffList`). Because rows are virtualized and rendered as independent siblings—and because code columns and line numbers must stay strictly vertically aligned across the entire file—active difference cues belong on the flush header/run-header row rather than inset DOM wrappers around code lines.
+`UnifiedDiff`, `SplitDiff`, and `VirtualUnifiedDiffBody` render flat rows through `VirtualDiffList`; `UnifiedDiffBody`, `StackedReviewRow`, and `PrDiffList` reuse the same `HunkCardHeader` and `UnifiedLine`. #793 (first-change landing), #811 / #816 (scroll performance), and #761 (three-way conflicts) are merged, and this change builds on them as they are.
 
-This is a **frontend-only** change:
-- **Engine:** None (no `libgit2` reads, `git` CLI writes, or `forge::context()` changes).
-- **IPC layers:** None — zero Tauri commands, Rust types, or `src/lib/api/` changes.
-- **Zustand store:** None — active focus visibility and scroll-away dismissal are transient UI states owned locally inside the diff navigation / virtual-list hooks; existing `useUi` (`diffWhitespace`, `diffWholeFile`, `diffMode`) and `useRepo` selectors are read-only or call existing setters (e.g. `setDiffWhitespace(DiffWhitespace.None)` from the footer's `Show whitespace` button).
-- **Dependencies:** Zero new npm/Cargo packages or Tauri plugins (`docs/tauri-plugin-decisions.md` unaffected).
-- **Graph layout:** Unaffected (stays in Rust).
+Frontend only: no Rust, IPC, store, or dependency changes. The footer calls the existing `useRepo` actions `setDiffWhitespace` and `setDiffWholeFile`, which also reload the open diff; the `useUi` setters of the same name only store the preference.
 
-## Goals / Non-Goals
-
-**Goals:**
-- Bring the everyday diff view into visual parity with the #761 3-way merge design while strictly preserving GitLane's diff-only color roles (`src/lib/diffTones.ts` green/rose; `--theirs` stays conflict-only).
-- Keep all touched React modules well below GitLane's 400-line ceiling (`bun run sizes`) by splitting cohesive visual sub-components at natural seams.
-- Preserve virtualization performance, `GUTTER_WIDTH` (44px) Include controls, `ReviewHeader` single-line responsive invariants (#734), and companion #793 first-change landing compatibility.
-
-**Non-Goals:**
-- No 3-way merge columns, Result pane, bezier connectors, or `»`/`«` apply controls.
-- No changes to `src/lib/diffTones.ts` numeric values or `--theirs` CSS variables.
-- No custom syntax parser or external highlighting library (reuse `src/lib/highlight/`).
+Mockups: Doop canvas "GitLane", page "#794 Diff View Visual Unification".
 
 ## Decisions
 
-### 1. Language-aware syntax highlighting (`§1`)
-- Add optional `lang?: Language` to `DiffLineText` (`src/features/review/DiffLineText.tsx`) and forward it to `Tokens` (defined in the same file, already memoizing `highlight(content, dark, lang)` on `[content, dark, lang]`).
-- Thread `lang?: Language` through `UnifiedLine` (`DiffBody.tsx`) and `SplitLine` → `SplitHalf` (`SplitDiff.tsx`) into `DiffLineText`, including `row.kind === "expanded"` stepped-context rows in `UnifiedDiff`, `SplitDiff`, and `VirtualUnifiedDiffBody`.
-- Compute `const lang = useMemo(() => languageForPath(path), [path])` once per file in `UnifiedDiff` (`file.path`), `SplitDiff` (`file.path`), `VirtualUnifiedDiffBody` (`file?.path ?? ""`), and `UnifiedDiffBody` (`file ?? ""`, which also covers multi-file `ReviewFileSection`). `IncludeReview` delegates to `UnifiedDiff` and `SplitDiff` so it inherits highlighting automatically.
-- Update `PrDiffList` and `StackedReviewRow` (not `StackedReviewList`) to pass `languageForPath(row.file.path)` to `UnifiedLine` so multi-file views inherit syntax highlighting automatically.
+### 1. Syntax colors (`§1`)
 
-### 2. Neutral `HunkCardHeader` + `Full file` per-run labels (`§2`)
-- Replace violet classes (`bg-violet-500/[0.06]`, `text-violet-600`, `dark:text-violet-300`) in `HunkCardHeader` with neutral surface framing (`bg-black/[0.03] dark:bg-white/[0.04]`, `border-y border-black/5 dark:border-white/5`, `text-neutral-500 dark:text-neutral-400`), keeping the `h-9` (36px) row height so `UnifiedDiffBody`, `stackedReviewRows.ts`, and `prDiffRows.ts` height estimates remain exact. Place a compact change-count chip after the muted monospace `@@` text and make the right-aligned `Stage` / `Unstage` pill always visible (subtle border, matching `OutputHunk.tsx` and avoiding a blank trailing gap when unhovered).
-- In `diffRows.ts`, add a pure helper `spliceFullFileRunHeaders` that scans contiguous non-`ctx` runs when `hideHunkHeaders` is true and inserts a lightweight `kind: "run-header"` row before each run carrying `{ runIndex, totalRuns, addCount, delCount, startLine, endLine, hunkIndex, firstLineIndex }`. Update `UnifiedDisplayRow` / `SplitDisplayRow` (`contextExpand.ts`) and `diffFocus.ts` (`findUnifiedFocusRow` / `findSplitFocusRow`) so a `Full file` focus target (`focus.lineIndex != null` with a preceding `run-header`) resolves to the `run-header` row, keeping the label badge and top accent border inside the viewport on tall runs.
-- Render `run-header` rows via a shared `DiffRunHeader` component (`Change N of M · +a −d · lines X–Y`) across `UnifiedDiff`, `SplitDiff`, and `VirtualUnifiedDiffBody` (Compare and File History `DiffPane`). Context lines remain dimmed (`dimContext`).
+- Add optional `lang?: Language` to `DiffLineText` and forward it to `CodeTokens` (`src/components/ui/CodeTokens.tsx`), which already memoizes on `[content, dark, lang]`. Update the `CodeTokens` comment that says diffs pass no `lang`.
+- Thread `lang` through `UnifiedLine` and `SplitLine` → `SplitHalf`, including `"expanded"` context rows.
+- Compute `languageForPath(path)` once per file in `UnifiedDiff`, `SplitDiff`, `VirtualUnifiedDiffBody`, and `UnifiedDiffBody`. `StackedReviewRow` and `PrDiffList` pass it per row from `row.file.path`; it is a plain lookup and `Language` is a primitive, so `UnifiedLine`'s memo holds.
+- Only views that compute word marks today keep them. File history, Compare, stacked, and PR rows gain syntax colors, not word marks.
 
-### 3. Flush active-header highlight + scroll-away clear (`§3`)
-- Keep all code rows 100% full-width with zero horizontal inset, zero side borders, and zero outer card wrappers so line numbers, add/del left rails, signs, code indentation, and the split/Include center divider remain strictly vertically aligned from top to bottom of the file.
-- Compute the focused row range `[startRow, endRow]` and active header row index purely in `diffRows.ts` across all three navigation shapes:
-  1. **`Changes` hunk focus** (`hideHunkHeaders = false`, `focus.lineIndex == null`): mark the hunk's `HunkCardHeader` active with plain `font-semibold text-[color:var(--accent)]` `Hunk N of M` text.
-  2. **`IncludeReview` sub-hunk difference focus** (`hideHunkHeaders = false`, `focus.lineIndex != null`): mark the owning `HunkCardHeader` active with `Diff N of M` (using the difference ordinal/total passed from `IncludeReview`) and track the focused difference's row span `[startRow, endRow]` for scroll-away visibility.
-  3. **`Full file` run focus** (`hideHunkHeaders = true`, `focus.lineIndex != null`): mark the matching `DiffRunHeader` active with `Change N of M` and track the run's `[startRow, endRow]` span.
-- Style the active `HunkCardHeader` / `DiffRunHeader` cleanly and flush across the full row width:
-  - `bg-[var(--accent-soft)]` surface wash, `box-shadow: inset 0 2px 0 var(--accent)` top accent rule, and crisp neutral `border-b border-black/5 dark:border-white/5`.
-  - Plain `font-semibold text-[color:var(--accent)]` ordinal label (`Hunk 2 of 3`, `Change 2 of 3`, `Diff 2 of 3`) — no filled capsule pill; `4px`-radius (`rounded`) change-count chip matching `StatusPill`; and `h-9` (36px) header height with compact `h-6`/`h-7` `Stage hunk` pill so the button has generous vertical clearance and never touches the top accent rule.
-- **Scroll-away clear inside `VirtualDiffList` without fighting programmatic scroll or overscan:** Own the programmatic-scroll guard and viewport-visibility check inside `VirtualDiffList.tsx` alongside `useVirtualScrollRequest` via optional `focusedRange?: { start: number; end: number } | null` and `onFocusScrolledOut?: () => void`. Mark a short programmatic-scroll guard whenever `useVirtualScrollRequest` calls `scrollToIndex`. On user-initiated scroll events outside that guard, check whether `[start, end]` is completely outside the **actual viewport bounds** (`scrollTop` .. `scrollTop + clientHeight` against `virtualizer.measurementsCache[start].start` / `measurementsCache[end].end`, or `virtualizer.range` — never `getVirtualItems()`, which includes `DIFF_OVERSCAN = 24` / ~528px each way). When out of view, call `onFocusScrolledOut` to clear the local `focusHeaderVisible` flag in `UnifiedDiff`, `SplitDiff`, and `VirtualUnifiedDiffBody`; re-enable `focusHeaderVisible` whenever `focusScrollKey(focus)` changes.
+### 2. Neutral headers and run labels (`§2`)
 
-### 4. Framed split pane headers + `sideLabels` derivation (`§4`)
-- Extract a dedicated `SplitPaneHeader.tsx` component modeling `SplitPane.tsx`'s `Pane` header:
-  - Structured prop `sideLabels?: [SplitSideMeta, SplitSideMeta]` where `SplitSideMeta = { title: string; subtitle?: string; countLabel?: string }` (supporting backward-compatible tuple `[string, string]` normalization if any existing caller/test passes plain strings).
-  - Left/old header: `rounded-lg border` with `DIFF_DEL_BG` surface, rose border tint, square `−` badge (`DIFF_DEL`), bold title, muted mono subtitle, right-aligned `−N lines` chip.
-  - Right/new header: `rounded-lg border` with `DIFF_ADD_BG` surface, emerald border tint, square `+` badge (`DIFF_ADD`), bold title, muted mono subtitle, right-aligned `+N lines` chip.
-  - When `gutter` is present (`IncludeReview`), insert a `44px` (`GUTTER_WIDTH`) spacer between the two pane headers so they align cleanly over their respective code columns.
-- Extract `reviewSideLabels.ts` to derive `[oldSide, newSide]` in `ReviewWorkspace` across all five `CommitDiffRoute` arms (`src/store/selection.ts`), subscribing to `inspectParentIndex` and `summary?.headOid` in `ReviewWorkspace`:
-  - `Working` (`unstaged`: `Index` vs `Working tree`; `staged`: `HEAD` + short `headOid` subtitle or unborn fallback vs `Staged (index)`).
-  - `Commit`: inspected parent resolved via `inspectParentRangeFromGraph(graph, route.oid, inspectParentIndex)` (respecting merge-commit parent selection, with root-commit empty-tree fallback when `parents.length === 0`) vs `<commitSha>`.
-  - `Range`: `<base>` vs `<head>`.
-  - `Selection` (multi-commit merged diff): `Before selection` vs `N commits`.
-  - `WorkingUnion`: `<base>` vs `Working tree`.
-- Update `IncludeReview.tsx` to pass structured `SplitSideMeta` (`HEAD` with `subtitle: headOid?.slice(0, 7)` and `−N` chip vs `Working tree` with `+N` chip) rather than a flat concatenated string tuple.
+- Move `HunkCardHeader` to `HunkCardHeader.tsx`. Replace violet with `bg-black/[0.03] dark:bg-white/[0.04]`, `border-b border-black/5 dark:border-white/5`, and `text-neutral-500 dark:text-neutral-400`. Keep `h-9`: `UnifiedDiffBody`, `stackedReviewRows.ts`, and `prDiffRows.ts` estimate 36px.
+- The chip reads `+a −d`, omitting a zero side. Header rows in `diffRows.ts` therefore carry `add` and `del` instead of `changed`. This replaces the `N lines` / `N lines staged` text, so remove `diff.changedLines*` and `diff.changedLinesStaged*` from all locales; the `Unstage hunk` pill already says the hunk is staged.
+- The `Stage` / `Unstage` pill is always visible instead of on hover. Disabled and `disabledReason` behavior is unchanged.
+- Add a pure helper in `diffRows.ts` that, when `hideHunkHeaders` is true, replaces the dropped `@@` rows with a `run-header` row (`runIndex`, `totalRuns`, `add`, `del`) before each contiguous changed run. Runs must split exactly as `diffNavigationTargets` splits whole-file targets, so label ordinals match the counter. Extend `UnifiedDisplayRow` / `SplitDisplayRow` accordingly.
+- `DiffRunHeader.tsx` renders `Change N of M · +a −d` in all three virtualized bodies.
 
-### 5. `ReviewHeader` hunk counter + responsive degradation (`§5`)
-- Add `differencePosition?: { current: number | null; total: number }` to `ReviewHeader` props and pass `{ current: hunkNav.index, total: navTargets.length }` from `ReviewWorkspace`.
-- Forward `position={layout.tier !== REVIEW_HEADER_TIER.Overflow ? differencePosition : undefined}` to `DiffHunkNavButtons` so `2 / 3` renders inline in `Full` and `Compact` tiers and hides cleanly in `Overflow` without touching `ReviewHeaderOverflowMenu.tsx`.
-- Add `shrink-0 whitespace-nowrap` to the `{current} / {total}` `<span>` in `DiffHunkNavButtons.tsx` so the counter never wraps across two lines at tight header widths (preserving #734 invariants).
+### 3. Current-block label (`§3`)
 
-### 6. Consolidated single status footer (`§6`)
-- Extract `ReviewStatusFooter.tsx` to replace the stacked top `h-8` notice bars in `ReviewWorkspace.tsx` (`wholeFileTooLong`, `wholeFileStagingNotice`, `whitespaceIgnored`), `IncludeReview.tsx` (`tooLong`, `reason`), and `DiffPane.tsx` (`wholeFileTooLong`), and coordinate with bottom truncation notices (`FullDiffNotice` / `DiffTruncatedNotice`) so truncated diffs fold into the same single footer instead of stacking two amber footers above `HandToAgentBar`.
-- Render a single bottom footer strip below the diff when one or more notices are active: amber info/warning icon chip, individual notice `<span>` items separated by `·` (preserving exact-text accessibility/test queries), and a contextual primary action button (`Show whitespace` resetting `diffWhitespace` to `DiffWhitespace.None`, `Show full diff` when truncated, or `Switch to Changes` when whole-file staging notice is active).
+- A pure helper takes the row index that `findUnifiedFocusRow` / `findSplitFocusRow` already return and walks back to the nearest `header` or `run-header` row. That row is current. This covers a hunk target, an Include difference inside a hunk, and a run, with no change to `diffFocus.ts`: the scroll target stays the changed line, and a run's label sits directly above its first line.
+- Pass the current row index to the header through `renderRow`. `VirtualDiffList` skips mounted rows while scrolling (#816) and redraws them when the body re-renders with a new `renderRow`, so a new focus reaches mounted headers.
+- Label text: `Hunk N of M` from `hunkIndex` and the hunk count; the run's own `Change N of M`; and in Include review's `Changes` mode, `Diff N of M` passed in by `IncludeReview` when the file has differences (a hunk can hold several). When `differences` is empty, Include navigation falls back to hunks (#793) and the label is `Hunk N of M`.
+- Style is `font-semibold text-[color:var(--accent)]` on the label only. A run label that is not current uses neutral text.
+- Because #793 lands on the first change, the first block is labeled when a diff opens.
 
-### 7. Size-ceiling & module split plan (`bun run sizes` <= 400 lines)
-Several touched files are already in the 200–380 line watch band:
-- `ReviewWorkspace.tsx` (379 lines) → extract `ReviewStatusFooter.tsx` and `reviewSideLabels.ts` so `ReviewWorkspace.tsx` drops below ~340 lines.
-- `SplitDiff.tsx` (339 lines) → extract `SplitPaneHeader.tsx` (~80 lines) so `SplitDiff.tsx` stays ~320–345 lines.
-- `DiffBody.tsx` (329 lines) → extract `HunkCardHeader.tsx` (hosting `HunkCardHeader` + `DiffRunHeader`) so `DiffBody.tsx` drops to ~270 lines.
-- `diffRows.ts` (113 lines) → add pure full-file run-header splicing + focused row-range lookup (~55 lines; stays well under 200).
-- `VirtualDiffList.tsx` (78 lines) → add viewport-range focus scroll-out detection (~35 lines; stays well under 200).
-- Update `scripts/coverage-baseline.json` (via `bun run coverage:update`) if any extracted/moved file requires coverage baseline alignment, and add unit/UI tests for all new modules.
+### 4. Named split sides (`§4`)
+
+- `SplitSideHeader.tsx` replaces `SplitDiff`'s inline `sideLabels` row. It stays a flat `h-7` row with a bottom border and no tint: a 16px `−` / `+` badge (`DIFF_DEL` / `DIFF_ADD`), the title, an optional mono subtitle, and a right-aligned muted `−N` / `+N`. The `GUTTER_WIDTH` spacer stays when `gutter` is present.
+- `sideLabels` becomes `[SplitSide, SplitSide]` with `SplitSide = { title: string; subtitle?: string }`. Counts come from `file.add` / `file.del`. `IncludeReview` is the only current caller, so there is no string-tuple fallback.
+- `reviewSideLabels.ts` derives both sides for `ReviewWorkspace`. It MUST check `selectedFile.source` first, as `contextSource` does: `commitDiffRouteFromRepo` always resolves with `source: commit`, so for a staged or unstaged file `route` describes the graph selection, not the diff on screen.
+  - Unstaged: `Index` / `Working tree`.
+  - Staged: `HEAD` + short `summary.headOid` (no subtitle on an unborn branch) / `Staged`.
+  - Commit source, by `route.kind`: `Commit` → parent / commit short oids, `Range` → `route.base` / `route.head`, `Selection` → `Before selection` / `N commits`, `WorkingUnion` → base short oid / `Working tree`, `Working` → as unstaged.
+  - `Commit` parent: read `parents[inspectParentIndex]` from the graph commit. `inspectParentRangeFromGraph` returns null for the first parent, so it is not enough alone. With no parent the title is `Empty tree`; when the commit is not in the loaded graph the title is `Parent` with no subtitle.
+
+### 5. Header counter (`§5`)
+
+- `ReviewHeader` takes `differencePosition` and passes it to `DiffHunkNavButtons` unless the tier is `Overflow`. `ReviewWorkspace` supplies `{ current: hunkNav.index, total: navTargets.length }`.
+- Add `whitespace-nowrap` to the counter. The controls are measured with `ResizeObserver`, so the tier math picks up the extra width.
+- Include review's `ReviewHeader` has no difference buttons (they are in `IncludeToolbar`) and gets no counter.
+
+### 6. One status footer (`§6`)
+
+- `ReviewStatusFooter.tsx` takes notices and one optional action. It renders nothing without notices; otherwise an amber icon, each notice in its own `<span>` separated by `·`, and the action on the right.
+- The owner of each view builds the list: `ReviewWorkspace` (too long for `Full file`, staging needs `Changes`, whitespace ignored, truncated), `IncludeReview` (too long, `reason`, truncated), and `DiffPane` (too long, truncated). `UnifiedDiff` and `SplitDiff` stop rendering `FullDiffNotice`, which is deleted. `DiffTruncatedNotice` stays for stacked and PR rows.
+- Exactly one action, first match wins:
+  1. Truncated and the view can reload it: `Show full diff`. It has no other entry point.
+  2. Whitespace ignored: `Show whitespace` (sets `DiffWhitespace.None`).
+  3. Staging needs `Changes` mode: `Switch to Changes`.
+- Include review never offers `Show full diff`: `loadFullFileDiff` reloads the store's `fileDiff`, not the differences Include shows. It states that the diff is truncated, once, and does not show "Load the full diff before staging hunks".
+- `HandToAgentBar` stays below the footer.
+
+### 7. File sizes
+
+`ReviewWorkspace.tsx` is 396 lines against a ceiling of 400, so move the notices and side labels out before adding props. `SplitDiff.tsx` (339), `DiffBody.tsx` (329), and `IncludeReview.tsx` (310) have room once their pieces move.
 
 ## Risks / Trade-offs
 
-- **Virtualizer row height estimation:** `run-header` rows (24–26px) and active header top accent rules (`box-shadow: inset 0 2px 0 var(--accent)`) must not cause scroll-jump jitter in `VirtualDiffList`. Using inset `box-shadow` avoids changing row box height at all, keeping `VirtualDiffList` measurements rock-solid.
-- **Interaction with #793 (`diff-land-on-first-change`):** Both changes touch `ReviewWorkspace`, `IncludeReview`, and `diff-hunk-nav`. By reading `focus` / `hunkNav.index` from existing props/hooks without altering `useHunkNavigation`'s landing contract, this change composes cleanly whether #793 lands before or after #794.
-- **Existing tests asserting old markup:** `IncludeReview.test.tsx` (`"HEAD · 3059071"` combined label) will be updated for the split title/subtitle header, and rendering each footer notice in its own `<span>` keeps `ReviewWorkspace.test.tsx` notice assertions green.
-- **i18n completeness:** New UI strings (run label, focused hunk/change badges, pane titles/subtitles, footer action) must be added across all 7 locale files (`en`, `de`, `es`, `fr`, `ja`, `ru`, `zh-CN`) in `review.json` so `catalogParity.test.ts` passes.
+- **The current block is quieter than a filled highlight.** The header counter and the scroll position back it up. If it proves too weak, a stronger cue can be added without changing the row model.
+- **Staying label.** The label marks the navigation position, not the scroll position, the same as the counter.
+- **Row heights:** `run-header` rows are close to the 22px estimate and are measured like other rows.
+- **Existing tests:** `IncludeReview.test.tsx` expects the combined `HEAD · <oid>` label, and tests that expect `N lines` need the new chip. Notices keep their exact text.
+- **i18n:** new keys go into all seven locales or `catalogParity.test.ts` fails.

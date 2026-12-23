@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DiffHunk } from "@/lib/api";
-import { flattenSplit, flattenUnified } from "./diffRows";
+import { flattenSplit, flattenUnified } from "@/features/review/diff-view/model/diffRows";
 import {
   computeGaps,
   EXPAND_STEP,
