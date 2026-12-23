@@ -17,29 +17,29 @@ This change surfaces remote management directly from the navigator and graph rem
 1. **Remote context menu (`MenuKind.Remote` + `RemoteContextMenu`)**
    - Add `MenuKind.Remote` to the exclusive menu slot (`src/store/ui/menus.ts`) and register `RemoteContextMenu` in `src/app-shell/AppOverlays.tsx`, following the `WorktreeContextMenu` / `TagContextMenu` pattern.
    - Menu items (shown only for configured remotes):
-     - **Edit remote URL…** — closes the menu and opens Repository settings → Remotes targeted at that remote's inline `RemoteEditor` (scrolled into view, URL focused).
-     - **Add remote…** — closes the menu and opens Repository settings → Remotes with `AddRemoteForm` expanded (name focused).
-     - **Copy URL** (or **Copy fetch URL** + **Copy push URL** when distinct, omitted when redacted).
-     - **Manage remotes in settings…** — opens Repository settings → Remotes.
-     - **Remove remote…** (danger group) — reuses the existing confirm dialog and `removeRemote` flow.
+     - **Edit remote URL…** — closes the menu and floating navigator overlay, and opens Repository settings → Remotes targeted at that remote's inline `RemoteEditor` (scrolled into view after expansion, URL focused).
+     - **Add remote…** — closes the menu and floating navigator overlay, and opens Repository settings → Remotes with `AddRemoteForm` expanded (scrolled into view after expansion, name focused).
+     - **Copy URL** (or **Copy fetch URL** + **Copy push URL** when distinct, omitted when empty or redacted).
+     - **Manage remotes in settings…** — closes the menu and floating navigator overlay, and opens Repository settings → Remotes.
+     - **Remove remote…** (danger group, `RemoteContextMenu` only) — reuses the existing confirm dialog and a single shared store-owned `removeRemote` + refresh/PR-reset flow.
    - Wire `RemoteContextMenu` onto Tree-mode remote root folder rows (`TreeGroupRow`), deriving the owning remote from leaf `BranchInfo.remote` values rather than splitting `path` on `/` (supporting remote names containing `/` and single-child collapsed chains).
-   - Add a **Remote** action group to `BranchContextMenu` for remote-tracking branches (both navigator rows and graph pills) when `BranchInfo.remote` resolves to a configured remote (fail-closed when `BranchInfo.remote` is null or unresolved, per #784).
-   - Add **"Add remote…"** entry points in the branch navigator: a `+` action button on the `Remotes` `SectionHeader` in `All` view, a standalone action row in the dedicated `Remotes` tab when non-empty (mirroring `TagRefresh` / `Sweep`), and a CTA button in `NavEmptyState` for the empty `Remotes` tab.
+   - Add a **Remote** action group to `BranchContextMenu` (Edit, Add, Copy, Manage — omitting `Remove remote…`) for remote-tracking branches (both navigator rows and graph pills) when `BranchInfo.remote` resolves to a configured remote (fail-closed when `BranchInfo.remote` is null or unresolved, per #784).
+   - Add **"Add remote…"** entry points in the branch navigator: a `+` action button on the `Remotes` `SectionHeader` in `All` view (when the `Remotes` section is shown), a standalone action row in the dedicated `Remotes` tab when non-empty (mirroring `TagRefresh` / `Sweep`), and a CTA button in `NavEmptyState` for the empty `Remotes` tab (including in otherwise empty/unborn repositories).
 
 2. **One-shot deep-link targeting for Repository settings → Remotes**
-   - Extend `openRepoSettings("remotes", target)` in `src/store/ui/windows.ts` with a transient `repoSettingsRemotesIntent` (`{ kind: "edit"; remote: string } | { kind: "add" } | null`), copying the `identitiesIntent` / `accountsConnectIntent` pattern in `src/store/ui/settings.ts` and clearing it in both `closeRepoSettings` and `resetRepoScopedWindows`.
-   - Update `RemotesPanel`, `RemoteRow`, and `AddRemoteForm` so the intent is consumed once `!loading && !error`, entering edit mode on the target remote (or expanding `AddRemoteForm`) and scrolling it into view without racing `RepoSettingsModal`'s section scroll.
+   - Extend `openRepoSettings("remotes", target)` in `src/store/ui/windows.ts` with a transient `repoSettingsRemotesIntent` (`{ kind: "edit"; remote: string } | { kind: "add" } | null`), copying the `identitiesIntent` / `accountsConnectIntent` pattern in `src/store/ui/settings.ts`, closing open menus (`menu: null`) and the floating navigator overlay (`navOpen: false`), and clearing the intent in `closeRepoSettings`, `resetRepoScopedWindows`, and `RepoSwitchReset` (`src/store/ui.ts`).
+   - Update `RemotesPanel`, `RemoteRow`, and `AddRemoteForm` so the intent is consumed once `!loading && !error`, entering edit mode on the target remote (or expanding `AddRemoteForm`), focusing its input, and scrolling the expanded card/form into view in a post-expansion effect without racing `RepoSettingsModal`'s section scroll.
 
 3. **HTTPS ⇄ SSH protocol toggle in `RemoteEditor` and `AddRemoteForm`**
    - Extend `src/components/ui/SegmentedControl.tsx` to support `value: T | null` (unselected state) and `disabled?: boolean` (blocking clicks and arrow-key changes).
-   - Add a pure protocol-conversion module `src/lib/remoteUrlProtocol.ts` (keeping `src/lib/remotes.ts` within the 400-line ceiling) that converts between HTTP(S) and SSH while preserving host, path, and `.git` suffix presence/absence, dropping HTTPS `user@`, using `ssh://git@host:port/path` for explicit ports or IPv6 hosts, applying/stripping Gitea/Forgejo reverse-proxy `webRoot` subpaths, and returning `null` for empty/invalid/redacted/unsupported (`git://`, Azure DevOps) URLs.
+   - Add a cycle-free leaf `src/lib/remoteUrlRedaction.ts` and a pure protocol-conversion module `src/lib/remoteUrlProtocol.ts` (keeping `src/lib/remotes.ts` within the 400-line ceiling and `bun run cycles` acyclic) that converts between HTTP(S) and SSH while preserving host, path, and `.git` suffix presence/absence, dropping HTTPS `user@`, formatting bracketed IPv6 hosts in both directions, using `ssh://git@host:port/path` for explicit ports or IPv6 hosts, applying/stripping only an explicit matching draft Gitea/Forgejo reverse-proxy `webUrl` override subpath, and returning `null` for empty/invalid/redacted/query-or-fragment/unsupported (`git://`, cloud or self-hosted Azure DevOps) URLs.
    - Render the HTTPS / SSH `SegmentedControl` beside the URL field in `RemoteEditor` and `AddRemoteForm`, rewriting the input immediately on toggle (user can still edit before saving) and showing a non-default port check hint when an explicit HTTP port is carried into `ssh://`.
 
-4. **Redacted `***` URL protection (frontend + Rust operand guard)**
-   - Reject redacted credential markers (`https://***@host/...`, `https://user:***@host/...`, and redacted query tokens like `?access_token=***`) in both `src/lib/remoteUrlProtocol.ts` / `validateRemoteUrl` and `src-tauri/src/git/write/operands.rs` (`ensure_url_has_no_credentials`) so a redacted URL can never be converted or written back to `.git/config`.
+4. **Redacted `***` and query-token URL protection (frontend + Rust operand guard)**
+   - Reject redacted credential markers (`https://***@host/...`, `https://user:***@host/...`) and token query parameters (`*access_token=`, `*private_token=`, case-insensitive, both redacted `***` and raw) in both `src/lib/remoteUrlRedaction.ts` (wired into `httpUrlHasPassword` / `detectRemoteUrl`) and `src-tauri/src/git/write/operands.rs` (`ensure_url_has_no_credentials`, reusing `crate::redact`'s query-token matcher) so redacted or query-token URLs can never be converted or written back to `.git/config`.
 
-5. **PR cache freshness on default remote host/URL change**
-   - Ensure changing the default remote URL forces a clean PR reload when the default remote's effective host or path changes, preventing stale per-PR cached details from a previous host/repo.
+5. **PR cache freshness on default remote host/path/forge change or removal**
+   - Reset `usePulls` before awaiting the repo refresh whenever the default remote's effective host, path, or forge config changes (or the default remote is removed), preventing stale PR lists, per-PR cached details, stack badges, or in-flight detail loads from a previous host/repo from leaking onto the new remote or surviving a failed fetch.
 
 ## Capabilities
 
@@ -67,6 +67,6 @@ This change surfaces remote management directly from the navigator and graph rem
 
 ## Impact
 
-- **Frontend UI & state:** `src/store/ui/{menus,windows}.ts`, `src/app-shell/AppOverlays.tsx`, `src/components/ui/SegmentedControl.tsx`, `src/components/chrome/overlays/menus/{RemoteContextMenu,BranchContextMenu,branchContextMenuPolicy}.*`, `src/components/navigation/branch-navigator/`, `src/components/chrome/repo-settings/remotes-panel/`, `src/lib/{remoteUrlProtocol,remotes}.ts`, `src/store/repoRemoteActions.ts`, and i18n locales (`src/lib/i18n/locales/*/{navigation,settings,common}.json`).
+- **Frontend UI & state:** `src/store/ui/{menus,windows,exports}.ts`, `src/store/ui.ts`, `src/app-shell/AppOverlays.tsx`, `src/components/ui/SegmentedControl.tsx`, `src/components/chrome/overlays/menus/{RemoteContextMenu,remoteMenuActions,BranchContextMenu,branchContextMenuPolicy}.*`, `src/components/navigation/branch-navigator/`, `src/components/chrome/repo-settings/remotes-panel/`, `src/lib/{remoteUrlRedaction,remoteUrlProtocol,remotes}.ts`, `src/store/repoRemoteActions.ts`, and i18n locales (`src/lib/i18n/locales/*/{navigation,settings,common}.json`).
 - **Rust backend (hardening only):** `src-tauri/src/git/write/operands.rs` (reject redacted `***` credential placeholders in `ensure_url_has_no_credentials`).
 - **Tests:** Co-located Vitest unit & component tests for protocol conversion, menus, navigator rows, `SegmentedControl`, `RemotesPanel` deep-linking, and Rust unit tests in `operands.rs`.

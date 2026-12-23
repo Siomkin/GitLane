@@ -22,12 +22,12 @@ The remote URL editor and Add remote form SHALL display a protocol selector (HTT
 - **THEN** an error toast is shown, the inline editor remains open, and the converted SSH URL stays in the input
 
 #### Scenario: Empty, invalid, or unsupported URL disables the protocol selector
-- **WHEN** the URL input is empty, malformed, uses `git://`, or points to an Azure DevOps remote whose HTTPS and SSH path schemas differ
+- **WHEN** the URL input is empty, malformed, contains a query string or fragment, uses `git://`, or points to an Azure DevOps remote (cloud host or `azure-devops` forge override) whose HTTPS and SSH path schemas differ
 - **THEN** neither protocol option is selected and the selector is disabled
 
 ### Requirement: Protocol conversion handles explicit ports, IPv6, and self-hosted subpaths
 
-Converting HTTP(S) with an explicit port or an IPv6 host to SSH SHALL produce `ssh://git@<host>[:<port>]/<path>` and display a non-blocking hint reminding the user to verify the SSH port when an explicit HTTP port was carried over. Converting SSH to HTTPS SHALL drop any SSH port and, when a self-hosted Web URL override or reverse-proxy subpath root is configured for the remote, use that root without duplicating the subpath; converting back to SSH SHALL strip that configured subpath prefix.
+HTTP(S) URLs with an explicit port or IPv6 host SHALL convert to `ssh://git@<host>[:<port>]/<path>` (keeping IPv6 brackets) with a non-blocking port-check hint when an HTTP port is carried over. SSH URLs SHALL drop the SSH port, re-bracket IPv6 hosts, and apply an explicit matching draft Web URL override without duplicating its subpath or hijacking another host; converting back to SSH SHALL strip that subpath.
 
 #### Scenario: HTTPS URL with explicit port converts to ssh:// with a port hint
 - **GIVEN** the URL input is `https://git.example.com:8443/org/repo.git`
@@ -47,29 +47,37 @@ Converting HTTP(S) with an explicit port or an IPv6 host to SSH SHALL produce `s
 - **WHEN** the user switches back to SSH
 - **THEN** the subpath `/gitea` is stripped so the URL becomes `ssh://git@git.example.com:8443/org/repo.git`
 
-#### Scenario: IPv6 HTTPS remote converts to bracketed ssh:// syntax
+#### Scenario: Editing a remote URL to another host does not apply the previous host's Web root
+- **GIVEN** `origin` is saved as `https://github.com/org/repo.git` (with no Web URL override) and its inline editor is open
+- **WHEN** the user replaces the URL input with `git@gitlab.com:team/app.git` and selects HTTPS
+- **THEN** the URL updates to `https://gitlab.com/team/app.git` rather than `https://github.com/team/app.git`
+
+#### Scenario: IPv6 remote round-trips with brackets preserved in both protocols
 - **GIVEN** the URL input is `https://[::1]/org/repo.git`
 - **WHEN** the user selects SSH in the protocol selector
 - **THEN** the URL updates to `ssh://git@[::1]/org/repo.git`
+- **WHEN** the user selects HTTPS in the protocol selector
+- **THEN** the URL updates back to `https://[::1]/org/repo.git`
 
-### Requirement: Redacted remote URLs cannot be converted or persisted
+### Requirement: Redacted and query-token remote URLs cannot be converted or persisted
 
-A remote URL containing a redacted credential placeholder (`***` in userinfo, password, or token query parameter) MUST be treated as invalid in the editor, MUST disable protocol switching, MUST block saving in the UI, and MUST be rejected by git write-operand validation so a redacted placeholder is never written back to `.git/config`.
+A remote URL containing a redacted credential placeholder (`***` in userinfo or password) or a token query parameter (`*access_token=` or `*private_token=`, case-insensitive, whether redacted `***` or raw) MUST be treated as invalid in the editor, MUST disable protocol switching, MUST block saving in the UI, and MUST be rejected by git write-operand validation so a credential or redacted placeholder is never written back to `.git/config`.
 
 #### Scenario: Token-in-username redacted URL is blocked from conversion and saving
 - **GIVEN** a repository remote whose legacy token URL was redacted on read to `https://***@github.com/org/repo.git`
 - **WHEN** the user opens its inline editor
 - **THEN** the URL is marked invalid, the HTTPS/SSH selector is disabled, and Save is disabled until the user replaces it with a clean URL
 
-#### Scenario: Redacted URL is rejected at the write boundary
-- **WHEN** a write operation attempts to set or add a remote URL containing `https://***@github.com/org/repo.git` or `https://github.com/org/repo.git?access_token=***`
+#### Scenario: Redacted or raw token query parameter is rejected at the write boundary
+- **WHEN** a write operation attempts to set or add a remote URL containing `https://***@github.com/org/repo.git`, `https://github.com/org/repo.git?oauth_access_token=***`, `https://github.com/org/repo.git?ACCESS_TOKEN=***`, or `https://github.com/org/repo.git?private_token=secret`
 - **THEN** the backend refuses the write before invoking git and leaves `.git/config` unchanged
 
-### Requirement: Changing the default remote host refreshes provider and pull-request state
+### Requirement: Changing or removing the default remote resets provider and pull-request state
 
-When the user saves a new URL for the repository's default remote that changes its effective host or repository path, GitLane SHALL refresh both the detected forge provider state and pull-request data cleanly so cached pull-request details from the previous remote are not displayed.
+When the user saves a new URL or forge configuration for the repository's default remote that changes its effective host, repository path, or forge — or removes the default remote — GitLane SHALL reset pull-request lists and per-PR caches before refreshing repository forge state so cached pull-request data from the previous remote is never retained, including when the new remote fails to load or does not support pull requests.
 
-#### Scenario: Repointing default remote to a different repository refreshes PRs cleanly
-- **GIVEN** the repository's default remote `origin` points to `https://github.com/org/repo-a.git` with pull requests already loaded
+#### Scenario: Repointing default remote to a different repository resets and reloads PRs cleanly
+- **GIVEN** the repository's default remote `origin` points to `https://github.com/org/repo-a.git` with pull requests and PR details already loaded
 - **WHEN** the user edits `origin` to `git@github.com:org/repo-b.git` and saves
-- **THEN** the provider indicator updates and pull-request caches reload for `org/repo-b` without retaining stale details from `org/repo-a`
+- **THEN** prior pull-request lists and per-PR caches from `org/repo-a` are cleared before reloading against `org/repo-b`
+- **AND** if loading PRs for `org/repo-b` fails or `org/repo-b` uses an unsupported forge, `org/repo-a`'s pull requests are not retained on screen

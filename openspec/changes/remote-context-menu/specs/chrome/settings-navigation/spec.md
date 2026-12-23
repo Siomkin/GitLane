@@ -24,7 +24,7 @@ Opening Repository settings on the Remotes section with an add-remote target SHA
 
 ### Requirement: Pending Remotes deep-link targets are one-shot and repo-scoped
 
-A pending Remotes deep-link target SHALL be consumed at most once and SHALL be cleared when Repository settings closes or when the active repository switches.
+A pending Remotes deep-link target SHALL be consumed at most once and SHALL be cleared when Repository settings closes or when the active repository switches. Opening Repository settings SHALL also dismiss any open context menu and the floating (unpinned) branch navigator overlay so Escape and clicks belong solely to Repository settings.
 
 #### Scenario: Reopening Repository settings does not replay a consumed target
 - **GIVEN** the user previously opened Repository settings via Add remote… and then closed Repository settings
@@ -35,3 +35,9 @@ A pending Remotes deep-link target SHALL be consumed at most once and SHALL be c
 - **GIVEN** Repository settings is opened with an edit target for `origin` in repository A
 - **WHEN** the user switches to repository B before the target is consumed
 - **THEN** Repository settings closes and the pending target is discarded
+
+#### Scenario: Deep-linking from the floating branch navigator dismisses the overlay
+- **GIVEN** the branch navigator is open as a floating unpinned overlay
+- **WHEN** the user triggers Add remote… or Edit remote URL… from the navigator or its context menu
+- **THEN** the floating navigator overlay closes and Repository settings opens on Remotes
+- **AND** pressing Escape closes Repository settings immediately

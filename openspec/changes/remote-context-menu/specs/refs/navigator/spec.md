@@ -40,10 +40,10 @@ The remote context menu SHALL offer Edit remote URL…, Add remote…, Copy URL 
 - **WHEN** `origin` has distinct non-redacted fetch and push URLs
 - **THEN** separate Copy fetch URL and Copy push URL items are shown
 
-#### Scenario: Redacted remote URLs are not offered for copying
-- **GIVEN** configured remote `origin` has a fetch URL containing redacted credential markers (`***`)
+#### Scenario: Empty or redacted remote URLs are not offered for copying
+- **GIVEN** configured remote `origin` has an empty URL or a fetch URL containing redacted credential markers (`***`)
 - **WHEN** the user opens the remote context menu for `origin`
-- **THEN** no Copy URL item is shown for the redacted URL
+- **THEN** no Copy URL item is shown for the empty or redacted URL
 
 #### Scenario: Removing a remote from the context menu requires confirmation
 - **GIVEN** configured remote `upstream` is listed in the repository
@@ -67,7 +67,7 @@ Right-clicking a remote-tracking branch — whether on a navigator row or a comm
 
 ### Requirement: The navigator offers direct entry points to add a remote
 
-The branch navigator SHALL expose an "Add remote…" action on the `Remotes` section header in the `All` view (independently interactive from collapsing the section), at the top of the dedicated `Remotes` category tab when remote branches are shown, and in the `Remotes` tab's empty state when no search query is active. Activating any of these entry points SHALL open Repository settings on the Remotes section with the Add remote form expanded.
+The branch navigator SHALL expose "Add remote…" on the `Remotes` section header in `All` view whenever that section is shown (independent of section collapse), at the top of the non-empty `Remotes` tab, and in the `Remotes` tab empty state when no search query is active (including empty/unborn repos). Activating any entry point SHALL dismiss the floating navigator overlay and open Repository settings on Remotes with the Add remote form expanded.
 
 #### Scenario: Adding a remote from the All-view Remotes header does not toggle collapse
 - **GIVEN** the navigator is open on the `All` view with the `Remotes` section expanded
@@ -75,7 +75,7 @@ The branch navigator SHALL expose an "Add remote…" action on the `Remotes` sec
 - **THEN** Repository settings opens on Remotes with the Add remote form expanded
 - **AND** the `Remotes` section remains expanded
 
-#### Scenario: Adding a remote from an empty Remotes tab
-- **GIVEN** the repository has no remote branches and the user selects the `Remotes` category tab with an empty search query
+#### Scenario: Adding a remote from an empty Remotes tab (including an empty repository)
+- **GIVEN** the repository has no remote branches (including a newly initialized repository with no local branches, tags, worktrees, or stashes) and the user selects the `Remotes` category tab with an empty search query
 - **WHEN** the user clicks the Add remote… button in the empty state
 - **THEN** Repository settings opens on Remotes with the Add remote form expanded
