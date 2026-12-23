@@ -3,8 +3,6 @@
 // — and `list_release_notes` (the Rust `ReleaseNotes` DTO).
 
 import { z } from "zod";
-import type { ReleaseNotes, UpdateMetadata } from "@/lib/api/updater";
-import { assertEqual } from "./assertEqual";
 
 export const updateMetadataSchema = z.object({
   rid: z.number(),
@@ -17,8 +15,6 @@ export const updateMetadataSchema = z.object({
   rawJson: z.record(z.string(), z.unknown()),
 });
 
-assertEqual<z.infer<typeof updateMetadataSchema>, UpdateMetadata>(true);
-
 export const releaseNotesSchema = z.object({
   releases: z.array(
     z.object({
@@ -29,5 +25,3 @@ export const releaseNotesSchema = z.object({
   ),
   hasMore: z.boolean(),
 });
-
-assertEqual<z.infer<typeof releaseNotesSchema>, ReleaseNotes>(true);

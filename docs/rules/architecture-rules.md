@@ -55,24 +55,26 @@ they agree:
    per-domain modules under `types/` (`graph`, `repo`, `refs`, `worktree`, `status`,
    `diff`, `files`, `preview`, `conflicts`, `auth`, `forge`) and are re-exported flat from
    the facade, so callers always write `crate::git::types::Foo` (GL-341).
-4. **TS wrapper + interface** — `src/lib/api/`: a typed
+4. **TS wrapper + schema** — `src/lib/api/`: a typed
    `invoke<T>("command_name", { … })` wrapper on the matching `*Api` object, plus the
-   `interface` mirroring the Rust struct. The git half mirrors the backend's own shape
+   zod schema mirroring the Rust struct, whose `z.infer` is the public type. The git half mirrors the backend's own shape
    (GL-341): `git.ts` is a facade over `git/types.ts` (itself a facade over per-domain
    modules under `git/types/`, mirroring the Rust `git/types/` split) and one wrapper
    module per **owning command module** — `src/lib/api/git/<name>.ts` wraps exactly the commands
    declared in `commands/<name>.rs`. Flat wrappers: `src/lib/api/github.ts`,
    `src/lib/api/providers.ts`, `src/lib/api/terminal.ts`, `src/lib/api/updater.ts`.
-   Wire shapes live in `src/lib/api/schemas/` and are asserted against the TS
-   interfaces in `src/lib/api/validate.ts`. The `registration_tests` guard walks
+   Wire shapes, with their field docs, live in `src/lib/api/schemas/`; the type modules
+   alias them (`export type Foo = z.infer<typeof fooSchema>`) and wrappers check responses
+   with `parse` from `src/lib/api/validate.ts`. The `registration_tests` guard walks
    `src/lib/api/` recursively, so a wrapper in a subdirectory is still checked.
 
 **Rules:**
 - Rust params are `snake_case`; the JS call passes `camelCase`; Tauri converts. The
   `api/*.ts` wrapper is the **only** place that mapping is spelled out (e.g. `authorName`
   → `{ name: authorName }`), never elsewhere.
-- A new TS interface field **must** have a matching `serde` field, and vice versa. Nothing
-  but you checks this — keep them in lockstep.
+- A new `serde` field **must** have a matching zod schema field, and vice versa; the TS type
+  follows from the schema. No build step checks this — a mismatch only shows up at runtime,
+  as an `IpcValidationError` or a silently stripped field — so keep them in lockstep.
 - Never call `invoke()` from a component. Always go through an `api/*.ts` wrapper.
 
 ### Remote repositories (remote-ssh-repos)
@@ -225,7 +227,7 @@ bun run test:coverage && bun run coverage   # per-file line-coverage ratchet (CI
   a silent one.
 
 - For an IPC change, re-verify all four layers of Rule 1 agree (Rust fn ↔ handler entry ↔
-  types ↔ TS wrapper/interface).
+  types ↔ TS wrapper/schema).
 - **The typechecks do not catch IPC wiring.** The command name is a string on both sides,
   so a forgotten `generate_handler!` entry or a name mismatch between `invoke("…")` and the
   Rust fn compiles clean and fails only at runtime. After any IPC change, **launch the app
@@ -313,7 +315,7 @@ payload that serializes differently than it deserializes.
   Exactly three commands may receive a user-entered secret: `approve_https_credential` (pipe
   it to `git credential approve`), `save_provider_token` (write it to the OS keychain) and
   `answer_ssh_prompt` (hand it to the waiting `ssh` askpass helper).
-- ❌ Adding a TS interface field with no matching `serde` field (or vice versa).
+- ❌ Adding a zod schema field with no matching `serde` field (or vice versa).
 - ❌ Layout/positioning math in the frontend instead of `graph.rs`.
 
 **Frontend**

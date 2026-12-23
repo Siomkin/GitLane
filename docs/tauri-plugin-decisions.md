@@ -372,11 +372,11 @@ the architecture.
   and `pull_request_review_threads` (GL-122 follow-up). GitHub write commands
   return gh's plain string output and are not schema-validated. Extend coverage
   to a new command by adding its schema and parsing the result in the wrapper.
-- **Type source of truth:** the hand-written, documented interfaces in `git.ts` /
-  `github.ts` stay the *type* source of truth (their field docs are valuable); the
-  schema is the *runtime* source of truth. A compile-time `assertEqual` guard in
-  `schemas.ts` fails the build if the two diverge, so a field added to one must be
-  added to the other.
+- **Type source of truth:** the zod schemas in `src/lib/api/schemas/` define both the
+  runtime check and the public type (`z.infer`), and carry the field docs. This reverses
+  the original decision to keep hand-written interfaces as the type source of truth, held
+  to the schemas by a compile-time equality guard: every shape was written twice, and the
+  guard only compared the two TypeScript copies, never the Rust struct.
 
 **Why not approach B (codegen TS from Rust via `ts-rs`/`specta`):** B removes the
 TS↔Rust drift at the source but adds Rust derive macros across `git/types/` plus a

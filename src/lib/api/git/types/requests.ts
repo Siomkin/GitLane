@@ -2,74 +2,27 @@
 // `src-tauri/src/git/types/requests.rs`. Optional expectations are absent
 // fields — the same meaning as the old positional `null`.
 
-import type { CapturedIdentity } from "./repo";
+import type { z } from "zod";
+import type {
+  applyLineRequestSchema,
+  commitRequestSchema,
+  resetToRequestSchema,
+  squashBranchRequestSchema,
+  squashCommitsRequestSchema,
+  squashRangeRequestSchema,
+} from "@/lib/api/schemas/requests";
 
-export interface CommitRequest {
-  expectedBranch?: string;
-  expectedOid?: string;
-  summary: string;
-  description: string;
-  amend: boolean;
-  name?: string;
-  email?: string;
-  identity: CapturedIdentity;
-}
+export type CommitRequest = z.infer<typeof commitRequestSchema>;
 
-export interface SquashCommitsRequest {
-  expectedBranch?: string;
-  expectedOid: string;
-  parentOid: string;
-  summary: string;
-  description: string;
-  name?: string;
-  email?: string;
-  identity: CapturedIdentity;
-}
+export type SquashCommitsRequest = z.infer<typeof squashCommitsRequestSchema>;
 
-export interface SquashRangeRequest {
-  expectedBranch?: string;
-  expectedOid: string;
-  newestOid: string;
-  parentOid: string;
-  summary: string;
-  description: string;
-  name?: string;
-  email?: string;
-  identity: CapturedIdentity;
-}
+export type SquashRangeRequest = z.infer<typeof squashRangeRequestSchema>;
 
-export interface SquashBranchRequest {
-  expectedBranch: string;
-  expectedOid: string;
-  newestOid: string;
-  parentOid: string;
-  summary: string;
-  description: string;
-  name?: string;
-  email?: string;
-  identity: CapturedIdentity;
-}
+export type SquashBranchRequest = z.infer<typeof squashBranchRequestSchema>;
 
-export interface ApplyLineRequest {
-  file: string;
-  staged: boolean;
-  hunkIndex: number;
-  lineIndex: number;
-  expectedKind: string;
-  expectedContent: string;
-  expectedOldNo?: number;
-  expectedNewNo?: number;
-}
+export type ApplyLineRequest = z.infer<typeof applyLineRequestSchema>;
 
 /** Mirrors Rust `ResetMode`; `preview_reset` and `reset_to` both reject any other word. */
-export type ResetMode = "soft" | "mixed" | "hard";
+export type ResetMode = ResetToRequest["mode"];
 
-export interface ResetToRequest {
-  source?: string;
-  expectedSourceOid?: string;
-  targetOid: string;
-  mode: ResetMode;
-  expectedState?: string;
-  expectedHeadBranch?: string;
-  expectedHeadOid?: string;
-}
+export type ResetToRequest = z.infer<typeof resetToRequestSchema>;

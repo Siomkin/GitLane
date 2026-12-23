@@ -1,19 +1,18 @@
 // Runtime schemas for local merge history reads and clean-step writes —
-// mirrors `git/types/mergeHistory.ts`.
+// mirrors `src-tauri/src/git/types/merge_history.rs`.
 
 import { z } from "zod";
-import type {
-  MergeHistory,
-  MergeHistoryStep,
-  MergeHistoryStepOutcome,
-  MergeHistoryStepRequest,
+import {
+  MergeStepConfirmReason,
+  MergeStepDirection,
+  MergeStepKind,
+  MergeStepStatus,
 } from "@/lib/api/git/types/mergeHistory";
-import { assertEqual } from "./assertEqual";
 
-export const mergeStepKindSchema = z.enum(["mergeCommit", "fastForward"]);
-export const mergeStepStatusSchema = z.enum(["active", "undone"]);
-export const mergeStepDirectionSchema = z.enum(["back", "forward"]);
-export const mergeStepConfirmReasonSchema = z.enum(["dirtyWorktree", "untrackedObstructions"]);
+export const mergeStepKindSchema = z.enum(Object.values(MergeStepKind));
+export const mergeStepStatusSchema = z.enum(Object.values(MergeStepStatus));
+export const mergeStepDirectionSchema = z.enum(Object.values(MergeStepDirection));
+export const mergeStepConfirmReasonSchema = z.enum(Object.values(MergeStepConfirmReason));
 
 export const mergeHistoryStepSchema = z.object({
   beforeOid: z.string(),
@@ -53,8 +52,3 @@ export const mergeHistoryStepOutcomeSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("applied"), output: z.string() }),
   z.object({ status: z.literal("needsConfirmation"), reason: mergeStepConfirmReasonSchema }),
 ]);
-
-assertEqual<z.infer<typeof mergeHistoryStepSchema>, MergeHistoryStep>(true);
-assertEqual<z.infer<typeof mergeHistorySchema>, MergeHistory>(true);
-assertEqual<z.infer<typeof mergeHistoryStepRequestSchema>, MergeHistoryStepRequest>(true);
-assertEqual<z.infer<typeof mergeHistoryStepOutcomeSchema>, MergeHistoryStepOutcome>(true);

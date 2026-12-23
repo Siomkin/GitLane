@@ -1,19 +1,9 @@
 // Runtime schemas for the non-GitHub provider auth surface (forge auth status,
-// credential helpers, GitLane-owned provider tokens, native OAuth) — mirrors
-// the response interfaces in `providers.ts`. Nothing here ever carries a secret.
+// credential helpers, GitLane-owned provider tokens, native OAuth) — the
+// types in `providers.ts` are inferred from these. Nothing here ever carries a secret.
 
 import { z } from "zod";
 import { ForgeKind } from "@/lib/api/git/types/repo";
-import type {
-  CredentialForgetResult,
-  CredentialSaveResult,
-  ForgeAccount,
-  ForgeAuthProvider,
-  ForgeAuthStatus,
-  ProviderOauthResult,
-  ProviderTokenStatus,
-} from "@/lib/api/providers";
-import { assertEqual } from "./assertEqual";
 
 export const forgeAuthProviderSchema = z.enum([
   "gitlab",
@@ -42,6 +32,7 @@ export const forgeAuthStatusSchema = z.object({
   loginCommand: z.string(),
   docsUrl: z.string(),
   notes: z.string(),
+  /** Present only when authenticated and GitLane could resolve the account. */
   account: forgeAccountSchema.optional(),
 });
 
@@ -71,11 +62,3 @@ export const providerOauthResultSchema = z.object({
   transportUsername: z.string(),
   hasToken: z.boolean(),
 });
-
-assertEqual<z.infer<typeof forgeAuthProviderSchema>, ForgeAuthProvider>(true);
-assertEqual<z.infer<typeof forgeAccountSchema>, ForgeAccount>(true);
-assertEqual<z.infer<typeof forgeAuthStatusSchema>, ForgeAuthStatus>(true);
-assertEqual<z.infer<typeof credentialSaveResultSchema>, CredentialSaveResult>(true);
-assertEqual<z.infer<typeof credentialForgetResultSchema>, CredentialForgetResult>(true);
-assertEqual<z.infer<typeof providerTokenStatusSchema>, ProviderTokenStatus>(true);
-assertEqual<z.infer<typeof providerOauthResultSchema>, ProviderOauthResult>(true);

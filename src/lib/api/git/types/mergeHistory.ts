@@ -1,6 +1,14 @@
 // Mirrors `src-tauri/src/git/types/merge_history.rs` — keep field names in sync
 // (all camelCase serde).
 
+import type { z } from "zod";
+import type {
+  mergeHistorySchema,
+  mergeHistoryStepOutcomeSchema,
+  mergeHistoryStepRequestSchema,
+  mergeHistoryStepSchema,
+} from "@/lib/api/schemas/mergeHistory";
+
 export const MergeStepKind = {
   MergeCommit: "mergeCommit",
   FastForward: "fastForward",
@@ -26,38 +34,10 @@ export const MergeStepConfirmReason = {
 export type MergeStepConfirmReason =
   (typeof MergeStepConfirmReason)[keyof typeof MergeStepConfirmReason];
 
-export interface MergeHistoryStep {
-  beforeOid: string;
-  afterOid: string;
-  beforeShort: string;
-  afterShort: string;
-  source: string;
-  kind: MergeStepKind;
-  status: MergeStepStatus;
-  timestamp: number;
-  beforeAvailable: boolean;
-  afterAvailable: boolean;
-}
+export type MergeHistoryStep = z.infer<typeof mergeHistoryStepSchema>;
 
-export interface MergeHistory {
-  branch: string | null;
-  headOid: string | null;
-  steps: MergeHistoryStep[];
-  backIndex: number | null;
-  forwardIndex: number | null;
-  forwardBlockedByGc: boolean;
-  backRequiresConfirm: boolean;
-  truncated: boolean;
-}
+export type MergeHistory = z.infer<typeof mergeHistorySchema>;
 
-export interface MergeHistoryStepRequest {
-  expectedBranch: string;
-  expectedHeadOid: string;
-  targetOid: string;
-  direction: MergeStepDirection;
-  confirmedState?: string;
-}
+export type MergeHistoryStepRequest = z.infer<typeof mergeHistoryStepRequestSchema>;
 
-export type MergeHistoryStepOutcome =
-  | { status: "applied"; output: string }
-  | { status: "needsConfirmation"; reason: MergeStepConfirmReason };
+export type MergeHistoryStepOutcome = z.infer<typeof mergeHistoryStepOutcomeSchema>;

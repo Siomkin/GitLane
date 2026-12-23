@@ -1,5 +1,17 @@
 // Commit-graph layout + history search — mirrors `src-tauri/src/git/types/graph.rs`.
 
+import type { z } from "zod";
+import type {
+  commitNodeSchema,
+  graphEdgeSchema,
+  historySearchPageSchema,
+  historySearchResultSchema,
+  rangeCommitsSchema,
+  refLabelSchema,
+  repoGraphSchema,
+  stashRefSchema,
+} from "@/lib/api/schemas/graph";
+
 /** Kind of ref a graph label carries, emitted by the backend. Compare against
  * `RefKind.Tag` rather than a bare `"tag"` literal so a typo fails to compile.
  * Keep in sync with the Rust side across the IPC boundary. */
@@ -11,58 +23,18 @@ export const RefKind = {
 } as const;
 export type RefKind = (typeof RefKind)[keyof typeof RefKind];
 
-export interface RefLabel {
-  name: string;
-  kind: RefKind;
-  /** Exact object named by a tag ref. Unlike the containing commit id, this is
-   * the annotated-tag object oid and is used as the deletion CAS token. */
-  targetOid?: string | null;
-}
+export type RefLabel = z.infer<typeof refLabelSchema>;
 
 /** Marks a graph node that is an in-window stash rather than a commit (see the
  * Rust `StashRef`). The node's single parent is the stash base; the frontend
  * paints it as the amber `stash@{index}` marker with a dashed edge to the base. */
-export interface StashRef {
-  index: number;
-  message: string;
-}
+export type StashRef = z.infer<typeof stashRefSchema>;
 
-export interface CommitNode {
-  id: string;
-  shortId: string;
-  summary: string;
-  body: string;
-  authorName: string;
-  authorEmail: string;
-  timestamp: number; // unix seconds
-  parents: string[];
-  lane: number;
-  row: number;
-  refs: RefLabel[];
-  /** Present (and non-null) only when this node is an injected in-window stash. */
-  stash?: StashRef | null;
-}
+export type CommitNode = z.infer<typeof commitNodeSchema>;
 
-export interface GraphEdge {
-  fromRow: number;
-  fromLane: number;
-  toRow: number;
-  toLane: number;
-  /** Zero-based parent index on the child commit; > 0 means merge parent.
-   * Always present — the Rust `GraphEdge` sends it on every edge. */
-  parentIndex: number;
-  color: number;
-}
+export type GraphEdge = z.infer<typeof graphEdgeSchema>;
 
-export interface RepoGraph {
-  commits: CommitNode[];
-  edges: GraphEdge[];
-  laneCount: number;
-  /** Synthetic WIP marker lane, when the backend resolves one separately from HEAD. */
-  wipLane: number | null;
-  head: string | null;
-  truncated: boolean;
-}
+export type RepoGraph = z.infer<typeof repoGraphSchema>;
 
 export interface HistorySearchQuery {
   messagePattern?: string;
@@ -77,24 +49,10 @@ export interface HistorySearchQuery {
   limit?: number;
 }
 
-export interface HistorySearchResult {
-  id: string;
-  shortId: string;
-  summary: string;
-  authorName: string;
-  authorEmail: string;
-  timestamp: number;
-}
+export type HistorySearchResult = z.infer<typeof historySearchResultSchema>;
 
 /** The commits `base..head` would carry, newest first. `truncated` is set when
  * the backend's range cap cut the walk short. */
-export interface RangeCommits {
-  commits: HistorySearchResult[];
-  truncated: boolean;
-}
+export type RangeCommits = z.infer<typeof rangeCommitsSchema>;
 
-export interface HistorySearchPage {
-  results: HistorySearchResult[];
-  truncated: boolean;
-  workTruncated: boolean;
-}
+export type HistorySearchPage = z.infer<typeof historySearchPageSchema>;

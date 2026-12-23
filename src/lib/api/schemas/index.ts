@@ -1,14 +1,13 @@
 // Runtime schemas for every IPC response (GL-57). The `lib/api` wrappers parse
 // each `invoke()` result through one of these (`validate.ts`'s `parse`) so a
-// serde-struct/TS-interface drift surfaces as a clear IpcValidationError at the
+// serde-struct/schema drift surfaces as a clear IpcValidationError at the
 // seam instead of an undefined-access crash inside a component.
 //
-// The schema is the runtime source of truth; the hand-written, documented
-// interface (under `git/types/`, `github/types.ts`, `providers.ts`,
-// `terminal.ts`, `updater.ts`) stays the *type* source of truth so its rich
-// field docs survive. The `assertEqual` guards at the end of every module fail
-// the build if the two ever diverge — so a field added to one must be added to
-// the other.
+// The schema is the single source of truth for a wire shape: it validates at
+// runtime, carries the field docs, and the public type (under `git/types/`,
+// `github/types.ts`, `providers.ts`, `terminal.ts`, `updater.ts`,
+// `externalEditors.ts`) is its `z.infer`. Add a field here and to the Rust
+// struct; the type follows.
 //
 // Response objects use Zod's default `.strip()` (no `.strict()`) deliberately.
 // A newer backend that adds a field must not throw on an older frontend —

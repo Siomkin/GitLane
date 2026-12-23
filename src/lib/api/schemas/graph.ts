@@ -1,50 +1,52 @@
 // Runtime schemas for `commit_graph`, `search_history`, and `range_commits` —
-// mirrors `git/types/graph.ts`.
+// mirrors `src-tauri/src/git/types/graph.rs`.
 
 import { z, type ZodType } from "zod";
+import { RefKind } from "@/lib/api/git/types/graph";
 import type {
   CommitNode,
   GraphEdge,
-  HistorySearchPage,
-  HistorySearchResult,
-  RangeCommits,
   RefLabel,
   RepoGraph,
   StashRef,
 } from "@/lib/api/git/types/graph";
-import { assertEqual } from "./assertEqual";
 
-const refLabelSchema = z.object({
+export const refLabelSchema = z.object({
   name: z.string(),
-  kind: z.enum(["branch", "remote", "tag", "head"]),
+  kind: z.enum(Object.values(RefKind)),
+  /** Exact object named by a tag ref. Unlike the containing commit id, this is
+   * the annotated-tag object oid and is used as the deletion CAS token. */
   targetOid: z.string().nullish(),
 });
 
-const stashRefSchema = z.object({
+export const stashRefSchema = z.object({
   index: z.number(),
   message: z.string(),
 });
 
-const commitNodeSchema = z.object({
+export const commitNodeSchema = z.object({
   id: z.string(),
   shortId: z.string(),
   summary: z.string(),
   body: z.string(),
   authorName: z.string(),
   authorEmail: z.string(),
-  timestamp: z.number(),
+  timestamp: z.number(), // unix seconds
   parents: z.array(z.string()),
   lane: z.number(),
   row: z.number(),
   refs: z.array(refLabelSchema),
+  /** Present (and non-null) only when this node is an injected in-window stash. */
   stash: stashRefSchema.nullish(),
 });
 
-const graphEdgeSchema = z.object({
+export const graphEdgeSchema = z.object({
   fromRow: z.number(),
   fromLane: z.number(),
   toRow: z.number(),
   toLane: z.number(),
+  /** Zero-based parent index on the child commit; > 0 means merge parent.
+   * Always present — the Rust `GraphEdge` sends it on every edge. */
   parentIndex: z.number(),
   color: z.number(),
 });
@@ -53,6 +55,7 @@ export const repoGraphSchema = z.object({
   commits: z.array(commitNodeSchema),
   edges: z.array(graphEdgeSchema),
   laneCount: z.number(),
+  /** Synthetic WIP marker lane, when the backend resolves one separately from HEAD. */
   wipLane: z.number().nullable(),
   head: z.string().nullable(),
   truncated: z.boolean(),
@@ -77,15 +80,6 @@ export const historySearchPageSchema = z.object({
   truncated: z.boolean(),
   workTruncated: z.boolean(),
 });
-
-assertEqual<z.infer<typeof refLabelSchema>, RefLabel>(true);
-assertEqual<z.infer<typeof stashRefSchema>, StashRef>(true);
-assertEqual<z.infer<typeof commitNodeSchema>, CommitNode>(true);
-assertEqual<z.infer<typeof graphEdgeSchema>, GraphEdge>(true);
-assertEqual<z.infer<typeof repoGraphSchema>, RepoGraph>(true);
-assertEqual<z.infer<typeof historySearchResultSchema>, HistorySearchResult>(true);
-assertEqual<z.infer<typeof rangeCommitsSchema>, RangeCommits>(true);
-assertEqual<z.infer<typeof historySearchPageSchema>, HistorySearchPage>(true);
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);

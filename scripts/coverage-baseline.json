@@ -648,7 +648,6 @@
   "src/lib/api/invoke.ts": 100,
   "src/lib/api/providers.ts": 100,
   "src/lib/api/remote.ts": 100,
-  "src/lib/api/schemas/assertEqual.ts": 100,
   "src/lib/api/schemas/conflicts.ts": 100,
   "src/lib/api/schemas/diff.ts": 100,
   "src/lib/api/schemas/differences.ts": 100,
