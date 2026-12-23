@@ -11,7 +11,7 @@ User feedback comparing GitLane with IntelliJ IDEA repeatedly points to IDEA's 3
 ## What Changes
 
 - **True 3-way stage reads (`libgit2`):** Extend `conflict_file` to return optional `base` (index stage 1), `ours` (index stage 2), and `theirs` (index stage 3) text alongside the existing worktree `content` for unmerged text files, pre-checking ODB header sizes before reading blobs and enforcing the 8 MiB `MAX_WORKTREE_TEXT_BYTES` cap, symlink/special-mode guard, and UTF-8/NUL binary checks.
-- **Virtualized 3-column IDEA-style merge view (`Yours | Result | Theirs`):** Replace the 2-over-1 split layout (`SplitConflict.tsx`, `SplitPane.tsx`, `outputBlocks.ts`) with a height-aligned, virtualized 3-column merge view in a single shared vertical scroll container as the default conflict editor mode (`3-Way` | `Inline`), featuring:
+- **Virtualized 3-column IDEA-style merge view (`Yours | Result | Theirs`):** Add a height-aligned, virtualized 3-column merge view in a single shared vertical scroll container as the default conflict editor mode, next to the existing `Side by side` and `Inline` views in one view menu that remembers the last pick, featuring:
   - Per-hunk left/right accept (`»` / `«`) and ignore (`×`) controls in boundary connector gutters with visual ribbons linking visible hunks to `Result`.
   - **Apply non-conflicting** one-click action that merges all pending non-conflicting left-only and right-only hunks into `Result` so only true conflicts remain for manual review, while gating staging until every pending non-conflicting hunk is explicitly applied or ignored (preventing silent reversion).
   - One-click **All Left** (`»`) and **All Right** (`«`) actions, plus per-conflict **Both** and **Undo**.
@@ -34,11 +34,10 @@ User feedback comparing GitLane with IntelliJ IDEA repeatedly points to IDEA's 3
 ## Non-goals
 
 - Launching or configuring external 3-way mergetool binaries (`git mergetool`).
-- Replacing or removing the existing `Inline` conflict mode (kept as a narrow-window fallback) or modifying binary/delete-modify whole-file resolution cards.
+- Replacing or removing the existing `Inline` (narrow windows) and `Side by side` (picking single lines from both sides) conflict modes or modifying binary/delete-modify whole-file resolution cards.
 - Changing how writes execute: all conflict writes (`resolve_conflict_file`, `accept_conflict_side`, `mark_conflict_resolved`, `reconflict_file`, `continue/abort/skip`) stay on real `git` CLI via `src-tauri/src/git/write/conflict_resolution.rs` — never `libgit2`.
 - Redesigning the AI conflict prompt/session protocol (`features/conflicts/ai-resolve/`); only `landProposal.ts` changes (it targets `"three-way"` and marks non-conflicting hunks applied).
 - Semantic/AST-aware auto-merging beyond Git's own line-level merge.
-- Picking single lines out of a side (the retired split view's line ticks): editing Result covers it.
 
 ## Impact
 

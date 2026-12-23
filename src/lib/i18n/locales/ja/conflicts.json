@@ -126,7 +126,9 @@
       "pending": "競合しない変更が未処理: {{count}} 件 (ステージするには適用または無視)"
     },
     "mode": {
+      "label": "表示",
       "threeWay": "3-Way",
+      "split": "左右に並べて表示",
       "inline": "インライン"
     },
     "stagedLoading": "ステージ済みの結果を読み込み中…",
@@ -174,13 +176,37 @@
       "ours": "解決済み — 現在側を採用",
       "theirs": "解決済み — 取り込み側を採用",
       "both": "解決済み — 両方を採用",
-      "custom": "解決済み — 書き換え"
+      "custom": "解決済み — 書き換え",
+      "lines": "解決済み — 行単位で編集"
     },
     "useThis": "これを使用",
     "currentOurs": "現在側 (ours)",
     "incomingTheirs": "取り込み側 (theirs)",
     "keepBoth": "両方を残す",
     "undo": "元に戻す"
+  },
+  "split": {
+    "allAccepted": "すべて採用済み",
+    "acceptAll": "すべて採用",
+    "selectWholeBlock": "コンフリクトブロック全体を選択",
+    "toggleLine": "行の選択を切り替え",
+    "output": "結果",
+    "outputHint": "マージ結果 — A または B の行にチェックを入れるか、下で編集してください",
+    "conflictCounter": "コンフリクト {{current}} / {{total}}",
+    "previousConflict": "前のコンフリクト",
+    "nextConflict": "次のコンフリクト"
+  },
+  "outputHunk": {
+    "mergedFile": "マージ済みのファイル — 正しくない場合は編集してください",
+    "conflictOpen": "コンフリクト {{number}} — 上の行を選択するか、解決内容を入力してください",
+    "conflictResolved": "コンフリクト {{number}} — 正しくない場合は編集してください",
+    "allA": "A をすべて",
+    "allB": "B をすべて",
+    "both": "両方",
+    "undo": "元に戻す",
+    "placeholder": "マージ結果を入力…",
+    "mergedFileAria": "マージ済みファイルの解決内容",
+    "conflictAria": "コンフリクト {{number}} の解決内容"
   },
   "threeWay": {
     "yours": "自分",

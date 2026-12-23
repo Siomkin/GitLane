@@ -67,3 +67,7 @@ export function typedLines(value: string, before: string[]): string[] {
   if (value === "\n" && before.length === 0) return [""];
   return value.split("\n");
 }
+
+/** A blank line is an empty textarea, which reports no change when it goes. */
+export const erasesBlankLine = (key: string, lines: string[]) =>
+  (key === "Backspace" || key === "Delete") && lines.length === 1 && stripCr(lines[0]) === "";

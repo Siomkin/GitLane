@@ -3,6 +3,7 @@ import {
   createPanelWidthsSlice,
   persistedPanelWidths,
   RIGHT_RAIL_WIDTH,
+  sanitizeConflictView,
   sanitizeRightPanelCollapsed,
   type PanelWidthsSlice,
 } from "./panels";
@@ -50,5 +51,16 @@ describe("panels slice — rightPanelCollapsed", () => {
     expect(sanitizeRightPanelCollapsed(null)).toBe(false);
     expect(sanitizeRightPanelCollapsed(undefined)).toBe(false);
     expect(sanitizeRightPanelCollapsed({})).toBe(false);
+  });
+});
+
+describe("panels slice — conflictView", () => {
+  it("persists the picked view and falls back to three-way", () => {
+    const { get } = makeSlice();
+    get().setConflictView("split");
+    expect(persistedPanelWidths(get())).toMatchObject({ conflictView: "split" });
+    expect(sanitizeConflictView("split")).toBe("split");
+    expect(sanitizeConflictView("diagonal")).toBe("three-way");
+    expect(sanitizeConflictView(undefined)).toBe("three-way");
   });
 });

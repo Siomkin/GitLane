@@ -96,6 +96,11 @@ export function resolvedRows(
         ...region.ours.map((line) => ({ line, side: "a" as const })),
         ...region.theirs.map((line) => ({ line, side: "b" as const })),
       ];
+    case "lines":
+      return [
+        ...region.ours.filter((_, i) => choice.selection.has(`a:${i}`)).map((line) => ({ line, side: "a" as const })),
+        ...region.theirs.filter((_, i) => choice.selection.has(`b:${i}`)).map((line) => ({ line, side: "b" as const })),
+      ];
     default:
       return [];
   }

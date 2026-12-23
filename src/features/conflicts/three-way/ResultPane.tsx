@@ -8,7 +8,7 @@ import { CodeTokens } from "@/components/ui/CodeTokens";
 import { cn } from "@/lib/cn";
 import type { Language } from "@/lib/highlight";
 import type { WholeDecision } from "@/features/conflicts/conflictModel";
-import { isOneSided, typedLines } from "./blockEdits";
+import { erasesBlankLine, isOneSided, typedLines } from "./blockEdits";
 import type { LayoutItem, ThreeWayLayout } from "./layout";
 import { stripCr } from "./lineDiff";
 import { CODE_BOX, LINE_H, NUM, NUM_W, resultTint } from "./styles";
@@ -146,9 +146,7 @@ const ResultBlock = ({
               title={pending ? t("threeWay.decideFirst") : undefined}
               onChange={(e) => actions.onEdit(item, typedLines(e.target.value, result))}
               onKeyDown={(e) => {
-                // An empty textarea reports no change, so its blank line goes here.
-                if (pending || (e.key !== "Backspace" && e.key !== "Delete")) return;
-                if (result.length !== 1 || text !== "") return;
+                if (pending || !erasesBlankLine(e.key, result)) return;
                 e.preventDefault();
                 actions.onEdit(item, []);
               }}

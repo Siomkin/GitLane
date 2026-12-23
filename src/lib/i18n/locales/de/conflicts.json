@@ -126,7 +126,9 @@
       "pending": "nicht kollidierende Änderungen offen: {{count}} (zum Stagen übernehmen oder ignorieren)"
     },
     "mode": {
+      "label": "Ansicht",
       "threeWay": "3-Wege",
+      "split": "Nebeneinander",
       "inline": "Inline"
     },
     "stagedLoading": "Gestagtes Ergebnis wird geladen…",
@@ -174,13 +176,37 @@
       "ours": "Gelöst — aktuell behalten",
       "theirs": "Gelöst — eingehend behalten",
       "both": "Gelöst — beide behalten",
-      "custom": "Gelöst — neu geschrieben"
+      "custom": "Gelöst — neu geschrieben",
+      "lines": "Gelöst — zeilenweise bearbeitet"
     },
     "useThis": "Diese verwenden",
     "currentOurs": "Aktuell (ours)",
     "incomingTheirs": "Eingehend (theirs)",
     "keepBoth": "Beide behalten",
     "undo": "Rückgängig"
+  },
+  "split": {
+    "allAccepted": "Alle übernommen",
+    "acceptAll": "Alle übernehmen",
+    "selectWholeBlock": "Ganzen Konfliktblock auswählen",
+    "toggleLine": "Zeilenauswahl umschalten",
+    "output": "Ergebnis",
+    "outputHint": "zusammengeführtes Ergebnis — Zeilen aus A oder B anhaken oder unten bearbeiten",
+    "conflictCounter": "Konflikt {{current}} von {{total}}",
+    "previousConflict": "Vorheriger Konflikt",
+    "nextConflict": "Nächster Konflikt"
+  },
+  "outputHunk": {
+    "mergedFile": "Zusammengeführte Datei — bearbeiten, falls dies nicht stimmt",
+    "conflictOpen": "Konflikt {{number}} — Zeilen oben auswählen oder Lösung eingeben",
+    "conflictResolved": "Konflikt {{number}} — bearbeiten, falls dies nicht stimmt",
+    "allA": "Alle A",
+    "allB": "Alle B",
+    "both": "Beide",
+    "undo": "Rückgängig",
+    "placeholder": "Zusammengeführtes Ergebnis eingeben…",
+    "mergedFileAria": "Auflösung der zusammengeführten Datei",
+    "conflictAria": "Auflösung von Konflikt {{number}}"
   },
   "threeWay": {
     "yours": "Deine",

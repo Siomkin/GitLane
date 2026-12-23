@@ -2,12 +2,15 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { OperationFile } from "@/store/repo";
 import type { FileResolutionState } from "./conflict-workspace/conflictWorkspaceModel";
+import type { SplitModel } from "./conflict-workspace/useSplitModel";
 import type { ThreeWayModel } from "./conflict-workspace/useThreeWayModel";
 import { ConflictEditorHeader } from "./ConflictEditorHeader";
 import { TextFooter, WholeFileFooter } from "./ConflictEditorFooter";
 import type { HunkChoice, Region, WholeDecision } from "./conflictModel";
 import { InlineConflict } from "./InlineConflict";
+import { SplitConflict } from "./SplitConflict";
 import { StagedResult } from "./StagedResult";
+import { stripCr } from "./three-way/lineDiff";
 import { BaseDrawer, ThreeWayConflict, type RevealRow } from "./three-way";
 import type { EditorMode } from "./useConflictResolver";
 import { WholeFileConflict } from "./WholeFileConflict";
@@ -23,6 +26,7 @@ export const ConflictEditor = ({
   mode,
   onMode,
   threeWay,
+  split,
   choiceFor,
   oursSub,
   theirsSub,
@@ -52,6 +56,7 @@ export const ConflictEditor = ({
   mode: EditorMode;
   onMode: (mode: EditorMode) => void;
   threeWay: ThreeWayModel;
+  split: SplitModel;
   /** The one choice recorded for a hunk, if any (whole side or custom text). */
   choiceFor: (idx: number) => HunkChoice | undefined;
   oursSub: string;
@@ -80,6 +85,7 @@ export const ConflictEditor = ({
   const { staged, resolved, wholeFile, malformed } = state;
   const editable = !wholeFile && !staged;
   const showThreeWay = editable && !loading && content !== null && mode === "three-way";
+  const rewrite = threeWay.layout.items.find((item) => item.rewrite);
   const unresolved = conflicts.filter((item) => !item.decided).length;
   const status = staged
     ? { label: t("editor.status.resolved"), className: "bg-[var(--accent-soft)] text-[color:var(--accent)]" }
@@ -165,6 +171,20 @@ export const ConflictEditor = ({
               />
             )}
           </>
+        ) : mode === "split" ? (
+          <SplitConflict
+            {...split}
+            oursSub={oursSub}
+            theirsSub={theirsSub}
+            onUndo={onUndo}
+            fileEdit={
+              rewrite && {
+                lines: rewrite.result.map(stripCr),
+                onEdit: (lines) => threeWay.actions.onEdit(rewrite, lines),
+                onUndo: () => threeWay.actions.onUndo(rewrite),
+              }
+            }
+          />
         ) : (
           <InlineConflict
             regions={regions}

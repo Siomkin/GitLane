@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
+import type { ConflictView } from "@/lib/ui";
 import { landProposal } from "./landProposal";
 
-const target = () => ({
+const target = (mode: ConflictView = "three-way") => ({
+  mode,
   setFileResolution: vi.fn(),
   decide: vi.fn(),
   applyPending: vi.fn(),
@@ -42,9 +44,12 @@ describe("landProposal", () => {
     expect(t.setCustomResolution).not.toHaveBeenCalled();
   });
 
-  it("switches to the pane that shows the landing", () => {
-    const t = target();
-    landProposal(t, "f.ts", "ctx\na\nend\n", CONFLICTED);
-    expect(t.setMode).toHaveBeenCalledWith("three-way");
+  it("leaves Inline, which has no Result to review, but not Side by side", () => {
+    const inline = target("inline");
+    landProposal(inline, "f.ts", "ctx\na\nend\n", CONFLICTED);
+    expect(inline.setMode).toHaveBeenCalledWith("three-way");
+    const split = target("split");
+    landProposal(split, "f.ts", "ctx\na\nend\n", CONFLICTED);
+    expect(split.setMode).not.toHaveBeenCalled();
   });
 });

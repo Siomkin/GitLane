@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { ConflictEditor } from "./ConflictEditor";
 import type { FileResolutionState } from "./conflict-workspace/conflictWorkspaceModel";
+import { buildLineEditor } from "./conflictModel";
 import { layoutFile } from "./three-way/layout";
 
 type Props = ComponentProps<typeof ConflictEditor>;
@@ -37,6 +38,14 @@ const props = (over: Partial<Props> = {}): Props => ({
     noAncestor: false,
     onApplyPending: vi.fn(),
     onTakeAll: vi.fn(),
+  },
+  split: {
+    editor: buildLineEditor([], () => new Set()),
+    onToggleLine: vi.fn(),
+    onSetBlock: vi.fn(),
+    onTakeBlock: vi.fn(),
+    onSelectAll: vi.fn(),
+    onEditOutput: vi.fn(),
   },
   choiceFor: () => undefined,
   oursSub: "current (ours)",
@@ -188,5 +197,17 @@ describe("ConflictEditor", () => {
     expect(screen.getByRole("button", { name: "Mark resolved & next" })).toBeEnabled();
     rerender(<ConflictEditor {...props({ ...resolved, autoNext: false })} />);
     expect(screen.getByRole("button", { name: "Mark resolved & stage" })).toBeEnabled();
+  });
+
+  it("edits an agent's whole-file rewrite in Side by side through the shared actions", () => {
+    const base = props();
+    const layout = layoutFile({ regions: [], blocks: [] }, {}, {}, "one\r\ntwo\r\n");
+    render(<ConflictEditor {...base} mode="split" threeWay={{ ...base.threeWay, layout }} />);
+    const output = screen.getByLabelText("Merged file resolution");
+    expect(output).toHaveValue("one\ntwo");
+    fireEvent.change(output, { target: { value: "one\n2" } });
+    expect(base.threeWay.actions.onEdit).toHaveBeenCalledWith(layout.items[0], ["one", "2"]);
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(base.threeWay.actions.onUndo).toHaveBeenCalledWith(layout.items[0]);
   });
 });

@@ -126,7 +126,9 @@
       "pending": "modifications sans conflit en attente : {{count}} (appliquez ou ignorez pour indexer)"
     },
     "mode": {
+      "label": "Affichage",
       "threeWay": "3 voies",
+      "split": "Côte à côte",
       "inline": "En ligne"
     },
     "stagedLoading": "Chargement du résultat indexé…",
@@ -174,13 +176,37 @@
       "ours": "Résolu — version actuelle conservée",
       "theirs": "Résolu — version entrante conservée",
       "both": "Résolu — les deux conservées",
-      "custom": "Résolu — réécrit"
+      "custom": "Résolu — réécrit",
+      "lines": "Résolu — édité ligne par ligne"
     },
     "useThis": "Utiliser ceci",
     "currentOurs": "Actuel (ours)",
     "incomingTheirs": "Entrant (theirs)",
     "keepBoth": "Garder les deux",
     "undo": "Annuler"
+  },
+  "split": {
+    "allAccepted": "Tout accepté",
+    "acceptAll": "Tout accepter",
+    "selectWholeBlock": "Sélectionner tout le bloc de conflit",
+    "toggleLine": "Basculer la sélection de la ligne",
+    "output": "Résultat",
+    "outputHint": "résultat fusionné — cochez des lignes de A ou B, ou modifiez ci-dessous",
+    "conflictCounter": "conflit {{current}} sur {{total}}",
+    "previousConflict": "Conflit précédent",
+    "nextConflict": "Conflit suivant"
+  },
+  "outputHunk": {
+    "mergedFile": "Fichier fusionné — modifiez si le résultat ne convient pas",
+    "conflictOpen": "Conflit {{number}} — sélectionnez des lignes ci-dessus ou saisissez une résolution",
+    "conflictResolved": "Conflit {{number}} — modifiez si le résultat ne convient pas",
+    "allA": "Tout A",
+    "allB": "Tout B",
+    "both": "Les deux",
+    "undo": "Annuler",
+    "placeholder": "Saisissez un résultat fusionné…",
+    "mergedFileAria": "Résolution du fichier fusionné",
+    "conflictAria": "Résolution du conflit {{number}}"
   },
   "threeWay": {
     "yours": "Le vôtre",

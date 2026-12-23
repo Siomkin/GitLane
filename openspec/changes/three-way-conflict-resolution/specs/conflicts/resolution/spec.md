@@ -4,7 +4,7 @@
 
 ### Requirement: Three-way conflict view defaults to Yours, Result, and Theirs columns
 
-When opening a text conflict file, GitLane MUST default to a virtualized three-column merge view showing Yours (current) on the left, an editable Result in the center, and Theirs (incoming) on the right, with an option to switch to Inline mode. Vertical scrolling across the three columns MUST stay aligned in lockstep, and side labels MUST reflect rebase inversion where applicable.
+When opening a text conflict file, GitLane MUST by default use a virtualized three-column merge view showing Yours (current) on the left, an editable Result in the center, and Theirs (incoming) on the right. Vertical scrolling across the three columns MUST stay aligned in lockstep, and side labels MUST reflect rebase inversion where applicable.
 
 #### Scenario: Opening a text conflict shows three aligned columns
 - **GIVEN** an active merge with an unresolved text conflict file
@@ -20,6 +20,30 @@ When opening a text conflict file, GitLane MUST default to a virtualized three-c
 - **GIVEN** an active rebase stopped on a text conflict
 - **WHEN** the user opens the conflicted file in Three-way mode
 - **THEN** the left column is labeled as the branch being rebased onto (ours) and the right column is labeled as the user's replayed commit (theirs)
+
+### Requirement: Conflict views are switchable and share decisions
+
+GitLane MUST offer Three-way, Side by side, and Inline views of a text conflict from one menu that marks the current view, MUST remember the last view the user picked, and MUST keep every decision when the view changes. Side by side MUST let the user pick single lines from both sides and edit the resulting output.
+
+#### Scenario: Picking single lines from both sides
+- **GIVEN** a conflict with several lines on each side open in Side by side
+- **WHEN** the user ticks one line of Yours and one line of Theirs and stages the file
+- **THEN** the staged conflict contains exactly those lines, Yours first, each with its original line ending
+
+#### Scenario: Picks carry over to Three-way
+- **GIVEN** the user ticked lines of a conflict in Side by side
+- **WHEN** the user switches to Three-way
+- **THEN** Result shows those lines and the conflict counts as resolved
+
+#### Scenario: Clearing every pick reopens the conflict
+- **GIVEN** a conflict resolved by ticked lines
+- **WHEN** the user unticks the last one
+- **THEN** the conflict is unresolved again
+
+#### Scenario: The view is remembered
+- **GIVEN** the user picked Side by side
+- **WHEN** another conflict is opened, including after a restart
+- **THEN** it opens in Side by side
 
 ### Requirement: Conflict stage reads supply Base, Ours, and Theirs safely
 

@@ -9,6 +9,11 @@ export type RightTab = "details" | "files";
  * features. */
 export type DiffMode = "unified" | "split";
 
+/** How a conflicted text file is edited: Yours | Result | Theirs, both sides
+ * over the output with line picks, or one stacked column. */
+export const CONFLICT_VIEWS = ["three-way", "split", "inline"] as const;
+export type ConflictView = (typeof CONFLICT_VIEWS)[number];
+
 /** Whitespace-filtering mode for local single-file diffs. Mirrors Rust
  * `DiffWhitespace` (`none`, `eol`, `change`, `all`) and is persisted globally
  * in the ui store alongside `diffMode`. */

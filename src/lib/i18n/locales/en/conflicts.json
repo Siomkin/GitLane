@@ -126,7 +126,9 @@
       "pending": "non-conflicting changes pending: {{count}} (apply or ignore to stage)"
     },
     "mode": {
+      "label": "View",
       "threeWay": "3-Way",
+      "split": "Side by side",
       "inline": "Inline"
     },
     "stagedLoading": "Loading the staged result…",
@@ -174,13 +176,37 @@
       "ours": "Resolved — kept current",
       "theirs": "Resolved — kept incoming",
       "both": "Resolved — kept both",
-      "custom": "Resolved — rewritten"
+      "custom": "Resolved — rewritten",
+      "lines": "Resolved — edited by line"
     },
     "useThis": "Use this",
     "currentOurs": "Current (ours)",
     "incomingTheirs": "Incoming (theirs)",
     "keepBoth": "Keep both",
     "undo": "Undo"
+  },
+  "split": {
+    "allAccepted": "All accepted",
+    "acceptAll": "Accept all",
+    "selectWholeBlock": "Select whole conflict block",
+    "toggleLine": "Toggle line selection",
+    "output": "Result",
+    "outputHint": "merged result — tick lines from A or B, or edit below",
+    "conflictCounter": "conflict {{current}} of {{total}}",
+    "previousConflict": "Previous conflict",
+    "nextConflict": "Next conflict"
+  },
+  "outputHunk": {
+    "mergedFile": "Merged file — edit if this isn't right",
+    "conflictOpen": "Conflict {{number}} — pick lines above or type a resolution",
+    "conflictResolved": "Conflict {{number}} — edit if this isn't right",
+    "allA": "All A",
+    "allB": "All B",
+    "both": "Both",
+    "undo": "Undo",
+    "placeholder": "Type a merged result…",
+    "mergedFileAria": "Merged file resolution",
+    "conflictAria": "Conflict {{number}} resolution"
   },
   "threeWay": {
     "yours": "Yours",

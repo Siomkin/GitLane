@@ -9,11 +9,11 @@
 import type { ConflictResolver } from "@/features/conflicts/useConflictResolver";
 import { alignProposal } from "./proposalPicks";
 
-/** Land one agent answer in the resolver, and switch to the pane that shows it. */
+/** Land one agent answer in the resolver, in a view that lets the user edit it. */
 export function landProposal(
   resolver: Pick<
     ConflictResolver,
-    "setFileResolution" | "decide" | "setCustomResolution" | "applyPending" | "setMode"
+    "setFileResolution" | "decide" | "setCustomResolution" | "applyPending" | "mode" | "setMode"
   >,
   path: string,
   proposal: string,
@@ -34,5 +34,6 @@ export function landProposal(
     // The agent worked from git's merged text, which already has these.
     resolver.applyPending(path);
   }
-  resolver.setMode("three-way");
+  // Inline has no Result to review the answer in.
+  if (resolver.mode === "inline") resolver.setMode("three-way");
 }

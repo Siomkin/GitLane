@@ -24,6 +24,7 @@ import {
   stageAllEligible,
   type FileResolutionState,
 } from "./conflictWorkspaceModel";
+import { useSplitModel, type SplitModel } from "./useSplitModel";
 import { useThreeWayModel, type ThreeWayModel } from "./useThreeWayModel";
 
 /** Stable stand-in while no operation is active — `files` feeds memo inputs, so
@@ -43,11 +44,12 @@ export interface ConflictWorkspaceModel {
   path: string;
   oursSub: string;
   theirsSub: string;
-  /** The file as Inline shows it: git's markers, with typed-over lines in. */
+  /** The file as Inline and Side by side show it: git's markers, with typed-over lines in. */
   regions: Region[];
   /** The one choice recorded for a hunk, if any (whole side or custom text). */
   choiceFor: (idx: number) => HunkChoice | undefined;
   threeWay: ThreeWayModel;
+  split: SplitModel;
   /** The selected file's resolution flags (staging gates, editor chrome). */
   state: FileResolutionState;
   canStageAll: boolean;
@@ -106,6 +108,8 @@ export function useConflictWorkspaceModel(
   );
   const threeWay = useThreeWayModel({ path, content, file, choices: fileChoices, edits, rewrite, resolver });
 
+  const split = useSplitModel({ path, regions, choices: fileChoices, active: mode === "split", resolver });
+
   const canStageAll = useMemo(
     () => stageAllEligible(files, contentFor, resolutions),
     [files, contentFor, resolutions],
@@ -124,6 +128,7 @@ export function useConflictWorkspaceModel(
     regions,
     choiceFor,
     threeWay,
+    split,
     state,
     canStageAll,
     hasNext: nextUnresolved(files, path) !== null,

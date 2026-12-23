@@ -6,9 +6,11 @@
 // the diff rows. The component layer is a dumb painter over these outputs.
 //
 // Split by what each part does: the shapes (`types`), reading a conflicted file
-// (`parse`), resolving it (`decisions`), and pane tokenisation (`tokenize`).
+// (`parse`), resolving it (`decisions`), the per-line editor (`lineEditor`), and
+// pane tokenisation (`tokenize`).
 
 export * from "./conflictModel/types";
 export * from "./conflictModel/parse";
 export * from "./conflictModel/decisions";
+export * from "./conflictModel/lineEditor";
 export * from "./conflictModel/tokenize";

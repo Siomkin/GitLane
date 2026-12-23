@@ -126,7 +126,9 @@
       "pending": "待处理的非冲突更改：{{count}}（应用或忽略后才能暂存）"
     },
     "mode": {
+      "label": "视图",
       "threeWay": "三方",
+      "split": "并排",
       "inline": "行内"
     },
     "stagedLoading": "正在加载已暂存的结果…",
@@ -174,13 +176,37 @@
       "ours": "已解决 — 保留当前更改",
       "theirs": "已解决 — 保留传入更改",
       "both": "已解决 — 保留双方更改",
-      "custom": "已解决 — 已重写"
+      "custom": "已解决 — 已重写",
+      "lines": "已解决 — 已逐行编辑"
     },
     "useThis": "采用此版本",
     "currentOurs": "当前更改",
     "incomingTheirs": "传入更改",
     "keepBoth": "保留双方",
     "undo": "撤销"
+  },
+  "split": {
+    "allAccepted": "已全部采用",
+    "acceptAll": "全部采用",
+    "selectWholeBlock": "选择整个冲突块",
+    "toggleLine": "切换行选择",
+    "output": "结果",
+    "outputHint": "合并结果 — 从 A 或 B 勾选行，或在下方编辑",
+    "conflictCounter": "冲突 {{current}} / {{total}}",
+    "previousConflict": "上一处冲突",
+    "nextConflict": "下一处冲突"
+  },
+  "outputHunk": {
+    "mergedFile": "合并后的文件 — 如有不妥请直接编辑",
+    "conflictOpen": "冲突 {{number}} — 在上方勾选行或输入解决方案",
+    "conflictResolved": "冲突 {{number}} — 如有不妥请直接编辑",
+    "allA": "全选 A",
+    "allB": "全选 B",
+    "both": "保留双方",
+    "undo": "撤销",
+    "placeholder": "输入合并结果…",
+    "mergedFileAria": "合并后的文件解决方案",
+    "conflictAria": "冲突 {{number}} 的解决方案"
   },
   "threeWay": {
     "yours": "你的",

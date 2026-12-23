@@ -542,6 +542,7 @@ describe("persisted UI preferences", () => {
       "commitDraftAgent",
       "conflictAutoNext",
       "conflictListCollapsed",
+      "conflictView",
       "density",
       "diffMode",
       "diffWhitespace",

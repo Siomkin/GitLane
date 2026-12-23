@@ -6,10 +6,11 @@ import { useDecisionEditing } from "./conflictResolver/useDecisionEditing";
 import { api, type ConflictFileContent } from "@/lib/api";
 import type { OperationState } from "@/store/repo";
 import { useUi } from "@/store/ui";
-import { type HunkChoice, type WholeDecision } from "./conflictModel";
+import type { ConflictView } from "@/lib/ui";
+import type { HunkChoice, LineSelection, WholeDecision } from "./conflictModel";
 import type { BlockEdit, FileBlockEdits } from "./three-way/blockEdits";
 
-export type EditorMode = "three-way" | "inline";
+export type EditorMode = ConflictView;
 
 /** Stable stand-in while no operation is active, so derived values and effect
  * inputs don't churn identity on every no-operation render. */
@@ -26,7 +27,8 @@ export interface ConflictResolver {
   contentLoading: boolean;
   /** Cached content for any previously-opened file (used by "Stage all"). */
   contentFor: (path: string) => ConflictFileContent | undefined;
-  /** The one in-progress resolution per hunk — a whole side (or both) or custom (rewritten) text, each carrying the fingerprint of the hunk it
+  /** The one in-progress resolution per hunk — a whole side (or both), picked lines or custom
+   * (rewritten) text, each carrying the fingerprint of the hunk it
    * was made against — keyed by `path::idx` (GL-180). Fresh content
    * invalidates only mismatching cells here; stage-time validation re-checks
    * them against the disk copy so a choice can never apply to a hunk that
@@ -38,6 +40,8 @@ export interface ConflictResolver {
    * decisions are kept). Staging paths call this immediately before writing. */
   revalidate: (path: string) => Promise<ConflictFileContent | null>;
   decide: (path: string, idx: number, decision: WholeDecision) => void;
+  /** Resolve a hunk with some of its lines; never empty, never a whole side. */
+  setLineSelection: (path: string, idx: number, selection: LineSelection) => void;
   /** Resolve a hunk with literal lines (an empty array = keep nothing). */
   setCustomResolution: (path: string, idx: number, lines: string[]) => void;
   /** Whole-file resolution when an agent rewrite cannot be mapped onto hunks.
@@ -74,7 +78,7 @@ export function useConflictResolver(
   operation: OperationState | null,
   repoPath: string | null,
 ): ConflictResolver {
-  const [mode, setMode] = useState<EditorMode>("three-way");
+  const [mode, setMode] = useState<EditorMode>(() => useUi.getState().conflictView);
   const [selected, setSelected] = useState<string | null>(null);
   const [choices, setChoices] = useState<Record<string, HunkChoice>>({});
   const [fileText, setFileText] = useState<Record<string, { text: string; from: string }>>({});
@@ -277,6 +281,7 @@ export function useConflictResolver(
   const {
     select,
     decide,
+    setLineSelection,
     setCustomResolution,
     setBlockEdit,
     applyPending,
@@ -324,6 +329,7 @@ export function useConflictResolver(
       fileText,
       blockEdits,
       decide,
+      setLineSelection,
       setCustomResolution,
       setBlockEdit,
       applyPending,
@@ -346,6 +352,7 @@ export function useConflictResolver(
       fileText,
       blockEdits,
       decide,
+      setLineSelection,
       setCustomResolution,
       setBlockEdit,
       applyPending,

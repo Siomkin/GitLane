@@ -126,7 +126,9 @@
       "pending": "cambios sin conflicto pendientes: {{count}} (aplícalos o ignóralos para preparar)"
     },
     "mode": {
+      "label": "Vista",
       "threeWay": "3 vías",
+      "split": "Lado a lado",
       "inline": "En línea"
     },
     "stagedLoading": "Cargando el resultado preparado…",
@@ -174,13 +176,37 @@
       "ours": "Resuelto — se conservó el actual",
       "theirs": "Resuelto — se conservó el entrante",
       "both": "Resuelto — se conservaron ambos",
-      "custom": "Resuelto — reescrito"
+      "custom": "Resuelto — reescrito",
+      "lines": "Resuelto — editado por línea"
     },
     "useThis": "Usar esto",
     "currentOurs": "Actual (ours)",
     "incomingTheirs": "Entrante (theirs)",
     "keepBoth": "Conservar ambos",
     "undo": "Deshacer"
+  },
+  "split": {
+    "allAccepted": "Todo aceptado",
+    "acceptAll": "Aceptar todo",
+    "selectWholeBlock": "Seleccionar todo el bloque en conflicto",
+    "toggleLine": "Alternar selección de línea",
+    "output": "Resultado",
+    "outputHint": "resultado fusionado — marca líneas de A o B, o edita abajo",
+    "conflictCounter": "conflicto {{current}} de {{total}}",
+    "previousConflict": "Conflicto anterior",
+    "nextConflict": "Conflicto siguiente"
+  },
+  "outputHunk": {
+    "mergedFile": "Archivo fusionado — edítalo si no es correcto",
+    "conflictOpen": "Conflicto {{number}} — elige líneas arriba o escribe una resolución",
+    "conflictResolved": "Conflicto {{number}} — edítalo si no es correcto",
+    "allA": "Todo A",
+    "allB": "Todo B",
+    "both": "Ambos",
+    "undo": "Deshacer",
+    "placeholder": "Escribe un resultado fusionado…",
+    "mergedFileAria": "Resolución del archivo fusionado",
+    "conflictAria": "Resolución del conflicto {{number}}"
   },
   "threeWay": {
     "yours": "Tuyo",

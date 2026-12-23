@@ -49,6 +49,8 @@ export const ConflictWorkspace = () => {
   const autoNext = useUi((s) => s.conflictAutoNext);
   const toggleAutoNext = useUi((s) => s.toggleConflictAutoNext);
 
+  const setConflictView = useUi((s) => s.setConflictView);
+
   const resolver = useConflictResolver(operation, repoPath);
   const model = useConflictWorkspaceModel(operation, headBranch, resolver);
   // Read after a write settles, when the user may have opened another file.
@@ -251,7 +253,11 @@ export const ConflictWorkspace = () => {
               content={resolver.content && !resolver.content.binary ? resolver.content.content : null}
               loading={resolver.contentLoading}
               mode={resolver.mode}
-              onMode={resolver.setMode}
+              onMode={(mode) => {
+                resolver.setMode(mode);
+                setConflictView(mode);
+              }}
+              split={model.split}
               threeWay={{
                 ...model.threeWay,
                 actions: {

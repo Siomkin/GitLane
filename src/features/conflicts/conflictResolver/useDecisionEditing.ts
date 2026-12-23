@@ -1,5 +1,5 @@
-// The decision-editing callbacks: picking a whole side, writing a custom hunk
-// or a whole-file rewrite, applying or typing over the blocks between the
+// The decision-editing callbacks: picking a whole side or single lines, writing
+// a custom hunk or a whole-file rewrite, applying or typing over the blocks between the
 // conflicts, and undoing any of it.
 //
 // All of them are pure state updaters — no fetches, no effects — so they live apart from the
@@ -11,7 +11,7 @@
 
 import { useCallback } from "react";
 import type { ConflictFileContent } from "@/lib/api";
-import type { HunkChoice, WholeDecision } from "@/features/conflicts/conflictModel";
+import type { HunkChoice, LineSelection, WholeDecision } from "@/features/conflicts/conflictModel";
 import {
   editsFor,
   pendingBlocks,
@@ -56,6 +56,17 @@ export function useDecisionEditing(
       const print = printNow(path, idx);
       if (print) {
         setChoices((m) => ({ ...m, [cell(path, idx)]: { kind: "whole", decision, print } }));
+      }
+      dropFileText(path);
+    },
+    [dropFileText, printNow, setChoices],
+  );
+
+  const setLineSelection = useCallback(
+    (path: string, idx: number, selection: LineSelection) => {
+      const print = printNow(path, idx);
+      if (print) {
+        setChoices((m) => ({ ...m, [cell(path, idx)]: { kind: "lines", selection, print } }));
       }
       dropFileText(path);
     },
@@ -157,6 +168,7 @@ export function useDecisionEditing(
   return {
     select,
     decide,
+    setLineSelection,
     setCustomResolution,
     setBlockEdit,
     applyPending,

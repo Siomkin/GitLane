@@ -1,5 +1,6 @@
 // Resizable pane and column widths. Every one is a drag-clamped number, so the
 // clamps live here beside the field they bound rather than at the call site.
+import { CONFLICT_VIEWS, type ConflictView } from "@/lib/ui";
 import { persistedKeys, type SliceSet } from "./slice";
 
 export const NAV_SIDEBAR_DEFAULT_WIDTH = 300;
@@ -17,6 +18,8 @@ export interface PanelWidthsSlice {
   conflictListCollapsed: boolean;
   /** Open the next unresolved file after staging one. */
   conflictAutoNext: boolean;
+  /** The conflict editor the user last picked. */
+  conflictView: ConflictView;
   /** Docked branch-navigator sidebar width. Global, persisted. */
   navSidebarWidth: number;
   /** Graph column width, keyed by normalized repo path. */
@@ -28,6 +31,7 @@ export interface PanelWidthsSlice {
   toggleRightPanelCollapsed: () => void;
   toggleConflictListCollapsed: () => void;
   toggleConflictAutoNext: () => void;
+  setConflictView: (view: ConflictView) => void;
   adjustNavSidebarWidth: (dx: number) => void;
   setRepoGraphWidth: (repoPath: string, w: number) => void;
 }
@@ -39,6 +43,7 @@ const PERSISTED = [
   "rightPanelCollapsed",
   "conflictListCollapsed",
   "conflictAutoNext",
+  "conflictView",
   "navSidebarWidth",
   "graphWidthsByRepo",
 ] as const;
@@ -63,6 +68,9 @@ export const sanitizeConflictListCollapsed = (value: unknown): boolean => value 
 /** On unless the user turned it off. */
 export const sanitizeConflictAutoNext = (value: unknown): boolean => value !== false;
 
+export const sanitizeConflictView = (value: unknown): ConflictView =>
+  CONFLICT_VIEWS.find((view) => view === value) ?? "three-way";
+
 export function createPanelWidthsSlice(set: SliceSet<PanelWidthsSlice>): PanelWidthsSlice {
   return {
     leftWidth: 300,
@@ -70,6 +78,7 @@ export function createPanelWidthsSlice(set: SliceSet<PanelWidthsSlice>): PanelWi
     rightPanelCollapsed: false,
     conflictListCollapsed: false,
     conflictAutoNext: true,
+    conflictView: "three-way",
     navSidebarWidth: NAV_SIDEBAR_DEFAULT_WIDTH,
     graphWidthsByRepo: {},
 
@@ -82,6 +91,7 @@ export function createPanelWidthsSlice(set: SliceSet<PanelWidthsSlice>): PanelWi
     toggleConflictListCollapsed: () =>
       set((s) => ({ conflictListCollapsed: !s.conflictListCollapsed })),
     toggleConflictAutoNext: () => set((s) => ({ conflictAutoNext: !s.conflictAutoNext })),
+    setConflictView: (view) => set({ conflictView: view }),
     adjustNavSidebarWidth: (dx) =>
       set((s) => ({
         navSidebarWidth: clamp(

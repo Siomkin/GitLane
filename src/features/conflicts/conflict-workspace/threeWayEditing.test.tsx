@@ -1,4 +1,4 @@
-// The three-way view driven through the real workspace: what each control does
+// The three-way and side-by-side views driven through the real workspace: what each control does
 // to the text that ends up staged.
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -26,6 +26,10 @@ const resolveConflictFile = vi.fn(async (_file: string, _text: string) => true);
 const button = (name: string | RegExp, nth = 0) => screen.getAllByRole("button", { name })[nth];
 const click = (name: string | RegExp, nth = 0) => fireEvent.click(button(name, nth));
 const type = (name: string, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } });
+const view = (name: string) => {
+  click(/^View:/);
+  fireEvent.click(screen.getByRole("menuitemradio", { name }));
+};
 const flush = () => act(async () => {});
 
 async function open(file = FILE) {
@@ -42,7 +46,7 @@ async function staged() {
 
 beforeEach(() => {
   resolveConflictFile.mockClear();
-  useUi.setState({ conflictMinimized: null, conflictTarget: null, conflictListCollapsed: false });
+  useUi.setState({ conflictMinimized: null, conflictTarget: null, conflictListCollapsed: false, conflictView: "three-way" });
   useRepo.setState({
     summary: {
       path: "/repo",
@@ -80,6 +84,12 @@ describe("three-way editing", () => {
     expect(button(/^Mark resolved &/)).toBeDisabled();
     click(/^Apply non-conflicting \(1\)/);
     expect(await staged()).toBe("left\ntop\none ours\nmid\ntwo ours\nend\nright\n");
+  });
+
+  it("takes Theirs everywhere", async () => {
+    await open();
+    click(/All Right/);
+    expect(screen.getByText("2 of 2 conflicts resolved")).toBeInTheDocument();
   });
 
   it("ignoring a side of a conflict keeps the other one", async () => {
@@ -137,11 +147,11 @@ describe("three-way editing", () => {
   it("keeps decisions when switching to Inline and back", async () => {
     await open();
     click("Accept Yours");
-    click("Inline");
+    view("Inline");
     expect(screen.getByText("1 of 2 conflicts resolved")).toBeInTheDocument();
     click("Undo");
     click(/Current \(ours\)/);
-    click("3-Way");
+    view("3-Way");
     expect(screen.getByText(/Conflict 1 resolved · took Yours/)).toBeInTheDocument();
   });
 
@@ -185,5 +195,75 @@ describe("three-way editing", () => {
     expect(screen.getByLabelText(line)).toHaveValue("");
     fireEvent.keyDown(screen.getByLabelText(line), { key: "Backspace" });
     expect(await staged()).toBe("left\ntop\none ours\ntwo ours\nend\nright\n");
+  });
+});
+
+describe("side-by-side editing", () => {
+  const TICK = "Toggle line selection";
+  const BLOCK = "Select whole conflict block";
+  const openSplit = async (file = FILE) => {
+    useUi.setState({ conflictView: "split" });
+    await open(file);
+  };
+
+  it("stages single lines picked from both sides, with git's one-side changes in", async () => {
+    await openSplit({
+      ...FILE,
+      content: FILE.content.replace("one ours\n", "one ours\nextra ours\n"),
+      ours: FILE.ours.replace("one ours\n", "one ours\nextra ours\n"),
+    });
+    // Yours' second line of conflict 1, then Theirs' line of the same conflict.
+    click(TICK, 1);
+    click(TICK, 3);
+    click("All A", 1);
+    expect(await staged()).toBe("left\ntop\nextra ours\none theirs\nmid\ntwo ours\nend\nright\n");
+  });
+
+  it("shares its picks with 3-Way, and reopens a conflict once nothing is ticked", async () => {
+    await openSplit();
+    click(TICK, 0);
+    view("3-Way");
+    expect(screen.getByText(/Conflict 1 resolved · took Yours/)).toBeInTheDocument();
+    view("Side by side");
+    click(BLOCK, 0);
+    expect(screen.getByText("0 of 2 conflicts resolved")).toBeInTheDocument();
+  });
+
+  it("accepts a whole side everywhere but keeps typed text", async () => {
+    await openSplit();
+    type("Conflict 1 resolution", "one merged");
+    click("Accept all", 1);
+    expect(screen.getByLabelText("Conflict 1 resolution")).toHaveValue("one merged");
+    expect(await staged()).toBe("left\ntop\none merged\nmid\ntwo theirs\nend\nright\n");
+  });
+
+  it("reopens a conflict when the typed text is erased, but keeps a cleared pick empty", async () => {
+    await openSplit();
+    type("Conflict 1 resolution", "x");
+    type("Conflict 1 resolution", "");
+    expect(screen.getByText("0 of 2 conflicts resolved")).toBeInTheDocument();
+    click("Both", 0);
+    type("Conflict 1 resolution", "");
+    click("All B", 1);
+    expect(await staged()).toBe("left\ntop\nmid\ntwo theirs\nend\nright\n");
+  });
+
+  it("shows a side that deleted the lines as taken", async () => {
+    await openSplit({ ...FILE, content: FILE.content.replace("one ours\n", ""), ours: FILE.ours.replace("one ours\n", "") });
+    click("All A", 0);
+    expect(screen.getByText("1 of 2 conflicts resolved")).toBeInTheDocument();
+    expect(screen.getByText(/^Conflict 1 — edit/)).toBeInTheDocument();
+    click("Undo");
+    expect(screen.getByText("0 of 2 conflicts resolved")).toBeInTheDocument();
+  });
+
+  it("remembers the picked view for the next conflict", async () => {
+    await open();
+    view("Side by side");
+    expect(useUi.getState().conflictView).toBe("split");
+    click(/^View: Side by side/);
+    expect(screen.getByRole("menuitemradio", { name: "Side by side" })).toBeChecked();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("menu")).toBeNull();
   });
 });

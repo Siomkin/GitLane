@@ -39,7 +39,7 @@ export interface Resolutions {
   fileText: Record<string, { text: string; from: string }>;
   blockEdits: Record<string, FileBlockEdits>;
   /** Pending one-side changes hold staging back only in the three-way view:
-   * Inline shows, and stages, git's own merge of them. */
+   * the others show, and stage, git's own merge of them. */
   mode: EditorMode;
 }
 

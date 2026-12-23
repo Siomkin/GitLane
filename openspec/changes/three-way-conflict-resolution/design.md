@@ -21,7 +21,7 @@ Currently (on `latest` / `v2.20.0`):
 **Non-Goals:**
 - No new Tauri plugins, Cargo crates, or npm/bun dependencies (checked against `docs/tauri-plugin-decisions.md`; everything builds on existing `git2`, `@tanstack/react-virtual` / `VirtualLines`, `wordDiff.ts`, `highlight/index.ts`, and pure TypeScript line-diffing).
 - No changes to write engines: all writes (`resolve_conflict_file`, `accept_conflict_side`, `mark_conflict_resolved`, `reconflict_file`, `continue/abort/skip`) stay on real `git` CLI in `src-tauri/src/git/write/conflict_resolution.rs`.
-- No changes to `InlineConflict.tsx` rendering behavior beyond remaining available via the `3-Way | Inline` mode switcher and sharing conflict hunk decisions.
+- No changes to `InlineConflict.tsx` rendering behavior beyond remaining available via the view menu and sharing conflict hunk decisions.
 - No redesign of AI conflict resolution prompts or session semantics (`features/conflicts/ai-resolve/`); only targeted wiring updates are made so `landProposal.ts` targets `"three-way"` (and applies pending non-conflicting hunks), and active AI runs survive minimizing.
 
 ## Decisions
@@ -57,10 +57,11 @@ Currently (on `latest` / `v2.20.0`):
 - **What `×` means:** On a one-side change it ignores the change and keeps the ancestor's lines. On a conflict it ignores that side, which decides the conflict for the other one.
 - **All Left / All Right:** Decide every undecided conflict for that side and apply that side's pending changes. The other side's changes stay pending, and earlier decisions are kept.
 - **Staleness (GL-180):** `stagePlanFor` skips a file whose block edits were made against another text whenever lines were typed or conflicts remain, so an external edit is never overwritten.
-- **AI proposals:** `landProposal` lands an aligned hunk as a side (`ours`/`theirs`/`both`) or as typed text, applies the pending one-side changes (the agent worked from Git's merged text), and switches to Three-way. Line ticks (`LineSelection`) are retired with the split view.
+- **AI proposals:** `landProposal` lands an aligned hunk as a side (`ours`/`theirs`/`both`) or as typed text, applies the pending one-side changes (the agent worked from Git's merged text), and leaves Inline for Three-way, since Inline has no Result to review.
+- **Line ticks:** Side by side stores a partial pick as a `lines` choice in the same `choices` map. A pick that amounts to a whole side is stored as that side and an empty one as undecided, so every view names a resolution the same way. Like Inline, Side by side shows and stages Git's merge of the one-side changes.
 
 ### 3. Virtualized Single-Scroller 3-Column UI, Word Diffs & Full Result Editing
-- **Default mode:** Change the initial `EditorMode` in `useConflictResolver` from `"inline"` to `"three-way"` (retiring `"split"`, while preserving `"inline"` in the `3-Way | Inline` segmented control).
+- **Default mode:** Change the initial `EditorMode` in `useConflictResolver` from `"inline"` to `"three-way"`, keeping `"split"` and `"inline"`. A dropdown in the editor header names all three with the current one ticked, and the last pick is persisted (`conflictView` in `useUi`).
 - **Single shared vertical scroller + virtualization (preserving `#802`):**
   - Layout uses a 5-track CSS grid: `minmax(0, 1fr) 34px minmax(0, 1.08fr) 34px minmax(0, 1fr)` (`Yours | Left Gutter | Result | Right Gutter | Theirs`).
   - `layout.ts` derives height-aligned rows (fixed `LINE_H = 20px`) by padding shorter columns within each block — including dynamically matching `Result`'s live line count when `Both` or manual edits grow a block.
@@ -86,7 +87,7 @@ Currently (on `latest` / `v2.20.0`):
 
 ### 5. File Layout
 - `ConflictEditor.tsx` splits into `ConflictEditor.tsx`, `ConflictEditorHeader.tsx`, `ConflictEditorFooter.tsx` and `WholeFileConflict.tsx`.
-- `SplitConflict.tsx`, `SplitPane.tsx`, `OutputHunk.tsx`, `outputBlocks.ts` and `conflictModel/lineEditor.ts` are replaced by `three-way/`: `lineDiff.ts` (Myers), `mergeBlocks.ts`, `blockEdits.ts`, `layout.ts`, `wordMarks.ts` (pure), and `ThreeWayConflict.tsx`, `SidePane.tsx`, `ResultPane.tsx`, `Gutter.tsx`, `BaseDrawer.tsx`.
+- `SplitConflict.tsx`, `SplitPane.tsx`, `OutputHunk.tsx`, `outputBlocks.ts` and `conflictModel/lineEditor.ts` stay as Side by side, connected by `conflict-workspace/useSplitModel.ts`. `ConflictViewMenu.tsx` picks the view. The new view lives in `three-way/`: `lineDiff.ts` (Myers), `mergeBlocks.ts`, `blockEdits.ts`, `layout.ts`, `wordMarks.ts` (pure), and `ThreeWayConflict.tsx`, `SidePane.tsx`, `ResultPane.tsx`, `Gutter.tsx`, `BaseDrawer.tsx`.
 - `conflict-workspace/useThreeWayModel.ts` connects that layout to the resolver.
 
 ## Risks / Trade-offs

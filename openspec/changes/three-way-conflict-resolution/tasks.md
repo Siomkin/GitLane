@@ -8,15 +8,16 @@
 ## 2. Block model
 
 - [x] 2.1 `three-way/lineDiff.ts` and `mergeBlocks.ts`: one-side changes and ancestor lines from Git's worktree text and the stages, tested against real `git merge-file` output, CRLF, external edits, add/add and missing stages
-- [x] 2.2 `three-way/blockEdits.ts` and `conflictModel/`: apply / ignore / typed blocks, EOL-preserving assembly; retire line ticks
+- [x] 2.2 `three-way/blockEdits.ts` and `conflictModel/`: apply / ignore / typed blocks, EOL-preserving assembly
 - [x] 2.3 `three-way/layout.ts` and `wordMarks.ts`: aligned rows and word marks, with tests
 - [x] 2.4 `conflictWorkspaceModel.ts`: pending gate, stale-edit check, next file, draft progress; `ai-resolve/landProposal.ts` targets Three-way
 
 ## 3. Three-way editor
 
 - [x] 3.1 Extract `src/components/ui/CodeTokens.tsx`; split `ConflictEditor.tsx` into header, footer and whole-file card; add the toolbar actions, conflict navigation, collapsible list with file switcher, and Auto-next
-- [x] 3.2 Build `three-way/` (`ThreeWayConflict`, `SidePane`, `ResultPane`, `Gutter`, `BaseDrawer`) in one virtualized scroller; retire the split view
+- [x] 3.2 Build `three-way/` (`ThreeWayConflict`, `SidePane`, `ResultPane`, `Gutter`, `BaseDrawer`) in one virtualized scroller
 - [x] 3.3 Make Three-way the default mode and open the next unresolved file after staging
+- [x] 3.4 Keep Side by side on the shared decisions (`useSplitModel.ts`), and add `ConflictViewMenu.tsx` with a persisted choice
 
 ## 4. Browse and resume
 
@@ -26,7 +27,7 @@
 
 ## 5. Localization
 
-- [x] 5.1 Add the new copy to all 7 locales and drop the split view's; verify `bunx vitest run src/lib/i18n`
+- [x] 5.1 Add the new copy to all 7 locales; verify `bunx vitest run src/lib/i18n`
 
 ## 6. Verification
 

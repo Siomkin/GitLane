@@ -9,6 +9,7 @@ import { cn } from "@/lib/cn";
 import { basename, dirname } from "@/lib/paths";
 import { focusRing } from "@/lib/ui";
 import type { OperationFile } from "@/store/repo";
+import { ConflictViewMenu } from "./ConflictViewMenu";
 import type { EditorMode } from "./useConflictResolver";
 
 const BUTTON = cn(
@@ -188,27 +189,7 @@ export const ConflictEditorHeader = ({
       </span>
       <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
         {tools && <Tools tools={tools} />}
-        {mode && (
-          <div className="flex shrink-0 rounded-lg bg-black/[0.06] p-0.5 text-[12px] dark:bg-white/[0.06]">
-            {(["three-way", "inline"] as const).map((option) => (
-              <button
-                key={option}
-                type="button"
-                aria-pressed={mode === option}
-                onClick={() => onMode(option)}
-                className={cn(
-                  "h-6 rounded-md px-2.5",
-                  focusRing,
-                  mode === option
-                    ? "bg-white font-medium text-neutral-800 shadow-sm dark:bg-neutral-700 dark:text-neutral-100"
-                    : "text-neutral-500 dark:text-neutral-400",
-                )}
-              >
-                {t(option === "inline" ? "editor.mode.inline" : "editor.mode.threeWay")}
-              </button>
-            ))}
-          </div>
-        )}
+        {mode && <ConflictViewMenu view={mode} onChange={onMode} />}
         <button
           type="button"
           onClick={onToggleList}
