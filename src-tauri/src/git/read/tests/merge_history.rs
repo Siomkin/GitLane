@@ -235,3 +235,51 @@ fn missing_reflog_returns_empty_while_unreadable_reflog_propagates_error() {
         .expect_err("unreadable reflog must propagate error");
     assert_ne!(err.code(), git2::ErrorCode::NotFound);
 }
+
+#[test]
+fn back_targets_the_step_at_head_over_a_newer_entry_for_an_older_merge() {
+    let (tmp, repo, a) = init_main_repo("mh-back-at-head");
+    let b = commit_detached(&repo, "b", &[a]);
+    let c = commit_detached(&repo, "c", &[b]);
+    for (oid, message) in [
+        (b, "merge f1: Fast-forward"),
+        (c, "merge f2: Fast-forward"),
+        (b, "reset: moving to b"),
+        (a, "reset: moving to a"),
+        // f1 merged again by hand, then f2 redone, which logs only a reset.
+        (b, "merge f1: Fast-forward"),
+        (c, "reset: moving to c"),
+    ] {
+        repo.reference("refs/heads/main", oid, true, message)
+            .unwrap();
+    }
+
+    let history = list_merge_history(tmp.path().to_str().unwrap(), 10).unwrap();
+    let back = &history.steps[history.back_index.unwrap()];
+    assert_eq!(back.after_oid, c.to_string());
+    assert_eq!(back.before_oid, b.to_string());
+    assert!(!history.back_requires_confirm);
+}
+
+#[test]
+fn undone_step_with_unrelated_history_does_not_hide_active_steps() {
+    let (tmp, repo, c0) = init_main_repo("mh-unrelated");
+    let m1 = commit_detached(&repo, "m1", &[c0]);
+    let orphan = commit_detached(&repo, "orphan", &[]);
+    let orphan_merge = commit_detached(&repo, "orphan-merge", &[orphan]);
+    let tip = commit_detached(&repo, "tip", &[m1]);
+    for (oid, message) in [
+        (m1, "merge f1: Fast-forward"),
+        (orphan, "reset: moving to orphan"),
+        (orphan_merge, "merge f2: Fast-forward"),
+        (tip, "reset: moving to tip"),
+    ] {
+        repo.reference("refs/heads/main", oid, true, message)
+            .unwrap();
+    }
+
+    let history = list_merge_history(tmp.path().to_str().unwrap(), 10).unwrap();
+    let statuses: Vec<_> = history.steps.iter().map(|step| step.status).collect();
+    assert_eq!(statuses, [MergeStepStatus::Undone, MergeStepStatus::Active]);
+    assert_eq!(history.back_index, Some(1));
+}

@@ -6,6 +6,8 @@
 //! (`back_index`, `forward_index`) are derived purely from `HEAD` and ODB
 //! availability — no app-managed undo state is stored.
 
+use std::collections::HashSet;
+
 use git2::{ErrorCode, Oid, Repository};
 
 use crate::git::types::{MergeHistory, MergeHistoryStep, MergeStepKind, MergeStepStatus};
@@ -115,6 +117,48 @@ fn parse_merge_message(
     None
 }
 
+/// The `candidates` (newest-first) that equal `head` or are its ancestors.
+///
+/// One walk from `head`, bounded below by a common ancestor of every candidate,
+/// instead of one ancestry search per candidate: a refresh waits on this read.
+fn reachable_from_head(
+    repo: &Repository,
+    head: Oid,
+    candidates: &[Oid],
+) -> Result<HashSet<Oid>, git2::Error> {
+    let mut base = Some(head);
+    for candidate in candidates {
+        base = match base.map(|base| repo.merge_base(base, *candidate)) {
+            Some(Ok(oid)) => Some(oid),
+            // Unrelated histories share no base, so the walk runs to the roots.
+            Some(Err(err)) if err.code() == ErrorCode::NotFound => None,
+            Some(Err(err)) => return Err(err),
+            None => None,
+        };
+    }
+
+    let wanted: HashSet<Oid> = candidates.iter().copied().collect();
+    let mut reachable = HashSet::new();
+    let mut walk = repo.revwalk()?;
+    walk.push(head)?;
+    if let Some(base) = base {
+        // Every candidate descends from `base`, so hiding it can only drop
+        // `base` itself.
+        walk.hide(base)?;
+        reachable.insert(base);
+    }
+    for oid in walk {
+        let oid = oid?;
+        if wanted.contains(&oid) {
+            reachable.insert(oid);
+            if reachable.is_superset(&wanted) {
+                break;
+            }
+        }
+    }
+    Ok(reachable)
+}
+
 /// Read the current branch's local merge history from its reflog and compute the
 /// `HEAD`-derived Back/Forward cursor.
 pub fn list_merge_history(path: &str, limit: usize) -> Result<MergeHistory, git2::Error> {
@@ -153,7 +197,8 @@ pub fn list_merge_history(path: &str, limit: usize) -> Result<MergeHistory, git2
     };
 
     let cap = limit.clamp(1, MAX_MERGE_HISTORY_LIMIT);
-    let mut steps = Vec::new();
+    let mut steps: Vec<MergeHistoryStep> = Vec::new();
+    let mut after_oids = Vec::new();
     let mut truncated = false;
     let total_entries = reflog.len();
 
@@ -181,16 +226,9 @@ pub fn list_merge_history(path: &str, limit: usize) -> Result<MergeHistory, git2
 
         let before_available = repo.find_commit(before_oid).is_ok();
         let after_available = repo.find_commit(after_oid).is_ok();
-        let is_active = after_available
-            && (after_oid == head_oid
-                || repo
-                    .graph_descendant_of(head_oid, after_oid)
-                    .unwrap_or(false));
-        let status = if is_active {
-            MergeStepStatus::Active
-        } else {
-            MergeStepStatus::Undone
-        };
+        if after_available {
+            after_oids.push(after_oid);
+        }
 
         let before_str = before_oid.to_string();
         let after_str = after_oid.to_string();
@@ -201,16 +239,31 @@ pub fn list_merge_history(path: &str, limit: usize) -> Result<MergeHistory, git2
             after_oid: after_str,
             source,
             kind,
-            status,
+            status: MergeStepStatus::Undone,
             timestamp: entry.committer().when().seconds(),
             before_available,
             after_available,
         });
     }
 
+    let reachable: HashSet<String> = reachable_from_head(&repo, head_oid, &after_oids)?
+        .iter()
+        .map(Oid::to_string)
+        .collect();
+    for step in &mut steps {
+        if reachable.contains(&step.after_oid) {
+            step.status = MergeStepStatus::Active;
+        }
+    }
+
+    // The step HEAD sits on wins over a newer entry for an older merge: redoing a
+    // merge writes no `merge` entry, so reflog order alone can skip past it.
+    let can_undo =
+        |step: &MergeHistoryStep| step.status == MergeStepStatus::Active && step.before_available;
     let back_index = steps
         .iter()
-        .position(|step| step.status == MergeStepStatus::Active && step.before_available);
+        .position(|step| can_undo(step) && step.after_oid == head_oid_str)
+        .or_else(|| steps.iter().position(can_undo));
     let back_requires_confirm =
         back_index.is_some_and(|index| steps[index].after_oid != head_oid_str);
     let forward_index = steps

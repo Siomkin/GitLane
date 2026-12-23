@@ -103,7 +103,15 @@ pub fn checkout_remote_branch(
             RemoteCheckoutUpdate::FastForward {
                 local_oid,
                 target_oid,
-            } => fast_forward_branch_at_locked(repo, branch, &local_oid, &target_oid),
+            } => fast_forward_branch_at_locked(
+                repo,
+                branch,
+                &local_oid,
+                &target_oid,
+                // Not `merge`: catching up with the remote is a sync, like a pull,
+                // so it must stay out of local merge history.
+                "checkout remote branch",
+            ),
             RemoteCheckoutUpdate::AlignEquivalentSibling {
                 local_oid,
                 target_oid,
