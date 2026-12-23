@@ -1,7 +1,7 @@
 // Pure helpers for the markdown Preview mode of the review surface: which blob
 // the rendered side comes from, and decoding its base64 payload to text.
 
-import type { ChangeSource } from "@/store/repoTypes";
+import { ChangeSource } from "@/store/repoTypes";
 import type { FileDiff } from "@/lib/api";
 
 /** Which blob the preview reads: a committed/staged blob (`oid`) or the
@@ -21,7 +21,7 @@ export type PreviewSource = { oid?: string; file?: string };
  */
 export function previewSource(diff: FileDiff, source: ChangeSource): PreviewSource | null {
   if (diff.status === "D") return null;
-  if (source === "unstaged") return { file: diff.path };
+  if (source === ChangeSource.Unstaged) return { file: diff.path };
   return diff.newOid ? { oid: diff.newOid } : null;
 }
 

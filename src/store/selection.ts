@@ -4,7 +4,7 @@
 
 import type { RepoGraph } from "@/lib/api";
 import { SelectionViewMode } from "@/lib/ui";
-import type { ChangeSource } from "./repoTypes/views";
+import { ChangeSource } from "./repoTypes/views";
 import { realCommits } from "./selection/graphRows";
 import { rangeEndpoints } from "./selection/range";
 
@@ -71,7 +71,7 @@ export interface SelectionRouteState {
  * on, which is the disagreement `commitDiffRoute` exists to prevent. */
 export function commitDiffRouteFromRepo(state: SelectionRouteState): CommitDiffRoute {
   return commitDiffRoute({
-    source: "commit",
+    source: ChangeSource.Commit,
     wipSelected: state.wipSelected,
     selectedCommit: state.selectedCommit,
     selectionDiff:
@@ -102,7 +102,7 @@ export function commitDiffRoute({
   selectionView?: SelectionViewMode;
   rangeSwapped?: boolean;
 }): CommitDiffRoute {
-  if (source === "commit") {
+  if (source === ChangeSource.Commit) {
     const workingBase = selectionDiff?.workingBase ?? null;
     if (workingBase) return { kind: COMMIT_DIFF_ROUTE.WorkingUnion, base: workingBase };
     if (wipSelected) return { kind: COMMIT_DIFF_ROUTE.Working, staged: false };
@@ -124,7 +124,7 @@ export function commitDiffRoute({
     }
     if (selectedCommit) return { kind: COMMIT_DIFF_ROUTE.Commit, oid: selectedCommit };
   }
-  return { kind: COMMIT_DIFF_ROUTE.Working, staged: source === "staged" };
+  return { kind: COMMIT_DIFF_ROUTE.Working, staged: source === ChangeSource.Staged };
 }
 
 export function sameCommitDiffRoute(a: CommitDiffRoute, b: CommitDiffRoute): boolean {

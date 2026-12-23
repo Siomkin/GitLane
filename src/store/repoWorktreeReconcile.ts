@@ -4,7 +4,7 @@
 
 import type { OperationStatus, WorkingChanges } from "@/lib/api";
 import { mergeOperationStatus } from "./operation";
-import type { OperationState, RepoState, SelectedFile } from "./repoTypes";
+import { ChangeSource, type OperationState, type RepoState, type SelectedFile } from "./repoTypes";
 
 export interface WorktreeReconcileInput {
   changes: WorkingChanges;
@@ -37,7 +37,7 @@ export function reconcileWorktreeState({
 }: WorktreeReconcileInput): WorktreeReconciliation {
   const selectedFileGone = Boolean(
     selectedFile &&
-      selectedFile.source !== "commit" &&
+      selectedFile.source !== ChangeSource.Commit &&
       !changes.staged.some((file) => file.path === selectedFile.path) &&
       !changes.unstaged.some((file) => file.path === selectedFile.path),
   );

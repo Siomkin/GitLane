@@ -17,6 +17,7 @@ import { TrackedFileSection } from "./TrackedFileSection";
 import { filterFilesByName } from "./file-list";
 import { sortForView, splitTrackedUntracked } from "./workingChangesModel";
 import { FileSection } from "./WorkingFileSection";
+import { ChangeSource, type WorkingChangeSource } from "@/store/repoTypes";
 
 /** Owns both Staging-area grouping branches (`Staged & Unstaged` and
  * partition-first `Tracked & Untracked`), memoized filtering/sorting, section
@@ -30,7 +31,7 @@ export function StagingSections({
 }: {
   query: string;
   filtering: boolean;
-  onSelectFile: (path: string, source: "unstaged" | "staged") => void;
+  onSelectFile: (path: string, source: WorkingChangeSource) => void;
   onDirContextMenu: (dirPath: string, e: MouseEvent) => void;
 }) {
   const { t } = useTranslation("changes");
@@ -156,8 +157,8 @@ export function StagingSections({
       collapsed={Boolean(collapsed[StagingSection.Unstaged])}
       onToggleCollapsed={() => toggleSection(StagingSection.Unstaged)}
       view={view}
-      selectedPath={activeWorkingFilePath(centerView, selectedFile, "unstaged")}
-      cursorPath={workingFileCursorPath(centerView, selectedFile, "unstaged")}
+      selectedPath={activeWorkingFilePath(centerView, selectedFile, ChangeSource.Unstaged)}
+      cursorPath={workingFileCursorPath(centerView, selectedFile, ChangeSource.Unstaged)}
       tone="stage"
       allLabel={t("workingInspector.stageAll")}
       onAll={stageAll}
@@ -166,7 +167,7 @@ export function StagingSections({
       changes={changes}
       onAction={stageFile}
       onDirAction={stagePaths}
-      onSelect={(p) => onSelectFile(p, "unstaged")}
+      onSelect={(p) => onSelectFile(p, ChangeSource.Unstaged)}
       onContextMenu={(f, e) => openWorkingMenu(f.path, false, e)}
       onDirContextMenu={onDirContextMenu}
       menuPath={menuPathFor(false)}
@@ -183,8 +184,8 @@ export function StagingSections({
       collapsed={Boolean(collapsed[StagingSection.Staged])}
       onToggleCollapsed={() => toggleSection(StagingSection.Staged)}
       view={view}
-      selectedPath={activeWorkingFilePath(centerView, selectedFile, "staged")}
-      cursorPath={workingFileCursorPath(centerView, selectedFile, "staged")}
+      selectedPath={activeWorkingFilePath(centerView, selectedFile, ChangeSource.Staged)}
+      cursorPath={workingFileCursorPath(centerView, selectedFile, ChangeSource.Staged)}
       tone="unstage"
       allLabel={t("workingInspector.unstageAll")}
       onAll={unstageAll}
@@ -193,7 +194,7 @@ export function StagingSections({
       changes={changes}
       onAction={unstageFile}
       onDirAction={unstagePaths}
-      onSelect={(p) => onSelectFile(p, "staged")}
+      onSelect={(p) => onSelectFile(p, ChangeSource.Staged)}
       onContextMenu={(f, e) => openWorkingMenu(f.path, true, e)}
       onDirContextMenu={onDirContextMenu}
       menuPath={menuPathFor(true)}

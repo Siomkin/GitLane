@@ -24,7 +24,7 @@ import {
   WIP_SELECTION_ID,
   type CommitDiffRoute,
 } from "@/store/selection";
-import type { RepoGet, RepoSet, RepoState } from "@/store/repoTypes";
+import { ChangeSource, type RepoGet, type RepoSet, type RepoState } from "@/store/repoTypes";
 import { useUi } from "@/store/ui";
 
 /** Order-independent identity of a multi-commit selection. The union is
@@ -181,7 +181,7 @@ export function createCommitSelectionActions(
         compare: null,
         fileHistory: null,
         fileView: null,
-        ...(s.selectedFile?.source === "commit" || s.diffLoading
+        ...(s.selectedFile?.source === ChangeSource.Commit || s.diffLoading
           ? { selectedFile: null, fileDiff: null, fileDiffFull: false }
           : {}),
       }));
@@ -342,16 +342,16 @@ export function createCommitSelectionActions(
     ensureWorkingFileSelection: () => {
       if (get().fileView?.surface === "diff") return;
       const { changes, selectedFile } = get();
-      const workingSelection = selectedFile?.source === "commit" ? null : selectedFile;
+      const workingSelection = selectedFile?.source === ChangeSource.Commit ? null : selectedFile;
       if (workingSelection) {
         const currentBucket =
-          workingSelection.source === "unstaged" ? changes.unstaged : changes.staged;
+          workingSelection.source === ChangeSource.Unstaged ? changes.unstaged : changes.staged;
         if (currentBucket.some((file) => file.path === workingSelection.path)) return;
 
         // Staging/unstaging can move the selected path between buckets. Keep the
         // path but update its source so the next diff reads the correct index.
-        const otherSource = workingSelection.source === "unstaged" ? "staged" : "unstaged";
-        const otherBucket = otherSource === "unstaged" ? changes.unstaged : changes.staged;
+        const otherSource = workingSelection.source === ChangeSource.Unstaged ? ChangeSource.Staged : ChangeSource.Unstaged;
+        const otherBucket = otherSource === ChangeSource.Unstaged ? changes.unstaged : changes.staged;
         if (otherBucket.some((file) => file.path === workingSelection.path)) {
           void get().reselectFile(workingSelection.path, otherSource);
           return;
@@ -360,7 +360,7 @@ export function createCommitSelectionActions(
 
       const first = changes.unstaged[0] ?? changes.staged[0];
       if (first) {
-        void get().reselectFile(first.path, changes.unstaged[0] ? "unstaged" : "staged");
+        void get().reselectFile(first.path, changes.unstaged[0] ? ChangeSource.Unstaged : ChangeSource.Staged);
       } else if (workingSelection) {
         get().clearSelectedFile();
       }

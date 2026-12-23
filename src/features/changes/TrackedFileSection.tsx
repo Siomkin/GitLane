@@ -8,6 +8,7 @@ import { TriStateCheckbox } from "@/components/ui/TriStateCheckbox";
 import { ChangedFileList, type FileListView } from "./file-list";
 import type { IncludeRow } from "./includeList";
 import { useIncludeActions } from "./useIncludeActions";
+import type { WorkingChangeSource } from "@/store/repoTypes";
 
 /** One collapsible section (`Tracked` or `Untracked`) in Staging-area view's
  * `Tracked & Untracked` grouping. Reuses `useIncludeActions` for tri-state row,
@@ -45,7 +46,7 @@ export function TrackedFileSection({
   cursorPath?: string | null;
   /** Path of the row whose context menu is open (bucket-agnostic), or null. */
   menuPath: string | null;
-  onSelect: (path: string, source: "unstaged" | "staged") => void;
+  onSelect: (path: string, source: WorkingChangeSource) => void;
   onContextMenu: (path: string, staged: boolean, e: MouseEvent) => void;
   onDirContextMenu: (dirPath: string, e: MouseEvent) => void;
 }) {

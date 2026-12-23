@@ -26,6 +26,7 @@ import {
   estimatedDiffBodySize,
   stackedDiffKey,
 } from "./stackedReviewRows";
+import { ChangeSource } from "@/store/repoTypes";
 
 /** Changed-line count above which a file starts collapsed, so a lockfile-sized
  * diff doesn't mount thousands of rows (or get fetched) until asked for. */
@@ -151,7 +152,7 @@ export function StackedReview() {
     surface,
     model,
     !!review && !loading,
-    selectedFile?.source === "commit" ? selectedFile.path : null,
+    selectedFile?.source === ChangeSource.Commit ? selectedFile.path : null,
     fileSelectionRequestId,
   );
   const pendingNavFile = hunkNav.pendingFilePath;
@@ -274,7 +275,7 @@ export function StackedReview() {
   // Clicking a file in the right-panel changed-files list expands it. The
   // virtual list owns the corresponding scrollToIndex navigation.
   useEffect(() => {
-    if (selectedFile?.source !== "commit") return;
+    if (selectedFile?.source !== ChangeSource.Commit) return;
     const target = selectedFile.path;
     if (!files.some((file) => file.path === target)) return;
     setCollapsed((c) => (c[target] ? { ...c, [target]: false } : c));
@@ -334,7 +335,7 @@ export function StackedReview() {
         <StackedReviewList
           model={model}
           surface={surface}
-          selectedPath={selectedFile?.source === "commit" ? selectedFile.path : null}
+          selectedPath={selectedFile?.source === ChangeSource.Commit ? selectedFile.path : null}
           fileSelectionRequestId={fileSelectionRequestId}
           onToggle={toggleFile}
           onShowFull={showFullDiff}

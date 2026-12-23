@@ -12,7 +12,7 @@
 import { api } from "@/lib/api";
 import { fileViewHoldsDraft } from "./fileViewState";
 import { requestLease } from "./requestLease";
-import type { ChangeSource, RepoGet, RepoSet } from "./repoTypes";
+import { ChangeSource, type RepoGet, type RepoSet } from "./repoTypes";
 import { COMMIT_DIFF_ROUTE, commitDiffRoute, sameCommitDiffRoute } from "./selection";
 import { useUi } from "./ui";
 
@@ -60,7 +60,7 @@ export async function reconcileFileDiff(set: RepoSet, get: RepoGet, repoPath: st
     selectedCommit: get().selectedCommit,
     selectionDiff: get().selectionDiff,
   });
-  if (sel.source === "commit" && route.kind !== COMMIT_DIFF_ROUTE.WorkingUnion) return;
+  if (sel.source === ChangeSource.Commit && route.kind !== COMMIT_DIFF_ROUTE.WorkingUnion) return;
   const { path, source } = sel;
   // Honor only an explicit "Show full diff" choice (`fileDiffFull`), never
   // infer from `truncated === false`: an untruncated filtered or small diff
@@ -77,7 +77,7 @@ export async function reconcileFileDiff(set: RepoSet, get: RepoGet, repoPath: st
     const fileDiff =
       route.kind === COMMIT_DIFF_ROUTE.WorkingUnion
         ? await api.compareFileDiff(repoPath, route.base, null, path, full, whitespace, wholeFile)
-        : await api.fileDiff(repoPath, path, source === "staged", full, whitespace, wholeFile);
+        : await api.fileDiff(repoPath, path, source === ChangeSource.Staged, full, whitespace, wholeFile);
     if (!reconciles.isCurrent(token)) return;
     if (useUi.getState().diffWhitespace !== whitespace) return;
     if (useUi.getState().diffWholeFile !== wholeFile) return;

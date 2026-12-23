@@ -1,4 +1,4 @@
-import type { ChangeSource } from "@/store/repoTypes";
+import { ChangeSource } from "@/store/repoTypes";
 
 /**
  * Shared review-note surface constructors — the single place the notes join key
@@ -61,11 +61,11 @@ export function reviewSurface(
    * share one surface and never collide with Merged or the swapped direction. */
   range?: { base: string; head: string } | null,
 ): string {
-  if (selectedFile?.source === "commit") {
+  if (selectedFile?.source === ChangeSource.Commit) {
     if (range) return rangeSurface(range.base, range.head);
     return selectionCommits && selectionCommits.length > 0
       ? selectionSurface(selectionCommits, workingBase)
       : commitSurface(selectedCommit);
   }
-  return workSurface(selectedFile?.source ?? "unstaged");
+  return workSurface(selectedFile?.source ?? ChangeSource.Unstaged);
 }

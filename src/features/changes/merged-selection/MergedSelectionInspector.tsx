@@ -16,6 +16,7 @@ import { sortForView } from "@/features/changes/workingChangesModel";
 import { SelectionViewToggle } from "@/features/changes/range-selection";
 import { SelectionCommitList } from "./SelectionCommitList";
 import { mergedCommitRows, selectionCountLabel, workingUnionReview, workingUnionSpan } from "./mergedSelection";
+import { ChangeSource } from "@/store/repoTypes";
 
 const EMPTY_FILES: FileChange[] = [];
 
@@ -60,7 +61,7 @@ export function MergedSelectionInspector() {
   const error = selectionDiff?.error ?? null;
   const centerView = useCenterView();
   const activePath = activeCommittedFilePath(centerView, selectedFile);
-  const cursorPath = selectedFile?.source === "commit" ? selectedFile.path : null;
+  const cursorPath = selectedFile?.source === ChangeSource.Commit ? selectedFile.path : null;
 
   const reviewAll = () => {
     // A working-tree-ended selection has no commit union to stack — the compare

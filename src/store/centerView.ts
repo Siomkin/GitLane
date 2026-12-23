@@ -12,7 +12,12 @@
 // because it reads a repo type.
 
 import type { LeftTab } from "@/lib/ui";
-import type { ChangeSource, FileViewState, SelectedFile } from "./repoTypes";
+import {
+  ChangeSource,
+  type FileViewState,
+  type SelectedFile,
+  type WorkingChangeSource,
+} from "./repoTypes";
 import type { RepoDataState } from "./repoTypes/data";
 import type { ViewRoutingSlice } from "./ui/viewRouting";
 
@@ -92,7 +97,7 @@ export function activeCommittedFilePath(
   view: CenterViewKey,
   selectedFile: Pick<SelectedFile, "path" | "source"> | null,
 ): string | null {
-  return view === "review-commit" && selectedFile?.source === "commit" ? selectedFile.path : null;
+  return view === "review-commit" && selectedFile?.source === ChangeSource.Commit ? selectedFile.path : null;
 }
 
 /** Active file path in `WorkingInspector`. Non-null only while the single-file
@@ -102,9 +107,9 @@ export function activeCommittedFilePath(
 export function activeWorkingFilePath(
   view: CenterViewKey,
   selectedFile: Pick<SelectedFile, "path" | "source"> | null,
-  bucket?: "unstaged" | "staged",
+  bucket?: WorkingChangeSource,
 ): string | null {
-  if (view !== "review" || !selectedFile || selectedFile.source === "commit") return null;
+  if (view !== "review" || !selectedFile || selectedFile.source === ChangeSource.Commit) return null;
   if (bucket && selectedFile.source !== bucket) return null;
   return selectedFile.path;
 }
@@ -117,7 +122,7 @@ export function activeWorkingFilePath(
 export function workingFileCursorPath(
   view: CenterViewKey,
   selectedFile: Pick<SelectedFile, "path" | "source"> | null,
-  bucket?: "unstaged" | "staged",
+  bucket?: WorkingChangeSource,
 ): string | null {
   const effectiveView =
     view === "stacked" || view === "inspect" || view === "conflict" ? "review" : view;

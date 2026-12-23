@@ -24,6 +24,7 @@ import { WORK_SURFACES } from "./changesReviewModel";
 import { ReviewFileSection } from "./ReviewFileSection";
 import { useWorkingTreeDiffs } from "./useWorkingTreeDiffs";
 import { ChangeSummaryCard } from "./ChangeSummaryCard";
+import { ChangeSource } from "@/store/repoTypes";
 
 /** Width thresholds (px) for progressively compacting the Changes workspace header. */
 const CHANGES_HEADER_BREAKPOINTS = {
@@ -150,7 +151,7 @@ export function ChangesWorkspace({ onBack }: { onBack: () => void }) {
         ) : (
           rows.map(({ path, file, source, key }) => {
             const expanded = !!open[path];
-            const staged = source === "staged";
+            const staged = source === ChangeSource.Staged;
             return (
               <ReviewFileSection
                 key={path}
@@ -169,7 +170,7 @@ export function ChangesWorkspace({ onBack }: { onBack: () => void }) {
                 }}
                 onToggle={() => {
                   if (fileWriteGuard(file, changes)) return;
-                  if (source === "staged") {
+                  if (source === ChangeSource.Staged) {
                     unstageFile(path);
                   } else {
                     stageFile(path);
