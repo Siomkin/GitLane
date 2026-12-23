@@ -10,7 +10,7 @@ import {
   deriveCenterView,
 } from "./centerView";
 import { useRepo } from "./repo";
-import type { RepoState } from "./repoTypes";
+import { ChangeSource, type RepoState, type WorkingChangeSource } from "./repoTypes";
 import { useUi } from "./ui";
 
 type ExitAction =
@@ -73,7 +73,7 @@ export const toggleCommitFileGuarded = async (path: string): Promise<void> => {
     await repo.guardDirtyFileView(() => useRepo.getState().clearSelectedFile());
     return;
   }
-  await selectFileGuarded(path, "commit");
+  await selectFileGuarded(path, ChangeSource.Commit);
 };
 
 /** Toggle a working-tree file row: closes the review back to the graph if
@@ -83,7 +83,7 @@ export const toggleCommitFileGuarded = async (path: string): Promise<void> => {
  * opens its diff and switches to the Changes tab. */
 export const toggleWorkingFileGuarded = async (
   path: string,
-  source: "unstaged" | "staged",
+  source: WorkingChangeSource,
   singleRowMode: boolean,
   onOpenChanges: () => void,
 ): Promise<void> => {

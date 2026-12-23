@@ -8,7 +8,7 @@ import { t } from "@/lib/i18n";
 import { useExternalEditors } from "@/store/externalEditors";
 import { useNotifications } from "@/store/notifications";
 import { useUi } from "@/store/ui";
-import type { RepoGet, RepoState } from "@/store/repoTypes";
+import { ChangeSource, type RepoGet, type RepoState } from "@/store/repoTypes";
 import {
   captureFileSelection,
   captureOwner,
@@ -101,11 +101,11 @@ export function createFileActions(
         if (
           fileSelectionIsCurrent(get, fileSelection) &&
           selectedFile &&
-          selectedFile.source !== "commit" &&
+          selectedFile.source !== ChangeSource.Commit &&
           selectedFile.path === path
         ) {
-          if (changes.unstaged.some((f) => f.path === path)) await get().reselectFile(path, "unstaged");
-          else if (changes.staged.some((f) => f.path === path)) await get().reselectFile(path, "staged");
+          if (changes.unstaged.some((f) => f.path === path)) await get().reselectFile(path, ChangeSource.Unstaged);
+          else if (changes.staged.some((f) => f.path === path)) await get().reselectFile(path, ChangeSource.Staged);
         }
       } catch (e) {
         if (ownerIsCurrent(get, owner)) {

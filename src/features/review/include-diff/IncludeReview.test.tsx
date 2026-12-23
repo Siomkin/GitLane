@@ -149,8 +149,7 @@ describe("IncludeReview", () => {
   it("steps through differences and crosses into the next file with the difference-navigation chord", async () => {
     renderInclude();
     await screen.findByText("2 differences, 1 included");
-    fireEvent.keyDown(window, { code: "ArrowDown", altKey: true });
-    expect(useRepo.getState().selectedFile?.path).toBe("a.ts");
+    // Opening already landed on the first of the two differences.
     fireEvent.keyDown(window, { code: "ArrowDown", altKey: true });
     expect(useRepo.getState().selectedFile?.path).toBe("a.ts");
     fireEvent.keyDown(window, { code: "ArrowDown", altKey: true });

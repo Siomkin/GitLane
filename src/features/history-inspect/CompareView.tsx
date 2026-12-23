@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import type { CompareScope } from "@/store/repoTypes";
+import { ChangeSource, type CompareScope } from "@/store/repoTypes";
 import type { FileChange } from "@/lib/api";
 import { basename, dirname } from "@/lib/paths";
 import { cn } from "@/lib/cn";
@@ -115,7 +115,8 @@ export function CompareView() {
               diff={compare.selectedDiff}
               error={compare.diffError}
               emptyLabel={t("compare.selectFile")}
-              contextSource={compare.head === null ? "unstaged" : "commit"}
+              contextSource={compare.head === null ? ChangeSource.Unstaged : ChangeSource.Commit}
+              landingKey={[compare.base, compare.head, compare.selectedPath, compare.diffFull].join("\0")}
               onShowFull={
                 compare.selectedPath ? () => void selectFile(compare.selectedPath!, true) : undefined
               }

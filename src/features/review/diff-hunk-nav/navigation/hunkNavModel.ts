@@ -70,10 +70,12 @@ export function hunkRowIndices(rows: readonly { kind: string }[]): number[] {
   return indices;
 }
 
-/** Logical identity of a focus request so row-index shifts (context expansion,
- * diff loading) do not re-center, while repeated navigation still does. */
+/** Logical identity of a focus request so row- and line-index shifts (context
+ * expansion, a background refresh) do not re-center, while repeated navigation
+ * still does. `requestId` only grows within a view, so it is enough on its own. */
 export function focusScrollKey(focus: HunkFocusTarget | null | undefined): string | null {
-  return focus
-    ? `${focus.hunkIndex}:${focus.lineIndex ?? "h"}:${focus.requestId ?? 0}`
-    : null;
+  if (!focus) return null;
+  return focus.requestId != null
+    ? `${focus.requestId}`
+    : `${focus.hunkIndex}:${focus.lineIndex ?? "h"}`;
 }

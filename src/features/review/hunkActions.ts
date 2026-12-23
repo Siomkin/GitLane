@@ -1,11 +1,12 @@
 import type { DiffHunk, DiffLine, FileDiff } from "@/lib/api";
 import { i18n } from "@/lib/i18n";
 import { DiffWhitespace } from "@/lib/ui";
+import { ChangeSource, type WorkingChangeSource } from "@/store/repoTypes";
 
 /** Stage/unstage callbacks for the open file's diff. Null for committed diffs,
  * which can't be staged. Built by the review container; both diff views consume it. */
 export type HunkActionApi = {
-  source: "unstaged" | "staged";
+  source: WorkingChangeSource;
   onApply: (hunkIndex: number, expectedHeader: string, expectedBody: string) => void;
   onApplyLine: (hunkIndex: number, lineIndex: number, line: DiffLine) => void;
 };
@@ -61,7 +62,7 @@ export function hunkStaging(
   return {
     unavailableReason: hunkAction ? hunkPatchUnavailableReason(file, whitespace) : null,
     lineUnavailable: hunkAction ? lineStagePatchUnavailableReason(file, whitespace) : null,
-    mode: hunkAction?.source === "staged" ? "unstage" : "stage",
+    mode: hunkAction?.source === ChangeSource.Staged ? "unstage" : "stage",
   };
 }
 

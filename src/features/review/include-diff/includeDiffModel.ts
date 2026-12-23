@@ -2,9 +2,10 @@
 // list, stepping between differences (wrapping into the neighbouring file), the
 // header counts, and why a control is unavailable.
 
-import type { Difference, FileDiff } from "@/lib/api";
+import type { Difference, FileDiff, FileDifferences } from "@/lib/api";
 import { i18n } from "@/lib/i18n";
 import { DiffWhitespace } from "@/lib/ui";
+import { diffNavigationTargets, type HunkFocusTarget } from "@/features/review/diff-hunk-nav";
 
 /** `index` of `path` in `order` (-1 when absent) and the list length. */
 export function filePosition(order: string[], path: string): { index: number; total: number } {
@@ -28,16 +29,34 @@ export function differenceCounts(differences: Difference[]): { total: number; in
 export const countsLabel = ({ total, included }: { total: number; included: number }) =>
   i18n.t("review:include.counts", { count: total, included });
 
+/** Every place difference navigation can land, in order. A diff the backend does
+ * not split into differences (whitespace ignored, renamed, copied, truncated)
+ * still has changes to visit, so its hunks or changed runs stand in. */
+export function navigationTargets(data: FileDifferences | null): HunkFocusTarget[] {
+  if (!data) return [];
+  if (data.differences.length > 0) {
+    return data.differences.map((d) => ({ hunkIndex: d.hunkIndex, lineIndex: d.lineStart }));
+  }
+  return diffNavigationTargets(data.diff && { ...data.diff, wholeFile: data.wholeFile });
+}
+
+/** Which end of a file difference navigation lands on when it enters the file. */
+export const DifferenceEdge = {
+  First: "first",
+  Last: "last",
+} as const;
+export type DifferenceEdge = (typeof DifferenceEdge)[keyof typeof DifferenceEdge];
+
 /** Where stepping from `current` lands: another difference in this file, or the
  * neighbouring file (`edge` says which end of it to land on). */
-export type DifferenceStep = { kind: "here"; index: number } | { kind: "file"; edge: "first" | "last" };
+export type DifferenceStep = { kind: "here"; index: number } | { kind: "file"; edge: DifferenceEdge };
 
 export function stepDifference(count: number, current: number | null, step: 1 | -1): DifferenceStep {
-  if (count === 0) return { kind: "file", edge: step === 1 ? "first" : "last" };
+  if (count === 0) return { kind: "file", edge: step === 1 ? DifferenceEdge.First : DifferenceEdge.Last };
   if (current == null) return { kind: "here", index: step === 1 ? 0 : count - 1 };
   const next = current + step;
-  if (next < 0) return { kind: "file", edge: "last" };
-  if (next >= count) return { kind: "file", edge: "first" };
+  if (next < 0) return { kind: "file", edge: DifferenceEdge.Last };
+  if (next >= count) return { kind: "file", edge: DifferenceEdge.First };
   return { kind: "here", index: next };
 }
 

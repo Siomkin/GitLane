@@ -470,8 +470,11 @@ describe("Stepped context expansion in UnifiedDiff and SplitDiff", () => {
     });
 
     render(<ReviewWorkspace />);
+    // Opening lands once on the first change; expanding context must not repeat it.
+    expect(scrollToIndexMock).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: "Show all" }));
     await waitFor(() => expect(screen.getByText("file_row_4")).toBeInTheDocument());
+    expect(scrollToIndexMock).toHaveBeenCalledTimes(1);
     expect(invokeMock).toHaveBeenCalledWith("read_binary_blob", {
       path: "/repo",
       oid: "abc123",

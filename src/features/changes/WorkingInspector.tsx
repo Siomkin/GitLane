@@ -26,6 +26,7 @@ import {
   filterFilesByName,
   useFileFilter,
 } from "./file-list";
+import type { WorkingChangeSource } from "@/store/repoTypes";
 
 const EMPTY_CONFLICTED: FileChange[] = [];
 
@@ -123,7 +124,7 @@ export function WorkingInspector({ onOpenChanges }: { onOpenChanges: (all?: bool
     ensureWorkingFileSelection();
   }, [changes, ensureWorkingFileSelection, selectedFile?.path, selectedFile?.source]);
 
-  const toggleFile = (path: string, source: "unstaged" | "staged") => {
+  const toggleFile = (path: string, source: WorkingChangeSource) => {
     void toggleWorkingFileGuarded(path, source, singleRowMode, () => onOpenChanges());
   };
 

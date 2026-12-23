@@ -12,6 +12,7 @@ import {
   rowFiles,
   type IncludeRow,
 } from "./includeList";
+import { ChangeSource, type WorkingChangeSource } from "@/store/repoTypes";
 
 /** Shared tri-state checkbox actions, dual-side write guards, dirty-draft
  * blocking, and source resolution for single-row working-change lists
@@ -66,11 +67,11 @@ export function useIncludeActions(rows: IncludeRow[], changes: WorkingChanges) {
   const sectionDisabledReason = guardFor(allPaths);
   const toggleAll = useCallback(() => toggle(allPaths), [toggle, allPaths]);
   const isStagedOnly = useCallback(
-    (path: string) => byPath.get(path)?.source === "staged",
+    (path: string) => byPath.get(path)?.source === ChangeSource.Staged,
     [byPath],
   );
   const sourceFor = useCallback(
-    (path: string): "unstaged" | "staged" => (isStagedOnly(path) ? "staged" : "unstaged"),
+    (path: string): WorkingChangeSource => (isStagedOnly(path) ? ChangeSource.Staged : ChangeSource.Unstaged),
     [isStagedOnly],
   );
   const rowAction = useCallback(

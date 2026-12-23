@@ -15,6 +15,7 @@ import { EmptyDiff } from "@/features/review/EmptyDiff";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { ContextSource } from "@/features/review/useContextExpand";
 import { useRepo } from "@/store/repo";
+import { ChangeSource } from "@/store/repoTypes";
 import { useUi } from "@/store/ui";
 
 /** Shared diff pane for the file-history and compare views: a loading skeleton,
@@ -27,7 +28,8 @@ export function DiffPane({
   error,
   emptyLabel,
   onShowFull,
-  contextSource = "commit",
+  contextSource = ChangeSource.Commit,
+  landingKey,
 }: {
   loading: boolean;
   diff: FileDiff | null;
@@ -38,12 +40,23 @@ export function DiffPane({
   onShowFull?: () => void;
   /** Side to read hidden context lines from (`"unstaged"` for working-tree compare). */
   contextSource?: ContextSource;
+  /** Identity of the caller's selection; the pane lands on the first change when
+   * it (or the display mode) changes. Omitted, every new `diff` lands. */
+  landingKey?: string;
 }) {
   const { t } = useTranslation("review");
   const diffWholeFile = useUi((s) => s.diffWholeFile);
+  const diffWhitespace = useUi((s) => s.diffWhitespace);
   const repoPath = useRepo((s) => s.summary?.path ?? null);
   const navTargets = useMemo(() => diffNavigationTargets(diff), [diff]);
-  const hunkNav = useHunkNavigation(diff, navTargets.length, !loading && navTargets.length > 0);
+  const hunkNav = useHunkNavigation(
+    landingKey === undefined
+      ? diff
+      : [repoPath, landingKey, diffWholeFile, diffWhitespace].join("\0"),
+    navTargets.length,
+    !loading && navTargets.length > 0,
+    { landOnFirst: true },
+  );
   const hunkFocus = resolveFocusTarget(navTargets, hunkNav.index, hunkNav.requestId);
   if (loading) {
     return (

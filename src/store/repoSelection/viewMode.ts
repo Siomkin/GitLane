@@ -11,7 +11,7 @@ import { repoSessionIsCurrent } from "@/store/repoGuards";
 import { publishedRepoSession } from "@/store/repoRequests";
 import { requestLease } from "@/store/requestLease";
 import type { SelectionViewMode } from "@/store/selection";
-import type { RepoGet, RepoSet, RepoState } from "@/store/repoTypes";
+import { ChangeSource, type RepoGet, type RepoSet, type RepoState } from "@/store/repoTypes";
 import { useUi } from "@/store/ui";
 
 const rangeFilesGeneration = requestLease();
@@ -40,9 +40,9 @@ function stillTargetsRange(
  * never leave the old diff displayed under the new route's note surface. */
 function refetchOpenCommitDiff(set: RepoSet, get: RepoGet): void {
   const { selectedFile } = get();
-  if (selectedFile?.source !== "commit") return;
+  if (selectedFile?.source !== ChangeSource.Commit) return;
   set({ fileDiff: null });
-  void get().reselectFile(selectedFile.path, "commit");
+  void get().reselectFile(selectedFile.path, ChangeSource.Commit);
 }
 
 function refetchOpenDiffs(set: RepoSet, get: RepoGet): void {
