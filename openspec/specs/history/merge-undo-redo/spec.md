@@ -8,7 +8,7 @@ Provides reflog-backed local merge history for the current branch so users can s
 
 ### Requirement: Local merge history is derived from the current branch reflog
 
-GitLane SHALL derive local merge history exclusively from the current branch's reflog without persisting separate undo state. Each step SHALL record its pre-merge commit, post-merge commit, source label, merge kind (merge commit or fast-forward), timestamp, and whether each commit object still exists locally. Fast-forward pulls and in-progress conflicted merges MUST NOT appear as merge steps.
+GitLane SHALL derive local merge history exclusively from the current branch's reflog without persisting separate undo state. Each step SHALL record its pre-merge commit, post-merge commit, source label, merge kind (merge commit or fast-forward), timestamp, and whether each commit object still exists locally. Fast-forward pulls, fast-forwards made by checking out a remote branch, and in-progress conflicted merges MUST NOT appear as merge steps.
 
 #### Scenario: Merge commit and fast-forward appear in history
 - **WHEN** the user merges a branch with a merge commit and then fast-forwards the same branch locally
@@ -28,6 +28,11 @@ GitLane SHALL derive local merge history exclusively from the current branch's r
 - **WHEN** the user pulls upstream commits with a fast-forward pull
 - **THEN** the pull entry does not appear in local merge history and does not enable Back
 
+#### Scenario: Remote branch checkout fast-forward is excluded from merge history
+- **GIVEN** `main` is checked out and behind `origin/main`
+- **WHEN** the user checks out `origin/main`, which fast-forwards `main`
+- **THEN** that fast-forward does not appear in local merge history and does not enable Back
+
 #### Scenario: History persists across application restarts
 - **GIVEN** a local merge was performed on the current branch
 - **WHEN** the user restarts GitLane and reopens the repository
@@ -39,12 +44,17 @@ GitLane SHALL derive local merge history exclusively from the current branch's r
 
 ### Requirement: Merge history cursor is derived from HEAD and object availability
 
-GitLane SHALL derive the Back target as the newest merge step whose post-merge commit equals `HEAD` or is an ancestor of `HEAD` and whose pre-merge commit still exists locally. GitLane SHALL derive the Forward target as the newest merge step whose pre-merge commit equals `HEAD` and whose post-merge commit still exists locally. Detached `HEAD`, unborn branches, and active conflict operations SHALL yield no Back or Forward target.
+GitLane SHALL derive the Back target from merge steps whose pre-merge commit still exists locally: the newest one whose post-merge commit equals `HEAD`, or, when there is none, the newest one whose post-merge commit is an ancestor of `HEAD`. GitLane SHALL derive the Forward target as the newest merge step whose pre-merge commit equals `HEAD` and whose post-merge commit still exists locally. Detached `HEAD`, unborn branches, and active conflict operations SHALL yield no Back or Forward target.
 
 #### Scenario: Consecutive merges step Back and Forward in order
 - **GIVEN** two consecutive local merges `M1` (from `C0`) and `M2` (from `M1`) on `main`
 - **WHEN** the user steps Back twice and then steps Forward twice
 - **THEN** `HEAD` moves `M2` → `M1` → `C0` → `M1` → `M2`, landing on the exact original merge commit OIDs with identical commit graph structure
+
+#### Scenario: Back targets the merge HEAD sits on after an earlier merge was repeated
+- **GIVEN** fast-forward merges `A` → `B` and `B` → `C` were both stepped Back, and `A` → `B` was then merged again by hand
+- **WHEN** the user steps Forward to `C` and then steps Back
+- **THEN** the Back target is `B`, not `A`
 
 #### Scenario: Stepping Back then merging a different branch updates the Forward target
 - **GIVEN** merge `M1` (`C0` → `M1`) was stepped Back to `C0` and a new merge `M2` (`C0` → `M2`) was performed

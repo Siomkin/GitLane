@@ -99,6 +99,9 @@ fn checked_out_behind_branch_fast_forwards_without_post_checkout() {
     let log = hook_log(&repo);
     assert_eq!(log.len(), 1, "{log:?}");
     assert!(log[0].starts_with("post-merge "), "{log:?}");
+    // Syncing with the remote is not a local merge, so Undo must not offer it.
+    let history = crate::git::read::list_merge_history(repo.path(), 20).expect("read history");
+    assert!(history.steps.is_empty(), "{:?}", history.steps);
 }
 
 #[test]
