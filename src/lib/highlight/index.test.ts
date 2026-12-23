@@ -122,6 +122,23 @@ describe("highlight — per language", () => {
     if (line.endsWith("# note")) expect(colorOf(line, "# note", true, lang)).toBe(comment);
   });
 
+  it.each([
+    ["runs-on: ubuntu-latest", "on", Language.Yaml],
+    ["on-call: x", "on", Language.Yaml],
+    ["is-true = 1", "true", Language.Toml],
+    ["git ls-export", "export", Language.Shell],
+  ])("keeps a keyword inside a hyphenated word as text in %s", (line, word, lang) => {
+    expect(rendered(line, true, lang)).toBe(line);
+    expect(colorOf(line, word, true, lang)).toBe(colorOf("plain", "plain", true, lang));
+  });
+
+  it("still colors standalone YAML keywords, including after a list dash", () => {
+    const keyword = colorOf("true", "true", true, Language.Yaml);
+    expect(keyword).not.toBe(colorOf("plain", "plain", true, Language.Yaml));
+    expect(colorOf("on: [push]", "on", true, Language.Yaml)).toBe(keyword);
+    expect(colorOf("- true", "true", true, Language.Yaml)).toBe(keyword);
+  });
+
   it("colors `//` comments in SCSS, Less and JSONC but not in plain CSS or JSON", () => {
     const comment = colorOf("// note", "// note");
     for (const path of ["a.scss", "a.less", "a.jsonc"]) {
