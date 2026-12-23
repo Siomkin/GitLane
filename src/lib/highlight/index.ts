@@ -82,7 +82,12 @@ export function highlight(text: string, dark: boolean, lang: Language = Language
     // A zero-width match would loop forever; the catch-all `([\s\S])` makes this
     // unreachable in practice, but the guard keeps a future regex edit safe.
     if (m[0] === "") break;
-    if (m[1]) out.push({ text: m[1], color: p.cm });
+    if (m[1] && cfg.commentAfterSpace && /\S/.test(text.charAt(m.index - 1))) {
+      // Not a comment here: keep the marker as text and rescan what follows.
+      // (No lookbehind in the regex: older WebKit cannot parse one.)
+      out.push({ text: text[m.index], color: p.df });
+      re.lastIndex = m.index + 1;
+    } else if (m[1]) out.push({ text: m[1], color: p.cm });
     else if (m[2]) out.push({ text: m[2], color: p.str });
     else if (m[3]) out.push({ text: m[3], color: p.num });
     else if (m[4]) {

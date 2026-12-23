@@ -224,7 +224,9 @@ describe("ReviewWorkspace hunk navigation", () => {
 
       fireEvent.click(screen.getByRole("button", { name: "Next difference" }));
       await waitFor(() => expect(container.textContent).toContain("wholeChangeSecond"));
-      expect(screen.getByText("Change 2 of 2").className).toContain("var(--accent)");
+      const label = screen.getByText("Change 2 of 2");
+      expect(label.className).toContain("var(--accent)");
+      expect(label.parentElement).toHaveClass("select-none"); // stays out of copied code
       expect(screen.queryByText("@@ -1,600 +1,600 @@")).toBeNull();
     },
   );

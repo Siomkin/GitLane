@@ -13,8 +13,11 @@ export const Language = {
   Ts: "ts",
   Rust: "rust",
   Json: "json",
+  Jsonc: "jsonc",
   Toml: "toml",
   Css: "css",
+  /** SCSS and Less: CSS plus `//` comments. */
+  Scss: "scss",
   Shell: "shell",
   Yaml: "yaml",
   Markdown: "markdown",
@@ -28,6 +31,9 @@ export type Language = (typeof Language)[keyof typeof Language];
 export interface LangConfig {
   /** Line-comment prefixes (e.g. `["//"]`, `["#"]`). */
   lineComment: string[];
+  /** A line comment only starts a line or follows whitespace, as in shell and
+   * YAML, where `$#` and `a#b` are ordinary text. */
+  commentAfterSpace?: boolean;
   /** `[open, close]` for a single-line block comment (slash-star … star-slash). */
   blockComment?: [string, string];
   /** Words painted as keywords. */
@@ -69,16 +75,19 @@ const CONFIGS: Record<Language, LangConfig> = {
   [Language.Ts]: { lineComment: ["//"], blockComment: ["/*", "*/"], keywords: TS_KEYWORDS },
   [Language.Rust]: { lineComment: ["//"], blockComment: ["/*", "*/"], keywords: RUST_KEYWORDS },
   [Language.Json]: { lineComment: [], keywords: JSON_KEYWORDS },
+  [Language.Jsonc]: { lineComment: ["//"], blockComment: ["/*", "*/"], keywords: JSON_KEYWORDS },
   [Language.Toml]: { lineComment: ["#"], keywords: set("true false") },
   [Language.Css]: { lineComment: [], blockComment: ["/*", "*/"], keywords: new Set() },
+  [Language.Scss]: { lineComment: ["//"], blockComment: ["/*", "*/"], keywords: new Set() },
   [Language.Shell]: {
     lineComment: ["#"],
+    commentAfterSpace: true,
     keywords: set(
       "if then else elif fi for while do done case esac in function return export " +
         "local readonly declare set unset source echo cd exit test true false",
     ),
   },
-  [Language.Yaml]: { lineComment: ["#"], keywords: YAML_KEYWORDS },
+  [Language.Yaml]: { lineComment: ["#"], commentAfterSpace: true, keywords: YAML_KEYWORDS },
   [Language.Markdown]: { lineComment: [], keywords: new Set() },
 };
 
@@ -98,11 +107,11 @@ const BY_EXT: Record<string, Language> = {
   cjs: Language.Ts,
   rs: Language.Rust,
   json: Language.Json,
-  jsonc: Language.Json,
+  jsonc: Language.Jsonc,
   toml: Language.Toml,
   css: Language.Css,
-  scss: Language.Css,
-  less: Language.Css,
+  scss: Language.Scss,
+  less: Language.Scss,
   sh: Language.Shell,
   bash: Language.Shell,
   zsh: Language.Shell,

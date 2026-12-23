@@ -111,6 +111,27 @@ describe("highlight — per language", () => {
     expect(highlight(line, true).some((t) => t.text === "# note")).toBe(false);
   });
 
+  it.each([
+    ["if [ $# -eq 0 ]; then", "then", Language.Shell],
+    ["n=${#items[@]}; echo hi # note", "echo", Language.Shell],
+    ["url: http://x/#top # note", "top", Language.Yaml],
+  ])("keeps a mid-word `#` as code in %s", (line, code, lang) => {
+    expect(rendered(line, true, lang)).toBe(line);
+    const comment = colorOf("# note", "# note", true, lang);
+    expect(colorOf(line, code, true, lang)).not.toBe(comment);
+    if (line.endsWith("# note")) expect(colorOf(line, "# note", true, lang)).toBe(comment);
+  });
+
+  it("colors `//` comments in SCSS, Less and JSONC but not in plain CSS or JSON", () => {
+    const comment = colorOf("// note", "// note");
+    for (const path of ["a.scss", "a.less", "a.jsonc"]) {
+      expect(colorOf("x: 1; // note", "// note", true, languageForPath(path))).toBe(comment);
+    }
+    for (const path of ["a.css", "a.json"]) {
+      expect(highlight("// note", true, languageForPath(path)).length).toBeGreaterThan(1);
+    }
+  });
+
   it("colors a single-line block comment for languages that define one", () => {
     const line = "a /* mid */ b";
     const block = highlight(line, true, Language.Ts).find((t) => t.text === "/* mid */");
