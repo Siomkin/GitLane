@@ -12,16 +12,28 @@ import { binaryFileKind, changeVerb, formatBytes, formatDelta } from "@/lib/bina
 import { api, type FileDiff } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { useRepo } from "@/store/repo";
+import { ChangeSource } from "@/store/repoTypes";
 import { FileIcon } from "@/components/ui/FileIcon";
+import type { ContextSource } from "./useContextExpand";
 
-/** Which blob a preview reads: a committed/staged blob (`oid`) or, when the diff
- * left no oid, the working-tree file (`file`, repo-relative). */
-type BlobSource = { oid?: string | null; file?: string | null };
+/** Which blob a preview reads: a committed/staged blob (`oid`) or the
+ * working-tree file (`file`, repo-relative). `revision` changes with that
+ * file's content, whose path alone would never trigger a re-read. */
+type BlobSource = { oid?: string; file?: string; revision?: string };
 
-export const BinaryDiff = ({ diff, className }: { diff: FileDiff; className?: string }) => {
+export const BinaryDiff = ({
+  diff,
+  className,
+  contextSource = ChangeSource.Commit,
+}: {
+  diff: FileDiff;
+  className?: string;
+  /** Side the new content lives on (`"unstaged"` for any working-tree diff). */
+  contextSource?: ContextSource;
+}) => {
   const repoPath = useRepo((s) => s.summary?.path ?? null);
   const kind = binaryFileKind(diff.path);
-  const sources = imageSources(diff);
+  const sources = imageSources(diff, contextSource);
   const showImages = kind.isImage && repoPath && (sources.before || sources.after);
 
   return (
@@ -78,15 +90,19 @@ const SizeSummary = ({ diff }: { diff: FileDiff }) => {
 };
 
 /** The two blob sources for an image diff. `before` is read only via an oid (we
- * can't reconstruct the old worktree file); `after` falls back to the
- * working-tree file when the diff left no new-side oid (the unstaged case). */
-const imageSources = (diff: FileDiff): { before: BlobSource | null; after: BlobSource | null } => {
+ * can't reconstruct the old worktree file); `after` reads a working-tree side by
+ * path, because its oid is a computed hash that need not exist in the ODB. */
+const imageSources = (
+  diff: FileDiff,
+  contextSource: ContextSource,
+): { before: BlobSource | null; after: BlobSource | null } => {
   const before = diff.oldOid ? { oid: diff.oldOid } : null;
-  const after = diff.newOid
-    ? { oid: diff.newOid }
-    : diff.newSize != null
-      ? { file: diff.path }
-      : null;
+  const after =
+    diff.newOid && contextSource !== ChangeSource.Unstaged
+      ? { oid: diff.newOid }
+      : diff.newSize != null
+        ? { file: diff.path, revision: diff.newOid }
+        : null;
   return { before, after };
 };
 
@@ -182,7 +198,7 @@ interface ImageState {
 }
 
 /** Fetch one image blob and build a data URL. Re-runs only when the underlying
- * source identity (oid/file) changes, not on every parent render. */
+ * source identity (oid/file/revision) changes, not on every parent render. */
 const useImageBlob = (repoPath: string, mime: string, source: BlobSource): ImageState => {
   const [state, setState] = useState<ImageState>({
     url: null,
@@ -212,7 +228,7 @@ const useImageBlob = (repoPath: string, mime: string, source: BlobSource): Image
     return () => {
       live = false;
     };
-  }, [repoPath, mime, oid, file]);
+  }, [repoPath, mime, oid, file, source.revision]);
 
   return state;
 };

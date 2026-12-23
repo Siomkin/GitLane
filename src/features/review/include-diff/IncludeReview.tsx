@@ -263,7 +263,11 @@ export function IncludeReview({
       ) : !diff ? (
         <EmptyDiff title={t("workspace.selectFile")} />
       ) : diff.binary ? (
-        <BinaryDiff diff={diff} className="min-h-0 flex-1 overflow-auto" />
+        <BinaryDiff
+          diff={diff}
+          className="min-h-0 flex-1 overflow-auto"
+          contextSource={ChangeSource.Unstaged}
+        />
       ) : diff.hunks.length === 0 ? (
         <EmptyDiff
           title={

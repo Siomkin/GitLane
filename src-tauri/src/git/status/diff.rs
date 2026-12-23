@@ -194,10 +194,10 @@ pub(super) fn delta_to_file(
     // Every delta carries its side's blob oids so previews (binary images,
     // rendered markdown) can fetch content via `read_binary_blob`. Presence
     // keys off the delta status (added has no old side, deleted no new)
-    // rather than the oid. Working-tree sides are unreliable by oid: a
-    // binary side stays zero (content never loaded), and a text side gets a
-    // *computed* hash that need not exist in the ODB — so consumers read
-    // the working tree by path for unstaged diffs. Sizes stay binary-only:
+    // rather than the oid. Working-tree sides are unreliable by oid: loading
+    // the content gives them a *computed* hash that need not exist in the
+    // ODB — so consumers read the working tree by path for those diffs and
+    // use the oid only to notice that the content changed. Sizes stay binary-only:
     // they feed the "old → new (±delta)" card that replaces "+0 −0".
     let old_present = !matches!(delta.status(), Delta::Added | Delta::Untracked);
     let new_present = delta.status() != Delta::Deleted;

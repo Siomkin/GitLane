@@ -64,8 +64,8 @@ pub struct FileDiff {
     /// preview ([`crate::git::status::read_binary_blob`]) — image bytes for a binary
     /// delta, markdown source for a text one. `None` when the side is absent or
     /// libgit2 left no blob oid. The working-tree side of an unstaged diff is
-    /// unreliable by oid (zero for binary; a computed hash that need not exist
-    /// in the ODB for text) — the frontend reads that side from disk by `path`.
+    /// unreliable by oid (a computed hash that need not exist in the ODB, or
+    /// absent) — the frontend reads that side from disk by `path`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub old_oid: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]

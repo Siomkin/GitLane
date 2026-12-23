@@ -4,14 +4,14 @@
 
 import { useTranslation } from "react-i18next";
 import type { FileDiff } from "@/lib/api";
-import type { ChangeSource } from "@/store/repoTypes";
 import { useRepo } from "@/store/repo";
 import { Markdown } from "@/components/ui/Markdown";
 import { formatBytes } from "@/lib/binaryFile";
+import type { ContextSource } from "@/features/review/useContextExpand";
 import { previewSource } from "./preview";
 import { useMarkdownText } from "./useMarkdownText";
 
-export function MarkdownPreview({ diff, source }: { diff: FileDiff; source: ChangeSource }) {
+export function MarkdownPreview({ diff, source }: { diff: FileDiff; source: ContextSource }) {
   const { t } = useTranslation("review");
   const repoPath = useRepo((s) => s.summary?.path ?? null);
   const blobSource = previewSource(diff, source);

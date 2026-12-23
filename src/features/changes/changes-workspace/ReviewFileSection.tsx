@@ -115,7 +115,7 @@ export function ReviewFileSection({
           {loading ? (
             <div className="px-4 py-3 text-xs text-neutral-400">{t("changesWorkspace.loadingDiff")}</div>
           ) : diff && diff.binary ? (
-            <BinaryDiff diff={diff} />
+            <BinaryDiff diff={diff} contextSource={source} />
           ) : diff && !diff.binary && diff.hunks.length > 0 ? (
             <UnifiedDiffBody hunks={diff.hunks} file={file.path} surface={workSurface(source)} />
           ) : (

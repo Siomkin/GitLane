@@ -3,7 +3,7 @@
 //! Binary deltas carry no text diff, so the review surface needs the actual
 //! bytes to show an image. This returns them base64-encoded for one of the two
 //! sources a diff can reference: a committed/staged blob (by oid) or the
-//! working-tree file (by path — the only side libgit2 leaves without a blob oid).
+//! working-tree file (by path — its oid, if any, need not exist in the ODB).
 
 use crate::num::u64_from_usize;
 use base64::Engine;
