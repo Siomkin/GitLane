@@ -5,7 +5,7 @@ import { applyLocale, resetToDefaultLocale } from "@/lib/i18n/instance";
 import { useUi } from "@/store/ui";
 import { identityColor } from "@/lib/identityColor";
 import { NodeHoverCard } from "./NodeHoverCard";
-import { formatFullDate } from "@/features/graph/historyRowShared";
+import { formatFullDate } from "@/features/graph/rows/model/historyRowShared";
 import { graphLaneX } from "@/features/graph/palette";
 
 function hover() {

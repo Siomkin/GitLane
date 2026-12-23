@@ -5,12 +5,12 @@ import { headStateOf } from "@/lib/api";
 import { dragSurfaceAttrs } from "@/lib/branchDragTargets";
 import { getActiveLocale } from "@/lib/i18n/instance";
 import { GEOMETRY, graphLaneX } from "./palette";
-import { GraphLayer } from "./GraphLayer";
-import { computeGraphCanvasWindow } from "./graphCanvasWindow";
+import { GraphLayer } from "./canvas/GraphLayer";
+import { computeGraphCanvasWindow } from "./canvas/graphCanvasWindow";
 import { buildDetachedWorktreesByOid } from "./commit-row/useDetachedWorktrees";
-import { HistorySearchBar } from "./HistorySearchBar";
-import { isFiltering, matchingIds } from "./historyFilter";
-import { buildHistoryRows } from "./historyRows";
+import { HistorySearchBar } from "./history-search/HistorySearchBar";
+import { isFiltering, matchingIds } from "./history-search/historyFilter";
+import { buildHistoryRows } from "./rows/model/historyRows";
 import {
   selectCommitMultiGuarded as selectCommitMulti,
   selectWipGuarded as selectWip,
@@ -18,7 +18,7 @@ import {
 import { useRepo } from "@/store/repo";
 import { rowHeightFor, useUi } from "@/store/ui";
 import { useRevealScroll } from "@/hooks/useRevealScroll";
-import { ColumnHandle } from "./ColumnHandle";
+import { ColumnHandle } from "./columns/ColumnHandle";
 import {
   GRAPH_COLUMN_HEADER_HEIGHT,
   GraphColumnHeader,
@@ -26,11 +26,11 @@ import {
   computeColumnLayout,
   minSurfaceWidthCssValue,
 } from "./columns";
-import { useInlineRefCap } from "./useInlineRefCap";
-import { HistoryRowItem } from "./HistoryRowItem";
+import { useInlineRefCap } from "./columns/useInlineRefCap";
+import { HistoryRowItem } from "./rows/HistoryRowItem";
 import { historyKeyDownHandler } from "./historyKeyboardNav";
 import { useAutoLoadHistory } from "./useAutoLoadHistory";
-import { HistorySkeleton } from "./HistorySkeleton";
+import { HistorySkeleton } from "./rows/HistorySkeleton";
 import { LoadError } from "@/components/ui/Loading";
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import { changeTotal, summarizeChanges } from "@/lib/changeSummary";

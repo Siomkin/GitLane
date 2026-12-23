@@ -12,7 +12,7 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
 // Stand in for the real lane canvas with a component that always throws, the way
 // a malformed graph payload could blow up the painter at runtime. The dedicated
 // boundary in HistoryWorkspace must catch this without dropping the commit rows.
-vi.mock("./GraphLayer", () => ({
+vi.mock("./canvas/GraphLayer", () => ({
   GraphLayer: () => {
     throw new Error("canvas paint boom");
   },

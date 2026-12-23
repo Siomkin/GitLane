@@ -8,7 +8,7 @@ const invokeMock = vi.hoisted(() => vi.fn());
 vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) }));
 
-import { WorkingInspector } from "@/features/changes/WorkingInspector";
+import { WorkingInspector } from "@/features/changes/working-inspector/WorkingInspector";
 import { useOnboarding } from "@/features/onboarding/flows/useOnboarding";
 import { isMac } from "@/lib/platform";
 import { useRepo } from "@/store/repo";

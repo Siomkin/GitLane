@@ -18,7 +18,7 @@ import { BackToGraphButton } from "@/components/ui/BackToGraphButton";
 import { ToolbarOverflow } from "@/components/ui/ToolbarOverflow";
 import { AdvancedRepoBanner } from "@/features/advanced-repo/AdvancedRepoBanner";
 import { HandToAgentBar } from "@/features/review/comments/HandToAgentBar";
-import { DiffWhitespaceSelect } from "@/features/review/header/DiffWhitespaceSelect";
+import { DiffWhitespaceSelect } from "@/features/review/header/controls/DiffWhitespaceSelect";
 import { ChangeTypeCounts } from "@/features/changes/ChangeTypeCounts";
 import { WORK_SURFACES } from "./changesReviewModel";
 import { ReviewFileSection } from "./ReviewFileSection";

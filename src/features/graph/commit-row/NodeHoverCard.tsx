@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { CommitNode } from "@/lib/api";
 import { commitNodeIdentity, type CommitCoAuthor } from "@/lib/commitAgents";
 import { ClockIcon } from "@/components/ui/icons";
-import { formatFullDate } from "@/features/graph/historyRowShared";
+import { formatFullDate } from "@/features/graph/rows/model/historyRowShared";
 import { graphLaneX } from "@/features/graph/palette";
 import { useCommitAvatarUri } from "@/hooks/useCommitAvatarUri";
 import { useUi } from "@/store/ui";

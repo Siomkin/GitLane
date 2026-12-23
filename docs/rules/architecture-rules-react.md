@@ -209,7 +209,7 @@ stores, use a link.
 - History row virtualization is owned by `@tanstack/react-virtual`; keep graph
   canvas clipping synchronized to its virtual items instead of adding another
   scroll/resize observer or custom list-window implementation.
-- **Graph layout is Rust's — one documented exception.** `features/graph/historyRows.ts`
+- **Graph layout is Rust's — one documented exception.** `features/graph/rows/model/historyRows.ts`
   places stashes whose base commit is *outside* the loaded graph window: a row by timestamp
   interleave and a marker lane from its own occupancy scan, plus the `StashConnector` that
   rejoins them. Rust (`git/graph/stashes.rs`) deliberately leaves those stashes out, because

@@ -29,7 +29,7 @@ vi.mock("./features/onboarding", () => ({
     <div>{mode === "overlay" ? "Onboarding overlay" : "Repository onboarding"}</div>
   ),
 }));
-vi.mock("./features/pull-requests/LeftPanel", () => ({
+vi.mock("./features/pull-requests/left-panel/LeftPanel", () => ({
   LeftPanel: () => {
     if (shellMock.leftPanelThrows) throw new Error("list exploded");
     return <div>PR list</div>;
@@ -42,8 +42,8 @@ vi.mock("./features/conflicts", () => ({
     return <div>Conflict workspace</div>;
   },
 }));
-vi.mock("./features/changes/RightPanel", () => ({ RightPanel: () => <div>Right inspector panel</div> }));
-vi.mock("./features/changes/RightPanelRail", () => ({
+vi.mock("./features/changes/right-panel/RightPanel", () => ({ RightPanel: () => <div>Right inspector panel</div> }));
+vi.mock("./features/changes/right-panel/RightPanelRail", () => ({
   RightPanelRail: () => (
     <button type="button" onClick={() => useUi.getState().setRightPanelCollapsed(false)}>
       Collapsed inspector rail

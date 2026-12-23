@@ -5,7 +5,7 @@ import type { Virtualizer } from "@tanstack/react-virtual";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
 import type { CommitNode, StashEntry } from "@/lib/api";
-import type { HistoryRow } from "./historyRows";
+import type { HistoryRow } from "./rows/model/historyRows";
 import { historyKeyDownHandler } from "./historyKeyboardNav";
 
 const commit = (id: string) => ({ id, summary: id }) as CommitNode;

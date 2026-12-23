@@ -3,7 +3,7 @@ import { basename } from "@/lib/paths";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
 import { type MenuItem } from "@/components/chrome/overlays/shared";
-import { anchoredIgnorePath, ignorePatternChoices } from "@/features/changes/ignorePatterns";
+import { anchoredIgnorePath, ignorePatternChoices } from "@/features/changes/file-menu/ignorePatterns";
 
 /** The Ignore… submenu builder shared by the file and directory menus. */
 export function useIgnoreSubmenu(path: string) {

@@ -8,7 +8,7 @@ import { useElementWidth } from "@/hooks/useElementWidth";
 import type { ChangeSummary } from "@/lib/changeSummary";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
-import { DiffWhitespaceSelect } from "@/features/review/header/DiffWhitespaceSelect";
+import { DiffWhitespaceSelect } from "@/features/review/header/controls/DiffWhitespaceSelect";
 import { DiffHunkNavButtons } from "@/features/review/diff-hunk-nav";
 
 /** Width thresholds (px) for progressively compacting the stacked review header. */

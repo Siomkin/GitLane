@@ -12,7 +12,7 @@ import {
   DEFAULT_GRAPH_COLUMN_WIDTHS,
   computeColumnLayout,
 } from "@/features/graph/columns";
-import { formatDate, formatFullDate } from "@/features/graph/historyRowShared";
+import { formatDate, formatFullDate } from "@/features/graph/rows/model/historyRowShared";
 
 const commit = (over: Partial<CommitNode> = {}): CommitNode => ({
   id: "c1",

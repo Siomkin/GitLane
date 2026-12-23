@@ -16,7 +16,7 @@ import { openFileHistoryGuarded as openFileHistory } from "@/store/guardedExits"
 import { useRepo } from "@/store/repo";
 import { useUi, FileMenuKind, type FileMenu } from "@/store/ui";
 import { MenuPanel, type MenuItem } from "@/components/chrome/overlays/shared";
-import { uncommittedFileMenuActions } from "@/features/changes/uncommittedFileMenu";
+import { uncommittedFileMenuActions } from "@/features/changes/file-menu/uncommittedFileMenu";
 import { previewConfirm } from "@/components/chrome/overlays/menus/previewConfirm";
 import { useCopyCluster } from "./copyCluster";
 import { useExternalEditorItems } from "./externalEditorItems";

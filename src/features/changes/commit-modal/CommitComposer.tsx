@@ -9,8 +9,8 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronDownIcon } from "@/components/ui/icons";
-import { AgentRunStatus } from "@/features/changes/AgentRunStatus";
-import { useAcpProgress, useElapsed, waitingStatus } from "@/features/changes/agentRun";
+import { AgentRunStatus } from "@/features/changes/agent-run/AgentRunStatus";
+import { useAcpProgress, useElapsed, waitingStatus } from "@/features/changes/agent-run/agentRun";
 import { CommitIdentitySelector } from "./CommitIdentitySelector";
 import { CommitAmendOption } from "./CommitAmendOption";
 import { CommitMessageEditor } from "./CommitMessageEditor";

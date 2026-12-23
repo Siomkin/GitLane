@@ -10,7 +10,7 @@ import { Select } from "@/components/ui/Select";
 import type { MergeMethod } from "@/lib/api";
 import { anyPrActionPending, usePulls } from "@/store/pulls";
 import { useUi } from "@/store/ui";
-import { MERGE_METHODS } from "@/features/pull-requests/PrMergeMenu";
+import { MERGE_METHODS } from "@/features/pull-requests/header/PrMergeMenu";
 import { useRunPrAction } from "@/features/pull-requests/usePrAction";
 import { useStackMergePending } from "./useStackMergePending";
 

@@ -3,7 +3,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { useMultiFileLineComments, type LineCommentsController } from "@/features/review/comments";
 import { StackedFileBreadcrumb } from "./StackedFileBreadcrumb";
 import { StackedReviewRow } from "./StackedReviewRow";
-import { useVirtualScrollRequest } from "@/features/review/diff-view/useVirtualScrollRequest";
+import { useVirtualScrollRequest } from "@/features/review/diff-view/virtual-list/useVirtualScrollRequest";
 import {
   estimatedStackedRowSize,
   stackedFileAtViewportTop,

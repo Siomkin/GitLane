@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { HistorySearchPage } from "@/lib/api";
-import { SearchResultsList } from "@/features/graph/SearchResultsList";
+import { SearchResultsList } from "@/features/graph/history-search/SearchResultsList";
 import { ADVANCED_SEARCH_LIMIT } from "./advancedSearchModel";
 
 export interface AdvancedHistorySearchResultsProps {

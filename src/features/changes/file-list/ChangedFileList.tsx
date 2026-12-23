@@ -7,8 +7,8 @@ import {
   keyCodeOf,
   shortcutById,
 } from "@/lib/shortcuts";
-import { buildRows } from "@/features/changes/commitTree";
-import { FileRow } from "@/features/changes/FileRow";
+import { buildRows } from "./commitTree";
+import { FileRow } from "./FileRow";
 import { FileListView, type FileRowAction } from "./types";
 import { DirRow, TreeFileRow } from "./treeRows";
 import { useVirtualRows } from "@/hooks/useVirtualRows";
