@@ -736,6 +736,43 @@ describe("repo store — compare", () => {
     await refresh;
     await vi.waitFor(() => expect(useRepo.getState().compare?.selectedDiff).toEqual(newestDiff));
   });
+
+  it("refreshes a shown diff quietly, keeping the full diff and surviving a failure", async () => {
+    let diffReply: () => Promise<unknown> = () => Promise.resolve(fileDiff);
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "compare_refs") return Promise.resolve(compareResult);
+      if (cmd === "compare_file_diff") return diffReply();
+      return Promise.resolve(null);
+    });
+    await useRepo.getState().openCompare({
+      base: "main",
+      head: "feature",
+      baseLabel: "main",
+      headLabel: "feature",
+      scope: "branch",
+      title: "t",
+    });
+    await useRepo.getState().selectCompareFile("src/a.ts", true);
+
+    const loading: boolean[] = [];
+    const unsubscribe = useRepo.subscribe((s) => loading.push(!!s.compare?.diffLoading));
+    const refreshed = { ...fileDiff, add: 99 };
+    diffReply = () => Promise.resolve(refreshed);
+    await useRepo.getState().refreshCompare();
+    await vi.waitFor(() => expect(useRepo.getState().compare?.selectedDiff).toEqual(refreshed));
+    expect(useRepo.getState().compare?.diffFull).toBe(true);
+    expect(invokeMock).toHaveBeenLastCalledWith(
+      "compare_file_diff",
+      expect.objectContaining({ full: true }),
+    );
+
+    diffReply = () => Promise.reject("fatal: bad object");
+    await useRepo.getState().refreshCompare();
+    await vi.waitFor(() => expect(useRepo.getState().compare?.diffError).toContain("bad object"));
+    expect(useRepo.getState().compare?.selectedDiff).toEqual(refreshed);
+    unsubscribe();
+    expect(loading).not.toContain(true);
+  });
 });
 
 describe("repo store — returnToGraph", () => {

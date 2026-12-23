@@ -133,4 +133,50 @@ describe("useHunkNavigation", () => {
     fireEvent.keyDown(window, { code: "Numpad2", key: "ArrowDown", altKey: true });
     expect(result.current.index).toBe(2);
   });
+
+  describe("landOnFirst", () => {
+    const renderLanding = (initialProps: { key: string; count: number }) =>
+      renderHook(({ key, count }) => useHunkNavigation(key, count, true, { landOnFirst: true }), {
+        initialProps,
+      });
+
+    it("opens on the first target and steps to the second with a newer request", () => {
+      const { result } = renderLanding({ key: "a", count: 3 });
+      expect(result.current).toMatchObject({ index: 0, requestId: 1 });
+      act(() => result.current.step(1));
+      expect(result.current).toMatchObject({ index: 1, requestId: 2 });
+    });
+
+    it("lands once when targets arrive after the key", () => {
+      const { result, rerender } = renderLanding({ key: "a", count: 0 });
+      expect(result.current).toMatchObject({ index: null, requestId: null });
+      act(() => result.current.step(1));
+      expect(result.current.index).toBeNull();
+
+      rerender({ key: "a", count: 3 });
+      expect(result.current).toMatchObject({ index: 0, requestId: 1 });
+      rerender({ key: "a", count: 4 });
+      expect(result.current).toMatchObject({ index: 0, requestId: 1 });
+    });
+
+    it("forgets the old position on A → B → A even without stepping in B", () => {
+      const { result, rerender } = renderLanding({ key: "a", count: 3 });
+      act(() => result.current.step(-1));
+      expect(result.current).toMatchObject({ index: 2, requestId: 2 });
+      rerender({ key: "b", count: 3 });
+      expect(result.current).toMatchObject({ index: 0, requestId: 3 });
+      rerender({ key: "a", count: 3 });
+      expect(result.current).toMatchObject({ index: 0, requestId: 4 });
+    });
+
+    it("clamps to the last target without a new request when targets disappear", () => {
+      const { result, rerender } = renderLanding({ key: "a", count: 5 });
+      act(() => result.current.step(-1));
+      expect(result.current).toMatchObject({ index: 4, requestId: 2 });
+      rerender({ key: "a", count: 4 });
+      expect(result.current).toMatchObject({ index: 3, requestId: 2 });
+      act(() => result.current.step(-1));
+      expect(result.current).toMatchObject({ index: 2, requestId: 3 });
+    });
+  });
 });

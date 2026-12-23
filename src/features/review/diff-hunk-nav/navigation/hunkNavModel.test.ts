@@ -44,13 +44,18 @@ describe("hunkRowIndices", () => {
 });
 
 describe("focusScrollKey", () => {
-  it("encodes hunk, line and request id, and null without a focus", () => {
+  it("is the request id when present, else the hunk and line, and null without a focus", () => {
     expect(focusScrollKey(null)).toBeNull();
     expect(focusScrollKey(undefined)).toBeNull();
-    expect(focusScrollKey({ hunkIndex: 1 })).toBe("1:h:0");
-    expect(focusScrollKey({ hunkIndex: 1, lineIndex: 4 })).toBe("1:4:0");
-    expect(focusScrollKey({ hunkIndex: 1, requestId: 3 })).toBe("1:h:3");
-    expect(focusScrollKey({ hunkIndex: 1, lineIndex: 0, requestId: 2 })).toBe("1:0:2");
+    expect(focusScrollKey({ hunkIndex: 1 })).toBe("1:h");
+    expect(focusScrollKey({ hunkIndex: 1, lineIndex: 4 })).toBe("1:4");
+    expect(focusScrollKey({ hunkIndex: 1, requestId: 3 })).toBe("3");
+  });
+
+  it("ignores a line shift within the same request", () => {
+    expect(focusScrollKey({ hunkIndex: 0, lineIndex: 180, requestId: 1 })).toBe(
+      focusScrollKey({ hunkIndex: 0, lineIndex: 182, requestId: 1 }),
+    );
   });
 });
 

@@ -92,7 +92,6 @@ describe("DiffPane hunk navigation", () => {
     expect(container.textContent).not.toContain("pane hunk1 line0");
 
     fireEvent.click(screen.getByRole("button", { name: "Next difference" }));
-    fireEvent.click(screen.getByRole("button", { name: "Next difference" }));
     await waitFor(() => expect(container.textContent).toContain("pane hunk1 line0"));
     expect(scrollToSpy).toHaveBeenCalled();
 
@@ -128,9 +127,6 @@ describe("DiffPane hunk navigation", () => {
     const { container, rerender } = render(
       <DiffPane loading={false} diff={wholeDiff} error={null} emptyLabel="Select a file." />,
     );
-    expect(screen.getByText("– / 2")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "Next difference" }));
     expect(screen.getByText("1 / 2")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Next difference" }));
     await waitFor(() => expect(container.textContent).toContain("whole pane change B"));
@@ -145,5 +141,29 @@ describe("DiffPane hunk navigation", () => {
       />,
     );
     expect(screen.queryByRole("toolbar", { name: "Difference navigation" })).not.toBeInTheDocument();
+  });
+
+  it("keeps the viewport for a new diff of the same selection and lands on another one", () => {
+    const pane = (landingKey: string) => (
+      <DiffPane
+        loading={false}
+        diff={multiHunkDiff()}
+        error={null}
+        emptyLabel="Select a file."
+        landingKey={landingKey}
+      />
+    );
+    const { rerender } = render(pane("a"));
+    fireEvent.click(screen.getByRole("button", { name: "Next difference" }));
+    expect(screen.getByText("2 / 3")).toBeInTheDocument();
+
+    scrollToSpy.mockClear();
+    rerender(pane("a"));
+    expect(screen.getByText("2 / 3")).toBeInTheDocument();
+    expect(scrollToSpy).not.toHaveBeenCalled();
+
+    rerender(pane("b"));
+    expect(screen.getByText("1 / 3")).toBeInTheDocument();
+    expect(scrollToSpy).toHaveBeenCalled();
   });
 });

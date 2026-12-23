@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Difference, FileDiff } from "@/lib/api";
 import { DiffWhitespace } from "@/lib/ui";
 import {
+  DifferenceEdge,
   countsLabel,
   differenceCounts,
   differenceStartingAt,
@@ -51,9 +52,9 @@ describe("stepDifference", () => {
     expect(stepDifference(3, null, -1)).toEqual({ kind: "here", index: 2 });
   });
   it("wraps into the next or previous file at either end", () => {
-    expect(stepDifference(3, 2, 1)).toEqual({ kind: "file", edge: "first" });
-    expect(stepDifference(3, 0, -1)).toEqual({ kind: "file", edge: "last" });
-    expect(stepDifference(0, null, 1)).toEqual({ kind: "file", edge: "first" });
+    expect(stepDifference(3, 2, 1)).toEqual({ kind: "file", edge: DifferenceEdge.First });
+    expect(stepDifference(3, 0, -1)).toEqual({ kind: "file", edge: DifferenceEdge.Last });
+    expect(stepDifference(0, null, 1)).toEqual({ kind: "file", edge: DifferenceEdge.First });
   });
 });
 

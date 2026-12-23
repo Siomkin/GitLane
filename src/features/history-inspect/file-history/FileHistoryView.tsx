@@ -129,6 +129,7 @@ export function FileHistoryView({
             diff={history.selectedDiff}
             error={history.diffError}
             emptyLabel={t("fileHistory.selectRevision")}
+            landingKey={[history.selectedOid, history.selectedPath ?? history.path, history.diffFull].join("\0")}
             onShowFull={
               history.selectedOid
                 ? () => void selectRevision(history.selectedOid!, history.selectedPath, true)
