@@ -13,19 +13,19 @@ import { SearchIcon, TrashIcon } from "@/components/ui/icons";
 import { useDiscardAllChanges } from "@/components/chrome/overlays/menus/useDiscardAllChanges";
 import { AdvancedRepoBanner } from "@/features/advanced-repo/AdvancedRepoBanner";
 import { ChangesView, StagingGroupBy } from "@/lib/ui";
-import { ChangeTypeCounts } from "./ChangeTypeCounts";
+import { ChangeTypeCounts } from "@/features/changes/ChangeTypeCounts";
 import { ChangesViewToggle } from "./ChangesViewToggle";
-import { IncludeFileSection } from "./IncludeFileSection";
-import { StagingSections } from "./StagingSections";
-import { WorkingDisplayPopover } from "./WorkingDisplayPopover";
-import { sortForView } from "./workingChangesModel";
-import { CommitComposer, ConflictCommitGate } from "./commit-modal";
-import { ConflictedSection } from "./ConflictedSection";
+import { IncludeFileSection } from "./sections/IncludeFileSection";
+import { StagingSections } from "./sections/StagingSections";
+import { WorkingDisplayPopover } from "@/features/changes/file-list/WorkingDisplayPopover";
+import { sortForView } from "./model/workingChangesModel";
+import { CommitComposer, ConflictCommitGate } from "@/features/changes/commit-modal";
+import { ConflictedSection } from "./sections/ConflictedSection";
 import {
   FileFilterField,
   filterFilesByName,
   useFileFilter,
-} from "./file-list";
+} from "@/features/changes/file-list";
 import type { WorkingChangeSource } from "@/store/repoTypes";
 
 const EMPTY_CONFLICTED: FileChange[] = [];

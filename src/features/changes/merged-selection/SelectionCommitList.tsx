@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useUi } from "@/store/ui";
-import { PersonAvatar } from "@/features/changes/CommitPeople";
+import { PersonAvatar } from "@/features/changes/commit-inspector/CommitPeople";
 import { relativeTime } from "@/lib/relativeTime";
 import type { SelectionCommitRow } from "./mergedSelection";
 

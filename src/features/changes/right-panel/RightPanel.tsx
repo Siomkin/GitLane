@@ -4,11 +4,11 @@ import { useRepo } from "@/store/repo";
 import { COMMIT_DIFF_ROUTE, commitDiffRouteFromRepo } from "@/store/selection";
 import { useUi } from "@/store/ui";
 import { FilesPanel } from "@/features/repo-files";
-import { CommitCheckoutBar } from "./CommitCheckoutBar";
-import { CommitInspector } from "./CommitInspector";
-import { MergedSelectionInspector } from "./merged-selection";
-import { RangeSelectionInspector } from "./range-selection";
-import { WorkingInspector } from "./WorkingInspector";
+import { CommitCheckoutBar } from "@/features/changes/commit-inspector/CommitCheckoutBar";
+import { CommitInspector } from "@/features/changes/commit-inspector/CommitInspector";
+import { MergedSelectionInspector } from "@/features/changes/merged-selection";
+import { RangeSelectionInspector } from "@/features/changes/range-selection";
+import { WorkingInspector } from "@/features/changes/working-inspector/WorkingInspector";
 
 const tabBtn = (active: boolean) =>
   cn(

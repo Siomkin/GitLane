@@ -18,8 +18,8 @@ import {
   deriveRailIdentity,
   summarizeRailDiffStats,
 } from "./rightPanelRailModel";
-import { useRangeFiles } from "./range-selection/useRangeFiles";
-import { useInspectorCommit } from "./useInspectorCommit";
+import { useRangeFiles } from "@/features/changes/range-selection/useRangeFiles";
+import { useInspectorCommit } from "@/features/changes/commit-inspector/useInspectorCommit";
 
 const EMPTY_FILES: FileChange[] = [];
 

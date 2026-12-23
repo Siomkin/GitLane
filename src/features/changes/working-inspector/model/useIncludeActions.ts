@@ -4,7 +4,7 @@ import type { FileChange, WorkingChanges } from "@/lib/api";
 import { fileWriteGuard, findGuardedFile } from "@/lib/advancedRepoState";
 import { useRepo } from "@/store/repo";
 import { fileViewHoldsDraft } from "@/store/fileViewState";
-import type { FileRowAction } from "./file-list";
+import type { FileRowAction } from "@/features/changes/file-list";
 import {
   includeRowsByPath,
   includeTarget,

@@ -18,7 +18,7 @@ import { useRepo } from "@/store/repo";
 import { ChangeSource } from "@/store/repoTypes";
 import { useUi } from "@/store/ui";
 import { TriStateCheckbox } from "@/components/ui/TriStateCheckbox";
-import { includeRows } from "@/features/changes/includeList";
+import { includeRows } from "@/features/changes/working-inspector/model/includeList";
 import { BinaryDiff } from "@/features/review/diff-view/BinaryDiff";
 import {
   canHandleDifferenceShortcut,

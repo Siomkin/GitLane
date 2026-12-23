@@ -5,7 +5,7 @@ import type { FileChange, WorkingChanges } from "@/lib/api";
 import { emptyAdvancedState } from "@/lib/advancedRepoState";
 import { FileListView } from "@/lib/ui";
 import { useRepo } from "@/store/repo";
-import { includeRows } from "./includeList";
+import { includeRows } from "@/features/changes/working-inspector/model/includeList";
 import { TrackedFileSection } from "./TrackedFileSection";
 
 const f = (path: string, status: FileChange["status"] = "M"): FileChange => ({

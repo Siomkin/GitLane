@@ -21,7 +21,7 @@ import { useAcpAgents } from "@/store/acpAgents";
 import { useTerminalAgents } from "@/store/terminalAgents";
 import { emptyIpcInvoke } from "@/test/ipcFixtures";
 import { summary } from "@/test/repoFixtures";
-import { WorkingInspector } from "./WorkingInspector";
+import { WorkingInspector } from "@/features/changes/working-inspector/WorkingInspector";
 
 const file = (path: string): FileChange => ({ path, status: "M", add: 1, del: 0, binary: false });
 

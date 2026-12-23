@@ -13,7 +13,7 @@ import { returnToGraphGuarded } from "@/store/guardedExits";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
 import { FileListView } from "@/lib/ui";
-import { treeOrderedFiles } from "@/features/changes/commitTree";
+import { treeOrderedFiles } from "@/features/changes/file-list/commitTree";
 import { AiActionId, scopeFromStackedReview } from "@/features/agents/ai-actions";
 import { ErrorState } from "@/features/history-inspect/file-history/ErrorState";
 import { HandToAgentBar } from "@/features/review/comments";

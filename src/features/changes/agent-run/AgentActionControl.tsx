@@ -22,7 +22,7 @@ import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import { effortPinOf, modelLabel } from "@/features/agents/acpFields";
 import { useAgentModelPicker } from "@/features/agents/useAgentModelPicker";
-import { useFixedPopover } from "./useFixedPopover";
+import { useFixedPopover } from "@/features/changes/useFixedPopover";
 
 export function AgentActionControl({
   agents,

@@ -5,9 +5,9 @@ import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import { ChevronRightIcon } from "@/components/ui/icons";
 import { TriStateCheckbox } from "@/components/ui/TriStateCheckbox";
-import { ChangedFileList, type FileListView } from "./file-list";
-import type { IncludeRow } from "./includeList";
-import { useIncludeActions } from "./useIncludeActions";
+import { ChangedFileList, type FileListView } from "@/features/changes/file-list";
+import type { IncludeRow } from "@/features/changes/working-inspector/model/includeList";
+import { useIncludeActions } from "@/features/changes/working-inspector/model/useIncludeActions";
 import type { WorkingChangeSource } from "@/store/repoTypes";
 
 /** One collapsible section (`Tracked` or `Untracked`) in Staging-area view's

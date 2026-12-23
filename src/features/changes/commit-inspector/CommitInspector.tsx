@@ -14,12 +14,12 @@ import { useRepo } from "@/store/repo";
 import { useUi, fileMenuOf, FileMenuKind, MenuKind } from "@/store/ui";
 import { CommitBody } from "./CommitBody";
 import { CommitPeople, PersonAvatar } from "./CommitPeople";
-import { ChangeTypeCounts } from "./ChangeTypeCounts";
-import { ChangedFileList, FileFilterField, useFileFilter } from "./file-list";
-import { WorkingDisplayPopover } from "./WorkingDisplayPopover";
-import { sortForView } from "./workingChangesModel";
+import { ChangeTypeCounts } from "@/features/changes/ChangeTypeCounts";
+import { ChangedFileList, FileFilterField, useFileFilter } from "@/features/changes/file-list";
+import { WorkingDisplayPopover } from "@/features/changes/file-list/WorkingDisplayPopover";
+import { sortForView } from "@/features/changes/working-inspector/model/workingChangesModel";
 import { SearchIcon } from "@/components/ui/icons";
-import { canRestoreCommittedFile } from "./committedFileMenu";
+import { canRestoreCommittedFile } from "@/features/changes/file-menu/committedFileMenu";
 import { useInspectorCommit } from "./useInspectorCommit";
 import { ChangeSource } from "@/store/repoTypes";
 

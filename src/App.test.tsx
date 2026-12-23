@@ -42,8 +42,8 @@ vi.mock("./features/conflicts", () => ({
     return <div>Conflict workspace</div>;
   },
 }));
-vi.mock("./features/changes/RightPanel", () => ({ RightPanel: () => <div>Right inspector panel</div> }));
-vi.mock("./features/changes/RightPanelRail", () => ({
+vi.mock("./features/changes/right-panel/RightPanel", () => ({ RightPanel: () => <div>Right inspector panel</div> }));
+vi.mock("./features/changes/right-panel/RightPanelRail", () => ({
   RightPanelRail: () => (
     <button type="button" onClick={() => useUi.getState().setRightPanelCollapsed(false)}>
       Collapsed inspector rail

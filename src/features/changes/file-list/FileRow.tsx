@@ -9,7 +9,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { ChangeCounts } from "@/components/ui/ChangeCounts";
 import { HighlightMatch } from "@/components/ui/HighlightMatch";
 import { TriStateCheckbox } from "@/components/ui/TriStateCheckbox";
-import { CHECKBOX_INSET, type FileRowAction } from "./file-list/types";
+import { CHECKBOX_INSET, type FileRowAction } from "./types";
 
 /** The shared file row: working changes (with a stage/unstage action) and
  * commit changed-file lists (no action).

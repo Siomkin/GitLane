@@ -11,7 +11,7 @@ import { basename, dirname } from "@/lib/paths";
 import { focusRing, type FileListView } from "@/lib/ui";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
-import { ChangedFileList } from "./file-list";
+import { ChangedFileList } from "@/features/changes/file-list";
 
 const ResolveRow = ({ file, query }: { file: FileChange; query: string }) => {
   const { t } = useTranslation("changes");

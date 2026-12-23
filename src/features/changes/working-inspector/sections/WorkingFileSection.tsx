@@ -5,7 +5,7 @@ import { fileWriteGuard, findGuardedFile } from "@/lib/advancedRepoState";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import { ChevronRightIcon } from "@/components/ui/icons";
-import { ChangedFileList, type FileListView } from "./file-list";
+import { ChangedFileList, type FileListView } from "@/features/changes/file-list";
 
 /** One Staging-area section of the Working Changes inspector (Unstaged or
  * Staged): header with its count and Stage/Unstage all, then the file list with

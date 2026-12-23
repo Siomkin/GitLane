@@ -12,10 +12,10 @@ import { activeWorkingFilePath, workingFileCursorPath } from "@/store/centerView
 import { fileViewHoldsDraft } from "@/store/fileViewState";
 import { useRepo } from "@/store/repo";
 import { useUi, fileMenuOf, FileMenuKind, MenuKind } from "@/store/ui";
-import { includeRows } from "./includeList";
+import { includeRows } from "@/features/changes/working-inspector/model/includeList";
 import { TrackedFileSection } from "./TrackedFileSection";
-import { filterFilesByName } from "./file-list";
-import { sortForView, splitTrackedUntracked } from "./workingChangesModel";
+import { filterFilesByName } from "@/features/changes/file-list";
+import { sortForView, splitTrackedUntracked } from "@/features/changes/working-inspector/model/workingChangesModel";
 import { FileSection } from "./WorkingFileSection";
 import { ChangeSource, type WorkingChangeSource } from "@/store/repoTypes";
 

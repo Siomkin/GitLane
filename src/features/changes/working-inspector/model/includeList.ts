@@ -3,7 +3,7 @@
 // and which paths a check or uncheck acts on. Pure — the inspector dispatches.
 
 import type { FileChange, WorkingChanges } from "@/lib/api";
-import { deriveReviewRows, type ReviewRow } from "./changes-workspace/changesReviewModel";
+import { deriveReviewRows, type ReviewRow } from "@/features/changes/changes-workspace/changesReviewModel";
 
 /** Included (only staged), partly included (staged and unstaged), or excluded. */
 export type IncludeState = boolean | "mixed";
