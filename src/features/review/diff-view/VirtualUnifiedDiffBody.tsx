@@ -23,7 +23,7 @@ import { spliceUnifiedContextRows } from "@/features/review/context-expand/conte
 import { currentHeaderIndex, flattenUnified, labelRuns } from "./model/diffRows";
 import { findUnifiedFocusRow, focusScrollKey, type HunkFocusTarget } from "@/features/review/diff-hunk-nav";
 import { useContextExpand, type ContextSource } from "@/features/review/context-expand/useContextExpand";
-import { VirtualDiffList } from "./VirtualDiffList";
+import { VirtualDiffList } from "./virtual-list/VirtualDiffList";
 
 const EMPTY_FILE: FileDiff = {
   path: "",

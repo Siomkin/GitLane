@@ -14,7 +14,7 @@ import { unifiedTones } from "./model/diffTones";
 import { hunkBody, hunkStaging, type HunkActionApi } from "@/features/review/hunkActions";
 import { ChangeMinimap } from "./ChangeMinimap";
 import { findUnifiedFocusRow, focusScrollKey, type HunkFocusTarget } from "@/features/review/diff-hunk-nav";
-import { VirtualDiffList } from "./VirtualDiffList";
+import { VirtualDiffList } from "./virtual-list/VirtualDiffList";
 import { GUTTER_WIDTH, type DiffGutter } from "./SplitDiff";
 import { useContextExpand, type ContextSource } from "@/features/review/context-expand/useContextExpand";
 import { markKey, wordMarks } from "./model/wordMarks";

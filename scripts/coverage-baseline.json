@@ -545,7 +545,7 @@
   "src/features/review/diff-view/rows/DiffLineText.tsx": 100,
   "src/features/review/diff-view/SplitDiff.tsx": 88.5,
   "src/features/review/diff-view/UnifiedDiff.tsx": 93.3,
-  "src/features/review/diff-view/VirtualDiffList.tsx": 100,
+  "src/features/review/diff-view/virtual-list/VirtualDiffList.tsx": 100,
   "src/features/review/diff-view/VirtualUnifiedDiffBody.tsx": 100,
   "src/features/review/header/ReviewHeader.tsx": 85.7,
   "src/features/review/hunkActions.ts": 100,

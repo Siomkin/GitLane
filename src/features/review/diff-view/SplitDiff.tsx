@@ -33,7 +33,7 @@ import { hunkBody, hunkStaging, type HunkActionApi } from "@/features/review/hun
 import { ChangeMinimap } from "./ChangeMinimap";
 import { findSplitFocusRow, focusScrollKey, type HunkFocusTarget } from "@/features/review/diff-hunk-nav";
 import { useContextExpand, type ContextSource } from "@/features/review/context-expand/useContextExpand";
-import { VirtualDiffList } from "./VirtualDiffList";
+import { VirtualDiffList } from "./virtual-list/VirtualDiffList";
 import { DIFF_ADD, DIFF_ADD_BG, DIFF_DEL, DIFF_DEL_BG } from "@/lib/diffTones";
 
 /** Optional controls drawn in a narrow column between the two sides (split) or

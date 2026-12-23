@@ -5,7 +5,7 @@ import { DiffWhitespace } from "@/lib/ui";
 import { useUi } from "@/store/ui";
 import { InspectHeader } from "@/features/history-inspect/InspectHeader";
 import { DiffWhitespaceSelect } from "./DiffWhitespaceSelect";
-import { ReviewHeader } from "./ReviewHeader";
+import { ReviewHeader } from "@/features/review/header/ReviewHeader";
 
 const textFile: FileDiff = {
   path: "README.md",

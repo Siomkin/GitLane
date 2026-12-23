@@ -10,7 +10,7 @@ import {
   hunkRowIndices,
   useHunkNavigation,
 } from "@/features/review/diff-hunk-nav";
-import { useVirtualScrollRequest } from "@/features/review/diff-view/useVirtualScrollRequest";
+import { useVirtualScrollRequest } from "@/features/review/diff-view/virtual-list/useVirtualScrollRequest";
 import {
   DiffTruncatedNotice,
   UnifiedLine,
