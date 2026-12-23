@@ -31,7 +31,7 @@ const BlockBar = ({ item, total, actions }: { item: LayoutItem; total: number; a
   return (
     <div
       className={cn(
-        "sticky left-0 flex h-5 w-[100cqw] items-center gap-2 px-2 font-sans text-[11px] font-semibold",
+        "sticky left-0 flex h-5 w-[100cqw] max-w-full items-center gap-2 px-2 font-sans text-[11px] font-semibold",
         decided ? "text-sky-700 dark:text-sky-300" : "text-amber-700 dark:text-amber-300",
       )}
     >
