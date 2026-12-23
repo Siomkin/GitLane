@@ -355,12 +355,13 @@ describe("ReviewHeader", () => {
       const { container, rerender } = render(
         <ReviewHeader {...baseProps({ file: { ...textFile, add: 12345, del: 6789 } })} />,
       );
-      mock.resizeHeader(container, 380);
+      mock.resizeHeader(container, 350);
       mock.resizeControls(container, 120);
-      // Available budget at 380px is 380 - 42 - 120 - 128 = 90px; 120 + 8 > 90 -> hidden.
+      // Available budget at 350px is 350 - 42 - 120 - 128 = 60px; 120 + 8 > 60 -> hidden.
       expect(screen.queryByText("+12345")).toBeNull();
 
-      // Same 380px width, smaller counts (42 + 8 = 50 <= 90) -> ChangeCounts restores independently.
+      // Same 350px width, smaller counts (42 + 8 = 50 <= 60) -> measured again and restored,
+      // though the hidden badge had no width for the new counts yet.
       rerender(<ReviewHeader {...baseProps({ file: { ...textFile, add: 2, del: 1 } })} />);
       expect(screen.getByText("+2")).toBeInTheDocument();
     } finally {

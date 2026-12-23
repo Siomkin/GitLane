@@ -36,8 +36,6 @@ export const REVIEW_HEADER_METRICS = {
   identityReserve: { full: 260, compact: 180, minBase: 128 },
   /** Conservative toolbar estimates used only when layout widths are unmeasured. */
   fallbackControlsWidth: { overflow: 120, inline: 280 },
-  /** Fallback badge width for `StatusPill` / `ChangeCounts` before DOM measurement. */
-  fallbackMetadataWidth: 76,
   /** Horizontal gap between identity items (`gap-2` = 8px). */
   metadataGap: 8,
   /** Minimum leftover width required to render `dirname` alongside basename and badges. */
@@ -199,7 +197,6 @@ export function deriveReviewHeaderMetadata({
     chromeWidth,
     identityReserve,
     fallbackControlsWidth,
-    fallbackMetadataWidth,
     metadataGap,
     minDirnameWidth,
   } = REVIEW_HEADER_METRICS;
@@ -211,10 +208,12 @@ export function deriveReviewHeaderMetadata({
         : fallbackControlsWidth.inline;
   const availableIdentity = headerWidth - chromeWidth - effectiveControlsWidth;
   const budget = availableIdentity - identityReserve.minBase;
-  const countsNeed = (changeCountsWidth > 0 ? changeCountsWidth : fallbackMetadataWidth) + metadataGap;
-  const statusNeed = (statusPillWidth > 0 ? statusPillWidth : fallbackMetadataWidth) + metadataGap;
-  const showChangeCounts = budget >= countsNeed;
-  const showStatusPill = showChangeCounts && budget - countsNeed >= statusNeed;
+  const countsNeed = changeCountsWidth + metadataGap;
+  const statusNeed = statusPillWidth + metadataGap;
+  // An unmeasured badge (width 0) shows: a hidden one could never be measured.
+  // The hook measures it before paint, so one that does not fit is never seen.
+  const showChangeCounts = changeCountsWidth <= 0 || budget >= countsNeed;
+  const showStatusPill = showChangeCounts && (statusPillWidth <= 0 || budget - countsNeed >= statusNeed);
   const showDirname =
     tier === REVIEW_HEADER_TIER.Full && showStatusPill && budget - countsNeed - statusNeed >= minDirnameWidth;
   return { showDirname, showStatusPill, showChangeCounts };
