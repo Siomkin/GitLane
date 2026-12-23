@@ -17,3 +17,4 @@ mod whitespace_edges;
 mod whole_file;
 mod wire;
 mod working_changes;
+mod worktree_binary;

@@ -1,8 +1,8 @@
 // Pure helpers for the markdown Preview mode of the review surface: which blob
 // the rendered side comes from, and decoding its base64 payload to text.
 
-import type { ChangeSource } from "@/store/repoTypes";
 import type { FileDiff } from "@/lib/api";
+import type { ContextSource } from "@/features/review/useContextExpand";
 
 /** Which blob the preview reads: a committed/staged blob (`oid`) or the
  * working-tree file (`file`, repo-relative). Mirrors `BinaryDiff`'s sources. */
@@ -19,7 +19,7 @@ export type PreviewSource = { oid?: string; file?: string };
  * carries no new-side oid (a gapped multi-commit selection whose merged
  * content is composed in memory and matches no repo blob).
  */
-export function previewSource(diff: FileDiff, source: ChangeSource): PreviewSource | null {
+export function previewSource(diff: FileDiff, source: ContextSource): PreviewSource | null {
   if (diff.status === "D") return null;
   if (source === "unstaged") return { file: diff.path };
   return diff.newOid ? { oid: diff.newOid } : null;

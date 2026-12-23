@@ -36,7 +36,7 @@ export function DiffPane({
   emptyLabel: string;
   /** Re-fetch the full (uncapped) diff; omit when no selection can drive it. */
   onShowFull?: () => void;
-  /** Side to read hidden context lines from (`"unstaged"` for working-tree compare). */
+  /** Side to read hidden context lines and image previews from (`"unstaged"` for working-tree compare). */
   contextSource?: ContextSource;
 }) {
   const { t } = useTranslation("review");
@@ -63,7 +63,7 @@ export function DiffPane({
     return <div className="grid h-full place-content-center text-sm text-neutral-400">{emptyLabel}</div>;
   }
   if (diff.binary) {
-    return <BinaryDiff diff={diff} className="h-full overflow-auto" />;
+    return <BinaryDiff diff={diff} className="h-full overflow-auto" contextSource={contextSource} />;
   }
   if (diff.hunks.length === 0 && !diff.truncated) {
     return <EmptyDiff title={emptyDiffNotice(diff.status, diff.whitespaceOnly)} />;

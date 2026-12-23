@@ -166,4 +166,45 @@ describe("BinaryDiff", () => {
       expect.objectContaining({ oid: null, file: "assets/new.png" }),
     );
   });
+
+  const worktreeImage = (newOid: string): FileDiff => ({
+    path: "assets/logo.png",
+    status: "M",
+    add: 0,
+    del: 0,
+    binary: true,
+    truncated: false,
+    hunks: [],
+    oldSize: 1024,
+    newSize: 2048,
+    oldOid: "a".repeat(40),
+    newOid,
+  });
+
+  it("reads an unstaged image's new side by path, and again when its content changes", async () => {
+    const { rerender } = render(
+      <BinaryDiff diff={worktreeImage("b".repeat(40))} contextSource="unstaged" />,
+    );
+
+    await waitFor(() => expect(screen.getAllByRole("img")).toHaveLength(2));
+    const reads = () => invokeMock.mock.calls.map(([, args]) => [args.oid, args.file]);
+    expect(reads()).toEqual([
+      ["a".repeat(40), null],
+      [null, "assets/logo.png"],
+    ]);
+
+    rerender(<BinaryDiff diff={worktreeImage("c".repeat(40))} contextSource="unstaged" />);
+    await waitFor(() => expect(reads()).toHaveLength(3));
+    expect(reads()[2]).toEqual([null, "assets/logo.png"]);
+  });
+
+  it("reads a staged image's new side by oid", async () => {
+    render(<BinaryDiff diff={worktreeImage("b".repeat(40))} contextSource="staged" />);
+
+    await waitFor(() => expect(screen.getAllByRole("img")).toHaveLength(2));
+    expect(invokeMock).toHaveBeenCalledWith(
+      "read_binary_blob",
+      expect.objectContaining({ oid: "b".repeat(40), file: null }),
+    );
+  });
 });

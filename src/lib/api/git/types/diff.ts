@@ -34,9 +34,9 @@ export interface FileDiff {
   /** Blob oids for each side of the change, passed to
    * {@link gitApi.readBinaryBlob} to fetch content for a preview (image bytes,
    * markdown source). Absent when the side doesn't exist or libgit2 left no
-   * oid. The working-tree side of an unstaged diff is unreliable by oid (zero
-   * for binary; a computed hash that need not exist in the ODB for text) —
-   * read that side from disk by `path` instead. */
+   * oid. The working-tree side of an unstaged diff is unreliable by oid (a
+   * computed hash that need not exist in the ODB, or absent) — read that side
+   * from disk by `path` instead. */
   oldOid?: string;
   newOid?: string;
   /** Owning commit when the diff came from a per-commit patch (`gh pr diff`

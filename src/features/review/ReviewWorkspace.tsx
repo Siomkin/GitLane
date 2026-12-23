@@ -344,9 +344,13 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
       ) : !fileDiff ? (
         <EmptyDiff title={t("workspace.selectFile")} />
       ) : fileDiff.binary ? (
-        <BinaryDiff diff={fileDiff} className="min-h-0 flex-1 overflow-auto" />
+        <BinaryDiff
+          diff={fileDiff}
+          className="min-h-0 flex-1 overflow-auto"
+          contextSource={contextSource}
+        />
       ) : markdown && mdView === "preview" ? (
-        <MarkdownPreview diff={fileDiff} source={selectedFile?.source ?? "commit"} />
+        <MarkdownPreview diff={fileDiff} source={contextSource} />
       ) : fileDiff.hunks.length === 0 ? (
         <EmptyDiff title={emptyDiffNotice(fileDiff.status, fileDiff.whitespaceOnly)} />
       ) : mode === "split" ? (
