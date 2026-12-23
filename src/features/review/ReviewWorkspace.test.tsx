@@ -862,7 +862,7 @@ describe("ReviewWorkspace — edit button", () => {
       await waitFor(() => expect(screen.queryByText("@@ -1,3 +1,4 @@")).not.toBeInTheDocument());
       expect(screen.getByText("Hunk and line staging is available in Changes mode.")).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Stage line" })).toBeNull();
-      expect(container.querySelector("span.opacity-60")?.textContent).toBe("const a = 1;");
+      expect(container.querySelector("span.opacity-75")?.textContent).toBe("const a = 1;");
 
       // Fallback banner when Full file was requested but backend fell back to hunks (>20k lines).
       act(() => {

@@ -36,6 +36,8 @@ export interface LangConfig {
   commentAfterSpace?: boolean;
   /** `[open, close]` for a single-line block comment (slash-star … star-slash). */
   blockComment?: [string, string];
+  /** `-` joins words, so the `on` in `runs-on` is not a keyword. */
+  hyphenInWords?: boolean;
   /** Words painted as keywords. */
   keywords: Set<string>;
 }
@@ -76,18 +78,24 @@ const CONFIGS: Record<Language, LangConfig> = {
   [Language.Rust]: { lineComment: ["//"], blockComment: ["/*", "*/"], keywords: RUST_KEYWORDS },
   [Language.Json]: { lineComment: [], keywords: JSON_KEYWORDS },
   [Language.Jsonc]: { lineComment: ["//"], blockComment: ["/*", "*/"], keywords: JSON_KEYWORDS },
-  [Language.Toml]: { lineComment: ["#"], keywords: set("true false") },
+  [Language.Toml]: { lineComment: ["#"], hyphenInWords: true, keywords: set("true false") },
   [Language.Css]: { lineComment: [], blockComment: ["/*", "*/"], keywords: new Set() },
   [Language.Scss]: { lineComment: ["//"], blockComment: ["/*", "*/"], keywords: new Set() },
   [Language.Shell]: {
     lineComment: ["#"],
     commentAfterSpace: true,
+    hyphenInWords: true,
     keywords: set(
       "if then else elif fi for while do done case esac in function return export " +
         "local readonly declare set unset source echo cd exit test true false",
     ),
   },
-  [Language.Yaml]: { lineComment: ["#"], commentAfterSpace: true, keywords: YAML_KEYWORDS },
+  [Language.Yaml]: {
+    lineComment: ["#"],
+    commentAfterSpace: true,
+    hyphenInWords: true,
+    keywords: YAML_KEYWORDS,
+  },
   [Language.Markdown]: { lineComment: [], keywords: new Set() },
 };
 

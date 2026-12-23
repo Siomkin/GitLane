@@ -349,7 +349,7 @@ function SplitHalf({
         {action}
       </span>
       {present ? (
-        <span className={cn("min-w-0 flex-1 pr-2", dimContext && tone === "ctx" && "opacity-60")}>
+        <span className={cn("min-w-0 flex-1 pr-2", dimContext && tone === "ctx" && "opacity-75")}>
           <DiffLineText content={content} lang={lang} marks={marks} markColor={wordMarkColor(tone)} />
         </span>
       ) : (

@@ -25,8 +25,8 @@ export interface Token {
 }
 
 const PALETTE = {
-  dark: { cm: "#5c6370", str: "#d99a6a", num: "#d19a66", kw: "#c678dd", fn: "#61afef", ty: "#e5c07b", df: "#b8bfcc", pu: "#7f8696" },
-  light: { cm: "#9098a5", str: "#b56305", num: "#8a6d1f", kw: "#a626a4", fn: "#3a6fd8", ty: "#9a6700", df: "#222732", pu: "#5a626d" },
+  dark: { cm: "#7f848e", str: "#d99a6a", num: "#d19a66", kw: "#c678dd", fn: "#61afef", ty: "#e5c07b", df: "#b8bfcc", pu: "#7f8696" },
+  light: { cm: "#6e7781", str: "#b56305", num: "#8a6d1f", kw: "#a626a4", fn: "#3a6fd8", ty: "#9a6700", df: "#222732", pu: "#5a626d" },
 };
 
 // Everything after the (dynamic) comment group is language-independent, so it's
@@ -93,7 +93,9 @@ export function highlight(text: string, dark: boolean, lang: Language = Language
     else if (m[4]) {
       const w = m[4];
       const after = text.charAt(re.lastIndex);
-      if (cfg.keywords.has(w)) out.push({ text: w, color: p.kw });
+      const inHyphenWord =
+        cfg.hyphenInWords && (after === "-" || text.charAt(m.index - 1) === "-");
+      if (cfg.keywords.has(w) && !inHyphenWord) out.push({ text: w, color: p.kw });
       else if (after === "(") out.push({ text: w, color: p.fn });
       else if (/^[A-Z]/.test(w)) out.push({ text: w, color: p.ty });
       else out.push({ text: w, color: p.df });

@@ -182,7 +182,7 @@ export const UnifiedLine = memo(function UnifiedLine({
           {stage && <LineStageButton stage={stage} className="absolute inset-0 m-auto" />}
         </span>
       </div>
-      <span className={cn("min-w-0 pl-2", dimContext && tone === "ctx" && "opacity-60")}>
+      <span className={cn("min-w-0 pl-2", dimContext && tone === "ctx" && "opacity-75")}>
         <DiffLineText content={line.content} lang={lang} marks={marks} markColor={wordMarkColor(tone)} />
       </span>
       <span className="flex items-center justify-end pr-3">{comments ? <CommentHandle row={comments} /> : null}</span>
