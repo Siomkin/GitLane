@@ -26,8 +26,8 @@ export function createCompareActions(
   | "closeCompare"
 > {
   /** Fetch and publish one file's diff. `quiet` (a background refresh) leaves
-   * the diff on screen without a spinner until the new one lands; on failure
-   * it simply stays. */
+   * the diff on screen without a spinner until the new one lands, unless a
+   * load was already showing one; on failure it simply stays. */
   const loadCompareDiff = async (path: string, full: boolean, quiet: boolean): Promise<void> => {
     const { summary, compare } = get();
     if (!summary || !compare) return;
@@ -59,6 +59,7 @@ export function createCompareActions(
             diffFull: full,
             diffLoading: !(
               quiet &&
+              !state.compare.diffLoading &&
               state.compare.selectedPath === path &&
               state.compare.selectedDiff
             ),
@@ -177,12 +178,9 @@ export function createCompareActions(
       // The refreshed file list defines the selected diff's snapshot too. Stop
       // an older diff from landing while this newer list read is still pending.
       compareGen.invalidateDiff();
-      // The invalidated diff can no longer clear its own spinner. Keep the last
-      // good diff visible while the list refresh runs; a winning list result
-      // starts a fresh selected-file request below.
-      set((state) => ({
-        compare: state.compare ? { ...state.compare, diffLoading: false } : null,
-      }));
+      // An invalidated load can no longer clear its own `diffLoading`. Leave it
+      // up: every outcome below restarts or clears it, so a load the user asked
+      // for never looks finished early.
       const fresh = () => {
         const cur = get().compare;
         return (
@@ -236,7 +234,12 @@ export function createCompareActions(
           }
         }
       } catch {
-        // A best-effort background refresh: leave the prior view in place on error.
+        // A best-effort background refresh: leave the prior view in place on
+        // error, but restart the diff load it invalidated.
+        const cur = get().compare;
+        if (fresh() && cur?.diffLoading && cur.selectedPath) {
+          void loadCompareDiff(cur.selectedPath, Boolean(cur.diffFull), false);
+        }
       }
     },
 

@@ -773,6 +773,45 @@ describe("repo store — compare", () => {
     unsubscribe();
     expect(loading).not.toContain(true);
   });
+
+  it.each(["succeeds", "fails"])(
+    "keeps a full-diff load visible through a background refresh that %s",
+    async (outcome) => {
+      const capped = { ...fileDiff, truncated: true };
+      invokeMock.mockImplementation((cmd: string) => {
+        if (cmd === "compare_refs") return Promise.resolve(compareResult);
+        if (cmd === "compare_file_diff") return Promise.resolve(capped);
+        return Promise.resolve(null);
+      });
+      await useRepo.getState().openCompare({
+        base: "main",
+        head: null,
+        baseLabel: "main",
+        headLabel: "Working tree",
+        scope: "working",
+        title: "t",
+      });
+      await vi.waitFor(() => expect(useRepo.getState().compare?.selectedDiff).toEqual(capped));
+
+      const full = deferred<typeof fileDiff>();
+      invokeMock.mockImplementation((cmd: string) => {
+        if (cmd === "compare_file_diff") return full.promise;
+        if (cmd !== "compare_refs") return Promise.resolve(null);
+        return outcome === "fails" ? Promise.reject("fatal: locked") : Promise.resolve(compareResult);
+      });
+      void useRepo.getState().selectCompareFile("src/a.ts", true);
+      const loading: boolean[] = [];
+      const unsubscribe = useRepo.subscribe((s) => loading.push(!!s.compare?.diffLoading));
+      // Overlapping refreshes: the second must still see the pending load.
+      await Promise.all([useRepo.getState().refreshCompare(), useRepo.getState().refreshCompare()]);
+      unsubscribe();
+      expect(loading).not.toContain(false);
+
+      full.resolve(fileDiff);
+      await vi.waitFor(() => expect(useRepo.getState().compare?.diffLoading).toBe(false));
+      expect(useRepo.getState().compare).toMatchObject({ selectedDiff: fileDiff, diffFull: true });
+    },
+  );
 });
 
 describe("repo store — returnToGraph", () => {
