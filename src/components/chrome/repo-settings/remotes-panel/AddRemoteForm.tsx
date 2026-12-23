@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { focusRing } from "@/lib/ui";
 import { PlusIcon } from "@/components/ui/icons";
+import { effectiveRemoteInfo } from "@/lib/remoteForge";
 import { isValidRemoteName, validateRemoteUrl } from "@/lib/remotes";
+import { RemoteProtocolSwitch } from "./RemoteProtocolSwitch";
 import { RemoteUrlField } from "./RemoteUrlField";
 import { RemoteValidityLine } from "./RemoteValidityLine";
 
@@ -13,14 +15,21 @@ const LABEL = "mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.08em
  * add — on failure the form stays open with the user's input. */
 export const AddRemoteForm = ({
   busy,
+  startOpen = false,
   onAdd,
 }: {
   busy: boolean;
+  /** Mount expanded and scrolled into view (an "Add remote…" deep link). */
+  startOpen?: boolean;
   /** Resolves true when the remote was added; false leaves the form open. */
   onAdd: (name: string, url: string) => Promise<boolean>;
 }) => {
   const { t } = useTranslation(["settings", "common"]);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
+  const formRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (startOpen) formRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [startOpen]);
   const [name, setName] = useState("");
   const [url, setUrl] = useState("");
 
@@ -55,7 +64,7 @@ export const AddRemoteForm = ({
   }
 
   return (
-    <div className="rounded-xl border border-[color:var(--accent)]/40 bg-white p-4 shadow-sm dark:bg-neutral-800">
+    <div ref={formRef} className="scroll-m-4 rounded-xl border border-[color:var(--accent)]/40 bg-white p-4 shadow-sm dark:bg-neutral-800">
       <div className="grid grid-cols-[160px_1fr] gap-3">
         <label className="block">
           <span className={LABEL}>{t("settings:repoSettings.remotes.nameLabel")}</span>
@@ -75,10 +84,18 @@ export const AddRemoteForm = ({
             }`}
           />
         </label>
-        <label className="block" htmlFor="add-remote-url">
-          <span className={LABEL}>{t("settings:repoSettings.remotes.urlLabel")}</span>
-          <RemoteUrlField id="add-remote-url" value={url} onChange={setUrl} invalid={urlValidity.level === "bad"} ariaLabel={t("settings:repoSettings.remotes.urlAria")} />
-        </label>
+        <div>
+          <label className={LABEL} htmlFor="add-remote-url">
+            {t("settings:repoSettings.remotes.urlLabel")}
+          </label>
+          <RemoteProtocolSwitch
+            url={url}
+            onChange={setUrl}
+            webRoot={effectiveRemoteInfo({ fetchUrl: url, pushUrl: url }).webRoot}
+          >
+            <RemoteUrlField id="add-remote-url" value={url} onChange={setUrl} invalid={urlValidity.level === "bad"} ariaLabel={t("settings:repoSettings.remotes.urlAria")} />
+          </RemoteProtocolSwitch>
+        </div>
       </div>
       <div className="mt-2.5 flex items-center justify-between gap-3">
         {nameTrimmed.length > 0 && !nameValid ? (

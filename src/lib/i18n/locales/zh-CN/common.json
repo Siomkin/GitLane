@@ -66,6 +66,7 @@
     "gpg": "GPG 签名"
   },
   "remotes": {
+    "redactedUrl": "已隐藏的凭据无法保存或转换。请输入不含密码或令牌的完整 URL。",
     "mergeRequests": "合并请求",
     "pullRequests": "Pull Request",
     "thisHost": "此主机",

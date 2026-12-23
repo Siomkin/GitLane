@@ -17,6 +17,7 @@ import { deriveBranchContextMenuPolicy } from "./branchContextMenuPolicy";
 import { useBranchFastForwardProbe } from "./useBranchFastForwardProbe";
 import { useRemoveWorktree } from "./useRemoveWorktree";
 import { menuAction } from "./menuAction";
+import { remoteMenuGroups } from "./remoteMenuActions";
 import type { BranchMenuContext } from "./branch-context-menu/context";
 import { quickActionItems } from "./branch-context-menu/quickActions";
 import { integrateItems } from "./branch-context-menu/integrateActions";
@@ -47,6 +48,7 @@ export function BranchContextMenu() {
   const headOid = useRepo((s) => s.summary?.headOid ?? null);
   const branches = useRepo((s) => s.branches);
   const worktrees = useRepo((s) => s.worktrees);
+  const remotes = useRepo((s) => s.remotes);
   const checkoutBranch = useRepo((s) => s.checkoutBranch);
   const checkoutRemoteBranch = useRepo((s) => s.checkoutRemoteBranch);
   const checkoutDetached = useRepo((s) => s.checkoutDetached);
@@ -78,6 +80,7 @@ export function BranchContextMenu() {
         currentBranch: cur,
         branches,
         worktrees,
+        remotes,
         workdir,
         forge,
       })
@@ -198,6 +201,9 @@ export function BranchContextMenu() {
     });
   }
 
+  const ownRemote = remotes.find((r) => r.name === policy.configuredRemote);
+  const remoteItems = ownRemote ? remoteMenuGroups(ownRemote, { includeRemove: false }).flat() : [];
+
   const worktree = worktreeItems(ctx);
   const reset = resetItems(ctx);
   const danger = dangerZoneItems(ctx);
@@ -212,6 +218,7 @@ export function BranchContextMenu() {
     create,
     copy,
     openRemote,
+    remoteItems,
     integrate,
     reset,
     danger.length

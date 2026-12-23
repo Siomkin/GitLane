@@ -38,6 +38,14 @@ pub fn redact_url_credentials(text: &str) -> String {
     redact_spans(&redact_url_userinfo(text), query_value_span_at)
 }
 
+/// Whether `url` holds a token query parameter whose value is already the `***`
+/// placeholder, i.e. it is [`redact_url_credentials`] output and not a real URL.
+pub(crate) fn has_redacted_query_token(url: &str) -> bool {
+    (0..url.len())
+        .filter_map(|at| query_value_span_at(url, at))
+        .any(|(start, end)| &url[start..end] == "***")
+}
+
 /// Redact userinfo passwords and token usernames from every
 /// `scheme://user:password@host` in `text`. A bare `scheme://user@host` with an
 /// ordinary username and a `scheme://host` are returned unchanged, as is any text

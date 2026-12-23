@@ -1,4 +1,4 @@
-import { BranchKind, type BranchInfo, type RepoForge, type WorktreeInfo } from "@/lib/api";
+import { BranchKind, type BranchInfo, type RemoteInfo, type RepoForge, type WorktreeInfo } from "@/lib/api";
 import { branchWebUrl } from "@/lib/forgeUrls";
 import { shouldPublishNamesake } from "@/lib/branchSync";
 import { findOtherBranchWorktree, type WorktreeRef } from "@/lib/graphActions";
@@ -48,6 +48,9 @@ export interface BranchContextMenuPolicy {
   canRemoveWorktree: boolean;
   localDeleteMode: LocalBranchDeleteMode;
   remoteDeleteTarget: RemoteBranchDeleteTarget | null;
+  /** The remote-tracking ref's own remote, when it is still configured. Null for
+   * local branches and unowned refs (#784): the name alone never decides. */
+  configuredRemote: string | null;
   /** A local row's live upstream, offered as "also delete on the remote" in the
    * plain delete confirm. `oid` is the remote-tracking ref's tip — the lease —
    * not the local tip, which differs whenever the branch is ahead or behind. */
@@ -66,6 +69,7 @@ export interface BranchContextMenuPolicyInput {
   currentBranch: string | null;
   branches: BranchInfo[];
   worktrees: WorktreeInfo[];
+  remotes: readonly Pick<RemoteInfo, "name">[];
   workdir: string;
   forge: RepoForge | null;
 }
@@ -81,6 +85,7 @@ export function deriveBranchContextMenuPolicy({
   currentBranch,
   branches,
   worktrees,
+  remotes,
   workdir,
   forge,
 }: BranchContextMenuPolicyInput): BranchContextMenuPolicy {
@@ -206,6 +211,7 @@ export function deriveBranchContextMenuPolicy({
     localDeleteMode,
     remoteDeleteTarget:
       remote && remoteBranch && tip ? { remote, branch: remoteBranch } : null,
+    configuredRemote: remotes.some((candidate) => candidate.name === remote) ? remote : null,
     upstreamDeleteTarget,
     branchUrl,
     forgeName,

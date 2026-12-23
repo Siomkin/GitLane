@@ -4,6 +4,7 @@
 // repository can be targeted — hence one reset for the group.
 
 import type { MenuSlice } from "./menus";
+import type { NavigatorSlice } from "./navigator";
 import type { SliceSet } from "./slice";
 
 /** Sections of the repo-scoped Repository settings window — split out of the
@@ -11,11 +12,17 @@ import type { SliceSet } from "./slice";
  * window opened from the toolbar, not a tab under the title-bar gear. */
 export type RepoSettingsSection = "identity" | "remotes";
 
+/** One-shot request for the Remotes section: open one remote's inline editor, or
+ * expand the Add remote form. */
+export type RepoSettingsRemotesIntent = { kind: "edit"; remote: string } | { kind: "add" };
+
 export interface WindowsSlice {
   /** Repo-scoped Repository settings window (identity / remotes), independent of
    * the global Settings modal so both can be reasoned about separately. */
   repoSettingsOpen: boolean;
   repoSettingsSection: RepoSettingsSection;
+  /** Pending Remotes deep link; the panel clears it once its list has loaded. */
+  repoSettingsRemotesIntent: RepoSettingsRemotesIntent | null;
   /** Repository-onboarding overlay (clone / init / open) raised from the tab
    * strip while a repo is already open. Transient (not persisted). */
   onboardingOpen: boolean;
@@ -26,8 +33,10 @@ export interface WindowsSlice {
    * "Create branch <query>" empty-state action). Cleared when the dialog closes. */
   createBranchName: string | null;
 
-  /** Open the repo-scoped Repository settings window (default: last section). */
-  openRepoSettings: (section?: RepoSettingsSection) => void;
+  /** Open the repo-scoped Repository settings window (default: last section),
+   * optionally on one remote's editor or the Add remote form. */
+  openRepoSettings: (section?: RepoSettingsSection, target?: RepoSettingsRemotesIntent) => void;
+  clearRepoSettingsRemotesIntent: () => void;
   closeRepoSettings: () => void;
   setRepoSettingsSection: (section: RepoSettingsSection) => void;
   /** Raise / dismiss the repository-onboarding overlay from within an open repo. */
@@ -48,6 +57,7 @@ export interface WindowsSlice {
 export const resetRepoScopedWindows = () =>
   ({
     repoSettingsOpen: false,
+    repoSettingsRemotesIntent: null,
     createBranchOpen: false,
     createBranchStart: null,
     createBranchName: null,
@@ -60,16 +70,25 @@ export const overlayOpenWindows = (s: WindowsSlice) =>
   s.repoSettingsOpen || s.createBranchOpen || s.onboardingOpen || s.recoveryOpen;
 
 export function createWindowsSlice(
-  set: SliceSet<WindowsSlice & Pick<MenuSlice, "menu">>,
+  set: SliceSet<WindowsSlice & Pick<MenuSlice, "menu"> & Pick<NavigatorSlice, "navOpen">>,
   get: () => WindowsSlice,
 ): WindowsSlice {
   return {
     ...resetRepoScopedWindows(),
     repoSettingsSection: "identity",
 
-    openRepoSettings: (section) =>
-      set((s) => ({ repoSettingsOpen: true, repoSettingsSection: section ?? s.repoSettingsSection })),
-    closeRepoSettings: () => set({ repoSettingsOpen: false }),
+    // Closes the menu and the floating navigator that may have raised it, so
+    // neither stays mounted behind the window and takes its Escape.
+    openRepoSettings: (section, target) =>
+      set((s) => ({
+        menu: null,
+        navOpen: false,
+        repoSettingsOpen: true,
+        repoSettingsSection: section ?? s.repoSettingsSection,
+        repoSettingsRemotesIntent: target ?? null,
+      })),
+    clearRepoSettingsRemotesIntent: () => set({ repoSettingsRemotesIntent: null }),
+    closeRepoSettings: () => set({ repoSettingsOpen: false, repoSettingsRemotesIntent: null }),
     setRepoSettingsSection: (section) => set({ repoSettingsSection: section }),
     openOnboarding: () => set({ onboardingOpen: true }),
     closeOnboarding: () => set({ onboardingOpen: false }),

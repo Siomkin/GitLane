@@ -8,6 +8,7 @@ import { CURSOR_ORIGIN_HOST, ForgeKind } from "./api/git/types/repo";
 import type { GitTransportProvider } from "./api/git";
 import { FORGE_NAMES, supportsPullRequests } from "./forgeHelp";
 import { i18n } from "./i18n/instance";
+import { isRedactedRemoteUrl } from "./remoteUrlRedaction";
 
 export type RemoteProvider =
   | "github"
@@ -374,6 +375,9 @@ export interface RemoteValidity {
  * ok (GitHub/GitLab/Bitbucket — PRs) or warn (valid other forge — no PRs, still
  * usable). */
 export const validateRemoteUrl = (raw: string): RemoteValidity => {
+  // Checked here, not in `detectRemoteUrl`: a configured remote read back with a
+  // redacted credential must keep its provider and transport auth.
+  if (isRedactedRemoteUrl(raw)) return { level: "bad", message: i18n.t("common:remotes.redactedUrl"), ok: false };
   const d = detectRemoteUrl(raw);
   if (d.empty) return { level: "neutral", message: i18n.t("common:remotes.enterUrl"), ok: false };
   if (!d.valid) return { level: "bad", message: i18n.t("common:remotes.invalidUrl"), ok: false };
@@ -390,10 +394,7 @@ export const validateRemoteUrl = (raw: string): RemoteValidity => {
   }
   return {
     level: "warn",
-    message: i18n.t("common:remotes.prsUnavailable", {
-      host: d.host ?? "",
-      provider: providerLabel(d.provider),
-    }),
+    message: i18n.t("common:remotes.prsUnavailable", { host: d.host ?? "", provider: providerLabel(d.provider) }),
     ok: true,
   };
 };

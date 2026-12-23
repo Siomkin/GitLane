@@ -51,7 +51,7 @@ describe("navGroupKey", () => {
 
 describe("buildRefTree", () => {
   it("returns an empty node with count 0 for empty input", () => {
-    expect(buildRefTree([])).toEqual({ dirs: [], leaves: [], count: 0 });
+    expect(buildRefTree([])).toEqual({ dirs: [], leaves: [], count: 0, commonRemote: null });
   });
 
   it("groups slashed refs, sorts sibling folders numerically, preserves incoming leaf order, and counts recursively", () => {
@@ -262,5 +262,50 @@ describe("flattenRefTree", () => {
       "  [-] v1.3 (1) <local|release/v1.3>",
       "    rc1 (release/v1.3/rc1)",
     ]);
+  });
+});
+
+describe("flattenRefTree — remoteOwner", () => {
+  /** Folder path → the remote it stands for, for every folder that has one. */
+  const owners = (refsByRemote: Record<string, string[]>, rowKind: RowKind = RowKind.Remote) => {
+    const items = Object.entries(refsByRemote).flatMap(([remote, names]) =>
+      names.map((name) => ({ name, remote: remote === "none" ? null : remote })),
+    );
+    return Object.fromEntries(
+      flattenRefTree(buildRefTree(items), { rowKind, collapsed: {}, filtering: false }).flatMap((row) =>
+        row.kind === "group" && row.remoteOwner ? [[row.path, row.remoteOwner]] : [],
+      ),
+    );
+  };
+
+  it("marks a remote's root folder and not the branch prefixes inside it", () => {
+    expect(owners({ origin: ["origin/main", "origin/feature/a", "origin/feature/b"] })).toEqual({ origin: "origin" });
+  });
+
+  it("resolves slashed remote names and leaves their shared parent unowned", () => {
+    expect(
+      owners({ "team/a": ["team/a/main", "team/a/dev"], "team/b": ["team/b/main", "team/b/dev"] }),
+    ).toEqual({ "team/a": "team/a", "team/b": "team/b" });
+  });
+
+  it("resolves a root folder collapsed into its only child", () => {
+    expect(owners({ origin: ["origin/feature/a", "origin/feature/b"] })).toEqual({ "origin/feature": "origin" });
+  });
+
+  it("keeps remotes that are prefixes of each other apart", () => {
+    expect(
+      owners({
+        origin: ["origin/main", "origin/feature/a", "origin/feature/b"],
+        "origin/mirror": ["origin/mirror/main", "origin/mirror/dev"],
+      })["origin/mirror"],
+    ).toBe("origin/mirror");
+    expect(
+      owners({ origin: ["origin/main"], "origin/mirror": ["origin/mirror/main", "origin/mirror/dev"] }),
+    ).not.toHaveProperty("origin");
+  });
+
+  it("gives no owner to unowned refs or to other sections", () => {
+    expect(owners({ none: ["git-svn/a", "git-svn/b"] })).toEqual({});
+    expect(owners({ origin: ["origin/main", "origin/dev"] }, RowKind.Local)).toEqual({});
   });
 });

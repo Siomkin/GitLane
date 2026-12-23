@@ -1,10 +1,12 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ForgeProbeResult, RemoteInfo } from "@/lib/api";
+import { WarningIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import type { RemoteConfigUpdate } from "@/store/repo";
 import { RemoteForgeConfigFields } from "./RemoteForgeConfigFields";
+import { RemoteProtocolSwitch } from "./RemoteProtocolSwitch";
 import { RemoteUrlField } from "./RemoteUrlField";
 import { RemoteValidityLine } from "./RemoteValidityLine";
 import { evaluateRemoteConfigDraft } from "./remoteConfigDraft";
@@ -33,6 +35,11 @@ export const RemoteEditor = ({
   const handleDetected = useCallback((kind: string) => setForge(kind), []);
   const { probeState, detect, invalidateProbe } = useForgeDetection(onProbeForge, handleDetected);
 
+  const changeUrl = (value: string) => {
+    setUrl(value);
+    invalidateProbe();
+  };
+
   const evaluated = evaluateRemoteConfigDraft(remote, { url, forge, webUrl });
   const webUrlError = evaluated.webValidation.ok
     ? null
@@ -43,16 +50,28 @@ export const RemoteEditor = ({
       <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.08em] text-neutral-400 dark:text-neutral-500">
         {t("settings:repoSettings.remotes.remoteUrlLabel")}
       </span>
-      <RemoteUrlField
-        value={url}
-        onChange={(value) => {
-          setUrl(value);
-          invalidateProbe();
-        }}
-        invalid={evaluated.validity.level === "bad"}
-        autoFocus
-        ariaLabel={t("settings:repoSettings.remotes.urlForAria", { name: remote.name })}
-      />
+      <RemoteProtocolSwitch
+        url={url}
+        onChange={changeUrl}
+        webRoot={evaluated.inferredWebRoot}
+        forgeOverride={forge}
+      >
+        <RemoteUrlField
+          value={url}
+          onChange={changeUrl}
+          invalid={evaluated.validity.level === "bad"}
+          autoFocus
+          ariaLabel={t("settings:repoSettings.remotes.urlForAria", { name: remote.name })}
+        />
+      </RemoteProtocolSwitch>
+      {evaluated.replacesPushUrl && (
+        <p role="status" className="mt-2 flex items-start gap-1.5 text-[12.5px] text-amber-600 dark:text-amber-400">
+          <WarningIcon className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <span className="min-w-0 break-words">
+            {t("settings:repoSettings.remotes.replacesPushUrl", { url: remote.pushUrl })}
+          </span>
+        </p>
+      )}
       <RemoteForgeConfigFields
         remoteName={remote.name}
         forgeValue={forge}

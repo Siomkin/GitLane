@@ -39,6 +39,8 @@ export interface NavRefItem extends RefItem {
   /** Name of the worktree this branch is checked out in, when that worktree is
    * not the one currently open (so the row can flag it as busy elsewhere). */
   worktree?: string | null;
+  /** The configured remote a remote-tracking ref belongs to, from the backend. */
+  remote?: string | null;
 }
 
 /** A worktree paired with the oid to navigate to (its branch tip, when that tip
@@ -175,6 +177,7 @@ export function useNavigatorSections(filter: string): NavigatorSections {
       name: b.name,
       oid: b.target ?? oidByName.get(b.name),
       pinned: !!pinnedNavRefs[pinKey(RowKind.Remote, b.name)],
+      remote: b.remote,
       tipTime: b.tipTime ?? null,
     }))
     .sort(byRecency);

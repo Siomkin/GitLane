@@ -343,6 +343,9 @@
       "remotes": "Remote-Zugriff"
     },
     "remotes": {
+      "protocolAria": "URL-Protokoll",
+      "replacesPushUrl": "Beim Speichern wird auch die separate Push-URL dieses Remotes ersetzt: {{url}}",
+      "checkSshPort": "SSH-Port prüfen: Der HTTP-Port {{port}} wurde übernommen, der Server verwendet für SSH möglicherweise einen anderen.",
       "title": "Remotes",
       "thisRepository": "dieses Repository",
       "subtitleBefore": "Git-Remotes für",
@@ -355,7 +358,7 @@
       "updateFailure": "{{name}} konnte nicht aktualisiert werden",
       "removeFailure": "{{name}} konnte nicht entfernt werden",
       "removeConfirmTitle": "Remote „{{name}}“ entfernen?",
-      "removeConfirmMessage": "Es wird aus diesem Repository entfernt. Tracking-Branches, die darauf verweisen, bleiben bis zum Prune erhalten.",
+      "removeConfirmMessage": "Das Remote und seine Remote-Tracking-Branches werden aus diesem Repository entfernt. Lokale Branches bleiben erhalten.",
       "removeConfirmButton": "Remote entfernen",
       "addButton": "Remote hinzufügen",
       "nameLabel": "Name",

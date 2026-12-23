@@ -42,7 +42,7 @@ beforeEach(() => {
     refresh: vi.fn().mockResolvedValue(undefined),
   });
   useAccounts.setState({ repoAccountRef: null });
-  useUi.setState({ confirm: null });
+  useUi.setState({ confirm: null, repoSettingsRemotesIntent: null });
   useNotifications.setState({ toasts: [] });
 });
 
@@ -569,5 +569,143 @@ describe("RemotesPanel — self-hosted Gitea override & Detect", () => {
       }),
     );
     expect(await screen.findByText(/Detected Gitea/i)).toBeInTheDocument();
+  });
+});
+
+describe("RemotesPanel deep links", () => {
+  const scrollIntoView = vi.fn();
+  beforeEach(() => {
+    scrollIntoView.mockReset();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    routeInvoke(() => Promise.resolve(""));
+  });
+  const intent = () => useUi.getState().repoSettingsRemotesIntent;
+
+  it("opens the named remote's editor, focused and in view, once", async () => {
+    useUi.setState({ repoSettingsRemotesIntent: { kind: "edit", remote: "origin" } });
+    const { unmount } = render(<RemotesPanel />);
+    expect(await screen.findByLabelText("URL for origin")).toHaveFocus();
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(intent()).toBeNull();
+
+    unmount();
+    render(<RemotesPanel />);
+    expect(await screen.findByRole("button", { name: "Edit" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("URL for origin")).toBeNull();
+  });
+
+  it("opens the Add remote form with its name focused", async () => {
+    useUi.setState({ repoSettingsRemotesIntent: { kind: "add" } });
+    render(<RemotesPanel />);
+    expect(await screen.findByLabelText("Remote name")).toHaveFocus();
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(intent()).toBeNull();
+  });
+
+  it("clears a target whose remote is gone, editing nothing", async () => {
+    useUi.setState({ repoSettingsRemotesIntent: { kind: "edit", remote: "gone" } });
+    render(<RemotesPanel />);
+    await screen.findByRole("button", { name: "Edit" });
+    expect(intent()).toBeNull();
+    expect(screen.queryByLabelText("URL for origin")).toBeNull();
+  });
+});
+
+describe("RemotesPanel protocol switch", () => {
+  const openEditor = async (url: string, over: Partial<RemoteInfo> = {}) => {
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "list_remotes") return Promise.resolve([{ ...ORIGIN, fetchUrl: url, pushUrl: url, ...over }]);
+      if (cmd === "set_remote_url") return Promise.reject("fatal: locked");
+      return Promise.resolve([]);
+    });
+    render(<RemotesPanel />);
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+  };
+  const field = () => screen.getByLabelText("URL for origin");
+  const protocol = (name: "HTTPS" | "SSH") => screen.getByRole("radio", { name });
+
+  it("rewrites the URL, saves it, and keeps it when the save fails", async () => {
+    await openEditor("https://alice@github.com/org/repo.git");
+    expect(protocol("HTTPS")).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(protocol("SSH"));
+    expect(field()).toHaveValue("git@github.com:org/repo.git");
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(invokeMock).toHaveBeenCalledWith(
+        "set_remote_url",
+        expect.objectContaining({ url: "git@github.com:org/repo.git" }),
+      ),
+    );
+    await waitFor(() => expect(useNotifications.getState().toasts).not.toHaveLength(0));
+    expect(field()).toHaveValue("git@github.com:org/repo.git");
+  });
+
+  it("restores the exact original on an unedited toggle back, with a port hint meanwhile", async () => {
+    const original = "https://alice@git.example.com:8443/org/repo.git";
+    await openEditor(original);
+    fireEvent.click(protocol("SSH"));
+    expect(field()).toHaveValue("ssh://git@git.example.com:8443/org/repo.git");
+    expect(screen.getByText(/Check the SSH port: HTTP port 8443/)).toBeInTheDocument();
+    fireEvent.click(protocol("HTTPS"));
+    expect(field()).toHaveValue(original);
+    expect(screen.queryByText(/Check the SSH port/)).toBeNull();
+  });
+
+  it("converts the edited text instead of restoring once the URL was changed", async () => {
+    await openEditor("ssh://git@git.example.com:2222/org/repo.git");
+    fireEvent.click(protocol("HTTPS"));
+    fireEvent.change(field(), { target: { value: "https://git.example.com/org/other.git" } });
+    fireEvent.click(protocol("SSH"));
+    expect(field()).toHaveValue("git@git.example.com:org/other.git");
+  });
+
+  it("uses the saved Web URL only while the host still matches", async () => {
+    await openEditor("ssh://git@git.example.com:2222/org/repo.git", {
+      forgeOverride: "gitea",
+      webUrlOverride: "https://git.example.com:8443/gitea",
+    });
+    fireEvent.click(protocol("HTTPS"));
+    expect(field()).toHaveValue("https://git.example.com:8443/gitea/org/repo.git");
+    fireEvent.change(field(), { target: { value: "git@gitlab.com:team/app.git" } });
+    fireEvent.click(protocol("HTTPS"));
+    expect(field()).toHaveValue("https://gitlab.com/team/app.git");
+  });
+
+  it("blocks a redacted URL from switching and saving, and says why", async () => {
+    await openEditor("https://***@github.com/org/repo.git");
+    expect(protocol("HTTPS")).toBeDisabled();
+    expect(protocol("SSH")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(screen.getByText(/Redacted credentials cannot be saved/)).toBeInTheDocument();
+  });
+
+  it("still saves a forge choice while the redacted URL is left alone", async () => {
+    await openEditor("https://***@git.example.com/org/repo.git");
+    fireEvent.change(screen.getByLabelText("Forge type for origin"), { target: { value: "gitea" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(invokeMock).toHaveBeenCalledWith("set_remote_forge_config", expect.objectContaining({ forge: "gitea" })),
+    );
+    expect(invokeMock).not.toHaveBeenCalledWith("set_remote_url", expect.anything());
+  });
+
+  it("warns before a switch replaces a separate push URL", async () => {
+    const pushUrl = "https://github.com/alice/repo.git";
+    await openEditor("https://github.com/org/repo.git", { pushUrl });
+    expect(screen.queryByText(/separate push URL/)).toBeNull();
+    fireEvent.click(protocol("SSH"));
+    expect(screen.getByText(/separate push URL/)).toHaveTextContent(pushUrl);
+  });
+
+  it("switches the Add remote form too, inferring a Gitea subpath from the typed URL", async () => {
+    routeInvoke(() => Promise.resolve(""));
+    render(<RemotesPanel />);
+    await openAddForm();
+    fireEvent.change(screen.getByLabelText("Remote URL"), {
+      target: { value: "https://gitea.example.com/gitea/org/repo.git" },
+    });
+    fireEvent.click(protocol("SSH"));
+    expect(screen.getByLabelText("Remote URL")).toHaveValue("git@gitea.example.com:org/repo.git");
   });
 });

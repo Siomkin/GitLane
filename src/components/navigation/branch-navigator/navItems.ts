@@ -17,6 +17,8 @@ export const NavItemKind = {
   Sweep: "sweep",
   /** The Tags category's standalone remote-status refresh control. */
   TagRefresh: "tagRefresh",
+  /** The Remotes category's standalone "Add remote…" control. */
+  AddRemote: "addRemote",
   Separator: "separator",
   Group: "group",
   Ref: "ref",
@@ -42,6 +44,7 @@ export type NavListItem =
     }
   | { kind: typeof NavItemKind.Sweep }
   | { kind: typeof NavItemKind.TagRefresh }
+  | { kind: typeof NavItemKind.AddRemote }
   | { kind: typeof NavItemKind.Separator; section: string }
   | {
       kind: typeof NavItemKind.Group;
@@ -52,6 +55,8 @@ export type NavListItem =
       depth: number;
       expanded: boolean;
       count: number;
+      /** The remote this folder stands for; it gets the remote menu. */
+      remoteOwner?: string;
     }
   | {
       kind: typeof NavItemKind.Ref;
@@ -73,6 +78,7 @@ const HEIGHTS: Record<NavItemKind, number> = {
   [NavItemKind.Header]: 28, // h-7
   [NavItemKind.Sweep]: 28, // h-7
   [NavItemKind.TagRefresh]: 28, // h-7
+  [NavItemKind.AddRemote]: 28, // h-7
   [NavItemKind.Separator]: 9, // h-px + my-1
   [NavItemKind.Group]: 30, // h-[30px]
   [NavItemKind.Ref]: 32, // h-8
@@ -178,6 +184,7 @@ const refItems = (
           depth: row.depth,
           expanded: row.expanded,
           count: row.count,
+          remoteOwner: row.remoteOwner,
         }
       : {
           kind: NavItemKind.Ref,
@@ -334,8 +341,10 @@ export function buildNavItems(
   switch (category) {
     case NavCategory.Branches:
       return refItems(locals, RowKind.Local, "Branches", refOpts);
-    case NavCategory.Remotes:
-      return refItems(remotes, RowKind.Remote, "Remotes", refOpts);
+    case NavCategory.Remotes: {
+      const rows = refItems(remotes, RowKind.Remote, "Remotes", refOpts);
+      return rows.length > 0 ? [{ kind: NavItemKind.AddRemote }, ...rows] : rows;
+    }
     case NavCategory.Worktrees:
       return showSweep
         ? [{ kind: NavItemKind.Sweep }, ...worktreeItems(sections)]

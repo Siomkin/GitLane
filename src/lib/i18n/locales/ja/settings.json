@@ -343,6 +343,9 @@
       "remotes": "リモートアクセス"
     },
     "remotes": {
+      "protocolAria": "URL プロトコル",
+      "replacesPushUrl": "保存すると、このリモートに個別に設定されたプッシュ URL も置き換えられます: {{url}}",
+      "checkSshPort": "SSH ポートを確認してください。HTTP ポート {{port}} を引き継ぎましたが、サーバーの SSH ポートは異なる場合があります。",
       "title": "リモート",
       "thisRepository": "このリポジトリ",
       "subtitleBefore": "Git リモートの設定対象:",
@@ -355,7 +358,7 @@
       "updateFailure": "{{name}} を更新できませんでした",
       "removeFailure": "{{name}} を削除できませんでした",
       "removeConfirmTitle": "リモート「{{name}}」を削除しますか？",
-      "removeConfirmMessage": "このリポジトリからリモートを削除します。参照している追跡ブランチは、prune するまで残ります。",
+      "removeConfirmMessage": "このリポジトリからリモートとそのリモート追跡ブランチを削除します。ローカルブランチは残ります。",
       "removeConfirmButton": "リモートを削除",
       "addButton": "リモートを追加",
       "nameLabel": "名前",

@@ -7,6 +7,7 @@ import { toCommandError } from "@/lib/api";
 import { friendlyGitError } from "@/lib/gitError";
 import { i18n } from "@/lib/i18n";
 import { httpUrlHasPassword } from "@/lib/remotes";
+import { isRedactedRemoteUrl } from "@/lib/remoteUrlRedaction";
 import { trimTrailingSeparators } from "@/lib/paths";
 
 /** The seven onboarding screens (mirrors the RepoOnboarding mockup's `screen`). */
@@ -48,6 +49,7 @@ export function validateCloneUrl(raw: string): { state: UrlState; repo: string }
   const repo = parseRepoName(url);
   const wellFormed =
     !httpUrlHasPassword(url) &&
+    !isRedactedRemoteUrl(url) &&
     /^(https?:\/\/|git@[\w.-]+:|ssh:\/\/|git:\/\/)[^\s]+/.test(url) &&
     /[/:][\w.-]+(\.git)?\/?$/.test(url);
   // A well-formed URL whose derived folder name is unsafe (e.g. ends in /., /..)

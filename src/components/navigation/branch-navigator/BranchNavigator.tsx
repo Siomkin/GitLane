@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useVirtualizer, type Rect, type Virtualizer } from "@tanstack/react-virtual";
 import { dragSurfaceAttrs } from "@/lib/branchDragTargets";
 import { useRepo } from "@/store/repo";
-import { sanitizeNavViewMode, useUi } from "@/store/ui";
+import { MenuKind, sanitizeNavViewMode, useUi } from "@/store/ui";
 import { NAV_CATEGORIES, NavCategory, type NavCategoryDef } from "./refs";
 import { useNavigatorSections } from "./useNavigatorSections";
 import { buildNavItems, navItemHeight, navItemKey, NavItemKind, type NavListItem } from "./navItems";
@@ -12,6 +12,7 @@ import { BranchRow, SectionHeader, StashRow, TreeGroupRow, UnavailableRow, Workt
 import { CategorySidebar } from "./CategorySidebar";
 import { NavEmptyState } from "./NavEmptyState";
 import { NavigatorHeader } from "./NavigatorHeader";
+import { AddRemoteButton } from "./AddRemoteButton";
 import { TagRemoteRefreshButton } from "./TagRemoteRefreshButton";
 
 export const NavMode = {
@@ -78,7 +79,9 @@ export function BranchNavigator({
 }) {
   const { t } = useTranslation("navigation");
   const repoPath = useRepo((s) => s.summary?.path ?? null);
-  const hasRemotes = useRepo((s) => s.remotes.length > 0);
+  const remotes = useRepo((s) => s.remotes);
+  const hasRemotes = remotes.length > 0;
+  const openMenu = useUi((s) => s.openMenu);
   const filter = useUi((s) => s.filter);
   const setFilter = useUi((s) => s.setFilter);
   const navViewMode = useUi((s) => sanitizeNavViewMode(s.navViewMode));
@@ -187,7 +190,9 @@ export function BranchNavigator({
                 ? sweepAction
                 : item.tagRefresh
                   ? <TagRemoteRefreshButton />
-                  : undefined
+                  : item.section === "remotes"
+                    ? <AddRemoteButton />
+                    : undefined
             }
           />
         );
@@ -199,9 +204,16 @@ export function BranchNavigator({
             <TagRemoteRefreshButton showLabel />
           </div>
         );
+      case NavItemKind.AddRemote:
+        return (
+          <div className="flex h-7 items-center justify-end px-2">
+            <AddRemoteButton showLabel />
+          </div>
+        );
       case NavItemKind.Separator:
         return <PinSeparator />;
-      case NavItemKind.Group:
+      case NavItemKind.Group: {
+        const owner = remotes.find((r) => r.name === item.remoteOwner)?.name;
         return (
           <TreeGroupRow
             label={item.label}
@@ -214,8 +226,17 @@ export function BranchNavigator({
               // clearing search always restores persisted fold state untouched.
               if (!filtering) toggleNavGroup(item.key);
             }}
+            onContextMenu={
+              owner === undefined
+                ? undefined
+                : (e) => {
+                    e.preventDefault();
+                    openMenu({ kind: MenuKind.Remote, state: { x: e.clientX, y: e.clientY, remote: owner } });
+                  }
+            }
           />
         );
+      }
       case NavItemKind.Ref:
         return (
           <BranchRow
@@ -261,7 +282,8 @@ export function BranchNavigator({
     // failed has an "unavailable" row to show even with nothing else visible,
     // and must not fall through to "No stashes yet".
     if (items.length === 0) {
-      if (isEmpty && !filtering) {
+      // Remotes keeps its own empty state: a new repository still needs "Add remote…".
+      if (isEmpty && !filtering && category !== NavCategory.Remotes) {
         return <div className="px-2 py-6 text-center text-[12px] text-neutral-400">{t("navigator.nothingHereYet")}</div>;
       }
       return (

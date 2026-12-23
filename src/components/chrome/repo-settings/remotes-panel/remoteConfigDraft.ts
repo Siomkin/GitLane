@@ -23,6 +23,8 @@ export interface EvaluatedRemoteConfigDraft {
   inferredWebRoot: string | null;
   hasChanges: boolean;
   canSave: boolean;
+  /** Saving also overwrites the remote's separate push URL. */
+  replacesPushUrl: boolean;
   payload: RemoteConfigUpdate;
 }
 
@@ -62,7 +64,9 @@ export function evaluateRemoteConfigDraft(
     probeTarget,
     inferredWebRoot: draftEffective.webRoot,
     hasChanges,
-    canSave: validity.ok && webValidation.ok && hasChanges,
+    // An unedited URL is not written, so a redacted one must not block forge edits.
+    canSave: (validity.ok || !urlChanged) && webValidation.ok && hasChanges,
+    replacesPushUrl: urlChanged && remote.pushUrl !== "" && remote.pushUrl !== remote.fetchUrl,
     payload: {
       url: urlChanged ? trimmedUrl : null,
       forgeConfigChanged,

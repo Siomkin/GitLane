@@ -55,6 +55,7 @@ const derive = (
     currentBranch: "main",
     branches: [localBranch("main", "main-oid"), localBranch("feature", "feature-oid")],
     worktrees: [],
+    remotes: [{ name: "origin" }],
     workdir: "/work/repo",
     forge: null,
     ...over,
@@ -224,6 +225,17 @@ describe("deriveBranchContextMenuPolicy", () => {
       localDeleteMode: "none",
       remoteDeleteTarget: { remote: "team/tools", branch: "feature" },
     });
+  });
+
+  it("resolves the configured remote only from the ref's own remote", () => {
+    const configured = (ref: BranchInfo, ...names: string[]) =>
+      derive({ branch: ref.name, branches: [ref], remotes: names.map((name) => ({ name })) }).configuredRemote;
+
+    expect(configured(remoteBranch("team/tools/feature", "team/tools"), "team", "team/tools")).toBe("team/tools");
+    // Not configured any more, or owned by no remote at all (git-svn).
+    expect(configured(remoteBranch("gone/main", "gone"), "origin")).toBeNull();
+    expect(configured({ ...remoteBranch("origin/trunk"), remote: null }, "origin")).toBeNull();
+    expect(configured(localBranch("origin/local"), "origin")).toBeNull();
   });
 
   it("allows handoff and combined deletion for a valid linked-worktree owner", () => {

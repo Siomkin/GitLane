@@ -1,6 +1,6 @@
 import { useEffect, useRef, type RefObject } from "react";
 import { isImeKey } from "@/lib/ime";
-import { overlayOpenDialogs, useUi } from "@/store/ui";
+import { overlayOpenDialogs, overlayOpenWindows, useUi } from "@/store/ui";
 import { BranchNavigator, NavMode } from "./BranchNavigator";
 
 function isInsideNavTrigger(target: EventTarget | null): boolean {
@@ -59,7 +59,7 @@ export function BranchNavigatorOverlay() {
   const navOpen = useUi((s) => s.navOpen);
   const closeNav = useUi((s) => s.closeNav);
   const navOverlayBlocking = useUi(
-    (s) => s.menu !== null || overlayOpenDialogs(s) || s.createBranchOpen,
+    (s) => s.menu !== null || overlayOpenDialogs(s) || overlayOpenWindows(s),
   );
   const overlayRef = useRef<HTMLDivElement>(null);
 

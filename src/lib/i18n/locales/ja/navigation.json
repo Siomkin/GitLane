@@ -1,6 +1,7 @@
 {
   "title": "ブランチ",
   "navigator": {
+    "addRemote": "リモートを追加…",
     "categories": {
       "all": "すべて",
       "branches": "ブランチ",
@@ -107,6 +108,14 @@
     "sidebarAriaLabel": "ブランチサイドバー"
   },
   "menus": {
+    "remote": {
+      "editUrl": "リモート URL を編集…",
+      "copyUrl": "リモート URL をコピー",
+      "copyFetchUrl": "リモートのフェッチ URL をコピー",
+      "copyPushUrl": "リモートのプッシュ URL をコピー",
+      "manage": "設定でリモートを管理…",
+      "remove": "リモートを削除…"
+    },
     "common": {
       "create": "作成",
       "compare": "比較",

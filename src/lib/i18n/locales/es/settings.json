@@ -343,6 +343,9 @@
       "remotes": "Acceso remoto"
     },
     "remotes": {
+      "protocolAria": "Protocolo de la URL",
+      "replacesPushUrl": "Al guardar también se reemplaza la URL de push independiente de este remoto: {{url}}",
+      "checkSshPort": "Comprueba el puerto SSH: se ha conservado el puerto HTTP {{port}} y el servidor puede usar otro para SSH.",
       "title": "Remotos",
       "thisRepository": "este repositorio",
       "subtitleBefore": "Remotos de Git para",
@@ -355,7 +358,7 @@
       "updateFailure": "No se pudo actualizar {{name}}",
       "removeFailure": "No se pudo quitar {{name}}",
       "removeConfirmTitle": "¿Quitar el remoto “{{name}}”?",
-      "removeConfirmMessage": "Se quitará de este repositorio. Las ramas de seguimiento que hagan referencia a él permanecerán hasta hacer prune.",
+      "removeConfirmMessage": "El remoto y sus ramas de seguimiento remoto se quitarán de este repositorio. Las ramas locales se conservan.",
       "removeConfirmButton": "Quitar remoto",
       "addButton": "Añadir remoto",
       "nameLabel": "Nombre",

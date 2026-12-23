@@ -16,6 +16,8 @@ export { FileContextMenu } from "./FileContextMenu";
 export { WipContextMenu } from "./WipContextMenu";
 export { TagContextMenu } from "./TagContextMenu";
 export { WorktreeContextMenu } from "./WorktreeContextMenu";
+export { RemoteContextMenu } from "./RemoteContextMenu";
+export { removeRemoteConfirm } from "./removeRemoteConfirm";
 export { StashContextMenu } from "./StashContextMenu";
 export { RepoGroupContextMenu } from "./RepoGroupContextMenu";
 export { RepoTabContextMenu } from "./RepoTabContextMenu";
