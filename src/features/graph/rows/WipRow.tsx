@@ -9,7 +9,7 @@ import {
   DEFAULT_GRAPH_COLUMN_WIDTHS,
   computeColumnLayout,
   type GraphColumnLayout,
-} from "./columns";
+} from "@/features/graph/columns";
 
 /** The synthetic "uncommitted changes" row pinned to the top of history when
  * the working tree is dirty. Clicking it selects the WIP (the right inspector

@@ -25,7 +25,7 @@ import { useRepo } from "@/store/repo";
 import { COMMIT_DIFF_ROUTE, commitDiffRouteFromRepo, WIP_SELECTION_ID } from "@/store/selection";
 import { workingUnionReview } from "@/features/changes/merged-selection/mergedSelection";
 import { useUi } from "@/store/ui";
-import type { HistoryRow } from "./historyRows";
+import type { HistoryRow } from "./rows/model/historyRows";
 
 const GRAPH_NAV = shortcutById(ShortcutId.GraphNav);
 const GRAPH_SELECT = shortcutById(ShortcutId.GraphSelect);

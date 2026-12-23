@@ -8,8 +8,8 @@ import {
   DEFAULT_GRAPH_COLUMNS,
   DEFAULT_GRAPH_COLUMN_WIDTHS,
   computeColumnLayout,
-} from "./columns";
-import { formatDate, formatFullDate } from "./historyRowShared";
+} from "@/features/graph/columns";
+import { formatDate, formatFullDate } from "./model/historyRowShared";
 
 describe("StashRows", () => {
   it("renders StashRow, StashFallbackRow, and StashContextRow", () => {

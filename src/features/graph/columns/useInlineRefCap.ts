@@ -5,7 +5,7 @@ import {
   computeMessageColumnWidth,
   inlineMaxVisibleForWidth,
   type GraphColumnLayout,
-} from "./columns";
+} from "./index";
 
 /** Derive the discrete inline ref cap (2 vs 3) from TanStack Virtual's single
  * ResizeObserver so memoized CommitRows skip re-renders during continuous

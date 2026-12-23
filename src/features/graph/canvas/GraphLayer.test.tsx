@@ -5,9 +5,9 @@ import type { CommitNode, RepoGraph } from "@/lib/api";
 import { ensureDiceBearStyleLoaded } from "@/lib/dicebearAvatar";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
-import { clearCommitAvatarImageCache } from "./commitAvatarImages";
+import { clearCommitAvatarImageCache } from "./node-images/commitAvatarImages";
 import { GraphLayer } from "./GraphLayer";
-import { graphLaneX } from "./palette";
+import { graphLaneX } from "@/features/graph/palette";
 
 const { drawCommitNodeMock, invokeMock, paintEvents, paintState } = vi.hoisted(() => ({
   drawCommitNodeMock: vi.fn(),
@@ -26,8 +26,8 @@ vi.mock("./commitNodePainter", async (importOriginal) => {
     },
   };
 });
-vi.mock("./commitAvatarImages", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./commitAvatarImages")>();
+vi.mock("./node-images/commitAvatarImages", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./node-images/commitAvatarImages")>();
   return {
     ...actual,
     subscribeCommitAvatarImages: (listener: () => void) => {

@@ -41,7 +41,7 @@ context: |
     persists, logs, echoes, or returns it; no other command may declare a
     credential parameter. Accounts authenticate; identities author (decoupled).
   - Graph layout is computed in Rust (git/graph.rs); the frontend is a dumb
-    canvas painter (features/graph/GraphLayer.tsx). Do not put layout math in JS.
+    canvas painter (features/graph/canvas/GraphLayer.tsx). Do not put layout math in JS.
 
   IPC contract — four layers in lockstep for any command change (often more
   than four files; handler registration in lib.rs is easy to forget):

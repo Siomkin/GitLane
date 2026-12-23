@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CommitNode, GraphEdge, RepoGraph } from "@/lib/api";
-import type { StashConnector } from "./historyRows";
-import { rowY } from "./palette";
+import type { StashConnector } from "@/features/graph/rows/model/historyRows";
+import { rowY } from "@/features/graph/palette";
 import { buildGraphPaintIndex, queryGraphPaintIndex } from "./graphPaintIndex";
 
 /** Brute-force oracle: does a vertical segment intersect the padded viewport? */

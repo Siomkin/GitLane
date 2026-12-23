@@ -7,7 +7,7 @@ import {
 } from "@/lib/commitAvatars";
 import { diceBearAvatarDataUri } from "@/lib/dicebearAvatar";
 import { readyCommitAgentImage } from "./commitAgentImages";
-import type { CommitNodeBadge } from "./commitNodePainter";
+import type { CommitNodeBadge } from "@/features/graph/canvas/commitNodePainter";
 
 type ImageStatus = "loading" | "ready" | "failed";
 

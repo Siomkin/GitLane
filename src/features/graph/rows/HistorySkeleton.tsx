@@ -1,4 +1,4 @@
-// Commit-history loading placeholder. Lives under features/graph/ (not the
+// Commit-history loading placeholder. Lives under features/graph/rows/ (not the
 // domain-free components/ui/) because it mirrors the history row shape; it
 // composes the generic `Skeleton` primitive.
 

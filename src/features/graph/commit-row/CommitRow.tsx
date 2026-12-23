@@ -18,7 +18,7 @@ import {
   computeColumnLayout,
   type GraphColumnLayout,
 } from "@/features/graph/columns";
-import { formatDate, formatFullDate } from "@/features/graph/historyRowShared";
+import { formatDate, formatFullDate } from "@/features/graph/rows/model/historyRowShared";
 import { NodeHoverCard } from "./NodeHoverCard";
 import { RefCluster, RefClusterMode } from "@/features/graph/commit-row/refs/RefCluster";
 import type { DetachedWorktreeAt } from "./useDetachedWorktrees";

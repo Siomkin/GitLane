@@ -1,6 +1,6 @@
 import type { RefObject } from "react";
 import { useTranslation } from "react-i18next";
-import { columnWidthLimits, useColumnDrag, type GraphColumnLayout } from "./columns";
+import { columnWidthLimits, useColumnDrag, type GraphColumnLayout } from "./index";
 
 /** Full-height drag handle for resizing a graph-surface column. */
 export function ColumnHandle({

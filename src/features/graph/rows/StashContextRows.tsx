@@ -10,8 +10,8 @@ import {
   DEFAULT_GRAPH_COLUMN_WIDTHS,
   computeColumnLayout,
   type GraphColumnLayout,
-} from "./columns";
-import { formatDate, formatFullDate } from "./historyRowShared";
+} from "@/features/graph/columns";
+import { formatDate, formatFullDate } from "./model/historyRowShared";
 
 export function StashGraphMarker({ tone, left }: { tone: "active" | "muted"; left: number }) {
   return (

@@ -3,7 +3,7 @@
 // can cross the bounded canvas. No React, canvas, timers, or IPC.
 
 import type { CommitNode, GraphEdge, RepoGraph } from "@/lib/api";
-import type { StashConnector } from "./historyRows";
+import type { StashConnector } from "@/features/graph/rows/model/historyRows";
 
 interface SourceOrdered {
   readonly sourceOrder: number;

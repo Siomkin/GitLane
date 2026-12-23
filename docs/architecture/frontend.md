@@ -10,7 +10,7 @@ Frontend rules (SOLID / module decomposition / import direction) live in
   walk assigning each commit a **lane** via a reservation scheme (each lane holds the oid of
   the parent it waits to render; first parent continues the lane, merges branch into fresh
   lanes). Emits resolved `(row, lane, color)` coordinates and edges.
-- The frontend is a dumb painter: `src/features/graph/GraphLayer.tsx` renders those coordinates
+- The frontend is a dumb painter: `src/features/graph/canvas/GraphLayer.tsx` renders those coordinates
   on a `<canvas>` (cheap redraws at thousands of rows). `src/lib/palette.ts` holds geometry
   constants and lane colors (`color` index from Rust is mod'd into the palette). **Never put
   layout logic in the frontend.**

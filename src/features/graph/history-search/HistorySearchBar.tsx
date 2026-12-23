@@ -8,8 +8,8 @@ import { overlayOpen, useUi, MenuKind, type HistFilter } from "@/store/ui";
 import { isMac } from "@/lib/platform";
 import { SHORTCUTS, ShortcutId, matchesEvent } from "@/lib/shortcuts";
 import { CloseIcon, FilterIcon, HashIcon, SearchIcon } from "@/components/ui/icons";
-import { AdvancedHistorySearch } from "./advanced-history-search";
-import { GraphColumnsPopover } from "./columns/GraphColumnsPopover";
+import { AdvancedHistorySearch } from "@/features/graph/advanced-history-search";
+import { GraphColumnsPopover } from "@/features/graph/columns/GraphColumnsPopover";
 import { commitMatches } from "./historyFilter";
 import { SearchResultsList } from "./SearchResultsList";
 

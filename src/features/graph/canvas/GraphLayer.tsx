@@ -1,17 +1,17 @@
-import { columnWidthCssValue } from "./columns/useColumnDrag";
+import { columnWidthCssValue } from "@/features/graph/columns/useColumnDrag";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
 import { useResolvedTheme } from "@/hooks/useResolvedTheme";
-import { GEOMETRY, graphLaneX, laneColor, rowY } from "./palette";
+import { GEOMETRY, graphLaneX, laneColor, rowY } from "@/features/graph/palette";
 import { commitNodeIdentity } from "@/lib/commitAgents";
-import { readyCommitAgentImage } from "./commitAgentImages";
-import { resolveCommitNodeBitmaps } from "./commitAvatarImages";
+import { readyCommitAgentImage } from "./node-images/commitAgentImages";
+import { resolveCommitNodeBitmaps } from "./node-images/commitAvatarImages";
 import { drawCommitNode } from "./commitNodePainter";
 import { buildGraphPaintIndex, queryGraphPaintIndex } from "./graphPaintIndex";
-import { useCommitAgentImages } from "./useCommitAgentImages";
-import { useCommitAvatarImages } from "./useCommitAvatarImages";
-import type { StashConnector } from "./historyRows";
+import { useCommitAgentImages } from "./node-images/useCommitAgentImages";
+import { useCommitAvatarImages } from "./node-images/useCommitAvatarImages";
+import type { StashConnector } from "@/features/graph/rows/model/historyRows";
 
 /** Opacity for de-emphasised graph elements (the lane skeleton + non-matching
  * nodes) while a search/kind filter is active — matches the dimmed commit rows. */

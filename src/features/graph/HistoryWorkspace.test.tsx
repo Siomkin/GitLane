@@ -7,7 +7,7 @@ import { emptyAdvancedState } from "@/lib/advancedRepoState";
 import { applyLocale, resetToDefaultLocale } from "@/lib/i18n/instance";
 import { useRepo } from "@/store/repo";
 import { rowHeightFor, useUi, actionMenuOf, commitMenuOf, stashMenuOf } from "@/store/ui";
-import { formatDate, formatFullDate } from "./historyRowShared";
+import { formatDate, formatFullDate } from "./rows/model/historyRowShared";
 import { HistoryWorkspace } from "./HistoryWorkspace";
 
 const invokeMock = vi.hoisted(() => vi.fn());

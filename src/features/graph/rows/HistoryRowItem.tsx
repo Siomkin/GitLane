@@ -2,15 +2,15 @@ import type { VirtualItem } from "@tanstack/react-virtual";
 import type { ChangeSummary } from "@/lib/changeSummary";
 import type { SupportedLocale } from "@/lib/i18n/locales";
 import { WIP_SELECTION_ID } from "@/store/selection";
-import { CommitRow } from "./commit-row";
+import { CommitRow } from "@/features/graph/commit-row";
 import {
   EMPTY_DETACHED_WORKTREES,
   type DetachedWorktreeAt,
-} from "./commit-row/useDetachedWorktrees";
-import type { GraphColumnLayout } from "./columns";
-import type { HistoryRow } from "./historyRows";
+} from "@/features/graph/commit-row/useDetachedWorktrees";
+import type { GraphColumnLayout } from "@/features/graph/columns";
+import type { HistoryRow } from "./model/historyRows";
 import { LoadMoreRow } from "./LoadMoreRow";
-import { graphLaneX } from "./palette";
+import { graphLaneX } from "@/features/graph/palette";
 import { StashContextRow, StashFallbackRow, StashRow } from "./StashRows";
 import { WipRow } from "./WipRow";
 

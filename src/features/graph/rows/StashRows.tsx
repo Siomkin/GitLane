@@ -14,7 +14,7 @@ import {
   DEFAULT_GRAPH_COLUMN_WIDTHS,
   computeColumnLayout,
   type GraphColumnLayout,
-} from "./columns";
+} from "@/features/graph/columns";
 import { StashGraphMarker } from "./StashContextRows";
 
 export { StashFallbackRow, StashContextRow } from "./StashContextRows";
