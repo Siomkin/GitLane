@@ -358,7 +358,7 @@
       "updateFailure": "Impossible de mettre à jour {{name}}",
       "removeFailure": "Impossible de supprimer {{name}}",
       "removeConfirmTitle": "Supprimer le remote « {{name}} » ?",
-      "removeConfirmMessage": "Il sera retiré de ce dépôt. Les branches de suivi qui y font référence resteront jusqu’à leur nettoyage (prune).",
+      "removeConfirmMessage": "Le remote et ses branches de suivi distantes seront retirés de ce dépôt. Les branches locales sont conservées.",
       "removeConfirmButton": "Supprimer le remote",
       "addButton": "Ajouter un remote",
       "nameLabel": "Nom",

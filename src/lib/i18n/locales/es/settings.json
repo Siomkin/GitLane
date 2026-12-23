@@ -358,7 +358,7 @@
       "updateFailure": "No se pudo actualizar {{name}}",
       "removeFailure": "No se pudo quitar {{name}}",
       "removeConfirmTitle": "¿Quitar el remoto “{{name}}”?",
-      "removeConfirmMessage": "Se quitará de este repositorio. Las ramas de seguimiento que hagan referencia a él permanecerán hasta hacer prune.",
+      "removeConfirmMessage": "El remoto y sus ramas de seguimiento remoto se quitarán de este repositorio. Las ramas locales se conservan.",
       "removeConfirmButton": "Quitar remoto",
       "addButton": "Añadir remoto",
       "nameLabel": "Nombre",

@@ -358,7 +358,7 @@
       "updateFailure": "无法更新 {{name}}",
       "removeFailure": "无法移除 {{name}}",
       "removeConfirmTitle": "移除远程仓库“{{name}}”？",
-      "removeConfirmMessage": "它将从此仓库中移除。引用它的跟踪分支会保留，直到被清理。",
+      "removeConfirmMessage": "该远程仓库及其远程跟踪分支将从此仓库中移除。本地分支会保留。",
       "removeConfirmButton": "移除远程仓库",
       "addButton": "添加远程仓库",
       "nameLabel": "名称",

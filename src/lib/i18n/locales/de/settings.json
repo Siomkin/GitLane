@@ -358,7 +358,7 @@
       "updateFailure": "{{name}} konnte nicht aktualisiert werden",
       "removeFailure": "{{name}} konnte nicht entfernt werden",
       "removeConfirmTitle": "Remote „{{name}}“ entfernen?",
-      "removeConfirmMessage": "Es wird aus diesem Repository entfernt. Tracking-Branches, die darauf verweisen, bleiben bis zum Prune erhalten.",
+      "removeConfirmMessage": "Das Remote und seine Remote-Tracking-Branches werden aus diesem Repository entfernt. Lokale Branches bleiben erhalten.",
       "removeConfirmButton": "Remote entfernen",
       "addButton": "Remote hinzufügen",
       "nameLabel": "Name",

@@ -358,7 +358,7 @@
       "updateFailure": "Couldn't update {{name}}",
       "removeFailure": "Couldn't remove {{name}}",
       "removeConfirmTitle": "Remove remote “{{name}}”?",
-      "removeConfirmMessage": "It will be removed from this repository. Tracking branches that reference it stay until pruned.",
+      "removeConfirmMessage": "The remote and its remote-tracking branches will be removed from this repository. Local branches are kept.",
       "removeConfirmButton": "Remove remote",
       "addButton": "Add remote",
       "nameLabel": "Name",
