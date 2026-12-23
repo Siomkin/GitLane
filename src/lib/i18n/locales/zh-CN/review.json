@@ -102,10 +102,6 @@
     "unavailable": "不可用",
     "unstageHunk": "取消暂存代码块",
     "stageHunk": "暂存代码块",
-    "changedLines_one": "{{count}} 行",
-    "changedLines_other": "{{count}} 行",
-    "changedLinesStaged_one": "{{count}} 行已暂存",
-    "changedLinesStaged_other": "{{count}} 行已暂存",
     "unstageLine": "取消暂存此行",
     "stageLine": "暂存此行",
     "renamedUnchanged": "已重命名 — 内容未更改",
@@ -118,7 +114,11 @@
     "showUp": "↑ 展开 {{count}} 行",
     "hiddenLines_one": "隐藏了 {{count}} 行",
     "hiddenLines_other": "隐藏了 {{count}} 行",
-    "contextExpandUnavailable": "文件过大，无法内联展开上下文。"
+    "contextExpandUnavailable": "文件过大，无法内联展开上下文。",
+    "hunkPosition": "代码块 {{current}} / {{total}}",
+    "changePosition": "更改 {{current}} / {{total}}",
+    "differencePosition": "差异 {{current}} / {{total}}",
+    "switchToChanges": "切换到“更改”"
   },
   "differenceNav": {
     "aria": "差异导航",
@@ -165,6 +165,15 @@
     "switcherAria": "差异侧",
     "unstaged": "未暂存",
     "staged": "已暂存"
+  },
+  "sides": {
+    "index": "索引",
+    "parent": "父提交",
+    "commit": "提交",
+    "emptyTree": "空树",
+    "beforeSelection": "所选提交之前",
+    "commits_one": "{{count}} 个提交",
+    "commits_other": "{{count}} 个提交"
   },
   "hunkUnavailable": {
     "truncated": "请先加载完整差异再暂存代码块",
@@ -224,7 +233,6 @@
     "tooLongNotice": "此文件过长无法完整显示，仅显示其更改部分。",
     "loadDiffError": "无法加载此差异。{{error}}",
     "noDiffFromHead": "与 HEAD 无差异。已暂存的更改请查看暂存区视图。",
-    "headWithOid": "HEAD · {{oid}}",
     "head": "HEAD",
     "workingTree": "工作区",
     "toolbarAria": "包含差异",

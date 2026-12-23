@@ -43,7 +43,7 @@ export function DiffHunkNavButtons({
         <ChevronDownIcon className="h-3.5 w-3.5" />
       </DiffHunkNavButton>
       {position && position.total > 0 && (
-        <span className="ml-1 select-none text-[11px] tabular-nums text-neutral-500 dark:text-neutral-400">
+        <span className="ml-1 select-none whitespace-nowrap text-[11px] tabular-nums text-neutral-500 dark:text-neutral-400">
           {position.current != null ? position.current + 1 : "–"} / {position.total}
         </span>
       )}

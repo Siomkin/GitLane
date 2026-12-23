@@ -102,10 +102,6 @@
     "unavailable": "Unavailable",
     "unstageHunk": "Unstage hunk",
     "stageHunk": "Stage hunk",
-    "changedLines_one": "{{count}} line",
-    "changedLines_other": "{{count}} lines",
-    "changedLinesStaged_one": "{{count}} line staged",
-    "changedLinesStaged_other": "{{count}} lines staged",
     "unstageLine": "Unstage line",
     "stageLine": "Stage line",
     "renamedUnchanged": "Renamed — the content is unchanged",
@@ -118,7 +114,11 @@
     "showUp": "↑ Show {{count}}",
     "hiddenLines_one": "{{count}} hidden line",
     "hiddenLines_other": "{{count}} hidden lines",
-    "contextExpandUnavailable": "File is too large to expand context inline."
+    "contextExpandUnavailable": "File is too large to expand context inline.",
+    "hunkPosition": "Hunk {{current}} of {{total}}",
+    "changePosition": "Change {{current}} of {{total}}",
+    "differencePosition": "Diff {{current}} of {{total}}",
+    "switchToChanges": "Switch to Changes"
   },
   "differenceNav": {
     "aria": "Difference navigation",
@@ -165,6 +165,15 @@
     "switcherAria": "Diff side",
     "unstaged": "Unstaged",
     "staged": "Staged"
+  },
+  "sides": {
+    "index": "Index",
+    "parent": "Parent",
+    "commit": "Commit",
+    "emptyTree": "Empty tree",
+    "beforeSelection": "Before selection",
+    "commits_one": "{{count}} commit",
+    "commits_other": "{{count}} commits"
   },
   "hunkUnavailable": {
     "truncated": "Load the full diff before staging hunks",
@@ -224,7 +233,6 @@
     "tooLongNotice": "This file is too long to show whole, so only its changes are shown.",
     "loadDiffError": "Couldn't load this diff. {{error}}",
     "noDiffFromHead": "No difference from HEAD. Staged changes show in the Staging area view.",
-    "headWithOid": "HEAD · {{oid}}",
     "head": "HEAD",
     "workingTree": "Working tree",
     "toolbarAria": "Include diff",

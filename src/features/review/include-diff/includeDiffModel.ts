@@ -78,7 +78,8 @@ export function wholeFileReason(
   }
   if (differences.length > 0) return null;
   if (diff.hunks.length === 0) return null;
-  if (diff.truncated) return i18n.t("review:hunkUnavailable.truncated");
+  // Include review cannot load the rest, so do not ask for it.
+  if (diff.truncated) return i18n.t("review:diff.truncatedDefault");
   if (diff.binary) return i18n.t("review:hunkUnavailable.binary");
   if (diff.status === "U") return i18n.t("review:include.wholeFileReason.untracked");
   if (diff.status === "R") return i18n.t("review:include.wholeFileReason.renamed");

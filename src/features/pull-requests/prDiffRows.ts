@@ -4,7 +4,7 @@
 
 import type { FileDiff } from "@/lib/api/git";
 import { buildLineMeta, type LineMeta } from "@/features/review/comments";
-import { flattenUnified, type UnifiedRow } from "@/features/review/diffRows";
+import { flattenUnified, type UnifiedRow } from "@/features/review/diff-view/model/diffRows";
 import { groupByCommit, showCommitHeaders } from "./prDiffGroups";
 
 type UnifiedHeaderRow = Extract<UnifiedRow, { kind: "header" }>;

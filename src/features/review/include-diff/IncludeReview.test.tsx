@@ -223,8 +223,41 @@ describe("IncludeReview", () => {
     expect(screen.queryByText("Working tree")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Split" }));
     rerender(<ReviewWorkspace onBack={() => {}} />);
-    expect(await screen.findByText("HEAD · 3059071")).toBeInTheDocument();
+    expect(await screen.findByText("HEAD")).toBeInTheDocument();
+    expect(screen.getByText("3059071")).toBeInTheDocument();
+    expect(screen.getByTestId("split-sides").children).toHaveLength(3);
     expect(screen.getByText("Working tree")).toBeInTheDocument();
+  });
+
+  it("counts differences, not hunks, in the current header", async () => {
+    renderInclude();
+    expect(await screen.findByText("Diff 1 of 2")).toBeInTheDocument();
+    fireEvent.keyDown(window, { code: "ArrowDown", altKey: true });
+    expect(await screen.findByText("Diff 2 of 2")).toBeInTheDocument();
+  });
+
+  it("states a truncated diff once without offering to load it", async () => {
+    invokeMock.mockImplementation((cmd: string) =>
+      cmd === "working_file_differences"
+        ? Promise.resolve({ ...differences, differences: [], diff: { ...differences.diff, truncated: true } })
+        : emptyIpcInvoke(cmd),
+    );
+    renderInclude();
+    expect(await screen.findAllByText(/Large diff truncated/)).toHaveLength(1);
+    expect(screen.getByText("Hunk 1 of 1")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Show full diff" })).toBeNull();
+    expect(screen.queryByText(/Load the full diff/)).toBeNull();
+  });
+
+  it("offers to show whitespace when that is what holds the checkboxes back", async () => {
+    useUi.setState({ diffWhitespace: "all" });
+    try {
+      renderInclude();
+      fireEvent.click(await screen.findByRole("button", { name: "Show whitespace" }));
+      expect(useUi.getState().diffWhitespace).toBe("none");
+    } finally {
+      useUi.setState({ diffWhitespace: "none" });
+    }
   });
 
   it("leaves the Staging area view on the bucket diff", () => {

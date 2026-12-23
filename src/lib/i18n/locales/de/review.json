@@ -102,10 +102,6 @@
     "unavailable": "Nicht verfügbar",
     "unstageHunk": "Hunk entstagen",
     "stageHunk": "Hunk stagen",
-    "changedLines_one": "{{count}} Zeile",
-    "changedLines_other": "{{count}} Zeilen",
-    "changedLinesStaged_one": "{{count}} Zeile gestagt",
-    "changedLinesStaged_other": "{{count}} Zeilen gestagt",
     "unstageLine": "Zeile entstagen",
     "stageLine": "Zeile stagen",
     "renamedUnchanged": "Umbenannt — Inhalt unverändert",
@@ -118,7 +114,11 @@
     "showUp": "↑ {{count}} anzeigen",
     "hiddenLines_one": "{{count}} ausgeblendete Zeile",
     "hiddenLines_other": "{{count}} ausgeblendete Zeilen",
-    "contextExpandUnavailable": "Datei ist zu groß, um Kontext inline zu erweitern."
+    "contextExpandUnavailable": "Datei ist zu groß, um Kontext inline zu erweitern.",
+    "hunkPosition": "Hunk {{current}} von {{total}}",
+    "changePosition": "Änderung {{current}} von {{total}}",
+    "differencePosition": "Unterschied {{current}} von {{total}}",
+    "switchToChanges": "Zu „Änderungen“ wechseln"
   },
   "differenceNav": {
     "aria": "Unterschiedsnavigation",
@@ -165,6 +165,15 @@
     "switcherAria": "Diff-Seite",
     "unstaged": "Ungestagt",
     "staged": "Gestagt"
+  },
+  "sides": {
+    "index": "Index",
+    "parent": "Eltern-Commit",
+    "commit": "Commit",
+    "emptyTree": "Leerer Baum",
+    "beforeSelection": "Vor der Auswahl",
+    "commits_one": "{{count}} Commit",
+    "commits_other": "{{count}} Commits"
   },
   "hunkUnavailable": {
     "truncated": "Lade den vollständigen Diff, bevor du Hunks stagst",
@@ -224,7 +233,6 @@
     "tooLongNotice": "Diese Datei ist zu lang für die vollständige Anzeige, daher werden nur ihre Änderungen gezeigt.",
     "loadDiffError": "Dieser Diff konnte nicht geladen werden. {{error}}",
     "noDiffFromHead": "Kein Unterschied zu HEAD. Gestagte Änderungen erscheinen in der Staging-Bereich-Ansicht.",
-    "headWithOid": "HEAD · {{oid}}",
     "head": "HEAD",
     "workingTree": "Arbeitsverzeichnis",
     "toolbarAria": "Einbeziehen-Diff",

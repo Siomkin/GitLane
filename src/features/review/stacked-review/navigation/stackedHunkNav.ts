@@ -3,7 +3,7 @@
 // diffs arrive or sections collapse.
 
 import { stepHunkIndex } from "@/features/review/diff-hunk-nav";
-import type { StackedReviewModel } from "@/features/review/stackedReviewRows";
+import type { StackedReviewModel } from "@/features/review/stacked-review/stackedReviewRows";
 
 export const StackedStopKind = {
   Hunk: "hunk",

@@ -1,19 +1,19 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { FileDiff } from "@/lib/api";
-import { VirtualUnifiedDiffBody } from "@/features/review/VirtualUnifiedDiffBody";
+import { VirtualUnifiedDiffBody } from "@/features/review/diff-view/VirtualUnifiedDiffBody";
 import {
   DiffHunkNavButtons,
   diffNavigationTargets,
   resolveFocusTarget,
   useHunkNavigation,
 } from "@/features/review/diff-hunk-nav";
-import { BinaryDiff } from "@/features/review/BinaryDiff";
-import { DiffTruncatedNotice } from "@/features/review/DiffBody";
-import { emptyDiffNotice } from "@/features/review/diffRows";
-import { EmptyDiff } from "@/features/review/EmptyDiff";
+import { BinaryDiff } from "@/features/review/diff-view/BinaryDiff";
+import { emptyDiffNotice } from "@/features/review/diff-view/model/diffRows";
+import { EmptyDiff } from "@/features/review/diff-view/EmptyDiff";
+import { ReviewStatusFooter } from "@/features/review/ReviewStatusFooter";
 import { Skeleton } from "@/components/ui/Skeleton";
-import type { ContextSource } from "@/features/review/useContextExpand";
+import type { ContextSource } from "@/features/review/context-expand/useContextExpand";
 import { useRepo } from "@/store/repo";
 import { ChangeSource } from "@/store/repoTypes";
 import { useUi } from "@/store/ui";
@@ -100,11 +100,6 @@ export function DiffPane({
           />
         </div>
       )}
-      {wholeFileTooLong && (
-        <div className="flex h-8 flex-none items-center border-b border-black/5 px-4 text-[12px] text-neutral-500 dark:border-white/5 dark:text-neutral-400">
-          {t("diff.wholeFileTooLargeNotice")}
-        </div>
-      )}
       <div className="relative min-h-0 flex-1">
         {diff.hunks.length === 0 ? (
           <EmptyDiff title={emptyDiffNotice(diff.status, diff.whitespaceOnly)} />
@@ -121,9 +116,13 @@ export function DiffPane({
           />
         )}
       </div>
-      {diff.truncated && onShowFull && (
-        <DiffTruncatedNotice onShowFull={onShowFull} message={t("diff.cappedForPerformance")} />
-      )}
+      <ReviewStatusFooter
+        notices={[
+          wholeFileTooLong && t("diff.wholeFileTooLargeNotice"),
+          diff.truncated && t("diff.cappedForPerformance"),
+        ]}
+        onShowFull={diff.truncated ? onShowFull : undefined}
+      />
     </div>
   );
 }

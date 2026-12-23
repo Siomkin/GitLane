@@ -104,14 +104,6 @@
     "unavailable": "Недоступно",
     "unstageHunk": "Убрать фрагмент из индекса",
     "stageHunk": "Добавить фрагмент в индекс",
-    "changedLines_one": "{{count}} строка",
-    "changedLines_few": "{{count}} строки",
-    "changedLines_many": "{{count}} строк",
-    "changedLines_other": "{{count}} строк",
-    "changedLinesStaged_one": "{{count}} строка в индексе",
-    "changedLinesStaged_few": "{{count}} строки в индексе",
-    "changedLinesStaged_many": "{{count}} строк в индексе",
-    "changedLinesStaged_other": "{{count}} строк в индексе",
     "unstageLine": "Убрать строку из индекса",
     "stageLine": "Добавить строку в индекс",
     "renamedUnchanged": "Переименован — содержимое не изменилось",
@@ -126,7 +118,11 @@
     "hiddenLines_few": "{{count}} скрытые строки",
     "hiddenLines_many": "{{count}} скрытых строк",
     "hiddenLines_other": "{{count}} скрытых строк",
-    "contextExpandUnavailable": "Файл слишком большой для встроенного раскрытия контекста."
+    "contextExpandUnavailable": "Файл слишком большой для встроенного раскрытия контекста.",
+    "hunkPosition": "Фрагмент {{current}} из {{total}}",
+    "changePosition": "Изменение {{current}} из {{total}}",
+    "differencePosition": "Различие {{current}} из {{total}}",
+    "switchToChanges": "Перейти к «Изменения»"
   },
   "differenceNav": {
     "aria": "Навигация по различиям",
@@ -173,6 +169,17 @@
     "switcherAria": "Сторона diff",
     "unstaged": "Не в индексе",
     "staged": "В индексе"
+  },
+  "sides": {
+    "index": "Индекс",
+    "parent": "Родитель",
+    "commit": "Коммит",
+    "emptyTree": "Пустое дерево",
+    "beforeSelection": "До выбранных коммитов",
+    "commits_one": "{{count}} коммит",
+    "commits_few": "{{count}} коммита",
+    "commits_many": "{{count}} коммитов",
+    "commits_other": "{{count}} коммита"
   },
   "hunkUnavailable": {
     "truncated": "Загрузите полный diff перед индексированием фрагментов",
@@ -236,7 +243,6 @@
     "tooLongNotice": "Этот файл слишком длинный для полного отображения, поэтому показаны только изменения.",
     "loadDiffError": "Не удалось загрузить этот diff. {{error}}",
     "noDiffFromHead": "Нет отличий от HEAD. Индексированные изменения отображаются в режиме «Индекс».",
-    "headWithOid": "HEAD · {{oid}}",
     "head": "HEAD",
     "workingTree": "Рабочее дерево",
     "toolbarAria": "Включение diff",

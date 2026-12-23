@@ -7,7 +7,7 @@ import type { FileDiff } from "@/lib/api";
 import { useRepo } from "@/store/repo";
 import { Markdown } from "@/components/ui/Markdown";
 import { formatBytes } from "@/lib/binaryFile";
-import type { ContextSource } from "@/features/review/useContextExpand";
+import type { ContextSource } from "@/features/review/context-expand/useContextExpand";
 import { previewSource } from "./preview";
 import { useMarkdownText } from "./useMarkdownText";
 

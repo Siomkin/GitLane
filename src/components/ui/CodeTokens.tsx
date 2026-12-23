@@ -23,8 +23,7 @@ export function CodeTokens({
   const dark = useResolvedTheme() === "dark";
   const textClass = wrap ? "whitespace-pre-wrap [overflow-wrap:anywhere]" : "whitespace-pre";
   // Highlighting runs a global regex per call; memoize so a parent re-render
-  // (or a sibling line's state change) doesn't re-tokenize this line. Diffs pass
-  // no `lang` and keep the generic tokenizer (unchanged); the file viewer passes
+  // (or a sibling line's state change) doesn't re-tokenize this line. Callers pass
   // the file's detected language to colour by type.
   const tokens = useMemo(() => highlight(content, dark, lang), [content, dark, lang]);
   if (tokens.length === 0) return <span data-code className={textClass}> </span>;

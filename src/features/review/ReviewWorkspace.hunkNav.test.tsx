@@ -155,6 +155,28 @@ describe("ReviewWorkspace hunk navigation", () => {
     await waitFor(() => expect(container.textContent).toContain("hunk0line0"));
   });
 
+  it.each(["unified", "split"] as const)("labels the current hunk by navigation, not scrolling (%s)", async (diffMode) => {
+    useUi.setState({ diffMode });
+    render(<ReviewWorkspace />);
+    expect(screen.getByText("Hunk 1 of 3")).toBeInTheDocument();
+    expect(screen.getByText("1 / 3")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Next difference" }));
+    const label = await screen.findByText("Hunk 2 of 3");
+    expect(label.className).toContain("var(--accent)");
+    expect(label.parentElement?.className).not.toMatch(/violet|accent/);
+    expect(screen.queryByText("Hunk 1 of 3")).toBeNull();
+
+    const scroller = screen.getByTestId(`review-${diffMode}-scroll`);
+    const at = scroller.scrollTop;
+    scrollToTop(scroller);
+    await waitFor(() => expect(screen.queryByText("Hunk 2 of 3")).toBeNull());
+    expect(screen.queryByText("Hunk 1 of 3")).toBeNull();
+    scroller.scrollTop = at;
+    fireEvent.scroll(scroller);
+    expect(await screen.findByText("Hunk 2 of 3")).toBeInTheDocument();
+  });
+
   it("navigates hunks in split layout too", async () => {
     useUi.setState({ diffMode: "split" });
     const { container } = render(<ReviewWorkspace />);
@@ -202,6 +224,10 @@ describe("ReviewWorkspace hunk navigation", () => {
 
       fireEvent.click(screen.getByRole("button", { name: "Next difference" }));
       await waitFor(() => expect(container.textContent).toContain("wholeChangeSecond"));
+      const label = screen.getByText("Change 2 of 2");
+      expect(label.className).toContain("var(--accent)");
+      expect(label.parentElement).toHaveClass("select-none"); // stays out of copied code
+      expect(screen.queryByText("@@ -1,600 +1,600 @@")).toBeNull();
     },
   );
 

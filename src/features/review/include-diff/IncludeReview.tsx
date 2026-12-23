@@ -11,7 +11,7 @@ import {
   SHORTCUTS,
   ShortcutId,
 } from "@/lib/shortcuts";
-import { focusRing } from "@/lib/ui";
+import { DiffWhitespace, focusRing } from "@/lib/ui";
 import { useIsRemoteRepo } from "@/hooks/useIsRemoteRepo";
 import { selectFileGuarded as selectFile } from "@/store/guardedExits";
 import { useRepo } from "@/store/repo";
@@ -19,17 +19,19 @@ import { ChangeSource } from "@/store/repoTypes";
 import { useUi } from "@/store/ui";
 import { TriStateCheckbox } from "@/components/ui/TriStateCheckbox";
 import { includeRows } from "@/features/changes/includeList";
-import { BinaryDiff } from "@/features/review/BinaryDiff";
+import { BinaryDiff } from "@/features/review/diff-view/BinaryDiff";
 import {
   canHandleDifferenceShortcut,
   resolveFocusTarget,
   useDifferenceNavShortcut,
 } from "@/features/review/diff-hunk-nav";
-import { emptyDiffNotice } from "@/features/review/diffRows";
-import { EmptyDiff } from "@/features/review/EmptyDiff";
-import { ReviewHeader, type DiffMode } from "@/features/review/ReviewHeader";
-import { SplitDiff, type DiffGutter } from "@/features/review/SplitDiff";
-import { UnifiedDiff } from "@/features/review/UnifiedDiff";
+import { emptyDiffNotice } from "@/features/review/diff-view/model/diffRows";
+import { EmptyDiff } from "@/features/review/diff-view/EmptyDiff";
+import { ReviewHeader, type DiffMode } from "@/features/review/header/ReviewHeader";
+import { headSide, workingTreeSide } from "@/features/review/diff-view/model/reviewSideLabels";
+import { ReviewStatusFooter } from "@/features/review/ReviewStatusFooter";
+import { SplitDiff, type DiffGutter } from "@/features/review/diff-view/SplitDiff";
+import { UnifiedDiff } from "@/features/review/diff-view/UnifiedDiff";
 import { workSurface } from "@/features/review/reviewSurface";
 import { IncludeToolbar } from "./IncludeToolbar";
 import {
@@ -214,14 +216,18 @@ export function IncludeReview({
           ? t("include.editDisabledDeleted")
           : null;
   const openInEditor = diff && !diff.binary ? () => void openInlineDiffEdit(path, "head") : undefined;
-  const reason =
-    fileWriteGuard(changeFile, changes) ??
-    (diff ? wholeFileReason(diff, differences, diffWhitespace) : null);
+  const guard = fileWriteGuard(changeFile, changes);
+  const reason = guard ?? (diff ? wholeFileReason(diff, differences, diffWhitespace) : null);
   // Asked for the whole file but the backend fell back to hunks (too long).
   const tooLong = wholeFile && !!data && !data.wholeFile && diff?.status !== "U";
   const showingWhole = !!data?.wholeFile;
   const surface = workSurface(ChangeSource.Unstaged);
   const focus = resolveFocusTarget(targets, index, nav.requestId);
+  // A hunk can hold several differences; without any, the targets are the hunks.
+  const focusLabel =
+    index !== null && differences.length > 0
+      ? t("diff.differencePosition", { current: index + 1, total: targets.length })
+      : undefined;
 
   return (
     <main className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-black/5 bg-white shadow-sm dark:border-white/5 dark:bg-neutral-800">
@@ -246,16 +252,6 @@ export function IncludeReview({
         canPrevFile={position.index > 0}
         canNextFile={position.index >= 0 && position.index < position.total - 1}
       />
-      {tooLong && (
-        <div className="flex h-8 flex-none items-center border-b border-black/5 px-4 text-[12px] text-neutral-500 dark:border-white/5 dark:text-neutral-400">
-          {t("include.tooLongNotice")}
-        </div>
-      )}
-      {reason && (
-        <div className="flex h-8 flex-none items-center border-b border-black/5 px-4 text-[12px] text-neutral-500 dark:border-white/5 dark:text-neutral-400">
-          {reason}
-        </div>
-      )}
       {loading ? (
         <EmptyDiff title={t("workspace.loadingDiff")} />
       ) : error ? (
@@ -283,14 +279,12 @@ export function IncludeReview({
           surface={surface}
           gutter={reason ? undefined : gutter}
           focus={focus}
+          focusLabel={focusLabel}
           hideHunkHeaders={showingWhole}
           dimContext={showingWhole}
           repoPath={repoPath}
           contextSource={ChangeSource.Unstaged}
-          sideLabels={[
-            headOid ? t("include.headWithOid", { oid: headOid.slice(0, 7) }) : t("include.head"),
-            t("include.workingTree"),
-          ]}
+          sideLabels={[headSide(headOid), workingTreeSide()]}
         />
       ) : (
         <UnifiedDiff
@@ -299,12 +293,23 @@ export function IncludeReview({
           surface={surface}
           gutter={reason ? undefined : gutter}
           focus={focus}
+          focusLabel={focusLabel}
           hideHunkHeaders={showingWhole}
           dimContext={showingWhole}
           repoPath={repoPath}
           contextSource={ChangeSource.Unstaged}
         />
       )}
+      <ReviewStatusFooter
+        notices={[
+          tooLong && t("include.tooLongNotice"),
+          reason,
+          diff?.truncated && diff.hunks.length > 0 && t("diff.truncatedDefault"),
+        ]}
+        whitespaceIgnored={
+          !guard && diffWhitespace !== DiffWhitespace.None && !!diff && !diff.binary && diff.hunks.length > 0
+        }
+      />
     </main>
   );
 }

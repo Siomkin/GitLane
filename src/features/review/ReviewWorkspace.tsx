@@ -15,22 +15,24 @@ import { InlineSplitDiffEditor } from "./inline-edit/InlineSplitDiffEditor";
 import { COMMIT_DIFF_ROUTE, commitDiffRouteFromRepo } from "@/store/selection";
 import { useUi } from "@/store/ui";
 import { IncludeReview } from "./include-diff/IncludeReview";
-import { BinaryDiff } from "./BinaryDiff";
+import { BinaryDiff } from "./diff-view/BinaryDiff";
 import { MarkdownPreview } from "./markdown-preview";
 import { HandToAgentBar } from "./comments";
 import { reviewSurface } from "./reviewSurface";
 import { type HunkActionApi } from "./hunkActions";
-import { emptyDiffNotice } from "./diffRows";
-import { EmptyDiff } from "./EmptyDiff";
-import { ReviewHeader, type MdView } from "./ReviewHeader";
+import { emptyDiffNotice } from "./diff-view/model/diffRows";
+import { EmptyDiff } from "./diff-view/EmptyDiff";
+import { ReviewHeader, type MdView } from "./header/ReviewHeader";
+import { ReviewStatusFooter } from "./ReviewStatusFooter";
+import { reviewSideLabels } from "./diff-view/model/reviewSideLabels";
 import {
   diffNavigationTargets,
   resolveFocusTarget,
   useHunkNavigation,
 } from "./diff-hunk-nav";
-import { SplitDiff } from "./SplitDiff";
-import { UnifiedDiff } from "./UnifiedDiff";
-import type { ContextSource } from "./useContextExpand";
+import { SplitDiff } from "./diff-view/SplitDiff";
+import { UnifiedDiff } from "./diff-view/UnifiedDiff";
+import type { ContextSource } from "./context-expand/useContextExpand";
 import { useWorkingTreeFilePresence } from "./useWorkingTreeFilePresence";
 
 export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
@@ -49,6 +51,9 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
   const wipSelected = useRepo((state) => state.wipSelected);
   const selectionDiff = useRepo((state) => state.selectionDiff);
   const graph = useRepo((state) => state.graph);
+  const headOid = useRepo((state) => state.summary?.headOid ?? null);
+  const inspectParentIndex = useRepo((state) => state.inspectParentIndex);
+  const loadFullFileDiff = useRepo((state) => state.loadFullFileDiff);
   const rangeSwapped = useRepo((state) => state.rangeSwapped);
   const changes = useRepo((state) => state.changes);
   // The layout is a persisted preference, not view state: it must survive
@@ -198,16 +203,15 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
   }
 
   const showingWhole = Boolean(fileDiff?.wholeFile);
-  const wholeFileTooLong =
-    diffWholeFile &&
-    !diffLoading &&
-    !!fileDiff &&
-    !fileDiff.wholeFile &&
-    !fileDiff.binary &&
-    fileDiff.status !== "U" &&
-    fileDiff.hunks.length > 0 &&
-    !(markdown && mdView === "preview");
+  // The footer speaks about the text diff, so only while one is on screen.
+  const textDiff =
+    !diffLoading && fileDiff && !fileDiff.binary && fileDiff.hunks.length > 0 && !(markdown && mdView === "preview")
+      ? fileDiff
+      : null;
+  const wholeFileTooLong = diffWholeFile && !!textDiff && !showingWhole && textDiff.status !== "U";
   const effectiveHunkAction = showingWhole ? null : hunkAction;
+  const whitespaceIgnored = !!effectiveHunkAction && diffWhitespace !== DiffWhitespace.None;
+  const needsChangesMode = !!hunkAction && showingWhole;
   const contextSource: ContextSource =
     selectedFile?.source === ChangeSource.Staged
       ? ChangeSource.Staged
@@ -284,6 +288,7 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
         editDisabled={!!editDisabledReason}
         editDisabledReason={editDisabledReason}
         onStepDifference={showHunkNav ? hunkNav.step : undefined}
+        differencePosition={{ current: hunkNav.index, total: navTargets.length }}
       />
 
       {showPartialStageSwitcher && selectedFile && (
@@ -324,34 +329,6 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
         </div>
       )}
 
-      {wholeFileTooLong && (
-        <div className="flex h-8 flex-none items-center border-b border-black/5 px-4 text-[12px] text-neutral-500 dark:border-white/5 dark:text-neutral-400">
-          {t("diff.wholeFileTooLargeNotice")}
-        </div>
-      )}
-
-      {hunkAction &&
-        showingWhole &&
-        fileDiff &&
-        !fileDiff.binary &&
-        fileDiff.hunks.length > 0 &&
-        !(markdown && mdView === "preview") && (
-          <div className="flex h-8 flex-none items-center border-b border-black/5 px-4 text-[12px] text-neutral-500 dark:border-white/5 dark:text-neutral-400">
-            {t("diff.wholeFileStagingNotice")}
-          </div>
-        )}
-
-      {effectiveHunkAction &&
-        diffWhitespace !== DiffWhitespace.None &&
-        fileDiff &&
-        !fileDiff.binary &&
-        fileDiff.hunks.length > 0 &&
-        !(markdown && mdView === "preview") && (
-          <div className="flex h-8 flex-none items-center border-b border-black/5 px-4 text-[12px] text-neutral-500 dark:border-white/5 dark:text-neutral-400">
-            {t("hunkUnavailable.whitespaceIgnored")}
-          </div>
-        )}
-
       {diffLoading ? (
         <EmptyDiff title={t("workspace.loadingDiff")} />
       ) : !fileDiff ? (
@@ -376,6 +353,13 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
           dimContext={showingWhole}
           repoPath={repoPath}
           contextSource={contextSource}
+          sideLabels={reviewSideLabels({
+            source: selectedFile?.source,
+            route,
+            headOid,
+            graph,
+            inspectParentIndex,
+          })}
         />
       ) : (
         <UnifiedDiff
@@ -387,6 +371,20 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
           dimContext={showingWhole}
           repoPath={repoPath}
           contextSource={contextSource}
+        />
+      )}
+
+      {textDiff && (
+        <ReviewStatusFooter
+          notices={[
+            wholeFileTooLong && t("diff.wholeFileTooLargeNotice"),
+            needsChangesMode && t("diff.wholeFileStagingNotice"),
+            whitespaceIgnored && t("hunkUnavailable.whitespaceIgnored"),
+            textDiff.truncated && t("diff.truncatedDefault"),
+          ]}
+          onShowFull={textDiff.truncated ? loadFullFileDiff : undefined}
+          whitespaceIgnored={whitespaceIgnored}
+          needsChangesMode={needsChangesMode}
         />
       )}
 

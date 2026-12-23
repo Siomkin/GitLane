@@ -4,8 +4,8 @@ import { ToolbarOverflow } from "@/components/ui/ToolbarOverflow";
 import { useElementWidth } from "@/hooks/useElementWidth";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
-import { DiffContextToggle } from "@/features/review/DiffContextToggle";
-import { DiffWhitespaceSelect } from "@/features/review/DiffWhitespaceSelect";
+import { DiffContextToggle } from "@/features/review/header/DiffContextToggle";
+import { DiffWhitespaceSelect } from "@/features/review/header/DiffWhitespaceSelect";
 
 type Mode = "history" | "blame" | "compare";
 

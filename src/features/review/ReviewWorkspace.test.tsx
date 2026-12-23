@@ -769,6 +769,47 @@ describe("ReviewWorkspace — edit button", () => {
     expect(screen.getAllByRole("button", { name: "Stage line" }).length).toBeGreaterThan(0);
   });
 
+  it("shows one footer that loads the full diff first when whitespace is ignored too", () => {
+    useUi.setState({ diffMode: "unified", changesView: "staging", diffWhitespace: "all", diffWholeFile: true });
+    try {
+      useRepo.setState({
+        summary: localSummary,
+        selectedFile: { path: "src/huge.ts", source: "unstaged" },
+        fileDiff: { ...bigDiff(3), truncated: true },
+        diffLoading: false,
+      });
+      render(<ReviewWorkspace />);
+      const footer = screen.getByTestId("review-status-footer");
+      expect(footer).toHaveTextContent(/20,000-line limit.*Turn off ignore whitespace.*Large diff truncated/);
+      expect(footer.querySelectorAll("button")).toHaveLength(1);
+      expect(footer.querySelector("button")).toHaveTextContent("Show full diff");
+      expect(
+        screen.getByTestId("review-unified-scroll").compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    } finally {
+      useUi.setState({ diffWhitespace: "none", diffWholeFile: false });
+    }
+  });
+
+  it("names the split sides after the staged file, not the selected commit", () => {
+    useUi.setState({ diffMode: "split", changesView: "staging" });
+    try {
+      useRepo.setState({
+        summary: localSummary,
+        selectedCommit: "abcdef0123",
+        selectedFile: { path: "src/huge.ts", source: "staged" },
+        fileDiff: bigDiff(3),
+        diffLoading: false,
+      });
+      render(<ReviewWorkspace />);
+      expect(screen.getByTestId("split-sides")).toHaveTextContent(/HEAD.*Staged\+3$/);
+      expect(screen.queryByText("abcdef0")).toBeNull();
+    } finally {
+      useUi.setState({ diffMode: "unified" });
+      useRepo.setState({ selectedCommit: null });
+    }
+  });
+
   it("toggles Changes / Full file, hides hunk headers, dims context, and shows staging & fallback notices", async () => {
     try {
       const wholeDiff = {

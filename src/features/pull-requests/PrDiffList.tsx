@@ -4,18 +4,19 @@ import { observeElementRect, useVirtualizer } from "@tanstack/react-virtual";
 import type { FileDiff } from "@/lib/api/git";
 import { StatusPill } from "@/components/ui/StatusBadge";
 import { ChangeCounts } from "@/components/ui/ChangeCounts";
-import { BinaryDiff } from "@/features/review/BinaryDiff";
+import { BinaryDiff } from "@/features/review/diff-view/BinaryDiff";
 import {
   DiffHunkNavButtons,
   hunkRowIndices,
   useHunkNavigation,
 } from "@/features/review/diff-hunk-nav";
-import { useVirtualScrollRequest } from "@/features/review/useVirtualScrollRequest";
+import { useVirtualScrollRequest } from "@/features/review/diff-view/useVirtualScrollRequest";
 import {
   DiffTruncatedNotice,
-  HunkCardHeader,
   UnifiedLine,
-} from "@/features/review/DiffBody";
+} from "@/features/review/diff-view/DiffBody";
+import { HunkCardHeader } from "@/features/review/diff-view/rows/HunkCardHeader";
+import { languageForPath } from "@/lib/highlight";
 import {
   useMultiFileLineComments,
   type LineCommentsController,
@@ -179,7 +180,7 @@ function PrDiffVirtualRow({
     case "hunk":
       return (
         <div className="border-x border-black/5 bg-white dark:border-white/5 dark:bg-neutral-800">
-          <HunkCardHeader header={row.row.header} changed={row.row.changed} />
+          <HunkCardHeader header={row.row.header} add={row.row.add} del={row.row.del} />
         </div>
       );
     case "line": {
@@ -188,6 +189,7 @@ function PrDiffVirtualRow({
         <div className="border-x border-black/5 bg-white dark:border-white/5 dark:bg-neutral-800">
           <UnifiedLine
             line={row.row.line}
+            lang={languageForPath(row.file.path)}
             comments={controller.rowFor(row.row.seq)}
             controller={controller}
           />

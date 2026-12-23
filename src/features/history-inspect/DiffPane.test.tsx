@@ -121,6 +121,19 @@ describe("DiffPane", () => {
     expect(screen.getByTestId("inspect-diff-scroll").contains(notice)).toBe(false);
   });
 
+  it("joins the size and truncation notices in one footer", () => {
+    useUi.setState({ diffWholeFile: true });
+    try {
+      render(
+        <DiffPane loading={false} diff={diffOf(3, true)} error={null} emptyLabel="Select a file." onShowFull={vi.fn()} />,
+      );
+      expect(screen.getByTestId("review-status-footer")).toHaveTextContent(/20,000-line limit.*Diff capped/);
+      expect(screen.getByText("Hunk 1 of 1")).toBeInTheDocument();
+    } finally {
+      useUi.setState({ diffWholeFile: false });
+    }
+  });
+
   afterEach(() => {
     useUi.setState({ diffWhitespace: DiffWhitespace.None });
   });
