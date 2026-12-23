@@ -5,6 +5,7 @@ import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import type { RemoteConfigUpdate } from "@/store/repo";
 import { RemoteForgeConfigFields } from "./RemoteForgeConfigFields";
+import { RemoteProtocolSwitch } from "./RemoteProtocolSwitch";
 import { RemoteUrlField } from "./RemoteUrlField";
 import { RemoteValidityLine } from "./RemoteValidityLine";
 import { evaluateRemoteConfigDraft } from "./remoteConfigDraft";
@@ -33,6 +34,11 @@ export const RemoteEditor = ({
   const handleDetected = useCallback((kind: string) => setForge(kind), []);
   const { probeState, detect, invalidateProbe } = useForgeDetection(onProbeForge, handleDetected);
 
+  const changeUrl = (value: string) => {
+    setUrl(value);
+    invalidateProbe();
+  };
+
   const evaluated = evaluateRemoteConfigDraft(remote, { url, forge, webUrl });
   const webUrlError = evaluated.webValidation.ok
     ? null
@@ -43,16 +49,20 @@ export const RemoteEditor = ({
       <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.08em] text-neutral-400 dark:text-neutral-500">
         {t("settings:repoSettings.remotes.remoteUrlLabel")}
       </span>
-      <RemoteUrlField
-        value={url}
-        onChange={(value) => {
-          setUrl(value);
-          invalidateProbe();
-        }}
-        invalid={evaluated.validity.level === "bad"}
-        autoFocus
-        ariaLabel={t("settings:repoSettings.remotes.urlForAria", { name: remote.name })}
-      />
+      <RemoteProtocolSwitch
+        url={url}
+        onChange={changeUrl}
+        webRoot={evaluated.inferredWebRoot}
+        forgeOverride={forge}
+      >
+        <RemoteUrlField
+          value={url}
+          onChange={changeUrl}
+          invalid={evaluated.validity.level === "bad"}
+          autoFocus
+          ariaLabel={t("settings:repoSettings.remotes.urlForAria", { name: remote.name })}
+        />
+      </RemoteProtocolSwitch>
       <RemoteForgeConfigFields
         remoteName={remote.name}
         forgeValue={forge}

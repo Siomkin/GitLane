@@ -343,6 +343,8 @@
       "remotes": "远程访问"
     },
     "remotes": {
+      "protocolAria": "URL 协议",
+      "checkSshPort": "请检查 SSH 端口：已沿用 HTTP 端口 {{port}}，服务器的 SSH 端口可能不同。",
       "title": "远程仓库",
       "thisRepository": "此仓库",
       "subtitleBefore": "管理",

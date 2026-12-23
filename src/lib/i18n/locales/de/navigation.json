@@ -1,6 +1,7 @@
 {
   "title": "Branches",
   "navigator": {
+    "addRemote": "Remote hinzufügen…",
     "categories": {
       "all": "Alle",
       "branches": "Branches",
@@ -107,6 +108,14 @@
     }
   },
   "menus": {
+    "remote": {
+      "editUrl": "Remote-URL bearbeiten…",
+      "copyUrl": "Remote-URL kopieren",
+      "copyFetchUrl": "Fetch-URL des Remotes kopieren",
+      "copyPushUrl": "Push-URL des Remotes kopieren",
+      "manage": "Remotes in den Einstellungen verwalten…",
+      "remove": "Remote entfernen…"
+    },
     "common": {
       "create": "Erstellen",
       "compare": "Vergleichen",

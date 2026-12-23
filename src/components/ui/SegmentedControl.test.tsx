@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { SegmentedControl } from "./SegmentedControl";
 
 const OPTIONS = [
@@ -50,6 +50,18 @@ describe("SegmentedControl", () => {
     expect(radio("Gamma")).toHaveAttribute("aria-checked", "true");
     fireEvent.keyDown(radio("Gamma"), { key: "x" });
     expect(radio("Gamma")).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("selects nothing for null and ignores clicks and arrows while disabled", () => {
+    const onChange = vi.fn();
+    render(<SegmentedControl value={null} options={OPTIONS} onChange={onChange} ariaLabel="Pick one" disabled />);
+    for (const radio of screen.getAllByRole("radio")) {
+      expect(radio).toHaveAttribute("aria-checked", "false");
+      expect(radio).toBeDisabled();
+    }
+    fireEvent.click(screen.getByRole("radio", { name: "Beta" }));
+    fireEvent.keyDown(screen.getByRole("radio", { name: "Alpha" }), { key: "ArrowRight" });
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it("keeps the first option tabbable when nothing is selected", () => {

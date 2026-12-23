@@ -66,6 +66,7 @@
     "gpg": "Signé GPG"
   },
   "remotes": {
+    "redactedUrl": "Des identifiants masqués ne peuvent être ni enregistrés ni convertis. Saisissez l’URL complète sans mot de passe ni jeton.",
     "mergeRequests": "merge requests",
     "pullRequests": "pull requests",
     "thisHost": "Cet hôte",

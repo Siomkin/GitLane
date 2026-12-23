@@ -1,6 +1,7 @@
 //! Validation for git operands passed before `--`.
 
 use crate::git::write::error::WriteError;
+use crate::percent::{PlusSign, decode_lossy};
 
 /// The seven-character abbreviation every write-path message shows for an oid.
 pub(in crate::git::write) fn short_oid(oid: &str) -> &str {
@@ -51,6 +52,8 @@ pub(super) fn ensure_opt(value: Option<&str>) -> Result<(), String> {
     Ok(())
 }
 
+const REDACTED_URL_ERROR: &str = "Remote URLs must not contain the hidden-credential placeholder ***. Enter the full URL without a password or token.";
+
 /// Refuse URLs whose userinfo carries a credential. Git accepts
 /// `https://user:password@host/...`, but persisting or invoking that form would
 /// put the secret in `.git/config`, process output, and IPC payloads. A username-
@@ -64,6 +67,11 @@ pub(super) fn ensure_opt(value: Option<&str>) -> Result<(), String> {
 /// `ssh://` and `git://` are checked alongside HTTP(S): git persists any of them
 /// into `.git/config` verbatim, so a password is equally exposed there. Scp-form
 /// (`git@host:path`) has no `://` and no password slot, so it is left alone.
+///
+/// The `***` placeholder GitLane shows instead of a credential is refused too:
+/// writing it back would replace the real value. A raw token *query* parameter is
+/// accepted, because this guard also runs for clone and leased force-push against
+/// remotes that already work.
 pub(super) fn ensure_url_has_no_credentials(url: &str) -> Result<(), String> {
     let trimmed = url.trim();
     let Some((scheme, rest)) = trimmed.split_once("://") else {
@@ -93,6 +101,12 @@ pub(super) fn ensure_url_has_no_credentials(url: &str) -> Result<(), String> {
                     .to_string(),
             );
         }
+        if decode_lossy(userinfo, PlusSign::Literal) == "***" {
+            return Err(REDACTED_URL_ERROR.to_string());
+        }
+    }
+    if crate::redact::has_redacted_query_token(rest) {
+        return Err(REDACTED_URL_ERROR.to_string());
     }
     Ok(())
 }
@@ -139,6 +153,9 @@ mod tests {
             // OAuth sentinel usernames are selectors, not secrets.
             "https://oauth2@gitlab.example.com/team/repo.git",
             "https://x-token-auth@bitbucket.org/team/repo.git",
+            // Raw query tokens predate this guard; clone and force-push still work.
+            "https://example.com/team/repo.git?private_token=secret",
+            "https://example.com/team/repo.git?access_token=***x",
         ] {
             assert!(
                 ensure_url_has_no_credentials(allowed).is_ok(),
@@ -162,6 +179,13 @@ mod tests {
             // would otherwise reach `.git/config` and `git clone` argv.
             "https://ghp_AbCdEf0123456789@github.com/o/r.git",
             "https://glpat-XxYyZz123456@gitlab.com/g/r.git",
+            // The placeholder shown in place of a redacted credential.
+            "https://***@example.com/team/repo.git",
+            "https://%2A%2A%2A@example.com/team/repo.git",
+            "https://alice:***@example.com/team/repo.git",
+            "https://example.com/team/repo.git?access_token=***",
+            "https://example.com/team/repo.git?ACCESS_TOKEN=***&ref=main",
+            "https://example.com/team/repo.git?oauth_access_token=***",
         ] {
             let error = ensure_url_has_no_credentials(rejected).unwrap_err();
             assert!(

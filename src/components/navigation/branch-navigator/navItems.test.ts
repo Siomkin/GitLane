@@ -548,3 +548,15 @@ describe("buildNavItems — collapsible top-level sections", () => {
     expect(tabItems[1]).toMatchObject({ kind: NavItemKind.Ref, rowKind: RowKind.Tag });
   });
 });
+
+describe("buildNavItems — Add remote row", () => {
+  it("leads a non-empty Remotes tab, and is absent from an empty one and from All", () => {
+    const opts = { showSweep: false };
+    expect(kinds(buildNavItems(NavCategory.Remotes, sections(), opts))).toEqual([
+      NavItemKind.AddRemote,
+      NavItemKind.Ref,
+    ]);
+    expect(buildNavItems(NavCategory.Remotes, sections({ remotes: section([]) }), opts)).toEqual([]);
+    expect(kinds(buildNavItems(NavCategory.All, sections(), opts))).not.toContain(NavItemKind.AddRemote);
+  });
+});

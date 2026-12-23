@@ -343,6 +343,8 @@
       "remotes": "Remote access"
     },
     "remotes": {
+      "protocolAria": "URL protocol",
+      "checkSshPort": "Check the SSH port: HTTP port {{port}} was carried over, and the server may use a different one for SSH.",
       "title": "Remotes",
       "thisRepository": "this repository",
       "subtitleBefore": "Git remotes for",

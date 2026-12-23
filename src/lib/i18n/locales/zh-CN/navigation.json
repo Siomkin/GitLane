@@ -1,6 +1,7 @@
 {
   "title": "分支",
   "navigator": {
+    "addRemote": "添加远程仓库…",
     "categories": {
       "all": "全部",
       "branches": "分支",
@@ -107,6 +108,14 @@
     }
   },
   "menus": {
+    "remote": {
+      "editUrl": "编辑远程仓库 URL…",
+      "copyUrl": "复制远程仓库 URL",
+      "copyFetchUrl": "复制远程仓库拉取 URL",
+      "copyPushUrl": "复制远程仓库推送 URL",
+      "manage": "在设置中管理远程仓库…",
+      "remove": "移除远程仓库…"
+    },
     "common": {
       "create": "创建",
       "compare": "比较",

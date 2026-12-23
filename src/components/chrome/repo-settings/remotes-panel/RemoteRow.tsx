@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
@@ -22,6 +22,7 @@ const URL_VAL = "truncate font-mono text-neutral-600 dark:text-neutral-300";
 export const RemoteRow = ({
   remote,
   busy,
+  startEditing = false,
   accounts,
   forgeAuth,
   onPickAccount,
@@ -32,6 +33,8 @@ export const RemoteRow = ({
 }: {
   remote: RemoteInfo;
   busy: boolean;
+  /** Mount in edit mode and scrolled into view (an "Edit remote URL…" deep link). */
+  startEditing?: boolean;
   /** Connected accounts (host-filtered by the picker itself, GL-129). */
   accounts: PickerAccount[];
   forgeAuth: ForgeAuthStatus[];
@@ -47,14 +50,18 @@ export const RemoteRow = ({
   onRemove: (remote: RemoteInfo) => void;
 }) => {
   const { t } = useTranslation(["settings", "common"]);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(startEditing);
+  const cardRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (startEditing) cardRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [startEditing]);
 
   const info = effectiveRemoteInfo(remote);
   const isGitlab = info.provider === "gitlab";
   const prs = providerSupportsPrs(info.provider);
 
   return (
-    <div className="rounded-xl border border-black/[0.07] bg-white p-4 dark:border-white/[0.08] dark:bg-neutral-800/50">
+    <div ref={cardRef} className="scroll-m-4 rounded-xl border border-black/[0.07] bg-white p-4 dark:border-white/[0.08] dark:bg-neutral-800/50">
       <div className="flex items-center gap-2.5">
         <span className="font-mono text-[14px] font-semibold text-neutral-900 dark:text-white">{remote.name}</span>
         {remote.isDefault && (

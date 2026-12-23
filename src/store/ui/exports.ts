@@ -65,6 +65,7 @@ export {
   contextMenuOf,
   fileMenuOf,
   graphColumnsMenuOf,
+  remoteMenuOf,
   repoGroupMenuOf,
   repoTabMenuOf,
   stashMenuOf,
@@ -77,6 +78,7 @@ export {
   type FileMenu,
   type GraphColumnsMenu,
   type OpenMenu,
+  type RemoteMenu,
   type RepoGroupMenu,
   type RepoTabMenu,
   type StashMenu,
@@ -112,7 +114,8 @@ export type {
   SettingsTab,
 } from "./settings";
 export type { ShortcutsSlice } from "./shortcuts";
-export type { RepoSettingsSection } from "./windows";
+export { overlayOpenWindows } from "./windows";
+export type { RepoSettingsRemotesIntent, RepoSettingsSection } from "./windows";
 export type { TerminalView } from "./terminalChrome";
 /** Re-exported so the draft action's signature has one import site. */
 export type { AcpAgent } from "@/lib/api";

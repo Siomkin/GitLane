@@ -1,6 +1,7 @@
 {
   "title": "Ramas",
   "navigator": {
+    "addRemote": "Añadir remoto…",
     "categories": {
       "all": "Todo",
       "branches": "Ramas",
@@ -107,6 +108,14 @@
     }
   },
   "menus": {
+    "remote": {
+      "editUrl": "Editar URL del remoto…",
+      "copyUrl": "Copiar URL del remoto",
+      "copyFetchUrl": "Copiar URL de fetch del remoto",
+      "copyPushUrl": "Copiar URL de push del remoto",
+      "manage": "Administrar remotos en ajustes…",
+      "remove": "Quitar remoto…"
+    },
     "common": {
       "create": "Crear",
       "compare": "Comparar",

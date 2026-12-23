@@ -1,6 +1,7 @@
 {
   "title": "Branches",
   "navigator": {
+    "addRemote": "Add remote…",
     "categories": {
       "all": "All",
       "branches": "Branches",
@@ -107,6 +108,14 @@
     "sidebarAriaLabel": "Branch sidebar"
   },
   "menus": {
+    "remote": {
+      "editUrl": "Edit remote URL…",
+      "copyUrl": "Copy remote URL",
+      "copyFetchUrl": "Copy remote fetch URL",
+      "copyPushUrl": "Copy remote push URL",
+      "manage": "Manage remotes in settings…",
+      "remove": "Remove remote…"
+    },
     "common": {
       "create": "Create",
       "compare": "Compare",

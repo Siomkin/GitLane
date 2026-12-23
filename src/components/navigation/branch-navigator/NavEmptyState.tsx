@@ -1,7 +1,9 @@
 import { Trans, useTranslation } from "react-i18next";
+import { cn } from "@/lib/cn";
+import { focusRing } from "@/lib/ui";
 import { useUi } from "@/store/ui";
 import { PlusIcon, SearchIcon } from "@/components/ui/icons";
-import type { NavCategory } from "./refs";
+import { NavCategory } from "./refs";
 
 /** Centered empty state for the navigator list pane: names what didn't match
  * (or that the category has nothing yet), and — in a branch context with a
@@ -20,6 +22,7 @@ export function NavEmptyState({
   const { t } = useTranslation("navigation");
   const closeNav = useUi((s) => s.closeNav);
   const openCreateBranchNamed = useUi((s) => s.openCreateBranchNamed);
+  const openRepoSettings = useUi((s) => s.openRepoSettings);
   return (
     <div className="flex h-full min-h-[300px] flex-col items-center justify-center px-5 text-center">
       <SearchIcon className="h-9 w-9 text-neutral-300 dark:text-neutral-600" strokeWidth="1.5" />
@@ -51,6 +54,19 @@ export function NavEmptyState({
             values={{ query }}
             components={{ query: <span className="opacity-90" /> }}
           />
+        </button>
+      )}
+      {category === NavCategory.Remotes && query === "" && (
+        <button
+          type="button"
+          className={cn(
+            "mt-4 flex h-8 items-center gap-2 rounded-lg bg-[var(--accent)] px-3 text-[13px] font-medium text-white",
+            focusRing,
+          )}
+          onClick={() => openRepoSettings("remotes", { kind: "add" })}
+        >
+          <PlusIcon className="h-3.5 w-3.5" strokeWidth="2" />
+          {t("navigator.addRemote")}
         </button>
       )}
     </div>

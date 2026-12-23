@@ -2,12 +2,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { RemoteInfo } from "@/lib/api";
 import { supportsPullRequests } from "@/lib/forgeHelp";
-import { localized } from "@/lib/i18n";
 import { defaultRemote as defaultRemoteOf } from "@/lib/remoteAccounts";
 import { effectiveRemoteInfo } from "@/lib/remoteForge";
 import { useRepo, type RemoteConfigUpdate } from "@/store/repo";
 import { useAccounts } from "@/store/accounts";
 import { useUi } from "@/store/ui";
+import { removeRemoteConfirm } from "@/components/chrome/overlays";
 import { Spinner } from "@/components/ui/Loading";
 import { RemoteRow } from "./RemoteRow";
 import { RemoteSummaryCard } from "./RemoteSummaryCard";
@@ -41,6 +41,8 @@ export const RemotesPanel = () => {
   const openAccountsSettings = useUi((s) => s.openAccountsSettings);
   const forge = useRepo((s) => s.forge);
   const requestConfirm = useUi((s) => s.requestConfirm);
+  const intent = useUi((s) => s.repoSettingsRemotesIntent);
+  const clearIntent = useUi((s) => s.clearRepoSettingsRemotesIntent);
   const path = summary?.path;
 
   const [loading, setLoading] = useState(true);
@@ -77,30 +79,29 @@ export const RemotesPanel = () => {
     void reload();
   }, [reload]);
 
+  // The rows and the add form mount with the list and read a pending deep link as
+  // their initial state, so it is used up as soon as they are on screen — also
+  // when the remote it names is gone.
+  const listed = !loading && !error;
+  useEffect(() => {
+    if (listed && intent) clearIntent();
+  }, [listed, intent, clearIntent]);
+
   // The per-remote account notes reflect the forge CLI probes (e.g. a glab
   // sign-in) — make sure they're loaded (cached; no re-probe when present).
   useEffect(() => {
     void loadForgeAuth();
   }, [loadForgeAuth]);
 
-  // Serialise mutations; reload from git config and refresh the repo on success.
+  // Serialise mutations; the store actions reload git config on success.
   // Returns whether the op succeeded so forms can stay open (keeping the user's
   // input) on failure instead of dismissing optimistically.
   const run = async (action: () => Promise<unknown>, failure: string): Promise<boolean> => {
     if (busyRef.current || !path) return false;
-    const startPath = path;
     busyRef.current = true;
     setBusy(true);
     try {
       await action();
-      // The repo may have switched while git ran — don't reload the old repo's
-      // list into the new repo's view; the path-change effect already loaded it.
-      if (useRepo.getState().summary?.path !== startPath) return true;
-      await reload();
-      // Refresh the repo's forge/provider state so the toolbar indicator and PR
-      // gating react immediately — e.g. adding the first GitHub remote flips the
-      // toolbar out of "No remote" without waiting on the filesystem watcher.
-      void refreshRepo();
       return true;
     } catch (e) {
       showToast(`${failure}: ${String(e)}`, "error");
@@ -112,31 +113,26 @@ export const RemotesPanel = () => {
   };
 
   const handleAdd = (name: string, url: string) =>
-    run(() => addRemote(name, url), t("repoSettings.remotes.addFailure", { name }));
-  const handleSave = async (name: string, payload: RemoteConfigUpdate): Promise<boolean> => {
-    if (busyRef.current || !path) return false;
-    busyRef.current = true;
-    setBusy(true);
-    try {
-      await saveRemoteConfig(name, payload);
-      return true;
-    } catch (e) {
-      showToast(`${t("repoSettings.remotes.updateFailure", { name })}: ${String(e)}`, "error");
-      return false;
-    } finally {
-      busyRef.current = false;
-      setBusy(false);
-    }
-  };
+    run(async () => {
+      const startPath = path;
+      await addRemote(name, url);
+      // The repo may have switched while git ran — don't reload the old repo's
+      // list into the new repo's view; the path-change effect already loaded it.
+      if (useRepo.getState().summary?.path !== startPath) return;
+      await reload();
+      // Refresh the repo's forge/provider state so the toolbar indicator and PR
+      // gating react immediately — e.g. adding the first GitHub remote flips the
+      // toolbar out of "No remote" without waiting on the filesystem watcher.
+      void refreshRepo();
+    }, t("repoSettings.remotes.addFailure", { name }));
+  const handleSave = (name: string, payload: RemoteConfigUpdate) =>
+    run(() => saveRemoteConfig(name, payload), t("repoSettings.remotes.updateFailure", { name }));
   const handleRemove = (remote: RemoteInfo) =>
-    requestConfirm({
-      title: localized("settings:repoSettings.remotes.removeConfirmTitle", { name: remote.name }),
-      message: localized("settings:repoSettings.remotes.removeConfirmMessage"),
-      confirmLabel: localized("settings:repoSettings.remotes.removeConfirmButton"),
-      danger: true,
-      onConfirm: () =>
+    requestConfirm(
+      removeRemoteConfirm(remote.name, () =>
         void run(() => removeRemote(remote.name), t("repoSettings.remotes.removeFailure", { name: remote.name })),
-    });
+      ),
+    );
 
   const defaultRemoteAccountId = defaultRemote ? repoRemoteAccountIds[defaultRemote.name] : null;
   const defaultRemoteAccount = accounts.find((a) => a.id === defaultRemoteAccountId) ?? null;
@@ -199,6 +195,7 @@ export const RemotesPanel = () => {
                 key={`${summary.path}:${r.name}`}
                 remote={r}
                 busy={busy}
+                startEditing={intent?.kind === "edit" && intent.remote === r.name}
                 accounts={accounts}
                 forgeAuth={forgeAuth}
                 onPickAccount={(remote, id) => void setRemoteAccount(remote, id)}
@@ -218,7 +215,7 @@ export const RemotesPanel = () => {
                 onRemove={handleRemove}
               />
             ))}
-            <AddRemoteForm busy={busy} onAdd={handleAdd} />
+            <AddRemoteForm busy={busy} startOpen={intent?.kind === "add"} onAdd={handleAdd} />
           </div>
         </>
       )}

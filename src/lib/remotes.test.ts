@@ -300,6 +300,16 @@ describe("credentialScopePath (GL-136)", () => {
 });
 
 describe("validateRemoteUrl", () => {
+  it("refuses a redacted URL, while detection still recognises the remote", () => {
+    const url = "https://***@github.com/org/repo.git";
+    expect(validateRemoteUrl(url)).toMatchObject({
+      level: "bad",
+      ok: false,
+      message: expect.stringContaining("Redacted credentials"),
+    });
+    expect(detectRemoteUrl(url)).toMatchObject({ valid: true, provider: "github", host: "github.com" });
+  });
+
   it("is neutral (not savable) when empty", () => {
     expect(validateRemoteUrl("")).toMatchObject({ level: "neutral", ok: false });
   });

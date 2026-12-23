@@ -343,6 +343,8 @@
       "remotes": "Acceso remoto"
     },
     "remotes": {
+      "protocolAria": "Protocolo de la URL",
+      "checkSshPort": "Comprueba el puerto SSH: se ha conservado el puerto HTTP {{port}} y el servidor puede usar otro para SSH.",
       "title": "Remotos",
       "thisRepository": "este repositorio",
       "subtitleBefore": "Remotos de Git para",

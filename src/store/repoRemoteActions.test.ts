@@ -5,9 +5,12 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 const invokeMock = vi.hoisted(() => vi.fn());
 vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
 
+import { usePulls } from "./pulls";
 import { useRepo } from "./repo";
+import { capabilitiesFor } from "@/test/forgeFixtures";
+import { emptyIpcPayload } from "@/test/ipcFixtures";
 import { beginPublishedRepoSession } from "./repoRequests";
-import type { RepoSummary } from "@/lib/api";
+import type { RemoteInfo, RepoSummary } from "@/lib/api";
 
 const summary: RepoSummary = {
   path: "/repo",
@@ -119,7 +122,8 @@ describe("repoRemoteActions", () => {
     });
 
     await removeRemote("origin");
-    expect(invokeMock).toHaveBeenLastCalledWith("remove_remote", { path: "/repo", name: "origin" });
+    // Not the last call: a removal re-reads the repository afterwards.
+    expect(invokeMock).toHaveBeenCalledWith("remove_remote", { path: "/repo", name: "origin" });
   });
 
   it("resolves the path at call time, so a repo switch retargets the action", async () => {
@@ -324,5 +328,127 @@ describe("repoRemoteActions", () => {
     expect(invokeMock).toHaveBeenCalledWith("list_remotes", { path: "/repo" });
     expect(useRepo.getState().remotes).toEqual(partiallyPersisted);
     expect(refreshMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("default remote changes and pull requests", () => {
+  const realRefresh = useRepo.getState().refresh;
+  const REPO_A = "https://github.com/org/repo-a.git";
+  const REPO_B = "git@github.com:org/repo-b.git";
+  const remote = (over: Partial<RemoteInfo> = {}): RemoteInfo => ({
+    name: "origin",
+    fetchUrl: REPO_A,
+    pushUrl: REPO_A,
+    isDefault: true,
+    ...over,
+  });
+  const setup = (refresh: () => Promise<boolean>, remotes = [remote()]) => {
+    beginPublishedRepoSession();
+    useRepo.setState({ summary, remotes, refresh, loading: false });
+    usePulls.setState({ pullRequests: [{ num: 7 }] as never, prsFetchedAt: 1 });
+  };
+  const save = (name: string, url: string | null, forge?: string) =>
+    useRepo.getState().saveRemoteConfig(name, {
+      url,
+      forgeConfigChanged: forge !== undefined,
+      forgeOverride: forge ?? null,
+      webUrlOverride: null,
+    });
+  const prsKept = () => usePulls.getState().pullRequests.length === 1;
+  const listed = () => invokeMock.mock.calls.some(([cmd]) => cmd === "list_remotes");
+
+  it("drops the old PRs before refreshing, without listing remotes first", async () => {
+    const refresh = vi.fn(async () => {
+      expect(prsKept()).toBe(false);
+      expect(listed()).toBe(false);
+      return true;
+    });
+    setup(refresh);
+    await save("origin", REPO_B);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(listed()).toBe(false);
+  });
+
+  it("drops them when only the forge changes, and when the remote is removed", async () => {
+    setup(async () => true);
+    invokeMock.mockResolvedValueOnce(null);
+    await save("origin", null, "gitea");
+    expect(prsKept()).toBe(false);
+
+    setup(async () => true);
+    await useRepo.getState().removeRemote("origin");
+    expect(prsKept()).toBe(false);
+  });
+
+  it("keeps them for a protocol switch and for another remote", async () => {
+    setup(async () => true, [remote(), remote({ name: "upstream", isDefault: false })]);
+    await save("origin", "git@github.com:org/repo-a.git");
+    await save("upstream", REPO_B);
+    await useRepo.getState().removeRemote("upstream");
+    expect(prsKept()).toBe(true);
+  });
+
+  it("lists remotes itself when the refresh was deferred", async () => {
+    setup(async () => false);
+    invokeMock.mockImplementation((cmd: string) =>
+      Promise.resolve(cmd === "list_remotes" ? [remote({ fetchUrl: REPO_B, pushUrl: REPO_B })] : ""),
+    );
+    await save("origin", REPO_B);
+    expect(useRepo.getState().remotes[0].fetchUrl).toBe(REPO_B);
+  });
+
+  it("does not reload a repository opened while the removal ran", async () => {
+    const refresh = vi.fn().mockResolvedValue(true);
+    setup(refresh);
+    const removal = deferred<string>();
+    invokeMock.mockReturnValue(removal.promise);
+    const pending = useRepo.getState().removeRemote("origin");
+    beginPublishedRepoSession();
+    useRepo.setState({ summary: { ...summary, path: "/other" } });
+    removal.resolve("");
+    await pending;
+    expect(refresh).not.toHaveBeenCalled();
+    expect(prsKept()).toBe(true);
+  });
+
+  // The real refresh: PRs load only once the new forge is published, and neither
+  // a failed load nor an unsupported forge brings the old repository's PRs back.
+  it.each([
+    ["a failed PR load", "github", true],
+    ["an unsupported forge", null, false],
+  ])("loads PRs against the new forge only — %s", async (_, kind, loads) => {
+    setup(realRefresh);
+    const forge = {
+      hasRemote: true,
+      kind,
+      forge: kind,
+      host: "github.com",
+      webUrl: "https://github.com/org/repo-b",
+      capabilities: capabilitiesFor(kind as never),
+    };
+    useRepo.setState({ forge: { ...forge, kind: "github", webUrl: "https://github.com/org/repo-a" } as never });
+    const forgeAtLoad: unknown[] = [];
+    invokeMock.mockImplementation((cmd: string) => {
+      switch (cmd) {
+        case "open_repo":
+          return Promise.resolve(summary);
+        case "list_remotes":
+          return Promise.resolve([remote({ fetchUrl: REPO_B, pushUrl: REPO_B })]);
+        case "repo_forge":
+          return Promise.resolve(forge);
+        case "list_pull_requests":
+          forgeAtLoad.push(useRepo.getState().forge?.webUrl);
+          return Promise.reject(new Error("offline"));
+        default:
+          return Promise.resolve(emptyIpcPayload(cmd));
+      }
+    });
+
+    await save("origin", REPO_B);
+    await vi.waitFor(() => expect(usePulls.getState().prError).not.toBeNull());
+
+    expect(useRepo.getState().forge?.webUrl).toBe("https://github.com/org/repo-b");
+    expect(new Set(forgeAtLoad)).toEqual(new Set(loads ? ["https://github.com/org/repo-b"] : []));
+    expect(usePulls.getState().pullRequests).toEqual([]);
   });
 });

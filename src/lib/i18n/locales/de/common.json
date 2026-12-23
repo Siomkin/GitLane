@@ -66,6 +66,7 @@
     "gpg": "GPG-signiert"
   },
   "remotes": {
+    "redactedUrl": "Geschwärzte Zugangsdaten können nicht gespeichert oder umgewandelt werden. Gib die vollständige URL ohne Passwort oder Token ein.",
     "mergeRequests": "Merge Requests",
     "pullRequests": "Pull Requests",
     "thisHost": "Dieser Host",

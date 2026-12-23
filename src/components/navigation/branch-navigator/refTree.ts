@@ -4,7 +4,7 @@
 // section's incoming leaf order (`byRecency` for branches, numeric-descending
 // for tags) instead of re-sorting leaves lexicographically.
 
-import type { RowKind } from "./refs";
+import { RowKind } from "./refs";
 
 /** Split `name` on `/`, ignoring empty segments defensively (leading, trailing,
  * or repeated slashes). */
@@ -39,6 +39,15 @@ export interface RefTreeNode<T> {
   readonly dirs: readonly (readonly [name: string, node: RefTreeNode<T>])[];
   readonly leaves: readonly T[];
   readonly count: number;
+  /** The one remote every ref below belongs to; null when they differ or any has
+   * none. */
+  readonly commonRemote: string | null;
+}
+
+/** What the tree reads from a ref. */
+export interface RefTreeItem {
+  name: string;
+  remote?: string | null;
 }
 
 export type FlatRefTreeRow<T> =
@@ -50,6 +59,8 @@ export type FlatRefTreeRow<T> =
       depth: number;
       expanded: boolean;
       count: number;
+      /** Set only on the folder that stands for a whole remote. */
+      remoteOwner?: string;
     }
   | {
       kind: "leaf";
@@ -75,7 +86,7 @@ const compareFolderNames = (a: string, b: string) =>
 /** Group `items` by `/`-separated prefix segments. Preserves incoming leaf
  * order inside every folder, sorts sibling folders with `numeric: true`, and
  * computes recursive leaf counts once. */
-export function buildRefTree<T extends { name: string }>(items: readonly T[]): RefTreeNode<T> {
+export function buildRefTree<T extends RefTreeItem>(items: readonly T[]): RefTreeNode<T> {
   const root: MutableRefNode<T> = { dirs: new Map(), leaves: [] };
   for (const item of items) {
     const segments = splitSegments(item.name);
@@ -98,17 +109,32 @@ export function buildRefTree<T extends { name: string }>(items: readonly T[]): R
       .map((name) => [name, finalize(node.dirs.get(name)!)] as const);
     const count =
       node.leaves.length + dirs.reduce((total, [, child]) => total + child.count, 0);
-    return { dirs, leaves: node.leaves, count };
+    const remotes = new Set([
+      ...node.leaves.map((leaf) => leaf.remote ?? null),
+      ...dirs.map(([, child]) => child.commonRemote),
+    ]);
+    const commonRemote = remotes.size === 1 ? [...remotes][0] : null;
+    return { dirs, leaves: node.leaves, count, commonRemote };
   };
 
   return finalize(root);
+}
+
+/** The remote a folder stands for, or undefined. Its refs must all belong to one
+ * remote, and its parent must lie outside that remote: `feature` under `origin`
+ * is a branch prefix, not a remote. The name is never split on `/`, because a
+ * remote name can contain one. */
+function remoteOwnerOf(commonRemote: string | null, parentPath: string): string | undefined {
+  if (commonRemote === null) return undefined;
+  const inside = parentPath === commonRemote || parentPath.startsWith(`${commonRemote}/`);
+  return inside ? undefined : commonRemote;
 }
 
 /** Walk `tree` depth-first, folders before direct leaves, collapsing
  * single-child intermediate folder chains (`0` direct leaves + `1` child
  * folder) into one group row. While `filtering` is true, every group is forced
  * open without mutating `collapsed`. */
-export function flattenRefTree<T extends { name: string }>(
+export function flattenRefTree<T extends RefTreeItem>(
   tree: RefTreeNode<T>,
   opts: FlattenRefTreeOptions,
 ): FlatRefTreeRow<T>[] {
@@ -136,6 +162,7 @@ export function flattenRefTree<T extends { name: string }>(
         depth,
         expanded,
         count: dir.count,
+        remoteOwner: rowKind === RowKind.Remote ? remoteOwnerOf(dir.commonRemote, prefix) : undefined,
       });
       if (expanded) walk(dir, depth + 1, path);
     }

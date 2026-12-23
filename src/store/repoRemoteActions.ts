@@ -5,11 +5,15 @@
 // store's `remotes` slice (the panel and account resolution share it) and
 // re-resolves the per-remote bindings, since which accounts apply depends on
 // the remote list; the mutations stay thin (`git remote add/set-url/remove` via
-// the real CLI) and leave the post-write reload + repo `refresh` to the caller,
-// which generation-guards them against a repo switch landing mid-await.
+// the real CLI) and `addRemote` / `setRemoteUrl` leave the post-write reload +
+// repo `refresh` to the caller, which generation-guards them against a repo
+// switch landing mid-await. `saveRemoteConfig` and `removeRemote` reload
+// themselves, because they may also have to drop the old remote's pull requests.
 
 import { api, type RemoteInfo } from "@/lib/api";
 import { t } from "@/lib/i18n";
+import { defaultRemote } from "@/lib/remoteAccounts";
+import { effectiveRemoteInfo } from "@/lib/remoteForge";
 import { useAccounts } from "./accounts";
 import { usePulls } from "./pulls";
 import { readRequestIsCurrent, repoSessionIsCurrent } from "./repoGuards";
@@ -23,6 +27,13 @@ import {
 } from "./repoRequests";
 import type { RepoGet, RepoSet, RepoState } from "./repoTypes";
 import { reconcileRemoteTagsForRemotes } from "./repoTagRemoteStatus";
+
+/** What the pull-request views depend on. HTTPS <-> SSH on one repository keeps
+ * it, so switching protocol does not drop the loaded PRs. */
+const forgeTarget = (remote: Parameters<typeof effectiveRemoteInfo>[0]): string => {
+  const { host, path, provider } = effectiveRemoteInfo(remote);
+  return JSON.stringify([host, path, provider, remote.webUrlOverride ?? null]);
+};
 
 export function createRepoRemoteActions(
   set: RepoSet,
@@ -43,6 +54,16 @@ export function createRepoRemoteActions(
     const { summary } = get();
     if (!summary) throw new Error(t("errors:repo.noRepository"));
     return summary.path;
+  };
+  /** Re-read the repo after a remote changed. One full refresh publishes remotes
+   * and forge together before it loads PRs; `listRemotes()` first would start that
+   * load while `forge` still describes the old remote. It is only the fallback for
+   * a refresh that was deferred or failed, so the panel still shows the new list. */
+  const reloadAfterRemoteChange = async (path: string, session: number) => {
+    if ((await get().refresh()) || !repoSessionIsCurrent(get, path, session)) return;
+    await get()
+      .listRemotes()
+      .catch(() => undefined);
   };
   // `async` so the `repoPath()` guard surfaces as a rejected promise, not a
   // synchronous throw — matching every other store action (callers `await` these
@@ -93,9 +114,24 @@ export function createRepoRemoteActions(
     saveRemoteConfig: async (name, changes) => {
       const path = repoPath();
       const session = publishedRepoSession.current();
+      const current = defaultRemote(get().remotes);
+      const targetChanged =
+        current?.name === name &&
+        forgeTarget(current) !==
+          forgeTarget({
+            fetchUrl: changes.url ?? current.fetchUrl,
+            pushUrl: changes.url ?? current.pushUrl,
+            forgeOverride: changes.forgeConfigChanged ? changes.forgeOverride : current.forgeOverride,
+            webUrlOverride: changes.forgeConfigChanged ? changes.webUrlOverride : current.webUrlOverride,
+          });
       let mayHaveMutated = false;
       const refreshPersisted = async () => {
         if (!mayHaveMutated || !repoSessionIsCurrent(get, path, session)) return;
+        if (targetChanged) {
+          usePulls.getState().reset();
+          await reloadAfterRemoteChange(path, session);
+          return;
+        }
         await get()
           .listRemotes()
           .catch(() => undefined);
@@ -126,6 +162,15 @@ export function createRepoRemoteActions(
       await refreshPersisted();
     },
     probeRemoteForge: async (webUrl) => api.probeRemoteForge(webUrl),
-    removeRemote: async (name) => api.removeRemote(repoPath(), name),
+    removeRemote: async (name) => {
+      const path = repoPath();
+      const session = publishedRepoSession.current();
+      const wasDefault = defaultRemote(get().remotes)?.name === name;
+      const output = await api.removeRemote(path, name);
+      if (!repoSessionIsCurrent(get, path, session)) return output;
+      if (wasDefault) usePulls.getState().reset();
+      await reloadAfterRemoteChange(path, session);
+      return output;
+    },
   };
 }

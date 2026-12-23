@@ -66,6 +66,7 @@
     "gpg": "Firmado con GPG"
   },
   "remotes": {
+    "redactedUrl": "Las credenciales ocultas no se pueden guardar ni convertir. Introduce la URL completa sin contraseña ni token.",
     "mergeRequests": "merge requests",
     "pullRequests": "pull requests",
     "thisHost": "Este host",

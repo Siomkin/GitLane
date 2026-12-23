@@ -876,7 +876,74 @@ describe("BranchNavigator collapsible top-level sections", () => {
   });
 });
 
+describe("BranchNavigator remote entry points", () => {
+  const origin = { name: "origin", fetchUrl: "https://github.com/org/repo.git", pushUrl: "", isDefault: true };
+  const originRefs = ["origin/main", "origin/feature/a", "origin/feature/b"].map((name) =>
+    branch(name, "remote", { remote: "origin" }),
+  );
+  const expectAddForm = () =>
+    expect(useUi.getState()).toMatchObject({
+      navOpen: false,
+      repoSettingsOpen: true,
+      repoSettingsSection: "remotes",
+      repoSettingsRemotesIntent: { kind: "add" },
+    });
+  const openRemotesTab = () => fireEvent.click(screen.getByRole("button", { name: /^Remotes/ }));
+
+  beforeEach(() => {
+    useUi.setState({ repoSettingsOpen: false, repoSettingsRemotesIntent: null });
+    useRepo.setState({ remotes: [origin], branches: [branch("main", "local"), ...originRefs] });
+  });
+
+  it("opens the remote menu on the remote's root folder only", () => {
+    render(<BranchNavigator />);
+    fireEvent.contextMenu(screen.getByRole("button", { name: "Collapse feature (2)" }));
+    expect(useUi.getState().menu).toBeNull();
+
+    fireEvent.contextMenu(screen.getByRole("button", { name: "Collapse origin (3)" }));
+    expect(useUi.getState().menu).toMatchObject({ kind: MenuKind.Remote, state: { remote: "origin" } });
+  });
+
+  it("opens no menu for a folder whose remote is not configured", () => {
+    useRepo.setState({ remotes: [] });
+    render(<BranchNavigator />);
+    fireEvent.contextMenu(screen.getByRole("button", { name: "Collapse origin (3)" }));
+    expect(useUi.getState().menu).toBeNull();
+  });
+
+  it("adds a remote from the All header without collapsing the section", () => {
+    render(<BranchNavigator />);
+    fireEvent.click(screen.getByRole("button", { name: "Add remote…" }));
+    expectAddForm();
+    expect(screen.getByRole("button", { name: "Collapse origin (3)" })).toBeInTheDocument();
+  });
+
+  it("adds a remote from the top of the Remotes tab", () => {
+    render(<BranchNavigator />);
+    openRemotesTab();
+    fireEvent.click(screen.getByRole("button", { name: "Add remote…" }));
+    expectAddForm();
+  });
+
+  it("adds a remote from the empty Remotes tab of a repository with no refs at all", () => {
+    useRepo.setState({ remotes: [], branches: [], graph: { ...graph, commits: [] } });
+    render(<BranchNavigator />);
+    openRemotesTab();
+    expect(screen.getByText("No remotes yet")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Add remote…" }));
+    expectAddForm();
+  });
+});
+
 describe("BranchNavigatorOverlay", () => {
+  it("leaves Escape to Repository settings while that window is open", () => {
+    render(<BranchNavigatorOverlay />);
+    act(() => useUi.setState({ navOpen: true, repoSettingsOpen: true }));
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(useUi.getState().navOpen).toBe(true);
+    act(() => useUi.setState({ repoSettingsOpen: false }));
+  });
+
   it("renders nothing when navOpen is false and a full-height left overlay when true", () => {
     useUi.setState({ navOpen: false });
     const { container, rerender } = render(<BranchNavigatorOverlay />);

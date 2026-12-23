@@ -191,6 +191,7 @@ type RepoSwitchReset = Pick<
   | "conflictMinimized"
   | "conflictTarget"
   | "repoSettingsOpen"
+  | "repoSettingsRemotesIntent"
   | "createBranchOpen"
   | "createBranchStart"
   | "createBranchName"

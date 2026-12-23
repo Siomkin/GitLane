@@ -1,6 +1,7 @@
 {
   "title": "Ветки",
   "navigator": {
+    "addRemote": "Добавить удалённый…",
     "categories": {
       "all": "Все",
       "branches": "Ветки",
@@ -111,6 +112,14 @@
     }
   },
   "menus": {
+    "remote": {
+      "editUrl": "Изменить URL удалённого…",
+      "copyUrl": "Копировать URL удалённого",
+      "copyFetchUrl": "Копировать fetch-URL удалённого",
+      "copyPushUrl": "Копировать push-URL удалённого",
+      "manage": "Управление удалёнными в настройках…",
+      "remove": "Удалить удалённый…"
+    },
     "common": {
       "create": "Создать",
       "compare": "Сравнить",

@@ -66,6 +66,7 @@
     "gpg": "GPG 署名済み"
   },
   "remotes": {
+    "redactedUrl": "伏せ字の認証情報は保存も変換もできません。パスワードやトークンを含まない完全な URL を入力してください。",
     "mergeRequests": "マージリクエスト",
     "pullRequests": "プルリクエスト",
     "thisHost": "このホスト",

@@ -40,6 +40,11 @@ describe("validateCloneUrl", () => {
     expect(validateCloneUrl("https://token:p@ss@git.example.test/owner/repo.git").state).toBe("invalid");
   });
 
+  it("rejects URLs carrying a redacted credential", () => {
+    expect(validateCloneUrl("https://***@github.com/owner/repo.git").state).toBe("invalid");
+    expect(validateCloneUrl("https://git.example.com/owner/repo.git?access_token=***").state).toBe("invalid");
+  });
+
   it("rejects URLs whose derived folder name would escape the parent", () => {
     // Otherwise-wellformed URLs whose leaf is a dot-segment must not be cloneable.
     expect(validateCloneUrl("https://github.com/owner/.").state).toBe("invalid");

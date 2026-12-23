@@ -19,6 +19,7 @@ export const MenuKind = {
   Wip: "wip",
   Tag: "tag",
   Worktree: "worktree",
+  Remote: "remote",
   RepoTab: "repoTab",
   RepoGroup: "repoGroup",
   GraphColumns: "graphColumns",
@@ -97,6 +98,14 @@ export interface WorktreeMenu {
   name: string;
   /** The primary worktree can't be removed — hide that action for it. */
   isMain: boolean;
+}
+
+/** Right-click menu on a configured remote's root folder in the navigator tree. */
+export interface RemoteMenu {
+  x: number;
+  y: number;
+  /** Remote name; it may itself contain `/`. */
+  remote: string;
 }
 
 /** Right-click menu on a repository tab in the title-bar strip: renaming the
@@ -178,6 +187,7 @@ export type OpenMenu =
   | { kind: typeof MenuKind.Wip; state: WipMenu }
   | { kind: typeof MenuKind.Tag; state: TagMenu }
   | { kind: typeof MenuKind.Worktree; state: WorktreeMenu }
+  | { kind: typeof MenuKind.Remote; state: RemoteMenu }
   | { kind: typeof MenuKind.RepoTab; state: RepoTabMenu }
   | { kind: typeof MenuKind.RepoGroup; state: RepoGroupMenu }
   | { kind: typeof MenuKind.GraphColumns; state: GraphColumnsMenu };
@@ -215,6 +225,8 @@ export const wipMenuOf = (s: MenuSlice) => (s.menu?.kind === MenuKind.Wip ? s.me
 export const tagMenuOf = (s: MenuSlice) => (s.menu?.kind === MenuKind.Tag ? s.menu.state : null);
 export const worktreeMenuOf = (s: MenuSlice) =>
   s.menu?.kind === MenuKind.Worktree ? s.menu.state : null;
+export const remoteMenuOf = (s: MenuSlice) =>
+  s.menu?.kind === MenuKind.Remote ? s.menu.state : null;
 export const repoTabMenuOf = (s: MenuSlice) =>
   s.menu?.kind === MenuKind.RepoTab ? s.menu.state : null;
 export const repoGroupMenuOf = (s: MenuSlice) =>

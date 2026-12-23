@@ -1,3 +1,4 @@
+import type { MouseEventHandler } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
@@ -16,6 +17,7 @@ export function TreeGroupRow({
   expanded,
   query = "",
   onToggle,
+  onContextMenu,
 }: {
   label: string;
   count: number;
@@ -23,6 +25,7 @@ export function TreeGroupRow({
   expanded: boolean;
   query?: string;
   onToggle: () => void;
+  onContextMenu?: MouseEventHandler;
 }) {
   const { t } = useTranslation("navigation");
   const tip = useTruncatedTooltip(label);
@@ -38,6 +41,7 @@ export function TreeGroupRow({
           : t("navigator.treeGroup.expandAriaLabel", { label, count })
       }
       onClick={onToggle}
+      onContextMenu={onContextMenu}
       style={{ paddingLeft: 8 + treeIndentPx(depth) }}
       className={cn(
         "relative flex h-[30px] w-full cursor-pointer items-center gap-1.5 rounded-lg pr-2 text-left text-[12.5px] font-medium",

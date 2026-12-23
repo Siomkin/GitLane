@@ -345,6 +345,8 @@
       "remotes": "Удалённый доступ"
     },
     "remotes": {
+      "protocolAria": "Протокол URL",
+      "checkSshPort": "Проверьте порт SSH: перенесён HTTP-порт {{port}}, но для SSH сервер может использовать другой.",
       "title": "Удалённые репозитории",
       "thisRepository": "этого репозитория",
       "subtitleBefore": "Удалённые репозитории Git для",

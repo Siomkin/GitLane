@@ -66,6 +66,7 @@
     "gpg": "GPG signed"
   },
   "remotes": {
+    "redactedUrl": "Redacted credentials cannot be saved or converted. Enter the full URL without a password or token.",
     "mergeRequests": "merge requests",
     "pullRequests": "pull requests",
     "thisHost": "This host",
