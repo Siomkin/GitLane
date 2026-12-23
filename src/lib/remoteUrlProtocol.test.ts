@@ -14,6 +14,7 @@ describe("convertRemoteUrlProtocol", () => {
   it.each([
     ["https://alice@github.com/org/repo.git", "git@github.com:org/repo.git"],
     ["https://github.com/org/repo", "git@github.com:org/repo"],
+    ["https://bitbucket.org/org/repo.git", "git@bitbucket.org:org/repo.git"],
     ["https://gitlab.com/group/sub/repo.git", "git@gitlab.com:group/sub/repo.git"],
     ["https://github.com:443/org/repo.git", "git@github.com:org/repo.git"],
     ["http://git.example.com:80/org/repo.git", "git@git.example.com:org/repo.git"],
@@ -24,6 +25,9 @@ describe("convertRemoteUrlProtocol", () => {
     ["git@github.com:org/repo", "https://github.com/org/repo"],
     ["ssh://git@git.example.com:2222/org/repo.git", "https://git.example.com/org/repo.git"],
     ["ssh://git@[::1]/org/repo.git", "https://[::1]/org/repo.git"],
+    ["ssh://git@ssh.github.com:443/org/repo.git", "https://github.com/org/repo.git"],
+    ["ssh://git@altssh.gitlab.com:443/org/repo.git", "https://gitlab.com/org/repo.git"],
+    ["ssh://git@altssh.bitbucket.org:443/org/repo.git", "https://bitbucket.org/org/repo.git"],
   ])("SSH to HTTPS: %s", (from, to) => expect(toHttps(from)).toEqual({ url: to, carriedPort: null }));
 
   it("carries a non-default port into ssh:// and reports it", () => {
@@ -65,16 +69,19 @@ describe("convertRemoteUrlProtocol", () => {
     "git://git.example.com/org/repo.git",
     "https://dev.azure.com/org/project/_git/repo",
     "git@ssh.dev.azure.com:v3/org/project/repo",
+    "https://tfs.example.com/org/project/_git/repo",
+    "https://bitbucket.example.com/scm/proj/repo.git",
+    "ssh://git@bitbucket.example.com:7999/proj/repo.git",
   ])("cannot convert %j", (url) => {
     expect(toSsh(url)).toBeNull();
     expect(toHttps(url)).toBeNull();
     expect(detectRemoteProtocol(url)).toBeNull();
   });
 
-  it("cannot convert a self-hosted Azure DevOps remote", () => {
-    const url = "https://tfs.example.com/org/project/_git/repo";
-    expect(toSsh(url, { forgeOverride: "azure-devops" })).toBeNull();
-    expect(detectRemoteProtocol(url, { forgeOverride: "azure-devops" })).toBeNull();
+  it.each(["azure-devops", "bitbucket"])("cannot convert a self-hosted remote set to %s", (forgeOverride) => {
+    const url = "https://git.example.com/scm/proj/repo.git";
+    expect(toSsh(url, { forgeOverride })).toBeNull();
+    expect(detectRemoteProtocol(url, { forgeOverride })).toBeNull();
   });
 });
 

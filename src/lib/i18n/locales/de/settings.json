@@ -344,6 +344,7 @@
     },
     "remotes": {
       "protocolAria": "URL-Protokoll",
+      "replacesPushUrl": "Beim Speichern wird auch die separate Push-URL dieses Remotes ersetzt: {{url}}",
       "checkSshPort": "SSH-Port prüfen: Der HTTP-Port {{port}} wurde übernommen, der Server verwendet für SSH möglicherweise einen anderen.",
       "title": "Remotes",
       "thisRepository": "dieses Repository",

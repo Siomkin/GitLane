@@ -29,10 +29,24 @@ import type { RepoGet, RepoSet, RepoState } from "./repoTypes";
 import { reconcileRemoteTagsForRemotes } from "./repoTagRemoteStatus";
 
 /** What the pull-request views depend on. HTTPS <-> SSH on one repository keeps
- * it, so switching protocol does not drop the loaded PRs. */
-const forgeTarget = (remote: Parameters<typeof effectiveRemoteInfo>[0]): string => {
-  const { host, path, provider } = effectiveRemoteInfo(remote);
-  return JSON.stringify([host, path, provider, remote.webUrlOverride ?? null]);
+ * it, so switching protocol does not drop the loaded PRs. Covers both URLs: the
+ * backend reads the fetch URL first, `effectiveRemoteInfo` the push URL. */
+const forgeTarget = (remote: Parameters<typeof effectiveRemoteInfo>[0]): string =>
+  JSON.stringify(
+    [remote.fetchUrl, remote.pushUrl || remote.fetchUrl].map((url) => {
+      const { host, path, provider } = effectiveRemoteInfo({ ...remote, fetchUrl: url, pushUrl: url });
+      return [host, path, provider, remote.webUrlOverride ?? null];
+    }),
+  );
+
+/** Whether the loaded pull requests may come from remote `name`: the default, a
+ * remote the backend matched to the PR repository (`gh repo set-default`), or the
+ * first recognised forge, which the backend falls through to. */
+const mayDrivePulls = ({ remotes, forge }: Pick<RepoState, "remotes" | "forge">, name: string): boolean => {
+  const fallback = defaultRemote(remotes);
+  if (name === fallback?.name || name === forge?.prRemote || forge?.prRemotes?.includes(name)) return true;
+  const ordered = fallback ? [fallback, ...remotes.filter((r) => r !== fallback)] : remotes;
+  return ordered.find((r) => effectiveRemoteInfo(r).provider !== "other")?.name === name;
 };
 
 export function createRepoRemoteActions(
@@ -114,11 +128,13 @@ export function createRepoRemoteActions(
     saveRemoteConfig: async (name, changes) => {
       const path = repoPath();
       const session = publishedRepoSession.current();
-      const current = defaultRemote(get().remotes);
+      const current = get().remotes.find((r) => r.name === name);
       const targetChanged =
-        current?.name === name &&
+        current !== undefined &&
+        mayDrivePulls(get(), name) &&
         forgeTarget(current) !==
           forgeTarget({
+            // `set_remote_url` repoints a separate push URL too.
             fetchUrl: changes.url ?? current.fetchUrl,
             pushUrl: changes.url ?? current.pushUrl,
             forgeOverride: changes.forgeConfigChanged ? changes.forgeOverride : current.forgeOverride,
@@ -165,10 +181,10 @@ export function createRepoRemoteActions(
     removeRemote: async (name) => {
       const path = repoPath();
       const session = publishedRepoSession.current();
-      const wasDefault = defaultRemote(get().remotes)?.name === name;
+      const drovePulls = mayDrivePulls(get(), name);
       const output = await api.removeRemote(path, name);
       if (!repoSessionIsCurrent(get, path, session)) return output;
-      if (wasDefault) usePulls.getState().reset();
+      if (drovePulls) usePulls.getState().reset();
       await reloadAfterRemoteChange(path, session);
       return output;
     },

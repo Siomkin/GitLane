@@ -344,7 +344,7 @@ describe("default remote changes and pull requests", () => {
   });
   const setup = (refresh: () => Promise<boolean>, remotes = [remote()]) => {
     beginPublishedRepoSession();
-    useRepo.setState({ summary, remotes, refresh, loading: false });
+    useRepo.setState({ summary, remotes, refresh, loading: false, forge: null });
     usePulls.setState({ pullRequests: [{ num: 7 }] as never, prsFetchedAt: 1 });
   };
   const save = (name: string, url: string | null, forge?: string) =>
@@ -386,6 +386,31 @@ describe("default remote changes and pull requests", () => {
     await save("upstream", REPO_B);
     await useRepo.getState().removeRemote("upstream");
     expect(prsKept()).toBe(true);
+  });
+
+  it("drops them when the remote that provides them is not the default", async () => {
+    const upstream = remote({ name: "upstream", isDefault: false });
+    const act = [() => save("upstream", REPO_B), () => useRepo.getState().removeRemote("upstream")];
+    for (const run of act) {
+      // `gh repo set-default` picked upstream over a recognised default.
+      setup(async () => true, [remote(), upstream]);
+      useRepo.setState({ forge: { prRemote: "upstream", prRemotes: ["upstream"] } as never });
+      await run();
+      expect(prsKept()).toBe(false);
+
+      // The default is no known forge, so the backend falls through to upstream.
+      const plain = "https://git.example.com/org/repo.git";
+      setup(async () => true, [remote({ fetchUrl: plain, pushUrl: plain }), upstream]);
+      useRepo.setState({ forge: null });
+      await run();
+      expect(prsKept()).toBe(false);
+    }
+  });
+
+  it("drops them when the fetch URL moves to the repository already pushed to", async () => {
+    setup(async () => true, [remote({ pushUrl: REPO_B })]);
+    await save("origin", REPO_B);
+    expect(prsKept()).toBe(false);
   });
 
   it("lists remotes itself when the refresh was deferred", async () => {

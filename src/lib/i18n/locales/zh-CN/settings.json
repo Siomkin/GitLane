@@ -344,6 +344,7 @@
     },
     "remotes": {
       "protocolAria": "URL 协议",
+      "replacesPushUrl": "保存时也会替换此远程仓库单独设置的推送 URL：{{url}}",
       "checkSshPort": "请检查 SSH 端口：已沿用 HTTP 端口 {{port}}，服务器的 SSH 端口可能不同。",
       "title": "远程仓库",
       "thisRepository": "此仓库",

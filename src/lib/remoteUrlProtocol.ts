@@ -33,6 +33,12 @@ interface UrlParts {
 
 const URL_FORM = /^(https?|ssh):\/\/(?:[^/]*@)?(\[[^\]\s]+\]|[^:/\s]+)(?::(\d+))?\/+(.+)$/i;
 const SCP_FORM = /^git@([^:/\s]+):\/*(.+)$/i;
+/** Hosts a forge offers for SSH over port 443; they serve no HTTPS remotes. */
+const HTTPS_HOST: Record<string, string> = {
+  "ssh.github.com": "github.com",
+  "altssh.gitlab.com": "gitlab.com",
+  "altssh.bitbucket.org": "bitbucket.org",
+};
 const DEFAULT_PORT: Record<string, string> = { http: "80", https: "443" };
 
 const splitUrl = (url: string): UrlParts | null => {
@@ -51,13 +57,16 @@ const splitUrl = (url: string): UrlParts | null => {
 };
 
 /** Parts of a URL that can be converted, or null when it cannot: empty, invalid,
- * redacted, `git://`, carrying a query or fragment, or on Azure DevOps, whose
- * HTTPS and SSH paths have different shapes. */
+ * redacted, `git://`, carrying a query or fragment, or on a forge whose HTTPS and
+ * SSH paths have different shapes: Azure DevOps (`/_git/`) and self-hosted
+ * Bitbucket (`/scm/`, and its own SSH port). */
 const convertibleParts = (url: string, forgeOverride?: string | null): UrlParts | null => {
   if (/[?#]/.test(url) || isRedactedRemoteUrl(url)) return null;
   const info = detectRemoteUrl(url);
-  if (!info.valid || info.provider === "azure") return null;
-  if (remoteProviderFromOverride(forgeOverride) === "azure") return null;
+  const provider = remoteProviderFromOverride(forgeOverride) ?? info.provider;
+  if (!info.valid || info.provider === "azure" || provider === "azure") return null;
+  if (info.path?.split("/").includes("_git")) return null;
+  if (provider === "bitbucket" && !/(^|\.)bitbucket\.org$/.test(info.host ?? "")) return null;
   return splitUrl(url);
 };
 
@@ -98,10 +107,11 @@ export const convertRemoteUrlProtocol = (
   const { protocol, host, port, path } = parts;
   if (protocol === target) return { url, carriedPort: null };
 
-  const web = matchingWebRoot(webRoot, host);
+  const webHost = HTTPS_HOST[host.toLowerCase()] ?? host;
+  const web = matchingWebRoot(webRoot, target === RemoteProtocol.Https ? webHost : host);
   const repoPath = stripSubpath(path, web?.subpath);
   if (target === RemoteProtocol.Https) {
-    const base = web ? [web.origin, web.subpath].filter(Boolean).join("/") : `https://${host}`;
+    const base = web ? [web.origin, web.subpath].filter(Boolean).join("/") : `https://${webHost}`;
     return { url: `${base}/${repoPath}`, carriedPort: null };
   }
   // scp form (`git@host:path`) can hold neither a port nor an IPv6 host.

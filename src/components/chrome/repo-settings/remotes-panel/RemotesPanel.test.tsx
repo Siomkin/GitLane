@@ -680,6 +680,24 @@ describe("RemotesPanel protocol switch", () => {
     expect(screen.getByText(/Redacted credentials cannot be saved/)).toBeInTheDocument();
   });
 
+  it("still saves a forge choice while the redacted URL is left alone", async () => {
+    await openEditor("https://***@git.example.com/org/repo.git");
+    fireEvent.change(screen.getByLabelText("Forge type for origin"), { target: { value: "gitea" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(invokeMock).toHaveBeenCalledWith("set_remote_forge_config", expect.objectContaining({ forge: "gitea" })),
+    );
+    expect(invokeMock).not.toHaveBeenCalledWith("set_remote_url", expect.anything());
+  });
+
+  it("warns before a switch replaces a separate push URL", async () => {
+    const pushUrl = "https://github.com/alice/repo.git";
+    await openEditor("https://github.com/org/repo.git", { pushUrl });
+    expect(screen.queryByText(/separate push URL/)).toBeNull();
+    fireEvent.click(protocol("SSH"));
+    expect(screen.getByText(/separate push URL/)).toHaveTextContent(pushUrl);
+  });
+
   it("switches the Add remote form too, inferring a Gitea subpath from the typed URL", async () => {
     routeInvoke(() => Promise.resolve(""));
     render(<RemotesPanel />);

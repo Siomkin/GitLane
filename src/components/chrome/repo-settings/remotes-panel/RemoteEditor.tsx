@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ForgeProbeResult, RemoteInfo } from "@/lib/api";
+import { WarningIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import type { RemoteConfigUpdate } from "@/store/repo";
@@ -63,6 +64,14 @@ export const RemoteEditor = ({
           ariaLabel={t("settings:repoSettings.remotes.urlForAria", { name: remote.name })}
         />
       </RemoteProtocolSwitch>
+      {evaluated.replacesPushUrl && (
+        <p role="status" className="mt-2 flex items-start gap-1.5 text-[12.5px] text-amber-600 dark:text-amber-400">
+          <WarningIcon className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <span className="min-w-0 break-words">
+            {t("settings:repoSettings.remotes.replacesPushUrl", { url: remote.pushUrl })}
+          </span>
+        </p>
+      )}
       <RemoteForgeConfigFields
         remoteName={remote.name}
         forgeValue={forge}

@@ -344,6 +344,7 @@
     },
     "remotes": {
       "protocolAria": "Protocolo de la URL",
+      "replacesPushUrl": "Al guardar también se reemplaza la URL de push independiente de este remoto: {{url}}",
       "checkSshPort": "Comprueba el puerto SSH: se ha conservado el puerto HTTP {{port}} y el servidor puede usar otro para SSH.",
       "title": "Remotos",
       "thisRepository": "este repositorio",

@@ -22,8 +22,22 @@ The remote URL editor and Add remote form SHALL display a protocol selector (HTT
 - **THEN** an error toast is shown, the inline editor remains open, and the converted SSH URL stays in the input
 
 #### Scenario: Empty, invalid, or unsupported URL disables the protocol selector
-- **WHEN** the URL input is empty, malformed, contains a query string or fragment, uses `git://`, or points to an Azure DevOps remote (cloud host or `azure-devops` forge override) whose HTTPS and SSH path schemas differ
+- **WHEN** the URL input is empty, malformed, contains a query string or fragment, uses `git://`, or points to a forge whose HTTPS and SSH path schemas differ: Azure DevOps (cloud host, `azure-devops` forge override, or a `_git` path segment) or self-hosted Bitbucket
 - **THEN** neither protocol option is selected and the selector is disabled
+
+#### Scenario: SSH-over-443 hosts convert to the forge's HTTPS host
+- **GIVEN** the URL input is `ssh://git@ssh.github.com:443/org/repo.git`
+- **WHEN** the user selects HTTPS in the protocol selector
+- **THEN** the URL input updates to `https://github.com/org/repo.git`
+
+### Requirement: The editor warns before replacing a separate push URL
+
+Saving a new URL repoints a remote's separate push URL as well. When the URL input was changed on a remote whose push URL differs from its fetch URL, the editor SHALL warn that saving replaces the push URL and name that URL.
+
+#### Scenario: Protocol switch on a remote with a separate push URL
+- **GIVEN** `origin` fetches from `https://github.com/org/repo.git` and pushes to `https://github.com/alice/repo.git`
+- **WHEN** the user selects SSH in the protocol selector
+- **THEN** a warning says that saving also replaces the push URL `https://github.com/alice/repo.git`
 
 ### Requirement: An unedited protocol toggle is reversible
 
@@ -89,12 +103,13 @@ A draft Web URL override SHALL affect conversion only when its hostname equals t
 
 ### Requirement: Redacted remote URLs cannot be converted or persisted
 
-A remote URL containing a redacted credential placeholder (`***` as the username, password, or token query parameter value) MUST be marked invalid in the remote editors with a message explaining why, and MUST disable protocol switching and saving. It MUST be rejected as a clone URL and by git write-operand validation so the placeholder is never written to `.git/config`.
+A remote URL containing a redacted credential placeholder (`***` as the username, password, or token query parameter value) MUST be marked invalid in the remote editors with a message explaining why, and MUST disable protocol switching and saving that URL. Forge settings SHALL stay savable while the URL is unedited. It MUST be rejected as a clone URL and by git write-operand validation so the placeholder is never written to `.git/config`.
 
 #### Scenario: Token-in-username redacted URL is blocked from conversion and saving
 - **GIVEN** a repository remote whose legacy token URL was redacted on read to `https://***@github.com/org/repo.git`
 - **WHEN** the user opens its inline editor
-- **THEN** the editor explains that redacted credentials cannot be saved or converted, the HTTPS/SSH selector is disabled, and Save is disabled until the user replaces the URL with a clean one
+- **THEN** the editor explains that redacted credentials cannot be saved or converted, the HTTPS/SSH selector is disabled, and Save stays disabled for the URL until the user replaces it with a clean one
+- **AND** changing only the forge type or Web URL can still be saved, without writing the remote URL
 
 #### Scenario: Redacted placeholder is rejected at the write boundary
 - **WHEN** a write operation attempts to set or add a remote URL containing `https://***@github.com/org/repo.git`, `https://github.com/org/repo.git?oauth_access_token=***`, or `https://github.com/org/repo.git?ACCESS_TOKEN=***`
@@ -116,10 +131,15 @@ Rejecting redacted input MUST NOT change how an already configured remote is cla
 
 ### Requirement: Changing or removing the default remote resets provider and pull-request state
 
-When the user saves a new URL or forge configuration for the repository's default remote that changes its effective host, repository path, or forge — or removes the default remote — GitLane SHALL reset pull-request lists and per-PR caches before refreshing repository forge state so cached pull-request data from the previous remote is never retained, including when the new remote fails to load or does not support pull requests.
+When the user removes a remote that provides pull requests, or saves a change to its effective host, repository path, or forge, GitLane SHALL clear pull-request lists and per-PR caches before refreshing, even if the new remote fails to load or has no pull-request support. Such a remote is the default, matches the resolved pull-request repository, or is the first on a recognised forge.
 
 #### Scenario: Repointing default remote to a different repository resets and reloads PRs cleanly
 - **GIVEN** the repository's default remote `origin` points to `https://github.com/org/repo-a.git` with pull requests and PR details already loaded
 - **WHEN** the user edits `origin` to `git@github.com:org/repo-b.git` and saves
 - **THEN** prior pull-request lists and per-PR caches from `org/repo-a` are cleared before reloading against `org/repo-b`
 - **AND** if loading PRs for `org/repo-b` fails or `org/repo-b` uses an unsupported forge, `org/repo-a`'s pull requests are not retained on screen
+
+#### Scenario: Repointing a non-default remote that provides the pull requests
+- **GIVEN** `origin` is the default remote and `gh repo set-default` selected `upstream`
+- **WHEN** the user repoints or removes `upstream`
+- **THEN** the loaded pull requests are cleared before reloading

@@ -344,6 +344,7 @@
     },
     "remotes": {
       "protocolAria": "Protocole de l’URL",
+      "replacesPushUrl": "L’enregistrement remplace aussi l’URL de push distincte de ce remote : {{url}}",
       "checkSshPort": "Vérifiez le port SSH : le port HTTP {{port}} a été conservé, mais le serveur peut en utiliser un autre pour SSH.",
       "title": "Remotes",
       "thisRepository": "ce dépôt",
