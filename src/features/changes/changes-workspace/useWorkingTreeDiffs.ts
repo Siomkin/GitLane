@@ -11,6 +11,7 @@ import { api, type FileDiff, type WorkingChanges } from "@/lib/api";
 import { useLazyDiffs } from "@/hooks/useLazyDiffs";
 import { useUi } from "@/store/ui";
 import { deriveReviewRows, rowPathsKey, KEY_SEP } from "./changesReviewModel";
+import { ChangeSource } from "@/store/repoTypes";
 
 const NO_OPEN_FILES: Record<string, boolean> = {};
 
@@ -75,7 +76,7 @@ export function useWorkingTreeDiffs(changes: WorkingChanges, repoPath: string | 
       if (!open[row.path]) continue;
       pending.push({
         key: row.key,
-        fetch: () => api.fileDiff(repoPath, row.path, row.source === "staged", undefined, diffWhitespace),
+        fetch: () => api.fileDiff(repoPath, row.path, row.source === ChangeSource.Staged, undefined, diffWhitespace),
       });
     }
     ensure(pending);

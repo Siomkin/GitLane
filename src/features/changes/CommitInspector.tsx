@@ -21,6 +21,7 @@ import { sortForView } from "./workingChangesModel";
 import { SearchIcon } from "@/components/ui/icons";
 import { canRestoreCommittedFile } from "./committedFileMenu";
 import { useInspectorCommit } from "./useInspectorCommit";
+import { ChangeSource } from "@/store/repoTypes";
 
 /** Inspector for a selected commit — metadata, the (collapsible) message,
  * author block, and the list of changed files with a "review all" entry. */
@@ -53,7 +54,7 @@ export function CommitInspector() {
   );
   const centerView = useCenterView();
   const activePath = activeCommittedFilePath(centerView, selectedFile);
-  const cursorPath = selectedFile?.source === "commit" ? selectedFile.path : null;
+  const cursorPath = selectedFile?.source === ChangeSource.Commit ? selectedFile.path : null;
 
   if (!selectedOid) {
     return (

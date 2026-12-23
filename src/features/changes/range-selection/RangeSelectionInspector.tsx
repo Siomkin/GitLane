@@ -17,6 +17,7 @@ import { sortForView } from "@/features/changes/workingChangesModel";
 import { SelectionViewToggle } from "./SelectionViewToggle";
 import { rangeDisclosure, rangeDisplay, selectedCommitsInRange } from "./rangeSelection";
 import { useRangeFiles } from "./useRangeFiles";
+import { ChangeSource } from "@/store/repoTypes";
 
 /** Inspector for the range view of a multi-commit selection (issue #692): the
  * **accumulated** diff between the picked endpoints — `base..head`, every
@@ -63,7 +64,7 @@ export function RangeSelectionInspector({ base, head }: { base: string; head: st
       : null;
   const centerView = useCenterView();
   const activePath = activeCommittedFilePath(centerView, selectedFile);
-  const cursorPath = selectedFile?.source === "commit" ? selectedFile.path : null;
+  const cursorPath = selectedFile?.source === ChangeSource.Commit ? selectedFile.path : null;
   const displayFiles = useMemo(() => sortForView(files, view, sort), [files, view, sort]);
 
   const reviewAll = () => {

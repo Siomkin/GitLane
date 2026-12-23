@@ -8,7 +8,6 @@ import type { FileChange, FileDiff, WorkingChanges } from "@/lib/api";
 import { fileWriteGuard } from "@/lib/advancedRepoState";
 import { cn } from "@/lib/cn";
 import { basename, dirname } from "@/lib/paths";
-import type { ChangeSource } from "@/store/repo";
 import { FileIcon } from "@/components/ui/FileIcon";
 import { StatusPill } from "@/components/ui/StatusBadge";
 import { ChangeCounts } from "@/components/ui/ChangeCounts";
@@ -17,6 +16,7 @@ import { BinaryDiff } from "@/features/review/BinaryDiff";
 import { emptyDiffNotice } from "@/features/review/diffRows";
 import { TriStateCheckbox } from "@/components/ui/TriStateCheckbox";
 import { workSurface } from "./changesReviewModel";
+import { ChangeSource } from "@/store/repoTypes";
 
 export function ReviewFileSection({
   file,
@@ -43,7 +43,7 @@ export function ReviewFileSection({
   onContextMenu?: (e: MouseEvent) => void;
 }) {
   const { t } = useTranslation("changes");
-  const staged = source === "staged";
+  const staged = source === ChangeSource.Staged;
   const disabledReason = fileWriteGuard(file, changes);
   return (
     <section className="border-b border-black/5 dark:border-white/5">

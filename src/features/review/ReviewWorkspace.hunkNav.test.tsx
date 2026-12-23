@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { DiffHunk, DiffLine, FileDiff } from "@/lib/api";
 import { DiffWhitespace } from "@/lib/ui";
@@ -119,7 +119,6 @@ describe("ReviewWorkspace hunk navigation", () => {
     const scroller = screen.getByTestId("review-unified-scroll");
     expect(container.textContent).not.toContain("hunk1line0");
 
-    fireEvent.click(screen.getByRole("button", { name: "Next difference" }));
     expect(container.textContent).toContain("hunk0line0");
 
     fireEvent.click(screen.getByRole("button", { name: "Next difference" }));
@@ -162,44 +161,85 @@ describe("ReviewWorkspace hunk navigation", () => {
     const scroller = screen.getByTestId("review-split-scroll");
 
     fireEvent.click(screen.getByRole("button", { name: "Next difference" }));
-    fireEvent.click(screen.getByRole("button", { name: "Next difference" }));
     await waitFor(() => expect(container.textContent).toContain("hunk1line0"));
     expect(scroller.scrollTop).toBeGreaterThan(0);
   });
 
-  it("steps between changed blocks in whole-file mode instead of always jumping to line 1", async () => {
-    const lines: DiffLine[] = Array.from({ length: 240 }, (_, i) => {
-      if (i === 5) {
-        return { kind: "add", oldNo: null, newNo: i + 1, content: "wholeChangeFirst" };
-      }
-      if (i === 180) {
-        return { kind: "add", oldNo: null, newNo: i + 1, content: "wholeChangeSecond" };
-      }
-      return { kind: "ctx", oldNo: i + 1, newNo: i + 1, content: `ctxLine${i}` };
-    });
-    useRepo.setState({
-      fileDiff: {
-        path: "src/whole.ts",
-        status: "M",
-        add: 2,
-        del: 0,
-        binary: false,
-        truncated: false,
-        wholeFile: true,
-        hunks: [{ header: "@@ -1,240 +1,240 @@", lines }],
+  /** 600 lines whose only changes sit at 300 and 500, `shift` lines lower. */
+  const wholeDiff = (shift = 0): FileDiff => ({
+    path: "src/multi.ts",
+    status: "M",
+    add: 2,
+    del: 0,
+    binary: false,
+    truncated: false,
+    wholeFile: true,
+    hunks: [
+      {
+        header: "@@ -1,600 +1,600 @@",
+        lines: Array.from({ length: 600 + shift }, (_, i): DiffLine => {
+          if (i === 300 + shift) return { kind: "add", oldNo: null, newNo: i + 1, content: "wholeChangeFirst" };
+          if (i === 500 + shift) return { kind: "add", oldNo: null, newNo: i + 1, content: "wholeChangeSecond" };
+          return { kind: "ctx", oldNo: i + 1, newNo: i + 1, content: `ctxLine${i}.` };
+        }),
       },
-    });
-    useUi.setState({ diffWholeFile: true });
+    ],
+  });
+  const scrollToTop = (scroller: HTMLElement) => {
+    scroller.scrollTop = 0;
+    fireEvent.scroll(scroller);
+  };
 
+  it.each(["unified", "split"] as const)(
+    "opens a whole file on its first change and steps to the second (%s)",
+    async (diffMode) => {
+      useRepo.setState({ fileDiff: wholeDiff() });
+      useUi.setState({ diffWholeFile: true, diffMode });
+      const { container } = render(<ReviewWorkspace />);
+      await waitFor(() => expect(container.textContent).toContain("wholeChangeFirst"));
+      expect(container.textContent).not.toContain("ctxLine0.");
+      expect(document.body).toHaveFocus();
+
+      fireEvent.click(screen.getByRole("button", { name: "Next difference" }));
+      await waitFor(() => expect(container.textContent).toContain("wholeChangeSecond"));
+    },
+  );
+
+  it("lands again after a display-mode toggle and after a repo tab switch", async () => {
     const { container } = render(<ReviewWorkspace />);
+    act(() => {
+      useUi.setState({ diffWholeFile: true });
+      useRepo.setState({ fileDiff: null, diffLoading: true });
+    });
+    act(() => useRepo.setState({ fileDiff: wholeDiff(), diffLoading: false }));
+    await waitFor(() => expect(container.textContent).toContain("wholeChangeFirst"));
+
+    scrollToTop(screen.getByTestId("review-unified-scroll"));
+    await waitFor(() => expect(container.textContent).not.toContain("wholeChangeFirst"));
+    act(() => useRepo.setState((s) => ({ summary: { ...s.summary!, path: "/other" } })));
+    await waitFor(() => expect(container.textContent).toContain("wholeChangeFirst"));
+  });
+
+  it("stays put when a background refresh shifts the first change", async () => {
+    useRepo.setState({ fileDiff: wholeDiff() });
+    useUi.setState({ diffWholeFile: true });
+    const { container } = render(<ReviewWorkspace />);
+    await waitFor(() => expect(container.textContent).toContain("wholeChangeFirst"));
     const scroller = screen.getByTestId("review-unified-scroll");
-    expect(container.textContent).not.toContain("wholeChangeSecond");
+    scrollToTop(scroller);
+    await waitFor(() => expect(container.textContent).toContain("ctxLine0."));
 
-    fireEvent.click(screen.getByRole("button", { name: "Next difference" }));
-    expect(container.textContent).toContain("wholeChangeFirst");
+    act(() => useRepo.setState({ fileDiff: wholeDiff(2) }));
+    expect(scroller.scrollTop).toBe(0);
+    expect(container.textContent).not.toContain("wholeChangeFirst");
+  });
 
-    fireEvent.click(screen.getByRole("button", { name: "Next difference" }));
-    await waitFor(() => expect(container.textContent).toContain("wholeChangeSecond"));
-    expect(scroller.scrollTop).toBeGreaterThan(0);
+  it("does not scroll a diff without changed lines", () => {
+    const diff = wholeDiff();
+    diff.hunks[0].lines = diff.hunks[0].lines.filter((line) => line.kind === "ctx");
+    useRepo.setState({ fileDiff: diff });
+    useUi.setState({ diffWholeFile: true });
+    render(<ReviewWorkspace />);
+    expect(screen.getByTestId("review-unified-scroll").scrollTop).toBe(0);
   });
 });

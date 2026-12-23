@@ -3,7 +3,7 @@ import { t } from "@/lib/i18n";
 import { isRemoteLocator } from "@/lib/paths";
 import { countLines, FILE_VIEW_MAX_LINES } from "@/lib/lineEndings";
 import { useUi } from "./ui";
-import type { FileViewState, RepoSet, RepoGet } from "./repoTypes";
+import { ChangeSource, type FileViewState, type RepoGet, type RepoSet } from "./repoTypes";
 import { invalidateFileDiffReconciles } from "./repoFileDiff";
 
 export function inlineEditActions(set: RepoSet, get: RepoGet, invalidateView: () => void) {
@@ -11,7 +11,7 @@ export function inlineEditActions(set: RepoSet, get: RepoGet, invalidateView: ()
     async openInlineDiffEdit(path: string, source: "index" | "head") {
       const { summary, selectedFile, fileView } = get();
       if (!summary || isRemoteLocator(summary.path) || fileView || selectedFile?.path !== path ||
-          selectedFile.source === "commit" || (source === "index" && selectedFile.source !== "unstaged")) return;
+          selectedFile.source === ChangeSource.Commit || (source === "index" && selectedFile.source !== ChangeSource.Unstaged)) return;
       const pending: FileViewState = {
         surface: "diff",
         baselineSource: source,

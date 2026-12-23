@@ -16,14 +16,13 @@ import {
   type ExpandDirection,
   type GapExpansion,
 } from "./contextExpand";
+import { ChangeSource } from "@/store/repoTypes";
 
 /** Hard cap matching markdown preview (2 MiB) so context expansion never blocks the webview. */
 const MAX_CONTEXT_TEXT_BYTES = 2 * 1024 * 1024;
 
 export type ContextSource =
-  | "unstaged"
-  | "staged"
-  | "commit"
+  | ChangeSource
   | { kind: "selection"; commits: readonly string[]; whitespace: DiffWhitespace };
 
 function splitFileLines(text: string): string[] {
@@ -78,7 +77,7 @@ export function useContextExpand({
     file.status !== "D" &&
     file.status !== "U" &&
     file.hunks.length > 0 &&
-    (source === "unstaged" || !!file.newOid || isComposedSelection);
+    (source === ChangeSource.Unstaged || !!file.newOid || isComposedSelection);
 
   const fileKey = `${repoPath ?? ""}\u0000${sourceKey(source)}\u0000${file.path}\u0000${file.newOid ?? ""}\u0000${file.hunks.length}\u0000${file.hunks[0]?.header ?? ""}\u0000${file.newLineCount ?? ""}`;
 
@@ -189,7 +188,7 @@ export function useContextExpand({
         : api
             .readBinaryBlob(
               repoPath,
-              source === "unstaged" ? { file: file.path } : { oid: file.newOid },
+              source === ChangeSource.Unstaged ? { file: file.path } : { oid: file.newOid },
               MAX_CONTEXT_TEXT_BYTES,
             )
             .then((blob) => (blob.base64 == null ? null : splitFileLines(decodeBase64Text(blob.base64))));

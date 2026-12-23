@@ -25,6 +25,74 @@ export function createCompareActions(
   | "swapCompare"
   | "closeCompare"
 > {
+  /** Fetch and publish one file's diff. `quiet` (a background refresh) leaves
+   * the diff on screen without a spinner until the new one lands, unless a
+   * load was already showing one; on failure it simply stays. */
+  const loadCompareDiff = async (path: string, full: boolean, quiet: boolean): Promise<void> => {
+    const { summary, compare } = get();
+    if (!summary || !compare) return;
+    const { base, head } = compare;
+    const repoPath = summary.path;
+    const { diffWhitespace: whitespace, diffWholeFile: wholeFile } = useUi.getState();
+    const generation = compareGen.claimDiff();
+    const fresh = () => {
+      const cur = get().compare;
+      return (
+        generation === compareGen.diffGeneration() &&
+        get().summary?.path === repoPath &&
+        cur?.base === base &&
+        cur.head === head &&
+        cur.selectedPath === path &&
+        useUi.getState().diffWhitespace === whitespace &&
+        useUi.getState().diffWholeFile === wholeFile
+      );
+    };
+    set((state) => ({
+      fileSelectionRequestId: state.fileSelectionRequestId + 1,
+      diffLoading: false,
+      compare: state.compare
+        ? {
+            ...state.compare,
+            selectedPath: path,
+            selectedDiff:
+              state.compare.selectedPath === path ? state.compare.selectedDiff : null,
+            diffFull: full,
+            diffLoading: !(
+              quiet &&
+              !state.compare.diffLoading &&
+              state.compare.selectedPath === path &&
+              state.compare.selectedDiff
+            ),
+            diffError: null,
+          }
+        : null,
+    }));
+    try {
+      const selectedDiff = await api.compareFileDiff(
+        repoPath,
+        base,
+        head,
+        path,
+        full,
+        whitespace,
+        wholeFile,
+      );
+      if (!fresh()) return;
+      set((state) => ({
+        compare: state.compare ? { ...state.compare, selectedDiff, diffLoading: false } : null,
+      }));
+    } catch (e) {
+      if (!fresh()) return;
+      // A per-file diff failure stays in diffError so the changed-files list
+      // (loaded from compare_refs) remains visible.
+      set((state) => ({
+        compare: state.compare
+          ? { ...state.compare, diffLoading: false, diffError: String(e) }
+          : null,
+      }));
+    }
+  };
+
   return {
     openCompare: async ({ base, head, baseLabel, headLabel, scope, title }) => {
       const { summary } = get();
@@ -99,65 +167,7 @@ export function createCompareActions(
       }
     },
 
-    selectCompareFile: async (path, full = false) => {
-      const { summary, compare } = get();
-      if (!summary || !compare) return;
-      const { base, head } = compare;
-      const repoPath = summary.path;
-      const { diffWhitespace: whitespace, diffWholeFile: wholeFile } = useUi.getState();
-      const generation = compareGen.claimDiff();
-      const fresh = () => {
-        const cur = get().compare;
-        return (
-          generation === compareGen.diffGeneration() &&
-          get().summary?.path === repoPath &&
-          cur?.base === base &&
-          cur.head === head &&
-          cur.selectedPath === path &&
-          useUi.getState().diffWhitespace === whitespace &&
-          useUi.getState().diffWholeFile === wholeFile
-        );
-      };
-      set((state) => ({
-        fileSelectionRequestId: state.fileSelectionRequestId + 1,
-        diffLoading: false,
-        compare: state.compare
-          ? {
-              ...state.compare,
-              selectedPath: path,
-              selectedDiff:
-                state.compare.selectedPath === path ? state.compare.selectedDiff : null,
-              diffFull: full,
-              diffLoading: true,
-              diffError: null,
-            }
-          : null,
-      }));
-      try {
-        const selectedDiff = await api.compareFileDiff(
-          repoPath,
-          base,
-          head,
-          path,
-          full,
-          whitespace,
-          wholeFile,
-        );
-        if (!fresh()) return;
-        set((state) => ({
-          compare: state.compare ? { ...state.compare, selectedDiff, diffLoading: false } : null,
-        }));
-      } catch (e) {
-        if (!fresh()) return;
-        // A per-file diff failure stays in diffError so the changed-files list
-        // (loaded from compare_refs) remains visible.
-        set((state) => ({
-          compare: state.compare
-            ? { ...state.compare, diffLoading: false, diffError: String(e) }
-            : null,
-        }));
-      }
-    },
+    selectCompareFile: (path, full = false) => loadCompareDiff(path, full, false),
 
     refreshCompare: async () => {
       const { summary, compare } = get();
@@ -168,12 +178,10 @@ export function createCompareActions(
       // The refreshed file list defines the selected diff's snapshot too. Stop
       // an older diff from landing while this newer list read is still pending.
       compareGen.invalidateDiff();
-      // The invalidated diff can no longer clear its own spinner. Keep the last
-      // good diff visible while the list refresh runs; a winning list result
-      // starts a fresh selected-file request (and spinner) below.
-      set((state) => ({
-        compare: state.compare ? { ...state.compare, diffLoading: false } : null,
-      }));
+      const invalidated = compareGen.diffGeneration();
+      // An invalidated load can no longer clear its own `diffLoading`. Leave it
+      // up: every outcome below restarts or clears it, so a load the user asked
+      // for never looks finished early.
       const fresh = () => {
         const cur = get().compare;
         return (
@@ -207,8 +215,8 @@ export function createCompareActions(
         if (stillThere) {
           // Endpoints may be moving branch/ref names, not immutable object ids;
           // equal file stats do not prove equal content. Every winning refresh
-          // therefore re-fetches the selected diff.
-          if (fresh()) void get().selectCompareFile(selectedPath);
+          // therefore re-fetches the selected diff, keeping "Show full diff".
+          if (fresh()) void loadCompareDiff(selectedPath, Boolean(get().compare?.diffFull), true);
         } else if (!selectedPath) {
           // Nothing selected (or selection cleared): land on the first file if any.
           const first = result.files[0]?.path ?? null;
@@ -227,7 +235,17 @@ export function createCompareActions(
           }
         }
       } catch {
-        // A best-effort background refresh: leave the prior view in place on error.
+        // A best-effort background refresh: leave the prior view in place on
+        // error, but restart the diff load it invalidated (a newer one is fine).
+        const cur = get().compare;
+        if (
+          fresh() &&
+          compareGen.diffGeneration() === invalidated &&
+          cur?.diffLoading &&
+          cur.selectedPath
+        ) {
+          void loadCompareDiff(cur.selectedPath, Boolean(cur.diffFull), false);
+        }
       }
     },
 

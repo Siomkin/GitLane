@@ -10,6 +10,7 @@ import { useIsRemoteRepo } from "@/hooks/useIsRemoteRepo";
 import { useWorkspaceEscape } from "@/hooks/useWorkspaceEscape";
 import { selectFileGuarded } from "@/store/guardedExits";
 import { useRepo } from "@/store/repo";
+import { ChangeSource } from "@/store/repoTypes";
 import { InlineSplitDiffEditor } from "./inline-edit/InlineSplitDiffEditor";
 import { COMMIT_DIFF_ROUTE, commitDiffRouteFromRepo } from "@/store/selection";
 import { useUi } from "@/store/ui";
@@ -35,6 +36,7 @@ import { useWorkingTreeFilePresence } from "./useWorkingTreeFilePresence";
 export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
   const { t } = useTranslation("review");
   const fileDiff = useRepo((state) => state.fileDiff);
+  const fileDiffFull = useRepo((state) => state.fileDiffFull);
   const diffLoading = useRepo((state) => state.diffLoading);
   const selectedFile = useRepo((state) => state.selectedFile);
   const applyHunk = useRepo((state) => state.applyHunk);
@@ -87,24 +89,24 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
   // `hunkPatchUnavailableReason`'s call; here only the write guard withholds
   // the controls outright.
   const changeFile =
-    selectedFile && selectedFile.source !== "commit"
+    selectedFile && selectedFile.source !== ChangeSource.Commit
       ? changes[selectedFile.source].find((f) => f.path === selectedFile.path)
       : undefined;
   const writeGuard = fileWriteGuard(changeFile, changes);
   const hunkAction: HunkActionApi | null =
-    selectedFile && selectedFile.source !== "commit" && !writeGuard
+    selectedFile && selectedFile.source !== ChangeSource.Commit && !writeGuard
       ? {
           source: selectedFile.source,
           onApply: (hunkIndex: number, expectedHeader: string, expectedBody: string) =>
             applyHunk(
               selectedFile.path,
-              selectedFile.source === "staged",
+              selectedFile.source === ChangeSource.Staged,
               hunkIndex,
               expectedHeader,
               expectedBody,
             ),
           onApplyLine: (hunkIndex: number, lineIndex: number, line: DiffLine) =>
-            applyLine(selectedFile.path, selectedFile.source === "staged", hunkIndex, lineIndex, line),
+            applyLine(selectedFile.path, selectedFile.source === ChangeSource.Staged, hunkIndex, lineIndex, line),
         }
       : null;
 
@@ -121,7 +123,7 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
   // working-tree path directly (8,000-byte binary-sniff cap) instead of
   // trusting historical diff status or the untracked/non-ignored file listing.
   const isIncludeView =
-    !!onBack && !!selectedFile && selectedFile.source !== "commit" && changesView === ChangesView.Include;
+    !!onBack && !!selectedFile && selectedFile.source !== ChangeSource.Commit && changesView === ChangesView.Include;
   const unstagedEntry = selectedFile
     ? changes.unstaged.find((f) => f.path === selectedFile.path)
     : undefined;
@@ -129,7 +131,7 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
     ? changes.staged.find((f) => f.path === selectedFile.path)
     : undefined;
   const stagedDeletionWithoutUnstaged =
-    selectedFile?.source === "staged" &&
+    selectedFile?.source === ChangeSource.Staged &&
     !unstagedEntry &&
     (stagedEntry?.status === "D" || (!stagedEntry && fileDiff?.status === "D"));
   const needsDiskProbe =
@@ -137,7 +139,7 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
     !!selectedFile &&
     !remote &&
     !fileDiff?.binary &&
-    (selectedFile.source === "commit" || stagedDeletionWithoutUnstaged);
+    (selectedFile.source === ChangeSource.Commit || stagedDeletionWithoutUnstaged);
   const { status: diskPresence, verifyNow } = useWorkingTreeFilePresence(
     repoPath,
     selectedFile?.path ?? null,
@@ -152,7 +154,18 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
     !diffLoading &&
     navTargets.length > 0 &&
     !(markdown && mdView === "preview");
-  const hunkNav = useHunkNavigation(fileDiff, navTargets.length, showHunkNav);
+  // What the user chose to look at, never `fileDiff` identity: a watcher refresh
+  // replaces that object and must not land on the first change again.
+  const landingKey = [
+    repoPath,
+    selectedFile?.path,
+    selectedFile?.source,
+    surface,
+    diffWholeFile,
+    diffWhitespace,
+    fileDiffFull,
+  ].join("\0");
+  const hunkNav = useHunkNavigation(landingKey, navTargets.length, showHunkNav, { landOnFirst: true });
   const hunkFocus = resolveFocusTarget(navTargets, hunkNav.index, hunkNav.requestId);
 
   // Changes tab, Include view: a working-tree file shows its HEAD-to-working-tree
@@ -196,15 +209,15 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
     !(markdown && mdView === "preview");
   const effectiveHunkAction = showingWhole ? null : hunkAction;
   const contextSource: ContextSource =
-    selectedFile?.source === "staged"
-      ? "staged"
-      : selectedFile?.source === "unstaged"
-        ? "unstaged"
+    selectedFile?.source === ChangeSource.Staged
+      ? ChangeSource.Staged
+      : selectedFile?.source === ChangeSource.Unstaged
+        ? ChangeSource.Unstaged
         : route.kind === COMMIT_DIFF_ROUTE.WorkingUnion
-          ? "unstaged"
+          ? ChangeSource.Unstaged
           : route.kind === COMMIT_DIFF_ROUTE.Selection
             ? { kind: "selection", commits: route.commits, whitespace: diffWhitespace }
-            : "commit";
+            : ChangeSource.Commit;
 
   // Edit hands the file to the Files-tab editor, which always reads the current
   // working tree. When a disk probe is required, wait for its result before
@@ -217,7 +230,7 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
     stagingGroupBy === StagingGroupBy.TrackedUntracked &&
     !!unstagedEntry &&
     !!stagedEntry &&
-    (selectedFile?.source === "unstaged" || selectedFile?.source === "staged");
+    (selectedFile?.source === ChangeSource.Unstaged || selectedFile?.source === ChangeSource.Staged);
 
   const editDisabledReason = remote
     ? i18nT("errors:files.remoteReadOnly")
@@ -238,7 +251,7 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
     selectedFile && !fileDiff?.binary
       ? () => {
           const targetPath = selectedFile.path;
-          if (selectedFile.source === "unstaged") {
+          if (selectedFile.source === ChangeSource.Unstaged) {
             void useRepo.getState().openInlineDiffEdit(targetPath, "index");
             return;
           }
@@ -266,7 +279,7 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
         mdView={mdView}
         onMdViewChange={setMdView}
         onBack={back}
-        inline={selectedFile?.source === "unstaged"}
+        inline={selectedFile?.source === ChangeSource.Unstaged}
         onEdit={openInEditor}
         editDisabled={!!editDisabledReason}
         editDisabledReason={editDisabledReason}
@@ -282,8 +295,8 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
           >
             {(
               [
-                ["unstaged", t("diffSide.unstaged")],
-                ["staged", t("diffSide.staged")],
+                [ChangeSource.Unstaged, t("diffSide.unstaged")],
+                [ChangeSource.Staged, t("diffSide.staged")],
               ] as const
             ).map(([side, label]) => {
               const active = selectedFile.source === side;

@@ -7,7 +7,7 @@
 import { api } from "@/lib/api";
 import { repoSessionIsCurrent } from "./repoGuards";
 import { publishedRepoSession } from "./repoRequests";
-import type { RepoGet, RepoSet } from "./repoTypes";
+import { ChangeSource, type RepoGet, type RepoSet } from "./repoTypes";
 import { requestLease } from "@/store/requestLease";
 
 const selectionUnionGeneration = requestLease();
@@ -95,7 +95,7 @@ export function reconcileWorkingUnion(set: RepoSet, get: RepoGet, repoPath: stri
       // The open file's diff came from the range; the committed union is a
       // different diff, so drop it rather than leave worktree content on screen.
       fileSelectionRequestId: s.fileSelectionRequestId + 1,
-      ...(s.selectedFile?.source === "commit" ? { selectedFile: null, fileDiff: null, diffLoading: false } : {}),
+      ...(s.selectedFile?.source === ChangeSource.Commit ? { selectedFile: null, fileDiff: null, diffLoading: false } : {}),
     }));
     void loadSelectionUnion(set, get, repoPath, union.commits, null);
     return;
@@ -108,7 +108,7 @@ export function reconcileWorkingUnion(set: RepoSet, get: RepoGet, repoPath: stri
     fileSelectionRequestId: requestId,
     diffLoading: oid !== null,
     // The open file's diff came from the compare; it no longer has a source.
-    ...(s.selectedFile?.source === "commit" ? { selectedFile: null, fileDiff: null } : {}),
+    ...(s.selectedFile?.source === ChangeSource.Commit ? { selectedFile: null, fileDiff: null } : {}),
   }));
   if (!oid) return;
   const repoSession = publishedRepoSession.current();

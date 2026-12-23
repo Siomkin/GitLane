@@ -11,7 +11,14 @@ import type {
   OperationKind,
   RepoFileContent,
 } from "@/lib/api";
-export type ChangeSource = "unstaged" | "staged" | "commit";
+export const ChangeSource = {
+  Unstaged: "unstaged",
+  Staged: "staged",
+  Commit: "commit",
+} as const;
+export type ChangeSource = (typeof ChangeSource)[keyof typeof ChangeSource];
+/** A working-tree bucket: a change source that is not a commit. */
+export type WorkingChangeSource = Exclude<ChangeSource, typeof ChangeSource.Commit>;
 
 /** Startup restoration has its own phase so the no-repository onboarding is
  * only shown after the persisted session has genuinely resolved. */

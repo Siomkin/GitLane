@@ -15,12 +15,14 @@ import { focusRing } from "@/lib/ui";
 import { useIsRemoteRepo } from "@/hooks/useIsRemoteRepo";
 import { selectFileGuarded as selectFile } from "@/store/guardedExits";
 import { useRepo } from "@/store/repo";
+import { ChangeSource } from "@/store/repoTypes";
 import { useUi } from "@/store/ui";
 import { TriStateCheckbox } from "@/components/ui/TriStateCheckbox";
 import { includeRows } from "@/features/changes/includeList";
 import { BinaryDiff } from "@/features/review/BinaryDiff";
 import {
   canHandleDifferenceShortcut,
+  resolveFocusTarget,
   useDifferenceNavShortcut,
 } from "@/features/review/diff-hunk-nav";
 import { emptyDiffNotice } from "@/features/review/diffRows";
@@ -32,9 +34,11 @@ import { workSurface } from "@/features/review/reviewSurface";
 import { IncludeToolbar } from "./IncludeToolbar";
 import {
   countsLabel,
+  DifferenceEdge,
   differenceCounts,
   differenceStartingAt,
   filePosition,
+  navigationTargets,
   neighbourFile,
   revertUnavailableReason,
   stepDifference,
@@ -43,9 +47,12 @@ import {
 import { useFileDifferences } from "./useFileDifferences";
 
 type Nav = {
-  path: string;
+  /** The landing key (file + display mode) this position belongs to. */
+  key: string;
   index: number | null;
-  edge: "first" | "last" | null;
+  edge: DifferenceEdge | null;
+  /** Grows with every navigation, so a refresh never scrolls but a step does. */
+  requestId: number;
 };
 
 const FILE_NAV = SHORTCUTS.find((s) => s.id === ShortcutId.DiffFileNav);
@@ -79,40 +86,53 @@ export function IncludeReview({
   const rows = useMemo(() => includeRows(changes), [changes]);
   const order = useMemo(() => rows.map((r) => r.path), [rows]);
   const [busy, setBusy] = useState(false);
-  const [nav, setNav] = useState<Nav>({ path, index: null, edge: null });
+  const landingKeyOf = (target: string) => [repoPath, target, wholeFile, diffWhitespace].join("\0");
+  const landingKey = landingKeyOf(path);
+  const [nav, setNav] = useState<Nav>({ key: landingKey, index: null, edge: DifferenceEdge.First, requestId: 1 });
+  const [prevLandingKey, setPrevLandingKey] = useState(landingKey);
+  // Another file or display mode lands on its first difference, unless
+  // `openFile` already chose where. Adjusted during render so a stale position
+  // is never painted.
+  if (prevLandingKey !== landingKey) {
+    setPrevLandingKey(landingKey);
+    if (nav.key !== landingKey) {
+      setNav({ key: landingKey, index: null, edge: DifferenceEdge.First, requestId: nav.requestId + 1 });
+    }
+  }
 
   const differences = data?.differences ?? [];
-  const current = nav.path === path ? nav : { path, index: null, edge: null };
-  const index =
-    current.edge && data
-      ? differences.length === 0
-        ? null
-        : current.edge === "first"
-          ? 0
-          : differences.length - 1
-      : current.index != null && current.index < differences.length
-        ? current.index
-        : null;
-  const focused = index != null ? differences[index] : null;
+  const targets = useMemo(() => navigationTargets(data), [data]);
+  const last = targets.length - 1;
+  const here = nav.key === landingKey && last >= 0;
+  // Fix the position to a number once the file's targets are known, and to the
+  // last one when a refresh leaves fewer, so later refreshes cannot move it.
+  // With no targets (also a failed read) the position is kept.
+  if (here && (nav.edge !== null || (nav.index ?? 0) > last)) {
+    setNav({ ...nav, index: nav.edge === DifferenceEdge.First ? 0 : last, edge: null });
+  }
+  const index = here ? nav.index : null;
 
   const run = (write: () => Promise<void>) => {
     setBusy(true);
     void write().finally(() => setBusy(false));
   };
 
-  const openFile = (target: string, edge: Nav["edge"]) => {
-    const source = rows.find((r) => r.path === target)?.source === "staged" ? "staged" : "unstaged";
-    setNav({ path: target, index: null, edge });
+  const openFile = (target: string, edge: DifferenceEdge) => {
+    const source =
+      rows.find((r) => r.path === target)?.source === ChangeSource.Staged
+        ? ChangeSource.Staged
+        : ChangeSource.Unstaged;
+    setNav({ key: landingKeyOf(target), index: null, edge, requestId: nav.requestId + 1 });
     void selectFile(target, source);
   };
   const onFile = (step: 1 | -1) => {
     const target = neighbourFile(order, path, step);
-    if (target) openFile(target, null);
+    if (target) openFile(target, DifferenceEdge.First);
   };
   const onDifference = (step: 1 | -1) => {
-    const next = stepDifference(differences.length, index, step);
+    const next = stepDifference(targets.length, index, step);
     if (next.kind === "here") {
-      setNav({ path, index: next.index, edge: null });
+      setNav({ key: landingKey, index: next.index, edge: null, requestId: nav.requestId + 1 });
       return;
     }
     const target = neighbourFile(order, path, step);
@@ -200,8 +220,8 @@ export function IncludeReview({
   // Asked for the whole file but the backend fell back to hunks (too long).
   const tooLong = wholeFile && !!data && !data.wholeFile && diff?.status !== "U";
   const showingWhole = !!data?.wholeFile;
-  const surface = workSurface("unstaged");
-  const focus = focused ? { hunkIndex: focused.hunkIndex, lineIndex: focused.lineStart } : null;
+  const surface = workSurface(ChangeSource.Unstaged);
+  const focus = resolveFocusTarget(targets, index, nav.requestId);
 
   return (
     <main className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-black/5 bg-white shadow-sm dark:border-white/5 dark:bg-neutral-800">
@@ -246,7 +266,7 @@ export function IncludeReview({
         <BinaryDiff
           diff={diff}
           className="min-h-0 flex-1 overflow-auto"
-          contextSource="unstaged"
+          contextSource={ChangeSource.Unstaged}
         />
       ) : diff.hunks.length === 0 ? (
         <EmptyDiff
@@ -266,7 +286,7 @@ export function IncludeReview({
           hideHunkHeaders={showingWhole}
           dimContext={showingWhole}
           repoPath={repoPath}
-          contextSource="unstaged"
+          contextSource={ChangeSource.Unstaged}
           sideLabels={[
             headOid ? t("include.headWithOid", { oid: headOid.slice(0, 7) }) : t("include.head"),
             t("include.workingTree"),
@@ -282,7 +302,7 @@ export function IncludeReview({
           hideHunkHeaders={showingWhole}
           dimContext={showingWhole}
           repoPath={repoPath}
-          contextSource="unstaged"
+          contextSource={ChangeSource.Unstaged}
         />
       )}
     </main>

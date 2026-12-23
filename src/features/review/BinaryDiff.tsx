@@ -12,6 +12,7 @@ import { binaryFileKind, changeVerb, formatBytes, formatDelta } from "@/lib/bina
 import { api, type FileDiff } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { useRepo } from "@/store/repo";
+import { ChangeSource } from "@/store/repoTypes";
 import { FileIcon } from "@/components/ui/FileIcon";
 import type { ContextSource } from "./useContextExpand";
 
@@ -23,7 +24,7 @@ type BlobSource = { oid?: string; file?: string; revision?: string };
 export const BinaryDiff = ({
   diff,
   className,
-  contextSource = "commit",
+  contextSource = ChangeSource.Commit,
 }: {
   diff: FileDiff;
   className?: string;
@@ -97,7 +98,7 @@ const imageSources = (
 ): { before: BlobSource | null; after: BlobSource | null } => {
   const before = diff.oldOid ? { oid: diff.oldOid } : null;
   const after =
-    diff.newOid && contextSource !== "unstaged"
+    diff.newOid && contextSource !== ChangeSource.Unstaged
       ? { oid: diff.newOid }
       : diff.newSize != null
         ? { file: diff.path, revision: diff.newOid }

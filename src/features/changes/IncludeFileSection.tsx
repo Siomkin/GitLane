@@ -7,6 +7,7 @@ import { ChangedFileList, filterFilesByName } from "./file-list";
 import { includeRows } from "./includeList";
 import { useIncludeActions } from "./useIncludeActions";
 import { sortForView } from "./workingChangesModel";
+import type { WorkingChangeSource } from "@/store/repoTypes";
 
 /** The Include view's single list: every changed path once, with a three-state
  * checkbox that stages or unstages the whole file (or folder). Uses the folder
@@ -33,7 +34,7 @@ export function IncludeFileSection({
   cursorPath?: string | null;
   /** Path of the row whose context menu is open, or null. */
   menuPath: string | null;
-  onSelect: (path: string, source: "unstaged" | "staged") => void;
+  onSelect: (path: string, source: WorkingChangeSource) => void;
   onContextMenu: (path: string, staged: boolean, e: MouseEvent) => void;
   onDirContextMenu: (dirPath: string, e: MouseEvent) => void;
 }) {

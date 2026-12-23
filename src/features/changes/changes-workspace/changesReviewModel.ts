@@ -4,8 +4,8 @@
 // require mounting the component.
 
 import type { FileChange, WorkingChanges } from "@/lib/api";
-import type { ChangeSource } from "@/store/repo";
 import { workSurface } from "@/features/review/reviewSurface";
+import { ChangeSource } from "@/store/repoTypes";
 
 /** One review row: the entry to show for a path, the source its diff comes
  * from, and its cache key within the current snapshot. */
@@ -22,7 +22,7 @@ export interface ReviewRow {
 // The constructor lives in reviewSurface.ts (the one module that owns the notes
 // join key); re-exported here for the changes feature's callers.
 export { workSurface };
-export const WORK_SURFACES = [workSurface("unstaged"), workSurface("staged")];
+export const WORK_SURFACES = [workSurface(ChangeSource.Unstaged), workSurface(ChangeSource.Staged)];
 
 /** NUL — the store's key-separator idiom (it appears in no path or status).
  * Built with fromCharCode instead of a unicode escape so tooling can never
@@ -60,7 +60,7 @@ export function deriveReviewRows(changes: WorkingChanges): ReviewRow[] {
     // Show the working-tree entry while anything is still unstaged;
     // otherwise the file is fully staged.
     const file = unstagedEntry ?? stagedEntry!;
-    const source: ChangeSource = stagedEntry && !unstagedEntry ? "staged" : "unstaged";
+    const source: ChangeSource = stagedEntry && !unstagedEntry ? ChangeSource.Staged : ChangeSource.Unstaged;
     return { path, file, source, key: diffKey(source, file) };
   });
 }

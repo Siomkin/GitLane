@@ -4,7 +4,13 @@
 
 import { api } from "@/lib/api";
 import { fileWriteGuard, findGuardedFile } from "@/lib/advancedRepoState";
-import type { RepoGet, RepoSet, RepoState } from "@/store/repoTypes";
+import {
+  ChangeSource,
+  type RepoGet,
+  type RepoSet,
+  type RepoState,
+  type WorkingChangeSource,
+} from "@/store/repoTypes";
 import {
   captureFileSelection,
   captureOwner,
@@ -33,8 +39,8 @@ async function reselectAfterPatch(
   const refreshed = await refreshIfCurrent(get, owner);
   if (!refreshed || !fileSelectionIsCurrent(get, fileSelection)) return;
   const { changes } = get();
-  const preferred: "unstaged" | "staged" = staged ? "staged" : "unstaged";
-  const fallback: "unstaged" | "staged" = staged ? "unstaged" : "staged";
+  const preferred: WorkingChangeSource = staged ? ChangeSource.Staged : ChangeSource.Unstaged;
+  const fallback: WorkingChangeSource = staged ? ChangeSource.Unstaged : ChangeSource.Staged;
   if (changes[preferred].some((file) => file.path === path)) {
     await get().reselectFile(path, preferred);
   } else if (changes[fallback].some((file) => file.path === path)) {
@@ -77,7 +83,7 @@ export function createStagingActions(
           await refreshIfCurrent(get, owner) &&
           fileSelectionIsCurrent(get, fileSelection)
         ) {
-          await get().reselectFile(path, "staged");
+          await get().reselectFile(path, ChangeSource.Staged);
         }
       } catch (e) {
         toastWriteError(get, owner, e, () => get().stageFile(path));
@@ -98,7 +104,7 @@ export function createStagingActions(
           await refreshIfCurrent(get, owner) &&
           fileSelectionIsCurrent(get, fileSelection)
         ) {
-          await get().reselectFile(path, "unstaged");
+          await get().reselectFile(path, ChangeSource.Unstaged);
         }
       } catch (e) {
         toastWriteError(get, owner, e, () => get().unstageFile(path));

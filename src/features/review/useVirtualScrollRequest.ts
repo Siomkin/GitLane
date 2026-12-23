@@ -14,6 +14,14 @@ export function useVirtualScrollRequest<TScroll extends Element, TItem extends E
 ): void {
   const defer = options?.defer ?? false;
   const lastConsumedKeyRef = useRef<number | string | null>(null);
+  // StrictMode's remount makes the virtualizer drop the scroll it is still
+  // correcting for measured row heights, so let the second mount ask again.
+  useEffect(
+    () => () => {
+      lastConsumedKeyRef.current = null;
+    },
+    [],
+  );
   const scrollToLatestTarget = useEffectEvent(() => {
     if (requestKey == null || lastConsumedKeyRef.current === requestKey) return;
     if (targetIndex == null || targetIndex < 0) return;

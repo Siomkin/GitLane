@@ -4,7 +4,12 @@
 
 import type { RepoGraph } from "@/lib/api";
 import { workingRange } from "./selection";
-import type { RepoState, SelectedFile, SelectionDiffState } from "./repoTypes";
+import {
+  ChangeSource,
+  type RepoState,
+  type SelectedFile,
+  type SelectionDiffState,
+} from "./repoTypes";
 
 export interface RefreshSelectionOwner {
   requestId: number;
@@ -172,7 +177,7 @@ export function reconcileGraphSelection({
                 fileSelectionRequestId: publishedSelectionRequestId,
                 commitFiles: [],
                 diffLoading: selectionCommitToLoad !== null,
-                ...(liveSelection.selectedFile?.source === "commit"
+                ...(liveSelection.selectedFile?.source === ChangeSource.Commit
                   ? { selectedFile: null, fileDiff: null }
                   : {}),
               }
