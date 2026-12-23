@@ -9,7 +9,7 @@ This change surfaces remote management directly from the navigator and graph rem
 ## Scope & Process Boundary
 
 - **GitHub Issue:** #817
-- **Processes touched:** Frontend (`src/`) plus a small Rust operand-validation hardening in `src-tauri/src/git/write/operands.rs` so redacted `***` URLs cannot be written back to `.git/config`.
+- **Processes touched:** Frontend (`src/`) plus a small Rust operand-validation hardening in `src-tauri/src/git/write/operands.rs` so redacted `***` URLs cannot be written back to `.git/config`. This is the only departure from the issue's "no backend changes" first version.
 - **IPC changes:** None. Reuses the existing `list_remotes`, `add_remote`, `set_remote_url`, `set_remote_forge_config`, and `remove_remote` commands verbatim.
 
 ## What Changes
@@ -19,7 +19,7 @@ This change surfaces remote management directly from the navigator and graph rem
    - Menu items (shown only for configured remotes):
      - **Edit remote URL…** — closes the menu and floating navigator overlay, and opens Repository settings → Remotes targeted at that remote's inline `RemoteEditor` (scrolled into view after expansion, URL focused).
      - **Add remote…** — closes the menu and floating navigator overlay, and opens Repository settings → Remotes with `AddRemoteForm` expanded (scrolled into view after expansion, name focused).
-     - **Copy URL** (or **Copy fetch URL** + **Copy push URL** when distinct, omitted when empty or redacted).
+     - **Copy remote URL** (or **Copy remote fetch URL** + **Copy remote push URL** when distinct, omitted when empty or redacted).
      - **Manage remotes in settings…** — closes the menu and floating navigator overlay, and opens Repository settings → Remotes.
      - **Remove remote…** (danger group, `RemoteContextMenu` only) — reuses the existing confirm dialog and a single shared store-owned `removeRemote` + refresh/PR-reset flow.
    - Wire `RemoteContextMenu` onto Tree-mode remote root folder rows (`TreeGroupRow`), deriving the owning remote from leaf `BranchInfo.remote` values rather than splitting `path` on `/` (supporting remote names containing `/` and single-child collapsed chains).
@@ -32,14 +32,14 @@ This change surfaces remote management directly from the navigator and graph rem
 
 3. **HTTPS ⇄ SSH protocol toggle in `RemoteEditor` and `AddRemoteForm`**
    - Extend `src/components/ui/SegmentedControl.tsx` to support `value: T | null` (unselected state) and `disabled?: boolean` (blocking clicks and arrow-key changes).
-   - Add a cycle-free leaf `src/lib/remoteUrlRedaction.ts` and a pure protocol-conversion module `src/lib/remoteUrlProtocol.ts` (keeping `src/lib/remotes.ts` within the 400-line ceiling and `bun run cycles` acyclic) that converts between HTTP(S) and SSH while preserving host, path, and `.git` suffix presence/absence, dropping HTTPS `user@`, formatting bracketed IPv6 hosts in both directions, using `ssh://git@host:port/path` for explicit ports or IPv6 hosts, applying/stripping only an explicit matching draft Gitea/Forgejo reverse-proxy `webUrl` override subpath, and returning `null` for empty/invalid/redacted/query-or-fragment/unsupported (`git://`, cloud or self-hosted Azure DevOps) URLs.
-   - Render the HTTPS / SSH `SegmentedControl` beside the URL field in `RemoteEditor` and `AddRemoteForm`, rewriting the input immediately on toggle (user can still edit before saving) and showing a non-default port check hint when an explicit HTTP port is carried into `ssh://`.
+   - Add a cycle-free leaf `src/lib/remoteUrlRedaction.ts` and a pure protocol-conversion module `src/lib/remoteUrlProtocol.ts` (keeping `src/lib/remotes.ts` within the 400-line ceiling and `bun run cycles` acyclic) that converts between HTTP(S) and SSH while preserving host, path, and `.git` suffix presence/absence, dropping HTTPS `user@` and default ports, formatting bracketed IPv6 hosts in both directions, using `ssh://git@host:port/path` for explicit non-default ports or IPv6 hosts, handling Gitea/Forgejo reverse-proxy subpaths, and returning `null` for empty/invalid/redacted/query-or-fragment/unsupported (`git://`, cloud or self-hosted Azure DevOps) URLs.
+   - Render the HTTPS / SSH `SegmentedControl` beside the URL field in `RemoteEditor` and `AddRemoteForm`, rewriting the input immediately on toggle (user can still edit before saving), restoring the exact previous URL when toggled back unedited, and showing a non-default port check hint when an explicit HTTP port is carried into `ssh://`.
 
-4. **Redacted `***` and query-token URL protection (frontend + Rust operand guard)**
-   - Reject redacted credential markers (`https://***@host/...`, `https://user:***@host/...`) and token query parameters (`*access_token=`, `*private_token=`, case-insensitive, both redacted `***` and raw) in both `src/lib/remoteUrlRedaction.ts` (wired into `httpUrlHasPassword` / `detectRemoteUrl`) and `src-tauri/src/git/write/operands.rs` (`ensure_url_has_no_credentials`, reusing `crate::redact`'s query-token matcher) so redacted or query-token URLs can never be converted or written back to `.git/config`.
+4. **Redacted `***` URL protection (frontend + Rust operand guard)**
+   - Reject redacted credential markers (`https://***@host/...`, `https://user:***@host/...`, and `*access_token=***` / `*private_token=***`, case-insensitive) in the remote editors, the protocol converter, clone URL validation, and `ensure_url_has_no_credentials` in `src-tauri/src/git/write/operands.rs`. `detectRemoteUrl` is unchanged, so remotes that already work keep their provider, account, and transport auth.
 
 5. **PR cache freshness on default remote host/path/forge change or removal**
-   - Reset `usePulls` before awaiting the repo refresh whenever the default remote's effective host, path, or forge config changes (or the default remote is removed), preventing stale PR lists, per-PR cached details, stack badges, or in-flight detail loads from a previous host/repo from leaking onto the new remote or surviving a failed fetch.
+   - Reset `usePulls` before awaiting the repo refresh whenever the default remote's effective host, path, or forge config changes (or the default remote is removed), and let the full refresh publish remotes and forge together, preventing stale PR lists, per-PR cached details, stack badges, or in-flight detail loads from a previous host/repo from leaking onto the new remote or surviving a failed fetch.
 
 ## Capabilities
 
@@ -49,7 +49,7 @@ This change surfaces remote management directly from the navigator and graph rem
 ### Modified Capabilities
 - `refs/navigator`: Remote folder right-click context menu in Tree mode, remote-level actions on remote-tracking branch menus (navigator rows and graph pills), and "Add remote…" entry points in the Remotes section/tab/empty state.
 - `chrome/settings-navigation`: Deep-linking into Repository settings → Remotes targeting a specific remote's inline editor or expanding the Add remote form, with one-shot consumption and clean reset on close/repo switch.
-- `accounts/transport`: HTTPS ⇄ SSH protocol switching in remote editors, pure URL protocol conversion rules (ports, `.git` suffix, Gitea/Forgejo subpath, IPv6, unsupported schemes), and rejecting redacted `***` URLs from conversion and persistence.
+- `accounts/transport`: HTTPS ⇄ SSH protocol switching in remote editors, pure URL protocol conversion rules (ports, `.git` suffix, Gitea/Forgejo subpath, IPv6, lossless toggle-back, unsupported schemes), and rejecting redacted `***` URLs from conversion and persistence.
 
 ## Non-goals
 
@@ -58,11 +58,12 @@ This change surfaces remote management directly from the navigator and graph rem
 - Adding new Tauri commands, new IPC payloads, or new JS/Rust dependencies.
 - Listing configured remotes that have zero remote-tracking branches as synthetic rows in the branch navigator.
 - Auto-probing remote SSH port numbers over the network.
+- Rejecting raw (unredacted) query tokens. `ensure_url_has_no_credentials` also guards clone and leased force-push, so that would break remotes that work today; it needs its own change.
 
 ## Secrets, Auth & IPC Risk
 
 - **No provider tokens in JS/Zustand:** Protocol switching only rewrites the non-secret remote URL string in local component draft state; no secrets cross IPC or enter stores. Only `approve_https_credential`, `save_provider_token`, and `answer_ssh_prompt` remain allowed to receive user-entered secrets.
-- **Redacted URL write-back prevention:** `list_remotes` already runs `redact_url_credentials`, which emits `***` for passwords, secret-like usernames (`https://***@host/o/r.git`), and token query parameters. Previously `https://***@host/o/r.git` bypassed both frontend validation and Rust `ensure_url_has_no_credentials`. Closing both gaps guarantees redacted URLs stay un-savable and un-convertible until replaced with a clean URL.
+- **Redacted URL write-back prevention:** `list_remotes` already runs `redact_url_credentials`, which emits `***` for passwords, secret-like usernames (`https://***@host/o/r.git`), and token query parameters. Previously `https://***@host/o/r.git` and `?access_token=***` bypassed both frontend validation and Rust `ensure_url_has_no_credentials`. Closing both gaps guarantees redacted URLs stay un-savable and un-convertible until replaced with a clean URL.
 - **Per-remote account unbinding:** Switching an HTTPS remote to SSH drops `user@` from the URL; after `set_remote_url` succeeds, `listRemotes()` → `syncRepoAccount(path)` automatically re-derives per-remote auth from git config so the SSH remote no longer carries an HTTPS username binding.
 
 ## Impact
