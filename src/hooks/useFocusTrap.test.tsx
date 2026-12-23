@@ -57,6 +57,17 @@ describe("useFocusTrap", () => {
     expect(screen.getByRole("button", { name: "first" })).toHaveFocus();
   });
 
+  it("keeps focus on the container when it has nothing focusable", () => {
+    function Empty() {
+      const ref = useRef<HTMLDivElement>(null);
+      useFocusTrap(true, ref);
+      return <div ref={ref} role="dialog" tabIndex={-1} aria-label="empty" />;
+    }
+    render(<Empty />);
+    expect(fireEvent.keyDown(document.activeElement!, { key: "Tab" })).toBe(false);
+    expect(screen.getByRole("dialog", { name: "empty" })).toHaveFocus();
+  });
+
   it("does nothing while inactive", () => {
     render(<Trapped active={false} />);
     expect(screen.getByRole("button", { name: "first" })).not.toHaveFocus();

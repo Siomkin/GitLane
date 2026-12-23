@@ -20,6 +20,7 @@ import {
   WarningIcon,
   WebhookIcon,
 } from "@/components/ui/icons";
+import { PopoverContent } from "@/components/ui/popover";
 import { ForgeIcon } from "@/components/chrome/forges";
 import { PopoverLinkRow } from "./PopoverLinkRow";
 import type { PopoverIconKey, ProviderPopoverModel } from "./model";
@@ -112,11 +113,12 @@ export const ProviderPopover = ({
   );
 
   return (
-    // Non-modal disclosure region (matches the branch navigator's lightweight
-    // popover): the trigger owns `aria-expanded`, dismissal is outside-click /
-    // Escape via useDismiss, and Tab flows through the rows in DOM order. No
-    // `role="dialog"` — that would promise focus-trapping this doesn't do.
-    <div className="absolute right-0 top-[calc(100%+6px)] z-50 w-[306px] overflow-hidden rounded-xl border border-black/10 bg-white shadow-[0_18px_44px_-8px_rgba(0,0,0,0.38)] dark:border-white/10 dark:bg-neutral-800">
+    <PopoverContent
+      align="end"
+      aria-label={model.title}
+      positionerClassName="z-50"
+      className="w-[306px] overflow-hidden rounded-xl border border-black/10 bg-white shadow-[0_18px_44px_-8px_rgba(0,0,0,0.38)] dark:border-white/10 dark:bg-neutral-800"
+    >
       {/* HEADER — a link to the repo on its host, or a static panel. */}
       {model.headHref ? (
         <button
@@ -256,6 +258,6 @@ export const ProviderPopover = ({
           <span className="flex-1 truncate text-left">{t("provider.manageRemotes")}</span>
         </button>
       </div>
-    </div>
+    </PopoverContent>
   );
 };

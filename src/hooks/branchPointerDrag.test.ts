@@ -215,7 +215,7 @@ describe("branchPointerDrag", () => {
     expect(useUi.getState().draggingFrom).toBeNull();
   });
 
-  it("Escape cancels a live drag ahead of document capture listeners (e.g. BranchNavigator useDismiss)", () => {
+  it("Escape cancels a live drag ahead of document capture listeners (e.g. BranchNavigatorOverlay)", () => {
     const documentEscape = vi.fn((e: KeyboardEvent) => e.stopPropagation());
     document.addEventListener("keydown", documentEscape, true);
     try {

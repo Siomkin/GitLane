@@ -148,7 +148,7 @@ describe("PrHeaderActions merge", () => {
     await userEvent.click(screen.getByTitle("More actions"));
     // Close is a setPrState write — it must not start concurrently with the
     // in-flight approval.
-    expect(screen.getByText("Close pull request").closest("button")).toBeDisabled();
+    expect(screen.getByRole("menuitem", { name: "Close pull request" })).toHaveAttribute("aria-disabled", "true");
   });
 
   it("shows a spinner on the overflow Checkout while the checkout is in flight", async () => {
@@ -328,13 +328,13 @@ describe("PrHeaderActions merge options", () => {
 
     await userEvent.click(screen.getByText("Merge"));
     await userEvent.click(screen.getByText("Delete branch after merge"));
-    expect(screen.getByRole("checkbox")).not.toBeChecked();
+    expect(screen.getByRole("menuitemcheckbox")).not.toBeChecked();
 
     view.rerender(<PrHeaderActions key={second.num} pr={second} />);
     expect(screen.queryByText("Squash and merge")).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByText("Merge"));
-    expect(screen.getByRole("checkbox")).toBeChecked();
+    expect(screen.getByRole("menuitemcheckbox")).toBeChecked();
   });
 });
 

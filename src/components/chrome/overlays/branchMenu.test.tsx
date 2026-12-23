@@ -981,7 +981,7 @@ describe("BranchContextMenu", () => {
     render(<BranchContextMenu />);
 
     openGroup("Danger zone");
-    expect(screen.getByRole("menuitem", { name: "Delete feature" })).toBeDisabled();
+    expect(screen.getByRole("menuitem", { name: "Delete feature" })).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByText("Checked out in the main worktree.")).toBeInTheDocument();
     expect(screen.queryByRole("menuitem", { name: "Delete feature & worktree…" })).not.toBeInTheDocument();
     // Opening the worktree the branch lives in stays a promoted quick action.

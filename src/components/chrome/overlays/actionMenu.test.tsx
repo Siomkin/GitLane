@@ -454,7 +454,7 @@ describe("ActionMenu", () => {
 
     expandReset();
     const hardRow = screen.getByRole("menuitem", { name: "Hard — discard changes" });
-    expect(hardRow).toBeDisabled();
+    expect(hardRow).toHaveAttribute("aria-disabled", "true");
     expect(hardRow).toHaveAccessibleDescription("Check out feature first for hard reset");
 
     fireEvent.click(hardRow);
@@ -501,7 +501,7 @@ describe("ActionMenu", () => {
       });
     });
 
-    expect(screen.getByRole("menuitem", { name: /Reset feature to main/ })).toBeDisabled();
+    expect(screen.getByRole("menuitem", { name: /Reset feature to main/ })).toHaveAttribute("aria-disabled", "true");
     expect(screen.queryByRole("menuitem", { name: "Soft — keep changes staged" })).not.toBeInTheDocument();
   });
 
@@ -764,8 +764,8 @@ describe("ActionMenu", () => {
 
     const rebase = screen.getByRole("menuitem", { name: /Rebase feature onto main/ });
     const reset = screen.getByRole("menuitem", { name: /Reset feature to main/ });
-    expect(rebase).toBeEnabled();
-    expect(reset).toBeDisabled();
+    expect(rebase).not.toHaveAttribute("aria-disabled", "true");
+    expect(reset).toHaveAttribute("aria-disabled", "true");
     expect(reset).toHaveTextContent("feature is checked out in worktree repo-feature");
 
     // Clicking the disabled Reset op does nothing — no checkout is attempted.
@@ -773,7 +773,7 @@ describe("ActionMenu", () => {
     expect(checkoutBranch).not.toHaveBeenCalled();
 
     // Merge checks out the *target* (main), which is free, so it stays enabled.
-    expect(screen.getByRole("menuitem", { name: /Merge feature into main/ })).toBeEnabled();
+    expect(screen.getByRole("menuitem", { name: /Merge feature into main/ })).not.toHaveAttribute("aria-disabled", "true");
   });
 
   it("disables Merge when the drop-target branch lives in another worktree", () => {
@@ -786,11 +786,11 @@ describe("ActionMenu", () => {
     render(<ActionMenu />);
 
     const merge = screen.getByRole("menuitem", { name: /Merge feature into main/ });
-    expect(merge).toBeDisabled();
+    expect(merge).toHaveAttribute("aria-disabled", "true");
     expect(merge).toHaveTextContent("main is checked out in worktree repo-main");
 
     // Rebasing/resetting the dragged branch checks out feature (free) — enabled.
-    expect(screen.getByRole("menuitem", { name: /Rebase feature onto main/ })).toBeEnabled();
+    expect(screen.getByRole("menuitem", { name: /Rebase feature onto main/ })).not.toHaveAttribute("aria-disabled", "true");
   });
 
   it("keeps fast-forward enabled when the dragged branch lives in another worktree", async () => {
@@ -815,10 +815,10 @@ describe("ActionMenu", () => {
     render(<ActionMenu />);
 
     const ff = await screen.findByRole("menuitem", { name: /Fast-forward feature to main/ });
-    expect(ff).toBeEnabled();
+    expect(ff).not.toHaveAttribute("aria-disabled", "true");
     // Rebase delegates to the owning worktree; Reset still requires checkout here.
-    expect(screen.getByRole("menuitem", { name: /Rebase feature onto main/ })).toBeEnabled();
-    expect(screen.getByRole("menuitem", { name: /Reset feature to main/ })).toBeDisabled();
+    expect(screen.getByRole("menuitem", { name: /Rebase feature onto main/ })).not.toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("menuitem", { name: /Reset feature to main/ })).toHaveAttribute("aria-disabled", "true");
   });
 
   it("keeps rebase enabled and guards reset of the dragged branch when dropped on a commit", () => {
@@ -837,8 +837,8 @@ describe("ActionMenu", () => {
     });
     render(<ActionMenu />);
 
-    expect(screen.getByRole("menuitem", { name: /Rebase feature onto deadbee/ })).toBeEnabled();
-    expect(screen.getByRole("menuitem", { name: /Reset feature to deadbee/ })).toBeDisabled();
+    expect(screen.getByRole("menuitem", { name: /Rebase feature onto deadbee/ })).not.toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("menuitem", { name: /Reset feature to deadbee/ })).toHaveAttribute("aria-disabled", "true");
   });
 
   it("rebases and resets the dragged branch onto a dropped-on commit by its full sha", async () => {
@@ -906,9 +906,9 @@ describe("ActionMenu", () => {
 
     // Merge and reset still check out main → disabled. Rebase now moves
     // feature onto main, and feature is free in this worktree.
-    expect(screen.getByRole("menuitem", { name: /Merge origin\/feature into main/ })).toBeDisabled();
-    expect(screen.getByRole("menuitem", { name: /Rebase feature onto main/ })).toBeEnabled();
-    expect(screen.getByRole("menuitem", { name: /Reset main to origin\/feature/ })).toBeDisabled();
+    expect(screen.getByRole("menuitem", { name: /Merge origin\/feature into main/ })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("menuitem", { name: /Rebase feature onto main/ })).not.toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("menuitem", { name: /Reset main to origin\/feature/ })).toHaveAttribute("aria-disabled", "true");
   });
 
   it("disables rebase of a remote feature when its unaligned local counterpart is held elsewhere", () => {
@@ -932,7 +932,7 @@ describe("ActionMenu", () => {
     render(<ActionMenu />);
 
     const rebase = screen.getByRole("menuitem", { name: /Rebase feature onto main/ });
-    expect(rebase).toBeDisabled();
+    expect(rebase).toHaveAttribute("aria-disabled", "true");
     expect(rebase).toHaveTextContent("feature is checked out in worktree repo-feature");
   });
 

@@ -7,11 +7,11 @@
 // Each editable row has a gear/+ that opens a "Planned" popover — editing is
 // read-only for now (display only).
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import type { PrAuthor, PrDetail, Reviewer, ReviewerState } from "@/lib/prs";
-import { useDismiss } from "@/hooks/useDismiss";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ChevronDownIcon, PlusIcon } from "@/components/ui/icons";
 
 const REVIEW_DOT: Record<ReviewerState, string> = {
@@ -190,28 +190,23 @@ function Avatar({ person }: { person: { name: string; initials: string } }) {
 /** The gear/+ affordance that opens a "Planned — editing is read-only" popover. */
 function PlannedPicker({ title }: { title: string }) {
   const { t } = useTranslation("pulls");
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useDismiss(open, () => setOpen(false), ref);
 
   return (
-    <div ref={ref} className="relative">
-      <button type="button" onClick={() => setOpen((o) => !o)} title={title} aria-label={title} className={metaGear}>
+    <Popover>
+      <PopoverTrigger title={title} aria-label={title} className={metaGear}>
         <PlusIcon className="h-4 w-4" />
-      </button>
-      {open && (
-        <div className="gp-pop absolute left-0 top-[calc(100%+6px)] z-50 w-[244px] overflow-hidden rounded-xl border border-black/10 bg-white shadow-[0_22px_50px_-10px_rgba(0,0,0,0.45)] dark:border-white/10 dark:bg-neutral-800">
-          <div className="flex h-9 items-center gap-2 border-b border-black/5 px-3 dark:border-white/5">
-            <span className="text-[12px] font-semibold text-neutral-800 dark:text-neutral-100">{title}</span>
-            <span className="ml-auto grid h-[18px] place-items-center rounded bg-amber-100 px-1.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-400/15 dark:text-amber-300">
-              {t("meta.planned")}
-            </span>
-          </div>
-          <div className="px-3 py-3 text-[12px] leading-relaxed text-neutral-500 dark:text-neutral-400">
-            {t("meta.plannedDescription")}
-          </div>
+      </PopoverTrigger>
+      <PopoverContent aria-label={title} className="w-[244px] overflow-hidden rounded-xl border border-black/10 bg-white shadow-[0_22px_50px_-10px_rgba(0,0,0,0.45)] dark:border-white/10 dark:bg-neutral-800">
+        <div className="flex h-9 items-center gap-2 border-b border-black/5 px-3 dark:border-white/5">
+          <span className="text-[12px] font-semibold text-neutral-800 dark:text-neutral-100">{title}</span>
+          <span className="ml-auto grid h-[18px] place-items-center rounded bg-amber-100 px-1.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-400/15 dark:text-amber-300">
+            {t("meta.planned")}
+          </span>
         </div>
-      )}
-    </div>
+        <div className="px-3 py-3 text-[12px] leading-relaxed text-neutral-500 dark:text-neutral-400">
+          {t("meta.plannedDescription")}
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }

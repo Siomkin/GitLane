@@ -209,7 +209,7 @@ describe("AiAgentsSettings", () => {
 
     openAgentMenu("Cursor");
     const another = screen.getByRole("menuitem", { name: "Add another profile" });
-    expect(another).toBeDisabled();
+    expect(another).toHaveAttribute("aria-disabled", "true");
     expect(another).toHaveAttribute("title", expect.stringContaining("offers no model or effort choice"));
   });
 

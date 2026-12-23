@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { AcpAgent } from "@/lib/api";
 import { applyLocale } from "@/lib/i18n";
 import { emptyAdvancedState } from "@/lib/advancedRepoState";
@@ -240,7 +241,12 @@ describe("AiActionsDialog", () => {
     });
     render(<AiActionsDialog />);
     fireEvent.click(screen.getByRole("button", { name: "Choose agent" }));
-    expect(screen.getByRole("menuitem", { name: "Claude Code" })).toBeInTheDocument();
+    const row = screen.getByRole("button", { name: "Claude Code" });
+    expect(invokeMock).not.toHaveBeenCalledWith("acp_probe", expect.anything());
+    // The dialog's focus trap must not keep Tab from reaching the model control.
+    act(() => row.focus());
+    await userEvent.tab();
+    expect(screen.getByRole("button", { name: "Choose a model for Claude Code" })).toHaveFocus();
     fireEvent.click(screen.getByRole("button", { name: "Choose a model for Claude Code" }));
     fireEvent.click(screen.getByRole("button", { name: "Opus" }));
     await waitFor(() => expect(saveAgents).toHaveBeenCalledTimes(1));

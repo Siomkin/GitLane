@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { useRepo } from "@/store/repo";
 import { AiActionScopeKind } from "@/features/agents/ai-actions";
 import { useUi, wipMenuOf, MenuKind } from "@/store/ui";
@@ -204,9 +205,9 @@ describe("WipContextMenu", () => {
     useUi.setState({ menu: { kind: MenuKind.Wip, state: { x: 10, y: 10 } } });
     render(<WipContextMenu />);
 
-    expect(screen.getByRole("menuitem", { name: "Stage all changes" })).toBeDisabled();
-    expect(screen.getByRole("menuitem", { name: "Stash all changes" })).toBeDisabled();
-    expect(screen.getByRole("menuitem", { name: "Discard all changes" })).toBeDisabled();
+    expect(screen.getByRole("menuitem", { name: "Stage all changes" })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("menuitem", { name: "Stash all changes" })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("menuitem", { name: "Discard all changes" })).toHaveAttribute("aria-disabled", "true");
     expect(screen.getAllByText("Submodule: modified files inside submodule. Use the terminal for submodule updates.")).toHaveLength(3);
   });
 
@@ -226,9 +227,9 @@ describe("WipContextMenu", () => {
     useUi.setState({ menu: { kind: MenuKind.Wip, state: { x: 10, y: 10 } } });
     render(<WipContextMenu />);
 
-    expect(screen.getByRole("menuitem", { name: "Stage all changes" })).toBeEnabled();
-    expect(screen.getByRole("menuitem", { name: "Stash all changes" })).toBeEnabled();
-    expect(screen.getByRole("menuitem", { name: "Discard all changes" })).toBeDisabled();
+    expect(screen.getByRole("menuitem", { name: "Stage all changes" })).not.toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("menuitem", { name: "Stash all changes" })).not.toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("menuitem", { name: "Discard all changes" })).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByText(
       "Sparse checkout is enabled. Disable sparse checkout before using Discard all, or use the terminal.",
     )).toBeInTheDocument();
@@ -442,11 +443,10 @@ describe("WorktreeContextMenu", () => {
 // empty section could leave a divider with nothing above or below it.
 
 describe("MenuPanel groups (ADR 0004 skeleton)", () => {
-  const dividers = (container: HTMLElement) =>
-    container.querySelectorAll("div.h-px").length;
+  const dividers = () => screen.queryAllByRole("separator").length;
 
   it("draws one divider between consecutive non-empty groups and none around empty ones", () => {
-    const { container, rerender } = render(
+    const { rerender } = render(
       <MenuPanel
         left={0}
         top={0}
@@ -454,7 +454,7 @@ describe("MenuPanel groups (ADR 0004 skeleton)", () => {
         groups={[[{ label: "One", onClick: () => {} }], [{ label: "Two", onClick: () => {} }]]}
       />,
     );
-    expect(dividers(container)).toBe(1);
+    expect(dividers()).toBe(1);
 
     // The middle group vanishing must not leave a stray divider, and must not
     // merge the survivors into one block either.
@@ -466,13 +466,13 @@ describe("MenuPanel groups (ADR 0004 skeleton)", () => {
         groups={[[{ label: "One", onClick: () => {} }], [], [{ label: "Two", onClick: () => {} }]]}
       />,
     );
-    expect(dividers(container)).toBe(1);
+    expect(dividers()).toBe(1);
 
     // A single group needs no divider at all.
     rerender(
       <MenuPanel left={0} top={0} onClose={() => {}} groups={[[{ label: "One", onClick: () => {} }], []]} />,
     );
-    expect(dividers(container)).toBe(0);
+    expect(dividers()).toBe(0);
   });
 
   it("expands one submenu at a time, across groups", () => {
@@ -494,6 +494,33 @@ describe("MenuPanel groups (ADR 0004 skeleton)", () => {
     expect(screen.queryByRole("menuitem", { name: "A" })).not.toBeInTheDocument();
   });
 
+  it("puts an expanded submenu's children next in the arrow-key order", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(
+      <MenuPanel
+        left={0}
+        top={0}
+        onClose={onClose}
+        groups={[
+          [
+            { label: "Copy", submenu: [{ label: "SHA", onClick: () => {} }] },
+            { label: "Reset", submenu: [{ label: "Soft", onClick: () => {} }] },
+          ],
+        ]}
+      />,
+    );
+    await user.keyboard("{ArrowDown}{Enter}{ArrowDown}");
+    expect(screen.getByRole("menuitem", { name: "Copy" })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("menuitem", { name: "SHA" })).toHaveFocus();
+
+    await user.keyboard("{ArrowDown}{Enter}");
+    expect(screen.getByRole("menuitem", { name: "Soft" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "SHA" })).not.toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Reset" })).toHaveFocus();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it("renders a shortcut as key-cap badges hidden from the accessible name", () => {
     render(
       <MenuPanel
@@ -507,7 +534,7 @@ describe("MenuPanel groups (ADR 0004 skeleton)", () => {
   });
 
   it("uses inset panel padding, rounded rows, and flat vertical-rail submenus for neutral and danger groups", () => {
-    const { container } = render(
+    render(
       <MenuPanel
         left={0}
         top={0}
@@ -533,14 +560,14 @@ describe("MenuPanel groups (ADR 0004 skeleton)", () => {
     expect(screen.getByRole("menuitem", { name: "Copy" })).toHaveClass("rounded-lg");
 
     fireEvent.click(screen.getByRole("menuitem", { name: "Copy" }));
-    const neutralRail = container.querySelector('[data-submenu-rail="neutral"]');
+    const neutralRail = document.querySelector('[data-submenu-rail="neutral"]');
     expect(neutralRail).toBeInTheDocument();
     expect(neutralRail).toHaveClass("border-l-[1.5px]", "border-[var(--border2)]");
     expect(neutralRail).not.toHaveClass("border-y", "bg-black/[0.025]");
     expect(screen.getByRole("menuitem", { name: "Copy SHA" })).toHaveClass("rounded-lg", "px-2");
 
     fireEvent.click(screen.getByRole("menuitem", { name: "Reset main to here" }));
-    const dangerRail = container.querySelector('[data-submenu-rail="danger"]');
+    const dangerRail = document.querySelector('[data-submenu-rail="danger"]');
     expect(dangerRail).toBeInTheDocument();
     expect(dangerRail).toHaveClass("border-l-[1.5px]", "border-[var(--nf-error)]/35");
     expect(dangerRail).not.toHaveClass("border-y", "bg-black/[0.025]");

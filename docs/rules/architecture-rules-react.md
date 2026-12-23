@@ -63,7 +63,7 @@ that owns its concern:
   corollary: cross-cutting resets get **one named transition action** (`onRepoSwitched`,
   `returnToGraph`) rather than callers composing individual setters — new transient state then
   has exactly one place to join the reset. Effects remain for genuinely external work:
-  subscriptions, event listeners, timers, measurement (`useRepoWatcher`, `useDismiss`).
+  subscriptions, event listeners, timers, measurement (`useRepoWatcher`, `useWorkspaceEscape`).
 - **Pure logic (no IPC, no Zustand) goes in `selection.ts`-style modules or `lib/`** so it's
   reusable and trivial to test.
 - **Shared string discriminants are typed constants, not repeated literals.** When an action,
@@ -199,11 +199,18 @@ stores, use a link.
   owns the whole modality contract — `role="dialog"` + `aria-modal` + an accessible name
   (`label` or `labelledBy`), the Tab focus trap, Escape (arbitrated across open dialogs by
   mount order), and backdrop-click dismissal. Do **not** hand-roll any of those in a dialog:
-  no `useFocusTrap`/`useDismiss` call, no `window` Escape listener, no `fixed inset-0`
+  no `useFocusTrap` call, no `window` Escape listener, no `fixed inset-0`
   backdrop. Pick a stacking layer from `DIALOG_LAYER` and a treatment from `DIALOG_SURFACE`
   rather than a literal `z-[…]`/background class. A window that raises a nested overlay
   passes `active={false}` so one Escape doesn't tear down both; a long-running dialog passes
   `backdropDismiss={false}` mid-run. Add every new dialog to `overlays/modality.test.tsx`.
+- **Every menu is `components/ui/menu.tsx` and every popover is `components/ui/popover.tsx`**
+  (Base UI). They own positioning, dismissal, keyboard movement and focus return; do not
+  hand-roll any of those or write `role="menu"` yourself. One action or toggle per row is a
+  menu; mixed controls, form fields or free text is a popover. Menus opened at a point use
+  `ui/PointMenu` — the store-driven context menus get it through `MenuPanel`. `cn` does not
+  resolve conflicting utilities, so width, padding and surface come from the caller. A
+  popover opened inside a dialog passes `positionerClassName="z-[90]"`.
 - **Non-React helpers go in `lib/`** (`paths.ts`, `highlight/` (`src/lib/highlight/`), `prs.ts`), not inline.
   View-model mapping (e.g. PR shaping in `prs.ts`) is a `lib/` job, not a component's.
 - History row virtualization is owned by `@tanstack/react-virtual`; keep graph
@@ -383,8 +390,8 @@ When a component genuinely has multiple responsibilities, reach for these — in
 preference — instead of leaving a god-component or inventing a new abstraction:
 
 1. **Extract a custom hook** (`hooks/`) for stateful logic / effects shared by ≥2 components
-   or a gnarly effect in one. Precedents: `useLazyDiffs` (keyed diff cache), `useDismiss`
-   (Escape/outside-click), `useRepoWatcher`. The hook receives a `fetcher` when possible; raw
+   or a gnarly effect in one. Precedents: `useLazyDiffs` (keyed diff cache),
+   `useWorkspaceEscape`, `useRepoWatcher`. The hook receives a `fetcher` when possible; raw
    `invoke` still stays in `lib/api`.
 2. **Extract a pure helper** (`lib/`) for transforms/mapping with no React and no IPC
    (`prs.ts`, `paths.ts`, `selection.ts`). Testable in isolation.

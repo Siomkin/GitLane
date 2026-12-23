@@ -97,7 +97,8 @@ acyclic ([architecture-rules-react.md §1](../rules/architecture-rules-react.md)
   `WorkingInspector`, `changesView` Include / Staging switch) and `CommitModal` live in
   `features/changes/`. Per-file diff caching goes through `hooks/useLazyDiffs`. Keyboard chords
   live in `src/lib/shortcuts.ts`.
-- Directory grouping: `components/ui/` (domain-free primitives), `chrome/` (window chrome +
+- Directory grouping: `components/ui/` (domain-free primitives, including the Base UI `menu`,
+  `PointMenu` and `popover` every menu and popover is built on), `chrome/` (window chrome +
   overlays), `navigation/` (branch navigator + PR list panel), `features/` (cohesive verticals),
   `src/lib/` (non-React helpers: `api/`, `prs.ts`, `highlight/`, `paths.ts`, `ui.ts`, `cn.ts`,
   `palette.ts`).

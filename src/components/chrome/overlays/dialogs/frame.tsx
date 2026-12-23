@@ -41,7 +41,7 @@ const escapeOwners: Array<{ current?: () => void }> = [];
  * one Escape closes only the topmost layer. */
 export function useEscapeOwner(onDismiss: (() => void) | undefined, active = true) {
   // Read the callback through a ref so an inline arrow doesn't resubscribe the
-  // listener every render (same idiom as `useDismiss`).
+  // listener every render.
   const dismissRef = useRef(onDismiss);
   dismissRef.current = onDismiss;
   useEffect(() => {

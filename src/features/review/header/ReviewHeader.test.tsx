@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useWorkspaceEscape } from "@/hooks/useWorkspaceEscape";
 import type { FileDiff } from "@/lib/api";
@@ -234,7 +234,7 @@ describe("ReviewHeader", () => {
     }
   });
 
-  it("updates diff view settings from the overflow menu and dismisses on Escape without calling onBack", () => {
+  it("updates diff view settings from the overflow menu and dismisses on Escape without calling onBack", async () => {
     const mock = installMockResizeObserver();
     const onModeChange = vi.fn();
     const onBack = vi.fn();
@@ -264,7 +264,7 @@ describe("ReviewHeader", () => {
       screen.getByRole("button", { name: "Split" }).focus();
       fireEvent.keyDown(document, { key: "Escape" });
       expect(screen.queryByRole("dialog", { name: "More diff view options" })).toBeNull();
-      expect(document.activeElement).toBe(overflowTrigger);
+      await waitFor(() => expect(overflowTrigger).toHaveFocus());
       expect(onBack).not.toHaveBeenCalled();
 
       fireEvent.keyDown(document, { key: "Escape" });

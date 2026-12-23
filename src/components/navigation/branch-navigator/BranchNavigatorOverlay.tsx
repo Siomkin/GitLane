@@ -14,7 +14,7 @@ function isInsideNavTrigger(target: EventTarget | null): boolean {
 }
 
 /** Dismiss the floating overlay on Escape, outside mousedown, or window blur —
- * matching `useDismiss`'s capture-phase semantics while ignoring presses on the
+ * in the capture phase, ignoring presses on the
  * ActionBar's `[data-nav-trigger]` button so clicking the trigger toggles cleanly
  * without a close-then-reopen race. */
 function useOverlayDismiss(

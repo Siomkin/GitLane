@@ -429,25 +429,6 @@ describe("CommitComposer", () => {
     expect(useUi.getState().commitMsg).toBe("feat(ui): subject");
   });
 
-  it("closes an open popover on outside scroll (viewport-fixed anchor goes stale)", () => {
-    renderComposer();
-
-    fireEvent.click(screen.getByRole("button", { name: "Draft" }));
-    expect(screen.getByRole("menu", { name: "Draft with agent" })).toBeInTheDocument();
-
-    fireEvent.scroll(window);
-    expect(screen.queryByRole("menu", { name: "Draft with agent" })).not.toBeInTheDocument();
-  });
-
-  it("keeps a popover open while scrolling inside its own list", () => {
-    renderComposer();
-
-    fireEvent.click(screen.getByRole("button", { name: "Draft" }));
-    fireEvent.scroll(screen.getByRole("menu", { name: "Draft with agent" }));
-
-    expect(screen.getByRole("menu", { name: "Draft with agent" })).toBeInTheDocument();
-  });
-
   it("disables the chained push actions on a detached HEAD", async () => {
     useRepo.setState({
       summary: { path: "/repo", workdir: "/repo", headBranch: null, headOid: "abc", detached: true, unborn: false, isWorktree: false },
@@ -459,7 +440,7 @@ describe("CommitComposer", () => {
     openCommitMenu();
 
     const pushItem = screen.getByRole("menuitem", { name: "Commit & push" });
-    expect(pushItem).toBeDisabled();
+    expect(pushItem).toHaveAttribute("aria-disabled", "true");
     expect(pushItem).toHaveAttribute("title", "Check out a branch to push");
   });
 
@@ -586,7 +567,7 @@ describe("CommitComposer", () => {
 
     openCommitMenu();
     expect(screen.queryByRole("menuitem", { name: "Amend previous commit" })).not.toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: "Amend & push" })).toBeDisabled();
+    expect(screen.getByRole("menuitem", { name: "Amend & push" })).toHaveAttribute("aria-disabled", "true");
 
     fireEvent.click(amendButton);
     expect(useRepo.getState().commitSelected).toHaveBeenCalledWith("previous summary", true);
@@ -622,7 +603,7 @@ describe("CommitComposer", () => {
     renderComposer();
 
     fireEvent.click(screen.getByRole("button", { name: "Draft" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: /codex/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^codex/ }));
 
     // The prompt goes out once the staged diff has been read.
     await vi.waitFor(() =>
@@ -648,7 +629,7 @@ describe("CommitComposer", () => {
     renderComposer();
 
     fireEvent.click(screen.getByRole("button", { name: "Improve" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: /codex/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^codex/ }));
 
     // The prompt goes out once the staged diff has been read.
     await vi.waitFor(() =>
@@ -672,8 +653,8 @@ describe("CommitComposer", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Draft" }));
     // The active row carries a second svg (sparkle + check); others only the sparkle.
-    expect(screen.getByRole("menuitem", { name: /codex/ }).querySelectorAll("svg")).toHaveLength(2);
-    expect(screen.getByRole("menuitem", { name: /claude/ }).querySelectorAll("svg")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: /^codex/ }).querySelectorAll("svg")).toHaveLength(2);
+    expect(screen.getByRole("button", { name: /^claude/ }).querySelectorAll("svg")).toHaveLength(1);
   });
 
   it("blocks commit actions for guarded staged changes", () => {
@@ -716,7 +697,7 @@ describe("CommitComposer", () => {
     expect(screen.queryByText("Commit with agent")).not.toBeInTheDocument();
   });
 
-  it("offers a terminal-only agent for Commit with agent but not for Draft", () => {
+  it("offers a terminal-only agent for Commit with agent but not for Draft", async () => {
     // The two surfaces need different things: Commit with agent hands work off
     // to a terminal, Draft needs an answer back through ACP.
     useAcpAgents.setState({ agents: [] });
@@ -726,7 +707,7 @@ describe("CommitComposer", () => {
     expect(screen.queryByRole("button", { name: "Draft" })).not.toBeInTheDocument();
     expect(screen.getByText("No in-app agent. Set an ACP adapter in Settings.")).toBeVisible();
     openCommitMenu();
-    expect(screen.getByText("Commit with agent")).toBeVisible();
+    await waitFor(() => expect(screen.getByText("Commit with agent")).toBeVisible());
   });
 
   it("starts collapsed and restores the editor state across collapse cycles", () => {
