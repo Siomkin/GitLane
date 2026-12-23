@@ -1,6 +1,6 @@
 import { seedPrResource, seedThreads } from "@/test/prResources";
 import { PR_RESOURCE } from "@/store/pullsResource";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { PrAuthor, PrDetail } from "@/lib/prs";
@@ -47,6 +47,12 @@ const makePr = (over: Partial<PrDetail> = {}): PrDetail => ({
   commits: [],
   participants: [author],
   ...over,
+});
+
+// Load the lazy Markdown chunk up front: on a busy CI machine its first import
+// can take longer than the async queries wait.
+beforeAll(async () => {
+  await import("@/components/ui/MarkdownRenderer");
 });
 
 beforeEach(() => {
