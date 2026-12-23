@@ -13,7 +13,7 @@ import { useRemotePrWriter } from "@/hooks/useServerLogin";
 import { PrLifecycleControls } from "./PrLifecycleControls";
 import { PrMergeMenu } from "./PrMergeMenu";
 import { PrMoreMenu } from "./PrMoreMenu";
-import { PrForgeIcon, useOpenPrOnForge } from "./prForgeOpen";
+import { PrForgeIcon, useOpenPrOnForge } from "@/features/pull-requests/prForgeOpen";
 import { utilBtn } from "./prActionStyles";
 
 /** The full right-side action cluster for the PR detail header. Every flag is

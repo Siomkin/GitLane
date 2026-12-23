@@ -47,6 +47,6 @@ None. This is client-side presentation: no Tauri commands, credentials, or forge
 
 - `src/features/review/`: `DiffLineText.tsx`, `DiffBody.tsx`, `UnifiedDiff.tsx`, `SplitDiff.tsx`, `VirtualUnifiedDiffBody.tsx`, `StackedReviewRow.tsx`, `diffRows.ts`, `contextExpand.ts` (row types), `ReviewHeader.tsx`, `ReviewWorkspace.tsx`, `include-diff/IncludeReview.tsx`, `include-diff/includeDiffModel.ts`, `diff-hunk-nav/controls/DiffHunkNavButtons.tsx`
 - New: `HunkCardHeader.tsx`, `DiffRunHeader.tsx`, `SplitSideHeader.tsx`, `ReviewStatusFooter.tsx`, `reviewSideLabels.ts`; removed: `FullDiffNotice.tsx`
-- `src/features/history-inspect/DiffPane.tsx`, `src/features/pull-requests/PrDiffList.tsx`
+- `src/features/history-inspect/DiffPane.tsx`, `src/features/pull-requests/diff-tab/PrDiffList.tsx`
 - `src/lib/i18n/locales/{en,de,es,fr,ja,ru,zh-CN}/review.json`
 - Unit and UI tests beside the code above

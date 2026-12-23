@@ -7,7 +7,7 @@ import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
 import { useDismiss } from "@/hooks/useDismiss";
 import { InlineSpinner } from "@/components/ui/Loading";
-import { PR_ACTION_KEY, useKeyedPrAction } from "./usePrAction";
+import { PR_ACTION_KEY, useKeyedPrAction } from "@/features/pull-requests/usePrAction";
 import { utilBtn } from "./prActionStyles";
 import { CloseIcon } from "@/components/ui/icons";
 

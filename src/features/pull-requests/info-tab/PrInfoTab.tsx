@@ -7,10 +7,10 @@ import type { PrStack } from "@/lib/api";
 import type { PrDetail } from "@/lib/prs";
 import { Markdown } from "@/components/ui/Markdown";
 import { PrConversation } from "./PrConversation";
-import { ReviewThreads } from "./ReviewThreads";
+import { ReviewThreads } from "./review-threads/ReviewThreads";
 import { PrMeta } from "./PrMeta";
-import { PrStackCard } from "./pr-stack";
-import { stateView } from "./prState";
+import { PrStackCard } from "@/features/pull-requests/pr-stack";
+import { stateView } from "@/features/pull-requests/prState";
 
 export function PrInfoTab({ pr, stack }: { pr: PrDetail; stack?: PrStack | null }) {
   const { t } = useTranslation("pulls");

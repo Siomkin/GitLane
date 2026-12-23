@@ -8,7 +8,7 @@ import type { ReviewThread } from "@/lib/api";
 import { usePulls } from "@/store/pulls";
 import { useRepo } from "@/store/repo";
 import { PrConversation } from "./PrConversation";
-import { ReviewThreads } from "./ReviewThreads";
+import { ReviewThreads } from "./review-threads/ReviewThreads";
 
 const { openUrl } = vi.hoisted(() => ({ openUrl: vi.fn() }));
 vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl }));

@@ -7,8 +7,8 @@ import type { PrDetail, PrSummary } from "@/lib/prs";
 import { usePulls } from "@/store/pulls";
 import { useUi } from "@/store/ui";
 import { PrHeaderActions } from "./PrActions";
-import { checkProgressLabel, checkSummary, countChecks, type PrCheckTone } from "./prChecks";
-import { stateView } from "./prState";
+import { checkProgressLabel, checkSummary, countChecks, type PrCheckTone } from "@/features/pull-requests/checks-tab/prChecks";
+import { stateView } from "@/features/pull-requests/prState";
 
 const checkBadgeToneClass: Record<PrCheckTone, string> = {
   pass: "text-emerald-600 dark:text-emerald-400",

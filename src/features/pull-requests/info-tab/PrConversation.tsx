@@ -9,8 +9,8 @@ import { useUi } from "@/store/ui";
 import { useRemotePrWriter } from "@/hooks/useServerLogin";
 import { Markdown } from "@/components/ui/Markdown";
 import { InlineSpinner } from "@/components/ui/Loading";
-import { useOpenPrOnForge } from "./prForgeOpen";
-import { PR_ACTION_KEY, useKeyedPrAction } from "./usePrAction";
+import { useOpenPrOnForge } from "@/features/pull-requests/prForgeOpen";
+import { PR_ACTION_KEY, useKeyedPrAction } from "@/features/pull-requests/usePrAction";
 
 export function PrConversation({ pr }: { pr: PrDetail }) {
   const { t } = useTranslation("pulls");

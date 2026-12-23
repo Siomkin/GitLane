@@ -4,7 +4,7 @@ import { PR_PENDING_ACTION, anyPrActionPending, isPrActionPending, usePulls } fr
 import { useUi } from "@/store/ui";
 import { InlineSpinner } from "@/components/ui/Loading";
 import type { PrSummary } from "@/lib/prs";
-import { PR_ACTION_KEY, useKeyedPrAction } from "./usePrAction";
+import { PR_ACTION_KEY, useKeyedPrAction } from "@/features/pull-requests/usePrAction";
 import { outlineBtn } from "./prActionStyles";
 import { CheckIcon, RefreshIcon } from "@/components/ui/icons";
 

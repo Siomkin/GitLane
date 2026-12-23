@@ -7,7 +7,7 @@ import { useAccounts } from "@/store/accounts";
 import { usePulls } from "@/store/pulls";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
-import * as prState from "./prState";
+import * as prState from "@/features/pull-requests/prState";
 import { LeftPanel } from "./LeftPanel";
 
 const author: PrAuthor = { name: "Alex", login: "alex", initials: "AL" };

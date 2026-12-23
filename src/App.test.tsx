@@ -29,7 +29,7 @@ vi.mock("./features/onboarding", () => ({
     <div>{mode === "overlay" ? "Onboarding overlay" : "Repository onboarding"}</div>
   ),
 }));
-vi.mock("./features/pull-requests/LeftPanel", () => ({
+vi.mock("./features/pull-requests/left-panel/LeftPanel", () => ({
   LeftPanel: () => {
     if (shellMock.leftPanelThrows) throw new Error("list exploded");
     return <div>PR list</div>;

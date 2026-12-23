@@ -8,7 +8,7 @@ import { PR_PENDING_ACTION, anyPrActionPending, isPrActionPending, usePulls } fr
 import { useUi } from "@/store/ui";
 import { useDismiss } from "@/hooks/useDismiss";
 import { InlineSpinner } from "@/components/ui/Loading";
-import { useRunPrAction } from "./usePrAction";
+import { useRunPrAction } from "@/features/pull-requests/usePrAction";
 import { ChevronDownIcon, WarningIcon } from "@/components/ui/icons";
 
 export const MERGE_METHODS = [

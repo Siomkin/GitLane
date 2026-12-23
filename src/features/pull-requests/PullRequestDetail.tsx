@@ -12,10 +12,10 @@ import { useUi } from "@/store/ui";
 import { LoadError } from "@/components/ui/Loading";
 import { PrDetailSkeleton } from "@/components/ui/Skeleton";
 import { PullRequestIcon } from "@/components/ui/icons";
-import { PrHeader } from "./PrHeader";
-import { PrInfoTab } from "./PrInfoTab";
-import { PrDiffTab } from "./PrDiffTab";
-import { PrChecksTab } from "./PrChecksTab";
+import { PrHeader } from "./header/PrHeader";
+import { PrInfoTab } from "./info-tab/PrInfoTab";
+import { PrDiffTab } from "./diff-tab/PrDiffTab";
+import { PrChecksTab } from "./checks-tab/PrChecksTab";
 import { PrCommitsTab } from "./PrCommitsTab";
 
 const CHECK_REFRESH_MS = 30_000;

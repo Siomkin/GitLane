@@ -14,7 +14,7 @@ import { usePulls } from "@/store/pulls";
 import { Markdown } from "@/components/ui/Markdown";
 import { ReviewThreadControls } from "./ReviewThreadControls";
 import { reviewThreadsModel } from "./reviewThreadsModel";
-import { PaginationNotice } from "./PaginationNotice";
+import { PaginationNotice } from "@/features/pull-requests/PaginationNotice";
 import { ThreadDiffSnippet } from "./ThreadDiffSnippet";
 import { CheckIcon } from "@/components/ui/icons";
 

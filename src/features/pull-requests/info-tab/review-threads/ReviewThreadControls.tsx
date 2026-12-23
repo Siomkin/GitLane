@@ -4,7 +4,7 @@ import type { ReviewThread } from "@/lib/api";
 import { usePulls } from "@/store/pulls";
 import { useRemotePrWriter } from "@/hooks/useServerLogin";
 import { InlineSpinner } from "@/components/ui/Loading";
-import { useRunPrAction } from "./usePrAction";
+import { useRunPrAction } from "@/features/pull-requests/usePrAction";
 
 interface ReviewThreadControlsProps {
   prNum: number;

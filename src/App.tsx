@@ -18,7 +18,7 @@ import { WindowResizeHandles } from "./components/chrome/WindowResizeHandles";
 import { MissingRepoScreen } from "./features/missing-repo";
 import { ONBOARDING_MODE, RepoOnboarding } from "./features/onboarding";
 import { FolderDropLayer } from "./components/chrome/overlays/FolderDropLayer";
-import { LeftPanel } from "./features/pull-requests/LeftPanel";
+import { LeftPanel } from "./features/pull-requests/left-panel/LeftPanel";
 import { ConflictWorkspace, OperationAdvisoryBanner, OperationUnavailableBanner } from "./features/conflicts";
 import { RightPanel } from "./features/changes/right-panel/RightPanel";
 import { RightPanelRail } from "./features/changes/right-panel/RightPanelRail";
