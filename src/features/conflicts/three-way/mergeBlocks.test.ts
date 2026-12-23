@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { ConflictFileContent } from "@/lib/api";
 import { buildResolved } from "@/features/conflicts/conflictModel";
-import { editedRegions, editsFor, pendingBlocks } from "./blockEdits";
+import { editedRegions, editsFor, pendingBlocks, typedLines } from "./blockEdits";
 import { mergeFileOf } from "./mergeBlocks";
 
 const text = (...lines: string[]) => lines.join("\n") + "\n";
@@ -125,5 +125,22 @@ describe("block edits", () => {
   it("drops edits made against another text", () => {
     const edits = { from: "older", blocks: { 0: { kind: "apply" as const } } };
     expect(editsFor(edits, content)).toEqual({});
+  });
+
+  it("leaves the endings of untouched lines alone", () => {
+    const at = (body: string, lines: string[]) =>
+      build({ ...content, content: body, ours: null, theirs: null }, { 0: { kind: "custom", lines } });
+    expect(at("a\r\nb\nc\r\nd\r\n", ["a!", "b", "c", "d"])).toBe("a!\r\nb\nc\r\nd\r\n");
+    // No newline at the end of the file: the old last line gets a full ending.
+    const cut = { ...content, content: "a\r\nb\r\nc", ours: null, theirs: null };
+    const typed = editedRegions(cut, { 0: { kind: "custom", lines: ["a", "b", "c", "d"] } });
+    expect(buildResolved(typed, {}, false)).toBe("a\r\nb\r\nc\r\nd");
+  });
+
+  it("tells one blank line from none", () => {
+    expect(typedLines("", ["x"])).toEqual([""]);
+    expect(typedLines("", ["whole line"])).toEqual([]);
+    expect(typedLines("\n", [])).toEqual([""]);
+    expect(typedLines("a\n", ["a"])).toEqual(["a", ""]);
   });
 });

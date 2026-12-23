@@ -144,4 +144,46 @@ describe("three-way editing", () => {
     click("3-Way");
     expect(screen.getByText(/Conflict 1 resolved · took Yours/)).toBeInTheDocument();
   });
+
+  it("keeps a pending change read-only until it is applied or ignored", async () => {
+    // Theirs changed "end" to "END" away from the conflicts.
+    await open({
+      ...FILE,
+      content: FILE.content.replace("end\nright", "gap\nEND"),
+      base: "top\none\nmid\ntwo\ngap\nend\n",
+      ours: "left\ntop\none ours\nmid\ntwo ours\ngap\nend\n",
+      theirs: "top\none theirs\nmid\ntwo theirs\ngap\nEND\n",
+    });
+    expect(screen.getByDisplayValue("end")).toHaveAttribute("readonly");
+    click(/^Apply non-conflicting/);
+    expect(screen.getByDisplayValue("END")).not.toHaveAttribute("readonly");
+  });
+
+  it("reopens a conflict when its ancestor text is typed back", async () => {
+    await open();
+    type("Conflict 1 result", "onex");
+    expect(screen.getByText("1 of 2 conflicts resolved")).toBeInTheDocument();
+    type("Conflict 1 result", "one");
+    expect(screen.getByText("0 of 2 conflicts resolved")).toBeInTheDocument();
+  });
+
+  it("keeps a blank line that was typed on and erased, until Backspace removes it", async () => {
+    const blank = (text: string) => text.replace("mid\n", "\n");
+    await open({
+      ...FILE,
+      content: blank(FILE.content),
+      base: blank(FILE.base!),
+      ours: blank(FILE.ours),
+      theirs: blank(FILE.theirs),
+    });
+    click(/^Apply non-conflicting/);
+    click("Accept Yours");
+    click("Accept Yours");
+    const line = "Result lines 4 to 4";
+    type(line, "x");
+    type(line, "");
+    expect(screen.getByLabelText(line)).toHaveValue("");
+    fireEvent.keyDown(screen.getByLabelText(line), { key: "Backspace" });
+    expect(await staged()).toBe("left\ntop\none ours\ntwo ours\nend\nright\n");
+  });
 });

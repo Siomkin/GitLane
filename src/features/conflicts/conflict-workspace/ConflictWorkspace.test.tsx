@@ -596,4 +596,23 @@ describe("ConflictWorkspace — moving to the next file", () => {
     expect(screen.queryByRole("button", { name: "Accept Yours" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Unstage" })).toBeInTheDocument();
   });
+
+  it("stays on a file the user opened while the write was running", async () => {
+    const files = ["a.txt", "b.txt", "c.txt"].map((path) => ({ path, kind: "text" as const, deletedSide: "" as const, resolved: false }));
+    useRepo.setState({ operation: { kind: "merge", canSkip: false, files } });
+    const write = deferred<boolean>();
+    resolveConflictFile.mockReturnValueOnce(write.promise);
+    render(<ConflictWorkspace />);
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "Accept Yours" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Mark resolved &/ }));
+    await flush();
+    fireEvent.click(screen.getByText("c.txt"));
+    write.resolve(true);
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "Accept Yours" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Mark resolved &/ }));
+    await flush();
+    expect(resolveConflictFile).toHaveBeenLastCalledWith("c.txt", RESOLVED_OURS);
+  });
 });

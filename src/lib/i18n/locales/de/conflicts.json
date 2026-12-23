@@ -203,6 +203,7 @@
     "pendingOurs": "Nicht kollidierende Ergänzung aus deiner Version (+{{count}})",
     "pendingTheirs": "Nicht kollidierende Ergänzung aus der eingehenden Version (+{{count}})",
     "apply": "Übernehmen",
+    "decideFirst": "Übernimm oder ignoriere diese Änderung, bevor du sie bearbeitest",
     "typeResult": "Zusammengeführtes Ergebnis eingeben…",
     "conflictAria": "Ergebnis für Konflikt {{number}}",
     "linesAria": "Ergebniszeilen {{from}} bis {{to}}",

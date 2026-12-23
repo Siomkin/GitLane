@@ -81,6 +81,33 @@ export const findGuardedFile = (
   changes: WorkingChanges,
 ): FileChange | undefined => files.find((file) => !!fileWriteGuard(file, changes));
 
+/** `git add -A` also stages unmerged files, conflict markers and all. */
+export const stageAllGuardMessage = (changes: WorkingChanges): string | null =>
+  changes.conflicted.length > 0
+    ? i18n.t("common:advancedRepo.stageAllConflicts")
+    : fileWriteGuard(findGuardedFile(changes.unstaged, changes), changes);
+
+/** A merge, rebase, … (or bare unmerged paths) a whole-tree reset would drop. */
+const operationGuard = (changes: WorkingChanges, operationActive: boolean): string | null =>
+  operationActive || changes.conflicted.length > 0 ? i18n.t("common:advancedRepo.operationOpen") : null;
+
+export const unstageAllGuardMessage = (changes: WorkingChanges, operationActive: boolean): string | null =>
+  operationGuard(changes, operationActive) ??
+  fileWriteGuard(findGuardedFile(changes.staged, changes), changes);
+
+export const stashAllGuardMessage = (changes: WorkingChanges, operationActive: boolean): string | null =>
+  operationGuard(changes, operationActive) ?? guardedAdvancedWriteMessage(changes);
+
+/** Taking a resolved file out of the index would leave the other side's changes
+ * out of the merge commit without a word; only the conflict view can reopen it. */
+export const operationFileGuard = (
+  operation: { files: { path: string }[] } | null,
+  paths: string[],
+): string | null =>
+  operation?.files.some((file) => paths.includes(file.path))
+    ? i18n.t("common:advancedRepo.operationFile")
+    : null;
+
 export const guardedAdvancedWriteMessage = (changes: WorkingChanges): string | null => {
   const first = findGuardedFile([...changes.unstaged, ...changes.staged], changes);
   if (first) return fileWriteGuard(first, changes);

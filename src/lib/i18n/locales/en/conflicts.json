@@ -203,6 +203,7 @@
     "pendingOurs": "Non-conflicting addition from Yours (+{{count}})",
     "pendingTheirs": "Non-conflicting addition from Theirs (+{{count}})",
     "apply": "Apply",
+    "decideFirst": "Apply or ignore this change before editing it",
     "typeResult": "Type a merged result…",
     "conflictAria": "Conflict {{number}} result",
     "linesAria": "Result lines {{from}} to {{to}}",

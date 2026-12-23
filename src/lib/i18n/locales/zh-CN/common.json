@@ -139,6 +139,9 @@
     "sparseGuard": "{{message}}。请扩展稀疏检出范围或使用 git add --sparse。",
     "outsideSparse": "位于稀疏检出范围外。请扩展稀疏检出范围或使用 git add --sparse。",
     "submoduleStatusGuard": "子模块：{{status}}。请使用终端更新子模块。",
+    "stageAllConflicts": "请先解决冲突。全部暂存也会暂存仍含冲突标记的文件。",
+    "operationOpen": "合并或其他操作仍在进行。请先完成该操作，否则它会丢失。",
+    "operationFile": "此文件属于正在进行的合并或其他操作。请在冲突视图中取消暂存。",
     "discardAllOperation": "合并或其他操作仍在进行。请先完成或中止该操作，再使用放弃全部更改。",
     "discardAllUnborn": "首次提交前无法使用放弃全部更改。请逐个取消暂存或删除文件，或使用终端。",
     "discardAllSparse": "已启用稀疏检出。请先禁用稀疏检出再使用放弃全部更改，或使用终端。"

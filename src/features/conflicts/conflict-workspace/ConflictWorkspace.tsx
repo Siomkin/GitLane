@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useRef, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { useRepo } from "@/store/repo";
 import { useNotifications } from "@/store/notifications";
@@ -51,6 +51,9 @@ export const ConflictWorkspace = () => {
 
   const resolver = useConflictResolver(operation, repoPath);
   const model = useConflictWorkspaceModel(operation, headBranch, resolver);
+  // Read after a write settles, when the user may have opened another file.
+  const selectedNow = useRef(resolver.selected);
+  selectedNow.current = resolver.selected;
   const { selectedFile, state } = model;
   // Agent runs live here, above the selection, so a run started on one file
   // survives switching to another (and "Resolve all" runs them in one session). Every
@@ -79,7 +82,7 @@ export const ConflictWorkspace = () => {
   // file accepted from the list while another is open leaves that one open.
   const settle = (target: string) => {
     clearFile(target);
-    if (!autoNext || target !== resolver.selected) return;
+    if (!autoNext || target !== selectedNow.current) return;
     const next = nextUnresolved(useRepo.getState().operation?.files ?? [], target);
     if (next) resolver.select(next);
   };

@@ -3,7 +3,7 @@
 // difftool).
 
 import { api, toCommandError } from "@/lib/api";
-import { discardAllGuardMessage } from "@/lib/advancedRepoState";
+import { discardAllGuardMessage, operationFileGuard } from "@/lib/advancedRepoState";
 import { t } from "@/lib/i18n";
 import { useExternalEditors } from "@/store/externalEditors";
 import { useNotifications } from "@/store/notifications";
@@ -74,7 +74,7 @@ export function createFileActions(
       if (!summary || summary.path !== repoPath) return;
       const owner = captureOwner(summary);
       const fileSelection = captureFileSelection(get);
-      if (toastAdvancedGuard(guardedPathMessage(get, path))) return;
+      if (toastAdvancedGuard((staged ? operationFileGuard(get().operation, [path]) : null) ?? guardedPathMessage(get, path))) return;
       try {
         await api.discardFile(
           repoPath,

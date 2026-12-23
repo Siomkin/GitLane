@@ -5,14 +5,13 @@ import { useMemo } from "react";
 import type { ConflictFileContent } from "@/lib/api";
 import {
   endsWithNewline,
-  matchEol,
   splitFileLines,
   usesCrlf,
   type HunkChoice,
 } from "@/features/conflicts/conflictModel";
 import type { BlockEdit } from "@/features/conflicts/three-way/blockEdits";
 import { layoutFile, type LayoutItem, type ThreeWayLayout } from "@/features/conflicts/three-way/layout";
-import { stripCr } from "@/features/conflicts/three-way/lineDiff";
+import { restoreEndings, stripCr } from "@/features/conflicts/three-way/lineDiff";
 import type { MergeFile } from "@/features/conflicts/three-way/mergeBlocks";
 import type { ResultActions } from "@/features/conflicts/three-way/ResultPane";
 import type { ConflictResolver } from "@/features/conflicts/useConflictResolver";
@@ -50,11 +49,15 @@ export function useThreeWayModel({
 
   const onEdit = (item: LayoutItem, lines: string[]) => {
     if (item.rewrite) {
-      if (!content) return;
-      const text = matchEol(lines, usesCrlf(splitFileLines(content.content))).join("\n");
+      if (!content || rewrite === null) return;
+      const text = restoreEndings(lines, splitFileLines(rewrite), usesCrlf(splitFileLines(content.content))).join("\n");
       resolver.setFileResolution(path, text && endsWithNewline(content.content) ? `${text}\n` : text, content.content);
     } else if (item.block.kind === "conflict") {
-      resolver.setCustomResolution(path, item.block.regionIdx, lines);
+      // Typed back to the ancestor it showed while open: still nobody's decision.
+      const base = item.block.base ?? [];
+      const reopened = sameText(lines, base) || (base.length === 0 && lines.join("\n") === "");
+      if (item.choice?.kind === "custom" && reopened) resolver.undo(path, item.block.regionIdx);
+      else resolver.setCustomResolution(path, item.block.regionIdx, lines);
     } else {
       // Typed back to what git merged: nothing left to undo.
       const untouched = item.block.kind === "context" && sameText(lines, item.block.merged);

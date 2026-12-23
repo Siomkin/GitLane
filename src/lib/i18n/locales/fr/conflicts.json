@@ -203,6 +203,7 @@
     "pendingOurs": "Ajout sans conflit de votre version (+{{count}})",
     "pendingTheirs": "Ajout sans conflit de la version entrante (+{{count}})",
     "apply": "Appliquer",
+    "decideFirst": "Appliquez ou ignorez cette modification avant de l’éditer",
     "typeResult": "Saisissez le résultat fusionné…",
     "conflictAria": "Résultat du conflit {{number}}",
     "linesAria": "Lignes {{from}} à {{to}} du résultat",

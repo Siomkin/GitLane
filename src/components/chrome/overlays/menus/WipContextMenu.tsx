@@ -1,9 +1,9 @@
 import { useTranslation } from "react-i18next";
 import {
   discardAllGuardMessage,
-  fileWriteGuard,
-  findGuardedFile,
-  guardedAdvancedWriteMessage,
+  stageAllGuardMessage,
+  stashAllGuardMessage,
+  unstageAllGuardMessage,
 } from "@/lib/advancedRepoState";
 import { remoteUnavailableLabel, useIsRemoteRepo } from "@/hooks/useIsRemoteRepo";
 import { ShortcutId } from "@/lib/shortcuts";
@@ -39,9 +39,9 @@ export function WipContextMenu() {
 
   const hasStaged = changes.staged.length > 0;
   const hasUnstaged = changes.unstaged.length > 0;
-  const stageAllGuard = fileWriteGuard(findGuardedFile(changes.unstaged, changes), changes);
-  const unstageAllGuard = fileWriteGuard(findGuardedFile(changes.staged, changes), changes);
-  const bulkGuard = guardedAdvancedWriteMessage(changes);
+  const stageAllGuard = stageAllGuardMessage(changes);
+  const unstageAllGuard = unstageAllGuardMessage(changes, operationActive);
+  const bulkGuard = stashAllGuardMessage(changes, operationActive);
   const discardGuard = discardAllGuardMessage(changes, summary?.unborn === true, operationActive);
 
   // Groups: commit · stage/unstage · stash · discard. An absent bulk row simply

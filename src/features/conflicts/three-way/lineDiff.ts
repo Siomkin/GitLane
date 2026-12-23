@@ -16,6 +16,22 @@ const MAX_EDITS = 2000;
 
 export const stripCr = (line: string) => (line.endsWith("\r") ? line.slice(0, -1) : line);
 
+/** Lines from a textarea, which drops every CR, with their endings back: a line
+ * still in `from` keeps the one it had there, the rest follow the file. */
+export function restoreEndings(lines: string[], from: string[], crlf: boolean): string[] {
+  const out = lines.map((line) => stripCr(line) + (crlf ? "\r" : ""));
+  const chunks = diffLines(from, lines);
+  if (!chunks) return out;
+  let i = 0;
+  let j = 0;
+  for (const chunk of [...chunks, { a1: from.length, b0: lines.length, b1: lines.length }]) {
+    while (j < chunk.b0) out[j++] = from[i++];
+    i = chunk.a1;
+    j = chunk.b1;
+  }
+  return out;
+}
+
 /** Give equal lines (CR aside) the same number, so the diff compares integers. */
 function intern(a: string[], b: string[]): [Int32Array, Int32Array] {
   const ids = new Map<string, number>();

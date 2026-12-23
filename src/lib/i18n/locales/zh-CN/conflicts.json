@@ -203,6 +203,7 @@
     "pendingOurs": "来自你的非冲突新增 (+{{count}})",
     "pendingTheirs": "来自对方的非冲突新增 (+{{count}})",
     "apply": "应用",
+    "decideFirst": "请先应用或忽略此更改，然后再编辑",
     "typeResult": "输入合并结果…",
     "conflictAria": "冲突 {{number}} 的结果",
     "linesAria": "结果第 {{from}} 至 {{to}} 行",

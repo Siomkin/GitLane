@@ -13,9 +13,9 @@ import {
   conflictRegionCount,
   endsWithNewline,
   hasMalformedHunk,
-  matchEol,
   usesCrlf,
 } from "./parse";
+import { restoreEndings } from "@/features/conflicts/three-way/lineDiff";
 
 /** The decision a hunk's choice boils down to, for counting and rendering. */
 export function effectiveDecision(choice: HunkChoice | undefined): RegionDecision | undefined {
@@ -69,7 +69,7 @@ export function buildResolved(
     // provenance, so the two can never drift apart.
     const lines = resolvedRows(region, choices[idx]).map((r) => r.line);
     // Typed lines come from a textarea, which drops the CR.
-    return choices[idx]?.kind === "custom" ? matchEol(lines, crlf) : lines;
+    return choices[idx]?.kind === "custom" ? restoreEndings(lines, region.ours.concat(region.theirs), crlf) : lines;
   });
   // A resolution that contributes no lines (e.g. accepting an empty side for a
   // whole-file conflict) is a genuinely empty file — return "" rather than the

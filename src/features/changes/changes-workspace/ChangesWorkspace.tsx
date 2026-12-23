@@ -5,7 +5,7 @@
 
 import { useRef, type MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { advancedNotices, fileWriteGuard, findGuardedFile } from "@/lib/advancedRepoState";
+import { advancedNotices, fileWriteGuard, stageAllGuardMessage, unstageAllGuardMessage } from "@/lib/advancedRepoState";
 import { summarizeChanges } from "@/lib/changeSummary";
 import { cn } from "@/lib/cn";
 import { control } from "@/lib/ui";
@@ -46,11 +46,12 @@ export function ChangesWorkspace({ onBack }: { onBack: () => void }) {
   const unstageFile = useRepo((state) => state.unstageFile);
   const stageAll = useRepo((state) => state.stageAll);
   const unstageAll = useRepo((state) => state.unstageAll);
+  const operationActive = useRepo((state) => state.operation !== null);
   const openUiMenu = useUi((s) => s.openMenu);
   const fileMenu = useUi(fileMenuOf);
   const notices = advancedNotices(changes);
-  const stageAllBlocked = fileWriteGuard(findGuardedFile(changes.unstaged, changes), changes);
-  const unstageAllBlocked = fileWriteGuard(findGuardedFile(changes.staged, changes), changes);
+  const stageAllBlocked = stageAllGuardMessage(changes);
+  const unstageAllBlocked = unstageAllGuardMessage(changes, operationActive);
 
   const { rows, total, open, setOpen, diffs } = useWorkingTreeDiffs(changes, repoPath);
 

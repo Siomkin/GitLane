@@ -8,6 +8,7 @@ import { CodeTokens } from "@/components/ui/CodeTokens";
 import { cn } from "@/lib/cn";
 import type { Language } from "@/lib/highlight";
 import type { WholeDecision } from "@/features/conflicts/conflictModel";
+import { isOneSided, typedLines } from "./blockEdits";
 import type { LayoutItem, ThreeWayLayout } from "./layout";
 import { stripCr } from "./lineDiff";
 import { CODE_BOX, LINE_H, NUM, NUM_W, resultTint } from "./styles";
@@ -111,6 +112,8 @@ const ResultBlock = ({
   const from = Math.max(0, first - start);
   const to = Math.min(result.length, last - start + 1);
   const conflict = item.block.kind === "conflict";
+  // Typing over a change nobody decided on would silently reject it.
+  const pending = isOneSided(item.block) && !item.decided;
   // Nothing to type into where a side's deletion was taken.
   const editable = result.length > 0 || conflict || item.rewrite || item.edit?.kind === "custom";
   return (
@@ -139,7 +142,16 @@ const ResultBlock = ({
               spellCheck={false}
               onFocus={onFocus}
               onBlur={onBlur}
-              onChange={(e) => actions.onEdit(item, e.target.value === "" ? [] : e.target.value.split("\n"))}
+              readOnly={pending}
+              title={pending ? t("threeWay.decideFirst") : undefined}
+              onChange={(e) => actions.onEdit(item, typedLines(e.target.value, result))}
+              onKeyDown={(e) => {
+                // An empty textarea reports no change, so its blank line goes here.
+                if (pending || (e.key !== "Backspace" && e.key !== "Delete")) return;
+                if (result.length !== 1 || text !== "") return;
+                e.preventDefault();
+                actions.onEdit(item, []);
+              }}
               placeholder={conflict ? t("threeWay.typeResult") : undefined}
               aria-label={
                 conflict

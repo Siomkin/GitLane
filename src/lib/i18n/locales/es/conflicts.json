@@ -203,6 +203,7 @@
     "pendingOurs": "Adición tuya sin conflicto (+{{count}})",
     "pendingTheirs": "Adición entrante sin conflicto (+{{count}})",
     "apply": "Aplicar",
+    "decideFirst": "Aplica o ignora este cambio antes de editarlo",
     "typeResult": "Escribe el resultado combinado…",
     "conflictAria": "Resultado del conflicto {{number}}",
     "linesAria": "Líneas {{from}} a {{to}} del resultado",

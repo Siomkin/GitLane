@@ -3,7 +3,8 @@
 // resolver's `choices`, shared with the Inline editor.
 
 import type { ConflictFileContent } from "@/lib/api";
-import { matchEol, splitFileLines, usesCrlf, type Region } from "@/features/conflicts/conflictModel";
+import { endsWithNewline, splitFileLines, usesCrlf, type Region } from "@/features/conflicts/conflictModel";
+import { restoreEndings, stripCr } from "./lineDiff";
 import { mergeFileOf, type MergeBlock } from "./mergeBlocks";
 
 export type BlockEdit = { kind: "apply" } | { kind: "ignore" } | { kind: "custom"; lines: string[] };
@@ -48,9 +49,21 @@ export function editedRegions(
   blocks.forEach((block, idx) => {
     if (block.kind === "conflict") return;
     const own = blockLines(block, edits[idx]);
-    // Git's own lines keep whatever ending they have; ours follow the file.
-    const text = own === block.merged ? own : matchEol(own, crlf);
+    let from = block.merged;
+    // The file's last line has no ending to keep once something follows it.
+    if (crlf && idx === blocks.length - 1 && from.length > 0 && !endsWithNewline(content.content))
+      from = [...from.slice(0, -1), `${stripCr(from[from.length - 1])}\r`];
+    const text = own === block.merged ? own : restoreEndings(own, from, crlf);
     lines[block.regionIdx] = lines[block.regionIdx].concat(text);
   });
   return regions.map((region, idx) => (region.kind === "ctx" ? { kind: "ctx", lines: lines[idx] } : region));
+}
+
+/** The lines a textarea holds. Its value can't tell one blank line from none:
+ * erasing a line's last character leaves it blank, clearing more removes it,
+ * and Enter in an empty block adds the first blank line. */
+export function typedLines(value: string, before: string[]): string[] {
+  if (value === "") return before.length === 1 && stripCr(before[0]).length === 1 ? [""] : [];
+  if (value === "\n" && before.length === 0) return [""];
+  return value.split("\n");
 }

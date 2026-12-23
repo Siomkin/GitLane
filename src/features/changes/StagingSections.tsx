@@ -1,7 +1,7 @@
 import { useMemo, type MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useCenterView } from "@/hooks/useCenterView";
-import { fileWriteGuard, findGuardedFile } from "@/lib/advancedRepoState";
+import { stageAllGuardMessage, unstageAllGuardMessage } from "@/lib/advancedRepoState";
 import {
   StagingGroupBy,
   StagingOrder,
@@ -43,6 +43,7 @@ export function StagingSections({
   const unstagePaths = useRepo((state) => state.unstagePaths);
   const stageAll = useRepo((state) => state.stageAll);
   const unstageAll = useRepo((state) => state.unstageAll);
+  const operationActive = useRepo((state) => state.operation !== null);
   const inlineDraftBlocked = useRepo(
     (state) => state.fileView?.surface === "diff" && fileViewHoldsDraft(state.fileView),
   );
@@ -138,9 +139,9 @@ export function StagingSections({
   }
 
   const stageAllBlocked =
-    inlineDraftReason ?? fileWriteGuard(findGuardedFile(changes.unstaged, changes), changes);
+    inlineDraftReason ?? stageAllGuardMessage(changes);
   const unstageAllBlocked =
-    inlineDraftReason ?? fileWriteGuard(findGuardedFile(changes.staged, changes), changes);
+    inlineDraftReason ?? unstageAllGuardMessage(changes, operationActive);
   const menuPathFor = (staged: boolean) =>
     fileMenu?.kind === FileMenuKind.Working && fileMenu.discard.staged === staged
       ? fileMenu.path

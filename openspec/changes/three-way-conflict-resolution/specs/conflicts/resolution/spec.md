@@ -64,6 +64,11 @@ When the index stages are available, GitLane MUST distinguish one-sided non-conf
 - **WHEN** the user inspects the editor footer
 - **THEN** staging remains disabled with a clear prompt to apply or ignore the remaining non-conflicting change, and becomes enabled as soon as that hunk is applied or ignored
 
+#### Scenario: A pending change is read-only in Result
+- **GIVEN** a pending right-only non-conflicting hunk
+- **WHEN** the user tries to type over its lines in Result
+- **THEN** the lines stay as they are and the hunk stays pending until the user applies or ignores it
+
 ### Requirement: Per-hunk and whole-side resolution actions update Result immediately
 
 Each conflict hunk MUST offer gutter controls to accept Yours, accept Theirs, ignore a side, keep Both, or undo its decision. Ignoring one side of a conflict MUST resolve it to the other side. The toolbar MUST offer Accept All Left and Accept All Right. Accept All Left/Right MUST resolve undecided conflicts and apply pending same-side non-conflicting hunks without silently discarding opposite-side pending hunks. No resolution MAY be written or staged until the user explicitly stages the file.
@@ -119,6 +124,11 @@ The user MUST be able to edit the center Result pane directly—both inside conf
 - **GIVEN** a conflict hunk in Three-way mode
 - **WHEN** the user edits the hunk text directly inside Result to combine elements from Yours and Theirs
 - **THEN** the hunk is marked resolved with the edited text, and staging writes that exact merged content to disk via the Git write path
+
+#### Scenario: Undoing an edit in an open conflict leaves it open
+- **GIVEN** an undecided conflict hunk showing the common ancestor's lines
+- **WHEN** the user types in it and then types the ancestor's lines back
+- **THEN** the hunk is unresolved again
 
 #### Scenario: Editing a context line outside a conflict hunk is preserved on stage
 - **GIVEN** a conflicted file where resolving Conflict 1 requires adjusting an import line above the conflict
@@ -177,6 +187,25 @@ While a conflict operation is active, the user MUST be able to leave via Browse 
 - **GIVEN** the user had minimized an earlier conflict operation that subsequently ended
 - **WHEN** a later merge, rebase, cherry-pick, revert, or stash apply encounters conflicts
 - **THEN** GitLane opens the conflict workspace automatically rather than keeping it minimized
+
+### Requirement: Browsing the repository cannot silently drop an open operation
+
+While a conflict operation is active, GitLane MUST refuse Unstage all and Stash all, MUST refuse Stage all while conflicts remain, and MUST only unstage a file the operation resolved from the conflict view.
+
+#### Scenario: Whole-tree actions are refused during a merge
+- **GIVEN** a minimized merge
+- **WHEN** the user runs Unstage all or Stash all
+- **THEN** nothing changes and GitLane says the operation must be finished first
+
+#### Scenario: Stage all does not stage conflict markers
+- **GIVEN** a minimized merge with a file still in conflict
+- **WHEN** the user runs Stage all
+- **THEN** nothing is staged and GitLane says the conflicts must be resolved first
+
+#### Scenario: A resolved file stays in the merge
+- **GIVEN** a minimized merge with one resolved and staged file
+- **WHEN** the user unstages that file from Changes
+- **THEN** it stays staged and GitLane points to the conflict view
 
 ## MODIFIED Requirements
 

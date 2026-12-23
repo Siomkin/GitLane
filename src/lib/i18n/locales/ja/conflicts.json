@@ -203,6 +203,7 @@
     "pendingOurs": "自分側の競合しない追加 (+{{count}})",
     "pendingTheirs": "相手側の競合しない追加 (+{{count}})",
     "apply": "適用",
+    "decideFirst": "編集する前に、この変更を適用するか無視してください",
     "typeResult": "マージ結果を入力…",
     "conflictAria": "コンフリクト {{number}} の結果",
     "linesAria": "結果の {{from}}〜{{to}} 行",
