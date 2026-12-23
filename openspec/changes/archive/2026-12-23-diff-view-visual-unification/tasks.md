@@ -29,4 +29,4 @@
 ## 6. Verification
 
 - [x] 6.1 Run `bun check`, `bun run lint`, `bun run test:coverage && bun run coverage`, `bun run sizes`, `bun run cycles`, and `bun run build`.
-- [ ] 6.2 Check unified, split, `Full file`, Include review, and Compare in the running app in light and dark themes, with a non-green accent as well.
+- [x] 6.2 Check unified, split, `Full file`, Include review, and Compare in the running app in light and dark themes, with a non-green accent as well.
