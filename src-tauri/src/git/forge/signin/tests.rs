@@ -4,7 +4,7 @@ use super::flow::{arm_sign_in, cancel_sign_in, ready_to_spawn};
 use super::parse::*;
 use super::probes::TerminalProbes;
 use super::pty::{PTY_COLS, PTY_ROWS, ReaderShared, drive_reader};
-use super::slot::{SignInSlot, SignInSlotState};
+use super::slot::{SignInProgress, SignInSlot, SignInSlotState};
 use std::sync::{Arc, Mutex};
 
 #[test]
@@ -167,9 +167,9 @@ impl std::io::Read for ChunkedReader {
 }
 
 /// Run the reader over `chunks`; return the steps it reported and what it parsed.
-fn drive(chunks: &[&str]) -> (Vec<crate::events::SignInProgress>, ReaderShared) {
+fn drive(chunks: &[&str]) -> (Vec<SignInProgress>, ReaderShared) {
     let reported = Mutex::new(Vec::new());
-    let progress = |p: &crate::events::SignInProgress| reported.lock().unwrap().push(p.clone());
+    let progress = |p: &SignInProgress| reported.lock().unwrap().push(p.clone());
     let reader = ChunkedReader(chunks.iter().map(|c| c.as_bytes().to_vec()).collect());
     let shared = Arc::new(Mutex::new(ReaderShared::default()));
 

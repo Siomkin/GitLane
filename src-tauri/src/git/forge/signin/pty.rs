@@ -3,11 +3,9 @@
 
 use super::parse::{bound_transcript, parse_code, parse_login, strip_ansi};
 use super::probes::TerminalProbes;
-use super::slot::{debug_log, emit};
+use super::slot::{SignInProgress, debug_log, emit};
 use std::io::{Read, Write};
 use std::sync::{Arc, Mutex};
-
-use crate::events::SignInProgress;
 
 /// Size of the PTY we drive `gh` in — also what we report back when its TUI
 /// probes for the window size (see [`TerminalProbes`]).

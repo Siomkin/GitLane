@@ -13,11 +13,12 @@
 //! signalling, and a dropped tick degrades a checklist rather than failing the
 //! operation that reported it.
 //!
-//! Payloads: the small event-only DTOs live here next to their names. Three
+//! Payloads: the small event-only DTOs live here next to their names. Four
 //! payloads stay in their domain modules because they are also those modules'
 //! function-signature types — [`crate::git::write::lifecycle::CloneProgress`],
-//! [`crate::acp::AcpProgress`], and
-//! [`crate::git::oauth::types::ProviderOauthProgress`]. All of them are
+//! [`crate::acp::AcpProgress`],
+//! [`crate::git::oauth::types::ProviderOauthProgress`], and
+//! [`crate::git::forge::SignInProgress`]. All of them are
 //! `rename_all = "camelCase"`, mirroring the TS payload types.
 
 use serde::Serialize;
@@ -122,19 +123,6 @@ pub struct HandoffProgressEvent {
 #[serde(rename_all = "camelCase")]
 pub struct DeleteWorktreeProgressEvent {
     pub step: String,
-}
-
-/// [`GITHUB_SIGNIN_PROGRESS`] payload. `code`/`url` are present only on the
-/// initial `"code"` step.
-#[derive(Clone, Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct SignInProgress {
-    /// `"code"` | `"browser"` | `"authorized"`.
-    pub(crate) step: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) code: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) url: Option<String>,
 }
 
 /// [`OPEN_PATHS_REQUESTED`] payload: normalized local filesystem paths sent to

@@ -120,6 +120,8 @@ pub(in crate::git::forge) use resolution::{
 // response API above it drives a long-lived PTY child, so it manages its own
 // error mapping and is re-exported directly.
 #[cfg(feature = "desktop")]
+pub(crate) use signin::SignInProgress;
+#[cfg(feature = "desktop")]
 pub use signin::{SignInProgressSink, SignInSlot, arm_sign_in, cancel_sign_in, sign_in_web};
 
 /// Map a provider result onto the IPC boundary's [`CommandError`], so the

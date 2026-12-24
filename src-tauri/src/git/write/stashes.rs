@@ -1,4 +1,6 @@
-//! Stash listing and stash mutations.
+//! Stash listing and stash mutations: pushing with interrupted-cleanup recovery
+//! (`push`), renaming (`rename`), keeping empty directories (`empty_dirs`), and
+//! addressing a stash by oid (`by_oid`).
 
 use std::collections::HashMap;
 use std::sync::{MutexGuard, OnceLock};
@@ -8,8 +10,13 @@ use crate::git::types::{StashContextCommit, StashEntry, StashList};
 use super::cli::{run_git, run_git_literal_paths};
 use super::commondir_lock::{CommondirLocks, commondir_lock};
 use super::operands::{ensure_operand, short_oid};
-use super::stash_push::push_stash;
-use super::worktrees::{drop_stash_by_oid, stash_ref_of};
+use by_oid::{drop_stash_by_oid, stash_ref_of};
+use push::push_stash;
+
+pub(super) mod by_oid;
+mod empty_dirs;
+pub(super) mod push;
+pub mod rename;
 
 const STASH_CONTEXT_LIMIT: usize = 8;
 /// What a routine stash reports. Git's own success line names the branch and
@@ -334,18 +341,15 @@ fn stash_paths_locked(repo: &str, paths: &[String]) -> Result<String, String> {
         }
     }
     let _guard = lock_stash_writes(repo)?;
-    let empty_dirs = super::empty_dirs::capture(repo)?;
+    let empty_dirs = empty_dirs::capture(repo)?;
     let mut args: Vec<&str> = vec!["stash", "push", "--include-untracked", "--"];
     args.extend(paths.iter().map(String::as_str));
     // Literal pathspecs: a real filename like `:(glob)*` must not expand.
     let outcome = run_git_literal_paths(repo, &args);
-    let unpreserved = super::empty_dirs::restore(repo, &empty_dirs);
+    let unpreserved = empty_dirs::restore(repo, &empty_dirs);
     let message = outcome?;
     if !unpreserved.is_empty() {
-        return Ok(super::empty_dirs::with_unpreserved_note(
-            &message,
-            &unpreserved,
-        ));
+        return Ok(empty_dirs::with_unpreserved_note(&message, &unpreserved));
     }
     let label = if paths.len() == 1 {
         paths[0].as_str()

@@ -7,10 +7,10 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use super::cli::{run_git, run_git_env_stdout, run_git_stdout, run_git_stdout_raw};
-use super::operands::short_oid;
-use super::stashes::{lock_stash_writes, stash_ref_for_oid};
-use super::worktrees::drop_stash_by_oid;
+use super::super::cli::{run_git, run_git_env_stdout, run_git_stdout, run_git_stdout_raw};
+use super::super::operands::short_oid;
+use super::by_oid::drop_stash_by_oid;
+use super::{lock_stash_writes, stash_ref_for_oid};
 
 static STASH_RENAME_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 
@@ -252,7 +252,7 @@ fn rewrite_stash_commit(
 /// `logs/refs/stash.lock`. Verifies under the same lock that `replacement_oid`
 /// is still present in the reflog so a concurrent external drop of the
 /// replacement can never leave us deleting the only remaining copy.
-pub(super) fn drop_stash_entry_atomically(
+pub(in crate::git::write) fn drop_stash_entry_atomically(
     common_dir: &Path,
     target_oid: &str,
     replacement_oid: &str,

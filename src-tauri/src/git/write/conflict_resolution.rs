@@ -7,7 +7,8 @@ use crate::git::worktree_fs::open_regular_worktree_file;
 use super::carry_backup::{CARRY_BACKUP_NAME, stash_carry_backup};
 use super::cli::{run_git, run_git_env, run_git_literal_paths, run_git_stdout};
 use super::error::WriteError;
-use super::worktrees::{drop_stash_by_oid, worktree_git_dir};
+use super::stashes::by_oid::drop_stash_by_oid;
+use super::worktrees::worktree_git_dir;
 
 // ---- Conflict resolution (merge / rebase / cherry-pick / revert) ----
 //

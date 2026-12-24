@@ -76,7 +76,7 @@ pub(super) use super::super::stashes::{
     stash_paths_expected, stash_pop_onto,
 };
 pub(super) use super::super::tags::{create_annotated_tag, create_tag, delete_tag};
-pub(super) use super::super::worktree_removal_lease::preview_remove_worktree;
+pub(super) use super::super::worktrees::removal_lease::preview_remove_worktree;
 pub(super) use super::super::worktrees::{
     CarryChanges, add_worktree, create_branch_in_worktree, delete_branch_with_worktree,
     fast_forward_worktree, is_porcelain_record, move_branch_to_worktree, rebase_worktree,

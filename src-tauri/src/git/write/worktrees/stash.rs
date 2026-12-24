@@ -7,6 +7,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use super::super::cli::run_git;
+use super::super::stashes::by_oid::drop_stash_by_oid;
 
 static STASH_ATTEMPT_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 
@@ -24,7 +25,7 @@ pub(super) fn push_stash(worktree: &str, message: &str) -> Result<String, String
     // exactly what `StashPush::oid` reports (it is `None` when the ref stood
     // still), so the handoff never adopts a sibling worktree's existing stash.
     let message = unique_stash_message(message);
-    super::super::stash_push::push_stash(
+    super::super::stashes::push::push_stash(
         worktree,
         &["stash", "push", "--include-untracked", "-m", &message],
     )?
@@ -45,28 +46,6 @@ pub(super) fn unique_stash_message(message: &str) -> String {
         "{message} [GitLane attempt {}-{timestamp}-{sequence}]",
         std::process::id()
     )
-}
-
-/// Drop the stash whose commit oid is `oid`, wherever it sits in the (global)
-/// stash list. A no-op when it's already gone (idempotent), so rollback paths
-/// stay safe. Shared with `conflict_resolution` (carry-continue drops the kept
-/// stashes by oid).
-pub(in crate::git::write) fn drop_stash_by_oid(worktree: &str, oid: &str) -> Result<(), String> {
-    if let Some(stash_ref) = stash_ref_of(worktree, oid)? {
-        run_git(worktree, &["stash", "drop", &stash_ref])?;
-    }
-    Ok(())
-}
-
-/// The *current* `stash@{n}` for the stash whose commit oid is `oid`, or `None`
-/// when it is no longer on the stack. Indices are reflog-relative, so resolve
-/// immediately before the mutation that needs one.
-pub(in crate::git::write) fn stash_ref_of(repo: &str, oid: &str) -> Result<Option<String>, String> {
-    let list = run_git(repo, &["stash", "list", "--format=%H"])?;
-    Ok(list
-        .lines()
-        .position(|line| line.trim() == oid)
-        .map(|index| format!("stash@{{{index}}}")))
 }
 
 /// Best-effort restore of a stash back into a worktree on a rollback path: apply

@@ -273,7 +273,7 @@ fn a_hard_reset_after_the_index_changed_is_a_stale_lease() {
 fn a_worktree_removal_with_a_foreign_lease_is_a_stale_lease() {
     let (repo, _) = repo_with_base_commit("pin-worktree-removal");
 
-    let error = crate::git::write::worktree_removal_lease::validate_removal_lease(
+    let error = crate::git::write::worktrees::removal_lease::validate_removal_lease(
         repo.path(),
         repo.path(),
         "not-a-v1-lease",
