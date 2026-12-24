@@ -105,7 +105,6 @@ export function DiffPane({
           <EmptyDiff title={emptyDiffNotice(diff.status, diff.whitespaceOnly)} />
         ) : (
           <VirtualUnifiedDiffBody
-            hunks={diff.hunks}
             file={diff}
             repoPath={repoPath}
             contextSource={contextSource}

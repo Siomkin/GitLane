@@ -94,7 +94,7 @@ describe("syntax colours", () => {
   it.each([
     ["unified", (f: FileDiff) => <UnifiedDiff file={f} hunkAction={null} surface="test" />],
     ["split", (f: FileDiff) => <SplitDiff file={f} hunkAction={null} surface="test" />],
-    ["history", (f: FileDiff) => <VirtualUnifiedDiffBody hunks={f.hunks} file={f} testId="inspect-scroll" />],
+    ["history", (f: FileDiff) => <VirtualUnifiedDiffBody file={f} testId="inspect-scroll" />],
   ])("follow the file's language in the %s view", (_name, view) => {
     const { unmount } = render(view(commented("a.yml")));
     expect(screen.getByText(comment).style.color).not.toBe("");

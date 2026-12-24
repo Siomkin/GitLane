@@ -2,17 +2,14 @@
 // SplitLine one left/right pair, SplitHalf one pane. The three change together
 // (one axis: split-layout rendering), so they share this file (GL-162).
 
-import { useMemo, useRef, type ReactNode } from "react";
-import { useTranslation } from "react-i18next";
+import { useMemo, type ReactNode } from "react";
 import type { DiffLine, FileDiff } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { languageForPath, type Language } from "@/lib/highlight";
 import { useUi } from "@/store/ui";
-import { ContextFoldRow } from "@/features/review/context-expand/ContextFoldRow";
 import { LineStageButton, MONO, numCell, wordMarkColor } from "./DiffBody";
+import { DiffChromeRow } from "./rows/DiffChromeRow";
 import { DiffLineText } from "./rows/DiffLineText";
-import { DiffRunHeader } from "./rows/DiffRunHeader";
-import { HunkCardHeader } from "./rows/HunkCardHeader";
 import type { SplitSide } from "./model/reviewSideLabels";
 import { SplitSideHeader } from "./rows/SplitSideHeader";
 import { markKey, wordMarks, type WordMarks } from "./model/wordMarks";
@@ -26,13 +23,13 @@ import {
   type LineCommentsController,
   type LineRowComments,
 } from "@/features/review/comments";
-import { spliceSplitContextRows } from "@/features/review/context-expand/contextExpand";
-import { currentHeaderIndex, flattenSplit, labelRuns, type SplitRow } from "./model/diffRows";
+import type { SplitRow } from "./model/diffRows";
 import { splitTones } from "./model/diffTones";
-import { hunkBody, hunkStaging, type HunkActionApi } from "@/features/review/hunkActions";
+import { hunkStaging, type HunkActionApi } from "@/features/review/hunkActions";
 import { ChangeMinimap } from "./ChangeMinimap";
-import { findSplitFocusRow, focusScrollKey, type HunkFocusTarget } from "@/features/review/diff-hunk-nav";
-import { useContextExpand, type ContextSource } from "@/features/review/context-expand/useContextExpand";
+import type { HunkFocusTarget } from "@/features/review/diff-hunk-nav";
+import type { ContextSource } from "@/features/review/context-expand/useContextExpand";
+import { SPLIT_LAYOUT, useDiffRows } from "./useDiffRows";
 import { VirtualDiffList } from "./virtual-list/VirtualDiffList";
 import { DIFF_ADD, DIFF_ADD_BG, DIFF_DEL, DIFF_DEL_BG } from "@/lib/diffTones";
 
@@ -77,24 +74,14 @@ export function SplitDiff({
   /** Which side to read hidden context lines from. */
   contextSource?: ContextSource;
 }) {
-  const { t } = useTranslation("review");
   const lang = languageForPath(file.path);
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const { gaps, expansions, fileLines, loadingGapId, unavailable, onExpand } = useContextExpand({
+  const { listProps, currentHeader, onExpand } = useDiffRows(SPLIT_LAYOUT, {
     file,
-    enabled: !hideHunkHeaders,
+    focus,
+    hideHunkHeaders,
     repoPath,
-    source: contextSource,
-    scrollRef,
-    rowHeight: 19,
+    contextSource,
   });
-  const rows = useMemo(() => {
-    const all = flattenSplit(file.hunks);
-    if (hideHunkHeaders) return labelRuns(all);
-    return spliceSplitContextRows(all, gaps, expansions, fileLines, loadingGapId, unavailable);
-  }, [file.hunks, hideHunkHeaders, gaps, expansions, fileLines, loadingGapId, unavailable]);
-  const focusIndex = focus ? findSplitFocusRow(rows, focus) : null;
-  const currentHeader = currentHeaderIndex(rows, focusIndex);
   const diffWhitespace = useUi((s) => s.diffWhitespace);
   const tones = useMemo(() => splitTones(file.hunks), [file.hunks]);
   const marks = useMemo(() => wordMarks(file.hunks, diffWhitespace), [file.hunks, diffWhitespace]);
@@ -116,22 +103,10 @@ export function SplitDiff({
       )}
       <div className="relative min-h-0 flex-1">
         <VirtualDiffList
-          rows={rows}
-          getKey={(row) => row.key}
+          {...listProps}
           testId="review-split-scroll"
-          scrollToIndex={focusIndex}
-          scrollToKey={focusScrollKey(focus)}
-          scrollElementRef={scrollRef}
           renderRow={(row, index) =>
-            row.kind === "fold" ? (
-              <ContextFoldRow
-                gap={row.gap}
-                expansion={row.expansion}
-                loading={row.loading}
-                unavailable={row.unavailable}
-                onExpand={onExpand}
-              />
-            ) : row.kind === "expanded" ? (
+            row.kind === "expanded" ? (
               <SplitLine
                 row={row.row}
                 hunkIndex={-1}
@@ -144,29 +119,15 @@ export function SplitDiff({
                 lang={lang}
                 dimContext
               />
-            ) : row.kind === "header" ? (
-              <HunkCardHeader
-                header={row.header}
-                add={row.add}
-                del={row.del}
-                position={
-                  index === currentHeader
-                    ? (focusLabel ?? t("diff.hunkPosition", { current: row.hunkIndex + 1, total: file.hunks.length }))
-                    : null
-                }
-                stage={
-                  hunkAction
-                    ? {
-                        mode,
-                        onClick: () =>
-                          hunkAction.onApply(row.hunkIndex, row.header, hunkBody(file.hunks[row.hunkIndex])),
-                        disabledReason: unavailableReason,
-                      }
-                    : null
-                }
+            ) : row.kind !== "row" ? (
+              <DiffChromeRow
+                row={row}
+                hunks={file.hunks}
+                current={index === currentHeader}
+                focusLabel={focusLabel}
+                onExpand={onExpand}
+                staging={hunkAction && { action: hunkAction, mode, disabledReason: unavailableReason }}
               />
-            ) : row.kind === "run-header" ? (
-              <DiffRunHeader run={row} current={index === currentHeader} />
             ) : (
               <SplitLine
                 row={row.row}

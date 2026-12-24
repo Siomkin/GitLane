@@ -54,31 +54,26 @@ export type GapActionModel =
   | { kind: "all"; remaining: number }
   | { kind: "stepped"; remaining: number; step: number; canDown: boolean; canUp: boolean };
 
+type FoldRow = {
+  kind: "fold";
+  gap: ContextGap;
+  expansion: GapExpansion | undefined;
+  loading: boolean;
+  unavailable: boolean;
+  key: string;
+};
+
 export type UnifiedDisplayRow =
   | UnifiedRow
   | RunHeaderRow
   | { kind: "expanded"; line: DiffLine; key: string }
-  | {
-      kind: "fold";
-      gap: ContextGap;
-      expansion: GapExpansion | undefined;
-      loading: boolean;
-      unavailable: boolean;
-      key: string;
-    };
+  | FoldRow;
 
 export type SplitDisplayRow =
   | SplitDiffRow
   | RunHeaderRow
   | { kind: "expanded"; row: SplitRow; key: string }
-  | {
-      kind: "fold";
-      gap: ContextGap;
-      expansion: GapExpansion | undefined;
-      loading: boolean;
-      unavailable: boolean;
-      key: string;
-    };
+  | FoldRow;
 
 const HEADER_RE = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/;
 
@@ -258,16 +253,23 @@ export function sliceExpandedLines(
   return { topLines, bottomLines };
 }
 
-/** Splice fold bars and revealed context lines into a flattened unified row list
- * without modifying any original row's `hunkIndex`, `lineIndex`, or `seq`. */
-export function spliceUnifiedContextRows(
-  rows: readonly UnifiedRow[],
+/** What the splice functions need to know about the gaps and what is revealed. */
+export type ContextSplice = [
   gaps: readonly ContextGap[],
   expansions: Readonly<Record<string, GapExpansion>>,
   fileLines: readonly string[] | null,
   loadingGapId: string | null,
-  unavailable = false,
-): UnifiedDisplayRow[] {
+  unavailable?: boolean,
+];
+
+/** Splice fold bars and revealed context lines into a flattened row list without
+ * modifying any original row, so hunk, line and comment addressing still hold.
+ * `expandedRow` shapes a revealed line for the layout. */
+function spliceContextRows<R extends UnifiedRow | SplitDiffRow, E>(
+  rows: readonly R[],
+  expandedRow: (line: DiffLine, key: string) => E,
+  ...[gaps, expansions, fileLines, loadingGapId, unavailable = false]: ContextSplice
+): (R | E | FoldRow)[] {
   if (gaps.length === 0) return [...rows];
   const byBeforeHunk = new Map<number, ContextGap>();
   let bottomGap: ContextGap | null = null;
@@ -276,14 +278,12 @@ export function spliceUnifiedContextRows(
     else bottomGap = gap;
   }
 
-  const out: UnifiedDisplayRow[] = [];
+  const out: (R | E | FoldRow)[] = [];
   const emitGap = (gap: ContextGap) => {
     const exp = expansions[gap.id];
     const { topLines, bottomLines } = sliceExpandedLines(gap, exp, fileLines);
     const { remaining } = remainingGap(gap, exp);
-    for (const line of topLines) {
-      out.push({ kind: "expanded", line, key: `exp:${gap.id}:t:${line.newNo}` });
-    }
+    for (const line of topLines) out.push(expandedRow(line, `exp:${gap.id}:t:${line.newNo}`));
     if (remaining > 0) {
       out.push({
         kind: "fold",
@@ -294,9 +294,7 @@ export function spliceUnifiedContextRows(
         key: `fold:${gap.id}`,
       });
     }
-    for (const line of bottomLines) {
-      out.push({ kind: "expanded", line, key: `exp:${gap.id}:b:${line.newNo}` });
-    }
+    for (const line of bottomLines) out.push(expandedRow(line, `exp:${gap.id}:b:${line.newNo}`));
   };
 
   for (const row of rows) {
@@ -310,58 +308,23 @@ export function spliceUnifiedContextRows(
   return out;
 }
 
-/** Splice fold bars and revealed context lines into a flattened split row list
- * without modifying any original row's `hunkIndex`, `leftSeq`, or `rightSeq`. */
+export function spliceUnifiedContextRows(
+  rows: readonly UnifiedRow[],
+  ...context: ContextSplice
+): UnifiedDisplayRow[] {
+  return spliceContextRows(rows, (line, key) => ({ kind: "expanded" as const, line, key }), ...context);
+}
+
 export function spliceSplitContextRows(
   rows: readonly SplitDiffRow[],
-  gaps: readonly ContextGap[],
-  expansions: Readonly<Record<string, GapExpansion>>,
-  fileLines: readonly string[] | null,
-  loadingGapId: string | null,
-  unavailable = false,
+  ...context: ContextSplice
 ): SplitDisplayRow[] {
-  if (gaps.length === 0) return [...rows];
-  const byBeforeHunk = new Map<number, ContextGap>();
-  let bottomGap: ContextGap | null = null;
-  for (const gap of gaps) {
-    if (gap.beforeHunkIndex != null) byBeforeHunk.set(gap.beforeHunkIndex, gap);
-    else bottomGap = gap;
-  }
-
-  const out: SplitDisplayRow[] = [];
-  const toExpandedRow = (line: DiffLine): SplitRow => {
-    const cell = { line, lineIndex: -1 };
-    return { left: cell, right: cell };
-  };
-  const emitGap = (gap: ContextGap) => {
-    const exp = expansions[gap.id];
-    const { topLines, bottomLines } = sliceExpandedLines(gap, exp, fileLines);
-    const { remaining } = remainingGap(gap, exp);
-    for (const line of topLines) {
-      out.push({ kind: "expanded", row: toExpandedRow(line), key: `exp:${gap.id}:t:${line.newNo}` });
-    }
-    if (remaining > 0) {
-      out.push({
-        kind: "fold",
-        gap,
-        expansion: exp,
-        loading: loadingGapId === gap.id,
-        unavailable,
-        key: `fold:${gap.id}`,
-      });
-    }
-    for (const line of bottomLines) {
-      out.push({ kind: "expanded", row: toExpandedRow(line), key: `exp:${gap.id}:b:${line.newNo}` });
-    }
-  };
-
-  for (const row of rows) {
-    if (row.kind === "header") {
-      const gap = byBeforeHunk.get(row.hunkIndex);
-      if (gap) emitGap(gap);
-    }
-    out.push(row);
-  }
-  if (bottomGap) emitGap(bottomGap);
-  return out;
+  return spliceContextRows(
+    rows,
+    (line, key) => {
+      const cell = { line, lineIndex: -1 };
+      return { kind: "expanded" as const, row: { left: cell, right: cell }, key };
+    },
+    ...context,
+  );
 }
