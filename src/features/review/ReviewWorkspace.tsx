@@ -3,12 +3,8 @@ import { useTranslation } from "react-i18next";
 import type { DiffLine } from "@/lib/api";
 import { fileWriteGuard } from "@/lib/advancedRepoState";
 import { isMarkdownPath } from "@/lib/paths";
-import { cn } from "@/lib/cn";
-import { t as i18nT } from "@/lib/i18n";
-import { ChangesView, DiffWhitespace, StagingGroupBy, focusRing } from "@/lib/ui";
-import { useIsRemoteRepo } from "@/hooks/useIsRemoteRepo";
+import { ChangesView, DiffWhitespace } from "@/lib/ui";
 import { useWorkspaceEscape } from "@/hooks/useWorkspaceEscape";
-import { selectFileGuarded } from "@/store/guardedExits";
 import { useRepo } from "@/store/repo";
 import { ChangeSource } from "@/store/repoTypes";
 import { InlineSplitDiffEditor } from "./inline-edit/InlineSplitDiffEditor";
@@ -22,6 +18,7 @@ import { reviewSurface } from "./reviewSurface";
 import { type HunkActionApi } from "./hunkActions";
 import { emptyDiffNotice } from "./diff-view/model/diffRows";
 import { EmptyDiff } from "./diff-view/EmptyDiff";
+import { DiffSideSwitcher } from "./header/DiffSideSwitcher";
 import { ReviewHeader, type MdView } from "./header/ReviewHeader";
 import { ReviewStatusFooter } from "./ReviewStatusFooter";
 import { reviewSideLabels } from "./diff-view/model/reviewSideLabels";
@@ -33,7 +30,7 @@ import {
 import { SplitDiff } from "./diff-view/SplitDiff";
 import { UnifiedDiff } from "./diff-view/UnifiedDiff";
 import type { ContextSource } from "./context-expand/useContextExpand";
-import { useWorkingTreeFilePresence } from "./useWorkingTreeFilePresence";
+import { useReviewEdit } from "./useReviewEdit";
 
 export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
   const { t } = useTranslation("review");
@@ -44,7 +41,6 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
   const applyHunk = useRepo((state) => state.applyHunk);
   const applyLine = useRepo((state) => state.applyLine);
   const clearSelectedFile = useRepo((state) => state.clearSelectedFile);
-  const openRepoFile = useRepo((state) => state.openRepoFile);
   const repoPath = useRepo((state) => state.summary?.path ?? null);
   const selectedCommit = useRepo((state) => state.selectedCommit);
   const selectedCommits = useRepo((state) => state.selectedCommits);
@@ -64,7 +60,6 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
   const diffWholeFile = useUi((state) => state.diffWholeFile);
   const selectionView = useUi((state) => state.selectionView);
   const changesView = useUi((state) => state.changesView);
-  const stagingGroupBy = useUi((state) => state.stagingGroupBy);
   // Sticky across file switches (like `mode`): browsing several .md files keeps
   // the chosen view; non-markdown files simply ignore it.
   const [mdView, setMdView] = useState<MdView>("code");
@@ -121,36 +116,10 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
   const editing = useRepo((state) => state.fileView?.surface === "diff" && !!state.fileView.edit);
   const closeInline = useRepo((state) => state.closeInlineDiffEdit);
   useWorkspaceEscape(editing ? closeInline : back);
-  const remote = useIsRemoteRepo();
 
-  // Committed diffs carry historical status, and a staged deletion can still
-  // have a gitignored file recreated at the same path on disk. Probe the exact
-  // working-tree path directly (8,000-byte binary-sniff cap) instead of
-  // trusting historical diff status or the untracked/non-ignored file listing.
   const isIncludeView =
     !!onBack && !!selectedFile && selectedFile.source !== ChangeSource.Commit && changesView === ChangesView.Include;
-  const unstagedEntry = selectedFile
-    ? changes.unstaged.find((f) => f.path === selectedFile.path)
-    : undefined;
-  const stagedEntry = selectedFile
-    ? changes.staged.find((f) => f.path === selectedFile.path)
-    : undefined;
-  const stagedDeletionWithoutUnstaged =
-    selectedFile?.source === ChangeSource.Staged &&
-    !unstagedEntry &&
-    (stagedEntry?.status === "D" || (!stagedEntry && fileDiff?.status === "D"));
-  const needsDiskProbe =
-    !isIncludeView &&
-    !!selectedFile &&
-    !remote &&
-    !fileDiff?.binary &&
-    (selectedFile.source === ChangeSource.Commit || stagedDeletionWithoutUnstaged);
-  const { status: diskPresence, verifyNow } = useWorkingTreeFilePresence(
-    repoPath,
-    selectedFile?.path ?? null,
-    changes,
-    needsDiskProbe,
-  );
+  const { onEdit, disabledReason } = useReviewEdit({ selectedFile, fileDiff, enabled: !isIncludeView });
 
   const navTargets = useMemo(() => diffNavigationTargets(fileDiff), [fileDiff]);
   const showHunkNav =
@@ -223,56 +192,6 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
             ? { kind: "selection", commits: route.commits, whitespace: diffWhitespace }
             : ChangeSource.Commit;
 
-  // Edit hands the file to the Files-tab editor, which always reads the current
-  // working tree. When a disk probe is required, wait for its result before
-  // enabling Edit so missing paths never open a read-error screen.
-  const workingTreeDeleted =
-    !needsDiskProbe &&
-    (unstagedEntry ? unstagedEntry.status === "D" : fileDiff?.status === "D");
-  const showPartialStageSwitcher =
-    changesView !== ChangesView.Include &&
-    stagingGroupBy === StagingGroupBy.TrackedUntracked &&
-    !!unstagedEntry &&
-    !!stagedEntry &&
-    (selectedFile?.source === ChangeSource.Unstaged || selectedFile?.source === ChangeSource.Staged);
-
-  const editDisabledReason = remote
-    ? i18nT("errors:files.remoteReadOnly")
-    : needsDiskProbe
-      ? diskPresence === "checking"
-        ? t("include.editDisabledLoading")
-        : diskPresence === "binary"
-          ? t("include.editDisabledBinary")
-          : diskPresence === "missing"
-            ? t("include.editDisabledDeleted")
-            : diskPresence === "error"
-              ? i18nT("changes:repoFiles.readError")
-              : null
-      : workingTreeDeleted
-        ? t("include.editDisabledDeleted")
-        : null;
-  const openInEditor =
-    selectedFile && !fileDiff?.binary
-      ? () => {
-          const targetPath = selectedFile.path;
-          if (selectedFile.source === ChangeSource.Unstaged) {
-            void useRepo.getState().openInlineDiffEdit(targetPath, "index");
-            return;
-          }
-          if (!needsDiskProbe) {
-            void openRepoFile(targetPath, true);
-            return;
-          }
-          const targetRepo = repoPath;
-          void verifyNow().then((status) => {
-            if (status !== "present") return;
-            const current = useRepo.getState();
-            if (current.summary?.path !== targetRepo || current.selectedFile?.path !== targetPath) return;
-            void openRepoFile(targetPath, true);
-          });
-        }
-      : undefined;
-
   return (
     <main className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-black/5 dark:border-white/5 bg-white dark:bg-neutral-800 shadow-sm">
       <ReviewHeader
@@ -284,50 +203,14 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
         onMdViewChange={setMdView}
         onBack={back}
         inline={selectedFile?.source === ChangeSource.Unstaged}
-        onEdit={openInEditor}
-        editDisabled={!!editDisabledReason}
-        editDisabledReason={editDisabledReason}
+        onEdit={onEdit}
+        editDisabled={!!disabledReason}
+        editDisabledReason={disabledReason}
         onStepDifference={showHunkNav ? hunkNav.step : undefined}
         differencePosition={{ current: hunkNav.index, total: navTargets.length }}
       />
 
-      {showPartialStageSwitcher && selectedFile && (
-        <div className="flex h-8 flex-none items-center border-b border-black/5 px-4 dark:border-white/5">
-          <div
-            role="group"
-            aria-label={t("diffSide.switcherAria")}
-            className="flex rounded-lg bg-black/[0.06] p-0.5 text-[12px] dark:bg-white/[0.06]"
-          >
-            {(
-              [
-                [ChangeSource.Unstaged, t("diffSide.unstaged")],
-                [ChangeSource.Staged, t("diffSide.staged")],
-              ] as const
-            ).map(([side, label]) => {
-              const active = selectedFile.source === side;
-              return (
-                <button
-                  key={side}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => {
-                    if (!active) void selectFileGuarded(selectedFile.path, side);
-                  }}
-                  className={cn(
-                    "h-6 cursor-pointer rounded-md px-2.5 transition-colors",
-                    focusRing,
-                    active
-                      ? "bg-white font-medium text-neutral-800 shadow-sm dark:bg-neutral-700 dark:text-neutral-100"
-                      : "text-neutral-500 hover:text-neutral-700 dark:text-neutral-400 dark:hover:text-neutral-200",
-                  )}
-                >
-                  {label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
+      <DiffSideSwitcher file={selectedFile} />
 
       {diffLoading ? (
         <EmptyDiff title={t("workspace.loadingDiff")} />
