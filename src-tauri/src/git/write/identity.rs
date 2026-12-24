@@ -4,6 +4,7 @@ use std::sync::{MutexGuard, OnceLock};
 
 use super::cli::{run_git, run_git_allow_exit_codes};
 use super::commondir_lock::{CommondirLocks, commondir_lock};
+use super::error::WriteError;
 
 // A profile apply spans several real-git commands. Tauri may execute two IPC
 // calls concurrently, so serialize each repository's identity tuple without
@@ -37,9 +38,8 @@ fn pinned_signing_args(
     expected_author: Option<(&str, &str)>,
     captured: &crate::git::types::CapturedIdentity,
     operation: SigningOperation,
-) -> Result<Vec<String>, String> {
-    const STALE: &str =
-        "The repository identity changed before this operation. Refresh and try again.";
+) -> Result<Vec<String>, WriteError> {
+    let stale = || WriteError::stale("The repository identity changed before this operation.");
     let identity = crate::git::read::repo_identity(repo)
         .map_err(|error| format!("Failed to read the repository identity: {error}"))?;
     match captured {
@@ -54,7 +54,7 @@ fn pinned_signing_args(
                         .is_some_and(|i| i.name != name || i.email != email)
                 })
             {
-                return Err(STALE.into());
+                return Err(stale());
             }
             // INVARIANT: the `is_some_and` comparison above only continues when
             // `identity` is `Some(card)`.
@@ -67,7 +67,7 @@ fn pinned_signing_args(
         // none, else the write would silently sign as the late card.
         crate::git::types::CapturedIdentity::CapturedNone => {
             if identity.is_some() {
-                return Err(STALE.into());
+                return Err(stale());
             }
             Ok(Vec::new())
         }
@@ -78,7 +78,7 @@ fn pinned_signing_args(
         crate::git::types::CapturedIdentity::NotCaptured => match identity {
             None => {
                 if expected_author.is_some() {
-                    return Err(STALE.into());
+                    return Err(stale());
                 }
                 Ok(Vec::new())
             }
@@ -86,7 +86,7 @@ fn pinned_signing_args(
                 if expected_author
                     .is_some_and(|(name, email)| identity.name != name || identity.email != email)
                 {
-                    return Err(STALE.into());
+                    return Err(stale());
                 }
                 Ok(signing_args(identity, operation))
             }
@@ -104,7 +104,7 @@ pub(super) fn pinned_author_args(
     name: Option<&str>,
     email: Option<&str>,
     captured: &crate::git::types::CapturedIdentity,
-) -> Result<Vec<String>, String> {
+) -> Result<Vec<String>, WriteError> {
     let expected_author = match (name, email) {
         (Some(n), Some(e)) if !n.is_empty() && !e.is_empty() => Some((n, e)),
         _ => None,

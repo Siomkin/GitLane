@@ -77,16 +77,16 @@ regex!(
     r"(?m)^(?:CONFLICT \(|Automatic merge failed|error: could not apply |hint: after resolving the conflicts|Resolve all conflicts manually)"
 );
 
-/// The sentence every exact-state lease failure ends with, and the one thing
+/// The sentence every exact-state lease failure contains, and the one thing
 /// [`classify_failure`] reads to report `staleLease`. Build lease failures with
-/// [`super::error::WriteError::stale`]; a `const` message spells the suffix out (the classify tests pin
-/// every `again` literal under `write/` to this kind).
+/// [`super::error::WriteError::stale`] rather than spelling it out (the classify
+/// tests pin every `again` literal under `write/` to this kind).
 pub(crate) const STALE_SUFFIX: &str = "Refresh and try again.";
 
 /// The text form of a stale-lease failure: `reason` followed by
-/// [`STALE_SUFFIX`]. Every producer now returns
-/// [`super::error::WriteError::stale`]; this stays so the classify tests can
-/// pin the text fallback that untyped `String` errors still go through.
+/// [`STALE_SUFFIX`]. Producers return [`super::error::WriteError::stale`]; this
+/// lets the classify tests pin the text fallback, which a typed failure still
+/// goes through when a caller that returns `String` passes it on.
 #[cfg(test)]
 pub(crate) fn stale(reason: &str) -> String {
     format!("{reason} {STALE_SUFFIX}")

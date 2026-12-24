@@ -1,6 +1,8 @@
 //! Preconditions for rewriting a branch without checking it out.
 
-pub(super) fn ensure_target(repo: &str, branch: &str, expected: &str) -> Result<(), String> {
+use super::super::error::WriteError;
+
+pub(super) fn ensure_target(repo: &str, branch: &str, expected: &str) -> Result<(), WriteError> {
     let repository = crate::git::read::open(repo).map_err(|e| e.to_string())?;
     let reference = repository
         .find_reference(&format!("refs/heads/{branch}"))
@@ -8,24 +10,26 @@ pub(super) fn ensure_target(repo: &str, branch: &str, expected: &str) -> Result<
     let oid = crate::git::read::parse_oid(&repository, expected).map_err(|e| e.to_string())?;
     // Symbolic refs have no direct target, even if they resolve to this oid.
     if reference.target() != Some(oid) {
-        return Err("Target branch changed. Refresh and try again.".to_string());
+        return Err(WriteError::stale("Target branch changed."));
     }
-    super::super::worktrees::ensure_branch_unclaimed(repo, branch, "squash")
+    Ok(super::super::worktrees::ensure_branch_unclaimed(
+        repo, branch, "squash",
+    )?)
 }
 
 /// A missing branch is a stale view; anything else (a corrupt loose ref, an
 /// unreadable file) keeps libgit2's cause so it isn't mistaken for one.
-fn read_error(branch: &str, e: &git2::Error) -> String {
+fn read_error(branch: &str, e: &git2::Error) -> WriteError {
     if e.code() == git2::ErrorCode::NotFound {
-        "Target branch changed or was deleted. Refresh and try again.".to_string()
+        WriteError::stale("Target branch changed or was deleted.")
     } else {
-        format!("Could not read refs/heads/{branch}: {e}")
+        WriteError::Git(format!("Could not read refs/heads/{branch}: {e}"))
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::ensure_target;
+    use super::{WriteError, ensure_target};
 
     fn empty_repo(tag: &str) -> std::path::PathBuf {
         let dir = std::env::temp_dir().join(format!(
@@ -45,9 +49,10 @@ mod tests {
         let error = ensure_target(dir.to_str().expect("utf-8 temp path"), "gone", OID)
             .expect_err("a missing branch must refuse");
         let _ = std::fs::remove_dir_all(&dir);
-        assert!(
-            error.contains("Target branch changed or was deleted"),
-            "{error}"
+        assert!(matches!(error, WriteError::StaleLease(_)), "{error:?}");
+        assert_eq!(
+            error.to_string(),
+            "Target branch changed or was deleted. Refresh and try again."
         );
     }
 
@@ -60,7 +65,7 @@ mod tests {
             .expect_err("a corrupt ref must refuse");
         let _ = std::fs::remove_dir_all(&dir);
         assert!(
-            error.contains("Could not read refs/heads/broken"),
+            matches!(&error, WriteError::Git(m) if m.contains("Could not read refs/heads/broken")),
             "{error}"
         );
     }

@@ -4,8 +4,10 @@
 use std::path::Path;
 
 use super::super::cli::run_git;
+use super::super::error::WriteError;
 use super::super::operands::{ensure_operand, ensure_opt};
 use super::list::worktrees;
+use super::lookup::{detached_worktree_at, registered_worktree};
 use super::paths::same_path;
 use crate::git::types::BranchDeleteOutcome;
 
@@ -57,32 +59,12 @@ pub fn create_branch_in_worktree(
     worktree_path: &str,
     name: &str,
     expected_oid: &str,
-) -> Result<String, String> {
+) -> Result<String, WriteError> {
     ensure_operand(worktree_path)?;
     ensure_operand(name)?;
     ensure_operand(expected_oid)?;
 
-    let worktree = worktrees(repo)?
-        .into_iter()
-        .find(|worktree| same_path(&worktree.path, worktree_path))
-        .ok_or_else(|| {
-            format!("No worktree is registered at {worktree_path} anymore. Refresh and try again.")
-        })?;
-    if worktree.bare {
-        return Err("A bare repository has no working tree to attach a branch to.".into());
-    }
-    if worktree.prunable {
-        return Err("The worktree's directory is missing. Refresh and try again.".into());
-    }
-    if let Some(branch) = worktree.branch {
-        return Err(format!(
-            "The worktree is no longer detached; it has {branch} checked out. Refresh and try again."
-        ));
-    }
-    if worktree.head.as_deref() != Some(expected_oid) {
-        return Err("The worktree's HEAD changed. Refresh and try again.".into());
-    }
-
+    let worktree = detached_worktree_at(repo, worktree_path, expected_oid)?;
     let _index_guard = super::super::index_lock::lock_index_writes(worktree_path)?;
     // Checked under the lock: a concurrent checkout must not redirect the
     // new branch onto a different detached HEAD than the menu captured.
@@ -186,19 +168,14 @@ pub(super) fn ensure_worktree_has_branch(
     repo: &str,
     from_worktree_path: &str,
     branch: &str,
-) -> Result<(), String> {
-    match worktrees(repo)?
-        .into_iter()
-        .find(|w| same_path(&w.path, from_worktree_path))
-    {
-        Some(w) if w.branch.as_deref() == Some(branch) => Ok(()),
-        Some(_) => Err(format!(
-            "{branch} is no longer checked out at {from_worktree_path}. Refresh and try again."
-        )),
-        None => Err(format!(
-            "No worktree is registered at {from_worktree_path} anymore. Refresh and try again."
-        )),
+) -> Result<(), WriteError> {
+    let worktree = registered_worktree(repo, from_worktree_path)?;
+    if worktree.branch.as_deref() != Some(branch) {
+        return Err(WriteError::stale(&format!(
+            "{branch} is no longer checked out at {from_worktree_path}."
+        )));
     }
+    Ok(())
 }
 
 /// The destination must be a real, registered worktree of this repo, distinct
@@ -206,21 +183,25 @@ pub(super) fn ensure_worktree_has_branch(
 /// against live state before we detach anything. A bare repo (no working tree) or
 /// a prunable worktree (directory gone) would fail the checkout after we'd already
 /// detached the source, so reject them up front with a clear message.
-pub(super) fn ensure_worktree_registered(repo: &str, to: &str, from: &str) -> Result<(), String> {
+pub(super) fn ensure_worktree_registered(
+    repo: &str,
+    to: &str,
+    from: &str,
+) -> Result<(), WriteError> {
     if same_path(to, from) {
-        return Err("The destination is the same worktree as the source.".into());
+        return Err(WriteError::Git(
+            "The destination is the same worktree as the source.".into(),
+        ));
     }
     match worktrees(repo)?.into_iter().find(|w| same_path(&w.path, to)) {
-        Some(w) if w.bare => Err(
+        Some(w) if w.bare => Err(WriteError::Git(
             "The destination is a bare repository — it has no working tree to check the branch out into.".into(),
-        ),
+        )),
         Some(w) if w.prunable => {
-            Err("The destination worktree's directory is missing. Refresh and try again.".into())
+            Err(WriteError::stale("The destination worktree's directory is missing."))
         }
         Some(_) => Ok(()),
-        None => Err(format!(
-            "No worktree is registered at {to}. Refresh and try again."
-        )),
+        None => Err(WriteError::stale(&format!("No worktree is registered at {to}."))),
     }
 }
 
@@ -260,9 +241,10 @@ pub fn delete_branch_with_worktree(
         return Err(COMBINED_FORCE_REFUSAL.into());
     }
     if worktree_lease.branch.as_deref() != Some(branch) {
-        return Err(format!(
-            "{branch} is no longer checked out at {from_worktree_path}. Refresh and try again."
-        ));
+        return Err(WriteError::stale(&format!(
+            "{branch} is no longer checked out at {from_worktree_path}."
+        ))
+        .into());
     }
 
     // Lock the exact previewed branch tip before removing its checkout. A stale

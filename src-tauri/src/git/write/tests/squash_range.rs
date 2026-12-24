@@ -41,6 +41,7 @@ fn squash(
             identity: crate::git::types::CapturedIdentity::NotCaptured,
         },
     )
+    .map_err(String::from)
 }
 
 #[test]

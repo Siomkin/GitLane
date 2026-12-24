@@ -37,7 +37,8 @@ fn create_branch_in_worktree_rejects_a_stale_detached_head() {
     git_ok_at(&linked.0, &["checkout", "-q", "--detach", "main"]);
 
     let err = create_branch_in_worktree(repo.path(), linked.as_str(), "topic/stale", &expected_oid)
-        .expect_err("stale menu HEAD should be rejected");
+        .expect_err("stale menu HEAD should be rejected")
+        .to_string();
     assert!(err.contains("HEAD changed"), "got: {err}");
     assert!(
         !git_at(
@@ -61,6 +62,7 @@ fn create_branch_in_worktree_rejects_an_attached_worktree() {
         "topic/already-attached",
         &expected_oid,
     )
-    .expect_err("branch-holding worktree should be rejected");
+    .expect_err("branch-holding worktree should be rejected")
+    .to_string();
     assert!(err.contains("no longer detached"), "got: {err}");
 }

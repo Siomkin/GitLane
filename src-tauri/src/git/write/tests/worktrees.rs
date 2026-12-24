@@ -5,4 +5,5 @@ mod dirty_state;
 mod handoff;
 mod handoff_dirty;
 mod list;
+mod lookup;
 mod ops;

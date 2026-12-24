@@ -13,14 +13,14 @@ use std::path::{Path, PathBuf};
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use sha2::{Digest, Sha256};
 
-use crate::git::types::{RemoveWorktreePreview, WorktreeDirtyState, WorktreeInfo};
+use crate::git::types::{RemoveWorktreePreview, WorktreeDirtyState};
 use crate::git::worktree_fs::{WorktreeDirectoryIdentity, worktree_directory_identity};
 
 use super::cli::run_git_stdout;
 use super::error::WriteError;
 use super::operands::{ensure_operand, short_oid};
 use super::state_lease::{hash_field, hash_os};
-use super::worktrees::{ignored_record_count, is_porcelain_record, same_path, worktrees};
+use super::worktrees::{ignored_record_count, is_porcelain_record, registered_worktree};
 
 const TOKEN_PREFIX: &str = "v1:";
 const HASH_DOMAIN: &[u8] = b"gitlane-worktree-removal-v1\0";
@@ -53,15 +53,6 @@ pub(super) struct RemovalLeaseSnapshot {
     /// Dirty counts from the leased porcelain snapshot. `ignored` is always 0
     /// here — disclosure is filled only on the preview path.
     pub dirty: WorktreeDirtyState,
-}
-
-fn find_registered(repo: &str, worktree_path: &str) -> Result<WorktreeInfo, String> {
-    worktrees(repo)?
-        .into_iter()
-        .find(|w| same_path(&w.path, worktree_path))
-        .ok_or_else(|| {
-            format!("No worktree is registered at {worktree_path} anymore. Refresh and try again.")
-        })
 }
 
 /// Resolve a linked worktree's private gitdir from its `.git` *file* pointer.
@@ -177,7 +168,8 @@ impl CaptureFailure {
 
 fn capture(repo: &str, worktree_path: &str) -> Result<RemovalLeaseSnapshot, CaptureFailure> {
     ensure_operand(worktree_path)?;
-    let info = find_registered(repo, worktree_path).map_err(CaptureFailure::Stale)?;
+    let info = registered_worktree(repo, worktree_path)
+        .map_err(|error| CaptureFailure::Stale(error.into()))?;
     if info.is_main {
         return Err(CaptureFailure::Other(
             "The main worktree cannot be removed.".into(),
@@ -190,7 +182,7 @@ fn capture(repo: &str, worktree_path: &str) -> Result<RemovalLeaseSnapshot, Capt
     }
     if info.prunable {
         return Err(CaptureFailure::Stale(
-            "The worktree's directory is missing (prunable). Refresh and try again.".into(),
+            WriteError::stale("The worktree's directory is missing (prunable).").into(),
         ));
     }
 
