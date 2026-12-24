@@ -377,40 +377,11 @@ fn with_openers_override<R>(override_fn: OpenersProbe, body: impl FnOnce() -> R)
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::{
-        sync::atomic::{AtomicU64, Ordering},
-        thread,
-        time::Duration,
-    };
+    use crate::test_support::TestRepo;
+    use std::{thread, time::Duration};
 
-    static NEXT_REPO_ID: AtomicU64 = AtomicU64::new(0);
-
-    struct TestRepo(PathBuf);
-
-    impl TestRepo {
-        fn new(tag: &str) -> Self {
-            let path = std::env::temp_dir().join(format!(
-                "gitlane-index-lock-{tag}-{}-{}",
-                std::process::id(),
-                NEXT_REPO_ID.fetch_add(1, Ordering::Relaxed)
-            ));
-            git2::Repository::init(&path).expect("test repository should initialize");
-            Self(path)
-        }
-
-        fn path_str(&self) -> String {
-            self.0.to_string_lossy().into_owned()
-        }
-
-        fn lock_path(&self) -> PathBuf {
-            self.0.join(".git").join("index.lock")
-        }
-    }
-
-    impl Drop for TestRepo {
-        fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.0);
-        }
+    fn lock_path(repo: &TestRepo) -> PathBuf {
+        repo.root().join(".git").join("index.lock")
     }
 
     fn openers_none(_path: &Path) -> Result<bool, String> {
@@ -436,7 +407,7 @@ mod tests {
     #[test]
     fn index_lock_recovers_after_poisoning() {
         let repo = TestRepo::new("poison");
-        let repo_path = repo.path_str();
+        let repo_path = repo.path().to_string();
         let panic = thread::spawn(move || {
             let _guard = lock_index_writes(&repo_path).expect("index lock should be available");
             panic!("poison the index lock");
@@ -444,15 +415,15 @@ mod tests {
         .join();
 
         assert!(panic.is_err());
-        assert!(lock_index_writes(&repo.path_str()).is_ok());
+        assert!(lock_index_writes(repo.path()).is_ok());
     }
 
     #[test]
     fn different_repositories_have_independent_index_locks() {
         let first = TestRepo::new("first");
         let second = TestRepo::new("second");
-        let first_guard = lock_index_writes(&first.path_str()).expect("first lock");
-        let second_path = second.path_str();
+        let first_guard = lock_index_writes(first.path()).expect("first lock");
+        let second_path = second.path().to_string();
         let (acquired_tx, acquired_rx) = std::sync::mpsc::channel();
 
         let second_thread = thread::spawn(move || {
@@ -473,8 +444,8 @@ mod tests {
         use std::sync::atomic::{AtomicBool, Ordering};
 
         let repo = TestRepo::new("serialize");
-        let held = lock_index_writes(&repo.path_str()).expect("hold lock");
-        let repo_path = repo.path_str();
+        let held = lock_index_writes(repo.path()).expect("hold lock");
+        let repo_path = repo.path().to_string();
         let acquired = Arc::new(AtomicBool::new(false));
         let acquired_flag = Arc::clone(&acquired);
 
@@ -496,7 +467,7 @@ mod tests {
     #[test]
     fn inspect_reports_absent_lock() {
         let repo = TestRepo::new("absent");
-        let status = inspect_index_lock(&repo.path_str()).expect("inspect");
+        let status = inspect_index_lock(repo.path()).expect("inspect");
         assert!(!status.present);
         assert!(!status.stale);
     }
@@ -504,9 +475,9 @@ mod tests {
     #[test]
     fn inspect_fresh_lock_is_not_stale() {
         let repo = TestRepo::new("fresh");
-        fs::write(repo.lock_path(), b"live\n").expect("plant lock");
+        fs::write(lock_path(&repo), b"live\n").expect("plant lock");
         let status = with_openers_override(openers_none, || {
-            inspect_index_lock(&repo.path_str()).expect("inspect")
+            inspect_index_lock(repo.path()).expect("inspect")
         });
         assert!(status.present);
         assert!(!status.stale);
@@ -515,9 +486,9 @@ mod tests {
     #[test]
     fn inspect_old_lock_without_openers_is_stale() {
         let repo = TestRepo::new("old");
-        plant_stale_lock(&repo.lock_path());
+        plant_stale_lock(&lock_path(&repo));
         let status = with_openers_override(openers_none, || {
-            inspect_index_lock(&repo.path_str()).expect("inspect")
+            inspect_index_lock(repo.path()).expect("inspect")
         });
         assert!(status.present);
         assert!(status.stale);
@@ -526,9 +497,9 @@ mod tests {
     #[test]
     fn inspect_old_lock_with_openers_is_not_stale() {
         let repo = TestRepo::new("held");
-        plant_stale_lock(&repo.lock_path());
+        plant_stale_lock(&lock_path(&repo));
         let status = with_openers_override(openers_yes, || {
-            inspect_index_lock(&repo.path_str()).expect("inspect")
+            inspect_index_lock(repo.path()).expect("inspect")
         });
         assert!(status.present);
         assert!(!status.stale);
@@ -542,9 +513,9 @@ mod tests {
             Err("`lsof` is not installed".into())
         }
         let repo = TestRepo::new("no-probe");
-        plant_stale_lock(&repo.lock_path());
+        plant_stale_lock(&lock_path(&repo));
         let status = with_openers_override(no_probe, || {
-            inspect_index_lock(&repo.path_str()).expect("inspect")
+            inspect_index_lock(repo.path()).expect("inspect")
         });
         assert!(status.present);
         assert!(!status.stale);
@@ -584,7 +555,7 @@ mod tests {
     #[test]
     fn windows_removal_refuses_a_lock_that_is_still_open() {
         let repo = TestRepo::new("windows-open");
-        plant_stale_lock(&repo.lock_path());
+        plant_stale_lock(&lock_path(&repo));
         // Hold it the way git does — without FILE_SHARE_DELETE. (std's default
         // share mode includes it, which would let the delete through.)
         let handle = {
@@ -592,32 +563,32 @@ mod tests {
             fs::OpenOptions::new()
                 .read(true)
                 .share_mode(1) // FILE_SHARE_READ only
-                .open(repo.lock_path())
+                .open(lock_path(&repo))
                 .expect("hold lock open")
         };
-        assert!(inspect_index_lock(&repo.path_str()).expect("inspect").stale);
-        let err = remove_index_lock(&repo.path_str()).expect_err("open lock must survive");
+        assert!(inspect_index_lock(repo.path()).expect("inspect").stale);
+        let err = remove_index_lock(repo.path()).expect_err("open lock must survive");
         assert!(err.contains("still has the index lock open"));
-        assert!(repo.lock_path().exists());
+        assert!(lock_path(&repo).exists());
         drop(handle);
-        remove_index_lock(&repo.path_str()).expect("closed lock is removable");
-        assert!(!repo.lock_path().exists());
+        remove_index_lock(repo.path()).expect("closed lock is removable");
+        assert!(!lock_path(&repo).exists());
     }
 
     #[test]
     fn remove_only_when_stale() {
         let repo = TestRepo::new("remove");
-        plant_stale_lock(&repo.lock_path());
+        plant_stale_lock(&lock_path(&repo));
         with_openers_override(openers_none, || {
-            remove_index_lock(&repo.path_str()).expect("remove stale");
+            remove_index_lock(repo.path()).expect("remove stale");
         });
-        assert!(!repo.lock_path().exists());
+        assert!(!lock_path(&repo).exists());
 
-        plant_stale_lock(&repo.lock_path());
+        plant_stale_lock(&lock_path(&repo));
         let err = with_openers_override(openers_yes, || {
-            remove_index_lock(&repo.path_str()).expect_err("must refuse live lock")
+            remove_index_lock(repo.path()).expect_err("must refuse live lock")
         });
-        assert!(repo.lock_path().exists());
+        assert!(lock_path(&repo).exists());
         assert!(err.contains("open") || err.contains("still"));
     }
 
@@ -637,38 +608,38 @@ mod tests {
     #[test]
     fn a_running_git_keeps_an_unopened_lock() {
         let repo = TestRepo::new("live-git");
-        plant_stale_lock(&repo.lock_path());
+        plant_stale_lock(&lock_path(&repo));
         with_git_probe(
             || Ok(true),
             || {
                 with_openers_override(openers_none, || {
-                    let status = inspect_index_lock(&repo.path_str()).expect("inspect");
+                    let status = inspect_index_lock(repo.path()).expect("inspect");
                     assert!(status.present);
                     assert!(!status.stale);
                     assert!(status.detail.contains("git process"));
-                    let err = remove_index_lock(&repo.path_str()).expect_err("must refuse");
+                    let err = remove_index_lock(repo.path()).expect_err("must refuse");
                     assert!(err.contains("git process"));
                 });
             },
         );
-        assert!(repo.lock_path().exists());
+        assert!(lock_path(&repo).exists());
     }
 
     #[test]
     fn a_failed_git_probe_keeps_the_lock() {
         let repo = TestRepo::new("probe-failed");
-        plant_stale_lock(&repo.lock_path());
+        plant_stale_lock(&lock_path(&repo));
         with_git_probe(
             || Err(git_probe_failed()),
             || {
                 with_openers_override(openers_none, || {
-                    let status = inspect_index_lock(&repo.path_str()).expect("inspect");
+                    let status = inspect_index_lock(repo.path()).expect("inspect");
                     assert!(!status.stale);
-                    remove_index_lock(&repo.path_str()).expect_err("must refuse");
+                    remove_index_lock(repo.path()).expect_err("must refuse");
                 });
             },
         );
-        assert!(repo.lock_path().exists());
+        assert!(lock_path(&repo).exists());
     }
 
     #[test]

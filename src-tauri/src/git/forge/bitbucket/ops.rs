@@ -14,6 +14,7 @@ use serde_json::json;
 use super::super::diff::parse_unified_diff;
 use super::super::domain::GithubError;
 use super::super::pagination::PR_LIST_LIMIT;
+use super::super::rest::parse;
 use super::dto::{BitbucketCommit, BitbucketDiffStat, BitbucketPage, BitbucketPr};
 use super::transport::BitbucketApi;
 use crate::git::forge::{BranchAfterMerge, DraftState};
@@ -318,13 +319,6 @@ pub fn repo_path(workspace: &str, slug: &str) -> String {
             crate::percent::encode_component(slug)
         )
     }
-}
-
-/// Parse a JSON body into `T`, mapping a failure to an `InvalidResponse` category
-/// with the operation label (never echoing the raw body, which could be large).
-fn parse<T: serde::de::DeserializeOwned>(raw: &str, what: &str) -> Result<T, GithubError> {
-    serde_json::from_str(raw)
-        .map_err(|e| GithubError::InvalidResponse(format!("failed to parse {what}: {e}")))
 }
 
 #[cfg(test)]

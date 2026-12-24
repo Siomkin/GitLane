@@ -95,93 +95,74 @@ fn is_valid_client_id(id: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::PrivateTempDir;
     use std::fs;
-
-    /// A throwaway app-data dir that cleans itself up on drop.
-    struct TempData(PathBuf);
-
-    impl TempData {
-        fn new(tag: &str) -> Self {
-            static SEQ: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
-            let n = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-            let dir = std::env::temp_dir()
-                .join(format!("gitlane-oauth-{tag}-{}-{n}", std::process::id()));
-            fs::create_dir_all(&dir).unwrap();
-            TempData(dir)
-        }
-    }
-
-    impl Drop for TempData {
-        fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.0);
-        }
-    }
 
     #[test]
     fn an_override_round_trips_and_the_host_is_normalized() {
-        let dir = TempData::new("round-trip");
+        let dir = PrivateTempDir::new("round-trip");
 
-        set(&dir.0, "gitlab", "  GitLab.Example.COM  ", "abc123").unwrap();
+        set(dir.path(), "gitlab", "  GitLab.Example.COM  ", "abc123").unwrap();
 
         // Host casing and padding must not create a second, unreachable entry.
         assert_eq!(
-            get(&dir.0, "gitlab", "gitlab.example.com").as_deref(),
+            get(dir.path(), "gitlab", "gitlab.example.com").as_deref(),
             Some("abc123")
         );
         assert_eq!(
-            get(&dir.0, "gitlab", "GITLAB.EXAMPLE.COM").as_deref(),
+            get(dir.path(), "gitlab", "GITLAB.EXAMPLE.COM").as_deref(),
             Some("abc123")
         );
     }
 
     #[test]
     fn an_empty_id_clears_the_override() {
-        let dir = TempData::new("clear");
-        set(&dir.0, "gitlab", "gitlab.example.com", "abc123").unwrap();
+        let dir = PrivateTempDir::new("clear");
+        set(dir.path(), "gitlab", "gitlab.example.com", "abc123").unwrap();
 
-        set(&dir.0, "gitlab", "gitlab.example.com", "").unwrap();
+        set(dir.path(), "gitlab", "gitlab.example.com", "").unwrap();
 
-        assert_eq!(get(&dir.0, "gitlab", "gitlab.example.com"), None);
+        assert_eq!(get(dir.path(), "gitlab", "gitlab.example.com"), None);
         // The now-empty provider map is pruned rather than left as a husk.
-        let text = fs::read_to_string(config_path_in(&dir.0)).unwrap();
+        let text = fs::read_to_string(config_path_in(dir.path())).unwrap();
         assert!(!text.contains("gitlab"), "{text}");
     }
 
     #[test]
     fn an_unknown_provider_or_host_is_refused_before_any_write() {
-        let dir = TempData::new("refused");
+        let dir = PrivateTempDir::new("refused");
 
-        assert!(set(&dir.0, "not-a-forge", "example.com", "abc").is_err());
-        assert!(set(&dir.0, "gitlab", "", "abc").is_err());
-        assert!(set(&dir.0, "gitlab", "has space", "abc").is_err());
-        assert!(set(&dir.0, "gitlab", "example.com", "has space").is_err());
+        assert!(set(dir.path(), "not-a-forge", "example.com", "abc").is_err());
+        assert!(set(dir.path(), "gitlab", "", "abc").is_err());
+        assert!(set(dir.path(), "gitlab", "has space", "abc").is_err());
+        assert!(set(dir.path(), "gitlab", "example.com", "has space").is_err());
 
         assert!(
-            !config_path_in(&dir.0).exists(),
+            !config_path_in(dir.path()).exists(),
             "a rejected set must not create the config"
         );
     }
 
     #[test]
     fn a_missing_or_corrupt_file_reads_as_no_overrides() {
-        let dir = TempData::new("corrupt");
-        assert_eq!(get(&dir.0, "gitlab", "example.com"), None);
+        let dir = PrivateTempDir::new("corrupt");
+        assert_eq!(get(dir.path(), "gitlab", "example.com"), None);
 
-        fs::write(config_path_in(&dir.0), "{not json").unwrap();
+        fs::write(config_path_in(dir.path()), "{not json").unwrap();
 
-        assert_eq!(get(&dir.0, "gitlab", "example.com"), None);
+        assert_eq!(get(dir.path(), "gitlab", "example.com"), None);
     }
 
     #[test]
     fn a_damaged_file_is_never_overwritten() {
-        let dir = TempData::new("damaged");
+        let dir = PrivateTempDir::new("damaged");
         let damaged = r#"{"gitlab":{"one.example.com":"id-one"}"#;
-        fs::write(config_path_in(&dir.0), damaged).unwrap();
+        fs::write(config_path_in(dir.path()), damaged).unwrap();
 
         // Saving and clearing.
         for id in ["id-two", ""] {
-            let result = set(&dir.0, "gitlab", "two.example.com", id);
-            let text = fs::read_to_string(config_path_in(&dir.0)).unwrap();
+            let result = set(dir.path(), "gitlab", "two.example.com", id);
+            let text = fs::read_to_string(config_path_in(dir.path())).unwrap();
             assert_eq!(text, damaged, "id {id:?}");
             let error = result.unwrap_err();
             assert!(error.contains("oauth-clients.json"), "{error}");
@@ -190,22 +171,22 @@ mod tests {
 
     #[test]
     fn overrides_for_several_hosts_and_providers_coexist() {
-        let dir = TempData::new("multi");
+        let dir = PrivateTempDir::new("multi");
 
-        set(&dir.0, "gitlab", "one.example.com", "id-one").unwrap();
-        set(&dir.0, "gitlab", "two.example.com", "id-two").unwrap();
-        set(&dir.0, "bitbucket", "bitbucket.org", "id-bb").unwrap();
+        set(dir.path(), "gitlab", "one.example.com", "id-one").unwrap();
+        set(dir.path(), "gitlab", "two.example.com", "id-two").unwrap();
+        set(dir.path(), "bitbucket", "bitbucket.org", "id-bb").unwrap();
 
         assert_eq!(
-            get(&dir.0, "gitlab", "one.example.com").as_deref(),
+            get(dir.path(), "gitlab", "one.example.com").as_deref(),
             Some("id-one")
         );
         assert_eq!(
-            get(&dir.0, "gitlab", "two.example.com").as_deref(),
+            get(dir.path(), "gitlab", "two.example.com").as_deref(),
             Some("id-two")
         );
         assert_eq!(
-            get(&dir.0, "bitbucket", "bitbucket.org").as_deref(),
+            get(dir.path(), "bitbucket", "bitbucket.org").as_deref(),
             Some("id-bb")
         );
     }

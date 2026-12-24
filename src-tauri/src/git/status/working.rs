@@ -1,11 +1,13 @@
 //! Working-tree status and per-file working diff reads.
 
+use std::collections::HashMap;
+
 use git2::{DiffOptions, Repository, Status};
 
 use crate::git::read::open;
 use crate::git::types::{ChangeStatus, DiffWhitespace, FileChange, FileDiff, WorkingChanges};
-use crate::git::worktree_fs::open_regular_worktree_file;
 
+mod entry;
 mod new_path;
 
 use super::advanced::{advanced_state, annotate_advanced_files};
@@ -13,6 +15,7 @@ use super::diff::{
     DiffLayout, DiffLimit, IndexSide, diffs_to_changes, diffs_to_files, literal_file_options,
     populate_new_line_count, render_with_layout,
 };
+use entry::{UntrackedContent, delta_paths, probe_untracked, staged_status, unstaged_status};
 pub(super) use new_path::renamed_diff;
 use new_path::{comparison, find_options, untracked_file_diff};
 
@@ -42,6 +45,47 @@ pub(super) fn is_intent_to_add(index: Option<&git2::Index>, path: &str) -> bool 
         })
 }
 
+/// Added lines, deleted lines and whether it is binary, by path.
+type LineCounts = HashMap<String, (usize, usize, bool)>;
+
+fn line_counts(diff: &git2::Diff<'_>) -> Result<LineCounts, git2::Error> {
+    Ok(diffs_to_changes(diff)?
+        .into_iter()
+        .map(|fc| (fc.path, (fc.add, fc.del, fc.binary)))
+        .collect())
+}
+
+fn staged_line_counts(
+    repo: &Repository,
+    head: Option<&git2::Tree<'_>>,
+) -> Result<LineCounts, git2::Error> {
+    let mut diff = repo.diff_tree_to_index(head, None, Some(&mut DiffOptions::new()))?;
+    // Match the status pass's head→index rename detection so a renamed file's
+    // line counts are grouped under one path instead of split add/del.
+    diff.find_similar(None)?;
+    line_counts(&diff)
+}
+
+fn unstaged_line_counts(repo: &Repository) -> Result<LineCounts, git2::Error> {
+    let mut o = DiffOptions::new();
+    o.update_index(false)
+        .include_untracked(true)
+        .recurse_untracked_dirs(true);
+    let mut diff = repo.diff_index_to_workdir(None, Some(&mut o))?;
+    // Mirror the status pass's index→workdir rename detection so a renamed
+    // file's line counts group under one path instead of split add/del.
+    // libgit2's status (with only renames_index_to_workdir set) runs
+    // find_similar with RENAMES | FOR_UNTRACKED — the latter lets the new
+    // side, an untracked file, be a rename target. Match exactly: adding
+    // more (e.g. renames_from_rewrites) would detect renames the status
+    // pass doesn't, so a path could be a rename here but split there and
+    // the count lookup would miss.
+    let mut find = git2::DiffFindOptions::new();
+    find.renames(true).for_untracked(true);
+    diff.find_similar(Some(&mut find))?;
+    line_counts(&diff)
+}
+
 /// Working-tree status split into staged (index vs HEAD) and unstaged
 /// (worktree vs index) buckets. A file can appear in both.
 pub fn working_changes(path: &str) -> Result<WorkingChanges, git2::Error> {
@@ -64,40 +108,8 @@ pub fn working_changes(path: &str) -> Result<WorkingChanges, git2::Error> {
     // Line counts come from two diffs computed once, indexed by path.
     let head = head_tree(&repo);
 
-    let mut staged_counts = std::collections::HashMap::new();
-    {
-        let mut o = DiffOptions::new();
-        let mut diff = repo.diff_tree_to_index(head.as_ref(), None, Some(&mut o))?;
-        // Match the status pass's head→index rename detection so a renamed file's
-        // line counts are grouped under one path instead of split add/del.
-        diff.find_similar(None)?;
-        for fc in diffs_to_changes(&diff)? {
-            staged_counts.insert(fc.path.clone(), (fc.add, fc.del, fc.binary));
-        }
-    }
-
-    let mut unstaged_counts = std::collections::HashMap::new();
-    {
-        let mut o = DiffOptions::new();
-        o.update_index(false)
-            .include_untracked(true)
-            .recurse_untracked_dirs(true);
-        let mut diff = repo.diff_index_to_workdir(None, Some(&mut o))?;
-        // Mirror the status pass's index→workdir rename detection so a renamed
-        // file's line counts group under one path instead of split add/del.
-        // libgit2's status (with only renames_index_to_workdir set) runs
-        // find_similar with RENAMES | FOR_UNTRACKED — the latter lets the new
-        // side, an untracked file, be a rename target. Match exactly: adding
-        // more (e.g. renames_from_rewrites) would detect renames the status
-        // pass doesn't, so a path could be a rename here but split there and
-        // the count lookup would miss.
-        let mut find = git2::DiffFindOptions::new();
-        find.renames(true).for_untracked(true);
-        diff.find_similar(Some(&mut find))?;
-        for fc in diffs_to_changes(&diff)? {
-            unstaged_counts.insert(fc.path.clone(), (fc.add, fc.del, fc.binary));
-        }
-    }
+    let staged_counts = staged_line_counts(&repo, head.as_ref())?;
+    let unstaged_counts = unstaged_line_counts(&repo)?;
 
     let mut staged = Vec::new();
     let mut unstaged = Vec::new();
@@ -136,45 +148,11 @@ pub fn working_changes(path: &str) -> Result<WorkingChanges, git2::Error> {
             s.contains(Status::INDEX_NEW) && is_intent_to_add(index.as_ref(), &entry_path);
 
         // ---- staged bucket (index vs HEAD) ----
-        // Rename is tested first because it is the only status naming *two*
-        // paths, and libgit2 combines it with the flag for whatever else the
-        // move did (a rename plus an edit is RENAMED | MODIFIED). Reporting such
-        // a pair as a plain modification drops `previous_path`, and with it the
-        // old path's side of the change (GL-127).
-        let staged_status = if s.contains(Status::INDEX_RENAMED) {
-            Some(ChangeStatus::Renamed)
-        } else if s.contains(Status::INDEX_NEW) {
-            // Intent-to-add records the path but stages no content — git
-            // counts it as unstaged, so it belongs in the other bucket.
-            (!intent_to_add).then_some(ChangeStatus::Added)
-        } else if s.contains(Status::INDEX_MODIFIED) {
-            Some(ChangeStatus::Modified)
-        } else if s.contains(Status::INDEX_DELETED) {
-            Some(ChangeStatus::Deleted)
-        } else if s.contains(Status::INDEX_TYPECHANGE) {
-            Some(ChangeStatus::Typechange)
-        } else {
-            None
-        };
-        if let Some(st) = staged_status {
-            let delta = entry.head_to_index();
-            let p = delta
-                .as_ref()
-                .and_then(|d| {
-                    d.new_file()
-                        .path()
-                        .or_else(|| d.old_file().path())
-                        .map(|x| x.to_string_lossy().to_string())
-                })
-                .unwrap_or_else(|| entry_path.clone());
+        if let Some(st) = staged_status(s, intent_to_add) {
             // A staged rename carries the old path so unstaging it can restore
             // both sides at once — restoring only the new path would leave the
             // old path's deletion staged (the mirror of the GL-127 stage bug).
-            let previous_path = (st == ChangeStatus::Renamed)
-                .then(|| {
-                    delta.and_then(|d| d.old_file().path().map(|x| x.to_string_lossy().to_string()))
-                })
-                .flatten();
+            let (p, previous_path) = delta_paths(entry.head_to_index().as_ref(), st, &entry_path);
             let (add, del, binary) = staged_counts.get(&p).copied().unwrap_or((0, 0, false));
             staged.push(FileChange {
                 path: p,
@@ -189,52 +167,13 @@ pub fn working_changes(path: &str) -> Result<WorkingChanges, git2::Error> {
         }
 
         // ---- unstaged bucket (worktree vs index) ----
-        // Rename first, for the reason given on the staged chain: a move that
-        // also edited the file is WT_RENAMED | WT_MODIFIED, and calling that
-        // "modified" would hide the old path — leaving its deletion behind after
-        // staging, and disagreeing with the rename diff the review pane renders.
-        let unstaged_status = if s.contains(Status::WT_RENAMED) {
-            Some(ChangeStatus::Renamed)
-        } else if s.contains(Status::WT_NEW) {
-            Some(ChangeStatus::Untracked)
-        } else if s.contains(Status::WT_MODIFIED) {
-            Some(ChangeStatus::Modified)
-        } else if s.contains(Status::WT_DELETED) {
-            Some(ChangeStatus::Deleted)
-        } else if s.contains(Status::WT_TYPECHANGE) {
-            Some(ChangeStatus::Typechange)
-        } else {
-            None
-        };
-        // An intent-to-add path surfaces here as an unstaged addition (git's
-        // ` A`) — libgit2 marks it WT_MODIFIED vs the recorded entry, or sets
-        // no WT flag at all when the file is empty. A worktree deletion still
-        // wins: the file is gone, not pending.
-        let unstaged_status = if intent_to_add && unstaged_status != Some(ChangeStatus::Deleted) {
-            Some(ChangeStatus::Added)
-        } else {
-            unstaged_status
-        };
-        if let Some(st) = unstaged_status {
-            let delta = entry.index_to_workdir();
-            let p = delta
-                .as_ref()
-                .and_then(|d| {
-                    d.new_file()
-                        .path()
-                        .or_else(|| d.old_file().path())
-                        .map(|x| x.to_string_lossy().to_string())
-                })
-                .unwrap_or_else(|| entry_path.clone());
+        if let Some(st) = unstaged_status(s, intent_to_add) {
             // A pure worktree rename (GL-114) shows as one "R" entry naming the
             // new path; carry the old path so staging it can add both sides at
             // once. Without this the old path's deletion stays unstaged after the
             // add — the GL-127 bug this field fixes.
-            let previous_path = (st == ChangeStatus::Renamed)
-                .then(|| {
-                    delta.and_then(|d| d.old_file().path().map(|x| x.to_string_lossy().to_string()))
-                })
-                .flatten();
+            let (p, previous_path) =
+                delta_paths(entry.index_to_workdir().as_ref(), st, &entry_path);
             let (mut add, del, mut binary) =
                 unstaged_counts.get(&p).copied().unwrap_or((0, 0, false));
             let mut line_count_truncated = false;
@@ -250,22 +189,13 @@ pub fn working_changes(path: &str) -> Result<WorkingChanges, git2::Error> {
                 && del == 0
                 && let Some(wd) = repo.workdir()
             {
-                // Bound the probe so a huge untracked file can't hold up this
-                // status read or balloon memory just to estimate a
-                // line count; files past the cap are counted approximately.
-                use std::io::Read;
-                const MAX_PROBE: u64 = 1 << 20; // 1 MiB
-                if let Ok(mut file) = open_regular_worktree_file(wd, &p) {
-                    let exceeds_probe = file.len() > MAX_PROBE;
-                    let mut buf = Vec::new();
-                    if file.reader().take(MAX_PROBE).read_to_end(&mut buf).is_ok() {
-                        if buf.contains(&0) {
-                            binary = true;
-                        } else {
-                            add = String::from_utf8_lossy(&buf).lines().count();
-                            line_count_truncated = exceeds_probe;
-                        }
+                match probe_untracked(wd, &p) {
+                    Some(UntrackedContent::Binary) => binary = true,
+                    Some(UntrackedContent::Text { lines, truncated }) => {
+                        add = lines;
+                        line_count_truncated = truncated;
                     }
+                    None => {}
                 }
             }
             unstaged.push(FileChange {

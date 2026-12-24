@@ -107,6 +107,8 @@ up to the modules built on it (`commands`, `events`, `external_editors`, `remote
 
 - **Unit tests:** Co-locate small pure tests in `#[cfg(test)] mod tests`; split large suites
   into `foo/tests/{domain}.rs` with shared fixtures in `support.rs`.
+- **Temporary files:** Use `test_support::PrivateTempDir` for a throwaway directory and
+  `test_support::TestRepo` for an empty repository, rather than a new type per module.
 - **Mockable boundaries:** Inject `HttpTransport`, `secrets::MemoryStore`, and virtual `Clock`
   so OAuth/auth flows unit-test without network or keychain access.
 - **IPC & runtime tests:** `commands/registration_tests/` enforces 4-layer IPC registration,

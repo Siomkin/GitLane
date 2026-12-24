@@ -5,21 +5,17 @@
 //! tests; here the helpers are small scripts so the tests stay hermetic (no OS
 //! keychain, no real `gh`) and run on headless CI.
 
-use super::support::{Scratch, UNAUTHORIZED, basic_auth, serve_until_authorized, unique_id};
+use super::support::{UNAUTHORIZED, basic_auth, serve_until_authorized};
 use super::*;
 use crate::secrets::MemoryStore;
+use crate::test_support::PrivateTempDir;
 use std::io::Write;
 use std::os::unix::fs::PermissionsExt;
 
 #[test]
 fn git_fetch_sends_the_password_from_the_askpass_bridge() {
-    let scratch = Scratch(std::env::temp_dir().join(format!(
-        "gitlane-bridge-{}-{}",
-        std::process::id(),
-        unique_id()
-    )));
-    let dir = &scratch.0;
-    std::fs::create_dir_all(dir).unwrap();
+    let scratch = PrivateTempDir::new("bridge");
+    let dir = scratch.path();
 
     // A throwaway repo to run `git -C` against.
     let repo = dir.join("repo");
@@ -98,12 +94,8 @@ fn git_fetch_sends_the_password_from_the_askpass_bridge() {
 /// resolves a token.
 #[test]
 fn gh_helper_answers_with_the_bound_logins_token_and_fails_closed() {
-    let scratch = Scratch(std::env::temp_dir().join(format!(
-        "gitlane-gh-helper-{}-{}",
-        std::process::id(),
-        unique_id()
-    )));
-    let dir = &scratch.0;
+    let scratch = PrivateTempDir::new("gh-helper");
+    let dir = scratch.path();
     let bin = dir.join("bin");
     std::fs::create_dir_all(&bin).unwrap();
     let calls = dir.join("token-calls");

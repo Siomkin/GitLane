@@ -40,6 +40,7 @@ mod tests {
         SHELL_TRACE_ENV_VARS, finish, git_command, git_command_bare, parse_git_version, run_git,
         run_git_env, run_git_env_redacted, run_git_stdout_raw, running_under_rosetta,
     };
+    use crate::test_support::TestRepo;
     use std::ffi::OsStr;
     use std::os::unix::process::ExitStatusExt;
     use std::process::{Command, ExitStatus};
@@ -173,13 +174,8 @@ mod tests {
 
     #[test]
     fn raw_stdout_preserves_leading_space_and_nul_delimiter() {
-        let repo = TestRepo::new("gitlane-raw-stdout");
-        let init = Command::new("git")
-            .args(["init", "-q", repo.path()])
-            .output()
-            .expect("git init launches");
-        assert!(init.status.success(), "git init failed");
-        std::fs::write(repo.0.join(" leading-space.txt"), "new\n").unwrap();
+        let repo = TestRepo::new("raw-stdout");
+        std::fs::write(repo.root().join(" leading-space.txt"), "new\n").unwrap();
 
         let output = run_git_stdout_raw(repo.path(), &["ls-files", "--others", "-z"])
             .expect("raw git output");
@@ -257,17 +253,10 @@ mod tests {
             return;
         }
 
-        let repo_a = TestRepo::new("gitlane-routing-env-a");
-        let repo_b = TestRepo::new("gitlane-routing-env-b");
-        for repo in [&repo_a, &repo_b] {
-            let output = git_command_bare(&["init", "-q", repo.path()])
-                .unwrap()
-                .output()
-                .expect("git init launches");
-            assert!(output.status.success(), "git init failed");
-        }
-        std::fs::write(repo_a.0.join("approved.txt"), "remove\n").unwrap();
-        std::fs::write(repo_b.0.join("precious.txt"), "keep\n").unwrap();
+        let repo_a = TestRepo::new("routing-env-a");
+        let repo_b = TestRepo::new("routing-env-b");
+        std::fs::write(repo_a.root().join("approved.txt"), "remove\n").unwrap();
+        std::fs::write(repo_b.root().join("precious.txt"), "keep\n").unwrap();
 
         let output = Command::new(std::env::current_exe().expect("current test executable"))
             .args([
@@ -278,9 +267,9 @@ mod tests {
             .env(CHILD_MARKER, "1")
             .env(REPO_A_ENV, repo_a.path())
             .env(REPO_B_ENV, repo_b.path())
-            .env("GIT_DIR", repo_b.0.join(".git"))
-            .env("GIT_WORK_TREE", &repo_b.0)
-            .env("GIT_INDEX_FILE", repo_b.0.join(".git/index"))
+            .env("GIT_DIR", repo_b.root().join(".git"))
+            .env("GIT_WORK_TREE", repo_b.root())
+            .env("GIT_INDEX_FILE", repo_b.root().join(".git/index"))
             .output()
             .expect("launch isolated routing-env regression child");
 
@@ -290,21 +279,16 @@ mod tests {
             String::from_utf8_lossy(&output.stdout),
             String::from_utf8_lossy(&output.stderr)
         );
-        assert!(!repo_a.0.join("approved.txt").exists());
+        assert!(!repo_a.root().join("approved.txt").exists());
         assert_eq!(
-            std::fs::read_to_string(repo_b.0.join("precious.txt")).unwrap(),
+            std::fs::read_to_string(repo_b.root().join("precious.txt")).unwrap(),
             "keep\n"
         );
     }
 
     #[test]
     fn successful_network_output_redacts_echoed_remote_credentials() {
-        let repo = TestRepo::new("gitlane-redacted-success");
-        let init = Command::new("git")
-            .args(["init", "-q", repo.path()])
-            .output()
-            .expect("git init launches");
-        assert!(init.status.success(), "git init failed");
+        let repo = TestRepo::new("redacted-success");
 
         let out = run_git_env_redacted(
             repo.path(),
@@ -322,12 +306,7 @@ mod tests {
 
     #[test]
     fn https_auth_failure_does_not_prompt_on_terminal() {
-        let repo = TestRepo::new("gitlane-no-prompt");
-        let init = Command::new("git")
-            .args(["init", "-q", repo.path()])
-            .output()
-            .expect("git init launches");
-        assert!(init.status.success(), "git init failed");
+        let repo = TestRepo::new("no-prompt");
 
         let listener = TcpListener::bind("127.0.0.1:0").expect("bind local test server");
         let addr = listener.local_addr().expect("local addr");
@@ -355,33 +334,5 @@ mod tests {
             err.contains("terminal prompts disabled") || err.contains("could not read Password"),
             "error should report a non-interactive credential failure:\n{err}"
         );
-    }
-
-    struct TestRepo(std::path::PathBuf);
-
-    impl TestRepo {
-        fn new(name: &str) -> Self {
-            let mut path = std::env::temp_dir();
-            path.push(format!("{name}-{}-{}", std::process::id(), unique_id()));
-            std::fs::create_dir_all(&path).expect("create temp repo");
-            Self(path)
-        }
-
-        fn path(&self) -> &str {
-            self.0.to_str().expect("utf8 temp path")
-        }
-    }
-
-    impl Drop for TestRepo {
-        fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.0);
-        }
-    }
-
-    fn unique_id() -> u128 {
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .expect("the clock is after the Unix epoch")
-            .as_nanos()
     }
 }

@@ -13,6 +13,7 @@ use crate::git::oauth::http::HttpResponse;
 use crate::num::u64_from_usize;
 
 use super::super::domain::GithubError;
+use super::super::rest::parse;
 use super::transport::GiteaApi;
 
 pub(super) const PAGE_SIZE: usize = 50;
@@ -58,7 +59,7 @@ pub(super) fn collect_commit_pages<T: DeserializeOwned>(
     for page in 1..=MAX_COMMIT_PAGES {
         let path = format!("{resource}?page={page}&limit={PAGE_SIZE}");
         let resp = api.get_page(operation, &path)?;
-        let batch: Vec<T> = parse_json(&resp.body, what)?;
+        let batch: Vec<T> = parse(&resp.body, what)?;
         let count = batch.len();
         items.extend(batch);
 
@@ -108,7 +109,7 @@ pub(super) fn collect_review_pages<T: DeserializeOwned>(
     for page in 1..=MAX_REVIEW_PAGES {
         let path = format!("{resource}?page={page}&limit={PAGE_SIZE}");
         let resp = api.get_page(operation, &path)?;
-        let batch: Vec<T> = parse_json(&resp.body, what)?;
+        let batch: Vec<T> = parse(&resp.body, what)?;
         let count = batch.len();
         items.extend(batch);
         max_page_count = max_page_count.max(count);
@@ -154,11 +155,6 @@ pub(super) fn collect_review_pages<T: DeserializeOwned>(
     }
 
     Ok(items)
-}
-
-pub(super) fn parse_json<T: DeserializeOwned>(raw: &str, what: &str) -> Result<T, GithubError> {
-    serde_json::from_str(raw)
-        .map_err(|err| GithubError::InvalidResponse(format!("Failed to parse {what}: {err}")))
 }
 
 /// Parse RFC 5988 `Link` response headers to determine whether the server

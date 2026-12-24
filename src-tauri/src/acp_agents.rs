@@ -249,6 +249,7 @@ fn reset_in(dir: &Path) -> Result<Vec<AcpAgent>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::PrivateTempDir;
 
     fn row(json: serde_json::Value) -> Vec<serde_json::Value> {
         vec![json]
@@ -331,27 +332,6 @@ mod tests {
         assert!(entry.enabled);
     }
 
-    /// A throwaway data dir that cleans itself up on drop — the same
-    /// dependency-free shape the git write tests use, so no `tempfile` dev-dep.
-    struct TempDir(PathBuf);
-
-    impl TempDir {
-        fn new(tag: &str) -> Self {
-            static SEQ: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
-            let n = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-            let dir =
-                std::env::temp_dir().join(format!("gitlane-acp-{tag}-{}-{n}", std::process::id()));
-            fs::create_dir_all(&dir).unwrap();
-            TempDir(dir)
-        }
-    }
-
-    impl Drop for TempDir {
-        fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.0);
-        }
-    }
-
     fn agent(id: &str) -> AcpAgent {
         AcpAgent {
             id: id.to_string(),
@@ -367,10 +347,10 @@ mod tests {
 
     #[test]
     fn save_then_load_round_trips_the_list() {
-        let dir = TempDir::new("round-trip");
+        let dir = PrivateTempDir::new("round-trip");
 
-        save_in(&dir.0, &[agent("claude"), agent("codex")]).unwrap();
-        let loaded = load_in(&dir.0);
+        save_in(dir.path(), &[agent("claude"), agent("codex")]).unwrap();
+        let loaded = load_in(dir.path());
 
         assert_eq!(loaded.len(), 2);
         assert_eq!(loaded[0].id, "claude");
@@ -389,18 +369,18 @@ mod tests {
                 "npx -y @agentclientprotocol/claude-agent-acp@0.90.0",
             ),
         ] {
-            let dir = TempDir::new("latest");
+            let dir = PrivateTempDir::new("latest");
             let mut claude = agent("claude");
             claude.command = saved.to_string();
-            save_in(&dir.0, &[claude]).unwrap();
-            assert_eq!(load_in(&dir.0)[0].command, loads, "{saved}");
+            save_in(dir.path(), &[claude]).unwrap();
+            assert_eq!(load_in(dir.path())[0].command, loads, "{saved}");
         }
     }
 
     #[test]
     fn save_creates_the_data_dir_when_it_does_not_exist_yet() {
-        let dir = TempDir::new("missing");
-        let nested = dir.0.join("not-created-yet");
+        let dir = PrivateTempDir::new("missing");
+        let nested = dir.path().join("not-created-yet");
 
         save_in(&nested, &[agent("claude")]).unwrap();
 
@@ -412,28 +392,28 @@ mod tests {
 
     #[test]
     fn reset_replaces_a_customised_list_with_the_seeds() {
-        let dir = TempDir::new("reset");
-        save_in(&dir.0, &[agent("hand-written")]).unwrap();
+        let dir = PrivateTempDir::new("reset");
+        save_in(dir.path(), &[agent("hand-written")]).unwrap();
 
-        let after = reset_in(&dir.0).unwrap();
+        let after = reset_in(dir.path()).unwrap();
 
         // `defaults()` probes which adapter CLIs are installed, so the seeded
         // list is environment-dependent — what matters is that the user's own
         // entry is gone and the file now matches what reset returned.
         assert!(after.iter().all(|a| a.id != "hand-written"));
-        assert_eq!(load_in(&dir.0).len(), after.len());
+        assert_eq!(load_in(dir.path()).len(), after.len());
     }
 
     #[test]
     fn malformed_json_seeds_the_session_and_leaves_the_file_untouched() {
         // Re-seeding and saving over a mistyped comma used to destroy a
         // hand-edited config. The file must survive so the user can fix it.
-        let dir = TempDir::new("malformed");
-        let path = config_path_in(&dir.0);
+        let dir = PrivateTempDir::new("malformed");
+        let path = config_path_in(dir.path());
         let broken = r#"[{"id":"a","name":"A","command":"a",}]"#;
         fs::write(&path, broken).unwrap();
 
-        let loaded = load_in(&dir.0);
+        let loaded = load_in(dir.path());
 
         assert_eq!(fs::read_to_string(&path).unwrap(), broken);
         // Seeded for this session rather than carrying the unreadable entry.
@@ -446,8 +426,8 @@ mod tests {
         // Only NotFound is a first run. A file that exists but can't be read
         // (permissions, EIO) must not be replaced by seeds via the first-run save.
         use std::os::unix::fs::PermissionsExt;
-        let dir = TempDir::new("unreadable");
-        let path = config_path_in(&dir.0);
+        let dir = PrivateTempDir::new("unreadable");
+        let path = config_path_in(dir.path());
         let original = r#"[{"id":"mine","name":"Mine","command":"mine acp"}]"#;
         fs::write(&path, original).unwrap();
         fs::set_permissions(&path, fs::Permissions::from_mode(0o000)).unwrap();
@@ -455,7 +435,7 @@ mod tests {
             return; // running as root: permissions can't make it unreadable
         }
 
-        let loaded = load_in(&dir.0);
+        let loaded = load_in(dir.path());
 
         fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
         assert_eq!(fs::read_to_string(&path).unwrap(), original);
@@ -464,9 +444,9 @@ mod tests {
 
     #[test]
     fn a_first_run_migrates_the_acp_capable_terminal_agents_once() {
-        let dir = TempDir::new("migrate");
+        let dir = PrivateTempDir::new("migrate");
         fs::write(
-            dir.0.join("terminal-agents.json"),
+            dir.path().join("terminal-agents.json"),
             serde_json::to_string(&serde_json::json!([
                 { "id": "claude", "name": "claude", "command": "claude",
                   "acpCommand": "claude-acp", "acpModel": "opus", "enabled": true },
@@ -476,12 +456,12 @@ mod tests {
         )
         .unwrap();
 
-        let loaded = load_in(&dir.0);
+        let loaded = load_in(dir.path());
 
         assert_eq!(loaded.len(), 1, "only the ACP-capable row carries over");
         assert_eq!(loaded[0].command, "claude-acp");
         // Persisted immediately, so the next launch reads the new file instead
         // of migrating a second time.
-        assert!(config_path_in(&dir.0).exists());
+        assert!(config_path_in(dir.path()).exists());
     }
 }

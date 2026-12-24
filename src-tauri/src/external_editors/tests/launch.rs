@@ -3,7 +3,7 @@ use super::super::launch::{
 };
 use super::super::probe::ResolveOutcome;
 use super::super::template;
-use super::TempDir;
+use crate::test_support::PrivateTempDir;
 #[cfg(unix)]
 use std::ffi::OsStr;
 #[cfg(unix)]
@@ -12,12 +12,12 @@ use std::path::PathBuf;
 
 #[test]
 fn missing_binary_returns_actionable_error() {
-    let dir = TempDir::new("missing-bin");
-    let file = dir.0.join("a.txt");
+    let dir = PrivateTempDir::new("missing-bin");
+    let file = dir.path().join("a.txt");
     std::fs::write(&file, "x").unwrap();
 
     let err = launch_editor(
-        &dir.0,
+        dir.path(),
         &file,
         "gitlane-missing-editor-binary-xyz {file}",
         &[],
@@ -31,14 +31,14 @@ fn missing_binary_returns_actionable_error() {
 #[cfg(unix)]
 #[test]
 fn build_command_resolves_fallback_and_sets_cwd_args_and_env() {
-    let dir = TempDir::new("build-cmd");
-    let workdir = dir.0.join("repo");
+    let dir = PrivateTempDir::new("build-cmd");
+    let workdir = dir.path().join("repo");
     std::fs::create_dir_all(&workdir).unwrap();
     let file = workdir.join("a&b|c$(id).txt");
     std::fs::write(&file, "hello").unwrap();
 
     let app_bin = dir
-        .0
+        .path()
         .join("Applications/Code.app/Contents/Resources/app/bin/code");
     super::make_executable(&app_bin, "#!/bin/sh\nexit 0\n");
 
@@ -50,7 +50,7 @@ fn build_command_resolves_fallback_and_sets_cwd_args_and_env() {
         &[&app_bin_str],
         None,
         "/usr/bin:/bin",
-        Some(&dir.0),
+        Some(dir.path()),
     )
     .unwrap();
 
@@ -71,14 +71,14 @@ fn build_command_resolves_fallback_and_sets_cwd_args_and_env() {
 #[cfg(unix)]
 #[test]
 fn launch_editor_spawns_directly_without_shell_expansion() {
-    let dir = TempDir::new("spawn");
-    let workdir = dir.0.join("repo");
+    let dir = PrivateTempDir::new("spawn");
+    let workdir = dir.path().join("repo");
     std::fs::create_dir_all(&workdir).unwrap();
     let file = workdir.join("a&b|c$(id).txt");
     std::fs::write(&file, "hello").unwrap();
 
-    let out_file = dir.0.join("captured_args.txt");
-    let script = dir.0.join("mock_editor.sh");
+    let out_file = dir.path().join("captured_args.txt");
+    let script = dir.path().join("mock_editor.sh");
     super::make_executable(
         &script,
         &format!(
@@ -123,13 +123,13 @@ fn launch_editor_spawns_directly_without_shell_expansion() {
 
 #[test]
 fn launch_refuses_windows_batch_scripts() {
-    let dir = TempDir::new("batch-launch");
-    let workdir = dir.0.join("repo");
+    let dir = PrivateTempDir::new("batch-launch");
+    let workdir = dir.path().join("repo");
     std::fs::create_dir_all(&workdir).unwrap();
     let file = workdir.join("a&b.txt");
     std::fs::write(&file, "x").unwrap();
 
-    let cmd_file = dir.0.join("code.cmd");
+    let cmd_file = dir.path().join("code.cmd");
     std::fs::write(&cmd_file, "@echo off\r\n").unwrap();
     #[cfg(unix)]
     {
@@ -143,7 +143,7 @@ fn launch_refuses_windows_batch_scripts() {
         &format!("\"{}\" {{file}}", cmd_file.display()),
         &[],
         None,
-        &dir.0.to_string_lossy(),
+        &dir.path().to_string_lossy(),
         None,
     )
     .unwrap_err();
@@ -155,7 +155,7 @@ fn launch_refuses_windows_batch_scripts() {
         "code.cmd {file}",
         &[],
         None,
-        &dir.0.to_string_lossy(),
+        &dir.path().to_string_lossy(),
         None,
     )
     .unwrap_err();
@@ -167,7 +167,7 @@ fn launch_refuses_windows_batch_scripts() {
         "code.cmd. {file}",
         &[],
         None,
-        &dir.0.to_string_lossy(),
+        &dir.path().to_string_lossy(),
         None,
     )
     .unwrap_err();
@@ -176,8 +176,8 @@ fn launch_refuses_windows_batch_scripts() {
 
 #[test]
 fn require_resolved_policy_never_spawns_unresolved_or_batch_programs() {
-    let dir = TempDir::new("strict-policy");
-    let workdir = dir.0.join("repo");
+    let dir = PrivateTempDir::new("strict-policy");
+    let workdir = dir.path().join("repo");
     std::fs::create_dir_all(&workdir).unwrap();
     let file = workdir.join("a.txt");
     std::fs::write(&file, "x").unwrap();

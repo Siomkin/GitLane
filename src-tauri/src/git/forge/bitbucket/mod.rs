@@ -22,6 +22,7 @@ mod dto;
 mod ops;
 mod transport;
 
+use super::account_token::account_token;
 use crate::git::forge;
 use crate::git::forge::ForgeKind;
 use crate::git::forge::{BranchAfterMerge, DraftState};
@@ -30,7 +31,6 @@ use crate::git::types::{
     FileDiff, GithubAccountRef, MergeMethod, PrCommitList, PrCreateInput, PullRequestDetail,
     PullRequestMergeOutcome, PullRequestSummary,
 };
-use crate::secrets::{KeyringStore, SecretKey, SecretStore};
 
 use super::domain::{GithubContext, GithubError, GithubRepository, ResolvedRepository};
 use super::service::{ForgeIdentity, GithubProvider, MERGE_OR_SQUASH};
@@ -54,12 +54,8 @@ impl BitbucketProvider {
             .account
             .as_ref()
             .ok_or_else(|| no_bitbucket_auth(&ctx.repository.host))?;
-        let key = SecretKey::new(BITBUCKET_PROVIDER, &account.host, &account.account_id);
-        match KeyringStore::new().get(&key) {
-            Ok(Some(token)) => Ok(token),
-            Ok(None) => Err(no_bitbucket_auth(&ctx.repository.host)),
-            Err(e) => Err(GithubError::CommandFailed(e.into())),
-        }
+        account_token(BITBUCKET_PROVIDER, account)?
+            .ok_or_else(|| no_bitbucket_auth(&ctx.repository.host))
     }
 
     /// Resolve the credential and run `f` against a REST client with the repo base

@@ -107,35 +107,8 @@ fn normalize_pattern(pattern: &str) -> Result<String, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::TestRepo;
     use std::fs;
-    use std::path::PathBuf;
-    use std::sync::atomic::{AtomicU64, Ordering};
-
-    static NEXT_REPO_ID: AtomicU64 = AtomicU64::new(0);
-
-    struct TestRepo(PathBuf);
-
-    impl TestRepo {
-        fn new(tag: &str) -> Self {
-            let path = std::env::temp_dir().join(format!(
-                "gitlane-ignore-{tag}-{}-{}",
-                std::process::id(),
-                NEXT_REPO_ID.fetch_add(1, Ordering::Relaxed)
-            ));
-            git2::Repository::init(&path).expect("test repository should initialize");
-            Self(path)
-        }
-
-        fn path(&self) -> &str {
-            self.0.to_str().expect("utf-8 path")
-        }
-    }
-
-    impl Drop for TestRepo {
-        fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.0);
-        }
-    }
 
     // The `append_ignore_pattern` command converts the wire `local` flag with
     // this; inverted, "ignore locally" would write the committed .gitignore.
@@ -150,13 +123,13 @@ mod tests {
         let repo = TestRepo::new("gitignore");
         let msg = append_ignore_pattern(repo.path(), "secret.env", IgnoreFile::Gitignore).unwrap();
         assert!(msg.contains("secret.env"));
-        let body = fs::read_to_string(repo.0.join(".gitignore")).unwrap();
+        let body = fs::read_to_string(repo.root().join(".gitignore")).unwrap();
         assert_eq!(body, "secret.env\n");
 
         let again =
             append_ignore_pattern(repo.path(), "secret.env", IgnoreFile::Gitignore).unwrap();
         assert!(again.contains("already present"));
-        let body = fs::read_to_string(repo.0.join(".gitignore")).unwrap();
+        let body = fs::read_to_string(repo.root().join(".gitignore")).unwrap();
         assert_eq!(body, "secret.env\n");
     }
 
@@ -166,7 +139,7 @@ mod tests {
         let msg =
             append_ignore_pattern(repo.path(), "/tmp/local.json", IgnoreFile::InfoExclude).unwrap();
         assert!(msg.contains(".git/info/exclude"));
-        let body = fs::read_to_string(repo.0.join(".git/info/exclude")).unwrap();
+        let body = fs::read_to_string(repo.root().join(".git/info/exclude")).unwrap();
         assert!(body.lines().any(|l| l == "/tmp/local.json"));
     }
 
@@ -177,7 +150,7 @@ mod tests {
         let repo = TestRepo::new("exclude-wt");
         let git = |args: &[&str]| {
             let ok = std::process::Command::new("git")
-                .current_dir(&repo.0)
+                .current_dir(repo.root())
                 .args(args)
                 .output()
                 .expect("git runs")
@@ -188,7 +161,7 @@ mod tests {
         git(&["config", "user.email", "t@example.com"]);
         git(&["config", "user.name", "Test"]);
         git(&["commit", "--allow-empty", "-m", "init"]);
-        let wt = repo.0.join("wt");
+        let wt = repo.root().join("wt");
         git(&["worktree", "add", wt.to_str().unwrap()]);
 
         let msg = append_ignore_pattern(
@@ -200,10 +173,10 @@ mod tests {
         assert!(msg.contains(".git/info/exclude"));
 
         // The pattern belongs to the shared `.git/info/exclude`...
-        let common = fs::read_to_string(repo.0.join(".git/info/exclude")).unwrap();
+        let common = fs::read_to_string(repo.root().join(".git/info/exclude")).unwrap();
         assert!(common.lines().any(|l| l == "/tmp/local.json"));
         // ...never the per-worktree git dir git would ignore.
-        assert!(!repo.0.join(".git/worktrees/wt/info/exclude").exists());
+        assert!(!repo.root().join(".git/worktrees/wt/info/exclude").exists());
     }
 
     #[cfg(unix)]
@@ -212,19 +185,15 @@ mod tests {
         // A crafted repo shipping `.gitignore` as a symlink must not redirect the
         // append outside the worktree — git never follows a `.gitignore` symlink.
         let repo = TestRepo::new("symlink-gitignore");
-        let outside = std::env::temp_dir().join(format!(
-            "gitlane-ignore-outside-{}-{}",
-            std::process::id(),
-            NEXT_REPO_ID.fetch_add(1, Ordering::Relaxed)
-        ));
+        let outside_dir = crate::test_support::PrivateTempDir::new("ignore-outside");
+        let outside = outside_dir.path().join("victim");
         fs::write(&outside, "victim\n").unwrap();
-        std::os::unix::fs::symlink(&outside, repo.0.join(".gitignore")).unwrap();
+        std::os::unix::fs::symlink(&outside, repo.root().join(".gitignore")).unwrap();
 
         let result = append_ignore_pattern(repo.path(), "secret.env", IgnoreFile::Gitignore);
         assert!(result.is_err(), "symlinked .gitignore must be refused");
         // The file the symlink points at is untouched.
         assert_eq!(fs::read_to_string(&outside).unwrap(), "victim\n");
-        let _ = fs::remove_file(&outside);
     }
 
     #[test]
@@ -238,20 +207,20 @@ mod tests {
     #[test]
     fn preserves_missing_trailing_newline_then_appends() {
         let repo = TestRepo::new("newline");
-        fs::write(repo.0.join(".gitignore"), "a").unwrap();
+        fs::write(repo.root().join(".gitignore"), "a").unwrap();
         append_ignore_pattern(repo.path(), "b", IgnoreFile::Gitignore).unwrap();
-        let body = fs::read_to_string(repo.0.join(".gitignore")).unwrap();
+        let body = fs::read_to_string(repo.root().join(".gitignore")).unwrap();
         assert_eq!(body, "a\nb\n");
     }
 
     #[test]
     fn treats_whitespace_padded_duplicates_as_already_present() {
         let repo = TestRepo::new("dup-ws");
-        fs::write(repo.0.join(".gitignore"), "  secret.env  \n").unwrap();
+        fs::write(repo.root().join(".gitignore"), "  secret.env  \n").unwrap();
         let again =
             append_ignore_pattern(repo.path(), "secret.env", IgnoreFile::Gitignore).unwrap();
         assert!(again.contains("already present"));
-        let body = fs::read_to_string(repo.0.join(".gitignore")).unwrap();
+        let body = fs::read_to_string(repo.root().join(".gitignore")).unwrap();
         assert_eq!(body, "  secret.env  \n");
     }
 }

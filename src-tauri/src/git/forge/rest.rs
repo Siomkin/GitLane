@@ -15,6 +15,16 @@ use crate::git::oauth::http::{
 use super::bounded_output::CaptureError;
 use super::domain::GithubError;
 
+/// Parse a JSON body into `T`, mapping a failure to an `InvalidResponse` category
+/// with the operation label (never echoing the raw body, which could be large).
+pub(super) fn parse<T: serde::de::DeserializeOwned>(
+    raw: &str,
+    what: &str,
+) -> Result<T, GithubError> {
+    serde_json::from_str(raw)
+        .map_err(|e| GithubError::InvalidResponse(format!("failed to parse {what}: {e}")))
+}
+
 /// A forge's mapping from a non-2xx status onto an internal error category.
 /// Categorization sees the **original** body — the 403-scope upgrade must read
 /// the server's wording before redaction — and the shared client redacts the

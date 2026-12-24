@@ -80,45 +80,19 @@ fn reveal_path(path: &Path) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::TestRepo;
     use std::fs;
-    use std::path::{Path, PathBuf};
-    use std::sync::atomic::{AtomicU64, Ordering};
-
-    static NEXT_REPO_ID: AtomicU64 = AtomicU64::new(0);
-
-    struct TestRepo(PathBuf);
-
-    impl TestRepo {
-        fn new(tag: &str) -> Self {
-            let path = std::env::temp_dir().join(format!(
-                "gitlane-reveal-{tag}-{}-{}",
-                std::process::id(),
-                NEXT_REPO_ID.fetch_add(1, Ordering::Relaxed)
-            ));
-            git2::Repository::init(&path).expect("test repository should initialize");
-            Self(path)
-        }
-
-        fn path(&self) -> &str {
-            self.0.to_str().expect("utf-8 path")
-        }
-    }
-
-    impl Drop for TestRepo {
-        fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.0);
-        }
-    }
+    use std::path::Path;
 
     #[test]
     fn resolves_a_worktree_relative_file() {
         let repo = TestRepo::new("ok");
-        fs::write(repo.0.join("a.txt"), "x\n").unwrap();
+        fs::write(repo.root().join("a.txt"), "x\n").unwrap();
         let absolute = resolve_reveal_target(repo.path(), "a.txt").unwrap();
         // macOS temp paths may be `/var/...` while libgit2 reports `/private/var/...`.
         assert_eq!(
             absolute.canonicalize().unwrap(),
-            repo.0.join("a.txt").canonicalize().unwrap()
+            repo.root().join("a.txt").canonicalize().unwrap()
         );
     }
 
@@ -133,11 +107,11 @@ mod tests {
     #[test]
     fn missing_leaf_walks_to_parent() {
         let repo = TestRepo::new("missing");
-        fs::create_dir_all(repo.0.join("src")).unwrap();
+        fs::create_dir_all(repo.root().join("src")).unwrap();
         let absolute = resolve_reveal_target(repo.path(), "src/gone.txt").unwrap();
         assert_eq!(
             absolute.canonicalize().unwrap(),
-            repo.0.join("src").canonicalize().unwrap()
+            repo.root().join("src").canonicalize().unwrap()
         );
     }
 
@@ -147,7 +121,7 @@ mod tests {
         let absolute = resolve_reveal_target(repo.path(), "no/such/file.txt").unwrap();
         assert_eq!(
             absolute.canonicalize().unwrap(),
-            repo.0.canonicalize().unwrap()
+            repo.root().canonicalize().unwrap()
         );
     }
 
@@ -162,25 +136,20 @@ mod tests {
     #[test]
     fn refuses_to_follow_an_ancestor_symlink_outside_the_worktree() {
         let repo = TestRepo::new("symlink-escape");
-        let outside = std::env::temp_dir().join(format!(
-            "gitlane-reveal-outside-{}-{}",
-            std::process::id(),
-            NEXT_REPO_ID.fetch_add(1, Ordering::Relaxed)
-        ));
-        fs::create_dir_all(&outside).unwrap();
+        let outside_dir = crate::test_support::PrivateTempDir::new("reveal-outside");
+        let outside = outside_dir.path();
         fs::write(outside.join("secret.txt"), "secret\n").unwrap();
-        std::os::unix::fs::symlink(&outside, repo.0.join("escape")).unwrap();
+        std::os::unix::fs::symlink(outside, repo.root().join("escape")).unwrap();
 
         // Walking through the symlink is refused by worktree_fs; we fall back to
         // revealing the symlink leaf itself (still inside the worktree). Do not
         // canonicalize — that would follow the link out of the repo.
         let absolute = resolve_reveal_target(repo.path(), "escape/secret.txt").unwrap();
-        let workdir = git2::Repository::open(&repo.0)
+        let workdir = git2::Repository::open(repo.root())
             .unwrap()
             .workdir()
             .unwrap()
             .to_path_buf();
         assert_eq!(absolute, workdir.join("escape"));
-        let _ = fs::remove_dir_all(&outside);
     }
 }

@@ -8,13 +8,13 @@ use crate::git::types::{
     PullRequestMergeOutcome, PullRequestSummary, ReviewThreadList,
 };
 
+use super::account_token::account_token;
 use super::domain::{
     GH_PROVIDER, GithubContext, GithubError, GithubRepository, NATIVE_PROVIDER, ResolvedRepository,
 };
 use super::service::{ALL_STATE_ACTIONS, ForgeIdentity, GithubProvider};
 use super::{cli, diff, prs, threads};
 use crate::git::types::ForgeCapabilities;
-use crate::secrets::{KeyringStore, SecretKey, SecretStore};
 
 pub struct GhProvider;
 
@@ -24,12 +24,8 @@ const GITHUB_TOKEN_PROVIDER: &str = "github";
 /// The GitLane keychain token for `account`, or an actionable error when it is
 /// gone (signed out, or the keychain entry was removed outside GitLane).
 fn keychain_token(account: &GithubAccountRef) -> Result<String, GithubError> {
-    let key = SecretKey::new(GITHUB_TOKEN_PROVIDER, &account.host, &account.account_id);
-    match KeyringStore::new().get(&key) {
-        Ok(Some(token)) => Ok(token),
-        Ok(None) => Err(missing_keychain_token(&account.host, &account.login)),
-        Err(e) => Err(GithubError::CommandFailed(e.into())),
-    }
+    account_token(GITHUB_TOKEN_PROVIDER, account)?
+        .ok_or_else(|| missing_keychain_token(&account.host, &account.login))
 }
 
 fn missing_keychain_token(host: &str, login: &str) -> GithubError {

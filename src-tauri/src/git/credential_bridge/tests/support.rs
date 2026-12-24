@@ -1,5 +1,5 @@
-//! Fixtures shared by the real-`git` tests: a self-removing scratch dir and a
-//! local HTTP server that demands Basic auth.
+//! Fixture shared by the real-`git` tests: a local HTTP server that demands
+//! Basic auth.
 
 use base64::Engine;
 use std::io::{Read, Write};
@@ -8,15 +8,6 @@ use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 pub(super) const UNAUTHORIZED: &[u8] = b"HTTP/1.1 401 Unauthorized\r\nWWW-Authenticate: Basic realm=\"t\"\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
-
-/// Removes a scratch dir even when an assert fails.
-pub(super) struct Scratch(pub(super) std::path::PathBuf);
-
-impl Drop for Scratch {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
-    }
-}
 
 pub(super) fn basic_auth(username: &str, password: &str) -> String {
     let credentials = format!("{username}:{password}");
@@ -70,11 +61,4 @@ pub(super) fn serve_until_authorized(
         seen
     });
     (addr, handle)
-}
-
-pub(super) fn unique_id() -> u128 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap()
-        .as_nanos()
 }

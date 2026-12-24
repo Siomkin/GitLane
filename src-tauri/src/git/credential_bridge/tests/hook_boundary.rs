@@ -3,9 +3,10 @@
 //! can still ask the credential route git was given, which is the documented
 //! trust boundary (`docs/rules/architecture-rules.md` §2).
 
-use super::support::{Scratch, basic_auth, serve_until_authorized, unique_id};
+use super::support::{basic_auth, serve_until_authorized};
 use super::*;
 use crate::secrets::MemoryStore;
+use crate::test_support::PrivateTempDir;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
@@ -15,12 +16,8 @@ use std::path::Path;
 #[test]
 fn pre_push_hook_env_and_argv_do_not_contain_the_provider_token() {
     const TOKEN: &str = "fake-hook-boundary-token";
-    let scratch = Scratch(std::env::temp_dir().join(format!(
-        "gitlane-hook-boundary-{}-{}",
-        std::process::id(),
-        unique_id()
-    )));
-    let dir = &scratch.0;
+    let scratch = PrivateTempDir::new("hook-boundary");
+    let dir = scratch.path();
     let repo = dir.join("repo");
     std::fs::create_dir_all(&repo).unwrap();
     let git = || {

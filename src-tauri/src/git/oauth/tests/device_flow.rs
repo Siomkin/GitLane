@@ -14,7 +14,7 @@ fn the_device_flow_reports_each_step_in_order_and_stores_the_token() {
     let store = MemoryStore::new();
     let env = SignInEnv {
         progress: &progress,
-        client_ids_dir: Some(&dir.0),
+        client_ids_dir: Some(dir.path()),
         http: &http,
         store: &store,
         clock: &InstantClock::new(),
@@ -53,7 +53,7 @@ fn no_progress_payload_ever_carries_the_token() {
     let store = MemoryStore::new();
     let env = SignInEnv {
         progress: &progress,
-        client_ids_dir: Some(&dir.0),
+        client_ids_dir: Some(dir.path()),
         http: &http,
         store: &store,
         clock: &InstantClock::new(),
@@ -92,7 +92,7 @@ fn a_cancel_before_the_commit_stores_nothing_and_never_reports_storing() {
     let store = MemoryStore::new();
     let env = SignInEnv {
         progress: &progress,
-        client_ids_dir: Some(&dir.0),
+        client_ids_dir: Some(dir.path()),
         http: &http,
         store: &store,
         clock: &InstantClock::new(),
@@ -118,7 +118,7 @@ fn a_cancel_after_a_finished_sign_in_does_not_fail_the_next_one() {
         let http = MockTransport::new(gitlab_device_responses());
         let env = SignInEnv {
             progress: &progress,
-            client_ids_dir: Some(&dir.0),
+            client_ids_dir: Some(dir.path()),
             http: &http,
             store: &store,
             clock: &InstantClock::new(),
@@ -161,14 +161,14 @@ fn a_host_without_any_client_id_fails_before_any_step_or_request() {
     if config::builtin_client_id("gitlab").is_some() {
         return;
     }
-    let dir = TempData::new("no-client");
+    let dir = PrivateTempDir::new("no-client");
     let recorder = Recorder::default();
     let progress = |p: &ProviderOauthProgress| recorder.record(p);
     let http = MockTransport::new(vec![]);
     let store = MemoryStore::new();
     let env = SignInEnv {
         progress: &progress,
-        client_ids_dir: Some(&dir.0),
+        client_ids_dir: Some(dir.path()),
         http: &http,
         store: &store,
         clock: &InstantClock::new(),
