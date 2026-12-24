@@ -64,6 +64,19 @@ describe("SegmentedControl", () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it("names icon-only options for assistive tech and as a tooltip", () => {
+    render(
+      <SegmentedControl
+        variant="icon"
+        value="a"
+        options={[{ value: "a", label: <svg />, name: "Alpha" }]}
+        onChange={vi.fn()}
+        ariaLabel="Pick one"
+      />,
+    );
+    expect(screen.getByRole("radio", { name: "Alpha" })).toHaveAttribute("title", "Alpha");
+  });
+
   it("keeps the first option tabbable when nothing is selected", () => {
     render(<Harness initial="none" />);
     expect(screen.getByRole("radio", { name: "Alpha" })).toHaveAttribute("tabindex", "0");

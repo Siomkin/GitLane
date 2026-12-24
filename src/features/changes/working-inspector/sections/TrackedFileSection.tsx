@@ -1,14 +1,12 @@
 import type { MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { WorkingChanges } from "@/lib/api";
-import { cn } from "@/lib/cn";
-import { focusRing } from "@/lib/ui";
-import { ChevronRightIcon } from "@/components/ui/icons";
 import { TriStateCheckbox } from "@/components/ui/TriStateCheckbox";
 import { ChangedFileList, type FileListView } from "@/features/changes/file-list";
 import type { IncludeRow } from "@/features/changes/working-inspector/model/includeList";
 import { useIncludeActions } from "@/features/changes/working-inspector/model/useIncludeActions";
 import type { WorkingChangeSource } from "@/store/repoTypes";
+import { FileSectionToggle } from "./FileSectionToggle";
 
 /** One collapsible section (`Tracked` or `Untracked`) in Staging-area view's
  * `Tracked & Untracked` grouping. Reuses `useIncludeActions` for tri-state row,
@@ -54,13 +52,6 @@ export function TrackedFileSection({
   const actions = useIncludeActions(rows, changes);
   const filtered = rows.length !== totalCount;
   const effectiveExpanded = Boolean(forceExpanded) || !collapsed;
-  const countText = filtered ? `${rows.length} / ${totalCount}` : String(totalCount);
-
-  const toggleAria = forceExpanded
-    ? `${title} (${countText})`
-    : effectiveExpanded
-      ? t("workingInspector.collapseSectionAria", { title, count: countText })
-      : t("workingInspector.expandSectionAria", { title, count: countText });
 
   return (
     <div>
@@ -73,30 +64,15 @@ export function TrackedFileSection({
             disabledReason={actions.sectionDisabledReason}
           />
         )}
-        <button
-          type="button"
-          disabled={Boolean(forceExpanded)}
-          aria-expanded={effectiveExpanded}
-          aria-label={toggleAria}
-          onClick={onToggleCollapsed}
-          className={cn(
-            "flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1 py-0.5 text-left transition-colors",
-            forceExpanded
-              ? "cursor-default"
-              : "cursor-pointer hover:bg-black/5 dark:hover:bg-white/5",
-            focusRing,
-          )}
-        >
-          <ChevronRightIcon
-            className={cn(
-              "h-3 w-3 shrink-0 text-neutral-400 transition-transform",
-              effectiveExpanded && "rotate-90",
-            )}
-          />
-          <span className="truncate text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
-            {title} ({countText})
-          </span>
-        </button>
+        <FileSectionToggle
+          title={title}
+          shownCount={rows.length}
+          totalCount={totalCount}
+          expanded={effectiveExpanded}
+          locked={forceExpanded}
+          onToggle={onToggleCollapsed}
+          className="flex-1"
+        />
       </div>
       {effectiveExpanded &&
         (actions.files.length === 0 ? (
