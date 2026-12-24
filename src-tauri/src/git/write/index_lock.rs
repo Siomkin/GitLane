@@ -204,11 +204,23 @@ fn ps_line_is_git(line: &str) -> bool {
         executable = found;
     }
     let name = executable.rsplit('/').next().unwrap_or(executable);
-    let command = match name.strip_prefix("git-") {
-        Some(command) => Some(command),
-        None => tokens.next(),
-    };
-    !command.is_some_and(is_daemon_command)
+    if let Some(command) = name.strip_prefix("git-") {
+        return !is_daemon_command(command);
+    }
+    let args: Vec<&str> = tokens.collect();
+    !args.first().copied().is_some_and(is_daemon_command) && !is_configured_fsmonitor(&args)
+}
+
+/// `git -c <key>=<value> … fsmonitor--daemon run`, as tools that pin Git's
+/// config start it. A `-c` value can hold spaces, which `ps` doesn't quote, so
+/// the options can't be walked one by one to find the command. Any other form
+/// counts as live, which only withholds the one-click removal.
+#[cfg(any(not(windows), test))]
+fn is_configured_fsmonitor(args: &[&str]) -> bool {
+    args.first().is_some_and(|arg| arg.starts_with('-'))
+        && args.windows(4).any(|window| {
+            matches!(window, ["-c", setting, "fsmonitor--daemon", "run"] if setting.contains('='))
+        })
 }
 
 /// Exact names only: a repository path in the first argument can contain
@@ -680,6 +692,9 @@ mod tests {
             "git --git-dir=/work/daemon-svc/.git commit -a",
             "git --git-dir=/work/svc--daemon commit -a",
             "/usr/lib/git-core/git-receive-pack /srv/daemon/repo.git",
+            "git -c core.fsmonitor=false commit -m fsmonitor--daemon run",
+            "git -c user.name=Al daemon commit -a",
+            "git commit -m try git -c a.b=c fsmonitor--daemon run",
         ] {
             assert!(ps_line_is_git(live), "{live}");
         }
@@ -689,6 +704,11 @@ mod tests {
             "git daemon --reuseaddr",
             "/usr/lib/git-core/git-daemon --reuseaddr",
             "/Applications/GitHub Desktop.app/Contents/Resources/git/bin/git fsmonitor--daemon run",
+            "git -c core.fsmonitor= -c core.safecrlf=false fsmonitor--daemon run",
+            // `ps` drops the quotes, so an option's value can span several words.
+            "/opt/bin/git -c core.alternateRefsCommand=f() { git --git-dir=\"$1\" for-each-ref; }; f \
+             --literal-pathspecs -c core.quotePath=false fsmonitor--daemon run --detach",
+            "/bin/sh -c \"$@\" & wait $! sh /opt/bin/git -c core.quotePath=false fsmonitor--daemon run",
             "gitlane --flag",
             "github-desktop",
             "/usr/bin/vim /repo/git-notes.txt",
