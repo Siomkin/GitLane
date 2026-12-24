@@ -117,6 +117,26 @@ describe("ExternalEditorsSettings", () => {
     );
   });
 
+  it("does not save another row's unfinished edit when a row is toggled", async () => {
+    stubBackend();
+    render(<ExternalEditorsSettings />);
+    await openEditorRow("VS Code");
+    const command = screen.getByLabelText("Editor command template");
+    fireEvent.change(command, { target: { value: "code-ins" } });
+
+    fireEvent.click(screen.getByRole("switch", { name: "Disable Zed" }));
+
+    await waitFor(() =>
+      expect(invokeMock).toHaveBeenCalledWith("external_editors_set", {
+        editors: [
+          expect.objectContaining({ id: "vscode", command: "code --goto {file}:{line}" }),
+          expect.objectContaining({ id: "zed", enabled: false }),
+        ],
+      }),
+    );
+    expect(command).toHaveValue("code-ins");
+  });
+
   it("shows template placeholder chips and resolvedPath when editing, and persists on Done", async () => {
     stubBackend();
     render(<ExternalEditorsSettings />);

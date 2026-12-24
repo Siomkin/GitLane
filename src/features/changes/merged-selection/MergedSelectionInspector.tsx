@@ -1,4 +1,4 @@
-import { type MouseEvent, useMemo } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { FileChange } from "@/lib/api";
 import { useCenterView } from "@/hooks/useCenterView";
@@ -7,9 +7,9 @@ import { activeCommittedFilePath } from "@/store/centerView";
 import { openCompareGuarded, toggleCommitFileGuarded } from "@/store/guardedExits";
 import { useRepo } from "@/store/repo";
 import { rangeEndpoints } from "@/store/selection";
-import { useUi, FileMenuKind, MenuKind } from "@/store/ui";
+import { useUi } from "@/store/ui";
 import { ChangeTypeCounts } from "@/features/changes/ChangeTypeCounts";
-import { canRestoreCommittedFile } from "@/features/changes/file-menu/committedFileMenu";
+import { useCommittedFileMenu } from "@/features/changes/file-menu/useCommittedFileMenu";
 import { ChangedFileList } from "@/features/changes/file-list";
 import { WorkingDisplayPopover } from "@/features/changes/file-list/WorkingDisplayPopover";
 import { sortForView } from "@/features/changes/working-inspector/model/workingChangesModel";
@@ -33,8 +33,6 @@ export function MergedSelectionInspector() {
   const selectionDiff = useRepo((s) => s.selectionDiff);
   const selectedFile = useRepo((s) => s.selectedFile);
   const openSelectionReview = useUi((s) => s.openSelectionReview);
-  const openMenu = useUi((s) => s.openMenu);
-  const commitPathIsRestorable = useRepo((s) => s.commitPathIsRestorable);
   const view = useUi((s) => s.fileListView);
   const setView = useUi((s) => s.setFileListView);
   const sort = useUi((s) => s.fileListSort);
@@ -76,32 +74,11 @@ export function MergedSelectionInspector() {
   // Committed files (ADR 0003): Restore from the newest selected commit still
   // in the loaded graph (selection tip). Multi-commit unions have no per-file
   // owning commit in the list, so this is intentional — not a range restore.
-  const restoreOid = rows[0]?.id;
-  const onContextMenu = async (path: string, e: MouseEvent) => {
-    e.preventDefault();
-    // Read coordinates before the await — React reuses the synthetic event.
-    const { clientX: x, clientY: y } = e;
-    const file = files.find((entry) => entry.path === path);
-    // The union list can surface a path the selection tip doesn't own (a
-    // non-contiguous selection where a newer, unselected commit deleted it), so
-    // probe the tip per file and only offer Restore when the blob is really
-    // there — rather than offering it and erroring on click.
-    const canRestore =
-      !!restoreOid &&
-      canRestoreCommittedFile(file, restoreOid) &&
-      (await commitPathIsRestorable(restoreOid, path).catch(() => false));
-    openMenu({ kind: MenuKind.File, state: {
-      kind: FileMenuKind.Committed,
-      x,
-      y,
-      path,
-      ...(canRestore && restoreOid ? { restore: { commitOid: restoreOid } } : {}),
-    } });
-  };
-  const onDirContextMenu = (dirPath: string, e: MouseEvent) => {
-    e.preventDefault();
-    openMenu({ kind: MenuKind.File, state: { kind: FileMenuKind.Directory, x: e.clientX, y: e.clientY, path: dirPath, working: false } });
-  };
+  const { onContextMenu, onDirContextMenu } = useCommittedFileMenu(
+    files,
+    rows[0]?.id,
+    `${selectedCommits.join()}:${workingBase}`,
+  );
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto pb-5 pt-2">

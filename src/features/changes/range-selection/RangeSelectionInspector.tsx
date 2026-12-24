@@ -1,4 +1,4 @@
-import { type MouseEvent, useEffect, useMemo, useRef } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { summarizeFiles } from "@/lib/changeSummary";
 import { cn } from "@/lib/cn";
@@ -8,9 +8,9 @@ import { SwapArrowsIcon } from "@/components/ui/icons";
 import { activeCommittedFilePath } from "@/store/centerView";
 import { toggleCommitFileGuarded } from "@/store/guardedExits";
 import { useRepo } from "@/store/repo";
-import { useUi, FileMenuKind, MenuKind } from "@/store/ui";
+import { useUi } from "@/store/ui";
 import { ChangeTypeCounts } from "@/features/changes/ChangeTypeCounts";
-import { canRestoreCommittedFile } from "@/features/changes/file-menu/committedFileMenu";
+import { useCommittedFileMenu } from "@/features/changes/file-menu/useCommittedFileMenu";
 import { ChangedFileList } from "@/features/changes/file-list";
 import { WorkingDisplayPopover } from "@/features/changes/file-list/WorkingDisplayPopover";
 import { sortForView } from "@/features/changes/working-inspector/model/workingChangesModel";
@@ -28,14 +28,11 @@ import { ChangeSource } from "@/store/repoTypes";
  * behind the same file-list interaction as the other inspectors. */
 export function RangeSelectionInspector({ base, head }: { base: string; head: string }) {
   const { t } = useTranslation("changes");
-  const repoPath = useRepo((s) => s.summary?.path ?? null);
   const graph = useRepo((s) => s.graph);
   const selectedCommits = useRepo((s) => s.selectedCommits);
   const selectedFile = useRepo((s) => s.selectedFile);
   const swapRangeDirection = useRepo((s) => s.swapRangeDirection);
   const compareRange = useRepo((s) => s.compareRange);
-  const commitPathIsRestorable = useRepo((s) => s.commitPathIsRestorable);
-  const openMenu = useUi((s) => s.openMenu);
   const view = useUi((s) => s.fileListView);
   const setView = useUi((s) => s.setFileListView);
   const sort = useUi((s) => s.fileListSort);
@@ -48,15 +45,6 @@ export function RangeSelectionInspector({ base, head }: { base: string; head: st
   // Shared with `RightPanelRail` so collapsing/expanding or swapping direction
   // keeps file counts and diff stats consistent with zero redundant reads.
   const { files, spanned, loading, error } = useRangeFiles(base, head);
-  const activeRouteRef = useRef({ repoPath, base, head, mounted: true });
-  activeRouteRef.current = { repoPath, base, head, mounted: true };
-
-  useEffect(() => {
-    activeRouteRef.current.mounted = true;
-    return () => {
-      activeRouteRef.current.mounted = false;
-    };
-  }, []);
 
   const disclosure =
     spanned !== null
@@ -76,39 +64,8 @@ export function RangeSelectionInspector({ base, head }: { base: string; head: st
   };
   // Restoring takes the file's content at `head` — the target side of the
   // displayed range (the newest pick in natural order, or the reversed target
-  // when swapped). Probed per file so a path that tree doesn't own offers no
-  // Restore verb.
-  const onContextMenu = async (path: string, e: MouseEvent) => {
-    e.preventDefault();
-    // Read coordinates before the await — React reuses the synthetic event.
-    const { clientX: x, clientY: y } = e;
-    const expected = { repoPath, base, head };
-    const file = files.find((entry) => entry.path === path);
-    const canRestore =
-      canRestoreCommittedFile(file, head) &&
-      (await commitPathIsRestorable(head, path).catch(() => false));
-    const cur = activeRouteRef.current;
-    if (!cur.mounted || cur.repoPath !== expected.repoPath || cur.base !== expected.base || cur.head !== expected.head) {
-      return;
-    }
-    openMenu({
-      kind: MenuKind.File,
-      state: {
-        kind: FileMenuKind.Committed,
-        x,
-        y,
-        path,
-        ...(canRestore ? { restore: { commitOid: head } } : {}),
-      },
-    });
-  };
-  const onDirContextMenu = (dirPath: string, e: MouseEvent) => {
-    e.preventDefault();
-    openMenu({
-      kind: MenuKind.File,
-      state: { kind: FileMenuKind.Directory, x: e.clientX, y: e.clientY, path: dirPath, working: false },
-    });
-  };
+  // when swapped).
+  const { onContextMenu, onDirContextMenu } = useCommittedFileMenu(files, head, base);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto pb-5 pt-2">

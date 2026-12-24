@@ -204,6 +204,27 @@ describe("MergedSelectionInspector", () => {
     expect(probe).toHaveBeenCalledWith("c3", "src/app.ts");
   });
 
+  it("opens no menu when the selection changed while the restore probe was running", async () => {
+    const user = userEvent.setup();
+    let settle!: (restorable: boolean) => void;
+    const probe = vi.fn(() => new Promise<boolean>((done) => (settle = done)));
+    const select = (commits: string[]) =>
+      useRepo.setState({
+        selectedCommits: commits,
+        selectionDiff: { commits, files: [file("src/app.ts", "M")], loading: false, error: null },
+      });
+    select(["c3", "c1"]);
+    useRepo.setState({ commitPathIsRestorable: probe });
+    render(<MergedSelectionInspector />);
+
+    await user.pointer({ keys: "[MouseRight>]", target: screen.getByText("app.ts") });
+    expect(probe).toHaveBeenCalledWith("c3", "src/app.ts");
+    act(() => select(["c2", "c1"]));
+    await act(async () => settle(true));
+
+    expect(fileMenuOf(useUi.getState())).toBeNull();
+  });
+
   it("skips the probe entirely for a deleted-in-union path", async () => {
     const user = userEvent.setup();
     const probe = vi.fn().mockResolvedValue(true);
