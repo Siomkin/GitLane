@@ -3,7 +3,7 @@ import { cn } from "@/lib/cn";
 import { ChangesView, StagingGroupBy, focusRing } from "@/lib/ui";
 import { selectFileGuarded } from "@/store/guardedExits";
 import { useRepo } from "@/store/repo";
-import { ChangeSource, type SelectedFile } from "@/store/repoTypes";
+import { ChangeSource, type SelectedFile } from "@/store/repo/types";
 import { useUi } from "@/store/ui";
 
 /** Unstaged | Staged strip under the review header. The Tracked & Untracked

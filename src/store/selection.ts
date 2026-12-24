@@ -4,7 +4,7 @@
 
 import type { RepoGraph } from "@/lib/api";
 import { SelectionViewMode } from "@/lib/ui";
-import { ChangeSource } from "./repoTypes/views";
+import { ChangeSource } from "./repo/types/views";
 import { realCommits } from "./selection/graphRows";
 import { rangeEndpoints } from "./selection/range";
 

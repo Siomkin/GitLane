@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { CommitAgentMessagesSettings } from "@/features/terminal/CommitAgentMessagesSettings";
+import { CommitAgentMessagesSettings } from "@/features/agents/CommitAgentMessagesSettings";
 
 export function AgentPromptsSettings() {
   const { t } = useTranslation("terminal");

@@ -9,7 +9,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
-import { DEFAULT_CREDENTIAL_HOST, defaultTransportUsername, FORGE_NAMES, isForgeAuthProvider } from "@/lib/forgeHelp";
+import { DEFAULT_CREDENTIAL_HOST, defaultTransportUsername, FORGE_NAMES, isForgeAuthProvider } from "@/lib/remotes/forgeHelp";
 import type { ForgeKind, TokenProvider } from "@/lib/api";
 import { useAccounts } from "@/store/accounts";
 import { openProviderHost } from "@/store/accounts/credentialChecks";

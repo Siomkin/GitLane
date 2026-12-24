@@ -164,3 +164,7 @@ export interface PromptOption {
   /** Muted right-aligned hint shown on the row (e.g. "current", "remote"). */
   hint?: string;
 }
+
+/** The line-number cell of the diff and file views. */
+export const numCell =
+  "w-[42px] flex-none px-2 text-right text-neutral-400 dark:text-neutral-500 tabular-nums select-none";

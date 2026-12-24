@@ -4,7 +4,7 @@
 // worktree resolves to its main checkout's path), so renaming or grouping a
 // repository covers its worktree tabs too. Persisted with the rest of the ui
 // store's view preferences: names and groups must outlive the recents list,
-// which is capped and cleared by a button, so `repoSession.ts` is not a home
+// which is capped and cleared by a button, so `repo/session.ts` is not a home
 // for them.
 
 import type { SliceSet } from "./slice";

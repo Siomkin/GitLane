@@ -3,7 +3,7 @@
 // URL override falls back to a same-host ported token only when candidates
 // share a single API authority (or an explicit saved choice selects one).
 
-import { authoritiesMatch } from "@/lib/remoteForge";
+import { authoritiesMatch } from "@/lib/remotes/remoteForge";
 import type { ResolvedPrRemoteHosts } from "@/store/accounts/prRemoteHosts";
 import {
   pickProviderTokenForHost,

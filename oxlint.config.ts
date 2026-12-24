@@ -104,8 +104,8 @@ const STORE_PURITY = {
 // Stores have a direction of their own: leaves < ui < accounts < pulls <
 // identities < repo — a store imports only stores to its left, and reaches a
 // higher one through the late-bound src/store/links.ts. A store "domain" is its
-// facade plus everything sharing its name prefix (`repo.ts`, `repoRefreshActions.ts`,
-// `repoTab/…`), imported either as `@/store/<name>` or, between top-level store
+// facade plus everything sharing its name prefix (`repo.ts`, `repo/refreshActions.ts`,
+// `repo/tab/…`), imported either as `@/store/<name>` or, between top-level store
 // files, as `./<name>`. Type-only imports are fine (links.ts itself types its
 // entries from the stores above). `repoRequests` is exempt: despite the prefix it
 // is an import-free token/lease leaf, not part of the repo store.

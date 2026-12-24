@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { WarningIcon } from "@/components/ui/icons";
-import { convertRemoteUrlProtocol, detectRemoteProtocol, RemoteProtocol } from "@/lib/remoteUrlProtocol";
+import { convertRemoteUrlProtocol, detectRemoteProtocol, RemoteProtocol } from "@/lib/remotes/remoteUrlProtocol";
 
 const OPTIONS = [
   { value: RemoteProtocol.Https, label: "HTTPS" },

@@ -7,7 +7,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { openExternalUrl } from "@/lib/openExternal";
-import { tokenHelp } from "@/lib/forgeHelp";
+import { tokenHelp } from "@/lib/remotes/forgeHelp";
 import { openGithubRemote } from "@/store/accounts/credentialChecks";
 import { ExternalLinkIcon } from "@/components/ui/icons";
 import type { AccountsConnectPrefill } from "@/store/ui";

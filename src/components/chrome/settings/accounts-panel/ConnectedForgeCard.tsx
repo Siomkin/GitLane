@@ -14,7 +14,7 @@ import type { ForgeAuthStatus } from "@/lib/api";
 import { accountHandle, providerInitials } from "./providers";
 import { cn } from "@/lib/cn";
 import { localized } from "@/lib/i18n";
-import { supportsForgeCliSignOut, supportsPullRequestsViaForgeAuth } from "@/lib/forgeHelp";
+import { supportsForgeCliSignOut, supportsPullRequestsViaForgeAuth } from "@/lib/remotes/forgeHelp";
 import { focusRing } from "@/lib/ui";
 import { useAccounts } from "@/store/accounts";
 import { useUi } from "@/store/ui";

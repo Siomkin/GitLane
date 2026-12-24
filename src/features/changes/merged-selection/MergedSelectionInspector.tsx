@@ -8,7 +8,7 @@ import { openCompareGuarded, toggleCommitFileGuarded } from "@/store/guardedExit
 import { useRepo } from "@/store/repo";
 import { rangeEndpoints } from "@/store/selection";
 import { useUi } from "@/store/ui";
-import { ChangeTypeCounts } from "@/features/changes/ChangeTypeCounts";
+import { ChangeTypeCounts } from "@/features/review/ChangeTypeCounts";
 import { useCommittedFileMenu } from "@/features/changes/file-menu/useCommittedFileMenu";
 import { ChangedFileList } from "@/features/changes/file-list";
 import { WorkingDisplayPopover } from "@/features/changes/file-list/WorkingDisplayPopover";
@@ -16,7 +16,7 @@ import { sortForView } from "@/features/changes/working-inspector/model/workingC
 import { SelectionViewToggle } from "@/features/changes/range-selection";
 import { SelectionCommitList } from "./SelectionCommitList";
 import { mergedCommitRows, selectionCountLabel, workingUnionReview, workingUnionSpan } from "./mergedSelection";
-import { ChangeSource } from "@/store/repoTypes";
+import { ChangeSource } from "@/store/repo/types";
 
 const EMPTY_FILES: FileChange[] = [];
 

@@ -11,7 +11,7 @@
 // plan (IPC writes, binding persistence, remote-list re-read, error toast).
 
 import { api, type RemoteInfo } from "@/lib/api";
-import { detectRemoteUrl } from "@/lib/remotes";
+import { detectRemoteUrl } from "@/lib/remotes/remotes";
 import {
   isV3Binding,
   prEntryFromRemoteBinding,

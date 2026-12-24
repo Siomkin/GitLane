@@ -10,7 +10,7 @@ import {
   deriveCenterView,
 } from "./centerView";
 import { useRepo } from "./repo";
-import { ChangeSource, type RepoState, type WorkingChangeSource } from "./repoTypes";
+import { ChangeSource, type RepoState, type WorkingChangeSource } from "./repo/types";
 import { useUi } from "./ui";
 
 type ExitAction =

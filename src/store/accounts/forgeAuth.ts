@@ -4,7 +4,7 @@
 // `ghAccounts.ts`; this slice is what the connected-forge cards render.
 
 import { api, type ForgeAuthStatus } from "@/lib/api";
-import { supportsForgeWhoami } from "@/lib/forgeHelp";
+import { supportsForgeWhoami } from "@/lib/remotes/forgeHelp";
 import type { CredentialsSlice } from "@/store/accounts/credentials";
 import { withSavedForgeCredentials } from "@/store/forgeCredentials";
 import type { SliceSet } from "@/store/slice";

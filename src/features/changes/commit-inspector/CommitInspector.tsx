@@ -14,14 +14,14 @@ import { useRepo } from "@/store/repo";
 import { useUi, fileMenuOf, FileMenuKind, MenuKind } from "@/store/ui";
 import { CommitBody } from "./CommitBody";
 import { CommitPeople, PersonAvatar } from "./CommitPeople";
-import { ChangeTypeCounts } from "@/features/changes/ChangeTypeCounts";
+import { ChangeTypeCounts } from "@/features/review/ChangeTypeCounts";
 import { ChangedFileList, FileFilterField, useFileFilter } from "@/features/changes/file-list";
 import { WorkingDisplayPopover } from "@/features/changes/file-list/WorkingDisplayPopover";
 import { sortForView } from "@/features/changes/working-inspector/model/workingChangesModel";
 import { SearchIcon } from "@/components/ui/icons";
 import { canRestoreCommittedFile } from "@/features/changes/file-menu/committedFileMenu";
 import { useInspectorCommit } from "./useInspectorCommit";
-import { ChangeSource } from "@/store/repoTypes";
+import { ChangeSource } from "@/store/repo/types";
 
 /** Inspector for a selected commit — metadata, the (collapsible) message,
  * author block, and the list of changed files with a "review all" entry. */

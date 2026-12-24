@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { RemoteInfo } from "@/lib/api";
-import { supportsPullRequests } from "@/lib/forgeHelp";
-import { defaultRemote as defaultRemoteOf } from "@/lib/remoteAccounts";
-import { effectiveRemoteInfo } from "@/lib/remoteForge";
+import { supportsPullRequests } from "@/lib/remotes/forgeHelp";
+import { defaultRemote as defaultRemoteOf } from "@/lib/remotes/remoteAccounts";
+import { effectiveRemoteInfo } from "@/lib/remotes/remoteForge";
 import { useRepo, type RemoteConfigUpdate } from "@/store/repo";
 import { useAccounts } from "@/store/accounts";
 import { useUi } from "@/store/ui";

@@ -25,7 +25,7 @@ import { Unicode11Addon } from "@xterm/addon-unicode11";
 import "@xterm/xterm/css/xterm.css";
 import { api, type TerminalAgent } from "@/lib/api";
 import { useRepo } from "@/store/repo";
-import { visualTabOrder } from "@/store/repoTab/tabOrder";
+import { visualTabOrder } from "@/store/repo/tab/tabOrder";
 import { overlayOpen, useUi } from "@/store/ui";
 import { useTerminals } from "@/store/terminals";
 import { useTerminalAgents } from "@/store/terminalAgents";

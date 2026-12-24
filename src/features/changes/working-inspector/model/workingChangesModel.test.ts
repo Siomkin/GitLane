@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { FileChange, WorkingChanges } from "@/lib/api";
 import { emptyAdvancedState } from "@/lib/advancedRepoState";
 import { FileListSort, FileListView } from "@/lib/ui";
-import { includeRows } from "./includeList";
+import { includeRows } from "@/features/review/working-rows/includeList";
 import { sortChangedFiles, sortForView, splitTrackedUntracked } from "./workingChangesModel";
 
 const file = (path: string, status: FileChange["status"] = "M"): FileChange => ({

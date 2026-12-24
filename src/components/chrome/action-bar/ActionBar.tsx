@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useCenterView } from "@/hooks/useCenterView";
 import { useIsRemoteRepo } from "@/hooks/useIsRemoteRepo";
-import { remotePullRequestsUnavailable } from "@/lib/forgeHelp";
+import { remotePullRequestsUnavailable } from "@/lib/remotes/forgeHelp";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import { isNavSidebarDocked } from "@/store/centerView";

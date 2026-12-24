@@ -3,7 +3,7 @@
 // first, and what each covers. Pure, so the rules are unit-tested.
 
 import type { ForgeAuthStatus } from "@/lib/api";
-import { DEFAULT_CREDENTIAL_HOST, supportsProviderTokenAuth } from "@/lib/forgeHelp";
+import { DEFAULT_CREDENTIAL_HOST, supportsProviderTokenAuth } from "@/lib/remotes/forgeHelp";
 import { i18n } from "@/lib/i18n";
 import type { AccountsConnectPrefill } from "@/store/ui";
 import { prSupportedFor } from "@/components/chrome/settings/accounts-panel/providers";

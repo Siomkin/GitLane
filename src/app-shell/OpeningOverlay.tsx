@@ -12,7 +12,7 @@ import { openingLabel } from "@/lib/openingLabel";
 import { isRemoteLocator, remoteHost, remoteOrigin } from "@/lib/paths";
 import { tabDisplay, tabIdentity } from "@/lib/tabs";
 import { useRepo } from "@/store/repo";
-import type { PendingOpen } from "@/store/repoTypes";
+import type { PendingOpen } from "@/store/repo/types";
 import { connectionFor, remoteSessionOf, useRemoteSessions } from "@/store/remoteSessions";
 import { repoNameOf, useUi } from "@/store/ui";
 

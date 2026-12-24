@@ -5,8 +5,8 @@
 
 import { headStateOf, type RemoteInfo, type RepoSummary } from "@/lib/api";
 import { i18n } from "@/lib/i18n";
-import { defaultRemote } from "@/lib/remoteAccounts";
-import { detectRemoteUrl } from "@/lib/remotes";
+import { defaultRemote } from "@/lib/remotes/remoteAccounts";
+import { detectRemoteUrl } from "@/lib/remotes/remotes";
 import type { PrSummary } from "@/lib/prs";
 
 /** The branch trigger's label: detached SHA, unborn placeholder, or the branch. */

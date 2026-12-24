@@ -2,7 +2,7 @@
 
 import type { RepoGraph } from "@/lib/api";
 import { i18n } from "@/lib/i18n";
-import { ChangeSource } from "@/store/repoTypes";
+import { ChangeSource } from "@/store/repo/types";
 import { COMMIT_DIFF_ROUTE, type CommitDiffRoute } from "@/store/selection";
 
 /** One column's heading. `subtitle` is a ref or short oid. */

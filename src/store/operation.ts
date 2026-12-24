@@ -5,7 +5,7 @@
 
 import type { OperationStatus } from "@/lib/api";
 import { t } from "@/lib/i18n";
-import type { ActiveOperationKind, OperationFile, OperationState } from "./repoTypes";
+import type { ActiveOperationKind, OperationFile, OperationState } from "./repo/types";
 
 /** Every kind that opens the conflict workspace. A `Record` so a new backend
  *  `OperationKind` is a compile error here rather than silently dropped. */

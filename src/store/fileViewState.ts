@@ -1,12 +1,12 @@
 // Pure view-state predicates + shared copy for the center-pane file viewer
-// (GL-211/GL-212). No store, no IPC — the actions in `repoFilesActions.ts`
+// (GL-211/GL-212). No store, no IPC — the actions in `repo/filesActions.ts`
 // apply these, and the workspace renders them, so both read the same rules
 // about when a viewer is dirty, holds a draft, and may edit in place.
 
 import { localized, t } from "@/lib/i18n";
 import { isRemoteLocator } from "@/lib/paths";
 import { lineEndingOf, toLf } from "@/lib/lineEndings";
-import type { FileViewState } from "./repoTypes";
+import type { FileViewState } from "./repo/types";
 
 /** Shared copy for the "you have unsaved edits" confirmation, used both when
  * closing/leaving the editor and when opening another file over a dirty one. */

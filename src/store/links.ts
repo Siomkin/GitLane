@@ -16,7 +16,7 @@
 // still the open repo?" guards depend on re-reading it.
 
 import type { PullsState } from "./pulls";
-import type { RepoState } from "./repoTypes";
+import type { RepoState } from "./repo/types";
 
 /** The three repo fields lower stores read. */
 export type OpenRepoSnapshot = Pick<RepoState, "summary" | "remotes" | "forge">;

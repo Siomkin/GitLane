@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { CheckIcon, CopyIcon, PlusIcon, PushIcon, WarningIcon } from "@/components/ui/icons";
 import { localized } from "@/lib/i18n";
-import { defaultRemoteName } from "@/lib/remoteAccounts";
+import { defaultRemoteName } from "@/lib/remotes/remoteAccounts";
 import {
   classifyTagRemoteStatus,
   RemoteTagsProbeStatus,

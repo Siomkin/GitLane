@@ -16,7 +16,7 @@ import {
   type ExpandDirection,
   type GapExpansion,
 } from "./contextExpand";
-import { ChangeSource } from "@/store/repoTypes";
+import { ChangeSource } from "@/store/repo/types";
 
 /** Hard cap matching markdown preview (2 MiB) so context expansion never blocks the webview. */
 const MAX_CONTEXT_TEXT_BYTES = 2 * 1024 * 1024;

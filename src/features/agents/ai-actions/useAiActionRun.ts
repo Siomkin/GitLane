@@ -9,9 +9,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { AcpAgent } from "@/lib/api";
 import type { AiActionScope } from "@/lib/aiActionScope";
 import { INLINE_DIFF_MAX_BYTES, withInlineDiff } from "@/lib/inlineDiff";
-import { useAcpProgress, useElapsed } from "@/features/changes/agent-run/agentRun";
+import { useAcpProgress, useElapsed } from "@/features/agents/agent-run/agentRun";
 import { useRepo } from "@/store/repo";
-import type { RepoState } from "@/store/repoTypes";
+import type { RepoState } from "@/store/repo/types";
 import { scopePatchReads } from "./aiActions";
 
 /** Every diff `scope` names as one patch text, or null when the reads together

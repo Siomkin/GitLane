@@ -15,7 +15,7 @@ import { ReviewStatusFooter } from "@/features/review/ReviewStatusFooter";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { ContextSource } from "@/features/review/context-expand/useContextExpand";
 import { useRepo } from "@/store/repo";
-import { ChangeSource } from "@/store/repoTypes";
+import { ChangeSource } from "@/store/repo/types";
 import { useUi } from "@/store/ui";
 
 /** Shared diff pane for the file-history and compare views: a loading skeleton,

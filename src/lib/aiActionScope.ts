@@ -14,7 +14,7 @@ export const AiActionScopeKind = {
    *  No producer emits this today: the store sets `wipSelected` only when
    *  `workingRange` yielded a base, and writes that base onto `selectionDiff`
    *  in the same `set()` — so a pick that cannot span simply drops the WIP row
-   *  (`repoSelectionActions.ts`). It stays as the safe branch for a violated
+   *  (`repo/selectionActions.ts`). It stays as the safe branch for a violated
    *  invariant: without it `scopeFromSelection` would have to silently drop
    *  either the commits or the working tree from the prompt. */
   CommitsWithWorking: "commitsWithWorking",

@@ -12,7 +12,7 @@ import { binaryFileKind, changeVerb, formatBytes, formatDelta } from "@/lib/bina
 import { api, type FileDiff } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { useRepo } from "@/store/repo";
-import { ChangeSource } from "@/store/repoTypes";
+import { ChangeSource } from "@/store/repo/types";
 import { FileIcon } from "@/components/ui/FileIcon";
 import type { ContextSource } from "@/features/review/context-expand/useContextExpand";
 

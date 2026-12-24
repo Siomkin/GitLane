@@ -1,7 +1,7 @@
 // The multi-file staging review container (GL-174 folder module): store
 // selectors, toolbar layout, and per-row dispatch. Row derivation and the
 // per-snapshot diff cache live in useWorkingTreeDiffs; the row rendering in
-// ReviewFileSection; the pure policies in changesReviewModel.
+// ReviewFileSection; the pure policies in review/working-rows.
 
 import { useRef, type MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
@@ -19,12 +19,12 @@ import { ToolbarOverflow } from "@/components/ui/ToolbarOverflow";
 import { AdvancedRepoBanner } from "@/features/advanced-repo/AdvancedRepoBanner";
 import { HandToAgentBar } from "@/features/review/comments/HandToAgentBar";
 import { DiffWhitespaceSelect } from "@/features/review/header/controls/DiffWhitespaceSelect";
-import { ChangeTypeCounts } from "@/features/changes/ChangeTypeCounts";
-import { WORK_SURFACES } from "./changesReviewModel";
+import { ChangeTypeCounts } from "@/features/review/ChangeTypeCounts";
+import { WORK_SURFACES } from "@/features/review/working-rows/changesReviewModel";
 import { ReviewFileSection } from "./ReviewFileSection";
 import { useWorkingTreeDiffs } from "./useWorkingTreeDiffs";
 import { ChangeSummaryCard } from "./ChangeSummaryCard";
-import { ChangeSource } from "@/store/repoTypes";
+import { ChangeSource } from "@/store/repo/types";
 
 /** Width thresholds (px) for progressively compacting the Changes workspace header. */
 const CHANGES_HEADER_BREAKPOINTS = {

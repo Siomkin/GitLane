@@ -6,7 +6,7 @@
 // composer that derives the provider capabilities.
 
 import { useTranslation } from "react-i18next";
-import { prCapabilities } from "@/lib/forgeHelp";
+import { prCapabilities } from "@/lib/remotes/forgeHelp";
 import { PR_STATE, type PrSummary } from "@/lib/prs";
 import { useRepo } from "@/store/repo";
 import { useRemotePrWriter } from "@/hooks/useServerLogin";

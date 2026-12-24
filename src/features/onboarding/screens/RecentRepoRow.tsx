@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import type { RecentRepo } from "@/store/repoSession";
+import type { RecentRepo } from "@/store/repo/session";
 import { avatarFor, recentIdentity } from "@/features/onboarding/onboarding";
 import { relativeTime } from "@/lib/relativeTime";
 import { repoGroupColorStyles, repoGroupOf, repoNameOf, useUi } from "@/store/ui";

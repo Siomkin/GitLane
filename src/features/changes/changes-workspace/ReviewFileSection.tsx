@@ -15,8 +15,8 @@ import { UnifiedDiffBody } from "@/features/review/diff-view/DiffBody";
 import { BinaryDiff } from "@/features/review/diff-view/BinaryDiff";
 import { emptyDiffNotice } from "@/features/review/diff-view/model/diffRows";
 import { TriStateCheckbox } from "@/components/ui/TriStateCheckbox";
-import { workSurface } from "./changesReviewModel";
-import { ChangeSource } from "@/store/repoTypes";
+import { workSurface } from "@/features/review/working-rows/changesReviewModel";
+import { ChangeSource } from "@/store/repo/types";
 
 export function ReviewFileSection({
   file,

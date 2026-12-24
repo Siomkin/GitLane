@@ -2,7 +2,7 @@
 // group shown only as a colour dot on its rows.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import type { RecentRepo } from "@/store/repoSession";
+import type { RecentRepo } from "@/store/repo/session";
 import { useUi } from "@/store/ui";
 import type { OnboardingApi } from "@/features/onboarding/flows/useOnboarding";
 import { HomeScreen } from "./HomeScreen";

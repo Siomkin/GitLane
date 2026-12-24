@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import { useUi, MenuKind } from "@/store/ui";
-import { ChangeTypeCounts } from "@/features/changes/ChangeTypeCounts";
+import { ChangeTypeCounts } from "@/features/review/ChangeTypeCounts";
 import type { ChangeSummary } from "@/lib/changeSummary";
 import {
   DEFAULT_GRAPH_COLUMNS,

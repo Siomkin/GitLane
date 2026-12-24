@@ -5,7 +5,7 @@ import { focusRing } from "@/lib/ui";
 import { useIsRemoteRepo } from "@/hooks/useIsRemoteRepo";
 import { useAccounts } from "@/store/accounts";
 import type { AccountsConnectIntent, AccountsConnectPrefill } from "@/store/ui";
-import { connectIntentFor, providerLabel } from "@/lib/remotes";
+import { connectIntentFor, providerLabel } from "@/lib/remotes/remotes";
 import { PlusIcon } from "@/components/ui/icons";
 import { remoteAccountPickerModel, SYSTEM_ACCOUNT, type PickerAccount } from "./remoteAccountOptions";
 import { Select } from "@/components/ui/Select";

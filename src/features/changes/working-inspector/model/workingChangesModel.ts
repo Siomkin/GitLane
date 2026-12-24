@@ -4,7 +4,7 @@
 
 import { basename } from "@/lib/paths";
 import { FileListSort, FileListView } from "@/lib/ui";
-import type { IncludeRow } from "./includeList";
+import type { IncludeRow } from "@/features/review/working-rows/includeList";
 
 /** Reused collator so Name sorting avoids per-comparison Intl option setup. */
 const NAME_COLLATOR = new Intl.Collator(undefined, { sensitivity: "base" });

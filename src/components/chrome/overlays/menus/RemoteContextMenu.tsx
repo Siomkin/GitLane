@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { effectiveRemoteInfo } from "@/lib/remoteForge";
+import { effectiveRemoteInfo } from "@/lib/remotes/remoteForge";
 import { CloudIcon } from "@/components/ui/icons";
 import { useRepo } from "@/store/repo";
 import { remoteMenuOf, useUi } from "@/store/ui";

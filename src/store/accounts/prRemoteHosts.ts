@@ -5,14 +5,14 @@
 
 import { ForgeKind, type RemoteInfo } from "@/lib/api";
 import { isRemoteLocator } from "@/lib/paths";
-import { defaultRemote } from "@/lib/remoteAccounts";
+import { defaultRemote } from "@/lib/remotes/remoteAccounts";
 import {
   authoritiesMatch,
   effectiveRemoteInfo,
   splitAuthority,
   validateWebUrlOverride,
   type EffectiveRemoteInfo,
-} from "@/lib/remoteForge";
+} from "@/lib/remotes/remoteForge";
 import { storeLinks } from "@/store/links";
 
 export interface ResolvedPrRemoteHosts {

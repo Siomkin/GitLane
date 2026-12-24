@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { ChangeSource, type CompareScope } from "@/store/repoTypes";
+import { ChangeSource, type CompareScope } from "@/store/repo/types";
 import type { FileChange } from "@/lib/api";
 import { basename, dirname } from "@/lib/paths";
 import { cn } from "@/lib/cn";

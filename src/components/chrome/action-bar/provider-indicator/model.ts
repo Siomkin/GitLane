@@ -1,8 +1,8 @@
 import { CURSOR_ORIGIN_HOST, ForgeKind } from "@/lib/api";
 import type { RepoForge } from "@/lib/api";
-import { FORGE_NAMES } from "@/lib/forgeHelp";
+import { FORGE_NAMES } from "@/lib/remotes/forgeHelp";
 import { i18n } from "@/lib/i18n";
-import { authorityFromHttpUrl } from "@/lib/remoteForge";
+import { authorityFromHttpUrl } from "@/lib/remotes/remoteForge";
 import type { ProviderState } from "./state";
 import type { ProviderPopoverModel } from "./popoverTypes";
 

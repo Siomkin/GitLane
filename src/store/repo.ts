@@ -3,23 +3,23 @@
 
 import { create } from "zustand";
 import { storeLinks } from "./links";
-import { createRepoConflictActions } from "./repoConflictActions";
-import { createRepoFilesActions } from "./repoFilesActions";
-import { createRepoLifecycleActions } from "./repoLifecycleActions";
-import { createRepoRefreshActions } from "./repoRefreshActions";
-import { createRepoRemoteActions } from "./repoRemoteActions";
-import { createRepoSelectionActions } from "./repoSelectionActions";
-import { createRepoTabActions } from "./repoTabActions";
+import { createRepoConflictActions } from "./repo/conflictActions";
+import { createRepoFilesActions } from "./repo/filesActions";
+import { createRepoLifecycleActions } from "./repo/lifecycleActions";
+import { createRepoRefreshActions } from "./repo/refreshActions";
+import { createRepoRemoteActions } from "./repo/remoteActions";
+import { createRepoSelectionActions } from "./repo/selectionActions";
+import { createRepoTabActions } from "./repo/tabActions";
 import {
   createInitialRepoData,
   initialSessionRestorePhase,
   type RepoState,
-} from "./repoTypes";
-import { readLastPath, readOpenPaths, readRecents, readTabInfo } from "./repoSession";
+} from "./repo/types";
+import { readLastPath, readOpenPaths, readRecents, readTabInfo } from "./repo/session";
 import { isTauri } from "@/lib/platform";
 import { pruneTabInfo } from "@/lib/tabs";
-import { createRepoWriteActions } from "./repoWriteActions";
-import { refreshRemoteTags } from "./repoTagRemoteStatus";
+import { createRepoWriteActions } from "./repo/writeActions";
+import { refreshRemoteTags } from "./repo/tagRemoteStatus";
 
 export type {
   ActiveOperationKind,
@@ -32,13 +32,13 @@ export type {
   SessionRestorePhase,
   SelectedFile,
   WorktreeRebaseTarget,
-} from "./repoTypes";
+} from "./repo/types";
 export {
   GRAPH_PAGE_SIZE,
   INITIAL_GRAPH_LIMIT,
   SESSION_RESTORE_PHASE,
   isRestoringShell,
-} from "./repoTypes";
+} from "./repo/types";
 
 export const useRepo = create<RepoState>((set, get) => {
   const openPaths = readOpenPaths();

@@ -6,7 +6,7 @@ import { isMarkdownPath } from "@/lib/paths";
 import { ChangesView, DiffWhitespace } from "@/lib/ui";
 import { useWorkspaceEscape } from "@/hooks/useWorkspaceEscape";
 import { useRepo } from "@/store/repo";
-import { ChangeSource } from "@/store/repoTypes";
+import { ChangeSource } from "@/store/repo/types";
 import { InlineSplitDiffEditor } from "./inline-edit/InlineSplitDiffEditor";
 import { COMMIT_DIFF_ROUTE, commitDiffRouteFromRepo } from "@/store/selection";
 import { useUi } from "@/store/ui";

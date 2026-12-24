@@ -10,7 +10,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
-import type { RecentRepo } from "@/store/repoSession";
+import type { RecentRepo } from "@/store/repo/session";
 import type { OnboardingResult, OnboardingScreen } from "@/features/onboarding/onboarding";
 import { useCloneFlow } from "./useCloneFlow";
 import { useInitFlow } from "./useInitFlow";

@@ -12,7 +12,7 @@ vi.mock("@/lib/platform", async (load) => ({
 
 import { resolveText } from "@/lib/i18n";
 import { useRepo } from "@/store/repo";
-import type { FileViewState } from "@/store/repoTypes";
+import type { FileViewState } from "@/store/repo/types";
 import { useUi } from "@/store/ui";
 import { useCloseGuard } from "./useCloseGuard";
 

@@ -21,7 +21,7 @@ import {
   transportProviderForForgeAuth,
   transportProviderForRemoteProvider,
   type RemoteUrlInfo,
-} from "@/lib/remotes";
+} from "@/lib/remotes/remotes";
 
 /** The slice of a gh account the resolution needs (store/accounts `Account`). */
 export interface CloneAuthAccount {

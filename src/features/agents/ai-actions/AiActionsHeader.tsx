@@ -3,7 +3,7 @@ import type { AcpAgent, FileChange } from "@/lib/api";
 import { ChangeCounts } from "@/components/ui/ChangeCounts";
 import { ChevronDownIcon, CloseIcon, SparkleIcon } from "@/components/ui/icons";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { AgentActionControl } from "@/features/changes/agent-run/AgentActionControl";
+import { AgentActionControl } from "@/features/agents/agent-run/AgentActionControl";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import { scopeIncludesWorking, scopeLabel, type AiActionScope } from "./aiActions";

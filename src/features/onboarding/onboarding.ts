@@ -6,8 +6,8 @@
 import { toCommandError } from "@/lib/api";
 import { friendlyGitError } from "@/lib/gitError";
 import { i18n } from "@/lib/i18n";
-import { httpUrlHasPassword } from "@/lib/remotes";
-import { isRedactedRemoteUrl } from "@/lib/remoteUrlRedaction";
+import { httpUrlHasPassword } from "@/lib/remotes/remotes";
+import { isRedactedRemoteUrl } from "@/lib/remotes/remoteUrlRedaction";
 import { trimTrailingSeparators } from "@/lib/paths";
 
 /** The seven onboarding screens (mirrors the RepoOnboarding mockup's `screen`). */

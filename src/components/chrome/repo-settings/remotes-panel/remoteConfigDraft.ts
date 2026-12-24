@@ -6,8 +6,8 @@ import {
   validateWebUrlOverride,
   type ForgeOverrideKey,
   type WebUrlValidation,
-} from "@/lib/remoteForge";
-import { validateRemoteUrl, type RemoteValidity } from "@/lib/remotes";
+} from "@/lib/remotes/remoteForge";
+import { validateRemoteUrl, type RemoteValidity } from "@/lib/remotes/remotes";
 import type { RemoteConfigUpdate } from "@/store/repo";
 
 export interface RemoteConfigDraft {

@@ -7,7 +7,7 @@ import {
   defaultsToProviderTokenForPullRequests,
   isForgeAuthProvider,
   supportsProviderTokenAuth,
-} from "@/lib/forgeHelp";
+} from "@/lib/remotes/forgeHelp";
 import { focusRing } from "@/lib/ui";
 import { useAccounts } from "@/store/accounts";
 import { useUi } from "@/store/ui";

@@ -39,9 +39,6 @@ const DEL_BG = DIFF_DEL_BG;
 const ADD_RAIL = DIFF_ADD;
 const DEL_RAIL = DIFF_DEL;
 
-export const numCell =
-  "w-[42px] flex-none px-2 text-right text-neutral-400 dark:text-neutral-500 tabular-nums select-none";
-
 /** Background for the changed-word marks on a line of this kind. */
 export const wordMarkColor = (kind: DiffLine["kind"]) => (kind === "add" ? DIFF_ADD_WORD : DIFF_DEL_WORD);
 

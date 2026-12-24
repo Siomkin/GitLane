@@ -6,7 +6,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { openExternalUrl } from "@/lib/openExternal";
-import { sshKeyHelp } from "@/lib/forgeHelp";
+import { sshKeyHelp } from "@/lib/remotes/forgeHelp";
 import { cloneProviderFor } from "@/features/onboarding/flows/cloneAuth";
 import type { OnboardingApi } from "@/features/onboarding/flows/useOnboarding";
 import { CloneAuthOptions } from "./CloneAuthOptions";

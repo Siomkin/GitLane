@@ -4,7 +4,7 @@
 
 import type { RepoGraph } from "@/lib/api";
 import { i18n } from "@/lib/i18n";
-import type { CompareScope, RepoDataState } from "@/store/repoTypes";
+import type { CompareScope, RepoDataState } from "@/store/repo/types";
 import { workingRange } from "@/store/selection";
 
 /** A selected commit as the inspector's commit list renders it. */

@@ -10,8 +10,8 @@ import { useKeyedState } from "@/hooks/useKeyedState";
 import { api, type FileDiff, type WorkingChanges } from "@/lib/api";
 import { useLazyDiffs } from "@/hooks/useLazyDiffs";
 import { useUi } from "@/store/ui";
-import { deriveReviewRows, rowPathsKey, KEY_SEP } from "./changesReviewModel";
-import { ChangeSource } from "@/store/repoTypes";
+import { deriveReviewRows, rowPathsKey, KEY_SEP } from "@/features/review/working-rows/changesReviewModel";
+import { ChangeSource } from "@/store/repo/types";
 
 const NO_OPEN_FILES: Record<string, boolean> = {};
 
