@@ -295,3 +295,37 @@ fn move_branch_to_worktree_refuses_a_source_with_unresolved_conflicts() {
     let stashes = repo.git(&["stash", "list"]);
     assert!(String::from_utf8_lossy(&stashes.stdout).trim().is_empty());
 }
+
+#[test]
+fn move_branch_to_worktree_names_both_stashes_when_the_source_cannot_reapply() {
+    let (repo, linked) = repo_with_feature_worktree("handoff-both-stashed");
+    // `x` is ignored on main only, so stashing main's changes leaves it on disk,
+    // where it blocks the untracked `x` carried over from the source.
+    std::fs::write(repo.0.join(".gitignore"), "x\n").unwrap();
+    repo.git_ok(&["add", ".gitignore"]);
+    repo.git_ok(&["commit", "-q", "-m", "ignore x"]);
+    std::fs::write(repo.0.join("x"), "ignored\n").unwrap();
+    std::fs::write(repo.0.join("file.txt"), "dest wip\n").unwrap();
+    std::fs::write(linked.0.join("x"), "carried\n").unwrap();
+
+    let msg = move_branch_to_worktree(
+        repo.path(),
+        "feature",
+        linked.as_str(),
+        repo.path(),
+        CarryChanges::Carry,
+        &|_| {},
+    )
+    .expect("the branch still moves");
+
+    let stashes = repo.git(&["stash", "list"]);
+    let stashes = String::from_utf8_lossy(&stashes.stdout);
+    assert_eq!(stashes.lines().count(), 2, "{stashes}");
+    assert!(stashes.contains("GitLane: handoff feature"), "{stashes}");
+    assert!(
+        stashes.contains("GitLane: destination changes"),
+        "{stashes}"
+    );
+    assert!(msg.contains("the carried changes couldn't apply"), "{msg}");
+    assert!(msg.contains("destination's own changes"), "{msg}");
+}
