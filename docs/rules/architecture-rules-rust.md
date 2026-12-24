@@ -206,8 +206,10 @@ a repository-sized libgit2 read — there freezes the whole UI (no repaint) unti
   exact-state lease, `AlreadyARepository`, and `Open(RepoOpenError)` for a failed open;
   `WriteError::Git(String)` holds git's own diagnostic and still goes through
   `classify_failure`. New and migrated write code returns `WriteError` instead of a
-  `String` ending in "Refresh and try again."; the `String` conversions both ways exist
-  only while the rest of `git/write/` migrates (discard_file and lifecycle/init so far).
+  `String` ending in "Refresh and try again.". Every stale lease GitLane detects is typed
+  where it is raised; the `String` conversions both ways remain for functions that still
+  return `String`, such as `delete_branch_with_worktree`, which wraps other failures in
+  longer messages. Those reach the frontend through `classify_failure`.
 - **`git/` never touches the Tauri runtime.** No `tauri::` path and no `AppHandle` below
   `src-tauri/src/git/`: progress is a `&dyn Fn(&Payload)` callback (an
   `Arc<dyn Fn + Send + Sync>` when a worker thread reports it), locations such as the

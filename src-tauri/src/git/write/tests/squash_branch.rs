@@ -31,6 +31,7 @@ fn squash(repo: &TempRepo, tip: &str, newest: &str, parent: &str) -> Result<Stri
             identity: crate::git::types::CapturedIdentity::NotCaptured,
         },
     )
+    .map_err(String::from)
 }
 
 #[test]

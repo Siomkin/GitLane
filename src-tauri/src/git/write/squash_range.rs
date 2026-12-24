@@ -15,6 +15,7 @@ mod objects;
 mod target;
 
 use super::cli::{run_git, run_git_stdout};
+use super::error::WriteError;
 use crate::git::types::{SquashBranchRequest, SquashRangeRequest};
 use objects::{commit_tree, read_replay, signing_enabled};
 
@@ -47,7 +48,7 @@ struct RewriteArgs<'a> {
 
 /// Rewrite `parent_oid..newest_oid` into a single commit and replay the commits
 /// between `newest_oid` and the branch tip on top of it. Returns the new tip oid.
-pub fn squash_range(repo: &str, request: &SquashRangeRequest) -> Result<String, String> {
+pub fn squash_range(repo: &str, request: &SquashRangeRequest) -> Result<String, WriteError> {
     rewrite_range(
         repo,
         &RewriteArgs {
@@ -65,7 +66,7 @@ pub fn squash_range(repo: &str, request: &SquashRangeRequest) -> Result<String, 
     )
 }
 
-pub fn squash_branch(repo: &str, request: &SquashBranchRequest) -> Result<String, String> {
+pub fn squash_branch(repo: &str, request: &SquashBranchRequest) -> Result<String, WriteError> {
     rewrite_range(
         repo,
         &RewriteArgs {
@@ -83,7 +84,7 @@ pub fn squash_branch(repo: &str, request: &SquashBranchRequest) -> Result<String
     )
 }
 
-fn rewrite_range(repo: &str, args: &RewriteArgs<'_>) -> Result<String, String> {
+fn rewrite_range(repo: &str, args: &RewriteArgs<'_>) -> Result<String, WriteError> {
     let RewriteArgs {
         expected_branch,
         expected_oid,
@@ -97,7 +98,7 @@ fn rewrite_range(repo: &str, args: &RewriteArgs<'_>) -> Result<String, String> {
         other_branch,
     } = *args;
     if summary.trim().is_empty() {
-        return Err("A commit message is required.".to_string());
+        return Err(WriteError::Git("A commit message is required.".into()));
     }
     let branch = expected_branch.ok_or_else(|| {
         "Squashing commits below the tip needs a checked-out branch, not a detached HEAD."
@@ -124,7 +125,9 @@ fn rewrite_range(repo: &str, args: &RewriteArgs<'_>) -> Result<String, String> {
         .position(|oid| oid == newest_oid)
         .ok_or_else(|| "The selected commits are not on the target branch.".to_string())?;
     if other_branch && span.len() - newest_position < 2 {
-        return Err("Select at least two commits to squash.".to_string());
+        return Err(WriteError::Git(
+            "Select at least two commits to squash.".into(),
+        ));
     }
     // `span` is newest-first, so everything before the range's newest commit is
     // what has to be replayed — oldest-first, the order they get rebuilt in.

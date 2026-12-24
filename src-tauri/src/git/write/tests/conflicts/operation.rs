@@ -188,13 +188,15 @@ fn unmerged_rejects_continue_and_abort() {
         None,
         &crate::git::types::CapturedIdentity::NotCaptured,
     )
-    .expect_err("unmerged must be rejected by continue_operation");
+    .expect_err("unmerged must be rejected by continue_operation")
+    .to_string();
     assert!(
         continue_err.contains("no active operation to continue (unmerged)"),
         "unexpected continue error: {continue_err}"
     );
     let abort_err = abort_operation(repo.path(), OperationKind::Unmerged)
-        .expect_err("unmerged must be rejected by abort_operation");
+        .expect_err("unmerged must be rejected by abort_operation")
+        .to_string();
     assert!(
         abort_err.contains("no active operation to abort (unmerged)"),
         "unexpected abort error: {abort_err}"

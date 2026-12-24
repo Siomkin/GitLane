@@ -1,6 +1,7 @@
 //! Resolving and validating the ref a branch write is about to touch.
 
 use super::super::cli::run_git;
+use super::super::error::WriteError;
 use super::super::operands::ensure_operand;
 use super::super::remotes::split_configured_remote;
 
@@ -65,25 +66,29 @@ pub(in crate::git::write) fn checked_branch_ref(repo: &str, name: &str) -> Resul
     Ok(branch_ref)
 }
 
-pub(super) fn ensure_canonical_object_id(repo: &str, oid: &str) -> Result<(), String> {
+pub(super) fn ensure_canonical_object_id(repo: &str, oid: &str) -> Result<(), WriteError> {
     let format = run_git(repo, &["rev-parse", "--show-object-format"])?;
     let length = match format.lines().next().unwrap_or("").trim() {
         "sha1" => 40,
         "sha256" => 64,
-        other => return Err(format!("Unsupported Git object format {other:?}.")),
+        other => {
+            return Err(WriteError::Git(format!(
+                "Unsupported Git object format {other:?}."
+            )));
+        }
     };
     if oid.len() != length
         || !oid
             .bytes()
             .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
     {
-        return Err(
-            "The expected branch oid is not a canonical full object id. Refresh and try again."
-                .to_string(),
-        );
+        return Err(WriteError::stale(
+            "The expected branch oid is not a canonical full object id.",
+        ));
     }
     // A canonical-looking but nonexistent object is not a preview lease.
-    run_git(repo, &["cat-file", "-e", &format!("{oid}^{{object}}")]).map(|_| ())
+    run_git(repo, &["cat-file", "-e", &format!("{oid}^{{object}}")])?;
+    Ok(())
 }
 
 /// Whether creating `new_branch` at `start_point` would make it track a remote

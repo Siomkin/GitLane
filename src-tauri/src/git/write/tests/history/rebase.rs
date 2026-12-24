@@ -190,7 +190,8 @@ fn rebase_in_linked_worktree_refuses_when_linked_worktree_is_dirty() {
         &main_tip,
         Some(linked.as_str()),
     )
-    .expect_err("dirty linked worktree should refuse rebase");
+    .expect_err("dirty linked worktree should refuse rebase")
+    .to_string();
     assert!(!err.is_empty());
     assert_eq!(rev_parse(&repo, "feature"), feature_tip);
     assert_eq!(rev_parse(&repo, "HEAD"), main_tip);
@@ -227,7 +228,8 @@ fn rebase_in_linked_worktree_refuses_when_active_operation_exists() {
         &main_tip,
         Some(linked.as_str()),
     )
-    .expect_err("active rebase claim should refuse second rebase");
+    .expect_err("active rebase claim should refuse second rebase")
+    .to_string();
     assert!(
         err.contains("being rebased") || err.contains("already in progress"),
         "got: {err}"
@@ -258,7 +260,8 @@ fn rebase_rejects_when_expected_worktree_switched_branches_without_switching_act
         &main_tip,
         Some(linked.as_str()),
     )
-    .expect_err("ownership change must be rejected instead of switching active checkout");
+    .expect_err("ownership change must be rejected instead of switching active checkout")
+    .to_string();
     assert!(
         err.contains("no longer checked out") && err.contains("Refresh and try again."),
         "got: {err}"
@@ -291,7 +294,8 @@ fn rebase_rejects_when_expected_worktree_was_removed_without_switching_active_ch
         &main_tip,
         Some(linked.as_str()),
     )
-    .expect_err("removed worktree must be rejected instead of switching active checkout");
+    .expect_err("removed worktree must be rejected instead of switching active checkout")
+    .to_string();
     assert!(
         err.contains("No worktree is registered") && err.contains("Refresh and try again."),
         "got: {err}"
@@ -325,7 +329,8 @@ fn rebase_in_linked_worktree_refuses_dirty_worktree_even_with_autostash_enabled(
         &main_tip,
         Some(linked.as_str()),
     )
-    .expect_err("dirty linked worktree must refuse even with rebase.autoStash=true");
+    .expect_err("dirty linked worktree must refuse even with rebase.autoStash=true")
+    .to_string();
     assert!(!err.is_empty());
     assert_eq!(rev_parse(&repo, "feature"), feature_tip);
     assert_eq!(rev_parse(&repo, "HEAD"), main_tip);
@@ -349,7 +354,8 @@ fn rebase_rejects_when_unowned_branch_was_checked_out_in_other_worktree() {
     let feature_tip = rev_parse(&repo, "feature");
 
     let err = rebase(repo.path(), "feature", &feature_tip, &main_tip, None)
-        .expect_err("newly claimed branch must be rejected when no expected worktree was passed");
+        .expect_err("newly claimed branch must be rejected when no expected worktree was passed")
+        .to_string();
     assert!(
         err.contains("checked out") && err.contains("Refresh and try again."),
         "got: {err}"

@@ -78,7 +78,8 @@ fn rebase_worktree_rejects_stale_head() {
     let main_tip = rev_parse(&repo, "main");
 
     let err = rebase_worktree(repo.path(), linked.as_str(), &stale_head, &main_tip)
-        .expect_err("stale detached HEAD should be rejected");
+        .expect_err("stale detached HEAD should be rejected")
+        .to_string();
     assert!(err.contains("HEAD changed"), "got: {err}");
     let after_head = String::from_utf8_lossy(&git_at(&linked.0, &["rev-parse", "HEAD"]).stdout)
         .trim()
@@ -94,14 +95,16 @@ fn rebase_and_fast_forward_worktree_reject_unregistered_path() {
     let main_tip = rev_parse(&repo, "main");
 
     let err_rebase = rebase_worktree(repo.path(), bogus.as_str(), &main_tip, &main_tip)
-        .expect_err("unregistered path must be rejected for rebase");
+        .expect_err("unregistered path must be rejected for rebase")
+        .to_string();
     assert!(
         err_rebase.contains("No worktree is registered"),
         "got: {err_rebase}"
     );
 
     let err_ff = fast_forward_worktree(repo.path(), bogus.as_str(), &main_tip, &main_tip)
-        .expect_err("unregistered path must be rejected for fast-forward");
+        .expect_err("unregistered path must be rejected for fast-forward")
+        .to_string();
     assert!(
         err_ff.contains("No worktree is registered"),
         "got: {err_ff}"
@@ -125,7 +128,8 @@ fn rebase_worktree_pauses_on_conflict_without_affecting_main_worktree() {
     let main_tip = rev_parse(&repo, "main");
 
     let err = rebase_worktree(repo.path(), linked.as_str(), &detached_head, &main_tip)
-        .expect_err("conflicting rebase should pause with error");
+        .expect_err("conflicting rebase should pause with error")
+        .to_string();
     assert!(!err.is_empty());
 
     let linked_status = operation_status(linked.as_str()).expect("inspect linked status");
@@ -157,7 +161,8 @@ fn rebase_worktree_refuses_dirty_detached_worktree_even_with_autostash_enabled()
     std::fs::write(linked.0.join("file.txt"), "dirty detached edit\n").unwrap();
 
     let err = rebase_worktree(repo.path(), linked.as_str(), &detached_head, &main_tip)
-        .expect_err("dirty detached worktree must refuse even with rebase.autoStash=true");
+        .expect_err("dirty detached worktree must refuse even with rebase.autoStash=true")
+        .to_string();
     assert!(!err.is_empty());
     let after_head = String::from_utf8_lossy(&git_at(&linked.0, &["rev-parse", "HEAD"]).stdout)
         .trim()
@@ -190,7 +195,7 @@ fn fast_forward_worktree_refuses_dirty_detached_worktree_even_with_autostash_ena
         .expect_err(
             "dirty detached worktree must refuse fast-forward even with merge.autoStash=true",
         );
-    assert!(!err.is_empty());
+    assert!(!err.to_string().is_empty());
     let after_head = String::from_utf8_lossy(&git_at(&linked.0, &["rev-parse", "HEAD"]).stdout)
         .trim()
         .to_string();
@@ -208,14 +213,16 @@ fn rebase_and_fast_forward_worktree_reject_attached_branch_worktree() {
     let main_tip = rev_parse(&repo, "main");
 
     let err_rebase = rebase_worktree(repo.path(), linked.as_str(), &feature_tip, &main_tip)
-        .expect_err("attached worktree must be rejected for detached rebase");
+        .expect_err("attached worktree must be rejected for detached rebase")
+        .to_string();
     assert!(
         err_rebase.contains("no longer detached") && err_rebase.contains("Refresh and try again."),
         "got: {err_rebase}"
     );
 
     let err_ff = fast_forward_worktree(repo.path(), linked.as_str(), &feature_tip, &main_tip)
-        .expect_err("attached worktree must be rejected for detached fast-forward");
+        .expect_err("attached worktree must be rejected for detached fast-forward")
+        .to_string();
     assert!(
         err_ff.contains("no longer detached") && err_ff.contains("Refresh and try again."),
         "got: {err_ff}"
@@ -245,7 +252,8 @@ fn rebase_worktree_rejects_detached_worktree_with_active_operation_as_stale_leas
         .to_string();
 
     let err = rebase_worktree(repo.path(), linked.as_str(), &paused_head, &main_tip)
-        .expect_err("active rebase in detached worktree must be rejected");
+        .expect_err("active rebase in detached worktree must be rejected")
+        .to_string();
     assert!(
         err.contains("already in progress") && err.contains("Refresh and try again."),
         "got: {err}"
@@ -270,7 +278,9 @@ fn rebase_and_fast_forward_worktree_reject_mutable_revision_names() {
             .expect_err("mutable target revision must be rejected"),
         fast_forward_worktree(repo.path(), linked.as_str(), "HEAD", &main_tip)
             .expect_err("mutable expected_head_oid must be rejected"),
-    ] {
+    ]
+    .map(String::from)
+    {
         assert!(
             err.contains("Expected an exact commit id") && err.contains("Refresh and try again."),
             "got: {err}"

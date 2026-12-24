@@ -6,6 +6,7 @@ use crate::git::worktree_fs::open_regular_worktree_file;
 
 use super::carry_backup::{CARRY_BACKUP_NAME, stash_carry_backup};
 use super::cli::{run_git, run_git_env, run_git_literal_paths, run_git_stdout};
+use super::error::WriteError;
 use super::worktrees::{drop_stash_by_oid, worktree_git_dir};
 
 // ---- Conflict resolution (merge / rebase / cherry-pick / revert) ----
@@ -177,7 +178,7 @@ pub fn continue_operation(
     name: Option<&str>,
     email: Option<&str>,
     identity: &crate::git::types::CapturedIdentity,
-) -> Result<String, String> {
+) -> Result<String, WriteError> {
     let _index_guard = super::index_lock::lock_index_writes(repo)?;
     // A worktree-handoff carry (GL-74) isn't a git sequencer — finishing it drops
     // the kept stashes and clears the marker rather than running `--continue`.
@@ -185,10 +186,10 @@ pub fn continue_operation(
         return continue_carry(repo);
     }
     let Some(sub) = kind.subcommand() else {
-        return Err(format!(
+        return Err(WriteError::Git(format!(
             "no active operation to continue ({})",
             kind.as_str()
-        ));
+        )));
     };
     let _identity_guard = super::identity::lock_identity_config(repo)?;
     let pre = super::identity::pinned_author_args(repo, name, email, identity)?;
@@ -202,39 +203,48 @@ pub fn continue_operation(
         {
             let mut skip_args: Vec<&str> = pre.iter().map(String::as_str).collect();
             skip_args.extend([sub, "--skip"]);
-            run_git_env(repo, &skip_args, &[("GIT_EDITOR", "true")])
+            Ok(run_git_env(repo, &skip_args, &[("GIT_EDITOR", "true")])?)
         }
-        Err(e) => Err(e),
+        Err(e) => Err(e.into()),
     }
 }
 
 /// Abort the active operation, restoring the pre-operation state. `kind` is the
 /// operation key from `git::conflicts::operation_status`.
-pub fn abort_operation(repo: &str, kind: OperationKind) -> Result<String, String> {
+pub fn abort_operation(repo: &str, kind: OperationKind) -> Result<String, WriteError> {
     let _index_guard = super::index_lock::lock_index_writes(repo)?;
     if kind == OperationKind::Carry {
         return abort_carry(repo);
     }
     let Some(sub) = kind.subcommand() else {
-        return Err(format!("no active operation to abort ({})", kind.as_str()));
+        return Err(WriteError::Git(format!(
+            "no active operation to abort ({})",
+            kind.as_str()
+        )));
     };
     run_git(repo, &[sub, "--abort"])?;
     Ok(format!("Aborted {sub}"))
+}
+
+fn carry_ended() -> WriteError {
+    WriteError::stale("This carry operation is no longer active.")
 }
 
 /// Finish a worktree-handoff carry once its conflicts are resolved and staged:
 /// drop the stashes the handoff kept for recovery, then clear the marker. The
 /// resolved changes stay in the working tree — that's the whole point of the
 /// carry. Refuses while any unmerged path remains (the workspace also gates this).
-fn continue_carry(repo: &str) -> Result<String, String> {
+fn continue_carry(repo: &str) -> Result<String, WriteError> {
     let _stash_guard = super::stashes::lock_stash_writes(repo)?;
     if !run_git(repo, &["ls-files", "-u"])?.trim().is_empty() {
-        return Err("Resolve and stage the remaining conflicts before finishing the carry.".into());
+        return Err(WriteError::Git(
+            "Resolve and stage the remaining conflicts before finishing the carry.".into(),
+        ));
     }
     let git_dir = worktree_git_dir(repo)?;
     let marker = handoff::read_marker(&git_dir);
     if marker.is_empty() {
-        return Err("This carry operation is no longer active. Refresh and try again.".to_string());
+        return Err(carry_ended());
     }
     for oid in &marker {
         drop_stash_by_oid(repo, oid)?;
@@ -248,11 +258,11 @@ fn continue_carry(repo: &str) -> Result<String, String> {
 /// has moved since the carry, the conflict was committed past and nothing is
 /// reset. Otherwise the tracked and staged content is saved to a backup stash
 /// before the reset. Runs under the index lock `abort_operation` already holds.
-fn abort_carry(repo: &str) -> Result<String, String> {
+fn abort_carry(repo: &str) -> Result<String, WriteError> {
     let _stash_guard = super::stashes::lock_stash_writes(repo)?;
     let git_dir = worktree_git_dir(repo)?;
     if handoff::read_marker(&git_dir).is_empty() {
-        return Err("This carry operation is no longer active. Refresh and try again.".to_string());
+        return Err(carry_ended());
     }
     let head = run_git_stdout(repo, &["rev-parse", "HEAD"])?;
     let head = head.trim();
