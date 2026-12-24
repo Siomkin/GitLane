@@ -15,7 +15,8 @@ import { AiActionScopeKind } from "@/features/agents/ai-actions";
 import { DiffWhitespace, FileListView } from "@/lib/ui";
 import { MAX_CONCURRENT_DIFFS } from "@/hooks/useLazyDiffs";
 import { installMockResizeObserver } from "@/test/mockResizeObserver";
-import { MAX_CACHED_STACKED_DIFFS, StackedReview } from "./StackedReview";
+import { MAX_CACHED_STACKED_DIFFS } from "./loading/useStackedDiffs";
+import { StackedReview } from "./StackedReview";
 
 // Virtualizer navigation goes selection → setTimeout(0) → scrollToIndex →
 // TanStack re-render before the target header exists in the DOM. On a
