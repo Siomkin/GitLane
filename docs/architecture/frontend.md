@@ -11,7 +11,7 @@ Frontend rules (SOLID / module decomposition / import direction) live in
   the parent it waits to render; first parent continues the lane, merges branch into fresh
   lanes). Emits resolved `(row, lane, color)` coordinates and edges.
 - The frontend is a dumb painter: `src/features/graph/canvas/GraphLayer.tsx` renders those coordinates
-  on a `<canvas>` (cheap redraws at thousands of rows). `src/lib/palette.ts` holds geometry
+  on a `<canvas>` (cheap redraws at thousands of rows). `src/features/graph/palette.ts` holds geometry
   constants and lane colors (`color` index from Rust is mod'd into the palette). **Never put
   layout logic in the frontend.**
 - `HistoryWorkspace` uses `@tanstack/react-virtual` for fixed-height commit, stash, WIP, and
@@ -70,7 +70,7 @@ acyclic ([architecture-rules-react.md §1](../rules/architecture-rules-react.md)
 
 ## Layout & feature workspaces
 
-- `src/App.tsx`: `TitleBar` → `chrome/ActionBar` (History/PRs toggle, "Checked out" branch
+- `src/App.tsx`: `TitleBar` → `chrome/action-bar/ActionBar` (History/PRs toggle, "Checked out" branch
   trigger, Pull/Push/Branch/Stash/Terminal) → resizable grid → global overlays. Shell layout
   and active center view live in `src/app-shell/` (`CenterWorkspace`, `useCenterView`,
   `shellLayout`).
@@ -96,7 +96,7 @@ acyclic ([architecture-rules-react.md §1](../rules/architecture-rules-react.md)
 - Shared diff renderer: `features/review/diff-view/DiffBody`. Working inspector (`RightPanel` →
   `WorkingInspector`, `changesView` Include / Staging switch) and `CommitModal` live in
   `features/changes/`. Per-file diff caching goes through `hooks/useLazyDiffs`. Keyboard chords
-  live in `src/lib/shortcuts.ts`.
+  live in `src/lib/shortcuts/`.
 - Directory grouping: `components/ui/` (domain-free primitives, including the Base UI `menu`,
   `PointMenu` and `popover` every menu and popover is built on), `chrome/` (window chrome +
   overlays), `navigation/` (branch navigator + PR list panel), `features/` (cohesive verticals),

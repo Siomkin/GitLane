@@ -47,6 +47,8 @@ export interface DialogsSlice {
   confirm: ConfirmRequest | null;
   /** Pending text-input modal (null = none open). */
   prompt: PromptRequest | null;
+  /** Counts opened prompts, so one that follows another starts fresh. */
+  promptId: number;
   /** Pending local-HEAD commit-message editor (null = none open). */
   editCommitMessage: EditCommitMessageRequest | null;
   /** Pending in-app GitHub sign-in modal (GL-106), null = none open. Carries the
@@ -184,6 +186,7 @@ export function createDialogsSlice(
     aiActions: null,
     confirm: null,
     prompt: null,
+    promptId: 0,
     editCommitMessage: null,
     githubSignin: null,
     openRemote: null,
@@ -207,7 +210,7 @@ export function createDialogsSlice(
     requestConfirm: (req) => set({ menu: null, confirm: req }),
     closeConfirm: () => set({ confirm: null }),
 
-    requestPrompt: (req) => set({ menu: null, prompt: req }),
+    requestPrompt: (req) => set((s) => ({ menu: null, prompt: req, promptId: s.promptId + 1 })),
     closePrompt: () => set({ prompt: null }),
 
     requestEditCommitMessage: (req) => set({ menu: null, editCommitMessage: req }),

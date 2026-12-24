@@ -354,8 +354,6 @@ export const providerSupportsPrs = (p: RemoteProvider): boolean =>
  * everyone else "pull requests" — so GitLab-facing text reads correctly (GL-145). */
 export const prNoun = (p: RemoteProvider): string =>
   p === "gitlab" ? i18n.t("common:remotes.mergeRequests") : i18n.t("common:remotes.pullRequests");
-/** The short form of {@link prNoun} ("MR" / "PR"). */
-export const prAbbr = (p: RemoteProvider): string => (p === "gitlab" ? "MR" : "PR");
 
 export const providerLabel = (p: RemoteProvider): string => {
   const kind = forgeKindForRemoteProvider(p);

@@ -214,7 +214,6 @@
   "src/components/chrome/WindowResizeHandles.tsx": 100,
   "src/components/navigation/branch-navigator/BranchNavigator.tsx": 93.5,
   "src/components/navigation/branch-navigator/CategorySidebar.tsx": 100,
-  "src/components/navigation/branch-navigator/index.ts": 100,
   "src/components/navigation/branch-navigator/NavEmptyState.tsx": 100,
   "src/components/navigation/branch-navigator/navItems.ts": 91.2,
   "src/components/navigation/branch-navigator/pinning.ts": 100,

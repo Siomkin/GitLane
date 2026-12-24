@@ -221,8 +221,6 @@ export function unsendableReason(content: string): string | null {
 export const holdsSentinel = (content: string) =>
   /^=== (FILE: .+|END FILE|CONFLICT \d+|END CONFLICT) ===\s*$/m.test(content);
 
-export const SENTINEL_IN_FILE = "This file can't be sent to the agent safely — resolve it by hand.";
-
 function checkBody(body: string, source: string): FileAnswer {
   // Unwrap only when the original has no fence line at all — otherwise the
   // fence may be the file's own (a conflict on line 1 hides a leading one).
