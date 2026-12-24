@@ -579,14 +579,15 @@ describe("RemotesPanel deep links", () => {
     Element.prototype.scrollIntoView = scrollIntoView;
     routeInvoke(() => Promise.resolve(""));
   });
+  // Scrolling and clearing run in effects, which can land after the field is found.
   const intent = () => useUi.getState().repoSettingsRemotesIntent;
 
   it("opens the named remote's editor, focused and in view, once", async () => {
     useUi.setState({ repoSettingsRemotesIntent: { kind: "edit", remote: "origin" } });
     const { unmount } = render(<RemotesPanel />);
     expect(await screen.findByLabelText("URL for origin")).toHaveFocus();
-    expect(scrollIntoView).toHaveBeenCalledTimes(1);
-    expect(intent()).toBeNull();
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(intent()).toBeNull());
 
     unmount();
     render(<RemotesPanel />);
@@ -598,15 +599,15 @@ describe("RemotesPanel deep links", () => {
     useUi.setState({ repoSettingsRemotesIntent: { kind: "add" } });
     render(<RemotesPanel />);
     expect(await screen.findByLabelText("Remote name")).toHaveFocus();
-    expect(scrollIntoView).toHaveBeenCalledTimes(1);
-    expect(intent()).toBeNull();
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(intent()).toBeNull());
   });
 
   it("clears a target whose remote is gone, editing nothing", async () => {
     useUi.setState({ repoSettingsRemotesIntent: { kind: "edit", remote: "gone" } });
     render(<RemotesPanel />);
     await screen.findByRole("button", { name: "Edit" });
-    expect(intent()).toBeNull();
+    await waitFor(() => expect(intent()).toBeNull());
     expect(screen.queryByLabelText("URL for origin")).toBeNull();
   });
 });

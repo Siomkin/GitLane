@@ -9,7 +9,7 @@
 // are re-exported so importers keep one import site.
 
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { createJSONStorage, persist } from "zustand/middleware";
 
 import { storeLinks } from "./links";
 import { sanitizeLanguagePreference } from "@/lib/i18n/locales";
@@ -327,6 +327,8 @@ export const useUi = create<UiState>()(
     }),
     {
       name: "gitlane.ui",
+      // The default reads `window.localStorage`, which node tests do not have.
+      storage: createJSONStorage(() => localStorage),
       // Only persist user-chosen view preferences — never transient overlays
       // (menus, toasts, drag state) or repo/account data that lives elsewhere.
       partialize: persistedUiState,

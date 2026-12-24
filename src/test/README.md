@@ -10,9 +10,8 @@ file was the single largest cost of the run:
   logic, no DOM. Setup: [`setup.node.ts`](./setup.node.ts) (just the in-memory
   `localStorage` shim from [`local-storage.ts`](./local-storage.ts)).
 - **`dom`** — every `*.test.tsx`, plus the `DOM_TEST_TS` allowlist of `.test.ts`
-  files that genuinely need a DOM (real events, `renderHook`, `window`/`document`,
-  or `useUi.persist` — zustand's default persist storage reads
-  `window.localStorage`). Runs on **happy-dom** (≈4× cheaper env creation than
+  files that genuinely need a DOM (real events, `renderHook`, `window`/`document`).
+  Runs on **happy-dom** (≈4× cheaper env creation than
   jsdom). Setup: [`setup.ts`](./setup.ts) (jest-dom matchers, RTL `cleanup`, the
   `localStorage` shim, and a writable `navigator.clipboard` since happy-dom's is
   getter-only).
@@ -20,11 +19,10 @@ file was the single largest cost of the run:
 A `.test.ts` file that starts needing the DOM usually fails loudly in the node
 project (`document is not defined`, missing jest-dom matchers): add it to
 `DOM_TEST_TS`, or rename it `.test.tsx` if it gained a render. The exception is
-source code behind a `typeof window !== "undefined"`-style guard (or zustand's
-persist, which needs `window.localStorage`): in node it silently takes the
-fallback branch instead of failing. A node test asserting a browser-only branch
+source code behind a `typeof window !== "undefined"`-style guard: in node it
+silently takes the fallback branch instead of failing. A node test asserting a browser-only branch
 must stub the global explicitly (as `commitAgentImages.test.ts` stubs `Image`) or
-live on the DOM list — persist/rehydration assertions belong in `ui.test.ts`.
+live on the DOM list.
 
 **happy-dom vs jsdom fidelity.** happy-dom is not byte-for-byte jsdom. A test that
 needs jsdom-level fidelity opts out per-file with a `// @vitest-environment jsdom`

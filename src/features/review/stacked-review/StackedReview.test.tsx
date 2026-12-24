@@ -117,8 +117,11 @@ beforeAll(() => {
     value: function scrollTo(options?: ScrollToOptions | number, y?: number) {
       this.scrollTop =
         typeof options === "number" ? (y ?? 0) : (options?.top ?? this.scrollTop);
-      this.dispatchEvent(new Event("scroll"));
-      this.dispatchEvent(new Event("scrollend"));
+      // Browsers fire these after the call returns, so never during a React commit.
+      queueMicrotask(() => {
+        this.dispatchEvent(new Event("scroll"));
+        this.dispatchEvent(new Event("scrollend"));
+      });
     },
   });
 });
