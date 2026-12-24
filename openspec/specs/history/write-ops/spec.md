@@ -447,7 +447,7 @@ After a successful checkout, GitLane SHALL show the output git produced besides 
 
 ### Requirement: A live git process keeps the index lock from being removed
 
-GitLane MUST NOT remove `index.lock` while a non-daemon `git` process is running, even when the lock is old and no process has it open. If this cannot be determined, the lock MUST be treated as live.
+GitLane MUST NOT remove `index.lock` while a non-daemon `git` process is running, even when the lock is old and no process has it open. If this cannot be determined, the lock MUST be treated as live. Checking for open handles and for running processes MUST each be time-limited, and a check that runs out of time MUST count as undetermined.
 
 #### Scenario: A pre-commit hook is running
 
@@ -463,6 +463,12 @@ GitLane MUST NOT remove `index.lock` while a non-daemon `git` process is running
 
 - **WHEN** the running-process check cannot complete
 - **THEN** the lock is left in place
+
+#### Scenario: The open-file check hangs
+
+- **WHEN** the check for processes holding the lock open does not finish within its time limit
+- **THEN** the check is stopped, the lock is left in place, and the user is told that GitLane could not tell whether it is in use
+- **AND** later writes in that repository are not blocked by the check
 
 ### Requirement: A branch held by an operation in progress is not deleted or rewritten
 
@@ -940,3 +946,24 @@ When a repository has an unborn `HEAD` (no local commits yet) and one or more re
 - **GIVEN** a repository with unborn `HEAD` pointing at `refs/heads/master` and `refs/remotes/origin/release` present
 - **WHEN** the user chooses detached checkout on `origin/release`
 - **THEN** `HEAD` becomes detached at the commit of `refs/remotes/origin/release` and no local branch is created
+
+### Requirement: An incomplete hand-off names every change left in a stash
+
+When a hand-off moves the branch but cannot re-apply the source worktree's changes, and the destination's own uncommitted changes were set aside first, the result SHALL say that the destination's changes are also kept in a stash. Neither stash SHALL be dropped by the hand-off.
+
+#### Scenario: Source changes cannot be re-applied
+
+- **WHEN** the user hands off `feature` to a worktree with uncommitted changes, and re-applying the source's changes fails because an untracked file is already there
+- **THEN** the result says that both the carried changes and the destination's own changes are kept in stashes
+- **AND** both stashes are still in the stash list
+
+#### Scenario: Source changes conflict
+
+- **WHEN** re-applying the source's changes leaves conflicts and the destination's own changes were set aside
+- **THEN** the result asks the user to resolve the carried changes and says that the destination's own changes are kept in a stash
+- **AND** finishing the carry does not drop the destination's stash
+
+#### Scenario: Destination was clean
+
+- **WHEN** re-applying the source's changes fails and the destination had no uncommitted changes
+- **THEN** the result mentions only the carried changes
