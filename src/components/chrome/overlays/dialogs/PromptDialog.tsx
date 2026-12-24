@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { isImeKey } from "@/lib/ime";
 import { SearchIcon } from "@/components/ui/icons";
-import { useUi } from "@/store/ui";
+import { useUi, type PromptRequest } from "@/store/ui";
 import {
   DIALOG_LAYER,
   DialogCancelButton,
@@ -22,31 +22,33 @@ import {
  * (like the branch navigator): the input filters a clickable list and selecting
  * a row submits its value, so the user picks a ref instead of typing it. */
 export function PromptDialog() {
-  const { t } = useTranslation("graph");
   const prompt = useUi((s) => s.prompt);
+  const promptId = useUi((s) => s.promptId);
   const closePrompt = useUi((s) => s.closePrompt);
-  const [value, setValue] = useState("");
-  const [highlight, setHighlight] = useState(0);
-
-  const options = prompt?.options ?? null;
-
-  // Seed (and reset) the field whenever a new prompt opens. With options the
-  // input is a search box (starts empty) and `defaultValue` pre-highlights its
-  // row instead of pre-filling text.
-  useEffect(() => {
-    if (prompt?.options) {
-      setValue("");
-      const i = prompt.defaultValue
-        ? prompt.options.findIndex((o) => o.value === prompt.defaultValue)
-        : -1;
-      setHighlight(i >= 0 ? i : 0);
-    } else {
-      setValue(prompt?.defaultValue ?? "");
-      setHighlight(0);
-    }
-  }, [prompt]);
-
   if (!prompt) return null;
+  return (
+    <ModalFrame
+      z={DIALOG_LAYER.Top}
+      label={prompt.title}
+      panelClassName={prompt.multiline ? "w-[min(860px,calc(100vw-56px))]" : "w-[420px]"}
+      onDismiss={closePrompt}
+    >
+      {/* Submitting one prompt can open the next without a render in between. */}
+      <PromptForm key={promptId} prompt={prompt} />
+    </ModalFrame>
+  );
+}
+
+function PromptForm({ prompt }: { prompt: PromptRequest }) {
+  const { t } = useTranslation("graph");
+  const closePrompt = useUi((s) => s.closePrompt);
+  const options = prompt.options ?? null;
+  // With options the input is a search box (starts empty) and `defaultValue`
+  // pre-highlights its row instead of pre-filling text.
+  const [value, setValue] = useState(options ? "" : (prompt.defaultValue ?? ""));
+  const [highlight, setHighlight] = useState(() =>
+    Math.max(0, options?.findIndex((o) => o.value === prompt.defaultValue) ?? 0),
+  );
 
   const query = value.trim().toLowerCase();
   const filtered = options
@@ -91,12 +93,7 @@ export function PromptDialog() {
     : value.trim() !== "" && !validationError;
 
   return (
-    <ModalFrame
-      z={DIALOG_LAYER.Top}
-      label={prompt.title}
-      panelClassName={prompt.multiline ? "w-[min(860px,calc(100vw-56px))]" : "w-[420px]"}
-      onDismiss={closePrompt}
-    >
+    <>
       <DialogTitle>{prompt.title}</DialogTitle>
       {prompt.message && (
         <div className="mt-1 text-[12.5px] leading-relaxed text-neutral-400">{prompt.message}</div>
@@ -198,6 +195,6 @@ export function PromptDialog() {
           {prompt.confirmLabel ?? t("dialogs.common.ok")}
         </DialogPrimaryButton>
       </DialogFooter>
-    </ModalFrame>
+    </>
   );
 }

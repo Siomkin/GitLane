@@ -333,9 +333,30 @@ describe("PromptDialog (text variant)", () => {
     openPrompt({ defaultValue: "feature/old" });
     render(<PromptDialog />);
     const input = screen.getByRole("textbox") as HTMLInputElement;
-    fireEvent.focus(input);
     expect(input.selectionStart).toBe(0);
     expect(input.selectionEnd).toBe("feature/old".length);
+  });
+
+  it("starts a follow-up prompt fresh when submitting opens it", () => {
+    const { requestPrompt } = useUi.getState();
+    const second = vi.fn();
+    render(<PromptDialog />);
+    act(() =>
+      requestPrompt({
+        title: "New tag",
+        onSubmit: () => requestPrompt({ title: "New tag", defaultValue: "message", onSubmit: second }),
+      }),
+    );
+    const first = screen.getByRole("textbox");
+    fireEvent.change(first, { target: { value: "v1.0.0" } });
+    fireEvent.keyDown(first, { key: "Enter" });
+
+    const input = screen.getByRole("textbox") as HTMLInputElement;
+    expect(input).toHaveValue("message");
+    expect(input).toHaveFocus();
+    expect(input.selectionEnd! - input.selectionStart!).toBe("message".length);
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(second).toHaveBeenCalledWith("message");
   });
 
   it("submits the trimmed value on Enter and closes", () => {
