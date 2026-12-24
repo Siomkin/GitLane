@@ -3,7 +3,7 @@ use super::super::probe::probe_command_in;
 use super::super::probe::{executable_token, probe_command};
 use super::super::{ExternalEditor, probe_editor};
 #[cfg(unix)]
-use super::TempDir;
+use crate::test_support::PrivateTempDir;
 
 #[test]
 fn executable_token_skips_env_and_handles_quotes() {
@@ -77,11 +77,11 @@ fn probe_editor_delegates_to_command_probe() {
 #[cfg(unix)]
 #[test]
 fn probe_command_in_finds_path_hits_and_macos_bundle_fallbacks_including_tilde() {
-    let temp = TempDir::new("probe");
-    let path_bin = temp.0.join("path-bin");
-    let home = temp.0.join("home");
+    let temp = PrivateTempDir::new("probe");
+    let path_bin = temp.path().join("path-bin");
+    let home = temp.path().join("home");
     let app_cli = temp
-        .0
+        .path()
         .join("Applications/VSCode.app/Contents/Resources/app/bin/code");
     let home_app_cli = home.join("Applications/Zed.app/Contents/MacOS/cli");
 
@@ -123,7 +123,7 @@ fn probe_command_in_finds_path_hits_and_macos_bundle_fallbacks_including_tilde()
     );
 
     // Non-executable plain file must not be reported available.
-    let non_exec = temp.0.join("plain-file");
+    let non_exec = temp.path().join("plain-file");
     std::fs::write(&non_exec, "not executable").unwrap();
     let non_exec_res = probe_command_in(
         &format!("\"{}\"", non_exec.display()),
@@ -139,15 +139,15 @@ fn probe_command_in_finds_path_hits_and_macos_bundle_fallbacks_including_tilde()
 fn probe_command_in_skips_conflicting_builtin_app_bundle_symlink_on_path() {
     use std::os::unix::fs::symlink;
 
-    let temp = TempDir::new("probe-cursor-code-symlink");
-    let path_bin = temp.0.join("path-bin");
+    let temp = PrivateTempDir::new("probe-cursor-code-symlink");
+    let path_bin = temp.path().join("path-bin");
     std::fs::create_dir_all(&path_bin).unwrap();
 
     let cursor_cli = temp
-        .0
+        .path()
         .join("Applications/Cursor.app/Contents/Resources/app/bin/code");
     let vscode_cli = temp
-        .0
+        .path()
         .join("Applications/Visual Studio Code.app/Contents/Resources/app/bin/code");
     super::make_executable(&cursor_cli, "#!/bin/sh\n");
     super::make_executable(&vscode_cli, "#!/bin/sh\n");
@@ -171,7 +171,7 @@ fn probe_command_in_skips_conflicting_builtin_app_bundle_symlink_on_path() {
     // Without the VS Code fallback present on disk, the Cursor symlink is still
     // skipped so VS Code reports unavailable instead of resolving to Cursor.app.
     let missing_vscode = temp
-        .0
+        .path()
         .join("Missing/Visual Studio Code.app/Contents/Resources/app/bin/code");
     let missing_vscode_str = missing_vscode.to_string_lossy().into_owned();
     let without_vscode = probe_command_in(
@@ -185,10 +185,10 @@ fn probe_command_in_skips_conflicting_builtin_app_bundle_symlink_on_path() {
 
     // Non-conflicting bundles (e.g. VS Code Insiders) and custom wrappers on
     // PATH still resolve normally.
-    let insiders_bin = temp.0.join("insiders-bin");
+    let insiders_bin = temp.path().join("insiders-bin");
     std::fs::create_dir_all(&insiders_bin).unwrap();
     let insiders_cli = temp
-        .0
+        .path()
         .join("Applications/Visual Studio Code - Insiders.app/Contents/Resources/app/bin/code");
     super::make_executable(&insiders_cli, "#!/bin/sh\n");
     let insiders_link = insiders_bin.join("code");
@@ -206,7 +206,7 @@ fn probe_command_in_skips_conflicting_builtin_app_bundle_symlink_on_path() {
         Some(insiders_link.to_string_lossy().as_ref())
     );
 
-    let wrapper_bin = temp.0.join("wrapper-bin");
+    let wrapper_bin = temp.path().join("wrapper-bin");
     let wrapper_code = wrapper_bin.join("code");
     super::make_executable(&wrapper_code, "#!/bin/sh\n");
     let wrapper_res = probe_command_in(
@@ -225,11 +225,11 @@ fn probe_command_in_skips_conflicting_builtin_app_bundle_symlink_on_path() {
 #[cfg(unix)]
 #[test]
 fn probe_command_in_prefers_app_bundle_fallback_over_path_shim() {
-    let temp = TempDir::new("probe-cursor-bundle-over-shim");
-    let local_bin = temp.0.join("local-bin");
+    let temp = PrivateTempDir::new("probe-cursor-bundle-over-shim");
+    let local_bin = temp.path().join("local-bin");
     let path_shim = local_bin.join("cursor");
     let cursor_bundle_cli = temp
-        .0
+        .path()
         .join("Applications/Cursor.app/Contents/Resources/app/bin/cursor");
 
     super::make_executable(

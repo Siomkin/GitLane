@@ -8,8 +8,8 @@ use super::super::messages::{
 };
 use super::super::*;
 use super::action_instruction;
+use crate::test_support::PrivateTempDir;
 use std::fs;
-use std::path::PathBuf;
 
 #[test]
 fn commit_agent_message_defaults_are_valid_and_use_camel_case() {
@@ -207,27 +207,6 @@ fn empty_config_file_falls_back_to_defaults() {
     assert!(entries.is_empty());
 }
 
-/// A throwaway data dir that cleans itself up on drop — the same
-/// dependency-free shape the git write tests use, so no `tempfile` dev-dep.
-struct TempDir(PathBuf);
-
-impl TempDir {
-    fn new(tag: &str) -> Self {
-        static SEQ: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
-        let n = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        let dir =
-            std::env::temp_dir().join(format!("gitlane-term-{tag}-{}-{n}", std::process::id()));
-        fs::create_dir_all(&dir).unwrap();
-        TempDir(dir)
-    }
-}
-
-impl Drop for TempDir {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
-    }
-}
-
 fn agent(id: &str) -> TerminalAgent {
     TerminalAgent {
         id: id.to_string(),
@@ -241,10 +220,10 @@ fn agent(id: &str) -> TerminalAgent {
 
 #[test]
 fn save_then_load_round_trips_the_agent_list() {
-    let dir = TempDir::new("round-trip");
+    let dir = PrivateTempDir::new("round-trip");
 
-    save_in(&dir.0, &[agent("claude"), agent("codex")]).unwrap();
-    let loaded = load_in(&dir.0);
+    save_in(dir.path(), &[agent("claude"), agent("codex")]).unwrap();
+    let loaded = load_in(dir.path());
 
     let ids: Vec<&str> = loaded.iter().map(|a| a.id.as_str()).collect();
     assert!(ids.contains(&"claude") && ids.contains(&"codex"));
@@ -252,8 +231,8 @@ fn save_then_load_round_trips_the_agent_list() {
 
 #[test]
 fn save_creates_the_data_dir_when_it_does_not_exist_yet() {
-    let dir = TempDir::new("missing");
-    let nested = dir.0.join("not-created-yet");
+    let dir = PrivateTempDir::new("missing");
+    let nested = dir.path().join("not-created-yet");
 
     save_in(&nested, &[agent("claude")]).unwrap();
 
@@ -265,10 +244,10 @@ fn save_creates_the_data_dir_when_it_does_not_exist_yet() {
 
 #[test]
 fn a_corrupt_agent_config_falls_back_to_defaults_rather_than_panicking() {
-    let dir = TempDir::new("corrupt");
-    fs::write(config_path_in(&dir.0), "{not json").unwrap();
+    let dir = PrivateTempDir::new("corrupt");
+    fs::write(config_path_in(dir.path()), "{not json").unwrap();
 
-    let loaded = load_in(&dir.0);
+    let loaded = load_in(dir.path());
 
     // The toolbar must always render, so a corrupt file seeds defaults.
     assert!(!loaded.is_empty());
@@ -276,52 +255,52 @@ fn a_corrupt_agent_config_falls_back_to_defaults_rather_than_panicking() {
 
 #[test]
 fn reset_to_defaults_overwrites_a_customised_agent_list() {
-    let dir = TempDir::new("reset");
-    save_in(&dir.0, &[agent("hand-written")]).unwrap();
+    let dir = PrivateTempDir::new("reset");
+    save_in(dir.path(), &[agent("hand-written")]).unwrap();
 
-    let after = reset_to_defaults_in(&dir.0).unwrap();
+    let after = reset_to_defaults_in(dir.path()).unwrap();
 
     assert!(after.iter().all(|a| a.id != "hand-written"));
-    assert_eq!(load_in(&dir.0).len(), after.len());
+    assert_eq!(load_in(dir.path()).len(), after.len());
 }
 
 #[test]
 fn messages_round_trip_and_reset_restores_the_shipped_defaults() {
-    let dir = TempDir::new("messages");
+    let dir = PrivateTempDir::new("messages");
     let messages = CommitAgentMessages {
         draft_instruction: "my own draft instruction".to_string(),
         ..Default::default()
     };
 
-    save_messages_in(&dir.0, &messages).unwrap();
+    save_messages_in(dir.path(), &messages).unwrap();
     assert_eq!(
-        load_messages_in(&dir.0).draft_instruction,
+        load_messages_in(dir.path()).draft_instruction,
         "my own draft instruction"
     );
 
-    let after = reset_messages_to_defaults_in(&dir.0).unwrap();
+    let after = reset_messages_to_defaults_in(dir.path()).unwrap();
 
     assert_eq!(after.draft_instruction, DEFAULT_DRAFT_INSTRUCTION);
     assert_eq!(
-        load_messages_in(&dir.0).draft_instruction,
+        load_messages_in(dir.path()).draft_instruction,
         DEFAULT_DRAFT_INSTRUCTION
     );
 }
 
 #[test]
 fn a_blank_instruction_is_rejected_and_leaves_the_saved_messages_alone() {
-    let dir = TempDir::new("blank");
-    save_messages_in(&dir.0, &CommitAgentMessages::default()).unwrap();
+    let dir = PrivateTempDir::new("blank");
+    save_messages_in(dir.path(), &CommitAgentMessages::default()).unwrap();
     let blank = CommitAgentMessages {
         commit_instruction: "   ".to_string(),
         ..Default::default()
     };
 
-    let err = save_messages_in(&dir.0, &blank).unwrap_err();
+    let err = save_messages_in(dir.path(), &blank).unwrap_err();
 
     assert!(err.contains("required"));
     assert_eq!(
-        load_messages_in(&dir.0).commit_instruction,
+        load_messages_in(dir.path()).commit_instruction,
         DEFAULT_COMMIT_INSTRUCTION,
         "the rejected write must not have touched the file"
     );
@@ -329,11 +308,11 @@ fn a_blank_instruction_is_rejected_and_leaves_the_saved_messages_alone() {
 
 #[test]
 fn corrupt_messages_fall_back_to_the_shipped_defaults() {
-    let dir = TempDir::new("bad-messages");
-    fs::write(messages_config_path_in(&dir.0), "{not json").unwrap();
+    let dir = PrivateTempDir::new("bad-messages");
+    fs::write(messages_config_path_in(dir.path()), "{not json").unwrap();
 
     assert_eq!(
-        load_messages_in(&dir.0).draft_instruction,
+        load_messages_in(dir.path()).draft_instruction,
         DEFAULT_DRAFT_INSTRUCTION
     );
 }

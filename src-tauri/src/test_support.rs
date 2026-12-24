@@ -54,6 +54,26 @@ impl Drop for PrivateTempDir {
     }
 }
 
+/// An empty git repository in its own [`PrivateTempDir`].
+pub(crate) struct TestRepo(PrivateTempDir);
+
+impl TestRepo {
+    pub(crate) fn new(tag: &str) -> Self {
+        let dir = PrivateTempDir::new(tag);
+        git2::Repository::init(dir.path()).expect("test repository should initialize");
+        Self(dir)
+    }
+
+    /// The worktree root, as commands take it.
+    pub(crate) fn path(&self) -> &str {
+        self.root().to_str().expect("utf-8 path")
+    }
+
+    pub(crate) fn root(&self) -> &Path {
+        self.0.path()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::PrivateTempDir;

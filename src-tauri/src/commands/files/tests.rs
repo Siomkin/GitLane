@@ -1,27 +1,8 @@
 //! Launching the external editor through the checked worktree lookup: nothing
 //! outside the repository may reach the editor's command line.
 
-use std::path::PathBuf;
-
 use super::launch_in_editor;
-use crate::test_support::PrivateTempDir;
-
-struct TestRepo(
-    PathBuf,
-    #[expect(dead_code, reason = "removes the directory on drop")] PrivateTempDir,
-);
-
-impl TestRepo {
-    fn new(tag: &str) -> Self {
-        let dir = PrivateTempDir::new(tag);
-        git2::Repository::init(dir.path()).expect("test repository should initialize");
-        Self(dir.path().to_path_buf(), dir)
-    }
-
-    fn path(&self) -> &str {
-        self.0.to_str().expect("utf-8 path")
-    }
-}
+use crate::test_support::TestRepo;
 
 #[test]
 fn open_path_in_editor_rejects_escapes_dot_git_and_missing_files() {
@@ -41,10 +22,10 @@ fn open_path_in_editor_rejects_symlink_escapes_and_passes_literal_filenames() {
 
     let repo = TestRepo::new("editor-ok");
     let outside = TestRepo::new("editor-outside");
-    let outside_file = outside.0.join("secret.txt");
+    let outside_file = outside.root().join("secret.txt");
     fs::write(&outside_file, "secret").unwrap();
-    symlink(&outside_file, repo.0.join("escape-leaf.txt")).unwrap();
-    symlink(&outside.0, repo.0.join("escape-dir")).unwrap();
+    symlink(&outside_file, repo.root().join("escape-leaf.txt")).unwrap();
+    symlink(outside.root(), repo.root().join("escape-dir")).unwrap();
 
     assert!(
         launch_in_editor(repo.path(), "escape-leaf.txt", "true {file}", &[], None).is_err(),
@@ -62,8 +43,8 @@ fn open_path_in_editor_rejects_symlink_escapes_and_passes_literal_filenames() {
         "ancestor symlink pointing outside worktree must be refused"
     );
 
-    let out_file = outside.0.join("args.txt");
-    let script = outside.0.join("mock-editor.sh");
+    let out_file = outside.root().join("args.txt");
+    let script = outside.root().join("mock-editor.sh");
     fs::write(
         &script,
         format!(
@@ -77,7 +58,7 @@ fn open_path_in_editor_rejects_symlink_escapes_and_passes_literal_filenames() {
 
     for name in ["a&b|c$(id).txt", "with spaces.txt", "-leading-dash.txt"] {
         let _ = fs::remove_file(&out_file);
-        fs::write(repo.0.join(name), "ok\n").unwrap();
+        fs::write(repo.root().join(name), "ok\n").unwrap();
 
         let mut launched = None;
         for _ in 0..20 {
@@ -104,7 +85,7 @@ fn open_path_in_editor_rejects_symlink_escapes_and_passes_literal_filenames() {
             }
             std::thread::sleep(std::time::Duration::from_millis(10));
         }
-        let expected_repo = repo.0.canonicalize().unwrap();
+        let expected_repo = repo.root().canonicalize().unwrap();
         let expected_file = expected_repo.join(name);
         let lines: Vec<&str> = captured.lines().collect();
         assert_eq!(lines.len(), 2, "unexpected args for {name}: {captured:?}");

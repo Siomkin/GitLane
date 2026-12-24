@@ -4,34 +4,12 @@
 pub(super) use super::super::http::testing::MockTransport;
 pub(super) use super::super::*;
 pub(super) use crate::secrets::MemoryStore;
-pub(super) use std::path::PathBuf;
+pub(super) use crate::test_support::PrivateTempDir;
 pub(super) use std::sync::{Arc, Mutex};
 
 /// The access token every mock token endpoint returns. No progress payload may
 /// ever contain it.
 pub(super) const TOKEN: &str = "glpat-SECRET-token-value";
-
-/// A throwaway client-ids dir that cleans itself up on drop.
-pub(super) struct TempData(pub(super) PathBuf);
-
-impl TempData {
-    pub(super) fn new(tag: &str) -> Self {
-        static SEQ: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
-        let n = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        let dir = std::env::temp_dir().join(format!(
-            "gitlane-oauth-flow-{tag}-{}-{n}",
-            std::process::id()
-        ));
-        std::fs::create_dir_all(&dir).unwrap();
-        TempData(dir)
-    }
-}
-
-impl Drop for TempData {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
-    }
-}
 
 /// A virtual clock: `sleep` advances `now()` instead of blocking, so the device
 /// poll's interval waits cost nothing. (A no-op `sleep` over a real `now()` would
@@ -121,8 +99,8 @@ pub(super) const GITLAB_HOST: &str = "gitlab.example.com";
 
 /// A client-ids dir with a GitLab override, so the flow never depends on a
 /// compile-time `GITLANE_GITLAB_OAUTH_CLIENT_ID`.
-pub(super) fn gitlab_client_ids(tag: &str) -> TempData {
-    let dir = TempData::new(tag);
-    client_ids::set(&dir.0, "gitlab", GITLAB_HOST, "client-123").unwrap();
+pub(super) fn gitlab_client_ids(tag: &str) -> PrivateTempDir {
+    let dir = PrivateTempDir::new(tag);
+    client_ids::set(dir.path(), "gitlab", GITLAB_HOST, "client-123").unwrap();
     dir
 }

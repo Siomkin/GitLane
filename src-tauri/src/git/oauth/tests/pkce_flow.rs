@@ -36,8 +36,8 @@ fn redirect_to_loopback(authorize_url: &str) -> JoinHandle<()> {
 
 #[test]
 fn the_pkce_flow_reports_each_step_in_order_and_stores_the_token() {
-    let dir = TempData::new("pkce");
-    client_ids::set(&dir.0, "bitbucket", "bitbucket.org", "bb-client").unwrap();
+    let dir = PrivateTempDir::new("pkce");
+    client_ids::set(dir.path(), "bitbucket", "bitbucket.org", "bb-client").unwrap();
     let recorder = Recorder::default();
     let browser = Mutex::new(None::<JoinHandle<()>>);
     let progress = |p: &ProviderOauthProgress| {
@@ -60,7 +60,7 @@ fn the_pkce_flow_reports_each_step_in_order_and_stores_the_token() {
     let store = MemoryStore::new();
     let env = SignInEnv {
         progress: &progress,
-        client_ids_dir: Some(&dir.0),
+        client_ids_dir: Some(dir.path()),
         http: &http,
         store: &store,
         clock: &InstantClock::new(),

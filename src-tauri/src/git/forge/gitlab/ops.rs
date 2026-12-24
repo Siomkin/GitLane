@@ -10,6 +10,7 @@
 use super::super::diff::parse_unified_diff;
 use super::super::domain::GithubError;
 use super::super::pagination::PR_LIST_LIMIT;
+use super::super::rest::parse;
 use super::dto::{GitlabCommit, GitlabDiff, GitlabMr};
 use super::transport::{DIFF_RESPONSE_LIMIT, GitlabApi, Method};
 use crate::git::forge::{BranchAfterMerge, DraftState};
@@ -239,13 +240,6 @@ pub fn approve_pr(
 /// Whole operations decline through the trait's default (GL-354).
 fn unsupported(message: &str) -> GithubError {
     GithubError::CommandFailed(message.to_string())
-}
-
-/// Parse a JSON body into `T`, mapping a failure to an `InvalidResponse` category
-/// with the operation label (never echoing the raw body, which could be large).
-fn parse<T: serde::de::DeserializeOwned>(raw: &str, what: &str) -> Result<T, GithubError> {
-    serde_json::from_str(raw)
-        .map_err(|e| GithubError::InvalidResponse(format!("failed to parse {what}: {e}")))
 }
 
 /// The GitLab project id for the REST path: the URL-encoded namespace path

@@ -48,6 +48,7 @@
     reason = "CommandError is the IPC error contract; boxing it would change every command signature"
 )]
 
+mod account_token;
 mod bitbucket;
 mod bounded_output;
 mod cli;

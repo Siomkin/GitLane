@@ -310,42 +310,13 @@ pub fn clear_repo_identity(repo: &str) -> Result<String, String> {
 #[cfg(test)]
 mod tests {
     use super::lock_identity_config;
-    use std::{
-        path::{Path, PathBuf},
-        sync::atomic::{AtomicU64, Ordering},
-        time::Duration,
-    };
-
-    static NEXT_REPO_ID: AtomicU64 = AtomicU64::new(0);
-
-    struct TestRepo(PathBuf);
-
-    impl TestRepo {
-        fn new(tag: &str) -> Self {
-            let path = std::env::temp_dir().join(format!(
-                "gitlane-identity-lock-{tag}-{}-{}",
-                std::process::id(),
-                NEXT_REPO_ID.fetch_add(1, Ordering::Relaxed)
-            ));
-            git2::Repository::init(&path).expect("test repository should initialize");
-            Self(path)
-        }
-
-        fn path(&self) -> &Path {
-            &self.0
-        }
-    }
-
-    impl Drop for TestRepo {
-        fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.0);
-        }
-    }
+    use crate::test_support::TestRepo;
+    use std::time::Duration;
 
     #[test]
     fn identity_lock_recovers_after_poisoning() {
         let repo = TestRepo::new("poison");
-        let repo_path = repo.path().to_string_lossy().into_owned();
+        let repo_path = repo.path().to_string();
         let panic = std::thread::spawn(move || {
             let _guard =
                 lock_identity_config(&repo_path).expect("identity lock should be available");
@@ -354,16 +325,16 @@ mod tests {
         .join();
 
         assert!(panic.is_err());
-        assert!(lock_identity_config(repo.path().to_string_lossy().as_ref()).is_ok());
+        assert!(lock_identity_config(repo.path()).is_ok());
     }
 
     #[test]
     fn different_repositories_have_independent_identity_locks() {
         let first = TestRepo::new("first");
         let second = TestRepo::new("second");
-        let first_guard = lock_identity_config(first.path().to_string_lossy().as_ref())
-            .expect("first identity lock should be available");
-        let second_path = second.path().to_string_lossy().into_owned();
+        let first_guard =
+            lock_identity_config(first.path()).expect("first identity lock should be available");
+        let second_path = second.path().to_string();
         let (acquired_tx, acquired_rx) = std::sync::mpsc::channel();
 
         let second_thread = std::thread::spawn(move || {
@@ -405,7 +376,7 @@ mod tests {
     #[test]
     fn pinned_author_args_pin_the_author_then_the_matching_card_signing() {
         let repo = card_repo("author-argv");
-        let path = repo.path().to_string_lossy().into_owned();
+        let path = repo.path().to_string();
         let args = super::pinned_author_args(
             &path,
             Some("Card Name"),
@@ -455,7 +426,7 @@ mod tests {
     #[test]
     fn pinned_card_args_pin_the_whole_card_per_operation() {
         let repo = card_repo("card-argv");
-        let path = repo.path().to_string_lossy().into_owned();
+        let path = repo.path().to_string();
         let user = argv(&[
             "-c",
             "user.name=Card Name",
@@ -476,7 +447,7 @@ mod tests {
         assert_eq!(tag, [user, argv(&["tag.gpgsign=false"])].concat());
 
         let bare = TestRepo::new("card-argv-none");
-        let bare_path = bare.path().to_string_lossy().into_owned();
+        let bare_path = bare.path().to_string();
         assert!(
             super::pinned_card_args(&bare_path, super::SigningOperation::Commit)
                 .unwrap()

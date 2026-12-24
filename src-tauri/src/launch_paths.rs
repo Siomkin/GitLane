@@ -351,26 +351,12 @@ fn dedup_paths(paths: Vec<String>) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use std::fs;
-    use std::path::PathBuf;
-    use std::time::{SystemTime, UNIX_EPOCH};
 
     use tauri::test::{mock_builder, mock_context, noop_assets};
     use tauri::{Manager, Url};
 
     use super::{CliAction, LaunchPathsState, parse_cli_args, parse_file_urls, restart_env};
-
-    fn unique_temp_dir(label: &str) -> PathBuf {
-        let nanos = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .expect("system clock after epoch")
-            .as_nanos();
-        let dir = std::env::temp_dir().join(format!(
-            "gitlane-launch-paths-{label}-{}-{nanos}",
-            std::process::id()
-        ));
-        fs::create_dir_all(&dir).expect("create temp test dir");
-        dir
-    }
+    use crate::test_support::PrivateTempDir;
 
     #[test]
     fn relaunch_uses_the_managed_env_without_launch_paths() {
@@ -388,7 +374,8 @@ mod tests {
 
     #[test]
     fn resolves_relative_dot_and_parent_paths() {
-        let base = unique_temp_dir("relative");
+        let tmp = PrivateTempDir::new("relative");
+        let base = tmp.path().to_path_buf();
         let ui = base.join("packages").join("ui");
         let api = base.join("packages").join("api");
 
@@ -405,13 +392,12 @@ mod tests {
             CliAction::Launch(vec![api.to_string_lossy().into_owned()]),
             "`../api` should resolve lexically against cwd"
         );
-
-        let _ = fs::remove_dir_all(&base);
     }
 
     #[test]
     fn maps_existing_regular_file_to_parent_directory() {
-        let dir = unique_temp_dir("file");
+        let tmp = PrivateTempDir::new("file");
+        let dir = tmp.path().to_path_buf();
         let readme = dir.join("README.md");
         fs::write(&readme, "hello").expect("write test file");
 
@@ -421,13 +407,12 @@ mod tests {
             CliAction::Launch(vec![dir.to_string_lossy().into_owned()]),
             "existing regular file should normalize to its parent directory"
         );
-
-        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]
     fn preserves_nonexistent_paths_for_recovery() {
-        let dir = unique_temp_dir("missing");
+        let tmp = PrivateTempDir::new("missing");
+        let dir = tmp.path().to_path_buf();
         let missing = dir.join("does-not-exist");
 
         let action = parse_cli_args([missing.as_os_str()], &dir);
@@ -436,13 +421,12 @@ mod tests {
             CliAction::Launch(vec![missing.to_string_lossy().into_owned()]),
             "nonexistent path must be preserved rather than dropped"
         );
-
-        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]
     fn deduplicates_paths_in_first_seen_order() {
-        let base = unique_temp_dir("dedup");
+        let tmp = PrivateTempDir::new("dedup");
+        let base = tmp.path().to_path_buf();
         let project = base.join("project");
         let other = base.join("other");
 
@@ -462,8 +446,6 @@ mod tests {
             ]),
             "duplicate arguments must collapse while preserving first-seen order"
         );
-
-        let _ = fs::remove_dir_all(&base);
     }
 
     #[test]
@@ -494,7 +476,8 @@ mod tests {
 
     #[test]
     fn treats_everything_after_double_dash_as_literal_path() {
-        let cwd = unique_temp_dir("dash");
+        let tmp = PrivateTempDir::new("dash");
+        let cwd = tmp.path().to_path_buf();
         let dash_repo = cwd.join("-dash-repo");
         let version_dir = cwd.join("--version");
 
@@ -507,13 +490,12 @@ mod tests {
             ]),
             "arguments after `--` must be treated as literal paths"
         );
-
-        let _ = fs::remove_dir_all(&cwd);
     }
 
     #[test]
     fn ignores_macos_launchservices_and_unknown_flags() {
-        let cwd = unique_temp_dir("flags");
+        let tmp = PrivateTempDir::new("flags");
+        let cwd = tmp.path().to_path_buf();
         let repo = cwd.join("qa-repo");
 
         let macos_only = parse_cli_args(
@@ -546,13 +528,12 @@ mod tests {
             CliAction::Launch(vec![repo.to_string_lossy().into_owned()]),
             "unknown toolkit flags must be ignored without swallowing repo paths"
         );
-
-        let _ = fs::remove_dir_all(&cwd);
     }
 
     #[test]
     fn filters_file_urls_and_rejects_non_file_schemes() {
-        let dir = unique_temp_dir("urls");
+        let tmp = PrivateTempDir::new("urls");
+        let dir = tmp.path().to_path_buf();
         let file = dir.join("README.md");
         fs::write(&file, "readme").expect("write url test file");
 
@@ -567,8 +548,6 @@ mod tests {
             vec![dir.to_string_lossy().into_owned()],
             "only file:// URLs should pass, normalizing regular files and deduplicating"
         );
-
-        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]

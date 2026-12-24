@@ -168,44 +168,18 @@ fn open_default_windows(path: &Path) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::TestRepo;
     use std::fs;
-    use std::path::{Path, PathBuf};
-    use std::sync::atomic::{AtomicU64, Ordering};
-
-    static NEXT_REPO_ID: AtomicU64 = AtomicU64::new(0);
-
-    struct TestRepo(PathBuf);
-
-    impl TestRepo {
-        fn new(tag: &str) -> Self {
-            let path = std::env::temp_dir().join(format!(
-                "gitlane-open-path-{tag}-{}-{}",
-                std::process::id(),
-                NEXT_REPO_ID.fetch_add(1, Ordering::Relaxed)
-            ));
-            git2::Repository::init(&path).expect("test repository should initialize");
-            Self(path)
-        }
-
-        fn path(&self) -> &str {
-            self.0.to_str().expect("utf-8 path")
-        }
-    }
-
-    impl Drop for TestRepo {
-        fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.0);
-        }
-    }
+    use std::path::Path;
 
     #[test]
     fn resolves_an_existing_leaf() {
         let repo = TestRepo::new("ok");
-        fs::write(repo.0.join("a.txt"), "x\n").unwrap();
+        fs::write(repo.root().join("a.txt"), "x\n").unwrap();
         let absolute = resolve_existing_leaf(repo.path(), "a.txt", PathVerb::Open).unwrap();
         assert_eq!(
             absolute.canonicalize().unwrap(),
-            repo.0.join("a.txt").canonicalize().unwrap()
+            repo.root().join("a.txt").canonicalize().unwrap()
         );
     }
 
@@ -226,11 +200,11 @@ mod tests {
         // accepted as a literal worktree leaf, never parsed by a shell.
         let repo = TestRepo::new("meta");
         let name = "a&b|c.txt";
-        fs::write(repo.0.join(name), "x\n").unwrap();
+        fs::write(repo.root().join(name), "x\n").unwrap();
         let absolute = resolve_existing_leaf(repo.path(), name, PathVerb::Open).unwrap();
         assert_eq!(
             absolute.canonicalize().unwrap(),
-            repo.0.join(name).canonicalize().unwrap()
+            repo.root().join(name).canonicalize().unwrap()
         );
     }
 }

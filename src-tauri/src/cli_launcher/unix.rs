@@ -340,28 +340,16 @@ mod tests {
     use std::fs;
     use std::os::unix::fs::PermissionsExt;
     use std::path::PathBuf;
-    use std::time::{SystemTime, UNIX_EPOCH};
 
     use super::{UnixEnv, install_in, own_appimage, status_in, uninstall_in};
     use crate::cli_launcher::CliLauncherState;
     use crate::cli_launcher::shim::LauncherProfile;
-
-    fn unique_temp_dir(label: &str) -> PathBuf {
-        let nanos = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .expect("system clock after epoch")
-            .as_nanos();
-        let dir = std::env::temp_dir().join(format!(
-            "gitlane-cli-launcher-{label}-{}-{nanos}",
-            std::process::id()
-        ));
-        fs::create_dir_all(&dir).expect("create temp test dir");
-        dir
-    }
+    use crate::test_support::PrivateTempDir;
 
     #[test]
     fn appimage_counts_only_when_the_executable_runs_from_it() {
-        let root = fs::canonicalize(unique_temp_dir("appimage")).expect("canonical temp dir");
+        let tmp = PrivateTempDir::new("appimage");
+        let root = fs::canonicalize(tmp.path()).expect("canonical temp dir");
         let ours = root.join("GitLane.AppImage");
         assert_eq!(
             own_appimage(
@@ -381,12 +369,12 @@ mod tests {
             None,
             "a variable inherited from another AppImage must be ignored"
         );
-        fs::remove_dir_all(&root).expect("remove temp test dir");
     }
 
     #[test]
     fn install_update_and_uninstall_roundtrip_in_temp_dir() {
-        let root = unique_temp_dir("roundtrip");
+        let tmp = PrivateTempDir::new("roundtrip");
+        let root = tmp.path().to_path_buf();
         let bin_dir = root.join("local-bin");
         let exe_v1 = root.join("GitLane v1's $App");
         let exe_v2 = root.join("GitLane v2");
@@ -394,7 +382,7 @@ mod tests {
         let env_v1 = UnixEnv {
             profile: LauncherProfile::Release,
             target_exe: exe_v1,
-            home: Some(root.clone()),
+            home: Some(root),
             candidate_dirs: vec![bin_dir.clone()],
             fallback_dir: bin_dir.clone(),
             path_env: "/usr/bin:/bin".to_owned(),
@@ -459,13 +447,12 @@ mod tests {
             !PathBuf::from(&updated.path).exists(),
             "shim file should be deleted"
         );
-
-        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]
     fn refuses_to_overwrite_or_delete_unmanaged_file() {
-        let root = unique_temp_dir("conflict");
+        let tmp = PrivateTempDir::new("conflict");
+        let root = tmp.path().to_path_buf();
         let bin_dir = root.join("bin");
         fs::create_dir_all(&bin_dir).expect("create bin dir");
         let existing = bin_dir.join("gitlane");
@@ -499,13 +486,12 @@ mod tests {
             "#!/bin/sh\necho custom\n",
             "unmanaged file contents must remain intact"
         );
-
-        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]
     fn debug_profile_is_isolated_from_release_launcher() {
-        let root = unique_temp_dir("isolation");
+        let tmp = PrivateTempDir::new("isolation");
+        let root = tmp.path().to_path_buf();
         let bin_dir = root.join("bin");
         fs::create_dir_all(&bin_dir).expect("create bin dir");
 
@@ -540,8 +526,6 @@ mod tests {
             release_content,
             "release shim must be untouched by dev install/uninstall"
         );
-
-        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -549,14 +533,15 @@ mod tests {
         use std::ffi::OsString;
         use std::os::unix::ffi::OsStringExt;
 
-        let root = unique_temp_dir("non-utf8-exe");
+        let tmp = PrivateTempDir::new("non-utf8-exe");
+        let root = tmp.path().to_path_buf();
         let bin_dir = root.join("bin");
         let bad_exe = PathBuf::from(OsString::from_vec(b"/opt/bad-\xff/GitLane".to_vec()));
 
         let env = UnixEnv {
             profile: LauncherProfile::Release,
             target_exe: bad_exe,
-            home: Some(root.clone()),
+            home: Some(root),
             candidate_dirs: vec![bin_dir.clone()],
             fallback_dir: bin_dir.clone(),
             path_env: "/usr/bin".to_owned(),
@@ -570,8 +555,6 @@ mod tests {
             !bin_dir.join("gitlane").exists(),
             "rejected install must not write a launcher file"
         );
-
-        let _ = fs::remove_dir_all(&root);
     }
 
     #[cfg(not(target_os = "macos"))]
@@ -580,7 +563,8 @@ mod tests {
         use std::ffi::OsString;
         use std::os::unix::ffi::OsStringExt;
 
-        let root = unique_temp_dir("non-utf8-dir");
+        let tmp = PrivateTempDir::new("non-utf8-dir");
+        let root = tmp.path().to_path_buf();
         let raw_dir = root.join(OsString::from_vec(b"bin-\xff".to_vec()));
         let lossy_dir = root.join("bin-\u{FFFD}");
         fs::create_dir_all(&raw_dir).expect("create non-utf8 dir");
@@ -623,13 +607,12 @@ mod tests {
             "#!/bin/sh\necho unmanaged\n",
             "unmanaged file in lossy U+FFFD sibling must not be deleted on uninstall"
         );
-
-        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]
     fn non_executable_owned_shim_reports_needs_update_and_update_restores_mode() {
-        let root = unique_temp_dir("non-exec");
+        let tmp = PrivateTempDir::new("non-exec");
+        let root = tmp.path().to_path_buf();
         let bin_dir = root.join("bin");
         let env = UnixEnv {
             profile: LauncherProfile::Release,
@@ -658,13 +641,12 @@ mod tests {
             .permissions()
             .mode();
         assert_eq!(mode & 0o111, 0o111);
-
-        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]
     fn detects_shadowing_executable_earlier_on_path() {
-        let root = unique_temp_dir("shadow");
+        let tmp = PrivateTempDir::new("shadow");
+        let root = tmp.path().to_path_buf();
         let earlier_dir = root.join("earlier");
         let bin_dir = root.join("local-bin");
         fs::create_dir_all(&earlier_dir).expect("create earlier dir");
@@ -695,7 +677,5 @@ mod tests {
             status_in(&env).shadowed_by,
             Some(shadow_path.to_string_lossy().into_owned())
         );
-
-        let _ = fs::remove_dir_all(&root);
     }
 }

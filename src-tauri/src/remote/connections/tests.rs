@@ -1,20 +1,5 @@
 use super::*;
-
-struct TempDir(PathBuf);
-
-impl TempDir {
-    fn new(tag: &str) -> Self {
-        let dir = std::env::temp_dir().join(format!("gitlane-conn-{tag}-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        TempDir(dir)
-    }
-}
-
-impl Drop for TempDir {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
-    }
-}
+use crate::test_support::PrivateTempDir;
 
 fn conn(name: &str, host: &str, user: Option<&str>, port: Option<u16>) -> SshConnection {
     SshConnection {
@@ -50,13 +35,12 @@ fn origins_are_normalised_through_the_locator() {
 
 #[test]
 fn a_key_path_must_be_an_existing_file_that_cannot_read_as_an_option() {
-    let tmp = TempDir::new("key");
-    std::fs::create_dir_all(&tmp.0).unwrap();
-    let key = tmp.0.join("id_test");
+    let tmp = PrivateTempDir::new("key");
+    let key = tmp.path().join("id_test");
     std::fs::write(&key, "k").unwrap();
     assert!(identity_path("-oProxyCommand=x").is_err());
     assert!(identity_path("keys/id").is_err());
-    assert!(identity_path(tmp.0.join("missing").to_str().unwrap()).is_err());
+    assert!(identity_path(tmp.path().join("missing").to_str().unwrap()).is_err());
     assert_eq!(
         identity_path(key.to_str().unwrap()).unwrap(),
         key.to_str().unwrap()
@@ -65,8 +49,8 @@ fn a_key_path_must_be_an_existing_file_that_cannot_read_as_an_option() {
 
 #[test]
 fn the_form_key_wins_over_the_saved_one_and_no_key_means_no_arguments() {
-    let tmp = TempDir::new("keyargs");
-    let dir = tmp.0.as_path();
+    let tmp = PrivateTempDir::new("keyargs");
+    let dir = tmp.path();
     std::fs::create_dir_all(dir).unwrap();
     let (saved, form) = (dir.join("id_saved"), dir.join("id_form"));
     std::fs::write(&saved, "k").unwrap();
@@ -111,8 +95,8 @@ fn a_home_relative_key_is_expanded() {
 
 #[test]
 fn saving_round_trips_edits_and_refuses_a_second_connection_for_one_origin() {
-    let tmp = TempDir::new("save");
-    let dir = tmp.0.as_path();
+    let tmp = PrivateTempDir::new("save");
+    let dir = tmp.path();
     assert!(load(dir).is_empty());
 
     std::fs::create_dir_all(dir).unwrap();
@@ -150,8 +134,8 @@ fn blank_names_and_port_zero_are_refused() {
 
 #[test]
 fn adding_a_connection_keeps_an_entry_this_version_cannot_parse() {
-    let tmp = TempDir::new("keep");
-    let dir = tmp.0.as_path();
+    let tmp = PrivateTempDir::new("keep");
+    let dir = tmp.path();
     std::fs::create_dir_all(dir).unwrap();
     let odd = conn("Odd", "-not-a-host", None, None);
     std::fs::write(dir.join(FILE), serde_json::to_vec(&vec![odd]).unwrap()).unwrap();
@@ -161,8 +145,8 @@ fn adding_a_connection_keeps_an_entry_this_version_cannot_parse() {
 
 #[test]
 fn legacy_json_without_env_or_init_command_loads_cleanly() {
-    let tmp = TempDir::new("legacy");
-    let dir = tmp.0.as_path();
+    let tmp = PrivateTempDir::new("legacy");
+    let dir = tmp.path();
     std::fs::create_dir_all(dir).unwrap();
     let legacy = r#"[{"name":"Old","host":"devbox","user":"me","port":2222,"identityFile":null}]"#;
     std::fs::write(dir.join(FILE), legacy).unwrap();
@@ -243,8 +227,8 @@ fn env_and_init_size_caps_are_enforced() {
 
 #[test]
 fn launch_config_loads_saved_env_and_defaults_empty_for_unsaved() {
-    let tmp = TempDir::new("launchcfg");
-    let dir = tmp.0.as_path();
+    let tmp = PrivateTempDir::new("launchcfg");
+    let dir = tmp.path();
     assert_eq!(
         launch_config(dir, "ssh://devbox").unwrap(),
         LaunchConfig::default()
@@ -265,8 +249,8 @@ fn launch_config_loads_saved_env_and_defaults_empty_for_unsaved() {
 fn saved_connections_file_is_written_owner_only() {
     use std::os::unix::fs::PermissionsExt;
 
-    let tmp = TempDir::new("mode600");
-    let dir = tmp.0.as_path();
+    let tmp = PrivateTempDir::new("mode600");
+    let dir = tmp.path();
     std::fs::create_dir_all(dir).unwrap();
     // A world-readable file from elsewhere must be tightened by the next save.
     std::fs::write(dir.join(FILE), "[]").unwrap();
@@ -283,8 +267,8 @@ fn saved_connections_file_is_written_owner_only() {
 
 #[test]
 fn a_damaged_file_is_never_overwritten() {
-    let tmp = TempDir::new("damaged");
-    let dir = tmp.0.as_path();
+    let tmp = PrivateTempDir::new("damaged");
+    let dir = tmp.path();
     std::fs::create_dir_all(dir).unwrap();
     let damaged = r#"[{"name":"Work","host":"devbox"},"#;
     std::fs::write(dir.join(FILE), damaged).unwrap();

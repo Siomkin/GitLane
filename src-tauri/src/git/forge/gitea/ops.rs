@@ -13,8 +13,9 @@ use crate::num::u64_from_usize;
 use super::super::diff::parse_unified_diff;
 use super::super::domain::GithubError;
 use super::super::pagination::PR_LIST_LIMIT;
+use super::super::rest::parse;
 use super::dto::{GiteaComment, GiteaCommit, GiteaPullRequest, GiteaReview, is_wip_title};
-use super::pagination::{collect_commit_pages, collect_review_pages, parse_json};
+use super::pagination::{collect_commit_pages, collect_review_pages};
 use super::transport::GiteaApi;
 
 /// Build `repos/{owner}/{repo}` with percent-encoded segments.
@@ -30,7 +31,7 @@ pub fn repo_path(owner: &str, name: &str) -> String {
 pub fn list_prs(api: &dyn GiteaApi, repo: &str) -> Result<Vec<PullRequestSummary>, GithubError> {
     let path = format!("{repo}/pulls?state=all&limit={PR_LIST_LIMIT}");
     let raw = api.get("list pull requests", &path)?;
-    let prs: Vec<GiteaPullRequest> = parse_json(&raw, "pull request list")?;
+    let prs: Vec<GiteaPullRequest> = parse(&raw, "pull request list")?;
     Ok(prs
         .into_iter()
         .map(GiteaPullRequest::into_summary)
@@ -40,7 +41,7 @@ pub fn list_prs(api: &dyn GiteaApi, repo: &str) -> Result<Vec<PullRequestSummary
 /// Resolve the pull request's canonical browser URL (read-back before writes).
 pub fn pr_url(api: &dyn GiteaApi, repo: &str, number: u64) -> Result<String, GithubError> {
     let raw = api.get("pull request detail", &format!("{repo}/pulls/{number}"))?;
-    let pr: GiteaPullRequest = parse_json(&raw, "pull request detail")?;
+    let pr: GiteaPullRequest = parse(&raw, "pull request detail")?;
     Ok(pr.html_url)
 }
 
@@ -52,7 +53,7 @@ pub fn pr_detail(
     number: u64,
 ) -> Result<PullRequestDetail, GithubError> {
     let raw = api.get("pull request detail", &format!("{repo}/pulls/{number}"))?;
-    let pr: GiteaPullRequest = parse_json(&raw, "pull request detail")?;
+    let pr: GiteaPullRequest = parse(&raw, "pull request detail")?;
 
     let diffs = pr_diff(api, repo, number)?;
     let files: Vec<String> = diffs.iter().map(|d| d.path.clone()).collect();
@@ -152,7 +153,7 @@ pub fn create_pr(
         &format!("{repo}/pulls"),
         &payload.to_string(),
     )?;
-    let created: GiteaPullRequest = parse_json(&raw, "created pull request")?;
+    let created: GiteaPullRequest = parse(&raw, "created pull request")?;
     Ok(if created.html_url.trim().is_empty() {
         format!("Opened pull request #{}", created.number)
     } else {

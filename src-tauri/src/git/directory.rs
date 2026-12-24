@@ -41,32 +41,11 @@ pub fn list_directory(path: &str) -> Result<Vec<DirectoryEntry>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::path::PathBuf;
-
-    struct TempDir(PathBuf);
-
-    impl TempDir {
-        fn new(tag: &str) -> Self {
-            let dir =
-                std::env::temp_dir().join(format!("gitlane-dir-{tag}-{}", std::process::id()));
-            std::fs::create_dir_all(&dir).unwrap();
-            TempDir(dir)
-        }
-
-        fn path(&self) -> &Path {
-            &self.0
-        }
-    }
-
-    impl Drop for TempDir {
-        fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.0);
-        }
-    }
+    use crate::test_support::PrivateTempDir;
 
     #[test]
     fn lists_folders_marks_repositories_and_skips_files_and_dot_folders() {
-        let tmp = TempDir::new("list");
+        let tmp = PrivateTempDir::new("list");
         let root = tmp.path();
         std::fs::create_dir_all(root.join("app/.git")).unwrap();
         std::fs::create_dir(root.join("Notes")).unwrap();
@@ -85,7 +64,7 @@ mod tests {
     #[test]
     fn an_unreadable_folder_is_flagged_not_fatal() {
         use std::os::unix::fs::PermissionsExt;
-        let tmp = TempDir::new("locked");
+        let tmp = PrivateTempDir::new("locked");
         let locked = tmp.path().join("locked");
         std::fs::create_dir(&locked).unwrap();
         std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o000)).unwrap();

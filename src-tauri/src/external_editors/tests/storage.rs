@@ -2,7 +2,7 @@ use super::super::defaults::defaults;
 use super::super::{
     ExternalEditor, config_path_in, find_entry_by_id, load_in, reset_to_defaults_in, save_in,
 };
-use super::TempDir;
+use crate::test_support::PrivateTempDir;
 use std::fs;
 
 fn editor(id: &str) -> ExternalEditor {
@@ -41,20 +41,20 @@ fn defaults_include_five_builtin_presets() {
 
 #[test]
 fn missing_config_loads_builtin_defaults() {
-    let dir = TempDir::new("missing");
-    let loaded = load_in(&dir.0);
+    let dir = PrivateTempDir::new("missing");
+    let loaded = load_in(dir.path());
     let ids: Vec<&str> = loaded.iter().map(|e| e.id.as_str()).collect();
     assert_eq!(ids, ["vscode", "cursor", "zed", "sublime", "intellij"]);
-    assert!(!config_path_in(&dir.0).exists());
+    assert!(!config_path_in(dir.path()).exists());
 }
 
 #[test]
 fn save_then_load_round_trips_and_never_persists_computed_fields() {
-    let dir = TempDir::new("roundtrip");
+    let dir = PrivateTempDir::new("roundtrip");
     let custom = editor("my-ide");
-    save_in(&dir.0, &[custom]).unwrap();
+    save_in(dir.path(), &[custom]).unwrap();
 
-    let raw = fs::read_to_string(config_path_in(&dir.0)).unwrap();
+    let raw = fs::read_to_string(config_path_in(dir.path())).unwrap();
     assert!(
         !raw.contains("available"),
         "available must not be persisted: {raw}"
@@ -64,7 +64,7 @@ fn save_then_load_round_trips_and_never_persists_computed_fields() {
         "resolvedPath must not be persisted: {raw}"
     );
 
-    let loaded = load_in(&dir.0);
+    let loaded = load_in(dir.path());
     assert_eq!(loaded.len(), 1);
     assert_eq!(loaded[0].id, "my-ide");
     assert_eq!(loaded[0].command, "my-ide {file}");
@@ -74,43 +74,43 @@ fn save_then_load_round_trips_and_never_persists_computed_fields() {
 
 #[test]
 fn save_creates_missing_parent_directory() {
-    let dir = TempDir::new("nested");
-    let nested = dir.0.join("sub/dir");
+    let dir = PrivateTempDir::new("nested");
+    let nested = dir.path().join("sub/dir");
     save_in(&nested, &[editor("zed")]).unwrap();
     assert!(config_path_in(&nested).exists());
 }
 
 #[test]
 fn reset_overwrites_customized_list_with_defaults() {
-    let dir = TempDir::new("reset");
-    save_in(&dir.0, &[editor("custom")]).unwrap();
+    let dir = PrivateTempDir::new("reset");
+    save_in(dir.path(), &[editor("custom")]).unwrap();
 
-    let reset = reset_to_defaults_in(&dir.0).unwrap();
+    let reset = reset_to_defaults_in(dir.path()).unwrap();
     assert!(reset.iter().all(|e| e.id != "custom"));
     assert_eq!(reset.len(), 5);
-    assert_eq!(load_in(&dir.0).len(), 5);
+    assert_eq!(load_in(dir.path()).len(), 5);
 }
 
 #[test]
 fn corrupt_json_falls_back_to_defaults_without_panicking() {
-    let dir = TempDir::new("corrupt");
-    fs::write(config_path_in(&dir.0), "{broken").unwrap();
-    let loaded = load_in(&dir.0);
+    let dir = PrivateTempDir::new("corrupt");
+    fs::write(config_path_in(dir.path()), "{broken").unwrap();
+    let loaded = load_in(dir.path());
     assert_eq!(loaded.len(), 5);
 }
 
 #[test]
 fn empty_array_and_unknown_fields_are_tolerated() {
-    let dir = TempDir::new("empty");
-    fs::write(config_path_in(&dir.0), "[]").unwrap();
-    assert!(load_in(&dir.0).is_empty());
+    let dir = PrivateTempDir::new("empty");
+    fs::write(config_path_in(dir.path()), "[]").unwrap();
+    assert!(load_in(dir.path()).is_empty());
 
     fs::write(
-        config_path_in(&dir.0),
+        config_path_in(dir.path()),
         r#"[{"id":"hx","name":"Helix","command":"hx {file}","future":123}]"#,
     )
     .unwrap();
-    let loaded = load_in(&dir.0);
+    let loaded = load_in(dir.path());
     assert_eq!(loaded.len(), 1);
     assert_eq!(loaded[0].id, "hx");
     assert!(loaded[0].enabled);

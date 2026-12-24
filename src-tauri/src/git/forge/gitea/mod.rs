@@ -11,13 +11,13 @@ mod ops;
 mod pagination;
 mod transport;
 
+use super::account_token::account_token;
 use crate::git::forge::{self, BranchAfterMerge, DraftState, ForgeKind};
 use crate::git::oauth::http::{HttpTransport, UreqTransport};
 use crate::git::types::{
     FileDiff, ForgeCapabilities, GithubAccountRef, MergeMethod, PrCommitList, PrCreateInput,
     PrStateAction, PullRequestDetail, PullRequestMergeOutcome, PullRequestSummary,
 };
-use crate::secrets::{KeyringStore, SecretKey, SecretStore};
 
 use super::domain::{GithubContext, GithubError, GithubRepository, ResolvedRepository};
 use super::service::{ForgeIdentity, GithubProvider};
@@ -52,12 +52,7 @@ impl GiteaProvider {
             .account
             .as_ref()
             .ok_or_else(|| no_auth(forge, &ctx.repository.host))?;
-        let key = SecretKey::new(self.kind.key(), &account.host, &account.account_id);
-        match KeyringStore::new().get(&key) {
-            Ok(Some(token)) => Ok(token),
-            Ok(None) => Err(no_auth(forge, &ctx.repository.host)),
-            Err(err) => Err(GithubError::CommandFailed(err.into())),
-        }
+        account_token(self.kind.key(), account)?.ok_or_else(|| no_auth(forge, &ctx.repository.host))
     }
 
     fn with_api_transport<T>(

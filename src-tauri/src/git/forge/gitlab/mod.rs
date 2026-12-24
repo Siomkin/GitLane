@@ -22,6 +22,7 @@ mod transport;
 
 pub(crate) use transport::probe_glab;
 
+use super::account_token::account_token;
 use crate::git::forge;
 use crate::git::forge::ForgeKind;
 use crate::git::forge::{BranchAfterMerge, DraftState};
@@ -30,7 +31,6 @@ use crate::git::types::{
     FileDiff, GithubAccountRef, MergeMethod, PrCommitList, PrCreateInput, PullRequestDetail,
     PullRequestMergeOutcome, PullRequestSummary,
 };
-use crate::secrets::{KeyringStore, SecretKey, SecretStore};
 
 use super::domain::{GithubContext, GithubError, GithubRepository, ResolvedRepository};
 use super::service::{ForgeIdentity, GithubProvider, MERGE_OR_SQUASH};
@@ -68,15 +68,12 @@ impl GitLabProvider {
     /// (→ zero-config). Errors with an actionable message when neither is
     /// available.
     fn select(&self, ctx: &GithubContext) -> Result<Selected, GithubError> {
-        if let Some(account) = ctx.account.as_ref() {
-            let key = SecretKey::new(GITLAB_PROVIDER, &account.host, &account.account_id);
-            match KeyringStore::new().get(&key) {
-                Ok(Some(token)) => return Ok(Selected::Rest(token)),
-                // The account was named but its token is gone (deleted outside
-                // GitLane) — fall through to glab when glab can represent this root.
-                Ok(None) => {}
-                Err(e) => return Err(GithubError::CommandFailed(e.into())),
-            }
+        // An account whose token is gone (deleted outside GitLane) falls through
+        // to glab when glab can represent this root.
+        if let Some(account) = ctx.account.as_ref()
+            && let Some(token) = account_token(GITLAB_PROVIDER, account)?
+        {
+            return Ok(Selected::Rest(token));
         }
         if requires_rest_transport(&ctx.api_root) {
             return Err(GithubError::NotAuthenticated {

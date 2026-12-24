@@ -176,25 +176,7 @@ fn rfc3339_utc(secs: u64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::path::PathBuf;
-
-    struct TempDir(PathBuf);
-
-    impl TempDir {
-        fn new(tag: &str) -> Self {
-            static SEQ: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
-            let n = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-            TempDir(
-                std::env::temp_dir().join(format!("gitlane-diag-{tag}-{}-{n}", std::process::id())),
-            )
-        }
-    }
-
-    impl Drop for TempDir {
-        fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.0);
-        }
-    }
+    use crate::test_support::PrivateTempDir;
 
     fn report(message: &str) -> FrontendErrorReport {
         FrontendErrorReport {
@@ -205,8 +187,8 @@ mod tests {
         }
     }
 
-    fn read(dir: &TempDir) -> String {
-        fs::read_to_string(dir.0.join(LOG_FILE)).unwrap()
+    fn read(dir: &Path) -> String {
+        fs::read_to_string(dir.join(LOG_FILE)).unwrap()
     }
 
     #[test]
@@ -221,9 +203,10 @@ mod tests {
 
     #[test]
     fn appends_entries_and_creates_the_directory() {
-        let dir = TempDir::new("append");
-        append_frontend_error(&dir.0, &report("first")).unwrap();
-        append_frontend_error(&dir.0, &report("second")).unwrap();
+        let tmp = PrivateTempDir::new("append");
+        let dir = tmp.path().join("logs");
+        append_frontend_error(&dir, &report("first")).unwrap();
+        append_frontend_error(&dir, &report("second")).unwrap();
         let log = read(&dir);
         assert_eq!(log.matches(ENTRY_MARK).count(), 2);
         assert!(log.find("first").unwrap() < log.find("second").unwrap());
@@ -231,21 +214,25 @@ mod tests {
 
     #[test]
     fn redacts_url_credentials() {
-        let dir = TempDir::new("redact");
-        append_frontend_error(&dir.0, &report("push to https://u:secret@h/r.git failed")).unwrap();
-        let log = read(&dir);
+        let dir = PrivateTempDir::new("redact");
+        append_frontend_error(
+            dir.path(),
+            &report("push to https://u:secret@h/r.git failed"),
+        )
+        .unwrap();
+        let log = read(dir.path());
         assert!(log.contains("https://u:***@h/r.git"));
         assert!(!log.contains("secret"));
     }
 
     #[test]
     fn stays_under_the_cap_and_keeps_the_newest_entry() {
-        let dir = TempDir::new("cap");
+        let dir = PrivateTempDir::new("cap");
         let filler = "x".repeat(FIELD_CAP - 64);
         for i in 0..80 {
-            append_frontend_error(&dir.0, &report(&format!("entry {i} {filler}"))).unwrap();
+            append_frontend_error(dir.path(), &report(&format!("entry {i} {filler}"))).unwrap();
         }
-        let log = read(&dir);
+        let log = read(dir.path());
         assert!(log.len() <= FILE_CAP);
         assert!(log.starts_with(ENTRY_MARK));
         assert!(log.contains("entry 79 "));
@@ -262,13 +249,13 @@ mod tests {
 
     #[test]
     fn stays_bounded_when_the_log_holds_invalid_utf8() {
-        let dir = TempDir::new("utf8");
-        fs::create_dir_all(&dir.0).unwrap();
+        let dir = PrivateTempDir::new("utf8");
         let mut junk = vec![0xffu8; FILE_CAP];
         junk.extend_from_slice(b"\n");
-        fs::write(dir.0.join(LOG_FILE), junk).unwrap();
-        append_frontend_error(&dir.0, &report("after junk")).unwrap();
-        let log = String::from_utf8_lossy(&fs::read(dir.0.join(LOG_FILE)).unwrap()).into_owned();
+        fs::write(dir.path().join(LOG_FILE), junk).unwrap();
+        append_frontend_error(dir.path(), &report("after junk")).unwrap();
+        let log =
+            String::from_utf8_lossy(&fs::read(dir.path().join(LOG_FILE)).unwrap()).into_owned();
         assert!(log.len() <= FILE_CAP);
         assert!(log.starts_with(ENTRY_MARK));
         assert!(log.contains("after junk"));

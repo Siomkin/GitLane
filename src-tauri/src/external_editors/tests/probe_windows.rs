@@ -2,14 +2,14 @@ use super::super::probe::{
     ResolveOutcome, is_shell_script_target, is_windows_native_executable, probe_command_in,
     resolve_windows_outcome,
 };
-use super::TempDir;
+use crate::test_support::PrivateTempDir;
 use std::path::{Path, PathBuf};
 
 #[test]
 fn probe_rejects_windows_batch_script_targets() {
-    let dir = TempDir::new("batch-probe");
-    let cmd_file = dir.0.join("code.cmd");
-    let bat_file = dir.0.join("editor.bat");
+    let dir = PrivateTempDir::new("batch-probe");
+    let cmd_file = dir.path().join("code.cmd");
+    let bat_file = dir.path().join("editor.bat");
     std::fs::write(&cmd_file, "@echo off\r\n").unwrap();
     std::fs::write(&bat_file, "@echo off\r\n").unwrap();
     #[cfg(unix)]
@@ -19,7 +19,7 @@ fn probe_rejects_windows_batch_script_targets() {
         std::fs::set_permissions(&bat_file, std::fs::Permissions::from_mode(0o755)).unwrap();
     }
 
-    let path_str = dir.0.to_string_lossy();
+    let path_str = dir.path().to_string_lossy();
     assert!(!probe_command_in("code.cmd {file}", &path_str, &[], None).available);
     assert!(!probe_command_in("editor.BAT {file}", &path_str, &[], None).available);
     assert!(
@@ -72,8 +72,8 @@ fn windows_batch_normalization_catches_trailing_dots_spaces_and_ads() {
 
 #[test]
 fn windows_resolver_preserves_canonical_verbatim_path() {
-    let temp = TempDir::new("win-verbatim");
-    let exe = temp.0.join("Code.exe");
+    let temp = PrivateTempDir::new("win-verbatim");
+    let exe = temp.path().join("Code.exe");
     std::fs::write(&exe, "MZ").unwrap();
     let verbatim = PathBuf::from(r"\\?\C:\Programs.\VS Code\Code.exe");
 
@@ -90,9 +90,9 @@ fn windows_resolver_preserves_canonical_verbatim_path() {
 
 #[test]
 fn windows_resolver_skips_earlier_batch_wrapper_and_finds_later_native_exe() {
-    let temp = TempDir::new("win-path-filter");
-    let dir1 = temp.0.join("dir1");
-    let dir2 = temp.0.join("dir2");
+    let temp = PrivateTempDir::new("win-path-filter");
+    let dir1 = temp.path().join("dir1");
+    let dir2 = temp.path().join("dir2");
     std::fs::create_dir_all(&dir1).unwrap();
     std::fs::create_dir_all(&dir2).unwrap();
 
@@ -110,7 +110,7 @@ fn windows_resolver_skips_earlier_batch_wrapper_and_finds_later_native_exe() {
     );
 
     // Same directory with PATHEXT listing .BAT before .EXE still skips .BAT.
-    let dir3 = temp.0.join("dir3");
+    let dir3 = temp.path().join("dir3");
     std::fs::create_dir_all(&dir3).unwrap();
     std::fs::write(dir3.join("subl.BAT"), "@echo off\r\n").unwrap();
     let subl_exe = dir3.join("subl.EXE");
@@ -127,9 +127,9 @@ fn windows_resolver_skips_earlier_batch_wrapper_and_finds_later_native_exe() {
 
 #[test]
 fn windows_resolver_falls_back_to_native_exe_and_rejects_canonical_batch_targets() {
-    let temp = TempDir::new("win-canonical");
-    let dir1 = temp.0.join("dir1");
-    let fallback_dir = temp.0.join("fallback");
+    let temp = PrivateTempDir::new("win-canonical");
+    let dir1 = temp.path().join("dir1");
+    let fallback_dir = temp.path().join("fallback");
     std::fs::create_dir_all(&dir1).unwrap();
     std::fs::create_dir_all(&fallback_dir).unwrap();
 
