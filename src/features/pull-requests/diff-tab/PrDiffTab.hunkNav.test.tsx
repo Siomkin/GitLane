@@ -77,7 +77,10 @@ beforeEach(() => {
     .spyOn(HTMLElement.prototype, "scrollTo")
     .mockImplementation(function (this: HTMLElement, options?: ScrollToOptions | number, y?: number) {
       this.scrollTop = typeof options === "number" ? (y ?? 0) : (options?.top ?? this.scrollTop);
-      this.dispatchEvent(new Event("scroll"));
+      // Browsers fire this after the call returns, so never during a React commit.
+      queueMicrotask(() => {
+        this.dispatchEvent(new Event("scroll"));
+      });
     } as never);
   seedPrResource(PR_RESOURCE.Diff, {
     data: { 42: [fileDiff("src/a.ts"), fileDiff("src/b.ts")] },
