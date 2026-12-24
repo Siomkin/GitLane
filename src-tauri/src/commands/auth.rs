@@ -3,8 +3,6 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use tauri::Manager;
-
 use super::{CommandError, blocking, sync};
 use crate::git::oauth::types::ProviderOauthProgress;
 use crate::git::types::{
@@ -24,9 +22,7 @@ pub struct OauthState(git::oauth::SignInSlot);
 /// meant "no override — use the built-in client id", never an error. Only the
 /// Settings write reports it.
 fn oauth_client_ids_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
-    app.path()
-        .app_data_dir()
-        .map_err(|e| format!("failed to resolve app data dir: {e}"))
+    crate::app_data::data_dir(app)
 }
 
 #[tauri::command]

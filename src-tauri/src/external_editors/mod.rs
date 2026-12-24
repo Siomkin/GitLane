@@ -20,7 +20,7 @@ pub mod template;
 pub use probe::probe_editor;
 pub use probe::{fallback_paths_for_command, probe_command};
 
-use crate::terminal_agents::{data_dir, write_atomically};
+use crate::app_data::{data_dir, write_atomically};
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};

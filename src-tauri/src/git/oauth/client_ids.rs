@@ -3,18 +3,19 @@
 //! A public OAuth client id is not a secret, but it is deployment-specific: a
 //! self-managed GitLab instance needs its own registered app, and the built-in
 //! (`option_env!`) ids only cover the public hosts. This module persists
-//! user-entered `{ provider → { host → client_id } }` overrides the same way
-//! `terminal_agents.rs` persists agent config — a JSON file under the app-data
-//! dir, atomic write, tolerant load — so they survive restarts without any
-//! frontend-writable storage. The command layer resolves the app-data dir and
-//! passes it in, so this module (like the rest of `git/`) never touches Tauri.
+//! user-entered `{ provider → { host → client_id } }` overrides as a JSON file
+//! under the app-data dir ([`crate::app_data`]), so they survive restarts
+//! without any frontend-writable storage. The command layer resolves the
+//! app-data dir and passes it in, so this module (like the rest of `git/`)
+//! never touches Tauri.
 //!
 //! Because a client id is public, it is fine to store here in cleartext. It is
 //! *not* stored in the OS keychain (that is reserved for the token itself).
 
 use std::collections::BTreeMap;
-use std::fs;
 use std::path::{Path, PathBuf};
+
+use crate::app_data::{read_json, write_atomically};
 
 /// `provider → (host → client_id)`. `BTreeMap` keeps the file stable-ordered.
 type Overrides = BTreeMap<String, BTreeMap<String, String>>;
@@ -23,25 +24,19 @@ fn config_path_in(dir: &Path) -> PathBuf {
     dir.join("oauth-clients.json")
 }
 
-/// Load overrides, tolerating a missing/corrupt file (returns empty).
+/// Load overrides, tolerating a missing/corrupt file (returns empty) so sign-in
+/// falls back to the built-in ids. [`set`] reads strictly instead.
 fn load_in(dir: &Path) -> Overrides {
-    match fs::read_to_string(config_path_in(dir)) {
-        Ok(text) => serde_json::from_str(&text).unwrap_or_default(),
-        Err(_) => Overrides::new(),
-    }
+    read_json(&config_path_in(dir)).unwrap_or_else(|error| {
+        crate::log::warn!("{error}");
+        Overrides::new()
+    })
 }
 
 fn persist_in(dir: &Path, overrides: &Overrides) -> Result<(), String> {
-    let path = config_path_in(dir);
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|e| format!("failed to create app data dir: {e}"))?;
-    }
     let json = serde_json::to_string_pretty(overrides)
         .map_err(|e| format!("failed to serialize oauth clients: {e}"))?;
-    let tmp = path.with_extension("json.tmp");
-    fs::write(&tmp, json).map_err(|e| format!("failed to write oauth clients: {e}"))?;
-    fs::rename(&tmp, &path).map_err(|e| format!("failed to save oauth clients: {e}"))?;
-    Ok(())
+    write_atomically(&config_path_in(dir), &json, "oauth clients")
 }
 
 /// The override client id for `provider`/`host` stored under `dir`, if the user
@@ -71,7 +66,8 @@ pub fn set(dir: &Path, provider: &str, host: &str, client_id: &str) -> Result<()
         return Err("That doesn't look like a valid OAuth client id.".into());
     }
 
-    let mut overrides = load_in(dir);
+    // Strict: saving over a file we could not read would drop its other ids.
+    let mut overrides: Overrides = read_json(&config_path_in(dir))?;
     if id.is_empty() {
         if let Some(hosts) = overrides.get_mut(provider) {
             hosts.remove(&host);
@@ -99,6 +95,7 @@ fn is_valid_client_id(id: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
 
     /// A throwaway app-data dir that cleans itself up on drop.
     struct TempData(PathBuf);
@@ -173,6 +170,22 @@ mod tests {
         fs::write(config_path_in(&dir.0), "{not json").unwrap();
 
         assert_eq!(get(&dir.0, "gitlab", "example.com"), None);
+    }
+
+    #[test]
+    fn a_damaged_file_is_never_overwritten() {
+        let dir = TempData::new("damaged");
+        let damaged = r#"{"gitlab":{"one.example.com":"id-one"}"#;
+        fs::write(config_path_in(&dir.0), damaged).unwrap();
+
+        // Saving and clearing.
+        for id in ["id-two", ""] {
+            let result = set(&dir.0, "gitlab", "two.example.com", id);
+            let text = fs::read_to_string(config_path_in(&dir.0)).unwrap();
+            assert_eq!(text, damaged, "id {id:?}");
+            let error = result.unwrap_err();
+            assert!(error.contains("oauth-clients.json"), "{error}");
+        }
     }
 
     #[test]

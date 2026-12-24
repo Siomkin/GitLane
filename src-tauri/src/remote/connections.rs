@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use super::bootstrap::{self, LaunchConfig};
 use super::home_dir;
 use super::locator::Locator;
+use crate::app_data::{read_json, write_atomically};
 use crate::git::types::{SshConnection, SshEnvVar};
 
 const FILE: &str = "ssh-connections.json";
@@ -179,12 +180,13 @@ pub fn validate(connection: &SshConnection) -> Result<SshConnection, String> {
     Ok(clean)
 }
 
-/// The saved connections, sorted by name; an absent or unreadable file is none.
+/// The saved connections, sorted by name; an absent or unreadable file is none,
+/// so a damaged one cannot stop a connect. Edits read it strictly instead.
 pub fn load(dir: &Path) -> Vec<SshConnection> {
-    std::fs::read(dir.join(FILE))
-        .ok()
-        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-        .unwrap_or_default()
+    read_json(&dir.join(FILE)).unwrap_or_else(|error| {
+        crate::log::warn!("{error}");
+        Vec::new()
+    })
 }
 
 /// The saved connection for `origin`, if any.
@@ -223,7 +225,8 @@ pub fn key_args(dir: &Path, origin: &str, form_key: Option<String>) -> Result<Ve
 }
 
 /// Save `connection`, replacing the one for `previous_origin` when editing.
-/// Refuses a second connection for an origin that already has one.
+/// Refuses a second connection for an origin that already has one, and a file
+/// it cannot read, whose entries it would otherwise drop.
 pub fn save(
     dir: &Path,
     previous_origin: Option<&str>,
@@ -231,7 +234,7 @@ pub fn save(
 ) -> Result<Vec<SshConnection>, String> {
     let connection = validate(connection)?;
     let origin = origin_of(&connection)?;
-    let mut all: Vec<SshConnection> = load(dir)
+    let mut all: Vec<SshConnection> = read_json::<Vec<SshConnection>>(&dir.join(FILE))?
         .into_iter()
         // Editing replaces the edited entry; adding keeps every other one,
         // even one this version can no longer parse.
@@ -248,9 +251,10 @@ pub fn save(
     write(dir, all)
 }
 
-/// Remove the connection for `origin` (a no-op when there is none).
+/// Remove the connection for `origin` (a no-op when there is none). Refuses a
+/// file it cannot read, like [`save`].
 pub fn delete(dir: &Path, origin: &str) -> Result<Vec<SshConnection>, String> {
-    let all = load(dir)
+    let all = read_json::<Vec<SshConnection>>(&dir.join(FILE))?
         .into_iter()
         .filter(|c| origin_of(c).ok().as_deref() != Some(origin))
         .collect();
@@ -259,34 +263,9 @@ pub fn delete(dir: &Path, origin: &str) -> Result<Vec<SshConnection>, String> {
 
 fn write(dir: &Path, mut all: Vec<SshConnection>) -> Result<Vec<SshConnection>, String> {
     all.sort_by_key(|c| c.name.to_lowercase());
-    std::fs::create_dir_all(dir).map_err(|e| format!("Couldn't save connections: {e}"))?;
-    let json = serde_json::to_vec_pretty(&all).map_err(|e| e.to_string())?;
-    // Write then rename, so a crash never leaves half a file.
-    let tmp = dir.join(format!("{FILE}.tmp"));
-    write_private(&tmp, &json)
-        .and_then(|()| std::fs::rename(&tmp, dir.join(FILE)))
-        .map_err(|e| format!("Couldn't save connections: {e}"))?;
+    let json = serde_json::to_string_pretty(&all).map_err(|e| e.to_string())?;
+    write_atomically(&dir.join(FILE), &json, "SSH connections")?;
     Ok(all)
-}
-
-#[cfg(unix)]
-fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
-    use std::io::Write;
-    use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
-
-    let mut file = std::fs::OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(true)
-        .mode(0o600)
-        .open(path)?;
-    file.set_permissions(std::fs::Permissions::from_mode(0o600))?;
-    file.write_all(bytes)
-}
-
-#[cfg(not(unix))]
-fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
-    std::fs::write(path, bytes)
 }
 
 #[cfg(test)]

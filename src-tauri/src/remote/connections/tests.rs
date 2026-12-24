@@ -268,10 +268,9 @@ fn saved_connections_file_is_written_owner_only() {
     let tmp = TempDir::new("mode600");
     let dir = tmp.0.as_path();
     std::fs::create_dir_all(dir).unwrap();
-    // Pre-create a world-readable stale .tmp file to confirm permissions are tightened.
-    let stale_tmp = dir.join(format!("{FILE}.tmp"));
-    std::fs::write(&stale_tmp, b"stale").unwrap();
-    std::fs::set_permissions(&stale_tmp, std::fs::Permissions::from_mode(0o644)).unwrap();
+    // A world-readable file from elsewhere must be tightened by the next save.
+    std::fs::write(dir.join(FILE), "[]").unwrap();
+    std::fs::set_permissions(dir.join(FILE), std::fs::Permissions::from_mode(0o644)).unwrap();
 
     save(dir, None, &conn("Devbox", "devbox", None, None)).unwrap();
     let mode = std::fs::metadata(dir.join(FILE))
@@ -280,4 +279,23 @@ fn saved_connections_file_is_written_owner_only() {
         .mode()
         & 0o777;
     assert_eq!(mode, 0o600, "ssh-connections.json must be owner-only");
+}
+
+#[test]
+fn a_damaged_file_is_never_overwritten() {
+    let tmp = TempDir::new("damaged");
+    let dir = tmp.0.as_path();
+    std::fs::create_dir_all(dir).unwrap();
+    let damaged = r#"[{"name":"Work","host":"devbox"},"#;
+    std::fs::write(dir.join(FILE), damaged).unwrap();
+
+    let saved = save(dir, None, &conn("New", "other.example", None, None));
+    let deleted = delete(dir, "ssh://devbox");
+    assert_eq!(std::fs::read_to_string(dir.join(FILE)).unwrap(), damaged);
+    for error in [saved.unwrap_err(), deleted.unwrap_err()] {
+        assert!(error.contains(FILE), "{error}");
+    }
+    // Listing and connecting stay tolerant.
+    assert!(load(dir).is_empty());
+    assert_eq!(std::fs::read_to_string(dir.join(FILE)).unwrap(), damaged);
 }

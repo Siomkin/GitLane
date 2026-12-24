@@ -8,6 +8,8 @@ use super::super::messages::{
 };
 use super::super::*;
 use super::action_instruction;
+use std::fs;
+use std::path::PathBuf;
 
 #[test]
 fn commit_agent_message_defaults_are_valid_and_use_camel_case() {

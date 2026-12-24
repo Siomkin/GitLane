@@ -19,7 +19,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use tauri::AppHandle;
 
-use crate::terminal_agents::{data_dir, write_atomically};
+use crate::app_data::{data_dir, write_atomically};
 
 /// An AI agent as it crosses the IPC boundary.
 #[derive(Debug, Clone, Serialize, Deserialize)]

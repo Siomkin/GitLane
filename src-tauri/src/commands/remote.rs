@@ -8,7 +8,7 @@ mod connect;
 use std::sync::Arc;
 
 use serde_json::Value;
-use tauri::{AppHandle, Manager, Runtime, State};
+use tauri::{AppHandle, Runtime, State};
 
 use super::{CommandError, blocking, boundary};
 use crate::agent::dispatch::is_remote_capable;
@@ -214,9 +214,7 @@ pub async fn delete_ssh_connection<R: Runtime>(
 }
 
 pub(super) fn app_data<R: Runtime>(app: &AppHandle<R>) -> Result<std::path::PathBuf, CommandError> {
-    app.path()
-        .app_data_dir()
-        .map_err(|e| CommandError::internal(format!("No app data directory: {e}")))
+    crate::app_data::data_dir(app).map_err(CommandError::internal)
 }
 
 /// Hosts from `~/.ssh/config` to suggest in the open dialog.
