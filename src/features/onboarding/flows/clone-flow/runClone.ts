@@ -5,7 +5,7 @@
 
 // eslint-disable-next-line no-restricted-imports -- feature hook owning the clone flow/session (architecture-rules-react.md §1)
 import { api } from "@/lib/api";
-import { supportsProviderTokenAuth } from "@/lib/forgeHelp";
+import { supportsProviderTokenAuth } from "@/lib/remotes/forgeHelp";
 import { repoLabel } from "@/lib/paths";
 import {
   credentialScopePath,
@@ -13,7 +13,7 @@ import {
   transportProviderForForgeAuth,
   type RemoteUrlInfo,
   withUrlUser,
-} from "@/lib/remotes";
+} from "@/lib/remotes/remotes";
 import { pickProviderTokenForHost, useAccounts, type Account } from "@/store/accounts";
 import {
   classifyCloneError,

@@ -42,7 +42,7 @@ import {
 
 import { api, type GithubAccountRef, type RepoIdentity } from "@/lib/api";
 import { t } from "@/lib/i18n";
-import { detectRemoteUrl } from "@/lib/remotes";
+import { detectRemoteUrl } from "@/lib/remotes/remotes";
 import { migratePathKey, repoIdentityKey } from "@/lib/worktrees";
 import { accountMatchesRemoteHost, resolveRepoDefaultAccount } from "./accountBindings";
 import { migrateStoredRemoteUsernames } from "./accountsMigrations";

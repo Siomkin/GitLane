@@ -4,7 +4,7 @@
 import { useTranslation } from "react-i18next";
 import { openExternalUrl } from "@/lib/openExternal";
 import type { ForgeAuthStatus } from "@/lib/api";
-import { sshKeyHelp } from "@/lib/forgeHelp";
+import { sshKeyHelp } from "@/lib/remotes/forgeHelp";
 import { openProviderHost } from "@/store/accounts/credentialChecks";
 import type { AccountsConnectPrefill } from "@/store/ui";
 import { ExternalLinkIcon } from "@/components/ui/icons";

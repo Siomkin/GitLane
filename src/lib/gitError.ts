@@ -16,7 +16,7 @@ import { ForgeKind } from "./api/git/types/repo";
 import { toCommandError } from "./api/invoke";
 import type { RemoteFailure } from "./api/git/types/error";
 import { t } from "./i18n";
-import { forgeAuthProviderFor, providerForHost, type RemoteProvider } from "./remotes";
+import { forgeAuthProviderFor, providerForHost, type RemoteProvider } from "./remotes/remotes";
 
 export interface FriendlyGitErrorOptions {
   /** Repo toasts point at Remote access; onboarding requests generic retry

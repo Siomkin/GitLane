@@ -12,12 +12,12 @@ import { activeWorkingFilePath, workingFileCursorPath } from "@/store/centerView
 import { fileViewHoldsDraft } from "@/store/fileViewState";
 import { useRepo } from "@/store/repo";
 import { useUi, fileMenuOf, FileMenuKind, MenuKind } from "@/store/ui";
-import { includeRows } from "@/features/changes/working-inspector/model/includeList";
+import { includeRows } from "@/features/review/working-rows/includeList";
 import { TrackedFileSection } from "./TrackedFileSection";
 import { filterFilesByName } from "@/features/changes/file-list";
 import { sortForView, splitTrackedUntracked } from "@/features/changes/working-inspector/model/workingChangesModel";
 import { FileSection } from "./WorkingFileSection";
-import { ChangeSource, type WorkingChangeSource } from "@/store/repoTypes";
+import { ChangeSource, type WorkingChangeSource } from "@/store/repo/types";
 
 /** Owns both Staging-area grouping branches (`Staged & Unstaged` and
  * partition-first `Tracked & Untracked`), memoized filtering/sorting, section

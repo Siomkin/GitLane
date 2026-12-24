@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 import { openExternalUrl } from "@/lib/openExternal";
 import type { ForgeAuthStatus } from "@/lib/api";
 import type { AccountsConnectPrefill } from "@/store/ui";
-import { supportsProviderTokenAuth, tokenHelp } from "@/lib/forgeHelp";
+import { supportsProviderTokenAuth, tokenHelp } from "@/lib/remotes/forgeHelp";
 import { openProviderHost } from "@/store/accounts/credentialChecks";
 import { KeychainTokenForm } from "@/components/chrome/settings/accounts-panel/provider-connect/KeychainTokenForm";
 import { CredentialEntryForm } from "@/components/chrome/settings/accounts-panel/provider-connect/credential-entry";

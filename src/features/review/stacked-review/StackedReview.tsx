@@ -10,9 +10,9 @@ import { returnToGraphGuarded } from "@/store/guardedExits";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
 import { FileListView } from "@/lib/ui";
-import { treeOrderedFiles } from "@/features/changes/file-list/commitTree";
+import { treeOrderedFiles } from "@/lib/commitTree";
 import { AiActionId, scopeFromStackedReview } from "@/features/agents/ai-actions";
-import { ErrorState } from "@/features/history-inspect/file-history/ErrorState";
+import { ErrorState } from "@/features/review/ErrorState";
 import { HandToAgentBar } from "@/features/review/comments";
 import { StackedReviewHeader } from "./StackedReviewHeader";
 import { stackedReviewSurface } from "./loading/stackedReviewSource";
@@ -22,7 +22,7 @@ import { useVisibleFileRequests } from "./loading/useVisibleFileRequests";
 import { useStackedHunkNavigation } from "./navigation/useStackedHunkNavigation";
 import { StackedReviewList } from "./StackedReviewList";
 import { buildStackedReviewModel } from "./stackedReviewRows";
-import { ChangeSource } from "@/store/repoTypes";
+import { ChangeSource } from "@/store/repo/types";
 
 export function StackedReview() {
   const { t, i18n } = useTranslation("review");

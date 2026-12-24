@@ -12,7 +12,7 @@ import { WorkingInspector } from "@/features/changes/working-inspector/WorkingIn
 import { useOnboarding } from "@/features/onboarding/flows/useOnboarding";
 import { isMac } from "@/lib/platform";
 import { useRepo } from "@/store/repo";
-import type { FileViewState, RepoState } from "@/store/repoTypes";
+import type { FileViewState, RepoState } from "@/store/repo/types";
 import { useUi } from "@/store/ui";
 import { useUpdates } from "@/store/updates";
 import { summary } from "@/test/repoFixtures";

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { detectRemoteUrl } from "@/lib/remotes";
+import { detectRemoteUrl } from "@/lib/remotes/remotes";
 import type { GitTransportAuthRef } from "@/lib/api";
 import { cloneAuthStatusLine, planCloneAuth, type CloneAuthInputs } from "./cloneAuth";
 

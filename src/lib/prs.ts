@@ -15,7 +15,7 @@ import type {
   PullRequestSummary,
   RepoForge,
 } from "./api";
-import { commitWebUrl } from "./forgeUrls";
+import { commitWebUrl } from "./remotes/forgeUrls";
 import { i18n } from "./i18n/instance";
 import { ageParts } from "./relativeTime";
 import { initials } from "./ui";

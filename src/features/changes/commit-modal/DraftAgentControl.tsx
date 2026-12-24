@@ -5,7 +5,7 @@
 
 import { useTranslation } from "react-i18next";
 import type { AcpAgent } from "@/lib/api";
-import { AgentActionControl } from "@/features/changes/agent-run/AgentActionControl";
+import { AgentActionControl } from "@/features/agents/agent-run/AgentActionControl";
 
 export function DraftAgentControl({
   agents,

@@ -1,5 +1,5 @@
 import type { RepoForge, RepoGraph } from "@/lib/api";
-import { commitWebUrl } from "@/lib/forgeUrls";
+import { commitWebUrl } from "@/lib/remotes/forgeUrls";
 import { isCommitReachableFromRemote } from "@/store/selection";
 
 export interface CommitContextMenuPolicyInput {

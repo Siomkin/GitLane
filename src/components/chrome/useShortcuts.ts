@@ -12,7 +12,7 @@
 import { isRemoteRepoNow } from "@/hooks/useIsRemoteRepo";
 import { useEffect } from "react";
 import { workingChangeCount } from "@/lib/changeSummary";
-import { remotePullRequestsUnavailable } from "@/lib/forgeHelp";
+import { remotePullRequestsUnavailable } from "@/lib/remotes/forgeHelp";
 import { i18n } from "@/lib/i18n";
 import { isMac } from "@/lib/platform";
 import {
@@ -26,7 +26,7 @@ import {
 import { centerViewInputOf, deriveCenterView, isNavSidebarDocked } from "@/store/centerView";
 import { loadRepoGuarded, openCompareGuarded, returnToGraphGuarded } from "@/store/guardedExits";
 import { useRepo } from "@/store/repo";
-import { visualTabOrder } from "@/store/repoTab/tabOrder";
+import { visualTabOrder } from "@/store/repo/tab/tabOrder";
 import { overlayOpen, useUi } from "@/store/ui";
 import { workingUnionReview } from "@/features/changes/merged-selection/mergedSelection";
 import { rangeDisplay } from "@/features/changes/range-selection/rangeSelection";

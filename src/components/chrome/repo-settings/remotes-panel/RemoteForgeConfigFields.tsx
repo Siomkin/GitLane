@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
-import { FORGE_NAMES } from "@/lib/forgeHelp";
-import { FORGE_OVERRIDE_KEYS } from "@/lib/remoteForge";
+import { FORGE_NAMES } from "@/lib/remotes/forgeHelp";
+import { FORGE_OVERRIDE_KEYS } from "@/lib/remotes/remoteForge";
 import { focusRing } from "@/lib/ui";
 import { Spinner } from "@/components/ui/Loading";
 import { Select } from "@/components/ui/Select";

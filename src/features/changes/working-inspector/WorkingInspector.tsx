@@ -13,7 +13,7 @@ import { SearchIcon, TrashIcon } from "@/components/ui/icons";
 import { useDiscardAllChanges } from "@/components/chrome/overlays/menus/useDiscardAllChanges";
 import { AdvancedRepoBanner } from "@/features/advanced-repo/AdvancedRepoBanner";
 import { ChangesView, StagingGroupBy } from "@/lib/ui";
-import { ChangeTypeCounts } from "@/features/changes/ChangeTypeCounts";
+import { ChangeTypeCounts } from "@/features/review/ChangeTypeCounts";
 import { ChangesViewToggle } from "./ChangesViewToggle";
 import { IncludeFileSection } from "./sections/IncludeFileSection";
 import { StagingSections } from "./sections/StagingSections";
@@ -26,7 +26,7 @@ import {
   filterFilesByName,
   useFileFilter,
 } from "@/features/changes/file-list";
-import type { WorkingChangeSource } from "@/store/repoTypes";
+import type { WorkingChangeSource } from "@/store/repo/types";
 
 const EMPTY_CONFLICTED: FileChange[] = [];
 

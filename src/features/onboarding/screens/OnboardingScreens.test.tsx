@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { detectRemoteUrl } from "@/lib/remotes";
+import { detectRemoteUrl } from "@/lib/remotes/remotes";
 import type { OnboardingApi } from "@/features/onboarding/flows/useOnboarding";
 import { CloneProgress } from "./CloneProgress";
 import { InitForm } from "./InitForm";

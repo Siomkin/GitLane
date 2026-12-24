@@ -14,7 +14,7 @@ import { useAccounts } from "@/store/accounts";
 import { writeForgeCredentials } from "@/store/accountsStorage";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
-import type { RecentRepo } from "@/store/repoSession";
+import type { RecentRepo } from "@/store/repo/session";
 import type { ForgeAuthStatus } from "@/lib/api";
 import { emptyIpcInvoke } from "@/test/ipcFixtures";
 

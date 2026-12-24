@@ -206,7 +206,7 @@ impl From<RepoOpenError> for CommandError {
 /// category; everything else is internal. An OS-class error is *not* mapped to
 /// `missingPath` — it also covers EACCES, EMFILE and EIO on a repo that is still
 /// there. Whether the path is really gone is decided by the frontend's
-/// `openRepo` re-probe (`repoMissing.ts`), which reads a `RepoOpenError`.
+/// `openRepo` re-probe (`repo/missing.ts`), which reads a `RepoOpenError`.
 impl From<git2::Error> for CommandError {
     fn from(error: git2::Error) -> Self {
         let kind = match (error.class(), error.code()) {

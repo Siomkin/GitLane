@@ -4,8 +4,8 @@
 // React, no IPC.
 
 import type { ForgeAuthProvider } from "@/lib/api";
-import { sshKeyHelp, type SshKeyHelp } from "@/lib/forgeHelp";
-import { connectIntentFor, detectRemoteUrl, providerLabel } from "@/lib/remotes";
+import { sshKeyHelp, type SshKeyHelp } from "@/lib/remotes/forgeHelp";
+import { connectIntentFor, detectRemoteUrl, providerLabel } from "@/lib/remotes/remotes";
 import { cloneProviderFor } from "./flows/cloneAuth";
 
 export interface AuthRecovery {

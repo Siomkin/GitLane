@@ -12,7 +12,8 @@ import { deletedEntry, revisionCountLabel, selectedEntry } from "./fileHistoryMo
 import { Skeleton } from "@/components/ui/Skeleton";
 import { RevisionRow } from "./RevisionRow";
 import { RevisionInspector } from "./RevisionInspector";
-import { ErrorState, EmptyState } from "./ErrorState";
+import { ErrorState } from "@/features/review/ErrorState";
+import { EmptyState } from "./EmptyState";
 
 /** File-history mode: revision list + selected-revision diff + inspector. */
 export function FileHistoryView({

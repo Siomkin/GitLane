@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { BackToGraphButton } from "@/components/ui/BackToGraphButton";
 import { SparkleIcon } from "@/components/ui/icons";
 import { ToolbarOverflow } from "@/components/ui/ToolbarOverflow";
-import { ChangeTypeCounts } from "@/features/changes/ChangeTypeCounts";
+import { ChangeTypeCounts } from "@/features/review/ChangeTypeCounts";
 import { useElementWidth } from "@/hooks/useElementWidth";
 import type { ChangeSummary } from "@/lib/changeSummary";
 import { cn } from "@/lib/cn";

@@ -1,7 +1,7 @@
 import type { DiffHunk, DiffLine, FileDiff } from "@/lib/api";
 import { i18n } from "@/lib/i18n";
 import { DiffWhitespace } from "@/lib/ui";
-import { ChangeSource, type WorkingChangeSource } from "@/store/repoTypes";
+import { ChangeSource, type WorkingChangeSource } from "@/store/repo/types";
 
 /** Stage/unstage callbacks for the open file's diff. Null for committed diffs,
  * which can't be staged. Built by the review container; both diff views consume it. */

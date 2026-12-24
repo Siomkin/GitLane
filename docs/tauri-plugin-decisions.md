@@ -49,7 +49,7 @@ caller; do not leave a caller after removing a grant.
 | `core:window:allow-close` | `WindowControls.tsx` |
 | `core:window:allow-destroy` | `src/app-shell/useCloseGuard.ts`: `onCloseRequested` makes the JS API destroy the window, after a clean close or a confirmed discard |
 | `opener:allow-open-url` | `src/lib/openExternal.ts` (`http`/`https`/`mailto` only) |
-| `dialog:allow-open` | `src/store/repoLifecycleActions.ts`, `src/features/onboarding/flows/useCloneFlow.ts`, `useInitFlow.ts` |
+| `dialog:allow-open` | `src/store/repo/lifecycleActions.ts`, `src/features/onboarding/flows/useCloneFlow.ts`, `useInitFlow.ts` |
 | `updater:allow-download-and-install` | `src/lib/updater.ts` / `src/lib/api/updater.ts` |
 | `process:allow-restart` | `src/lib/updater.ts` (`relaunch`) |
 

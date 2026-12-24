@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import type { RepoSummary } from "@/lib/api";
 import { emptyIpcInvoke } from "@/test/ipcFixtures";
 import { useRepo } from "@/store/repo";
-import { emptyRemoteTags } from "@/store/repoTypes";
+import { emptyRemoteTags } from "@/store/repo/types";
 import { MenuKind, useUi } from "@/store/ui";
 import { TagContextMenu } from "./TagContextMenu";
 

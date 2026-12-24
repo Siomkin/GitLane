@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { openExternalUrl } from "@/lib/openExternal";
 import { isRemoteLocator, remoteHost, remoteOrigin } from "@/lib/paths";
-import { authorityFromHttpUrl } from "@/lib/remoteForge";
+import { authorityFromHttpUrl } from "@/lib/remotes/remoteForge";
 import { focusRing } from "@/lib/ui";
 import { connectionFor, remoteSessionOf, useRemoteSessions } from "@/store/remoteSessions";
 import { useRepo } from "@/store/repo";

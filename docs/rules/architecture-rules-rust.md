@@ -19,7 +19,7 @@ contract that governs every command and are not repeated here.
   Settings auth probes (`auth_providers/probe.rs`) reach both through their `probe_origin` /
   `probe_glab` entries and build only `az` / `tea` themselves, on the same bounded capture
   with a timeout (`capture_probe`). Which providers the UI resolves a whoami for is
-  `FORGE_WHOAMI_PROVIDERS` in `src/lib/forgeHelp.ts`. Tauri forge commands
+  `FORGE_WHOAMI_PROVIDERS` in `src/lib/remotes/forgeHelp.ts`. Tauri forge commands
   enter through `forge::context()`, which selects the provider by detected forge and returns
   the authorised context to call it with; do not call `prs`,
   `threads`, `diff`, or `cli` directly from the command layer. They already set the augmented `PATH`

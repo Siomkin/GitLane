@@ -4,7 +4,7 @@
 // panel rendering a permanent card per provider. No React/IPC here.
 
 import { ForgeKind, type ForgeAccount, type ForgeAuthProvider, type ForgeAuthStatus } from "@/lib/api";
-import { supportsPullRequests } from "@/lib/forgeHelp";
+import { supportsPullRequests } from "@/lib/remotes/forgeHelp";
 import { i18n } from "@/lib/i18n";
 
 export type ProviderKey = "github" | ForgeAuthProvider;

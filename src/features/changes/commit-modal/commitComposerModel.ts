@@ -1,4 +1,4 @@
-import { canCreatePullRequests } from "@/lib/forgeHelp";
+import { canCreatePullRequests } from "@/lib/remotes/forgeHelp";
 import {
   BranchKind,
   type BranchInfo,

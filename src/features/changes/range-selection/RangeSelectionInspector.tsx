@@ -9,7 +9,7 @@ import { activeCommittedFilePath } from "@/store/centerView";
 import { toggleCommitFileGuarded } from "@/store/guardedExits";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
-import { ChangeTypeCounts } from "@/features/changes/ChangeTypeCounts";
+import { ChangeTypeCounts } from "@/features/review/ChangeTypeCounts";
 import { useCommittedFileMenu } from "@/features/changes/file-menu/useCommittedFileMenu";
 import { ChangedFileList } from "@/features/changes/file-list";
 import { WorkingDisplayPopover } from "@/features/changes/file-list/WorkingDisplayPopover";
@@ -17,7 +17,7 @@ import { sortForView } from "@/features/changes/working-inspector/model/workingC
 import { SelectionViewToggle } from "./SelectionViewToggle";
 import { rangeDisclosure, rangeDisplay, selectedCommitsInRange } from "./rangeSelection";
 import { useRangeFiles } from "./useRangeFiles";
-import { ChangeSource } from "@/store/repoTypes";
+import { ChangeSource } from "@/store/repo/types";
 
 /** Inspector for the range view of a multi-commit selection (issue #692): the
  * **accumulated** diff between the picked endpoints — `base..head`, every

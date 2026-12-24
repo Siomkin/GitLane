@@ -25,7 +25,7 @@ import { overlayOpenDialogs, useUi } from "@/store/ui";
 import type { RepoSettingsSection, SettingsTab } from "@/store/ui";
 import { deriveProviderState } from "./provider-indicator";
 import type { ProviderState } from "./provider-indicator";
-import { prCapabilities } from "@/lib/forgeHelp";
+import { prCapabilities } from "@/lib/remotes/forgeHelp";
 import { currentBranchLabel, findOpenPr, transportConfigured } from "./actionBarModel";
 
 /** Network ops that surface a per-button spinner driven by their command promise. */

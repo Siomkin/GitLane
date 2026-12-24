@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import { useNotifications } from "@/store/notifications";
 import { useRepo } from "@/store/repo";
-import type { SquashOutcome } from "@/store/repoTypes/writeActions";
+import type { SquashOutcome } from "@/store/repo/types/writeActions";
 import { useUi, type SquashRequest } from "@/store/ui";
 import { DONE_CLOSE_MS } from "@/components/chrome/overlays/progress";
 import { SquashDialog } from "./SquashDialog";

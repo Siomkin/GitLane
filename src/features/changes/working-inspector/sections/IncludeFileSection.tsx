@@ -4,10 +4,10 @@ import type { WorkingChanges } from "@/lib/api";
 import { FileListSort, FileListView } from "@/lib/ui";
 import { TriStateCheckbox } from "@/components/ui/TriStateCheckbox";
 import { ChangedFileList, filterFilesByName } from "@/features/changes/file-list";
-import { includeRows } from "@/features/changes/working-inspector/model/includeList";
+import { includeRows } from "@/features/review/working-rows/includeList";
 import { useIncludeActions } from "@/features/changes/working-inspector/model/useIncludeActions";
 import { sortForView } from "@/features/changes/working-inspector/model/workingChangesModel";
-import type { WorkingChangeSource } from "@/store/repoTypes";
+import type { WorkingChangeSource } from "@/store/repo/types";
 
 /** The Include view's single list: every changed path once, with a three-state
  * checkbox that stages or unstages the whole file (or folder). Uses the folder

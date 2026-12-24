@@ -2,7 +2,7 @@
 // No React, no store imports, no IPC.
 
 import type { RemoteTagEntry } from "@/lib/api";
-import { remoteNameForUpstream } from "./remoteAccounts";
+import { remoteNameForUpstream } from "./remotes/remoteAccounts";
 
 export const TagRemoteStatus = {
   Synced: "synced",

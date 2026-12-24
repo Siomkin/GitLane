@@ -4,7 +4,7 @@ import { revealCommitGuarded as revealCommit } from "@/store/guardedExits";
 import { useRepo } from "@/store/repo";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { CommitSummaryCard } from "./file-history/CommitSummaryCard";
-import { ErrorState } from "./file-history/ErrorState";
+import { ErrorState } from "@/features/review/ErrorState";
 import { InspectorAction } from "./file-history/InspectorAction";
 import { oidColor, shortAge } from "./inspect";
 

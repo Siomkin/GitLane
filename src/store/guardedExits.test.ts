@@ -9,7 +9,7 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
 
 import { resolveText } from "@/lib/i18n";
 import { useRepo } from "@/store/repo";
-import type { FileViewState, RepoState } from "@/store/repoTypes";
+import type { FileViewState, RepoState } from "@/store/repo/types";
 import { useUi } from "@/store/ui";
 import { summary } from "@/test/repoFixtures";
 import {

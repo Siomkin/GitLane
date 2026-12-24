@@ -7,7 +7,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
-import { defaultTransportUsername, isForgeAuthProvider } from "@/lib/forgeHelp";
+import { defaultTransportUsername, isForgeAuthProvider } from "@/lib/remotes/forgeHelp";
 import type { ForgeAuthProvider } from "@/lib/api";
 import { useAccounts } from "@/store/accounts";
 import { inputCls } from "@/components/chrome/settings/accounts-panel/provider-connect/ui";

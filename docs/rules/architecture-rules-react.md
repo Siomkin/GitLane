@@ -109,6 +109,9 @@ the `@/` alias, so the direction is visible in the specifier:
 | `components/ui/` (beside `store`: `lib` + generic hooks only) | `store`, `features`, `lib/api` | `UI_PURITY` |
 | `features/`, `components/chrome`, `navigation/` | `app-shell` | convention |
 
+Features may import other features, but only one way: if `changes` uses `review`, `review` must not use
+`changes`. Move the shared piece to the feature that is imported, or to `lib/` when it is pure. Tests are exempt.
+
 The groups live in `oxlint.config.ts` and apply to **type-only imports too**: a `lib` type that
 names a store type still makes `lib` unreadable without the store. When a lower layer needs a
 type or pure helper that lives higher up, move the declaration down and re-export it from its
@@ -354,7 +357,7 @@ excuse staying over the ceiling:
 
 | Pattern | Verdict | Why |
 |---------|---------|-----|
-| A git-domain store that's a thin `create()` composing **same-domain** action slices | **Keep it as one store — its seam is *domain*, never a reactive micro-store. Over the ceiling it splits into same-domain slices, not separate stores** | `repo.ts` is a thin composer over typed slices (`repoLifecycleActions`/`repoSelectionActions`/`repoWriteActions` + `repoTypes`) plus pure siblings (`repoSession.ts` tab persistence, `repoRequests.ts` graph-generation/open-intent tokens + the deferred-refresh queue). Same-domain slices, **not** reactive micro-stores, so cross-store `getState()` chatter is still avoided. New graph-request guards, selection math, persistence helpers, operation labels, or batch rules go to such modules with tests — not into the store body. A slice that outgrows one file splits the same way: `repoWriteActions.ts` is a facade composing eleven per-domain slices under `repoWriteActions/` (GL-341), as `ui.ts` does over `ui/`. |
+| A git-domain store that's a thin `create()` composing **same-domain** action slices | **Keep it as one store — its seam is *domain*, never a reactive micro-store. Over the ceiling it splits into same-domain slices, not separate stores** | `repo.ts` is a thin composer over typed slices under `repo/` (`lifecycleActions`/`selectionActions`/`writeActions` + `types`) plus pure siblings (`repo/session.ts` tab persistence, `repoRequests.ts` graph-generation/open-intent tokens + the deferred-refresh queue). Same-domain slices, **not** reactive micro-stores, so cross-store `getState()` chatter is still avoided. New graph-request guards, selection math, persistence helpers, operation labels, or batch rules go to such modules with tests — not into the store body. A slice that outgrows one file splits the same way: `repo/writeActions.ts` is a facade composing eleven per-domain slices under `repo/writeActions/` (GL-341), as `ui.ts` does over `ui/`. |
 | A prop-only **data** file (e.g. the SVG icon set) | **Fine — one axis of change** | No logic; it changes only when the data does. `components/ui/icons.tsx` is a long file of prop-only icon exports and is right as one file. |
 | A **thin container** that selects state and dispatches to self-fetching sibling views | **Fine** | Each sub-view owns its fetch/render, so it gets its own file and the container keeps only the dispatch. `PullRequestDetail` → `Pr*Tab.tsx` (`PrInfoTab`/`PrDiffTab`/`PrChecksTab`/`PrCommitsTab`) is the model; the working-tree inspector likewise lives in `WorkingInspector`/`CommitInspector`, not one `RightPanel` file. |
 | One file holding **two unrelated** views under a single layout-slot name | **Split** | Two axes of change even when each view's internals are clean — a staging inspector and a commit-review inspector don't belong in one file. |
@@ -434,7 +437,7 @@ preference — instead of leaving a god-component or inventing a new abstraction
   hoisting three unrelated helpers into a `misc.ts`, satisfies the count and fails the review —
   as does a speculative `src/types/` folder. When a file is over the ceiling and no seam is
   visible, that *is* the finding: the module does more than its name admits, and naming the
-  pieces is the work. Extracting a genuinely separate concern — `repoSession.ts` /
+  pieces is the work. Extracting a genuinely separate concern — `repo/session.ts` /
   `repoRequests.ts` out of `repo.ts` — is the move to copy.
 - **Don't extract a one-off** into a "reusable" hook/component used once — that's
   abstraction-for-its-own-sake. Extract on the **second** real use, or immediately when it

@@ -5,7 +5,7 @@
 // `begin…` that increments it, and an `…IsCurrent` that compares — one per lane
 // of overlapping work (graph, open intent, repo session, metadata, worktrees,
 // remotes, reflog, the file-diff reconcile, the commit-agent message load).
-// `repoFileDiff.ts` even said so out loud: "same idiom as repoRequests.ts". An
+// `repo/fileDiff.ts` even said so out loud: "same idiom as repoRequests.ts". An
 // idiom, copied; not a module.
 //
 // A lease is that idiom with a name. Claim the lane before starting the work,

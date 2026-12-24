@@ -7,7 +7,7 @@
 
 import { BranchKind, type BranchInfo } from "@/lib/api";
 import { t } from "@/lib/i18n";
-import { shortName } from "@/lib/remoteBranches";
+import { shortName } from "@/lib/remotes/remoteBranches";
 import type { SuggestItem } from "@/components/ui/SuggestInput";
 
 export { shortName };

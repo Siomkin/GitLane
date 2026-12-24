@@ -9,7 +9,7 @@ import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { api } from "@/lib/api";
 import { CLONE_PROGRESS, type CloneProgress, cloneProgressSchema, listenTyped } from "@/lib/api";
 import { i18n } from "@/lib/i18n";
-import { detectRemoteUrl } from "@/lib/remotes";
+import { detectRemoteUrl } from "@/lib/remotes/remotes";
 import {
   canceledCloneCopy,
   type CloneErrorCopy,

@@ -6,7 +6,7 @@
 
 import type { ComponentType } from "react";
 import { ForgeKind } from "@/lib/api";
-import { FORGE_NAMES } from "@/lib/forgeHelp";
+import { FORGE_NAMES } from "@/lib/remotes/forgeHelp";
 import {
   AzureDevOpsIcon,
   BitbucketIcon,

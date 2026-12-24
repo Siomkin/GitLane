@@ -5,7 +5,7 @@
 
 import { useTranslation } from "react-i18next";
 import type { ForgeAuthStatus } from "@/lib/api";
-import { supportsPullRequestsViaForgeAuth } from "@/lib/forgeHelp";
+import { supportsPullRequestsViaForgeAuth } from "@/lib/remotes/forgeHelp";
 import type { StoredProviderToken } from "@/store/accounts";
 import { accountHandle, prSupportedFor } from "@/components/chrome/settings/accounts-panel/providers";
 

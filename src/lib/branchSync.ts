@@ -1,7 +1,7 @@
 import { BranchKind, headStateOf, type BranchInfo, type BranchSyncState, type RepoSummary } from "./api";
 import { t } from "./i18n";
-import { remoteNameForUpstream } from "./remoteAccounts";
-import { shortName } from "./remoteBranches";
+import { remoteNameForUpstream } from "./remotes/remoteAccounts";
+import { shortName } from "./remotes/remoteBranches";
 
 export interface CurrentBranchSyncView {
   label: string | null;

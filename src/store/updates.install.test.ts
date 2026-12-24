@@ -16,7 +16,7 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
 import { resolveText } from "@/lib/i18n";
 import type { Update } from "@/lib/updater";
 import { useRepo } from "./repo";
-import type { FileViewState } from "./repoTypes";
+import type { FileViewState } from "./repo/types";
 import { useUi } from "./ui";
 import { useUpdates } from "./updates";
 

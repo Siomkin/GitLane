@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { RefreshIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
-import { defaultRemoteName } from "@/lib/remoteAccounts";
+import { defaultRemoteName } from "@/lib/remotes/remoteAccounts";
 import { RemoteTagsProbeStatus } from "@/lib/tagRemoteStatus";
 import { focusRing } from "@/lib/ui";
 import { useRepo } from "@/store/repo";

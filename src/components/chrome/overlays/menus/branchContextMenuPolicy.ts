@@ -1,5 +1,5 @@
 import { BranchKind, type BranchInfo, type RemoteInfo, type RepoForge, type WorktreeInfo } from "@/lib/api";
-import { branchWebUrl } from "@/lib/forgeUrls";
+import { branchWebUrl } from "@/lib/remotes/forgeUrls";
 import { shouldPublishNamesake } from "@/lib/branchSync";
 import { findOtherBranchWorktree, type WorktreeRef } from "@/lib/graphActions";
 import {
@@ -10,7 +10,7 @@ import {
 import {
   remoteTrackingCheckoutCandidate,
   type RemoteCheckoutCandidate,
-} from "@/lib/remoteBranches";
+} from "@/lib/remotes/remoteBranches";
 
 export const MAIN_WORKTREE_DELETE_DISABLED_REASON = "Checked out in the main worktree.";
 

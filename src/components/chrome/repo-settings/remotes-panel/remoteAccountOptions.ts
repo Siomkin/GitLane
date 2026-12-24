@@ -10,8 +10,8 @@
 
 import { ForgeKind, type ForgeAuthStatus } from "@/lib/api";
 import { i18n } from "@/lib/i18n";
-import { effectiveRemoteInfo } from "@/lib/remoteForge";
-import { providerLabel, type RemoteProvider } from "@/lib/remotes";
+import { effectiveRemoteInfo } from "@/lib/remotes/remoteForge";
+import { providerLabel, type RemoteProvider } from "@/lib/remotes/remotes";
 import {
   accountMatchesRemoteHost,
   pickProviderTokenForHost,

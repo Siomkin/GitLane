@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { canCreatePullRequests } from "@/lib/forgeHelp";
+import { canCreatePullRequests } from "@/lib/remotes/forgeHelp";
 import { openExternalUrl } from "@/lib/openExternal";
 import {
   BranchIcon,

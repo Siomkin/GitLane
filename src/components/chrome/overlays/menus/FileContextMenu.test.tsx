@@ -5,7 +5,7 @@ import type { ExternalEditor } from "@/lib/api";
 import { useExternalEditors } from "@/store/externalEditors";
 import { useRepo } from "@/store/repo";
 import { useUi, fileMenuOf, FileMenuKind, MenuKind } from "@/store/ui";
-import { emptyChanges } from "@/store/repoTypes";
+import { emptyChanges } from "@/store/repo/types";
 import { FileContextMenu } from "./FileContextMenu";
 
 const invokeMock = vi.hoisted(() => vi.fn());

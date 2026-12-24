@@ -10,7 +10,7 @@ import {
   type GraphActionSpec,
   type GraphDropTarget,
 } from "@/lib/graphActions";
-import { remoteTrackingCheckoutCandidate } from "@/lib/remoteBranches";
+import { remoteTrackingCheckoutCandidate } from "@/lib/remotes/remoteBranches";
 import { isActiveWorktreePath, worktreeName } from "@/lib/worktrees";
 import type { WorktreeRebaseTarget } from "@/store/repo";
 import type { ConfirmRequest } from "@/store/ui";

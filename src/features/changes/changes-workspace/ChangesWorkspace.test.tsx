@@ -13,7 +13,7 @@ import type { FileChange, FileDiff, WorkingChanges } from "@/lib/api";
 import { DiffWhitespace } from "@/lib/ui";
 import { useRepo } from "@/store/repo";
 import { useUi, fileMenuOf, FileMenuKind } from "@/store/ui";
-import { emptyChanges } from "@/store/repoTypes";
+import { emptyChanges } from "@/store/repo/types";
 import { installMockResizeObserver } from "@/test/mockResizeObserver";
 import { ChangesWorkspace } from "./ChangesWorkspace";
 

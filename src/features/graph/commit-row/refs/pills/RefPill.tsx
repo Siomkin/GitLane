@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { RefKind, type RefLabel } from "@/lib/api";
 import { CheckoutBusyError, pendingMatchesLabel } from "@/lib/checkoutPending";
-import { remoteTrackingCheckoutCandidate } from "@/lib/remoteBranches";
+import { remoteTrackingCheckoutCandidate } from "@/lib/remotes/remoteBranches";
 import { splitRemoteRefName, TagRemoteStatus } from "@/lib/tagRemoteStatus";
 import { useRepo } from "@/store/repo";
 import { CloudIcon, CloudOffIcon, WarningIcon } from "@/components/ui/icons";

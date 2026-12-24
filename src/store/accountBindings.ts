@@ -1,12 +1,12 @@
 // Pure helpers for the repo-level PR-account binding. Since the gitcredentials
 // rework, per-REMOTE account choice lives in git itself (the https URL's
-// username — see lib/remotes.ts); localStorage only keeps which account the
+// username — see lib/remotes/remotes.ts); localStorage only keeps which account the
 // **PR API** talks as (not a git operation), in the pre-GL-129 v2 shape that
 // released builds already wrote. No Zustand, no IPC.
 
 import type { GithubAccountRef } from "@/lib/api";
 import { isRemoteLocator } from "@/lib/paths";
-import type { RemoteUrlInfo } from "@/lib/remotes";
+import type { RemoteUrlInfo } from "@/lib/remotes/remotes";
 import { pickProviderTokenForHost, readRemoteTokenChoice, type StoredProviderToken } from "./accountsStorage";
 
 export interface RepoAccountBindingV2 extends GithubAccountRef {

@@ -1,7 +1,7 @@
 // Pure helpers for the markdown Preview mode of the review surface: which blob
 // the rendered side comes from, and decoding its base64 payload to text.
 
-import { ChangeSource } from "@/store/repoTypes";
+import { ChangeSource } from "@/store/repo/types";
 import type { FileDiff } from "@/lib/api";
 import type { ContextSource } from "@/features/review/context-expand/useContextExpand";
 

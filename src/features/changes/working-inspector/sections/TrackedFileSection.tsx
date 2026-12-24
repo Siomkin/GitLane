@@ -3,9 +3,9 @@ import { useTranslation } from "react-i18next";
 import type { WorkingChanges } from "@/lib/api";
 import { TriStateCheckbox } from "@/components/ui/TriStateCheckbox";
 import { ChangedFileList, type FileListView } from "@/features/changes/file-list";
-import type { IncludeRow } from "@/features/changes/working-inspector/model/includeList";
+import type { IncludeRow } from "@/features/review/working-rows/includeList";
 import { useIncludeActions } from "@/features/changes/working-inspector/model/useIncludeActions";
-import type { WorkingChangeSource } from "@/store/repoTypes";
+import type { WorkingChangeSource } from "@/store/repo/types";
 import { FileSectionToggle } from "./FileSectionToggle";
 
 /** One collapsible section (`Tracked` or `Untracked`) in Staging-area view's

@@ -2,8 +2,8 @@ import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import type { RemoteInfo } from "@/lib/api";
 import { ForgeIcon } from "@/components/chrome/forges";
-import { effectiveRemoteInfo } from "@/lib/remoteForge";
-import { forgeKindForRemoteProvider, providerSupportsPrs } from "@/lib/remotes";
+import { effectiveRemoteInfo } from "@/lib/remotes/remoteForge";
+import { forgeKindForRemoteProvider, providerSupportsPrs } from "@/lib/remotes/remotes";
 
 /** Headline card for the default (fetch/upstream) remote — its host, the remote name, PR
  * capability, and the account derived from that remote's auth context. For a

@@ -8,7 +8,7 @@ export interface BranchWorktreeRef {
   /** Disambiguated directory label (see {@link worktreeName}). */
   name: string;
   /** That worktree holds uncommitted work — the pill trails an amber dot.
-   * Best-effort: false until the probe lands (see `repoWorktreeDirty.ts`). */
+   * Best-effort: false until the probe lands (see `repo/worktreeDirty.ts`). */
   dirty: boolean;
 }
 

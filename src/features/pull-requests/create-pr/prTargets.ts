@@ -17,8 +17,8 @@ import {
   shouldPublishNamesake,
 } from "@/lib/branchSync";
 import { PR_STATE, type PrSummary } from "@/lib/prs";
-import { remoteNameForUpstream } from "@/lib/remoteAccounts";
-import { shortName } from "@/lib/remoteBranches";
+import { remoteNameForUpstream } from "@/lib/remotes/remoteAccounts";
+import { shortName } from "@/lib/remotes/remoteBranches";
 
 /** How a row in the target map is drawn. */
 export const STACK_ROW_KIND = {

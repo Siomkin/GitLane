@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CommitNode } from "@/lib/api";
-import { ChangeSource } from "@/store/repoTypes";
+import { ChangeSource } from "@/store/repo/types";
 import { COMMIT_DIFF_ROUTE, type CommitDiffRoute } from "@/store/selection";
 import { reviewSideLabels } from "./reviewSideLabels";
 

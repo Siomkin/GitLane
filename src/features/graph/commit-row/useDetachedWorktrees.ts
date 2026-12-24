@@ -11,7 +11,7 @@ export interface DetachedWorktreeAt {
   headOid: string;
   isMain: boolean;
   /** The worktree holds uncommitted work — the pill trails an amber dot.
-   * Best-effort: false until the probe lands (see `repoWorktreeDirty.ts`). */
+   * Best-effort: false until the probe lands (see `repo/worktreeDirty.ts`). */
   dirty: boolean;
 }
 

@@ -16,7 +16,7 @@ import { useAccounts } from "@/store/accounts";
 import { appliedCommitSource, useIdentities } from "@/store/identities";
 import { selectCommitSource } from "@/lib/identities";
 import { profileInitials } from "@/lib/profiles";
-import { accountMatchesPrRemote } from "@/lib/prRemote";
+import { accountMatchesPrRemote } from "@/lib/remotes/prRemote";
 import { BitbucketIcon, CursorOriginIcon, ForgejoIcon, GitBranchIcon, GitHubIcon, GiteaIcon, GitLabIcon } from "@/components/ui/icons";
 import { repoLabel } from "@/lib/paths";
 

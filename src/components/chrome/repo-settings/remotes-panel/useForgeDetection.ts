@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ForgeKind, ForgeProbeResult } from "@/lib/api";
-import type { ForgeOverrideKey } from "@/lib/remoteForge";
+import type { ForgeOverrideKey } from "@/lib/remotes/remoteForge";
 import { isForgeOverrideKey } from "./remoteConfigDraft";
 
 export type ForgeProbeState =

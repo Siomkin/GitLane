@@ -6,8 +6,8 @@
 import { api, isCommandError, type GitTransportAuthRef, type GitTransportProvider } from "@/lib/api";
 import { friendlyGitError } from "@/lib/gitError";
 import { isRemoteLocator } from "@/lib/paths";
-import { remoteProviderFromOverride } from "@/lib/remoteForge";
-import { detectRemoteUrl } from "@/lib/remotes";
+import { remoteProviderFromOverride } from "@/lib/remotes/remoteForge";
+import { detectRemoteUrl } from "@/lib/remotes/remotes";
 import { resolveOpenProviderHost } from "@/store/accounts/prRemoteHosts";
 import { storeLinks } from "@/store/links";
 

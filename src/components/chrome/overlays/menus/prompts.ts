@@ -1,7 +1,7 @@
 import { BranchKind, type BranchInfo } from "@/lib/api";
 import { i18n } from "@/lib/i18n";
 import { validateBranchName } from "@/lib/refName";
-import type { RepoState } from "@/store/repoTypes";
+import type { RepoState } from "@/store/repo/types";
 import type { PromptRequest } from "@/store/ui";
 
 export type PromptFn = (req: PromptRequest) => void;

@@ -14,9 +14,9 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { AcpAgent } from "@/lib/api";
 import { useAcpAgents, selectInAppAgents } from "@/store/acpAgents";
-import { AgentActionControl } from "@/features/changes/agent-run/AgentActionControl";
-import { AgentRunStatus } from "@/features/changes/agent-run/AgentRunStatus";
-import { useAcpProgress, useElapsed, waitingStatus } from "@/features/changes/agent-run/agentRun";
+import { AgentActionControl } from "@/features/agents/agent-run/AgentActionControl";
+import { AgentRunStatus } from "@/features/agents/agent-run/AgentRunStatus";
+import { useAcpProgress, useElapsed, waitingStatus } from "@/features/agents/agent-run/agentRun";
 import { basename } from "@/lib/paths";
 import type { AiResolveRuns } from "./useAiResolveRuns";
 

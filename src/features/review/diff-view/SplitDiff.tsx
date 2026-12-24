@@ -5,9 +5,10 @@
 import { useMemo, type ReactNode } from "react";
 import type { DiffLine, FileDiff } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { numCell } from "@/lib/ui";
 import { languageForPath, type Language } from "@/lib/highlight";
 import { useUi } from "@/store/ui";
-import { LineStageButton, MONO, numCell, wordMarkColor } from "./DiffBody";
+import { LineStageButton, MONO, wordMarkColor } from "./DiffBody";
 import { DiffChromeRow } from "./rows/DiffChromeRow";
 import { DiffLineText } from "./rows/DiffLineText";
 import type { SplitSide } from "./model/reviewSideLabels";

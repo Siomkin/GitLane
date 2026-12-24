@@ -6,8 +6,8 @@
 // the keychain / helper, and only non-secret metadata comes back.
 
 import { api, type ForgeAuthProvider, type ForgeAuthStatus, type GitTransportAuthRef, type TokenProvider } from "@/lib/api";
-import { normalizeCredentialHost } from "@/lib/remoteForge";
-import { credentialScopePath, detectRemoteUrl, transportProviderForForgeAuth } from "@/lib/remotes";
+import { normalizeCredentialHost } from "@/lib/remotes/remoteForge";
+import { credentialScopePath, detectRemoteUrl, transportProviderForForgeAuth } from "@/lib/remotes/remotes";
 import {
   captureRepoMutationTarget,
   type RepoBindingKeyRead,

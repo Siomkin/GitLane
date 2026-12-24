@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import type { FileDiff } from "@/lib/api";
 import { useIsRemoteRepo } from "@/hooks/useIsRemoteRepo";
 import { useRepo } from "@/store/repo";
-import { ChangeSource, type SelectedFile } from "@/store/repoTypes";
+import { ChangeSource, type SelectedFile } from "@/store/repo/types";
 import { useWorkingTreeFilePresence } from "./useWorkingTreeFilePresence";
 
 export function useReviewEdit({

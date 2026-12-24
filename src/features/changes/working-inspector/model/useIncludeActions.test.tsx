@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { FileChange, WorkingChanges } from "@/lib/api";
 import { emptyAdvancedState } from "@/lib/advancedRepoState";
 import { useRepo } from "@/store/repo";
-import { includeRows } from "./includeList";
+import { includeRows } from "@/features/review/working-rows/includeList";
 import { useIncludeActions } from "./useIncludeActions";
 
 const f = (path: string, status: FileChange["status"] = "M"): FileChange => ({

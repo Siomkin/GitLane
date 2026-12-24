@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { basename, dirname } from "@/lib/paths";
 import type { OperationFile } from "@/store/repo";
-import { AgentSpinner } from "@/features/changes/agent-run/AgentSpinner";
+import { AgentSpinner } from "@/features/agents/agent-run/AgentSpinner";
 import type { AiRunState } from "./ai-resolve";
 import { CheckIcon } from "@/components/ui/icons";
 

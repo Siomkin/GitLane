@@ -6,7 +6,7 @@ import { RefKind, type RefLabel, type RepoSummary } from "@/lib/api";
 import { emptyIpcInvoke } from "@/test/ipcFixtures";
 import { useNotifications } from "@/store/notifications";
 import { useRepo } from "@/store/repo";
-import { emptyRemoteTags } from "@/store/repoTypes";
+import { emptyRemoteTags } from "@/store/repo/types";
 import { CombinedRefPill } from "./CombinedRefPill";
 import { RefPill } from "./RefPill";
 

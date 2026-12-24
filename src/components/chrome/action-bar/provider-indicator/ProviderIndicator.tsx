@@ -6,7 +6,7 @@ import { i18n } from "@/lib/i18n";
 import { focusRing } from "@/lib/ui";
 import { ForgeKind } from "@/lib/api";
 import type { RepoForge } from "@/lib/api";
-import { prCapabilities } from "@/lib/forgeHelp";
+import { prCapabilities } from "@/lib/remotes/forgeHelp";
 import type { RepoSettingsSection } from "@/store/ui";
 import { Popover, PopoverTrigger } from "@/components/ui/popover";
 import {

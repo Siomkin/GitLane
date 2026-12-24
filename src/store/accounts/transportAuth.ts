@@ -13,13 +13,13 @@ import {
   type GitlabGlabAuthRef,
 } from "@/lib/api";
 import { isRemoteLocator } from "@/lib/paths";
-import { remoteProviderFromOverride } from "@/lib/remoteForge";
+import { remoteProviderFromOverride } from "@/lib/remotes/remoteForge";
 import {
   detectRemoteUrl,
   forgeAuthProviderFor,
   transportProviderForForgeAuth,
   transportProviderForRemoteProvider,
-} from "@/lib/remotes";
+} from "@/lib/remotes/remotes";
 import { accountMatchesRemoteHost } from "@/store/accountBindings";
 import type { Account } from "@/store/accounts/ghAccounts";
 import { remoteHostsFor } from "@/store/accounts/prRemoteHosts";

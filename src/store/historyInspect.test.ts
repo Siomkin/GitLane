@@ -8,7 +8,7 @@ import { useRepo } from "./repo";
 import { useUi } from "./ui";
 import { beginPublishedRepoSession } from "./repoRequests";
 import type { FileBlame, FileDiff, FileHistoryPage, RepoSummary } from "@/lib/api";
-import type { FileHistoryState } from "./repoTypes";
+import type { FileHistoryState } from "./repo/types";
 
 const summary: RepoSummary = {
   path: "/repo",

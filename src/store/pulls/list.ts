@@ -4,7 +4,7 @@
 // numbers still exist.
 
 import { api, isCommandError } from "@/lib/api";
-import { prCapabilities, remotePullRequestsUnavailable } from "@/lib/forgeHelp";
+import { prCapabilities, remotePullRequestsUnavailable } from "@/lib/remotes/forgeHelp";
 import { t } from "@/lib/i18n";
 import { isRemoteLocator } from "@/lib/paths";
 import { summaryToPr } from "@/lib/prs";

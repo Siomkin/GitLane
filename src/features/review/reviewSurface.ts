@@ -1,4 +1,4 @@
-import { ChangeSource } from "@/store/repoTypes";
+import { ChangeSource } from "@/store/repo/types";
 
 /**
  * Shared review-note surface constructors — the single place the notes join key

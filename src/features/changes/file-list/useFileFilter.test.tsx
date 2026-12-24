@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, renderHook } from "@testing-library/react";
 import type { FileChange } from "@/lib/api";
 import { useUi } from "@/store/ui";
-import type { IncludeRow } from "@/features/changes/working-inspector/model/includeList";
+import type { IncludeRow } from "@/features/review/working-rows/includeList";
 import { filterFilesByName, useFileFilter } from "./useFileFilter";
 
 afterEach(() => useUi.setState({ menu: null }));

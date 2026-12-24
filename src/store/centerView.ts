@@ -17,8 +17,8 @@ import {
   type FileViewState,
   type SelectedFile,
   type WorkingChangeSource,
-} from "./repoTypes";
-import type { RepoDataState } from "./repoTypes/data";
+} from "./repo/types";
+import type { RepoDataState } from "./repo/types/data";
 import type { ViewRoutingSlice } from "./ui/viewRouting";
 
 export type CenterViewKey =

@@ -30,10 +30,10 @@ const DOM_TEST_TS = [
   "src/store/identities.test.ts",
   "src/store/notifications.test.ts",
   "src/store/providerToken.test.ts",
-  "src/store/repoMissing.test.ts",
-  "src/store/repoSectionFailures.test.ts",
-  "src/store/repoSession.test.ts",
-  "src/store/repoWorktreeFallback.test.ts",
+  "src/store/repo/missing.test.ts",
+  "src/store/repo/sectionFailures.test.ts",
+  "src/store/repo/session.test.ts",
+  "src/store/repo/worktreeFallback.test.ts",
 ];
 
 // Dedicated test config. When this file exists Vitest ignores `vite.config.ts`

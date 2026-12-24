@@ -63,7 +63,7 @@ pub fn account(provider: &str) -> Option<ForgeAccount> {
 }
 
 // NOTE: the set of providers handled here must stay in sync with
-// `FORGE_WHOAMI_PROVIDERS` in `src/lib/forgeHelp.ts`, which decides which providers the UI resolves an
+// `FORGE_WHOAMI_PROVIDERS` in `src/lib/remotes/forgeHelp.ts`, which decides which providers the UI resolves an
 // identity for. Adding a case here without updating that set means the identity
 // never loads in the panel.
 fn fetch_account(provider: &str) -> Option<ForgeAccount> {

@@ -5,7 +5,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { openExternalUrl } from "@/lib/openExternal";
-import { sshKeyHelp } from "@/lib/forgeHelp";
+import { sshKeyHelp } from "@/lib/remotes/forgeHelp";
 import { openGithubRemote } from "@/store/accounts/credentialChecks";
 import { linkCls } from "@/components/chrome/settings/accounts-panel/provider-connect/ui";
 import { MethodPanel, strongTextCls } from "@/components/chrome/settings/accounts-panel/provider-connect/methods";

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { selectVisiblePrs } from "@/lib/prs";
 import { headStateOf } from "@/lib/api";
-import { canCreatePullRequests } from "@/lib/forgeHelp";
+import { canCreatePullRequests } from "@/lib/remotes/forgeHelp";
 import { usePulls } from "@/store/pulls";
 import { useRepo } from "@/store/repo";
 import { useRemotePrWriter } from "@/hooks/useServerLogin";

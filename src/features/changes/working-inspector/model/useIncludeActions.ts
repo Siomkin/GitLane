@@ -11,8 +11,8 @@ import {
   rollupState,
   rowFiles,
   type IncludeRow,
-} from "./includeList";
-import { ChangeSource, type WorkingChangeSource } from "@/store/repoTypes";
+} from "@/features/review/working-rows/includeList";
+import { ChangeSource, type WorkingChangeSource } from "@/store/repo/types";
 
 /** Shared tri-state checkbox actions, dual-side write guards, dirty-draft
  * blocking, and source resolution for single-row working-change lists

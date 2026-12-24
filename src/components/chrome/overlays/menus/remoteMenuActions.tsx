@@ -1,6 +1,6 @@
 import type { RemoteInfo } from "@/lib/api";
 import { i18n } from "@/lib/i18n";
-import { isRedactedRemoteUrl } from "@/lib/remoteUrlRedaction";
+import { isRedactedRemoteUrl } from "@/lib/remotes/remoteUrlRedaction";
 import { CopyIcon, EditIcon, PlusIcon, SettingsIcon, TrashIcon } from "@/components/ui/icons";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { FileHistoryEntry } from "@/lib/api";
-import type { FileHistoryState } from "@/store/repoTypes";
+import type { FileHistoryState } from "@/store/repo/types";
 import { useRepo } from "@/store/repo";
 import { FileHistoryView } from "./file-history";
 import { BlameView } from "./BlameView";

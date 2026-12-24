@@ -4,7 +4,7 @@ import type { FileDiff } from "@/lib/api";
 import { ReviewFileSection } from "@/features/changes/changes-workspace/ReviewFileSection";
 import { DiffPane } from "@/features/history-inspect/DiffPane";
 import { useRepo } from "@/store/repo";
-import { emptyChanges } from "@/store/repoTypes";
+import { emptyChanges } from "@/store/repo/types";
 import { useUi } from "@/store/ui";
 import { emptyIpcInvoke } from "@/test/ipcFixtures";
 import { summary } from "@/test/repoFixtures";

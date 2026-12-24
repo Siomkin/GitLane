@@ -98,7 +98,7 @@ export const beginPublishedRepoSession = (): number => {
 // refresh can supersede the working-tree snapshot without cancelling a still
 // useful metadata read (and vice versa), while requests in the same lane are
 // strictly latest-started-wins. Callers combine these tokens with the published
-// repo session + path in repoGuards.ts, closing same-path close/reopen ABA races.
+// repo session + path in repo/guards.ts, closing same-path close/reopen ABA races.
 export const metadataRequests = requestLease();
 export const worktreeRequests = requestLease();
 export const remotesRequests = requestLease();
