@@ -172,6 +172,7 @@ pub fn move_branch_to_worktree(
     //    this applies cleanly in practice.
     if let Some(o) = &source_stash {
         progress("applySource");
+        let dest_note = dest_stash_note(dest_stash.as_deref());
         match run_git(to, &["stash", "apply", o]) {
             Ok(_) => applied.push(o.clone()),
             Err(_) if has_unmerged(to) => {
@@ -182,14 +183,14 @@ pub fn move_branch_to_worktree(
                     dest_label,
                     &applied,
                     o,
-                    "resolve the carried changes",
+                    &format!("resolve the carried changes{dest_note}"),
                 );
             }
             Err(_) => {
                 progress("finalize");
                 drop_all(to, &applied);
                 return Ok(format!(
-                    "Handed off {branch} to {dest_label}; the carried changes couldn't apply and are kept in a stash"
+                    "Handed off {branch} to {dest_label}; the carried changes couldn't apply and are kept in a stash{dest_note}"
                 ));
             }
         }
@@ -234,6 +235,16 @@ pub fn move_branch_to_worktree(
     })
 }
 
+/// Says where the destination's own changes are when the hand-off stops before
+/// re-applying them. They stay out of the carry marker on purpose: finishing a
+/// carry drops every stash it lists, and this one was never applied.
+fn dest_stash_note(dest_stash: Option<&str>) -> &'static str {
+    match dest_stash {
+        Some(_) => "; the destination's own changes are also kept in a stash",
+        None => "",
+    }
+}
+
 /// A carry step left unmerged entries: record every still-needed stash (the ones
 /// applied cleanly so far plus the conflicting one) in the handoff marker so the
 /// conflict workspace opens, `continue` can drop them once resolved, and `abort`
@@ -256,4 +267,18 @@ fn carry_conflict(
         head.as_deref().map(str::trim),
     )?;
     Ok(format!("Handed off {branch} to {dest_label} — {verb}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::dest_stash_note;
+
+    #[test]
+    fn only_a_stashed_destination_is_mentioned() {
+        assert_eq!(
+            dest_stash_note(Some("0123abc")),
+            "; the destination's own changes are also kept in a stash"
+        );
+        assert_eq!(dest_stash_note(None), "");
+    }
 }

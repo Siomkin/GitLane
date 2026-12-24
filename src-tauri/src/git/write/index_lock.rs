@@ -16,6 +16,8 @@ use std::{
 };
 
 use crate::git::types::IndexLockStatus;
+#[cfg(not(windows))]
+use crate::shell::TimedOutputError;
 
 use super::commondir_lock::{CommondirLocks, commondir_lock};
 
@@ -70,19 +72,37 @@ fn openers_probe(_path: &Path) -> Result<bool, String> {
 /// the lock is never offered as stale.
 #[cfg(not(windows))]
 fn openers_probe(path: &Path) -> Result<bool, String> {
-    let output = std::process::Command::new("lsof")
-        .arg("--")
-        .arg(path)
-        .output()
-        .map_err(|error| {
-            if error.kind() == std::io::ErrorKind::NotFound {
-                "Can't tell whether a process still has the index lock open (`lsof` is not \
-                 installed). Make sure no git process is running, then delete .git/index.lock."
-                    .to_string()
-            } else {
-                format!("Failed to check whether the index lock is in use: {error}")
-            }
-        })?;
+    let mut cmd = Command::new("lsof");
+    cmd.arg("--").arg(path);
+    lsof_finds_openers(cmd, GIT_PROBE_TIMEOUT)
+}
+
+/// Time-limited because the caller holds the repository's index write lock, and
+/// `lsof` can hang on an unresponsive network mount.
+#[cfg(not(windows))]
+fn lsof_finds_openers(lsof: Command, timeout: Duration) -> Result<bool, String> {
+    // Not `output_within`: it drops non-zero exits, and 1 is the usual answer.
+    let output = crate::shell::run_output_with_timeout(
+        lsof,
+        timeout,
+        GIT_PROBE_MAX_OUTPUT,
+        GIT_PROBE_MAX_OUTPUT,
+    )
+    .map_err(|error| match error {
+        TimedOutputError::Launch(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            "Can't tell whether a process still has the index lock open (`lsof` is not \
+             installed). Make sure no git process is running, then delete .git/index.lock."
+                .to_string()
+        }
+        TimedOutputError::Launch(error) | TimedOutputError::Read(error) => {
+            format!("Failed to check whether the index lock is in use: {error}")
+        }
+        TimedOutputError::TimedOut | TimedOutputError::StdoutTooLarge(_) => {
+            "Can't tell whether a process still has the index lock open (`lsof` did not finish). \
+             Make sure no git process is running, then delete .git/index.lock."
+                .to_string()
+        }
+    })?;
     // lsof exits 0 when at least one process has the file open, 1 when none.
     match output.status.code() {
         Some(0) => Ok(true),
@@ -529,6 +549,33 @@ mod tests {
         assert!(status.present);
         assert!(!status.stale);
         assert!(status.detail.contains("lsof"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_openers_check_reads_exit_codes_and_gives_up_on_a_hang() {
+        let sh = |script: &str| {
+            let mut cmd = Command::new("sh");
+            cmd.args(["-c", script]);
+            cmd
+        };
+        assert_eq!(
+            lsof_finds_openers(sh("exit 0"), GIT_PROBE_TIMEOUT),
+            Ok(true)
+        );
+        assert_eq!(
+            lsof_finds_openers(sh("exit 1"), GIT_PROBE_TIMEOUT),
+            Ok(false)
+        );
+
+        let missing = Command::new("gitlane-no-such-lsof");
+        let error = lsof_finds_openers(missing, GIT_PROBE_TIMEOUT).unwrap_err();
+        assert!(error.contains("not installed"), "{error}");
+
+        let started = std::time::Instant::now();
+        let error = lsof_finds_openers(sh("sleep 30"), Duration::from_millis(100)).unwrap_err();
+        assert!(error.contains("Can't tell"), "{error}");
+        assert!(started.elapsed() < Duration::from_secs(10));
     }
 
     /// Windows: the unlink itself is the openers probe — an open handle makes
