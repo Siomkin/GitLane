@@ -25,6 +25,8 @@ mod acp;
 #[cfg(feature = "desktop")]
 mod acp_agents;
 mod agent;
+// Shared with the agent build, whose `git::oauth` keeps a settings file too.
+mod app_data;
 #[cfg(feature = "desktop")]
 mod auth_providers;
 #[cfg(feature = "desktop")]
@@ -80,11 +82,6 @@ pub fn run_agent() {
 }
 
 #[cfg(feature = "desktop")]
-use terminal::TerminalState;
-#[cfg(feature = "desktop")]
-use watcher::WatcherState;
-
-#[cfg(feature = "desktop")]
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // If git spawned this binary as its GIT_ASKPASS helper (provider-token
@@ -130,8 +127,8 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .manage(launch_paths::LaunchPathsState::with_initial(initial_paths))
         .manage(launch_paths::restart_env())
-        .manage(WatcherState::default())
-        .manage(TerminalState::default())
+        .manage(watcher::WatcherState::default())
+        .manage(terminal::TerminalState::default())
         .manage(commands::repo::CloneState::default())
         .manage(commands::github::SignInState::default())
         .manage(commands::auth::OauthState::default())

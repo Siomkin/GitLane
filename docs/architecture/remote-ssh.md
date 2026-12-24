@@ -41,7 +41,8 @@ through `watcher.rs` with an `OnChange` callback in place of an `AppHandle`.
 - `forward.rs` — rewrites arguments and events.
 - `connections.rs` — keeps saved SSH connections (name, host, user, port, key file path,
   optional non-secret `env` variables and POSIX `sh` `initCommand`) in
-  `ssh-connections.json` in app data (written `0o600` on Unix), one per origin; a key file
+  `ssh-connections.json` in app data (written `0o600` on Unix), one per origin. A file that
+  cannot be read lists as empty, but saving and deleting refuse rather than overwrite it. A key file
   rides every `ssh` of that origin's connect as `-i … -o IdentitiesOnly=yes`.
 - `install.rs` — agent delivery: probe, download, verification with the updater key, upload
   to `~/.gitlane-server/<version>/`, and pruning. That directory is owner-only, and only an

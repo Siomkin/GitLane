@@ -9,7 +9,7 @@ use super::migrations::{
     default_description_instruction, deserialize_ai_actions, merge_draft_and_commit_instructions,
     migrate_ai_action_commands, migrate_legacy_instruction,
 };
-use super::{data_dir, write_atomically};
+use crate::app_data::{data_dir, write_atomically};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::fs;

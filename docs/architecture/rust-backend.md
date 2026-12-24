@@ -39,6 +39,9 @@ Supporting top-level modules:
 - `watcher/` — `notify`-based worktree + `.git` watcher (desktop emits Tauri events; agent uses an `OnChange` callback).
 - `shell/` — augmented `PATH` for macOS GUI launches + `timed.rs` process-group watchdog (`killpg`).
 - `redact/` — secret redaction applied once at the command boundary.
+- `app_data.rs` — app-data directory plus strict JSON reads and atomic, owner-only writes for the
+  settings files kept there. A store that edits its file reads it with `read_json(..)?`, so a
+  damaged file is never saved over.
 - `secrets.rs` — OS keychain wrapper (`keyring` + attribute-only macOS existence check via `keyring-core`) and `MemoryStore` for tests.
 - `auth_providers/`, `signing_keys.rs`, `terminal.rs`, `terminal_agents/`, `acp/`, `updater/`, `diagnostics.rs`.
 

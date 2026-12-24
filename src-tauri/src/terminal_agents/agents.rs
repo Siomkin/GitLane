@@ -2,7 +2,7 @@
 //! persisted [`AgentEntry`] subset, shipped presets, and load/save/reset.
 
 use super::probe::probe_available;
-use super::{data_dir, write_atomically};
+use crate::app_data::{data_dir, write_atomically};
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
