@@ -4,8 +4,7 @@
 use std::sync::{Arc, Mutex};
 
 use portable_pty::Child;
-
-use crate::events::SignInProgress;
+use serde::Serialize;
 
 /// Shared slot for the in-flight sign-in: the running child (so [`cancel_sign_in`]
 /// can kill it) plus a sticky `canceled` flag. The flag closes a race — a Cancel
@@ -29,6 +28,19 @@ pub type SignInSlot = Arc<Mutex<SignInSlotState>>;
 /// these must never log in release builds.
 pub(super) fn debug_log(args: std::fmt::Arguments<'_>) {
     crate::log::debug!("[signin] {args}");
+}
+
+/// The `github-signin-progress` payload. `code`/`url` are present only on the
+/// initial `"code"` step.
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct SignInProgress {
+    /// `"code"` | `"browser"` | `"authorized"`.
+    pub(crate) step: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) code: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) url: Option<String>,
 }
 
 /// Where the sign-in reports its milestones. The reader thread holds a clone, so

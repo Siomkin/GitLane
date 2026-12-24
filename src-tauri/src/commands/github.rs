@@ -29,7 +29,7 @@ pub async fn github_sign_in(
     // The sign-in's PTY reader thread reports milestones through this; forwarding
     // them to the webview is the command layer's job, so `git/` never sees Tauri.
     let progress: git::forge::SignInProgressSink =
-        std::sync::Arc::new(move |p: &crate::events::SignInProgress| {
+        std::sync::Arc::new(move |p: &git::forge::SignInProgress| {
             crate::events::emit(&app, crate::events::GITHUB_SIGNIN_PROGRESS, p.clone());
         });
     // Arm before scheduling, so a Cancel that lands while the worker is queued

@@ -20,4 +20,5 @@ mod slot;
 mod tests;
 
 pub use flow::{arm_sign_in, cancel_sign_in, sign_in_web};
+pub(crate) use slot::SignInProgress;
 pub use slot::{SignInProgressSink, SignInSlot};

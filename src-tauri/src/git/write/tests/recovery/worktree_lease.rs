@@ -319,7 +319,7 @@ fn preview_remove_worktree_lease_rejects_concurrent_prune() {
 fn worktree_removal_lease_reports_only_registration_loss_as_stale() {
     use crate::git::types::{CommandError, CommandErrorKind};
     use crate::git::write::error::WriteError;
-    use crate::git::write::worktree_removal_lease::validate_removal_lease;
+    use crate::git::write::worktrees::removal_lease::validate_removal_lease;
 
     let repo = TempRepo::new("wt-lease-capture-kind");
     repo.git_ok(&["init", "-q"]);

@@ -35,12 +35,12 @@
 //! runs around the push rather than inside it, so it applies whether the push
 //! succeeds, recovers here, or fails outright.
 
-use super::cli::{run_git, run_git_allow_exit_codes};
+use super::super::cli::{run_git, run_git_allow_exit_codes};
+use super::super::operands::short_oid;
 use super::empty_dirs;
-use super::operands::short_oid;
 
 /// A completed `git stash push`.
-pub(super) struct StashPush {
+pub(in crate::git::write) struct StashPush {
     /// Git's own output, or GitLane's account of the restore it had to finish.
     pub message: String,
     /// The stash commit this push created, when it created one.
@@ -72,7 +72,7 @@ impl StashPush {
 /// cleanup described in the module docs. `args` is the full argument list so
 /// callers keep control of their own flags (`-m <message>` for worktree
 /// handoff, plain `--include-untracked` for the Stash action).
-pub(super) fn push_stash(repo: &str, args: &[&str]) -> Result<StashPush, String> {
+pub(in crate::git::write) fn push_stash(repo: &str, args: &[&str]) -> Result<StashPush, String> {
     let before = stash_tip(repo)?;
     // Captured before anything is mutated, and put back below whatever the push
     // does — git's cleanup runs early enough to take these even on a push that

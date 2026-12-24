@@ -118,7 +118,31 @@ pub async fn open_path_in_editor(
     blocking(move || {
         let editor = crate::external_editors::find_editor(&app, &editor_id)?;
         let fallbacks = crate::external_editors::fallback_paths_for_command(&editor.command);
-        git::write::open_path::open_path_in_editor(&path, &file, &editor.command, fallbacks, line)
+        launch_in_editor(&path, &file, &editor.command, fallbacks, line)
     })
     .await
 }
+
+/// Resolve `file` through the guarded worktree lookup and launch the editor on
+/// exactly the paths it returned, directly rather than through a shell.
+#[cfg(feature = "desktop")]
+fn launch_in_editor(
+    repo: &str,
+    file: &str,
+    command_template: &str,
+    fallback_paths: &[&str],
+    line: Option<u32>,
+) -> Result<String, String> {
+    let (absolute, workdir) = git::write::open_path::editor_target(repo, file)?;
+    crate::external_editors::launch::launch_editor(
+        &workdir,
+        &absolute,
+        command_template,
+        fallback_paths,
+        line,
+    )?;
+    Ok(format!("Opened {}", absolute.display()))
+}
+
+#[cfg(all(test, feature = "desktop"))]
+mod tests;

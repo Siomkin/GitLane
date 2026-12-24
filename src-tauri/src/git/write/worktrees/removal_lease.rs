@@ -16,11 +16,12 @@ use sha2::{Digest, Sha256};
 use crate::git::types::{RemoveWorktreePreview, WorktreeDirtyState};
 use crate::git::worktree_fs::{WorktreeDirectoryIdentity, worktree_directory_identity};
 
-use super::cli::run_git_stdout;
-use super::error::WriteError;
-use super::operands::{ensure_operand, short_oid};
-use super::state_lease::{hash_field, hash_os};
-use super::worktrees::{ignored_record_count, is_porcelain_record, registered_worktree};
+use super::super::cli::run_git_stdout;
+use super::super::error::WriteError;
+use super::super::operands::{ensure_operand, short_oid};
+use super::super::state_lease::{hash_field, hash_os};
+use super::dirty::{ignored_record_count, is_porcelain_record};
+use super::lookup::registered_worktree;
 
 const TOKEN_PREFIX: &str = "v1:";
 const HASH_DOMAIN: &[u8] = b"gitlane-worktree-removal-v1\0";
@@ -38,7 +39,7 @@ struct DirtyCapture {
     untracked: u32,
 }
 
-pub(super) struct RemovalLeaseSnapshot {
+pub(in crate::git::write) struct RemovalLeaseSnapshot {
     pub expected_state: String,
     /// The canonical registered workdir this lease was taken over — the *only*
     /// path a removal may hand to git. The client-supplied pathname is not
@@ -347,7 +348,7 @@ pub fn preview_remove_worktree(
 
 /// Re-capture and compare the lease. On match, returns whether the server must
 /// force (`dirty || locked`).
-pub(super) fn validate_removal_lease(
+pub(in crate::git::write) fn validate_removal_lease(
     repo: &str,
     worktree_path: &str,
     expected_state: &str,

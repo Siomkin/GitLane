@@ -89,11 +89,8 @@ pub fn remove_worktree(
     // — an accepted residual TOCTOU: git offers no atomic compare-and-remove, so
     // validation can only be a precondition. The combined path stays unforced,
     // which leaves git itself rechecking dirtiness and locks there.
-    let snapshot = super::super::worktree_removal_lease::validate_removal_lease(
-        repo,
-        worktree_path,
-        expected_state,
-    )?;
+    let snapshot =
+        super::removal_lease::validate_removal_lease(repo, worktree_path, expected_state)?;
     // Force flags come only from the matched lease — never a post-match lock
     // re-read that could escalate beyond what the confirm disclosed.
     remove_worktree_validated(
@@ -120,7 +117,7 @@ fn remove_worktree_validated(
     force: bool,
     locked: bool,
 ) -> Result<(), String> {
-    let operand = super::super::worktree_removal_lease::workdir_operand(workdir)?;
+    let operand = super::removal_lease::workdir_operand(workdir)?;
     let mut args = vec!["worktree", "remove"];
     if force {
         args.push("--force");
@@ -147,11 +144,7 @@ fn revalidate_then_remove(
     worktree_path: &str,
     expected_state: &str,
 ) -> Result<(), String> {
-    let lease = super::super::worktree_removal_lease::validate_removal_lease(
-        repo,
-        worktree_path,
-        expected_state,
-    )?;
+    let lease = super::removal_lease::validate_removal_lease(repo, worktree_path, expected_state)?;
     if lease.requires_force {
         return Err(COMBINED_FORCE_REFUSAL.into());
     }
@@ -232,11 +225,8 @@ pub fn delete_branch_with_worktree(
 
     // Validate the worktree lease before preparing the branch deletion so a
     // stale confirm cannot start a ref transaction against drifted contents.
-    let worktree_lease = super::super::worktree_removal_lease::validate_removal_lease(
-        repo,
-        from_worktree_path,
-        expected_state,
-    )?;
+    let worktree_lease =
+        super::removal_lease::validate_removal_lease(repo, from_worktree_path, expected_state)?;
     if worktree_lease.requires_force {
         return Err(COMBINED_FORCE_REFUSAL.into());
     }

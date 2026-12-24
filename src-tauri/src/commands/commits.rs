@@ -154,5 +154,5 @@ pub async fn stash_rename(
     oid: String,
     message: String,
 ) -> Result<String, CommandError> {
-    blocking(move || git::write::stash_rename::stash_rename(&path, &oid, &message)).await
+    blocking(move || git::write::stashes::rename::stash_rename(&path, &oid, &message)).await
 }

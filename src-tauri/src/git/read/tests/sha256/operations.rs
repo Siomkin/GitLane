@@ -11,7 +11,7 @@ use crate::git::write::conflict_resolution::{
     accept_conflict_side, continue_operation, resolve_conflict_file,
 };
 use crate::git::write::history::{merge_into, step_merge_history};
-use crate::git::write::stash_rename::stash_rename;
+use crate::git::write::stashes::rename::stash_rename;
 use crate::git::write::stashes::{stash_expected, stash_list, stash_pop_onto};
 
 fn commit_file(repo: &TempRepo, file: &str, content: &str, message: &str) -> String {

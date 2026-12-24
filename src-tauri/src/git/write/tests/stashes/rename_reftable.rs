@@ -1,6 +1,6 @@
 //! Renaming a stash where refs live in reftable, without a reflog file.
 
-use crate::git::write::stash_rename::stash_rename;
+use crate::git::write::stashes::rename::stash_rename;
 
 use super::super::support::*;
 

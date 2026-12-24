@@ -47,7 +47,8 @@ Supporting top-level modules:
 Nothing under `src-tauri/src/git/` may reference `tauri::` or `AppHandle` (enforced by
 `commands/registration_tests/tauri_free_core.rs`). Pass `&Path` for app-data directories and
 `&dyn Fn(&Payload)` (or `Arc<dyn Fn + Send + Sync>`) for progress callbacks; `commands/`
-adapts those to `AppHandle` and `events::emit`.
+adapts those to `AppHandle` and `events::emit`. The same test rejects references from `git/`
+up to the modules built on it (`commands`, `events`, `external_editors`, `remote`, `agent`, …).
 
 ## Key architectural patterns
 
@@ -56,6 +57,7 @@ adapts those to `AppHandle` and `events::emit`.
   Gitea, and Forgejo/Codeberg) expose a stable `foo.rs` facade over `foo/` submodules, keeping
   shared data types in the parent so children see them without widening visibility. `write.rs`
   is module declarations only — callers name the owning module (e.g. `git::write::branches::*`).
+  Stash work lives under `write/stashes/`; the Worktree Removal Lease under `write/worktrees/`.
 - **Capability-scoped worktree I/O:** File viewer/editor paths go through `git/worktree_fs/`
   backed by `cap-std` / `cap-fs-ext`, refusing symlinks on every component so a repo cannot
   escape its root.

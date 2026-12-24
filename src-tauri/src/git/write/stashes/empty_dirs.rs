@@ -26,7 +26,7 @@
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 
-use super::cli::run_git_stdout_raw;
+use super::super::cli::run_git_stdout_raw;
 
 /// How deep to walk an untracked directory looking for file-free subtrees. Deep
 /// enough for any real layout, shallow enough that a pathological tree (or a

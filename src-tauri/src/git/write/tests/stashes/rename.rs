@@ -1,6 +1,6 @@
 //! Renaming stashes via `stash_rename`.
 
-use crate::git::write::stash_rename::{drop_stash_entry_atomically, stash_rename};
+use crate::git::write::stashes::rename::{drop_stash_entry_atomically, stash_rename};
 
 use super::super::support::*;
 

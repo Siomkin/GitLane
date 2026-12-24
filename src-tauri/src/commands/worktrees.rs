@@ -149,7 +149,7 @@ pub async fn preview_remove_worktree(
     worktree_path: String,
 ) -> Result<git::types::RemoveWorktreePreview, CommandError> {
     blocking(move || {
-        git::write::worktree_removal_lease::preview_remove_worktree(&path, &worktree_path)
+        git::write::worktrees::removal_lease::preview_remove_worktree(&path, &worktree_path)
     })
     .await
 }
