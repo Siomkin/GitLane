@@ -107,7 +107,9 @@ export function moveItem<T>(list: T[], from: number, to: number): T[] {
 
 /** Build the list safe to persist immediately: omits newly-added rows that have
  *  not yet been committed via Done (except `commitId`), and falls back to the
- *  last-saved copy for any other row whose in-progress edit is invalid. */
+ *  last-saved copy of any other row still being edited, so toggling or moving
+ *  one row cannot commit a half-typed name in another. `enabled` is kept: the
+ *  switch writes immediately. */
 export function buildPersistableEditors(
   draft: readonly ExternalEditor[],
   saved: readonly ExternalEditor[],
@@ -123,9 +125,9 @@ export function buildPersistableEditors(
       continue;
     }
     if (unsavedIds.has(editor.id)) continue;
-    if (editingIds.has(editor.id) && !isEditorValid(editor)) {
+    if (editingIds.has(editor.id)) {
       const prior = savedById.get(editor.id);
-      if (prior) result.push(prior);
+      if (prior) result.push({ ...prior, enabled: editor.enabled });
       continue;
     }
     result.push(editor);

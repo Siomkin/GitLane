@@ -306,6 +306,22 @@ describe("RangeSelectionInspector", () => {
     expect(probe).toHaveBeenCalledWith("c3", "src/app.ts");
   });
 
+  it("opens no menu when the inspector closed while the restore probe was running", async () => {
+    const user = userEvent.setup();
+    let settle!: (restorable: boolean) => void;
+    const probe = vi.fn(() => new Promise<boolean>((done) => (settle = done)));
+    useRepo.setState({ commitPathIsRestorable: probe });
+    const { unmount } = render(<RangeSelectionInspector base="c0" head="c3" />);
+    await waitFor(() => expect(screen.getByText("app.ts")).toBeInTheDocument());
+
+    await user.pointer({ keys: "[MouseRight>]", target: screen.getByText("app.ts") });
+    expect(probe).toHaveBeenCalled();
+    unmount();
+    await act(async () => settle(true));
+
+    expect(useUi.getState().menu).toBeNull();
+  });
+
   it("toggles an open range file diff closed on re-click and opens when covered by another view", async () => {
     const user = userEvent.setup();
     invokeMock.mockImplementation(async (command: string) =>

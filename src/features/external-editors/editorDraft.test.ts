@@ -183,4 +183,21 @@ describe("buildPersistableEditors", () => {
     const committingNew = buildPersistableEditors(draft, saved, unsaved, editing, "new-ready");
     expect(committingNew.map((e) => e.id)).toEqual(["vscode", "zed", "new-ready"]);
   });
+
+  it("keeps a valid in-progress edit off disk while another row is written", () => {
+    const saved = [editor({ id: "vscode", name: "VS Code" }), editor({ id: "zed" })];
+    const draft = [
+      editor({ id: "vscode", name: "VS C", enabled: false }),
+      editor({ id: "zed", enabled: false }),
+    ];
+    const editing = new Set(["vscode"]);
+
+    expect(
+      buildPersistableEditors(draft, saved, new Set(), editing).map((e) => [e.name, e.enabled]),
+    ).toEqual([
+      ["VS Code", false],
+      ["zed", false],
+    ]);
+    expect(buildPersistableEditors(draft, saved, new Set(), editing, "vscode")[0].name).toBe("VS C");
+  });
 });
