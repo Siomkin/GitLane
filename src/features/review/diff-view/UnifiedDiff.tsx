@@ -1,22 +1,18 @@
-import { useMemo, useRef } from "react";
-import { useTranslation } from "react-i18next";
+import { useMemo } from "react";
 import type { FileDiff } from "@/lib/api";
 import { languageForPath } from "@/lib/highlight";
 import { useUi } from "@/store/ui";
-import { ContextFoldRow } from "@/features/review/context-expand/ContextFoldRow";
 import { UnifiedLine } from "./DiffBody";
-import { DiffRunHeader } from "./rows/DiffRunHeader";
-import { HunkCardHeader } from "./rows/HunkCardHeader";
+import { DiffChromeRow } from "./rows/DiffChromeRow";
 import { buildLineMeta, useLineComments } from "@/features/review/comments";
-import { spliceUnifiedContextRows } from "@/features/review/context-expand/contextExpand";
-import { currentHeaderIndex, flattenUnified, labelRuns } from "./model/diffRows";
 import { unifiedTones } from "./model/diffTones";
-import { hunkBody, hunkStaging, type HunkActionApi } from "@/features/review/hunkActions";
+import { hunkStaging, type HunkActionApi } from "@/features/review/hunkActions";
 import { ChangeMinimap } from "./ChangeMinimap";
-import { findUnifiedFocusRow, focusScrollKey, type HunkFocusTarget } from "@/features/review/diff-hunk-nav";
+import type { HunkFocusTarget } from "@/features/review/diff-hunk-nav";
 import { VirtualDiffList } from "./virtual-list/VirtualDiffList";
 import { GUTTER_WIDTH, type DiffGutter } from "./SplitDiff";
-import { useContextExpand, type ContextSource } from "@/features/review/context-expand/useContextExpand";
+import type { ContextSource } from "@/features/review/context-expand/useContextExpand";
+import { UNIFIED_LAYOUT, useDiffRows } from "./useDiffRows";
 import { markKey, wordMarks } from "./model/wordMarks";
 
 export function UnifiedDiff({
@@ -48,24 +44,14 @@ export function UnifiedDiff({
   /** Which side to read hidden context lines from. */
   contextSource?: ContextSource;
 }) {
-  const { t } = useTranslation("review");
   const lang = languageForPath(file.path);
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const { gaps, expansions, fileLines, loadingGapId, unavailable, onExpand } = useContextExpand({
+  const { listProps, currentHeader, onExpand } = useDiffRows(UNIFIED_LAYOUT, {
     file,
-    enabled: !hideHunkHeaders,
+    focus,
+    hideHunkHeaders,
     repoPath,
-    source: contextSource,
-    scrollRef,
-    rowHeight: 22,
+    contextSource,
   });
-  const rows = useMemo(() => {
-    const all = flattenUnified(file.hunks);
-    if (hideHunkHeaders) return labelRuns(all);
-    return spliceUnifiedContextRows(all, gaps, expansions, fileLines, loadingGapId, unavailable);
-  }, [file.hunks, hideHunkHeaders, gaps, expansions, fileLines, loadingGapId, unavailable]);
-  const focusIndex = focus ? findUnifiedFocusRow(rows, focus) : null;
-  const currentHeader = currentHeaderIndex(rows, focusIndex);
   const diffWhitespace = useUi((s) => s.diffWhitespace);
   const tones = useMemo(() => unifiedTones(file.hunks), [file.hunks]);
   const marks = useMemo(() => wordMarks(file.hunks, diffWhitespace), [file.hunks, diffWhitespace]);
@@ -76,46 +62,20 @@ export function UnifiedDiff({
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="relative min-h-0 flex-1">
         <VirtualDiffList
-          rows={rows}
-          getKey={(row) => row.key}
+          {...listProps}
           testId="review-unified-scroll"
-          scrollToIndex={focusIndex}
-          scrollToKey={focusScrollKey(focus)}
-          scrollElementRef={scrollRef}
           renderRow={(row, index) =>
-            row.kind === "fold" ? (
-              <ContextFoldRow
-                gap={row.gap}
-                expansion={row.expansion}
-                loading={row.loading}
-                unavailable={row.unavailable}
-                onExpand={onExpand}
-              />
-            ) : row.kind === "expanded" ? (
+            row.kind === "expanded" ? (
               <UnifiedLine line={row.line} lang={lang} dimContext />
-            ) : row.kind === "header" ? (
-              <HunkCardHeader
-                header={row.header}
-                add={row.add}
-                del={row.del}
-                position={
-                  index === currentHeader
-                    ? (focusLabel ?? t("diff.hunkPosition", { current: row.hunkIndex + 1, total: file.hunks.length }))
-                    : null
-                }
-                stage={
-                  hunkAction
-                    ? {
-                        mode,
-                        onClick: () =>
-                          hunkAction.onApply(row.hunkIndex, row.header, hunkBody(file.hunks[row.hunkIndex])),
-                        disabledReason: unavailableReason,
-                      }
-                    : null
-                }
+            ) : row.kind !== "line" ? (
+              <DiffChromeRow
+                row={row}
+                hunks={file.hunks}
+                current={index === currentHeader}
+                focusLabel={focusLabel}
+                onExpand={onExpand}
+                staging={hunkAction && { action: hunkAction, mode, disabledReason: unavailableReason }}
               />
-            ) : row.kind === "run-header" ? (
-              <DiffRunHeader run={row} current={index === currentHeader} />
             ) : gutter ? (
               <div className="flex">
                 <div className="flex flex-none items-center justify-center" style={{ width: GUTTER_WIDTH }}>

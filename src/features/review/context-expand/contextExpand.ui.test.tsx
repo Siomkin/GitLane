@@ -318,7 +318,6 @@ describe("Stepped context expansion in UnifiedDiff and SplitDiff", () => {
       <>
         <InspectHeader mode="compare" title="Compare" isBinary={false} onBack={() => {}} />
         <VirtualUnifiedDiffBody
-          hunks={file.hunks}
           file={file}
           repoPath="/repo"
           contextSource="commit"
