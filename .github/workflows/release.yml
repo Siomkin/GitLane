@@ -645,22 +645,6 @@ jobs:
           VERSION="$version" perl -0777 -i -pe 's/^version = "[^"]+"/version = "$ENV{VERSION}"/m or die "no version line\n"' src-tauri/Cargo.toml
           grep -m1 '^version = ' src-tauri/Cargo.toml | grep -qx "version = \"${version}\""
 
-      # Cache the musl agent's Cargo registry and target dir across releases on
-      # ephemeral GitHub-hosted Linux runners (otherwise every tag rebuilds
-      # libgit2-sys, rustls, aws-lc-sys, tokio, etc. from scratch on both arches).
-      - name: Cache Linux agent Cargo build
-        if: startsWith(matrix.target, 'linux-')
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.cache/gitlane-agent-cargo/registry/index
-            ~/.cache/gitlane-agent-cargo/registry/cache
-            ~/.cache/gitlane-agent-cargo/git/db
-            src-tauri/target-agent
-          key: agent-musl-${{ matrix.target }}-${{ hashFiles('.github/agent-build/Dockerfile') }}-${{ hashFiles('src-tauri/Cargo.lock') }}
-          restore-keys: |
-            agent-musl-${{ matrix.target }}-${{ hashFiles('.github/agent-build/Dockerfile') }}-
-
       # The image is named once, in .github/agent-build/Dockerfile, pinned by
       # its multi-arch index digest so a moved tag cannot change the signed
       # agent. Its Rust must be the one rust-toolchain.toml pins: in an image
@@ -675,18 +659,8 @@ jobs:
             echo "::error::Could not read the agent build image or the pinned toolchain."
             exit 1
           fi
-          mkdir -p "$HOME/.cache/gitlane-agent-cargo" "$PWD/src-tauri/target-agent"
-          # Run as the host UID/GID so cached registry and target files stay
-          # readable/cleanable by actions/cache and post-job workspace cleanup.
-          docker run --rm \
-            -u "$(id -u):$(id -g)" \
-            -v "$PWD/src-tauri:/work/src-tauri" \
-            -v "$HOME/.cache/gitlane-agent-cargo:/work/cargo-home" \
-            -w /work/src-tauri \
-            -e HOME=/tmp \
-            -e CARGO_HOME=/work/cargo-home \
-            -e RUSTUP_TOOLCHAIN="$toolchain" \
-            -e CARGO_TARGET_DIR=/work/src-tauri/target-agent \
+          docker run --rm -v "$PWD/src-tauri:/work/src-tauri" -w /work/src-tauri \
+            -e RUSTUP_TOOLCHAIN="$toolchain" -e CARGO_TARGET_DIR=/work/src-tauri/target-agent \
             "$image" sh -c '
               if [ "$RUST_VERSION" != "$RUSTUP_TOOLCHAIN" ]; then
                 echo "::error::The agent build image has Rust $RUST_VERSION but rust-toolchain.toml pins $RUSTUP_TOOLCHAIN. Update .github/agent-build/Dockerfile."
