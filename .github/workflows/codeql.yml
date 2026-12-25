@@ -17,10 +17,11 @@ on:
   workflow_dispatch:
 
 concurrency:
-  # Scheduled and manual scans get their own lanes and always finish. A newer
-  # push to latest cancels the older push's scan: the newer commit contains it.
-  group: codeql-${{ github.event.pull_request.number || format('{0}-{1}', github.event_name, github.ref) }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
+  # Only a newer push to the same PR cancels a running scan. Each push to latest
+  # gets its own lane: it scans only the languages that push touched, so a
+  # docs-only merge must not cancel the Rust scan of the merge before it.
+  group: codeql-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
