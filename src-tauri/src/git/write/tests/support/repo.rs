@@ -52,12 +52,12 @@ impl Drop for TempRepo {
     }
 }
 
-/// Fast-path common hermetic test setup commands (`init`, `config`, `remote add`,
-/// `add`, simple `commit`, `branch`) through in-process `git2` to avoid spawning
-/// a subprocess per setup step. Returns `false` for anything non-trivial (e.g.
-/// SHA-256 repos, flags, hooks, merges, worktrees) so `git_ok` falls back to the
-/// real `git` binary transparently.
-pub(in crate::git::write::tests) fn try_git2_setup(dir: &std::path::Path, args: &[&str]) -> bool {
+/// Run `init`, `config` and `remote add` in-process: together they are most of
+/// the setup spawns, and git2 matches the CLI for these exact forms. Returns
+/// `false` for everything else so the caller runs real `git`. Do not add
+/// `commit`, `add`, `checkout` or `branch`: git2 skips hooks and filters, and
+/// allows empty commits and ignored files that `git` refuses.
+fn try_git2_setup(dir: &std::path::Path, args: &[&str]) -> bool {
     match args {
         ["init", "-q"] => {
             let mut opts = git2::RepositoryInitOptions::new();
@@ -84,155 +84,8 @@ pub(in crate::git::write::tests) fn try_git2_setup(dir: &std::path::Path, args: 
             };
             repo.remote(name, url).is_ok()
         }
-        ["branch", name] if !name.starts_with('-') => {
-            let Ok(repo) = git2::Repository::open(dir) else {
-                return false;
-            };
-            let Ok(head) = repo.head() else {
-                return false;
-            };
-            let Ok(commit) = head.peel_to_commit() else {
-                return false;
-            };
-            repo.branch(name, &commit, false).is_ok()
-        }
-        ["branch", "-M", name] if !name.starts_with('-') => {
-            let Ok(repo) = git2::Repository::open(dir) else {
-                return false;
-            };
-            let Ok(head) = repo.head() else {
-                return false;
-            };
-            let Ok(commit) = head.peel_to_commit() else {
-                return false;
-            };
-            let target = format!("refs/heads/{name}");
-            repo.branch(name, &commit, true).is_ok() && repo.set_head(&target).is_ok()
-        }
-        ["checkout", "-q", "-b", branch] if !branch.starts_with('-') => {
-            git2_checkout_new_branch(dir, branch, None)
-        }
-        ["checkout", "-q", "-b", branch, start]
-            if !branch.starts_with('-') && !start.starts_with('-') =>
-        {
-            git2_checkout_new_branch(dir, branch, Some(start))
-        }
-        ["checkout", "-q", branch] if !branch.starts_with('-') => {
-            let Ok(repo) = git2::Repository::open(dir) else {
-                return false;
-            };
-            if repo.state() != git2::RepositoryState::Clean {
-                return false;
-            }
-            let refname = format!("refs/heads/{branch}");
-            let Ok(obj) = repo.revparse_single(&refname) else {
-                return false;
-            };
-            repo.checkout_tree(&obj, None).is_ok() && repo.set_head(&refname).is_ok()
-        }
-        ["add", path] if !path.starts_with('-') && *path != "." && !path.contains('*') => {
-            let Ok(repo) = git2::Repository::open(dir) else {
-                return false;
-            };
-            let Ok(mut index) = repo.index() else {
-                return false;
-            };
-            index.add_path(std::path::Path::new(path)).is_ok() && index.write().is_ok()
-        }
-        ["add", "."] => {
-            let Ok(repo) = git2::Repository::open(dir) else {
-                return false;
-            };
-            let Ok(mut index) = repo.index() else {
-                return false;
-            };
-            index
-                .add_all(["*"], git2::IndexAddOption::DEFAULT, None)
-                .is_ok()
-                && index.write().is_ok()
-        }
-        ["commit", "-q", "-m", msg] | ["commit", "-qm", msg] => git2_commit_index(dir, msg, false),
-        ["commit", "-q", "-a", "-m", msg]
-        | ["commit", "-q", "-am", msg]
-        | ["commit", "-qam", msg] => git2_commit_index(dir, msg, true),
         _ => false,
     }
-}
-
-fn git2_commit_index(dir: &std::path::Path, msg: &str, update_tracked: bool) -> bool {
-    let Ok(repo) = git2::Repository::open(dir) else {
-        return false;
-    };
-    // Keep hooks, merges, rebases, and GPG signing on the real `git` CLI.
-    if repo.state() != git2::RepositoryState::Clean {
-        return false;
-    }
-    let Ok(cfg) = repo.config() else {
-        return false;
-    };
-    if cfg.get_bool("commit.gpgsign").unwrap_or(false) {
-        return false;
-    }
-    let Ok(mut index) = repo.index() else {
-        return false;
-    };
-    if update_tracked && index.update_all(["*"], None).is_err() {
-        return false;
-    }
-    let Ok(tree_id) = index.write_tree() else {
-        return false;
-    };
-    if index.write().is_err() {
-        return false;
-    }
-    let Ok(tree) = repo.find_tree(tree_id) else {
-        return false;
-    };
-    let sig = match repo.signature() {
-        Ok(s) => s,
-        Err(_) => match git2::Signature::now("GitLane Test", "gitlane@example.test") {
-            Ok(s) => s,
-            Err(_) => return false,
-        },
-    };
-    let parent_commit = repo.head().ok().and_then(|h| h.peel_to_commit().ok());
-    let parents: Vec<&git2::Commit<'_>> = parent_commit.iter().collect();
-    repo.commit(Some("HEAD"), &sig, &sig, msg, &tree, &parents)
-        .is_ok()
-}
-
-fn git2_checkout_new_branch(dir: &std::path::Path, branch: &str, start: Option<&str>) -> bool {
-    let Ok(repo) = git2::Repository::open(dir) else {
-        return false;
-    };
-    if repo.state() != git2::RepositoryState::Clean {
-        return false;
-    }
-    let commit = match start {
-        Some(spec) => {
-            let Ok(obj) = repo.revparse_single(spec) else {
-                return false;
-            };
-            let Ok(c) = obj.peel_to_commit() else {
-                return false;
-            };
-            c
-        }
-        None => {
-            let Ok(head) = repo.head() else {
-                return false;
-            };
-            let Ok(c) = head.peel_to_commit() else {
-                return false;
-            };
-            c
-        }
-    };
-    if start.is_some() && repo.checkout_tree(commit.as_object(), None).is_err() {
-        return false;
-    }
-    let refname = format!("refs/heads/{branch}");
-    repo.branch(branch, &commit, false).is_ok() && repo.set_head(&refname).is_ok()
 }
 
 pub(in crate::git::write::tests) fn git2_init_configured(
