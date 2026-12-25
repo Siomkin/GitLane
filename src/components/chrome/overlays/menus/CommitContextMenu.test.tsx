@@ -341,7 +341,7 @@ describe("CommitContextMenu (single commit)", () => {
     commits[0] = node("c1abcdef", 0, ["c2abcdef"], { refs: [{ name: "origin/main", kind: "remote" }] });
     useRepo.setState({
       graph: graphOf(commits),
-      forge: { hasRemote: true, kind: "github", forge: "GitHub", host: "github.com", webUrl: "https://github.com/o/r" },
+      remotes: [{ name: "origin", fetchUrl: "https://github.com/o/r.git", pushUrl: "https://github.com/o/r.git", isDefault: true, webUrl: "https://github.com/o/r" }],
     });
     openSingle("c2abcdef");
     render(<CommitContextMenu />);
@@ -351,7 +351,7 @@ describe("CommitContextMenu (single commit)", () => {
 
   it("hides the forge affordance for an unpushed commit", () => {
     useRepo.setState({
-      forge: { hasRemote: true, kind: "github", forge: "GitHub", host: "github.com", webUrl: "https://github.com/o/r" },
+      remotes: [{ name: "origin", fetchUrl: "https://github.com/o/r.git", pushUrl: "https://github.com/o/r.git", isDefault: true, webUrl: "https://github.com/o/r" }],
     });
     openSingle("c2abcdef"); // default chain has no remote refs → unpushed
     render(<CommitContextMenu />);

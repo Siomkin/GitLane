@@ -1,12 +1,13 @@
-import type { RepoForge, RepoGraph } from "@/lib/api";
-import { commitWebUrl } from "@/lib/remotes/forgeUrls";
+import type { RemoteInfo, RepoGraph } from "@/lib/api";
+import { commitWebUrl, forgeOfRemote } from "@/lib/remotes/forgeUrls";
+import { defaultRemote, remoteNameForUpstream } from "@/lib/remotes/remoteAccounts";
 import { isCommitReachableFromRemote } from "@/store/selection";
 
 export interface CommitContextMenuPolicyInput {
   sha: string;
   shortSha: string;
   graph: RepoGraph | null;
-  forge: RepoForge | null;
+  remotes: readonly RemoteInfo[];
   /** The current branch (`summary.headBranch`), or null when detached. */
   headBranch: string | null;
   /** The single selected commit, used for the "Compare with…" row. */
@@ -23,8 +24,8 @@ export interface CommitContextMenuPolicy {
    * deferred to the history-rewrite ticket). */
   canRewordHead: boolean;
   /** Browser URL for this commit — non-null only when the commit is reachable
-   * from a remote ref (an unpushed commit's link would 404) AND the forge has a
-   * web URL. Drives the "View on <forge>" row. */
+   * from a ref of a remote on a recognised forge (elsewhere the link would 404).
+   * The default remote wins when several have it. Drives the "View on <forge>" row. */
   forgeCommitUrl: string | null;
   /** Human forge label for the "View on <forge>" row (e.g. "GitHub"). */
   forgeName: string | null;
@@ -39,7 +40,7 @@ export function deriveCommitContextMenuPolicy({
   sha,
   shortSha,
   graph,
-  forge,
+  remotes,
   headBranch,
   selectedCommit,
 }: CommitContextMenuPolicyInput): CommitContextMenuPolicy {
@@ -52,9 +53,15 @@ export function deriveCommitContextMenuPolicy({
 
   // Only a *recognised* forge yields a real commit URL. An unknown host reports
   // `kind: null` (often still with a `webUrl`), for which `commitWebUrl` would
-  // fall back to the repo root — a wrong link, so hide the affordance entirely.
-  const knownForge = forge?.kind != null;
-  const forgeCommitUrl = reachable && knownForge ? commitWebUrl(forge, sha) : null;
+  // fall back to the repo root — a wrong link, so skip that remote.
+  const names = remotes.map((r) => r.name);
+  const preferred = defaultRemote(remotes)?.name;
+  const forge = [...names]
+    .sort((a, b) => Number(b === preferred) - Number(a === preferred))
+    .filter((name) => isCommitReachableFromRemote(graph, sha, (ref) => remoteNameForUpstream(ref, names) === name))
+    .map((name) => forgeOfRemote(remotes, name))
+    .find((candidate) => candidate?.kind != null);
+  const forgeCommitUrl = commitWebUrl(forge, sha);
   const forgeName = forgeCommitUrl ? (forge?.forge ?? null) : null;
 
   const otherSelected = selectedCommit && selectedCommit !== sha ? selectedCommit : null;
