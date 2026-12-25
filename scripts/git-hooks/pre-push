@@ -21,7 +21,7 @@ done
 has() { printf '%s\n' "$changed" | grep -Eq "$1"; }
 run() { printf '\npre-push: %s\n' "$*"; "$@"; }
 
-frontend='^(src/|scripts/|index\.html|vite\.config\.ts|vitest\.config\.ts|oxlint\.config\.ts|tsconfig[^/]*\.json|package\.json|bun\.lock)'
+frontend='^(src/|scripts/(check-.*\.(mjs|ts)|coverage-baseline\.json|import-cycle-baseline\.json|oxlint-plugin-gitlane\.js)|index\.html|vite\.config\.ts|vitest\.config\.ts|oxlint\.config\.ts|tsconfig[^/]*\.json|package\.json|bun\.lock)'
 rust='^(src-tauri/|rust-toolchain)'
 
 if has "$frontend"; then
@@ -31,7 +31,7 @@ if has "$frontend"; then
   run bun run test:coverage
   run bun run coverage
 fi
-if has "$frontend" || has "$rust"; then
+if has "$frontend" || has "$rust" || has '^scripts/file-size-baseline'; then
   run bun run sizes
 fi
 if has "$rust"; then

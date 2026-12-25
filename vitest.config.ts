@@ -1,5 +1,6 @@
 /// <reference types="vitest/config" />
 import { readdirSync, readFileSync } from "node:fs";
+import { availableParallelism } from "node:os";
 import { join } from "node:path";
 import { configDefaults, defineConfig } from "vitest/config";
 
@@ -90,6 +91,13 @@ export default defineConfig({
     alias: { "@": `${process.cwd()}/src` },
   },
   test: {
+    // Worker threads avoid spawning a separate Node child process per worker
+    // (cutting RAM, page faults, and IPC overhead). Locally, cap workers at 60% of host cores so full
+    // runs do not starve concurrent dev servers, Cargo builds, or agent tasks;
+    // CI runs on dedicated runners and keeps Vitest's full-core default.
+    pool: "threads",
+    // @ts-expect-error process is a nodejs global
+    maxWorkers: process.env.CI ? undefined : Math.max(2, Math.floor(availableParallelism() * 0.6)),
     // Stub CSS, except the one file a test reads as text (dndFeedback.test.ts).
     css: { include: [/repo-tabs\/dndFeedback\.css/] },
     // The self-hosted CI box runs several jobs concurrently; under contention a
@@ -119,7 +127,6 @@ export default defineConfig({
         test: {
           name: "node",
           environment: "node",
-          pool: "threads",
           isolate: false,
           setupFiles: ["./src/test/setup.node.ts"],
           include: ["src/**/*.{test,spec}.ts", "scripts/**/*.{test,spec}.ts"],
@@ -131,8 +138,6 @@ export default defineConfig({
         test: {
           name: "node-isolated",
           environment: "node",
-          pool: "threads",
-          isolate: true,
           setupFiles: ["./src/test/setup.node.ts"],
           include: NODE_ISOLATED_TESTS,
         },
