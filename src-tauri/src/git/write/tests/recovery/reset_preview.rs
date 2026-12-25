@@ -32,6 +32,38 @@ fn reset_preview_lists_commits_and_recovery_warning() {
     assert_eq!(preview.expected_source_oid.as_deref(), Some(head.as_str()));
 }
 
+/// The dialog counts every line after a header as that section's item, so the
+/// file list must be the last thing in `details` and state what it leaves out.
+#[test]
+fn soft_and_mixed_previews_end_with_the_changed_files() {
+    let (repo, _) = repo_with_base_commit("reset-preview-file-count");
+    std::fs::write(repo.0.join("one.txt"), b"one\n").unwrap();
+    repo.git_ok(&["add", "."]);
+    repo.git_ok(&["commit", "-qm", "one file"]);
+    for i in 0..14 {
+        std::fs::write(repo.0.join(format!("many{i:02}.txt")), b"many\n").unwrap();
+    }
+    repo.git_ok(&["add", "."]);
+    repo.git_ok(&["commit", "-qm", "many files"]);
+
+    for mode in [ResetMode::Soft, ResetMode::Mixed] {
+        let files = |target: &str, source: &str| {
+            let details = preview_reset(repo.path(), target, mode, source)
+                .expect("preview")
+                .details;
+            let at = details
+                .iter()
+                .position(|line| line == "Files changed by those commits:")
+                .expect("file list");
+            details[at + 1..].to_vec()
+        };
+        assert_eq!(files("HEAD~2", "HEAD~1"), ["A\tone.txt"]);
+        let many = files("HEAD~1", "HEAD");
+        assert_eq!(many.len(), 13, "{many:?}");
+        assert_eq!(many[12], "… and 2 more");
+    }
+}
+
 /// The tracked list comes from the porcelain stdout alone: a git warning on
 /// stderr is not a row, `XY` columns survive, and the cap applies after the
 /// `??` rows are dropped (so untracked noise cannot add a spurious `…`).

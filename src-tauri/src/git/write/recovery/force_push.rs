@@ -96,6 +96,10 @@ pub fn preview_force_push(repo: &str, branch: &str) -> Result<ForcePushPreview, 
         ),
         format!("Push-destination tracking snapshot: {tracking_display} ({destination_tip})."),
     ];
+    // Before the list: the dialog counts every line after a header as its item.
+    if remote_only.is_empty() {
+        details.push("No remote-only commits are visible from the local tracking ref.".to_string());
+    }
     if !local_only.is_empty() {
         push_list(&mut details, "Local-only commits to publish", &local_only);
     }
@@ -103,9 +107,7 @@ pub fn preview_force_push(repo: &str, branch: &str) -> Result<ForcePushPreview, 
         "--force-with-lease aborts if the remote destination no longer matches this preview."
             .to_string(),
     ];
-    if remote_only.is_empty() {
-        details.push("No remote-only commits are visible from the local tracking ref.".to_string());
-    } else {
+    if !remote_only.is_empty() {
         push_list(
             &mut warnings,
             "Remote-only commits that may be replaced",
