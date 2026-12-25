@@ -301,5 +301,28 @@
       "unreadable": "Couldn't read the file.",
       "changedOnDisk": "The file changed on disk — resolve it again."
     }
+  },
+  "mergePreview": {
+    "clean": "Clean merge · 0 conflicts",
+    "files_one": "{{count}} file",
+    "files_other": "{{count}} files",
+    "filesPlus": "{{count}}+ files",
+    "conflicts_one": "{{count}} conflict",
+    "conflicts_other": "{{count}} conflicts",
+    "unavailable": "Preview unavailable",
+    "filesHeading": "Conflicting files",
+    "dryRun": "Dry run · working tree untouched",
+    "regions_one": "{{count}} region",
+    "regions_other": "{{count}} regions",
+    "nonText": "Non-text conflict",
+    "baseAhead_one": "{{base}} is {{count}} commit ahead",
+    "baseAhead_other": "{{base}} is {{count}} commits ahead",
+    "wouldConflict_one": "{{count}} file would conflict",
+    "wouldConflict_other": "{{count}} files would conflict",
+    "wouldConflictPlus": "{{count}}+ files would conflict",
+    "mergesCleanly": "merges cleanly",
+    "show": "Preview",
+    "mergeHint": "Merge locally and open the conflict workspace",
+    "mergeAndResolve": "Merge & resolve"
   }
 }

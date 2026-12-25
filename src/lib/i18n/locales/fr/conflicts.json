@@ -301,5 +301,28 @@
       "unreadable": "Impossible de lire le fichier.",
       "changedOnDisk": "Le fichier a été modifié sur disque — relancez la résolution."
     }
+  },
+  "mergePreview": {
+    "clean": "Fusion propre · 0 conflit",
+    "files_one": "{{count}} fichier",
+    "files_other": "{{count}} fichiers",
+    "filesPlus": "{{count}}+ fichiers",
+    "conflicts_one": "{{count}} conflit",
+    "conflicts_other": "{{count}} conflits",
+    "unavailable": "Aperçu indisponible",
+    "filesHeading": "Fichiers en conflit",
+    "dryRun": "Simulation · copie de travail intacte",
+    "regions_one": "{{count}} zone",
+    "regions_other": "{{count}} zones",
+    "nonText": "Conflit non textuel",
+    "baseAhead_one": "{{base}} a {{count}} commit d'avance",
+    "baseAhead_other": "{{base}} a {{count}} commits d'avance",
+    "wouldConflict_one": "{{count}} fichier serait en conflit",
+    "wouldConflict_other": "{{count}} fichiers seraient en conflit",
+    "wouldConflictPlus": "{{count}}+ fichiers seraient en conflit",
+    "mergesCleanly": "fusion sans conflit",
+    "show": "Aperçu",
+    "mergeHint": "Fusionner localement et ouvrir l'espace de résolution des conflits",
+    "mergeAndResolve": "Fusionner et résoudre"
   }
 }

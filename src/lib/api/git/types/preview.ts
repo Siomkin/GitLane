@@ -10,6 +10,8 @@ import type {
   forcePushPreviewSchema,
   forcePushRouteLeaseSchema,
   indexLockStatusSchema,
+  mergeConflictPreviewSchema,
+  mergePreviewFileSchema,
   resetPreviewSchema,
 } from "@/lib/api/schemas/preview";
 
@@ -30,3 +32,8 @@ export type DiscardAllPreview = z.infer<typeof discardAllPreviewSchema>;
 
 /** Whether `.git/index.lock` is present and safe to remove (GL-335). */
 export type IndexLockStatus = z.infer<typeof indexLockStatusSchema>;
+
+/** Dry-run result of merging one commit into another. */
+export type MergeConflictPreview = z.infer<typeof mergeConflictPreviewSchema>;
+
+export type MergePreviewFile = z.infer<typeof mergePreviewFileSchema>;

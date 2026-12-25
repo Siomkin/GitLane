@@ -9,6 +9,7 @@ mod files;
 mod history;
 mod identity;
 mod lifecycle;
+mod merge_preview;
 mod open_path;
 mod operands;
 mod optional_locks;

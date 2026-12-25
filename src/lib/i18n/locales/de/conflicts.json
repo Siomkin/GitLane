@@ -301,5 +301,28 @@
       "unreadable": "Datei konnte nicht gelesen werden.",
       "changedOnDisk": "Die Datei wurde auf der Festplatte geändert — löse sie erneut."
     }
+  },
+  "mergePreview": {
+    "clean": "Sauberer Merge · 0 Konflikte",
+    "files_one": "{{count}} Datei",
+    "files_other": "{{count}} Dateien",
+    "filesPlus": "{{count}}+ Dateien",
+    "conflicts_one": "{{count}} Konflikt",
+    "conflicts_other": "{{count}} Konflikte",
+    "unavailable": "Vorschau nicht verfügbar",
+    "filesHeading": "Dateien mit Konflikten",
+    "dryRun": "Probelauf · Arbeitsverzeichnis unverändert",
+    "regions_one": "{{count}} Stelle",
+    "regions_other": "{{count}} Stellen",
+    "nonText": "Kein Textkonflikt",
+    "baseAhead_one": "{{base}} ist {{count}} Commit voraus",
+    "baseAhead_other": "{{base}} ist {{count}} Commits voraus",
+    "wouldConflict_one": "{{count}} Datei hätte Konflikte",
+    "wouldConflict_other": "{{count}} Dateien hätten Konflikte",
+    "wouldConflictPlus": "{{count}}+ Dateien hätten Konflikte",
+    "mergesCleanly": "lässt sich sauber mergen",
+    "show": "Vorschau",
+    "mergeHint": "Lokal mergen und den Konflikt-Arbeitsbereich öffnen",
+    "mergeAndResolve": "Mergen und lösen"
   }
 }

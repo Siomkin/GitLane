@@ -10,6 +10,8 @@ import { api, BranchKind, headStateOf } from "@/lib/api";
 import { GraphTargetKind, type FastForwardMoves } from "@/lib/graphActions";
 import { useRepo } from "@/store/repo";
 import { useUi, actionMenuOf } from "@/store/ui";
+import { useMergeConflictPreview } from "@/hooks/useMergeConflictPreview";
+import { MergePreviewPill } from "@/components/chrome/merge-preview";
 import { useBranchOp } from "@/components/chrome/overlays/shared";
 import { PointMenu } from "@/components/ui/PointMenu";
 import { menuAction } from "./menuAction";
@@ -19,6 +21,7 @@ import {
   DropActionRow,
   DropMenuHeader,
   DropResetModes,
+  MergeConflictPreviewPanel,
   resolveResetOperand,
 } from "./action-menu";
 
@@ -82,6 +85,15 @@ export function ActionMenu() {
       alive = false;
     };
   }, [branches, menu, repoPath]);
+
+  // Only a branch dropped on a local branch offers Merge.
+  const tipOf = (name: string, kind: BranchKind) =>
+    branches.find((branch) => branch.name === name && branch.kind === kind)?.target ?? null;
+  const mergePreview = useMergeConflictPreview(
+    repoPath,
+    menu?.to.kind === GraphTargetKind.Local ? tipOf(menu.to.name, BranchKind.Local) : null,
+    menu && menu.from.kind !== "worktree" ? tipOf(menu.from.name, menu.from.kind) : null,
+  );
 
   if (!menu) return null;
 
@@ -155,6 +167,7 @@ export function ActionMenu() {
         }
       />
       {items.map((item) => {
+        const preview = item.kind === "merge-target" ? mergePreview : null;
         const showResetModes = item.expanded && !item.disabled && !!resetModes;
         return (
           <div
@@ -165,7 +178,8 @@ export function ActionMenu() {
                 : undefined
             }
           >
-            <DropActionRow {...item} />
+            <DropActionRow {...item} badge={preview && <MergePreviewPill preview={preview} />} />
+            {preview && <MergeConflictPreviewPanel preview={preview} />}
             {showResetModes && <DropResetModes modes={resetModes} />}
           </div>
         );

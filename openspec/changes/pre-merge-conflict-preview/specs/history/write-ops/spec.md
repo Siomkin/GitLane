@@ -25,3 +25,8 @@ When previewing a merge between two commit-ish refs, GitLane SHALL compute wheth
 - **GIVEN** a host with Git older than 2.38 where `git merge-tree --write-tree` is unsupported
 - **WHEN** the merge preview runs
 - **THEN** GitLane returns an unavailable preview state and keeps the merge action usable without showing an error dialog
+
+#### Scenario: Very large conflict lists are capped
+- **GIVEN** a merge that would conflict in more than 200 files
+- **WHEN** the merge preview runs
+- **THEN** the first 200 paths are listed and the indicator shows the count as a floor (`200+ files`)

@@ -301,5 +301,28 @@
       "unreadable": "无法读取此文件。",
       "changedOnDisk": "文件已在磁盘上更改 — 请重新解决。"
     }
+  },
+  "mergePreview": {
+    "clean": "可干净合并 · 0 个冲突",
+    "files_one": "{{count}} 个文件",
+    "files_other": "{{count}} 个文件",
+    "filesPlus": "{{count}}+ 个文件",
+    "conflicts_one": "{{count}} 个冲突",
+    "conflicts_other": "{{count}} 个冲突",
+    "unavailable": "预览不可用",
+    "filesHeading": "冲突文件",
+    "dryRun": "试运行 · 工作区未改动",
+    "regions_one": "{{count}} 处",
+    "regions_other": "{{count}} 处",
+    "nonText": "非文本冲突",
+    "baseAhead_one": "{{base}} 领先 {{count}} 个提交",
+    "baseAhead_other": "{{base}} 领先 {{count}} 个提交",
+    "wouldConflict_one": "{{count}} 个文件会冲突",
+    "wouldConflict_other": "{{count}} 个文件会冲突",
+    "wouldConflictPlus": "{{count}}+ 个文件会冲突",
+    "mergesCleanly": "可干净合并",
+    "show": "预览",
+    "mergeHint": "在本地合并并打开冲突工作区",
+    "mergeAndResolve": "合并并解决"
   }
 }

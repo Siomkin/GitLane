@@ -74,3 +74,23 @@ export const indexLockStatusSchema = z.object({
   /** Short human reason — shown when recovery is refused. */
   detail: z.string(),
 });
+
+export const mergePreviewFileSchema = z.object({
+  path: z.string(),
+  /** Conflict regions in the merged text; 0 for a non-text conflict (binary,
+   * modify/delete). */
+  regions: z.number(),
+});
+
+export const mergeConflictPreviewSchema = z.object({
+  /** False when git could not run the dry run (older than 2.38, unrelated
+   * histories). `conflicts` is then empty without meaning a clean merge. */
+  available: z.boolean(),
+  oursOid: z.string(),
+  theirsOid: z.string(),
+  /** Commits on `theirs` that `ours` does not have yet. */
+  behindCount: z.number(),
+  conflicts: z.array(mergePreviewFileSchema),
+  /** True when more files conflict than `conflicts` lists. */
+  truncated: z.boolean(),
+});

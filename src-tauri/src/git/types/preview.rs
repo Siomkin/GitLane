@@ -129,3 +129,30 @@ pub struct DiscardAllPreview {
     pub expected_head_branch: Option<String>,
     pub expected_head_oid: Option<String>,
 }
+
+/// Dry-run result of merging `theirs_oid` into `ours_oid`. Nothing is leased:
+/// the merge itself re-validates the tips it is given.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MergeConflictPreview {
+    /// False when this Git cannot run the dry run (older than 2.38) or refused
+    /// this pair. `conflicts` is then empty without meaning a clean merge.
+    pub available: bool,
+    pub ours_oid: String,
+    pub theirs_oid: String,
+    /// Commits on `theirs` that `ours` does not have yet.
+    pub behind_count: usize,
+    pub conflicts: Vec<MergePreviewFile>,
+    /// True when more files conflict than `conflicts` lists.
+    pub truncated: bool,
+}
+
+/// One path a previewed merge would leave conflicted.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MergePreviewFile {
+    pub path: String,
+    /// Conflict regions in the merged text; 0 for a non-text conflict (binary,
+    /// modify/delete).
+    pub regions: usize,
+}
