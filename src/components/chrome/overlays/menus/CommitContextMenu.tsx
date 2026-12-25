@@ -44,7 +44,7 @@ export function CommitContextMenu() {
   const selectionDiff = useRepo((s) => s.selectionDiff);
   const summary = useRepo((s) => s.summary);
   const graph = useRepo((s) => s.graph);
-  const forge = useRepo((s) => s.forge);
+  const remotes = useRepo((s) => s.remotes);
   const checkoutDetached = useRepo((s) => s.checkoutDetached);
   const cherryPickCommit = useRepo((s) => s.cherryPickCommit);
   const cherryPickMany = useRepo((s) => s.cherryPickMany);
@@ -171,7 +171,7 @@ export function CommitContextMenu() {
     sha,
     shortSha,
     graph,
-    forge,
+    remotes,
     headBranch: summary?.headBranch ?? null,
     selectedCommit,
   });

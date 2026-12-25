@@ -12,12 +12,16 @@ export function realCommits(graph: RepoGraph | null) {
 }
 
 /** Every loaded commit any remote-tracking ref contains — i.e. already pushed.
+ * `includeRef` narrows it to some of those refs, by name (`origin/main`).
  * Computed in one walk so callers checking a whole range stay linear. */
-export function remoteReachable(graph: RepoGraph | null): Set<string> {
+export function remoteReachable(
+  graph: RepoGraph | null,
+  includeRef: (name: string) => boolean = () => true,
+): Set<string> {
   const rows = realCommits(graph);
   const parentById = new Map(rows.map((commit) => [commit.id, commit.parents]));
   const stack = rows
-    .filter((commit) => commit.refs.some((ref) => ref.kind === RefKind.Remote))
+    .filter((commit) => commit.refs.some((ref) => ref.kind === RefKind.Remote && includeRef(ref.name)))
     .map((commit) => commit.id);
   const seen = new Set<string>();
   while (stack.length > 0) {
@@ -29,6 +33,10 @@ export function remoteReachable(graph: RepoGraph | null): Set<string> {
   return seen;
 }
 
-export function isCommitReachableFromRemote(graph: RepoGraph | null, sha: string): boolean {
-  return remoteReachable(graph).has(sha);
+export function isCommitReachableFromRemote(
+  graph: RepoGraph | null,
+  sha: string,
+  includeRef?: (name: string) => boolean,
+): boolean {
+  return remoteReachable(graph, includeRef).has(sha);
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ForgeKind, RefKind, type CommitNode, type RepoForge, type RepoGraph } from "@/lib/api";
+import { RefKind, type CommitNode, type RemoteInfo, type RepoGraph } from "@/lib/api";
 import { deriveCommitContextMenuPolicy } from "./commitContextMenuPolicy";
 
 const commit = (over: Partial<CommitNode> & { id: string }): CommitNode => ({
@@ -30,20 +30,21 @@ const chainGraph = (over: Partial<RepoGraph> = {}): RepoGraph => ({
   ...over,
 });
 
-const forge = (over: Partial<RepoForge> = {}): RepoForge => ({
-  hasRemote: true,
-  kind: ForgeKind.GitHub,
-  forge: "GitHub",
-  host: "github.com",
-  webUrl: "https://github.com/o/r",
+const remote = (name: string, repo: string, over: Partial<RemoteInfo> = {}): RemoteInfo => ({
+  name,
+  fetchUrl: `https://${repo}.git`,
+  pushUrl: `https://${repo}.git`,
+  isDefault: name === "origin",
+  webUrl: `https://${repo}`,
   ...over,
 });
+const origin = remote("origin", "github.com/o/r");
 
 const input = (over: Partial<Parameters<typeof deriveCommitContextMenuPolicy>[0]> = {}) => ({
   sha: "local",
   shortSha: "local",
   graph: chainGraph(),
-  forge: forge(),
+  remotes: [origin],
   headBranch: "main",
   selectedCommit: null,
   ...over,
@@ -83,9 +84,9 @@ describe("deriveCommitContextMenuPolicy", () => {
     expect(deriveCommitContextMenuPolicy(input({ sha: "local", shortSha: "local" })).forgeCommitUrl).toBeNull();
   });
 
-  it("hides the forge URL when there is no forge web URL", () => {
+  it("hides the forge URL when the remote has no web page", () => {
     const p = deriveCommitContextMenuPolicy(
-      input({ sha: "remote", shortSha: "remote", forge: forge({ webUrl: null, kind: null, forge: null }) }),
+      input({ sha: "remote", shortSha: "remote", remotes: [remote("origin", "x", { pushUrl: "../r.git", webUrl: undefined })] }),
     );
     expect(p.forgeCommitUrl).toBeNull();
   });
@@ -97,11 +98,44 @@ describe("deriveCommitContextMenuPolicy", () => {
       input({
         sha: "remote",
         shortSha: "remote",
-        forge: forge({ kind: null, forge: null, webUrl: "https://git.example.com/o/r" }),
+        remotes: [remote("origin", "git.example.com/o/r")],
       }),
     );
     expect(p.forgeCommitUrl).toBeNull();
     expect(p.forgeName).toBeNull();
+  });
+
+  describe("with several remotes", () => {
+    // `forked` is only on the fork; `shared` is on both.
+    const graph = chainGraph({
+      commits: [
+        commit({ id: "forked", parents: ["shared"], refs: [{ kind: RefKind.Remote, name: "team/fork/topic" }] }),
+        commit({ id: "shared", refs: [{ kind: RefKind.Remote, name: "origin/main" }] }),
+      ],
+      head: "forked",
+    });
+    const fork = remote("team/fork", "gitlab.com/alice/r");
+    const linkOf = (sha: string, remotes: RemoteInfo[]) =>
+      deriveCommitContextMenuPolicy(input({ sha, shortSha: sha, graph, remotes }));
+
+    it("links a commit to a remote that has it", () => {
+      const policy = linkOf("forked", [origin, fork]);
+      expect(policy.forgeCommitUrl).toBe("https://gitlab.com/alice/r/-/commit/forked");
+      expect(policy.forgeName).toBe("GitLab");
+    });
+
+    it("prefers the default remote when several have the commit", () => {
+      expect(linkOf("shared", [fork, origin]).forgeCommitUrl).toBe("https://github.com/o/r/commit/shared");
+    });
+
+    it("offers no link when the only remote with the commit has no web page", () => {
+      const local = { ...fork, fetchUrl: "../r.git", pushUrl: "../r.git", webUrl: undefined };
+      expect(linkOf("forked", [origin, local]).forgeCommitUrl).toBeNull();
+      // Still falls through to it when the default remote is the pageless one.
+      expect(
+        linkOf("shared", [{ ...origin, pushUrl: "../r.git", webUrl: undefined }, fork]).forgeCommitUrl,
+      ).toBe("https://gitlab.com/alice/r/-/commit/shared");
+    });
   });
 
   it("reports another selected commit for the compare row", () => {
