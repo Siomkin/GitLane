@@ -9,8 +9,21 @@ name: CodeQL
 on:
   push:
     branches: [latest]
+    paths-ignore:
+      - "docs/**"
+      - "openspec/**"
+      - "**/*.md"
+      - ".agents/**"
+      - ".cursor/**"
   pull_request:
     branches: [latest]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore:
+      - "docs/**"
+      - "openspec/**"
+      - "**/*.md"
+      - ".agents/**"
+      - ".cursor/**"
   # Query packs update without a repository change; keep a full weekly scan.
   schedule:
     - cron: "41 5 * * 1"
@@ -29,6 +42,8 @@ permissions:
 jobs:
   changes:
     name: Pick languages
+    # Drafts skip CodeQL until ready_for_review (matching ci.yml).
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
