@@ -1,5 +1,7 @@
 /// <reference types="vitest/config" />
+import { readdirSync, readFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
+import { join } from "node:path";
 import { configDefaults, defineConfig } from "vitest/config";
 
 // *.test.ts files that genuinely need a DOM (dispatch real events, drive
@@ -37,6 +39,38 @@ const DOM_TEST_TS = [
   "src/store/repo/worktreeFallback.test.ts",
 ];
 
+// Pure node *.test.ts files that mock modules or stub globals/env need fresh
+// module-graph isolation per file. All other pure node tests (~200 files) share
+// the worker's module cache (`isolate: false` in `threads`), avoiding 200x
+// redundant transform/import/setup work (~10x faster for those files).
+const NEEDS_NODE_ISOLATION_PATTERN =
+  /\bvi\.(?:mock|doMock|resetModules|unmock|stubGlobal|stubEnv)\b|@vitest-environment/;
+
+function collectNodeIsolatedTests(): string[] {
+  const domSet = new Set(DOM_TEST_TS);
+  const isolated: string[] = [];
+  const walk = (dir: string) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (entry.name === "node_modules" || entry.name === "dist") continue;
+        walk(full);
+      } else if (/\.(?:test|spec)\.ts$/.test(entry.name)) {
+        const normalized = full.split("\\").join("/");
+        if (domSet.has(normalized)) continue;
+        if (NEEDS_NODE_ISOLATION_PATTERN.test(readFileSync(full, "utf8"))) {
+          isolated.push(normalized);
+        }
+      }
+    }
+  };
+  walk("src");
+  walk("scripts");
+  return isolated;
+}
+
+const NODE_ISOLATED_TESTS = collectNodeIsolatedTests();
+
 // Dedicated test config. When this file exists Vitest ignores `vite.config.ts`
 // (no auto-merge), so the `@` alias is re-declared here to keep test-time
 // module resolution identical to the app's.
@@ -58,8 +92,7 @@ export default defineConfig({
   },
   test: {
     // Worker threads avoid spawning a separate Node child process per worker
-    // (cutting RAM, page faults, and IPC overhead) while preserving full
-    // per-file isolation. Locally, cap workers at 60% of host cores so full
+    // (cutting RAM, page faults, and IPC overhead). Locally, cap workers at 60% of host cores so full
     // runs do not starve concurrent dev servers, Cargo builds, or agent tasks;
     // CI runs on dedicated runners and keeps Vitest's full-core default.
     pool: "threads",
@@ -80,7 +113,7 @@ export default defineConfig({
       happyDOM: { settings: { navigator: { userAgent: TEST_USER_AGENT } } },
       jsdom: { userAgent: TEST_USER_AGENT },
     },
-    // `bun run test:coverage` merges both projects into one report;
+    // `bun run test:coverage` merges all projects into one report;
     // scripts/check-coverage.mjs ratchets it per file from coverage-summary.json.
     coverage: {
       provider: "v8",
@@ -94,9 +127,19 @@ export default defineConfig({
         test: {
           name: "node",
           environment: "node",
+          isolate: false,
           setupFiles: ["./src/test/setup.node.ts"],
           include: ["src/**/*.{test,spec}.ts", "scripts/**/*.{test,spec}.ts"],
-          exclude: [...configDefaults.exclude, ...DOM_TEST_TS],
+          exclude: [...configDefaults.exclude, ...DOM_TEST_TS, ...NODE_ISOLATED_TESTS],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "node-isolated",
+          environment: "node",
+          setupFiles: ["./src/test/setup.node.ts"],
+          include: NODE_ISOLATED_TESTS,
         },
       },
       {
