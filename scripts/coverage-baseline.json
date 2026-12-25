@@ -863,6 +863,7 @@
   "src/lib/i18n/locales/ru/index.ts": 100,
   "src/lib/i18n/locales/zh-CN/index.ts": 100,
   "src/lib/i18n/previewLines.ts": 50,
+  "src/lib/i18n/testReset.ts": 100,
   "src/lib/i18n/types.ts": 100,
   "src/lib/identities.ts": 100,
   "src/lib/identityColor.ts": 100,

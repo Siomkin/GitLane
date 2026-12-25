@@ -410,7 +410,7 @@ jobs:
       # below still compiles and lints `src/main.rs` and all targets.
       - name: Rust tests
         working-directory: src-tauri
-        run: cargo test --lib -- --skip smoke::
+        run: "cargo test --lib -- --skip smoke::"
 
       - name: Rust Clippy
         working-directory: src-tauri
