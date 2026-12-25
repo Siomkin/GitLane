@@ -5,6 +5,7 @@ import "./types";
 import { en, I18N_NAMESPACES, type I18nNamespace, type LocaleCatalog } from "./en";
 import { loadLocaleCatalog } from "./loaders";
 import { DEFAULT_LOCALE, isSupportedLocale, type SupportedLocale } from "./locales";
+import { registerLocaleReset } from "./testReset";
 
 export const i18n: I18nInstance = i18next.createInstance();
 
@@ -88,6 +89,8 @@ export function resetToDefaultLocale(): void {
   }
   syncDocumentLang(DEFAULT_LOCALE);
 }
+
+registerLocaleReset(resetToDefaultLocale);
 
 /** Reset loaded-locale cache for a non-English locale (test helper). */
 export function unloadLocaleForTests(locale: Exclude<SupportedLocale, "en">): void {
