@@ -1,12 +1,27 @@
-// Best-effort browser URLs for refs on the repo's detected forge. Path shapes
+// Best-effort browser URLs for refs on a forge. Path shapes
 // differ per forge; an unknown/unset forge falls back to the repo root so a
 // "View on <forge>" affordance always lands somewhere sensible (or is hidden
 // entirely when there's no web URL at all).
 
-import { ForgeKind, type RepoForge } from "@/lib/api";
+import { ForgeKind, type RemoteInfo, type RepoForge } from "@/lib/api";
+import { FORGE_NAMES } from "./forgeHelp";
+import { effectiveRemoteInfo } from "./remoteForge";
+import { forgeKindForRemoteProvider } from "./remotes";
+
+type WebForge = Pick<RepoForge, "kind" | "forge" | "webUrl">;
+
+/** The forge page of one named remote, or null when it has none. `RepoForge`
+ * describes the repo's default remote (or the first recognised one), so a link
+ * about any particular remote must come from here instead. */
+export function forgeOfRemote(remotes: readonly RemoteInfo[], name: string | null): WebForge | null {
+  const remote = remotes.find((r) => r.name === name);
+  if (!remote?.webUrl) return null;
+  const kind = forgeKindForRemoteProvider(effectiveRemoteInfo(remote).provider);
+  return { kind, forge: kind && FORGE_NAMES[kind].label, webUrl: remote.webUrl };
+}
 
 /** Browser URL for `branch` on `forge`, or null when the forge has no web URL. */
-export function branchWebUrl(forge: RepoForge | null | undefined, branch: string): string | null {
+export function branchWebUrl(forge: WebForge | null | undefined, branch: string): string | null {
   const base = forge?.webUrl;
   if (!base) return null;
   const root = base.replace(/\/+$/, "");

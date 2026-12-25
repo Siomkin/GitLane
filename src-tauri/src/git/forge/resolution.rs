@@ -67,16 +67,7 @@ pub fn summary(path: &str) -> RepoForge {
             let kind = entry.effective_kind(&bare_host);
             let web_override = entry.overrides.web_url.as_ref();
             let authority = effective_authority(url, &bare_host, web_override);
-            let web = effective_repo_path_for_kind(url, kind, web_override).map(|p| {
-                if kind == Some(ForgeKind::CursorOrigin) && web_override.is_none() {
-                    format!("{}/{p}", ForgeKind::CURSOR_ORIGIN_WEB_ROOT)
-                } else {
-                    format!(
-                        "{}/{p}",
-                        effective_web_root_for_kind(url, &bare_host, kind, web_override)
-                    )
-                }
-            });
+            let web = remote_web_url(url, &entry.overrides);
             if first_host.is_none() {
                 first_host = Some(authority.clone());
                 first_web = web.clone();
@@ -122,6 +113,21 @@ pub fn summary(path: &str) -> RepoForge {
         pr_remotes: Vec::new(),
         pr_repository_id: None,
     }
+}
+
+/// Browser URL of the repository `url` points at (`https://host/owner/repo`), or
+/// `None` when it names no host or repository path, as a local path doesn't.
+pub(crate) fn remote_web_url(url: &str, overrides: &RemoteForgeOverride) -> Option<String> {
+    let bare_host = remote_host(url)?;
+    let kind = overrides.forge.or_else(|| classify_host(&bare_host));
+    let web_override = overrides.web_url.as_ref();
+    let path = effective_repo_path_for_kind(url, kind, web_override)?;
+    let root = if kind == Some(ForgeKind::CursorOrigin) && web_override.is_none() {
+        ForgeKind::CURSOR_ORIGIN_WEB_ROOT.to_string()
+    } else {
+        effective_web_root_for_kind(url, &bare_host, kind, web_override)
+    };
+    Some(format!("{root}/{path}"))
 }
 
 /// Every configured remote entry — each remote's fetch URL, then its push URL —

@@ -188,6 +188,32 @@ fn list_remotes_redacts_token_usernames_and_query_values() {
 }
 
 #[test]
+fn list_remotes_gives_each_remote_its_own_web_url() {
+    let repo = TempRepo::new("remote-web-url");
+    repo.git_ok(&["init", "-q"]);
+    for (name, url) in [
+        ("origin", "https://ghp_abc:x@github.com/o/r.git"),
+        ("fork", "git@bitbucket.org:alice/r.git"),
+        ("backup", "../backup.git"),
+    ] {
+        repo.git_ok(&["remote", "add", name, url]);
+    }
+
+    let remotes = crate::git::read::list_remotes(repo.path()).unwrap();
+    let web_url = |name: &str| {
+        remotes
+            .iter()
+            .find(|remote| remote.name == name)
+            .unwrap()
+            .web_url
+            .as_deref()
+    };
+    assert_eq!(web_url("origin"), Some("https://github.com/o/r"));
+    assert_eq!(web_url("fork"), Some("https://bitbucket.org/alice/r"));
+    assert_eq!(web_url("backup"), None);
+}
+
+#[test]
 fn set_remote_username_preserves_separate_push_url_destination() {
     let repo = TempRepo::new("remote-username-pushurl");
     repo.git_ok(&["init", "-q"]);

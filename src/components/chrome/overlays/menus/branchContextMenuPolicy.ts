@@ -1,5 +1,5 @@
-import { BranchKind, type BranchInfo, type RemoteInfo, type RepoForge, type WorktreeInfo } from "@/lib/api";
-import { branchWebUrl } from "@/lib/remotes/forgeUrls";
+import { BranchKind, type BranchInfo, type RemoteInfo, type WorktreeInfo } from "@/lib/api";
+import { branchWebUrl, forgeOfRemote } from "@/lib/remotes/forgeUrls";
 import { shouldPublishNamesake } from "@/lib/branchSync";
 import { findOtherBranchWorktree, type WorktreeRef } from "@/lib/graphActions";
 import {
@@ -69,9 +69,8 @@ export interface BranchContextMenuPolicyInput {
   currentBranch: string | null;
   branches: BranchInfo[];
   worktrees: WorktreeInfo[];
-  remotes: readonly Pick<RemoteInfo, "name">[];
+  remotes: readonly RemoteInfo[];
   workdir: string;
-  forge: RepoForge | null;
 }
 
 /** Pure ref resolution and eligibility policy for BranchContextMenu.
@@ -87,7 +86,6 @@ export function deriveBranchContextMenuPolicy({
   worktrees,
   remotes,
   workdir,
-  forge,
 }: BranchContextMenuPolicyInput): BranchContextMenuPolicy {
   const matches = branches.filter((candidate) => candidate.name === branch);
   const info = matches.length === 1 ? matches[0] : undefined;
@@ -170,6 +168,7 @@ export function deriveBranchContextMenuPolicy({
       ? { remote: upstreamRemote, branch, oid: upstreamTracking.target }
       : null;
   const upstreamStale = sync?.status === "staleUpstream";
+  const forge = forgeOfRemote(remotes, isRemote ? remote : upstreamRemote);
   const knownForge = forge?.kind != null;
   const branchUrl =
     knownForge && forgeBranchName && !upstreamStale ? branchWebUrl(forge, forgeBranchName) : null;

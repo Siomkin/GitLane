@@ -112,7 +112,7 @@ pub(crate) use resolution::overrides::{
 };
 pub(crate) use resolution::web_url::{parse_web_url_override, web_root_with_authority};
 pub use resolution::{default_push_remote, detect, remote_credential_host_for, summary};
-pub(crate) use resolution::{default_remote_name, first_remote_host};
+pub(crate) use resolution::{default_remote_name, first_remote_host, remote_web_url};
 pub(in crate::git::forge) use resolution::{
     github_resolved_project, resolved_bitbucket_repo, resolved_project_for,
 };

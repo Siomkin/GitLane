@@ -82,7 +82,6 @@ export function BranchContextMenu() {
         worktrees,
         remotes,
         workdir,
-        forge,
       })
     : null;
   // Can the current branch fast-forward to this one? The hook keys the answer to
