@@ -27,7 +27,7 @@ bun run coverage              # per-file line-coverage ratchet (after `bun run t
 (cd src-tauri && cargo check)
 (cd src-tauri && cargo fmt --all -- --check)
 (cd src-tauri && cargo clippy --all-targets --all-features -- -D warnings)
-(cd src-tauri && cargo clippy --all-targets --no-default-features --features agent -- -D warnings)
+(cd src-tauri && cargo clippy --lib --bins --no-default-features --features agent -- -D warnings)
 (cd src-tauri && cargo test)
 (cd src-tauri && cargo build)
 ```

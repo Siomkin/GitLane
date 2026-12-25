@@ -459,23 +459,23 @@ jobs:
           key: agent
 
       # Hosted fallback only; see the same step in `rust-tests` (mold is required).
-      # The agent itself has no Tauri, but `tauri` is a dev-dependency, so clippy
-      # `--all-targets` and the tests still build webkit2gtk-sys and gtk-sys.
+      # The agent itself has no Tauri, but `tauri` is a dev-dependency, so
+      # `cargo test` still builds webkit2gtk-sys and gtk-sys.
       - name: Install Linux Tauri dependencies
         if: runner.environment == 'github-hosted'
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf mold
 
-      # Clippy compiles and lints every target and test under `--no-default-features
-      # --features agent`, catching any desktop-only import anywhere in shared code.
-      # Runtime tests focus on the headless-divergent modules (`agent::`,
-      # `commands::`, `secrets::`) instead of re-executing ~1,540 identical `git::`
-      # subprocess tests that `rust-tests` already runs in parallel.
+      # `--lib --bins` lints the headless agent without its `tauri` dev-dependency
+      # (90 crates instead of 319) and catches any desktop-only import in shared
+      # code; `rust-tests` lints the `#[cfg(test)]` code. `cargo test` still compiles
+      # every test without desktop features, but runs only the headless-divergent
+      # modules: `rust-tests` already runs the ~1,540 identical `git::` tests.
       - name: Headless agent build (clippy + tests)
         working-directory: src-tauri
         run: |
-          cargo clippy --no-default-features --features agent --all-targets -- -D warnings
+          cargo clippy --no-default-features --features agent --lib --bins -- -D warnings
           cargo test --no-default-features --features agent --lib -- agent:: commands:: secrets::
 
   # PR CI is Linux-only, so `cfg(windows)` code otherwise compiles for the
