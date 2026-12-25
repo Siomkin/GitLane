@@ -31,7 +31,7 @@ if has "$frontend"; then
   run bun run test:coverage
   run bun run coverage
 fi
-if has "$frontend" || has "$rust"; then
+if has "$frontend" || has "$rust" || has '^scripts/file-size-baseline'; then
   run bun run sizes
 fi
 if has "$rust"; then
