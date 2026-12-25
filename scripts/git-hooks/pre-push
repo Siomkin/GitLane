@@ -21,7 +21,7 @@ done
 has() { printf '%s\n' "$changed" | grep -Eq "$1"; }
 run() { printf '\npre-push: %s\n' "$*"; "$@"; }
 
-frontend='^(src/|scripts/|index\.html|vite\.config\.ts|vitest\.config\.ts|oxlint\.config\.ts|tsconfig[^/]*\.json|package\.json|bun\.lock)'
+frontend='^(src/|scripts/(check-.*\.(mjs|ts)|coverage-baseline\.json|import-cycle-baseline\.json|oxlint-plugin-gitlane\.js)|index\.html|vite\.config\.ts|vitest\.config\.ts|oxlint\.config\.ts|tsconfig[^/]*\.json|package\.json|bun\.lock)'
 rust='^(src-tauri/|rust-toolchain)'
 
 if has "$frontend"; then

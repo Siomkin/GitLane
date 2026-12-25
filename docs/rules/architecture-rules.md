@@ -188,22 +188,30 @@ The how (the `run_git`/`run_gh` helpers, threading, `Repository`-is-not-`Send`) 
 
 ## 3. Definition of done — run before every commit
 
-A change isn't finished until:
+Run the gates for the side(s) you changed (each command below already covers its cheaper
+subset, so skip redundant `bun check` before `bun run build`, `bun run test` before
+`bun run test:coverage`, and `cargo check` before `cargo clippy --all-targets`):
 
 ```bash
-bun check                         # frontend typechecks
+# Frontend changes (src/)
 bun run lint                      # oxlint: the load-bearing import boundaries (GL-58)
-(cd src-tauri && cargo check)     # Rust compiles (cargo build for a real binary)
+bun run cycles                    # runtime import-cycle ratchet
+bun run build                     # runs bun check (typecheck) + vite build
+bun run test:coverage && bun run coverage   # full Vitest suite (node + dom) + per-file coverage ratchet
+
+# Rust changes (src-tauri/)
 (cd src-tauri && cargo fmt --all -- --check)
 (cd src-tauri && cargo clippy --all-targets --all-features -- -D warnings)
 (cd src-tauri && cargo clippy --all-targets --no-default-features --features agent -- -D warnings)
-(cd src-tauri && cargo test --no-default-features --features agent --lib)  # the remote agent's build
-bun run build                     # bun check + vite build passes
-bun run test                      # vitest: node + dom projects
-(cd src-tauri && cargo test)      # the Rust suite
+(cd src-tauri && cargo test --lib)                                         # desktop unit + smoke tests
+(cd src-tauri && cargo test --no-default-features --features agent --lib -- agent:: commands:: secrets::)
+
+# Either side
 bun run sizes                     # §4a ratchet: no *new* file over 400 (1 200 for tests), none grew
-bun run test:coverage && bun run coverage   # per-file line-coverage ratchet (CI runs both)
 ```
+
+During fast iteration, use `bun check`, filtered `bunx vitest run <file>`, or
+`cargo test --lib <filter>` instead of the full pre-commit suite.
 
 - **A change with an unticked manual task is not done.** Don't archive an OpenSpec change
   while one of its `bun run tauri dev` checks is unticked. Run it, or, with the user's
