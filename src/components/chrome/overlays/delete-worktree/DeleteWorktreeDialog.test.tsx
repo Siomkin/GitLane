@@ -27,6 +27,7 @@ vi.mock("@tauri-apps/api/event", () => ({
 
 import { DeleteWorktreeDialog } from "./DeleteWorktreeDialog";
 import { DONE_CLOSE_MS } from "@/components/chrome/overlays/progress";
+import { applyLocale, resetToDefaultLocale } from "@/lib/i18n";
 import { useRepo } from "@/store/repo";
 import { beginPublishedRepoSession } from "@/store/repoRequests";
 import { useUi } from "@/store/ui";
@@ -105,6 +106,22 @@ describe("DeleteWorktreeDialog", () => {
       summary: { path: "/work/repo" } as never,
       refresh: vi.fn().mockResolvedValue(undefined) as never,
     });
+  });
+
+  it("translates the count of commits it does not list", async () => {
+    await applyLocale("de");
+    try {
+      invokeMock.mockImplementation(async (cmd: string) =>
+        cmd === "preview_delete_branch"
+          ? { ...preview, unmergedCommits: ["abc1234 wip", "… and 3 more"] }
+          : worktreePreview,
+      );
+      openDialog();
+      render(<DeleteWorktreeDialog />);
+      expect(await screen.findByText(/abc1234 wip; … und 3 weitere/)).toBeInTheDocument();
+    } finally {
+      await resetToDefaultLocale();
+    }
   });
 
   it("previews the impact, then ticks the checklist and closes itself on success", async () => {

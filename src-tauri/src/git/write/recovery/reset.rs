@@ -1,7 +1,7 @@
 //! The reset confirm: the commits it would leave behind, and the untracked
 //! work a hard reset would destroy.
 
-use super::refs::{limited_lines, push_list, rev_parse_short};
+use super::refs::{limited_commits, limited_lines, push_list, rev_parse_short};
 use crate::git::types::{ResetMode, ResetPreview};
 
 use super::super::cli::run_git;
@@ -81,14 +81,7 @@ pub fn preview_reset(
     }
     let target_short = rev_parse_short(repo, &target_oid).unwrap_or_else(|| target.to_string());
     let range = format!("{target_oid}..{source_ref}");
-    let commits = limited_lines(
-        &run_git(
-            repo,
-            &["log", "--oneline", "--no-decorate", "--max-count=8", &range],
-        )
-        .unwrap_or_default(),
-        8,
-    );
+    let commits = limited_commits(repo, &range);
     let files = limited_lines(
         &run_git(repo, &["diff", "--name-status", &range]).unwrap_or_default(),
         12,

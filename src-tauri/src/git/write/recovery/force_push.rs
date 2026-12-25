@@ -1,7 +1,7 @@
 //! The force-push confirm and the route lease it captures.
 
 use super::super::operands::short_oid;
-use super::refs::{limited_lines, push_list, rev_parse_optional};
+use super::refs::{limited_commits, push_list, rev_parse_optional};
 use crate::git::types::ForcePushPreview;
 
 use super::super::cli::run_git;
@@ -50,34 +50,8 @@ pub fn preview_force_push(repo: &str, branch: &str) -> Result<ForcePushPreview, 
     // being assembled, but it must not change either the dialog or its lease.
     let (remote_only, local_only) = match destination_oid.as_deref() {
         Some(destination_oid) => (
-            limited_lines(
-                &run_git(
-                    repo,
-                    &[
-                        "log",
-                        "--oneline",
-                        "--no-decorate",
-                        "--max-count=8",
-                        &format!("{expected_oid}..{destination_oid}"),
-                    ],
-                )
-                .unwrap_or_default(),
-                8,
-            ),
-            limited_lines(
-                &run_git(
-                    repo,
-                    &[
-                        "log",
-                        "--oneline",
-                        "--no-decorate",
-                        "--max-count=8",
-                        &format!("{destination_oid}..{expected_oid}"),
-                    ],
-                )
-                .unwrap_or_default(),
-                8,
-            ),
+            limited_commits(repo, &format!("{expected_oid}..{destination_oid}")),
+            limited_commits(repo, &format!("{destination_oid}..{expected_oid}")),
         ),
         None => (Vec::new(), Vec::new()),
     };
