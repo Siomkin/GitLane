@@ -5,7 +5,29 @@
 //! Copied/Conflicted overload git's own vocabulary has.
 
 use super::support::*;
-use crate::git::types::ChangeStatus;
+use crate::git::types::{ChangeStatus, FileChange};
+
+#[test]
+fn change_status_serializes_to_the_wire_letters() {
+    let cases = [
+        (ChangeStatus::Added, "A"),
+        (ChangeStatus::Deleted, "D"),
+        (ChangeStatus::Modified, "M"),
+        (ChangeStatus::Renamed, "R"),
+        (ChangeStatus::Copied, "C"),
+        (ChangeStatus::Typechange, "T"),
+        (ChangeStatus::Untracked, "U"),
+        (ChangeStatus::Conflicted, "X"),
+    ];
+    for (status, letter) in cases {
+        let change = FileChange {
+            path: "f.txt".to_string(),
+            status,
+            ..Default::default()
+        };
+        assert_eq!(serde_json::to_value(&change).unwrap()["status"], letter);
+    }
+}
 
 #[test]
 fn conflicted_bucket_carries_the_dedicated_letter() {
