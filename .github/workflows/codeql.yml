@@ -36,9 +36,18 @@ jobs:
     outputs:
       languages: ${{ steps.pick.outputs.languages }}
     steps:
+      # On PR events paths-filter reads the changed-file list from the GitHub
+      # API, so no checkout is needed; push events diff against the base commit
+      # on disk (matching ci.yml). Schedule and manual runs skip the filter and
+      # scan every language.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: github.event_name == 'push'
+        with:
+          persist-credentials: false
+
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
         id: filter
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || github.event_name == 'push'
         with:
           filters: |
             actions:
@@ -49,27 +58,33 @@ jobs:
               - '*.js'
               - 'package.json'
               - 'bun.lock'
+            rust:
+              - 'src-tauri/**'
+              - 'rust-toolchain*'
             workflow:
               - '.github/workflows/codeql.yml'
 
-      # PRs scan only the languages they touch; every other event scans all three.
+      # PRs and pushes to latest scan only the languages they touch; weekly
+      # schedules, manual dispatches, and edits to this workflow scan all three.
       # Rust is never scanned on PRs: at ~7 min it was the slowest check on every
-      # Rust PR. Pushes to latest and the weekly schedule still scan it, so Rust
-      # findings land after merge. The PR therefore has no "Analyze (rust)" job at
-      # all (not a skipped one) — it must not be a required check.
+      # Rust PR. Pushes to latest that touch Rust still scan it, so Rust findings
+      # land after merge without re-running a 7-min Rust scan on docs-only or
+      # frontend-only merges. The PR therefore has no "Analyze (rust)" job at all
+      # (not a skipped one) — it must not be a required check.
       - id: pick
         env:
           EVENT: ${{ github.event_name }}
           ACTIONS: ${{ steps.filter.outputs.actions }}
           JS: ${{ steps.filter.outputs.javascript-typescript }}
+          RUST: ${{ steps.filter.outputs.rust }}
           WORKFLOW: ${{ steps.filter.outputs.workflow }}
         run: |
           langs=()
           all=false
-          [[ "$EVENT" != pull_request || "$WORKFLOW" == true ]] && all=true
+          [[ "$EVENT" == schedule || "$EVENT" == workflow_dispatch || "$WORKFLOW" == true ]] && all=true
           [[ "$all" == true || "$ACTIONS" == true ]] && langs+=('"actions"')
           [[ "$all" == true || "$JS" == true ]] && langs+=('"javascript-typescript"')
-          [[ "$EVENT" != pull_request ]] && langs+=('"rust"')
+          [[ "$EVENT" != pull_request && ( "$all" == true || "$RUST" == true ) ]] && langs+=('"rust"')
           echo "languages=[$(IFS=,; echo "${langs[*]}")]" >> "$GITHUB_OUTPUT"
 
   analyze:
