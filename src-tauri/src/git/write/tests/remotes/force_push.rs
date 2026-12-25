@@ -65,6 +65,9 @@ fn force_push_rejects_a_server_advance_even_after_tracking_catches_up() {
     client.git_ok(&["commit", "-q", "-am", "local rewrite"]);
     let preview = preview_force_push(client.path(), "main").expect("preview");
     assert_eq!(preview.destination_oid.as_deref(), Some(base.as_str()));
+    // Nothing may trail the commit list: the dialog would count it as a commit.
+    let last = preview.details.last().expect("details");
+    assert!(last.ends_with(" local rewrite"), "{last}");
 
     std::fs::write(seed.0.join("f.txt"), b"teammate advance\n").unwrap();
     seed.git_ok(&["commit", "-q", "-am", "teammate advance"]);

@@ -32,12 +32,12 @@ pub(super) fn limited_lines(raw: &str, limit: usize) -> Vec<String> {
     let mut lines: Vec<String> = raw
         .lines()
         .filter(|line| !line.trim().is_empty())
-        .take(limit + 1)
         .map(|line| line.trim().to_string())
         .collect();
     if lines.len() > limit {
+        let more = lines.len() - limit;
         lines.truncate(limit);
-        lines.push("…".to_string());
+        lines.push(format!("… and {more} more"));
     }
     lines
 }

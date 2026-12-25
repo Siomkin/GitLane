@@ -102,6 +102,16 @@ pub fn preview_reset(
         source.to_string()
     };
     details.push(format!("{mover} will move to {target_short}."));
+    // Before the lists: the dialog counts every line after a header as its item.
+    match mode {
+        ResetMode::Soft => {
+            details.push("Soft reset keeps those commit changes staged.".to_string())
+        }
+        ResetMode::Mixed => details.push(
+            "Mixed reset keeps those commit changes in the working tree, unstaged.".to_string(),
+        ),
+        ResetMode::Hard => {}
+    }
     if commits.is_empty() {
         details.push("No commits are currently ahead of the target.".to_string());
     } else {
@@ -119,12 +129,7 @@ pub fn preview_reset(
     let mut expected_head_branch = None;
     let mut expected_head_oid = None;
     match mode {
-        ResetMode::Soft => {
-            details.push("Soft reset keeps those commit changes staged.".to_string())
-        }
-        ResetMode::Mixed => details.push(
-            "Mixed reset keeps those commit changes in the working tree, unstaged.".to_string(),
-        ),
+        ResetMode::Soft | ResetMode::Mixed => {}
         ResetMode::Hard => {
             // Lease fingerprints the current worktree — refuse a named source
             // that is not checked out so the confirm cannot describe one branch
