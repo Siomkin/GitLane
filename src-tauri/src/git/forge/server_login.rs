@@ -163,6 +163,37 @@ mod tests {
         assert_eq!(out.host.as_deref(), Some("github.com"));
     }
 
+    #[test]
+    fn gh_missing_or_too_old() {
+        let missing = from_gh(
+            "github.com".into(),
+            Err(GithubError::ProviderUnavailable {
+                provider: "gh".into(),
+            }),
+        );
+        assert!(!missing.installed && !missing.supported);
+        assert_eq!(missing.required_version.as_deref(), Some("2.95.0"));
+
+        let old = from_gh(
+            "github.com".into(),
+            Err(GithubError::UnsupportedVersion {
+                installed: "2.40.0".into(),
+                required: "2.95.0".into(),
+            }),
+        );
+        assert!(old.installed && !old.supported);
+        assert_eq!(old.required_version.as_deref(), Some("2.95.0"));
+    }
+
+    #[test]
+    fn glab_user_json_gives_the_login() {
+        assert_eq!(
+            glab_login(r#"{"id":42,"username":"ada","name":"Ada"}"#).as_deref(),
+            Some("ada")
+        );
+        assert_eq!(glab_login("not json"), None);
+    }
+
     /// The agent refuses PR providers that need this computer (`remote/ssh-repos`).
     #[test]
     fn agent_refuses_forges_that_need_this_computer() {

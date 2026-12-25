@@ -31,3 +31,18 @@ pub(super) use claims::{branch_claim, ensure_branch_unclaimed, ensure_no_active_
 pub(super) use dirty::is_porcelain_record;
 pub(super) use lookup::usable_worktree;
 pub(super) use paths::worktree_git_dir;
+
+#[cfg(test)]
+mod tests {
+    use super::stash::unique_stash_message;
+
+    #[test]
+    fn handoff_stash_messages_are_unique_for_identical_attempts() {
+        let first = unique_stash_message("GitLane: handoff feature");
+        let second = unique_stash_message("GitLane: handoff feature");
+
+        assert_ne!(first, second);
+        assert!(first.starts_with("GitLane: handoff feature [GitLane attempt "));
+        assert!(second.starts_with("GitLane: handoff feature [GitLane attempt "));
+    }
+}

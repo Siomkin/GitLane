@@ -226,7 +226,23 @@ pub async fn selection_diff_file(
 
 #[cfg(test)]
 mod tests {
+    use crate::git::status::{DiffLayout, DiffLimit};
     use crate::git::types::CommandErrorKind;
+
+    #[test]
+    fn optional_mode_flags_convert_to_their_enums() {
+        assert_eq!(DiffLimit::from_full(None), DiffLimit::Capped);
+        assert_eq!(DiffLimit::from_full(Some(false)), DiffLimit::Capped);
+        assert_eq!(DiffLimit::from_full(Some(true)), DiffLimit::Full);
+        assert_eq!(DiffLayout::from_whole_file(None), DiffLayout::Hunks);
+        assert_eq!(DiffLayout::from_whole_file(Some(false)), DiffLayout::Hunks);
+        assert_eq!(
+            DiffLayout::from_whole_file(Some(true)),
+            DiffLayout::WholeFile
+        );
+        assert_eq!(DiffLimit::Capped.line_limit(), 20_000);
+        assert_eq!(DiffLimit::Full.line_limit(), usize::MAX);
+    }
 
     #[test]
     fn a_read_outside_a_repository_keeps_its_libgit2_kind() {

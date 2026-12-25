@@ -67,3 +67,17 @@ pub(crate) fn is_well_formed(state: &str) -> bool {
         .decode(encoded)
         .is_ok_and(|digest| digest.len() == 32)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::is_well_formed;
+
+    #[test]
+    fn token_format_is_versioned_and_strict() {
+        assert!(is_well_formed(
+            "repo-file:v1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        ));
+        assert!(!is_well_formed(""));
+        assert!(!is_well_formed("v1:not-a-repo-file-token"));
+    }
+}

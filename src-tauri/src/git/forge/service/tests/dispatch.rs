@@ -27,6 +27,137 @@ fn list_prs_rejects_a_bitbucket_server_host() {
 }
 
 #[test]
+fn a_declining_forge_names_itself_and_what_it_calls_a_pull_request() {
+    assert_eq!(
+        GitLabProvider.unsupported("Commenting").to_ipc_string(),
+        "Commenting isn't supported for GitLab merge requests in GitLane yet."
+    );
+    assert_eq!(
+        BitbucketProvider
+            .unsupported("Closing or reopening")
+            .to_ipc_string(),
+        "Closing or reopening isn't supported for Bitbucket pull requests in GitLane yet."
+    );
+    let stacks = GitLabProvider.no_stacks("merge").to_ipc_string();
+    assert!(stacks.contains("GitHub feature"));
+    assert!(stacks.contains("GitLab merge requests"));
+    for msg in [
+        GitLabProvider.unsupported("Commenting").to_ipc_string(),
+        BitbucketProvider.no_stacks("link").to_ipc_string(),
+    ] {
+        assert!(!msg.contains("gh auth"), "gh wording leaked");
+    }
+}
+
+#[test]
+fn provider_for_selects_by_forge() {
+    assert_eq!(
+        provider_for(Some(&remote(ForgeKind::GitHub, "github.com")))
+            .unwrap()
+            .identity()
+            .key,
+        "gh"
+    );
+    assert!(matches!(
+        provider_for(None),
+        Err(GithubError::UnsupportedForge { .. })
+    ));
+    assert_eq!(
+        provider_for(Some(&remote(ForgeKind::GitLab, "gitlab.com")))
+            .unwrap()
+            .identity()
+            .key,
+        "gitlab"
+    );
+    assert_eq!(
+        provider_for(Some(&remote(ForgeKind::Bitbucket, "bitbucket.org")))
+            .unwrap()
+            .identity()
+            .key,
+        "bitbucket"
+    );
+    assert_eq!(
+        provider_for(Some(&remote(ForgeKind::Gitea, "git.example.com:3000")))
+            .unwrap()
+            .identity()
+            .key,
+        "gitea"
+    );
+    assert_eq!(
+        provider_for(Some(&remote(ForgeKind::Forgejo, "codeberg.org")))
+            .unwrap()
+            .identity()
+            .key,
+        "forgejo"
+    );
+    assert_eq!(
+        provider_for(Some(&remote(
+            ForgeKind::CursorOrigin,
+            ForgeKind::CURSOR_ORIGIN_HOST,
+        )))
+        .unwrap()
+        .identity()
+        .key,
+        ForgeKind::CursorOrigin.key()
+    );
+}
+
+#[test]
+fn every_absent_capability_is_a_refusing_adapter_method() {
+    let ctx = GithubContext {
+        pr_repository_id: String::new(),
+        workdir: "/nonexistent".into(),
+        repository: GithubRepository {
+            host: forge::ApiAuthority::new("example.test".into()),
+            owner: "o".into(),
+            name: "r".into(),
+        },
+        api_root: "https://example.test".into(),
+        account: None,
+    };
+    for provider in pr_providers() {
+        let identity = provider.identity();
+        let caps = identity.capabilities;
+        assert!(caps.create, "{} should create", identity.key);
+        assert!(caps.merge_methods.contains(&MergeMethod::Merge));
+        if !caps.stacks {
+            assert!(provider.merge_stack(&ctx, 1, MergeMethod::Merge).is_err());
+            assert!(provider.link_stack(&ctx, &[1, 2]).is_err());
+        }
+        if caps.state_actions.is_empty() {
+            for action in [
+                PrStateAction::Close,
+                PrStateAction::Reopen,
+                PrStateAction::Ready,
+            ] {
+                assert!(
+                    provider.set_pr_state(&ctx, 1, action).is_err(),
+                    "{} declares no state actions but accepted {action:?}",
+                    identity.key
+                );
+            }
+        }
+    }
+    let with = |f: fn(&ForgeCapabilities) -> bool| -> Vec<&str> {
+        pr_providers()
+            .iter()
+            .filter(|p| f(&p.identity().capabilities))
+            .map(|p| p.identity().key)
+            .collect()
+    };
+    assert_eq!(with(|c| c.stacks), ["gh"]);
+    assert_eq!(
+        with(|c| c.merge_methods.contains(&MergeMethod::Rebase)),
+        ["gh", "gitea", "forgejo"]
+    );
+    assert_eq!(with(|c| !c.delete_branch), [ForgeKind::CursorOrigin.key()]);
+    assert_eq!(
+        with(|c| !c.state_actions.is_empty()),
+        ["gh", "gitea", "forgejo", ForgeKind::CursorOrigin.key()]
+    );
+}
+
+#[test]
 fn a_ghes_auth_failure_names_the_repository_host_and_bound_account() {
     let ctx = GithubContext {
         pr_repository_id: String::new(),
@@ -51,6 +182,25 @@ fn a_ghes_auth_failure_names_the_repository_host_and_bound_account() {
         crate::git::types::CommandError::from(err).kind,
         crate::git::types::CommandErrorKind::Auth
     );
+}
+
+#[test]
+fn unsupported_forge_message_names_every_pr_forge() {
+    let message = GithubError::UnsupportedForge {
+        forge: "Azure DevOps".into(),
+        host: "dev.azure.com".into(),
+    }
+    .to_ipc_string();
+    for noun in [
+        "GitHub pull requests",
+        "GitLab merge requests",
+        "Bitbucket pull requests",
+        "Gitea pull requests",
+        "Forgejo pull requests",
+        "Cursor Origin pull requests",
+    ] {
+        assert!(message.contains(noun), "should name {noun}");
+    }
 }
 
 #[test]

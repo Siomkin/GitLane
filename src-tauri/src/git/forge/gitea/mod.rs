@@ -91,6 +91,7 @@ impl GithubProvider for GiteaProvider {
             _ => "Gitea pull request",
         };
         ForgeIdentity {
+            key: self.kind.key(),
             pr_noun,
             capabilities: ForgeCapabilities {
                 create: true,

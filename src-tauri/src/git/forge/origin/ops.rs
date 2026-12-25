@@ -369,8 +369,6 @@ pub(super) fn set_thread_resolved(
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-
     #[test]
     fn a_signed_out_origin_session_is_an_auth_error_naming_origin_login() {
         let ctx = GithubContext {
@@ -401,6 +399,120 @@ mod tests {
         }
         let other = map_origin_error(&ctx, CliError::Failed("pull request 7 not found".into()));
         assert!(matches!(other, GithubError::CommandFailed(_)), "{other:?}");
+    }
+
+    use super::*;
+
+    fn create_input(draft: bool) -> PrCreateInput {
+        PrCreateInput {
+            pr_repository_id: None,
+            base: "main".into(),
+            head: "feature/origin-prs".into(),
+            title: "Origin PR support".into(),
+            body: "Create and manage pull requests.".into(),
+            draft,
+            reviewers: vec![],
+        }
+    }
+
+    #[test]
+    fn api_args_target_repo_without_version_flags() {
+        let args = api_args("/repos/{owner}/{repo}/pulls", "acme/app");
+        assert_eq!(
+            args,
+            ["api", "/repos/{owner}/{repo}/pulls", "-R", "acme/app"]
+        );
+        assert!(!args.iter().any(|a| a == "--version"));
+    }
+
+    #[test]
+    fn list_prs_args_request_every_state() {
+        assert_eq!(
+            list_prs_args("acme/app"),
+            [
+                "api",
+                "/repos/{owner}/{repo}/pulls?state=all&pageSize=50",
+                "-R",
+                "acme/app"
+            ]
+        );
+    }
+
+    #[test]
+    fn thread_args_use_resolve_or_reopen() {
+        assert_eq!(
+            thread_set_resolved_args("acme/app", 7, "t_1", ThreadResolution::Resolved),
+            ["pr", "thread", "resolve", "t_1", "7", "-R", "acme/app"]
+        );
+        assert_eq!(
+            thread_set_resolved_args("acme/app", 7, "t_1", ThreadResolution::Unresolved),
+            ["pr", "thread", "reopen", "t_1", "7", "-R", "acme/app"]
+        );
+    }
+
+    #[test]
+    fn create_pr_args_set_explicit_open_or_draft_status() {
+        let open = create_pr_args("acme/app", &create_input(false)).unwrap();
+        assert_eq!(
+            open,
+            [
+                "pr",
+                "create",
+                "--head",
+                "feature/origin-prs",
+                "--base",
+                "main",
+                "--title",
+                "Origin PR support",
+                "--body",
+                "Create and manage pull requests.",
+                "--status",
+                "open",
+                "-R",
+                "acme/app"
+            ]
+        );
+
+        let draft = create_pr_args("acme/app", &create_input(true)).unwrap();
+        assert_eq!(
+            draft[draft.len() - 4..],
+            ["--status", "draft", "-R", "acme/app"]
+        );
+    }
+
+    #[test]
+    fn set_pr_state_args_map_every_action() {
+        for (action, word) in [
+            (PrStateAction::Close, "close"),
+            (PrStateAction::Reopen, "reopen"),
+            (PrStateAction::Ready, "ready"),
+        ] {
+            assert_eq!(
+                set_pr_state_args("acme/app", 7, action),
+                ["pr", word, "7", "-R", "acme/app"]
+            );
+        }
+    }
+
+    #[test]
+    fn commit_list_preserves_origin_truncation() {
+        let list = parse_commit_list(r#"{"commits":[],"truncated":true}"#).unwrap();
+        assert!(list.truncated);
+    }
+
+    #[test]
+    fn diff_args_request_patch_without_json() {
+        let args = diff_args("acme/app", 9);
+        assert!(args.contains(&"--patch".to_string()));
+        assert!(!args.iter().any(|a| a == "--json"));
+    }
+
+    #[test]
+    fn view_comments_args_request_json_comments() {
+        assert_eq!(
+            view_comments_args("acme/app", 1),
+            ["pr", "view", "1", "--json", "comments", "-R", "acme/app"]
+        );
     }
 
     #[test]

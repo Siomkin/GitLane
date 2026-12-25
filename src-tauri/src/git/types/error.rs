@@ -279,3 +279,153 @@ impl From<crate::git::forge::GithubError> for CommandError {
         Self::new(kind, message).with_code(code)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn remote_kinds_cross_ipc_as_camel_case() {
+        for (kind, wire) in [
+            (CommandErrorKind::UnsupportedOnRemote, "unsupportedOnRemote"),
+            (CommandErrorKind::RemoteUnavailable, "remoteUnavailable"),
+        ] {
+            let json = serde_json::to_value(CommandError::new(kind, "m")).unwrap();
+            assert_eq!(json["kind"], wire);
+        }
+    }
+
+    #[test]
+    fn serialises_camel_case_and_omits_absent_context() {
+        let error = CommandError::new(CommandErrorKind::HookRejected, "nope");
+        let json = serde_json::to_value(&error).unwrap();
+        assert_eq!(
+            json,
+            serde_json::json!({ "kind": "hookRejected", "message": "nope" })
+        );
+        let round: CommandError = serde_json::from_value(json).unwrap();
+        assert_eq!(round, error);
+    }
+
+    #[test]
+    fn round_trips_every_field() {
+        let error = CommandError {
+            kind: CommandErrorKind::Auth,
+            code: Some("sshPublickey".into()),
+            message: "m".into(),
+            detail: Some("d".into()),
+            hook: Some("pre-push".into()),
+            path: Some("/repo".into()),
+            remote_failures: vec![RemoteFailure {
+                remote: "origin".into(),
+                code: Some("unreachable".into()),
+            }],
+            credential_username: Some("x-access-token".into()),
+        };
+        let json = serde_json::to_string(&error).unwrap();
+        assert!(json.contains("\"credentialUsername\":\"x-access-token\""));
+        assert!(json.contains("\"code\":\"sshPublickey\""));
+        assert!(
+            json.contains("\"remoteFailures\":[{\"remote\":\"origin\",\"code\":\"unreachable\"}]")
+        );
+        assert_eq!(serde_json::from_str::<CommandError>(&json).unwrap(), error);
+    }
+
+    #[test]
+    fn repo_open_error_maps_kind_and_keeps_path() {
+        let error = CommandError::from(RepoOpenError {
+            kind: RepoOpenErrorKind::Missing,
+            message: "gone".into(),
+            path: "/x".into(),
+        });
+        assert_eq!(error.kind, CommandErrorKind::MissingPath);
+        assert_eq!(error.path.as_deref(), Some("/x"));
+        let other = CommandError::from(RepoOpenError {
+            kind: RepoOpenErrorKind::NotARepository,
+            message: "m".into(),
+            path: "/y".into(),
+        });
+        assert_eq!(other.kind, CommandErrorKind::NotARepository);
+    }
+
+    #[test]
+    fn git2_not_found_repository_is_not_a_repository() {
+        let error = git2::Error::new(
+            git2::ErrorCode::NotFound,
+            git2::ErrorClass::Repository,
+            "could not find repository",
+        );
+        assert_eq!(
+            CommandError::from(error).kind,
+            CommandErrorKind::NotARepository
+        );
+        let os = git2::Error::new(
+            git2::ErrorCode::GenericError,
+            git2::ErrorClass::Os,
+            "No such file or directory",
+        );
+        // An OS error (EACCES, EMFILE, EIO, …) is not proof the repo is gone.
+        assert_eq!(CommandError::from(os).kind, CommandErrorKind::Internal);
+        let other = git2::Error::from_str("boom");
+        assert_eq!(CommandError::from(other).kind, CommandErrorKind::Internal);
+    }
+
+    #[test]
+    fn github_errors_map_auth_network_and_forge() {
+        use crate::git::forge::GithubError as E;
+        let auth = CommandError::from(E::NotAuthenticated {
+            host: "github.com".into(),
+            account: None,
+            hint: None,
+        });
+        assert_eq!(auth.kind, CommandErrorKind::Auth);
+        assert_eq!(auth.code.as_deref(), Some("notAuthenticated"));
+        assert_eq!(
+            CommandError::from(E::Network("down".into())).kind,
+            CommandErrorKind::Network
+        );
+        let forge = CommandError::from(E::RateLimited { reset_at: None });
+        assert_eq!(forge.kind, CommandErrorKind::Forge);
+        assert_eq!(forge.code.as_deref(), Some("rateLimited"));
+        assert_eq!(
+            CommandError::from(E::PermissionDenied { operation: "merge" }).kind,
+            CommandErrorKind::Auth
+        );
+    }
+
+    #[test]
+    fn http_and_secret_errors_map() {
+        use crate::git::oauth::http::HttpError;
+        assert_eq!(
+            CommandError::from(HttpError::Transport("dns".into())).kind,
+            CommandErrorKind::Network
+        );
+        assert_eq!(
+            CommandError::from(HttpError::ResponseTooLarge { limit: 1 }).kind,
+            CommandErrorKind::Forge
+        );
+        let secret = CommandError::from(crate::secrets::SecretError("locked".into()));
+        assert_eq!(secret.kind, CommandErrorKind::Internal);
+        assert_eq!(secret.code.as_deref(), Some("keychain"));
+    }
+
+    #[test]
+    fn redacted_scrubs_message_and_detail() {
+        let error = CommandError {
+            kind: CommandErrorKind::Git,
+            code: None,
+            message: "fatal: https://user:hunter2@example.com/r.git".into(),
+            detail: Some("remote: https://x-token-auth:hunter2@bitbucket.org/t/r".into()),
+            hook: None,
+            path: None,
+            remote_failures: Vec::new(),
+            credential_username: None,
+        }
+        .redacted();
+        assert!(!error.message.contains("hunter2"), "{}", error.message);
+        assert!(error.message.contains("example.com"), "{}", error.message);
+        let detail = error.detail.expect("redaction keeps the detail");
+        assert!(!detail.contains("hunter2"), "{detail}");
+        assert!(detail.contains("bitbucket.org"), "{detail}");
+    }
+}

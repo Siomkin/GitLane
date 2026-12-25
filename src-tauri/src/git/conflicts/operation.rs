@@ -133,3 +133,97 @@ fn carry_stashes_live(repo: &mut Repository, wanted: &[String]) -> bool {
     });
     present
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn drivable_states_map_to_their_kind_and_no_advisory() {
+        for (state, kind) in [
+            (RepositoryState::Merge, OperationKind::Merge),
+            (RepositoryState::Revert, OperationKind::Revert),
+            (RepositoryState::RevertSequence, OperationKind::Revert),
+            (RepositoryState::CherryPick, OperationKind::CherryPick),
+            (
+                RepositoryState::CherryPickSequence,
+                OperationKind::CherryPick,
+            ),
+            (RepositoryState::Rebase, OperationKind::Rebase),
+            (RepositoryState::RebaseInteractive, OperationKind::Rebase),
+            (RepositoryState::RebaseMerge, OperationKind::Rebase),
+        ] {
+            assert_eq!(operation_kind(state), kind);
+            assert_eq!(advisory_kind(state), OperationAdvisory::None);
+        }
+    }
+
+    #[test]
+    fn non_drivable_states_map_to_a_read_only_advisory_not_a_kind() {
+        // git am / bisect are surfaced as read-only advisories, never as a
+        // drivable operation `kind` (which stays "none").
+        for (state, advisory) in [
+            (
+                RepositoryState::ApplyMailbox,
+                OperationAdvisory::ApplyMailbox,
+            ),
+            (
+                RepositoryState::ApplyMailboxOrRebase,
+                OperationAdvisory::ApplyMailbox,
+            ),
+            (RepositoryState::Bisect, OperationAdvisory::Bisect),
+        ] {
+            assert_eq!(operation_kind(state), OperationKind::None);
+            assert_eq!(advisory_kind(state), advisory);
+        }
+    }
+
+    #[test]
+    fn a_clean_repo_has_neither_kind_nor_advisory() {
+        assert_eq!(operation_kind(RepositoryState::Clean), OperationKind::None);
+        assert_eq!(
+            advisory_kind(RepositoryState::Clean),
+            OperationAdvisory::None
+        );
+    }
+
+    #[test]
+    fn operation_status_serializes_to_the_wire_words() {
+        // "cherry-pick" is the one value where the kebab-case rename is
+        // non-trivial; the clean case pins the advisory's empty-string
+        // sentinel. "carry" and "apply-mailbox" pin GitLane's own compounds.
+        for (kind, word) in [
+            (OperationKind::Merge, "merge"),
+            (OperationKind::Rebase, "rebase"),
+            (OperationKind::CherryPick, "cherry-pick"),
+            (OperationKind::Revert, "revert"),
+            (OperationKind::Carry, "carry"),
+            (OperationKind::Unmerged, "unmerged"),
+            (OperationKind::None, "none"),
+        ] {
+            let status = OperationStatus {
+                kind,
+                can_skip: false,
+                conflicts: Vec::new(),
+                advisory: OperationAdvisory::None,
+            };
+            assert_eq!(serde_json::to_value(&status).unwrap()["kind"], word);
+        }
+        let status = OperationStatus {
+            kind: OperationKind::None,
+            can_skip: false,
+            conflicts: Vec::new(),
+            advisory: OperationAdvisory::ApplyMailbox,
+        };
+        let wire = serde_json::to_value(&status).unwrap();
+        assert_eq!(wire["advisory"], "apply-mailbox");
+
+        let clean = OperationStatus {
+            kind: OperationKind::None,
+            can_skip: false,
+            conflicts: Vec::new(),
+            advisory: OperationAdvisory::None,
+        };
+        assert_eq!(serde_json::to_value(&clean).unwrap()["advisory"], "");
+    }
+}

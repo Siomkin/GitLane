@@ -152,4 +152,27 @@ mod tests {
         assert_eq!(runs.get(), 2);
         assert!(cell.is_cached());
     }
+
+    #[test]
+    fn invalidate_is_idempotent_on_an_empty_cell() {
+        let cell = ProbeCell::<()>::new();
+        cell.invalidate();
+        cell.invalidate();
+        assert!(!cell.is_cached());
+    }
+
+    #[test]
+    fn invalidate_all_clears_every_tool() {
+        let probes = ToolProbes::new();
+        let _ = probes.git.get_or_probe(|| Ok::<_, String>(()));
+        let _ = probes.glab.get_or_probe(|| Ok::<_, String>(()));
+        assert!(probes.git.is_cached() && probes.glab.is_cached());
+
+        probes.invalidate_all();
+
+        assert!(!probes.git.is_cached());
+        assert!(!probes.gh.is_cached());
+        assert!(!probes.glab.is_cached());
+        assert!(!probes.origin.is_cached());
+    }
 }

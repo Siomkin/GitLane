@@ -1,6 +1,7 @@
 mod launch;
 mod probe;
 mod probe_windows;
+mod storage;
 mod template;
 
 #[cfg(unix)]

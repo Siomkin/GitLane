@@ -69,3 +69,6 @@ impl From<WriteError> for CommandError {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

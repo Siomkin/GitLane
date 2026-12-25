@@ -88,3 +88,55 @@ impl GqlCommitNode {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn gql_commit_verified_only_when_signature_is_valid() {
+        // Valid signature → verified, and metadata rides along.
+        let valid: GqlCommitNode = serde_json::from_str(
+            r#"{"commit":{"oid":"a","messageHeadline":"feat: x","authoredDate":"2026-06-22T07:01:01Z",
+                "signature":{"isValid":true},"author":{"name":"Octo Cat","user":{"login":"octocat"}}}}"#,
+        )
+        .unwrap();
+        let c = valid.into_commit();
+        assert!(c.verified);
+        assert_eq!(c.headline, "feat: x");
+        assert_eq!(c.authored_date, "2026-06-22T07:01:01Z");
+        assert_eq!(c.author_name, "Octo Cat");
+        assert_eq!(c.author_login, "octocat");
+
+        // Present-but-invalid signature → not verified.
+        let invalid: GqlCommitNode =
+            serde_json::from_str(r#"{"commit":{"oid":"b","signature":{"isValid":false}}}"#)
+                .unwrap();
+        let c = invalid.into_commit();
+        assert_eq!(c.oid, "b");
+        assert!(!c.verified);
+
+        // Unsigned commit (null signature) → not verified.
+        let unsigned: GqlCommitNode =
+            serde_json::from_str(r#"{"commit":{"oid":"c","signature":null}}"#).unwrap();
+        assert!(!unsigned.into_commit().verified);
+    }
+
+    #[test]
+    fn gql_commit_author_falls_back_from_name_to_login_to_empty() {
+        // No display name → use the login.
+        let login_only: GqlCommitNode = serde_json::from_str(
+            r#"{"commit":{"oid":"a","author":{"name":"","user":{"login":"octocat"}}}}"#,
+        )
+        .unwrap();
+        let c = login_only.into_commit();
+        assert_eq!(c.author_name, "octocat");
+        assert_eq!(c.author_login, "octocat");
+
+        // No author at all → both empty.
+        let none: GqlCommitNode = serde_json::from_str(r#"{"commit":{"oid":"a"}}"#).unwrap();
+        let c = none.into_commit();
+        assert_eq!(c.author_name, "");
+        assert_eq!(c.author_login, "");
+    }
+}

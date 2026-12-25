@@ -8,6 +8,7 @@ vi.mock("@/lib/api", async () => {
     api: {
       ...actual.api,
       stepMergeHistory: vi.fn(),
+      previewReset: vi.fn(),
     },
   };
 });
@@ -93,5 +94,43 @@ describe("createMergeHistoryActions", () => {
 
     await expect(actions.stepMergeHistory("b".repeat(40), "back")).rejects.toThrow();
     expect(api.stepMergeHistory).not.toHaveBeenCalled();
+  });
+
+  it("delegates previewMergeReset to api.previewReset with hard mode", async () => {
+    const state = makeState();
+    const preview = {
+      summary: "Reset hard",
+      details: [],
+      warnings: [],
+      targetOid: "b".repeat(40),
+      expectedSourceOid: "a".repeat(40),
+      expectedState: "v2:state",
+      expectedHeadBranch: "main",
+      expectedHeadOid: "a".repeat(40),
+    };
+    vi.mocked(api.previewReset).mockResolvedValueOnce(preview);
+    const actions = createMergeHistoryActions((() => state) as RepoGet);
+
+    await expect(actions.previewMergeReset("b".repeat(40), "main")).resolves.toEqual(preview);
+    expect(api.previewReset).toHaveBeenCalledWith("/repo", "b".repeat(40), "hard", "main");
+  });
+
+  it("forwards confirmedState lease when confirming a merge step", async () => {
+    const state = makeState();
+    vi.mocked(api.stepMergeHistory).mockResolvedValueOnce({ status: "applied", output: "" });
+    const actions = createMergeHistoryActions((() => state) as RepoGet);
+
+    await expect(actions.stepMergeHistory("b".repeat(40), "back", "v2:state")).resolves.toEqual({
+      status: "applied",
+      output: "",
+    });
+    expect(api.stepMergeHistory).toHaveBeenCalledWith("/repo", {
+      expectedBranch: "main",
+      expectedHeadOid: "a".repeat(40),
+      targetOid: "b".repeat(40),
+      direction: "back",
+      confirmedState: "v2:state",
+    });
+    expect(state.refresh).toHaveBeenCalledTimes(1);
   });
 });

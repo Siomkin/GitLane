@@ -163,6 +163,43 @@ mod tests {
     use super::*;
 
     #[test]
+    fn known_providers_expose_flow_and_scopes() {
+        let gl = provider_config("gitlab").unwrap();
+        assert_eq!(gl.flow, OauthFlow::Device);
+        assert_eq!(gl.transport_username, "oauth2");
+        let bb = provider_config("bitbucket").unwrap();
+        assert_eq!(bb.flow, OauthFlow::Pkce);
+        assert_eq!(bb.transport_username, "x-token-auth");
+        // The Bitbucket grant must include PR scopes, else PR calls 403 despite a
+        // "connected" grant (GL-141). GitLab authorises PRs via its repo scopes.
+        assert!(bb.scopes.contains("pullrequest"), "read PRs: {}", bb.scopes);
+        assert!(
+            bb.scopes.contains("pullrequest:write"),
+            "write PRs: {}",
+            bb.scopes
+        );
+        assert!(
+            bb.scopes.contains("account"),
+            "identity whoami: {}",
+            bb.scopes
+        );
+        assert!(provider_config("github").is_none());
+        assert!(provider_config("gitea").is_none());
+    }
+
+    #[test]
+    fn gitlab_endpoints_are_host_parameterised() {
+        let e = endpoints("gitlab", "gitlab.example.com").unwrap();
+        assert_eq!(
+            e.device_authorization.as_deref(),
+            Some("https://gitlab.example.com/oauth/authorize_device")
+        );
+        assert_eq!(e.token, "https://gitlab.example.com/oauth/token");
+        assert_eq!(e.user_api, "https://gitlab.example.com/api/v4/user");
+        assert!(e.authorize.is_none());
+    }
+
+    #[test]
     fn bitbucket_endpoints_are_cloud_only() {
         let e = endpoints("bitbucket", "bitbucket.org").unwrap();
         assert!(e.authorize.is_some());

@@ -129,3 +129,30 @@ fn thread_mutation_args<'a>(
         id_field,
     ]
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn review_threads_query_requests_comment_diff_hunk() {
+        assert!(REVIEW_THREADS_QUERY.contains("diffHunk"));
+    }
+
+    #[test]
+    fn thread_mutations_use_validated_authority() {
+        assert_eq!(
+            thread_mutation_args("ghe.example.test:8443", "query=m", "id=T1"),
+            vec![
+                "api",
+                "--hostname",
+                "ghe.example.test:8443",
+                "graphql",
+                "-f",
+                "query=m",
+                "-f",
+                "id=T1",
+            ]
+        );
+    }
+}

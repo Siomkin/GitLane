@@ -117,3 +117,102 @@ fn merge_pr_args<'a>(
     }
     target_repository(args, repository)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::super::TARGET;
+    use super::*;
+
+    #[test]
+    fn merge_pr_args_preserve_order_and_method() {
+        assert_eq!(
+            merge_pr_args(TARGET, "42", MergeMethod::Squash, BranchAfterMerge::Keep),
+            vec!["pr", "merge", "42", "--squash", "--repo", TARGET]
+        );
+        assert_eq!(
+            merge_pr_args(TARGET, "42", MergeMethod::Rebase, BranchAfterMerge::Keep),
+            vec!["pr", "merge", "42", "--rebase", "--repo", TARGET]
+        );
+        assert_eq!(
+            merge_pr_args(TARGET, "42", MergeMethod::Merge, BranchAfterMerge::Keep),
+            vec!["pr", "merge", "42", "--merge", "--repo", TARGET]
+        );
+        assert_eq!(
+            merge_pr_args(TARGET, "42", MergeMethod::Squash, BranchAfterMerge::Delete),
+            vec![
+                "pr",
+                "merge",
+                "42",
+                "--squash",
+                "--delete-branch",
+                "--repo",
+                TARGET,
+            ]
+        );
+    }
+
+    #[test]
+    fn surviving_head_ref_reports_a_branch_that_outlived_the_merge() {
+        let raw = r#"{"data":{"repository":{"pullRequest":{"merged":true,"headRefName":"feature/x","headRef":{"name":"feature/x"}}}}}"#;
+        assert_eq!(parse_surviving_head_ref(raw), Some("feature/x".to_string()));
+    }
+
+    #[test]
+    fn surviving_head_ref_is_silent_when_the_branch_is_gone() {
+        // The delete worked: GitHub keeps `headRefName` but nulls `headRef`.
+        let raw = r#"{"data":{"repository":{"pullRequest":{"merged":true,"headRefName":"feature/x","headRef":null}}}}"#;
+        assert_eq!(parse_surviving_head_ref(raw), None);
+    }
+
+    #[test]
+    fn surviving_head_ref_is_silent_when_the_pr_is_not_merged_yet() {
+        // `gh pr merge` exits 0 for auto-merge / merge-queue enrollment too. The
+        // head branch is SUPPOSED to survive that, so warning would be a lie.
+        for raw in [
+            r#"{"data":{"repository":{"pullRequest":{"merged":false,"headRefName":"feature/x","headRef":{"name":"feature/x"}}}}}"#,
+            // Field absent entirely (older/partial projection) — still not proof.
+            r#"{"data":{"repository":{"pullRequest":{"headRefName":"feature/x","headRef":{"name":"feature/x"}}}}}"#,
+            r#"{"data":{"repository":{"pullRequest":{"merged":null,"headRefName":"feature/x","headRef":{"name":"feature/x"}}}}}"#,
+        ] {
+            assert_eq!(parse_surviving_head_ref(raw), None, "raw: {raw}");
+        }
+    }
+
+    #[test]
+    fn surviving_head_ref_is_silent_on_a_partially_errored_response() {
+        // GraphQL answers 200 with both `data` and `errors` for a partly
+        // resolved query; a half-answered probe proves nothing.
+        let raw = r#"{"data":{"repository":{"pullRequest":{"merged":true,"headRefName":"feature/x","headRef":{"name":"feature/x"}}}},"errors":[{"message":"Something went wrong"}]}"#;
+        assert_eq!(parse_surviving_head_ref(raw), None);
+        // An empty `errors` array is not an error.
+        let clean = r#"{"data":{"repository":{"pullRequest":{"merged":true,"headRefName":"feature/x","headRef":{"name":"feature/x"}}}},"errors":[]}"#;
+        assert_eq!(
+            parse_surviving_head_ref(clean),
+            Some("feature/x".to_string())
+        );
+    }
+
+    #[test]
+    fn surviving_head_ref_is_silent_when_it_cannot_tell() {
+        // Every "cannot tell" shape must stay quiet rather than raise a false
+        // alarm on a merge that already succeeded.
+        for raw in [
+            // GraphQL error payload (no `data`).
+            r#"{"errors":[{"message":"Could not resolve to a Repository"}]}"#,
+            // GraphQL error payload with an explicit null `data`.
+            r#"{"data":null,"errors":[{"message":"Could not resolve to a Repository"}]}"#,
+            // Nulls anywhere on the path.
+            r#"{"data":{"repository":null}}"#,
+            r#"{"data":{"repository":{"pullRequest":null}}}"#,
+            // Merged with a surviving ref, but no usable name to report — these
+            // carry `merged` so they exercise the name filter, not the gate above.
+            r#"{"data":{"repository":{"pullRequest":{"merged":true,"headRefName":null,"headRef":{"name":"x"}}}}}"#,
+            r#"{"data":{"repository":{"pullRequest":{"merged":true,"headRefName":"  ","headRef":{"name":"x"}}}}}"#,
+            // Not JSON at all.
+            "not json",
+            "",
+        ] {
+            assert_eq!(parse_surviving_head_ref(raw), None, "raw: {raw}");
+        }
+    }
+}

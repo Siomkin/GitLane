@@ -9,10 +9,7 @@ use crate::git::types::ChangeStatus;
 
 #[test]
 fn conflicted_bucket_carries_the_dedicated_letter() {
-    let dir = std::env::temp_dir().join(format!(
-        "gitlane-status-wire-conflict-test-{}",
-        std::process::id()
-    ));
+    let dir = crate::test_support::pid_temp_dir("gitlane-status-wire-conflict-test");
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();

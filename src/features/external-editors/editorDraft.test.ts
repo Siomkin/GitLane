@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { ExternalEditor } from "@/lib/api";
 import {
+  areEditorsValid,
   bin,
+  blankEditor,
   buildPersistableEditors,
   editorSignature,
   isDraftDirty,
+  isEditorValid,
+  moveItem,
+  removeEditor,
   resolveEditorAvailability,
   updateEditor,
 } from "./editorDraft";
@@ -31,6 +36,22 @@ describe("bin", () => {
   });
 });
 
+describe("isEditorValid / areEditorsValid", () => {
+  it("requires a non-blank name and command", () => {
+    expect(isEditorValid(editor({ id: "vscode" }))).toBe(true);
+    expect(isEditorValid(editor({ id: "vscode", name: "  " }))).toBe(false);
+    expect(isEditorValid(editor({ id: "vscode", command: "" }))).toBe(false);
+  });
+
+  it("areEditorsValid is true only when every entry is valid", () => {
+    expect(areEditorsValid(list("vscode", "zed"))).toBe(true);
+    expect(areEditorsValid([editor({ id: "vscode" }), editor({ id: "zed", command: "  " })])).toBe(
+      false,
+    );
+    expect(areEditorsValid([])).toBe(true);
+  });
+});
+
 describe("editorSignature / isDraftDirty", () => {
   it("ignores computed availability and resolvedPath fields", () => {
     const a = [editor({ id: "vscode", available: true, resolvedPath: "/usr/local/bin/code" })];
@@ -47,6 +68,46 @@ describe("editorSignature / isDraftDirty", () => {
     );
     expect(isDraftDirty(updateEditor(saved, "vscode", { builtin: false }), saved)).toBe(true);
     expect(isDraftDirty(saved, saved)).toBe(false);
+  });
+});
+
+describe("blankEditor", () => {
+  it("creates an enabled non-builtin blank editor with unique id", () => {
+    const first = blankEditor();
+    const second = blankEditor();
+    expect(first).toMatchObject({
+      name: "",
+      command: "",
+      enabled: true,
+      builtin: false,
+      available: false,
+    });
+    expect(first.id).not.toBe(second.id);
+  });
+});
+
+describe("updateEditor / removeEditor / moveItem", () => {
+  it("patches only the matching editor and preserves builtin", () => {
+    const after = updateEditor(list("vscode", "zed"), "zed", { name: "Zed Nightly" });
+    expect(after[0]).toMatchObject({ id: "vscode", name: "vscode", builtin: true });
+    expect(after[1]).toMatchObject({ id: "zed", name: "Zed Nightly", builtin: true });
+  });
+
+  it("returns unchanged items when id is missing", () => {
+    const before = list("vscode");
+    expect(updateEditor(before, "missing", { name: "Other" })).toEqual(before);
+  });
+
+  it("removes the matching editor", () => {
+    expect(removeEditor(list("vscode", "zed"), "vscode").map((e) => e.id)).toEqual(["zed"]);
+  });
+
+  it("reorders within range and ignores out-of-range moves", () => {
+    expect(moveItem(list("a", "b", "c"), 0, 2).map((e) => e.id)).toEqual(["b", "c", "a"]);
+    const before = list("a", "b");
+    expect(moveItem(before, 1, 1)).toBe(before);
+    expect(moveItem(before, 0, 5)).toBe(before);
+    expect(moveItem(before, -1, 0)).toBe(before);
   });
 });
 

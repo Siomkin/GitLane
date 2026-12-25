@@ -151,3 +151,22 @@ fn commit_path_blob_oid_in(
     }
     Ok((entry.id(), source.to_string()))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn normalize_rejects_parent_and_git() {
+        assert!(normalize_relative("../x", PathVerb::Restore).is_err());
+        assert!(normalize_relative(".git/config", PathVerb::Restore).is_err());
+        assert!(normalize_relative("/abs", PathVerb::Restore).is_err());
+        assert!(normalize_relative("", PathVerb::Restore).is_err());
+    }
+
+    #[test]
+    fn short_oid_truncates() {
+        assert_eq!(short_oid("abcdef0123456789"), "abcdef0");
+        assert_eq!(short_oid("abc"), "abc");
+    }
+}

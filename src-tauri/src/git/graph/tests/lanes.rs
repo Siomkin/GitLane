@@ -5,7 +5,7 @@ use super::support::*;
 
 #[test]
 fn checked_out_head_ancestor_stays_on_wip_mainline() {
-    let dir = std::env::temp_dir().join(format!("gitlane-head-lane-test-{}", std::process::id()));
+    let dir = crate::test_support::pid_temp_dir("gitlane-head-lane-test");
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -98,10 +98,7 @@ fn head_handoff_does_not_lend_its_lane_to_a_sibling_branch() {
     // column. Releasing that column let the next branch root allocate it, so the
     // connector ran through an unrelated branch's commits and the graph read as
     // though HEAD descended from that branch instead of from trunk.
-    let dir = std::env::temp_dir().join(format!(
-        "gitlane-head-handoff-lane-test-{}",
-        std::process::id()
-    ));
+    let dir = crate::test_support::pid_temp_dir("gitlane-head-handoff-lane-test");
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -204,10 +201,7 @@ fn head_handoff_does_not_lend_its_lane_to_a_sibling_branch() {
 
 #[test]
 fn blocked_head_lane_does_not_retarget_an_existing_merge_connector_through_a_later_tip() {
-    let dir = std::env::temp_dir().join(format!(
-        "gitlane-blocked-head-cross-connector-test-{}",
-        std::process::id()
-    ));
+    let dir = crate::test_support::pid_temp_dir("gitlane-blocked-head-cross-connector-test");
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -290,10 +284,7 @@ fn merge_connector_does_not_run_through_a_branch_stacked_on_head() {
     // a first-parent continuation lane (the stacked branch) await HEAD; the
     // branch-root lane must win, or the merge's connector is drawn down the
     // stacked branch's column and reads as if the merge absorbed that branch.
-    let dir = std::env::temp_dir().join(format!(
-        "gitlane-head-stacked-branch-lane-test-{}",
-        std::process::id()
-    ));
+    let dir = crate::test_support::pid_temp_dir("gitlane-head-stacked-branch-lane-test");
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();

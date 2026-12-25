@@ -32,3 +32,28 @@ fn parse_reviews(raw: &str) -> Result<Vec<PrReview>, GithubError> {
         .map(OriginReview::into_review)
         .collect())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::git::types::ReviewState;
+
+    #[test]
+    fn review_args_pin_number_field_and_repository() {
+        assert_eq!(
+            view_reviews_args("acme/app", 9),
+            ["pr", "view", "9", "--json", "reviews", "-R", "acme/app"]
+        );
+    }
+
+    #[test]
+    fn parsed_reviews_populate_the_detail_contract() {
+        let reviews = parse_reviews(
+            r#"{"reviews":[{"authorId":"ada","verdict":"approve","createdAt":"t"}]}"#,
+        )
+        .unwrap();
+        assert_eq!(reviews.len(), 1);
+        assert_eq!(reviews[0].author.login, "ada");
+        assert_eq!(reviews[0].state, ReviewState::Approved);
+    }
+}

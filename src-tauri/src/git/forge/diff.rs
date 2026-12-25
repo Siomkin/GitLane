@@ -50,3 +50,25 @@ fn pr_diff_args<'a>(repository: &'a str, number: &'a str) -> Vec<&'a str> {
         "pr", "diff", number, "--patch", "--color", "never", "--repo", repository,
     ]
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn diff_args_target_the_validated_repository_authority() {
+        assert_eq!(
+            pr_diff_args("ghe.example.test:8443/octo/app", "7"),
+            vec![
+                "pr",
+                "diff",
+                "7",
+                "--patch",
+                "--color",
+                "never",
+                "--repo",
+                "ghe.example.test:8443/octo/app",
+            ]
+        );
+    }
+}

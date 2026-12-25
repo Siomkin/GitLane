@@ -4,6 +4,8 @@ import { describe, it, expect } from "vitest";
 import { resolveText } from "@/lib/i18n";
 import {
   buildRemoveWorktreeConfirm,
+  describeIgnoredEntries,
+  describeUncommittedWork,
   hasUncommittedWork,
   type RemoveWorktreeSubject,
 } from "./removeWorktreeConfirm";
@@ -18,7 +20,42 @@ const subject = (over: Partial<RemoveWorktreeSubject> = {}): RemoveWorktreeSubje
   ...over,
 });
 
+describe("hasUncommittedWork", () => {
+  it("is false for a clean probe, a null probe, and true once anything is dirty", () => {
+    expect(hasUncommittedWork(null)).toBe(false);
+    expect(hasUncommittedWork({ modified: 0, untracked: 0, ignored: 0 })).toBe(false);
+    expect(hasUncommittedWork({ modified: 1, untracked: 0, ignored: 0 })).toBe(true);
+    expect(hasUncommittedWork({ modified: 0, untracked: 1, ignored: 0 })).toBe(true);
+  });
+});
+
+describe("describeUncommittedWork", () => {
+  it("joins both halves, drops a zero half, and singularises", () => {
+    expect(describeUncommittedWork({ modified: 29, untracked: 3, ignored: 0 })).toBe(
+      "29 modified files and 3 untracked files",
+    );
+    expect(describeUncommittedWork({ modified: 29, untracked: 0, ignored: 0 })).toBe("29 modified files");
+    expect(describeUncommittedWork({ modified: 0, untracked: 2, ignored: 0 })).toBe("2 untracked files");
+    expect(describeUncommittedWork({ modified: 1, untracked: 1, ignored: 0 })).toBe(
+      "1 modified file and 1 untracked file",
+    );
+  });
+});
+
 describe("buildRemoveWorktreeConfirm", () => {
+  it("leaves a clean unlocked removal unwarned", () => {
+    const confirm = buildRemoveWorktreeConfirm(subject());
+    expect(confirm.warnings).toHaveLength(0);
+    expect(resolveText(confirm.confirmLabel)).toBe("Remove worktree");
+    expect(confirm.details.map(resolveText).join(" ")).toContain("/work/repo-feat");
+  });
+
+  it("names the branch that survives the removal", () => {
+    expect(buildRemoveWorktreeConfirm(subject()).details.map(resolveText).join(" ")).toContain(
+      "Its branch feat and that branch's commits are kept",
+    );
+  });
+
   it("warns about a stranded commit instead of promising the commits are kept", () => {
     const confirm = buildRemoveWorktreeConfirm(
       subject({ branch: null, head: "abc1234def567890000000000000000000000fff" }),
@@ -34,6 +71,21 @@ describe("buildRemoveWorktreeConfirm", () => {
     expect(confirm.warnings.map(resolveText).join(" ")).toContain("29 modified files and 3 untracked files");
     // The irreversibility is the point — uncommitted work has no reflog.
     expect(confirm.warnings.map(resolveText).join(" ")).toContain("cannot be recovered");
+  });
+
+  it("warns about the lock on a clean locked worktree", () => {
+    const confirm = buildRemoveWorktreeConfirm(subject({ locked: true }));
+    expect(confirm.warnings.map(resolveText).join(" ")).toContain("override the lock");
+    // Clean, so the button keeps the plain label.
+    expect(resolveText(confirm.confirmLabel)).toBe("Remove worktree");
+  });
+
+  it("warns about both the lock and the uncommitted work when it is dirty and locked", () => {
+    const confirm = buildRemoveWorktreeConfirm(
+      subject({ locked: true, dirty: { modified: 2, untracked: 0, ignored: 0 } }),
+    );
+    expect(confirm.warnings.map(resolveText).join(" ")).toContain("override the lock");
+    expect(confirm.warnings.map(resolveText).join(" ")).toContain("2 modified files");
   });
 
   // A failed probe must degrade to the ordinary unforced confirm, never block
@@ -80,5 +132,11 @@ describe("ignored entries", () => {
     const warnings = confirm.warnings.map(resolveText).join(" ");
     expect(warnings).toContain("4 ignored entries");
     expect(warnings).toContain(".env");
+  });
+
+  it("singularises and stays silent when there are none", () => {
+    expect(describeIgnoredEntries({ modified: 0, untracked: 0, ignored: 1 })).toContain("1 ignored entry");
+    expect(describeIgnoredEntries({ modified: 0, untracked: 0, ignored: 0 })).toBeNull();
+    expect(describeIgnoredEntries(null)).toBeNull();
   });
 });

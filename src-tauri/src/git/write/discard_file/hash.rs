@@ -88,3 +88,35 @@ pub(super) fn hash_worktree_fingerprint(
         )
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::delta_byte;
+
+    #[test]
+    fn delta_bytes_match_the_discriminants_lease_tokens_were_minted_with() {
+        use git2::Delta;
+        let variants = [
+            Delta::Unmodified,
+            Delta::Added,
+            Delta::Deleted,
+            Delta::Modified,
+            Delta::Renamed,
+            Delta::Copied,
+            Delta::Ignored,
+            Delta::Untracked,
+            Delta::Typechange,
+            Delta::Unreadable,
+            Delta::Conflicted,
+        ];
+        for (expected, variant) in (0u8..).zip(variants) {
+            assert_eq!(delta_byte(variant), expected, "{variant:?}");
+            #[expect(
+                clippy::as_conversions,
+                reason = "the test pins delta_byte to the discriminant `as` used to hash"
+            )]
+            let discriminant = variant as u8;
+            assert_eq!(delta_byte(variant), discriminant, "{variant:?}");
+        }
+    }
+}

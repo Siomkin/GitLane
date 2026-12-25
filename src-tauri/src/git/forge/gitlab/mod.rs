@@ -119,6 +119,7 @@ impl GitLabProvider {
 impl GithubProvider for GitLabProvider {
     fn identity(&self) -> ForgeIdentity {
         ForgeIdentity {
+            key: GITLAB_PROVIDER,
             pr_noun: "GitLab merge request",
             capabilities: ForgeCapabilities {
                 create: true,
@@ -234,6 +235,19 @@ mod tests {
     use crate::git::forge::service;
     use crate::git::oauth::http::testing::MockTransport;
     use std::sync::atomic::{AtomicU32, Ordering};
+
+    #[test]
+    fn no_gitlab_auth_names_glab_and_git_transport_fallbacks_not_gh() {
+        let msg = no_gitlab_auth("gitlab.example.com").to_ipc_string();
+        assert!(msg.contains("glab auth login"));
+        assert!(msg.contains("GCM/helper or SSH"));
+        assert!(
+            !msg.contains("token"),
+            "hidden token path should not be advertised"
+        );
+        assert!(!msg.contains("gh auth"), "must not suggest gh");
+        assert!(msg.contains("gitlab.example.com"));
+    }
 
     #[test]
     fn gitlab_rest_client_consumes_validated_api_root_with_scheme_port_and_subpath() {

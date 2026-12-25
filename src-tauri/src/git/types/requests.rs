@@ -205,3 +205,172 @@ impl ApplyLineRequest {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn identity() -> serde_json::Value {
+        json!({ "mode": "notCaptured" })
+    }
+
+    fn round_trip<T>(value: &T) -> T
+    where
+        T: Serialize + for<'de> Deserialize<'de> + PartialEq + std::fmt::Debug,
+    {
+        let encoded = serde_json::to_value(value).expect("serialize");
+        serde_json::from_value(encoded).expect("deserialize")
+    }
+
+    #[test]
+    fn commit_request_round_trips_and_rejects_unknown_fields() {
+        let parsed: CommitRequest = serde_json::from_value(json!({
+            "summary": "Add hello",
+            "description": "",
+            "amend": false,
+            "identity": identity(),
+        }))
+        .unwrap();
+        assert_eq!(parsed.summary, "Add hello");
+        assert!(parsed.expected_oid.is_none());
+        assert_eq!(round_trip(&parsed), parsed);
+        assert!(
+            serde_json::from_value::<CommitRequest>(json!({
+                "summary": "x",
+                "description": "",
+                "amend": false,
+                "identity": identity(),
+                "typo": true,
+            }))
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn squash_commits_request_round_trips() {
+        let parsed: SquashCommitsRequest = serde_json::from_value(json!({
+            "expectedOid": "abc",
+            "parentOid": "def",
+            "summary": "folded",
+            "description": "",
+            "identity": identity(),
+        }))
+        .unwrap();
+        assert_eq!(parsed.parent_oid, "def");
+        assert_eq!(round_trip(&parsed), parsed);
+    }
+
+    #[test]
+    fn squash_range_request_round_trips() {
+        let parsed: SquashRangeRequest = serde_json::from_value(json!({
+            "expectedOid": "tip",
+            "newestOid": "new",
+            "parentOid": "old",
+            "summary": "folded",
+            "description": "",
+            "identity": identity(),
+        }))
+        .unwrap();
+        assert_eq!(parsed.newest_oid, "new");
+        assert_eq!(round_trip(&parsed), parsed);
+    }
+
+    #[test]
+    fn squash_branch_request_round_trips() {
+        let parsed: SquashBranchRequest = serde_json::from_value(json!({
+            "expectedBranch": "feature",
+            "expectedOid": "tip",
+            "newestOid": "new",
+            "parentOid": "old",
+            "summary": "folded",
+            "description": "",
+            "identity": identity(),
+        }))
+        .unwrap();
+        assert_eq!(parsed.expected_branch, "feature");
+        assert_eq!(round_trip(&parsed), parsed);
+    }
+
+    #[test]
+    fn apply_line_request_round_trips() {
+        let parsed: ApplyLineRequest = serde_json::from_value(json!({
+            "file": "a.ts",
+            "staged": false,
+            "hunkIndex": 0,
+            "lineIndex": 2,
+            "expectedKind": "add",
+            "expectedContent": "inserted",
+            "expectedNewNo": 3,
+        }))
+        .unwrap();
+        assert_eq!(parsed.expected_new_no, Some(3));
+        assert!(parsed.expected_old_no.is_none());
+        assert_eq!(round_trip(&parsed), parsed);
+    }
+
+    #[test]
+    fn reset_to_request_round_trips_without_expectations() {
+        let parsed: ResetToRequest = serde_json::from_value(json!({
+            "targetOid": "abc",
+            "mode": "mixed",
+        }))
+        .unwrap();
+        assert!(parsed.expected_head_oid.is_none());
+        assert_eq!(round_trip(&parsed), parsed);
+    }
+
+    #[test]
+    fn reset_mode_rejects_an_unknown_mode_instead_of_degrading_it() {
+        for (word, mode) in [
+            ("soft", ResetMode::Soft),
+            ("mixed", ResetMode::Mixed),
+            ("hard", ResetMode::Hard),
+        ] {
+            assert_eq!(
+                serde_json::from_value::<ResetMode>(json!(word)).unwrap(),
+                mode
+            );
+            assert_eq!(mode.as_str(), word);
+        }
+        // `preview_reset` and `reset_to` both take `ResetMode`, so "keep" is
+        // refused before either runs rather than previewed as "Reset mixed".
+        assert!(serde_json::from_value::<ResetMode>(json!("keep")).is_err());
+        assert!(
+            serde_json::from_value::<ResetToRequest>(json!({
+                "targetOid": "abc",
+                "mode": "keep",
+            }))
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn closed_set_arguments_accept_only_their_wire_words() {
+        let parse = |word: &str| json!(word);
+        for (word, method) in [
+            ("merge", MergeMethod::Merge),
+            ("squash", MergeMethod::Squash),
+            ("rebase", MergeMethod::Rebase),
+        ] {
+            assert_eq!(
+                serde_json::from_value::<MergeMethod>(parse(word)).unwrap(),
+                method
+            );
+        }
+        for (word, action) in [
+            ("close", PrStateAction::Close),
+            ("reopen", PrStateAction::Reopen),
+            ("ready", PrStateAction::Ready),
+        ] {
+            assert_eq!(
+                serde_json::from_value::<PrStateAction>(parse(word)).unwrap(),
+                action
+            );
+        }
+        for bogus in ["bogus", "fast", "", "Close"] {
+            assert!(serde_json::from_value::<MergeMethod>(parse(bogus)).is_err());
+            assert!(serde_json::from_value::<PrStateAction>(parse(bogus)).is_err());
+        }
+    }
+}

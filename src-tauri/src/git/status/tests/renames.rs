@@ -6,10 +6,7 @@ use crate::git::types::ChangeStatus;
 
 #[test]
 fn unstaged_rename_is_reported_as_one_rename_entry() {
-    let dir = std::env::temp_dir().join(format!(
-        "gitlane-unstaged-rename-test-{}",
-        std::process::id()
-    ));
+    let dir = crate::test_support::pid_temp_dir("gitlane-unstaged-rename-test");
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -59,8 +56,7 @@ fn staging_a_worktree_rename_records_a_single_rename() {
     // so the frontend can stage both sides at once — otherwise `git add <new>`
     // stages only the addition and leaves the old path's deletion as a leftover
     // unstaged "D".
-    let dir =
-        std::env::temp_dir().join(format!("gitlane-stage-rename-test-{}", std::process::id()));
+    let dir = crate::test_support::pid_temp_dir("gitlane-stage-rename-test");
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -120,10 +116,7 @@ fn unstaging_a_staged_rename_restores_both_sides() {
     // and unstaging it via both paths must return the file to a single unstaged
     // "R" with no orphaned staged "D old.txt". This is the round-trip the store's
     // `unstageFile` performs.
-    let dir = std::env::temp_dir().join(format!(
-        "gitlane-unstage-rename-test-{}",
-        std::process::id()
-    ));
+    let dir = crate::test_support::pid_temp_dir("gitlane-unstage-rename-test");
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -179,10 +172,7 @@ fn a_worktree_rename_diffs_against_the_old_blob_not_as_a_new_file() {
     // detection it would report the whole file as added — 101 added lines for a
     // file that only moved (seen on a repo whose openspec/specs/* files were all
     // relocated).
-    let dir = std::env::temp_dir().join(format!(
-        "gitlane-rename-pane-diff-test-{}",
-        std::process::id()
-    ));
+    let dir = crate::test_support::pid_temp_dir("gitlane-rename-pane-diff-test");
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -244,10 +234,7 @@ fn a_staged_rename_diffs_against_the_old_blob_too() {
     // Staging the move moves the mismatch, it doesn't end it: HEAD→index is
     // pathspec'd the same way, so the new path looked like a staged add ("+8 −0")
     // beside a staged row reading "R +0 −0". Both sides of the index pair.
-    let dir = std::env::temp_dir().join(format!(
-        "gitlane-staged-rename-pane-test-{}",
-        std::process::id()
-    ));
+    let dir = crate::test_support::pid_temp_dir("gitlane-staged-rename-pane-test");
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -288,10 +275,7 @@ fn an_added_file_is_not_paired_with_an_unrelated_deletion() {
     // The probe now runs for every add, not just untracked ones. A deletion in
     // the same commit must not turn an unrelated new file into a rename: only
     // libgit2's similarity decides, and the pane must match the file list.
-    let dir = std::env::temp_dir().join(format!(
-        "gitlane-unrelated-deletion-test-{}",
-        std::process::id()
-    ));
+    let dir = crate::test_support::pid_temp_dir("gitlane-unrelated-deletion-test");
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -322,10 +306,7 @@ fn a_move_that_also_edits_the_file_is_still_one_rename_entry() {
     // as a plain modification loses `previous_path`, so staging the row acts on
     // the new path alone and strands the old path's deletion — the GL-127 bug,
     // reached through the edited-move door instead of the pure-move one.
-    let dir = std::env::temp_dir().join(format!(
-        "gitlane-rename-with-edit-test-{}",
-        std::process::id()
-    ));
+    let dir = crate::test_support::pid_temp_dir("gitlane-rename-with-edit-test");
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -370,10 +351,7 @@ fn a_move_that_also_edits_the_file_is_still_one_rename_entry() {
 #[test]
 fn a_genuinely_new_file_still_diffs_as_all_added() {
     // The rename probe must not swallow the untracked case it sits in front of.
-    let dir = std::env::temp_dir().join(format!(
-        "gitlane-untracked-still-added-test-{}",
-        std::process::id()
-    ));
+    let dir = crate::test_support::pid_temp_dir("gitlane-untracked-still-added-test");
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();

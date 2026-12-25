@@ -311,3 +311,34 @@ pub fn skip_operation(
     args.extend([sub, "--skip"]);
     run_git_env(repo, &args, &[("GIT_EDITOR", "true")])
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn operation_kind_parses_the_wire_words_and_names_its_subcommand() {
+        let parse = |word: &str| serde_json::from_value::<OperationKind>(word.into());
+        for (word, kind, sub) in [
+            ("merge", OperationKind::Merge, Some("merge")),
+            ("rebase", OperationKind::Rebase, Some("rebase")),
+            (
+                "cherry-pick",
+                OperationKind::CherryPick,
+                Some("cherry-pick"),
+            ),
+            ("revert", OperationKind::Revert, Some("revert")),
+            ("carry", OperationKind::Carry, None),
+            ("unmerged", OperationKind::Unmerged, None),
+            ("none", OperationKind::None, None),
+        ] {
+            assert_eq!(parse(word).unwrap(), kind);
+            assert_eq!(kind.subcommand(), sub);
+            assert_eq!(kind.as_str(), word);
+        }
+        // A typo is a deserialize failure at the command boundary, not a
+        // runtime "no active operation".
+        assert!(parse("cherry_pick").is_err());
+        assert!(parse("nonsense").is_err());
+    }
+}

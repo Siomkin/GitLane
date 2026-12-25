@@ -6,10 +6,7 @@ use crate::num::u64_from_usize;
 
 #[test]
 fn working_changes_reports_sparse_checkout_state() {
-    let dir = std::env::temp_dir().join(format!(
-        "gitlane-sparse-checkout-test-{}",
-        std::process::id()
-    ));
+    let dir = crate::test_support::pid_temp_dir("gitlane-sparse-checkout-test");
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -35,10 +32,7 @@ fn working_changes_reports_sparse_checkout_state() {
 
 #[test]
 fn working_changes_flags_truncated_sparse_pattern_list() {
-    let dir = std::env::temp_dir().join(format!(
-        "gitlane-sparse-truncated-test-{}",
-        std::process::id()
-    ));
+    let dir = crate::test_support::pid_temp_dir("gitlane-sparse-truncated-test");
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -63,7 +57,7 @@ fn working_changes_flags_truncated_sparse_pattern_list() {
 
 #[test]
 fn working_changes_reports_lfs_state() {
-    let dir = std::env::temp_dir().join(format!("gitlane-lfs-state-test-{}", std::process::id()));
+    let dir = crate::test_support::pid_temp_dir("gitlane-lfs-state-test");
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -102,10 +96,7 @@ fn working_changes_reports_lfs_state() {
 fn working_changes_does_not_follow_a_gitattributes_symlink() {
     use std::os::unix::fs::symlink;
 
-    let dir = std::env::temp_dir().join(format!(
-        "gitlane-lfs-attributes-symlink-test-{}",
-        std::process::id()
-    ));
+    let dir = crate::test_support::pid_temp_dir("gitlane-lfs-attributes-symlink-test");
     let outside = dir.with_extension("outside-attributes");
     let _ = fs::remove_dir_all(&dir);
     let _ = fs::remove_file(&outside);
@@ -124,10 +115,7 @@ fn working_changes_does_not_follow_a_gitattributes_symlink() {
 
 #[test]
 fn working_changes_ignores_oversized_gitattributes() {
-    let dir = std::env::temp_dir().join(format!(
-        "gitlane-lfs-attributes-size-test-{}",
-        std::process::id()
-    ));
+    let dir = crate::test_support::pid_temp_dir("gitlane-lfs-attributes-size-test");
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -146,10 +134,7 @@ fn working_changes_ignores_oversized_gitattributes() {
 
 #[test]
 fn working_changes_does_not_warn_for_unused_lfs_patterns() {
-    let dir = std::env::temp_dir().join(format!(
-        "gitlane-lfs-unused-pattern-test-{}",
-        std::process::id()
-    ));
+    let dir = crate::test_support::pid_temp_dir("gitlane-lfs-unused-pattern-test");
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -177,10 +162,7 @@ fn working_changes_does_not_warn_for_unused_lfs_patterns() {
 
 #[test]
 fn working_changes_ignores_unrelated_lfs_pointer_files() {
-    let dir = std::env::temp_dir().join(format!(
-        "gitlane-lfs-unrelated-pointer-test-{}",
-        std::process::id()
-    ));
+    let dir = crate::test_support::pid_temp_dir("gitlane-lfs-unrelated-pointer-test");
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -212,14 +194,8 @@ fn working_changes_ignores_unrelated_lfs_pointer_files() {
 
 #[test]
 fn working_changes_reports_submodule_state() {
-    let child_dir = std::env::temp_dir().join(format!(
-        "gitlane-submodule-child-test-{}",
-        std::process::id()
-    ));
-    let parent_dir = std::env::temp_dir().join(format!(
-        "gitlane-submodule-parent-test-{}",
-        std::process::id()
-    ));
+    let child_dir = crate::test_support::pid_temp_dir("gitlane-submodule-child-test");
+    let parent_dir = crate::test_support::pid_temp_dir("gitlane-submodule-parent-test");
     let _ = fs::remove_dir_all(&child_dir);
     let _ = fs::remove_dir_all(&parent_dir);
     fs::create_dir_all(&child_dir).unwrap();
@@ -251,14 +227,8 @@ fn working_changes_reports_submodule_state() {
 
 #[test]
 fn working_changes_does_not_guard_clean_submodules() {
-    let child_dir = std::env::temp_dir().join(format!(
-        "gitlane-clean-submodule-child-test-{}",
-        std::process::id()
-    ));
-    let parent_dir = std::env::temp_dir().join(format!(
-        "gitlane-clean-submodule-parent-test-{}",
-        std::process::id()
-    ));
+    let child_dir = crate::test_support::pid_temp_dir("gitlane-clean-submodule-child-test");
+    let parent_dir = crate::test_support::pid_temp_dir("gitlane-clean-submodule-parent-test");
     let _ = fs::remove_dir_all(&child_dir);
     let _ = fs::remove_dir_all(&parent_dir);
     fs::create_dir_all(&child_dir).unwrap();
@@ -292,10 +262,7 @@ fn working_changes_does_not_guard_clean_submodules() {
 
 #[test]
 fn untracked_binary_file_is_flagged_in_working_changes() {
-    let dir = std::env::temp_dir().join(format!(
-        "gitlane-binary-untracked-test-{}",
-        std::process::id()
-    ));
+    let dir = crate::test_support::pid_temp_dir("gitlane-binary-untracked-test");
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -324,10 +291,7 @@ fn untracked_binary_file_is_flagged_in_working_changes() {
 
 #[test]
 fn large_untracked_text_count_is_marked_as_a_lower_bound() {
-    let dir = std::env::temp_dir().join(format!(
-        "gitlane-large-untracked-count-test-{}",
-        std::process::id()
-    ));
+    let dir = crate::test_support::pid_temp_dir("gitlane-large-untracked-count-test");
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -353,8 +317,7 @@ fn large_untracked_text_count_is_marked_as_a_lower_bound() {
 
 #[test]
 fn untracked_image_is_flagged_binary_and_previewable() {
-    let dir =
-        std::env::temp_dir().join(format!("gitlane-binary-image-test-{}", std::process::id()));
+    let dir = crate::test_support::pid_temp_dir("gitlane-binary-image-test");
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();

@@ -7,7 +7,7 @@ use crate::git::status::repo_file_head_text;
 
 #[test]
 fn repo_file_head_text_returns_committed_baseline() {
-    let dir = std::env::temp_dir().join(format!("gitlane-file-head-test-{}", std::process::id()));
+    let dir = crate::test_support::pid_temp_dir("gitlane-file-head-test");
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -48,7 +48,7 @@ fn repo_file_head_text_returns_committed_baseline() {
 #[test]
 fn repo_file_head_text_unborn_head_has_no_baseline() {
     // Fresh repo, no commits: HEAD is unborn, so there's nothing to diff against.
-    let dir = std::env::temp_dir().join(format!("gitlane-file-head-unborn-{}", std::process::id()));
+    let dir = crate::test_support::pid_temp_dir("gitlane-file-head-unborn");
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     Repository::init(&dir).unwrap();

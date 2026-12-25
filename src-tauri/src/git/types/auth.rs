@@ -237,3 +237,83 @@ pub struct ForgeAccount {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn auth_ref_deserializes_the_frontend_wire_payloads() {
+        // The exact payloads the frontend sends today — flat objects with the
+        // mode key plus whichever fields that mode fills (including leftovers
+        // the old struct accepted, like provider on githubGh) — must parse
+        // into their variants.
+        let cases = [
+            (
+                serde_json::json!({"mode": "system", "host": "example.test", "credentialHost": "example.test"}),
+                "system",
+            ),
+            (
+                serde_json::json!({"mode": "ssh", "host": "example.test", "credentialHost": "example.test"}),
+                "ssh",
+            ),
+            (
+                serde_json::json!({
+                    "mode": "githubGh", "provider": "github",
+                    "host": "github.com", "credentialHost": "github.com",
+                    "username": "octocat",
+                    "accountRef": {"provider": "gh", "host": "github.com", "accountId": "1", "login": "octocat"},
+                    "providerAccountId": null, "useHttpPath": false
+                }),
+                "githubGh",
+            ),
+            (
+                serde_json::json!({
+                    "mode": "gitlabGlab", "provider": "gitlab",
+                    "host": "gitlab.com", "credentialHost": "gitlab.com",
+                    "username": null, "accountRef": null,
+                    "providerAccountId": null, "useHttpPath": false
+                }),
+                "gitlabGlab",
+            ),
+            (
+                serde_json::json!({
+                    "mode": "credentialHelper", "provider": "other",
+                    "host": "example.test", "credentialHost": "example.test",
+                    "username": "alice"
+                }),
+                "credentialHelper",
+            ),
+            (
+                serde_json::json!({
+                    "mode": "providerToken", "provider": "gitlab",
+                    "host": "gitlab.com", "credentialHost": "gitlab.com",
+                    "username": "oauth2", "providerAccountId": "42"
+                }),
+                "providerToken",
+            ),
+        ];
+        for (payload, expected_mode) in cases {
+            let auth: GitTransportAuthRef =
+                serde_json::from_value(payload.clone()).expect("payload must parse");
+            let mode = serde_json::to_value(&auth).unwrap()["mode"]
+                .as_str()
+                .unwrap()
+                .to_string();
+            assert_eq!(mode, expected_mode, "payload: {payload}");
+        }
+    }
+
+    #[test]
+    fn github_gh_without_an_account_ref_fails_to_parse() {
+        // The old struct made a missing account a runtime error; the variant
+        // now requires it, so the payload fails at the boundary instead.
+        assert!(
+            serde_json::from_value::<GitTransportAuthRef>(serde_json::json!({
+                "mode": "githubGh",
+                "host": "github.com", "credentialHost": "github.com"
+            }))
+            .is_err()
+        );
+    }
+}

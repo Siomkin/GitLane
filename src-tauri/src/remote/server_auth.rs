@@ -49,3 +49,73 @@ pub fn with_hint(
     );
     err
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn auth() -> CommandError {
+        CommandError::new(CommandErrorKind::Auth, "fatal: Authentication failed")
+    }
+
+    #[test]
+    fn github_names_server_host_and_gh_login() {
+        let err = with_hint(auth(), "devbox", Some("github"), Some("github.com"));
+        assert!(err.message.starts_with("fatal: Authentication failed"));
+        assert!(
+            err.message
+                .contains("Git on devbox could not authenticate to github.com")
+        );
+        assert!(
+            err.message
+                .contains("`gh auth login --hostname github.com`")
+        );
+        assert!(err.message.contains("credential helper"));
+        assert!(err.message.contains("SSH URL"));
+    }
+
+    #[test]
+    fn gitlab_suggests_glab() {
+        let err = with_hint(
+            auth(),
+            "devbox",
+            Some("gitlab"),
+            Some("gitlab.example.test"),
+        );
+        assert!(
+            err.message
+                .contains("`glab auth login --hostname gitlab.example.test`")
+        );
+    }
+
+    #[test]
+    fn unknown_forge_still_names_server_and_never_this_computer() {
+        let err = with_hint(auth(), "devbox", None, Some("git.example.test"));
+        assert!(err.message.contains("devbox"));
+        assert!(err.message.contains("git.example.test"));
+        assert!(!err.message.contains("auth login"));
+        for local in ["this computer", "Settings", "Accounts", "sign in"] {
+            assert!(!err.message.contains(local), "{local}: {}", err.message);
+        }
+    }
+
+    #[test]
+    fn an_odd_host_gets_no_command() {
+        let err = with_hint(
+            auth(),
+            "devbox",
+            Some("github"),
+            Some("github.com;rm -rf ~"),
+        );
+        assert!(!err.message.contains("auth login"), "{}", err.message);
+    }
+
+    #[test]
+    fn other_errors_are_untouched() {
+        let err = CommandError::new(CommandErrorKind::Network, "unreachable");
+        assert_eq!(
+            with_hint(err, "devbox", Some("github"), Some("github.com")).message,
+            "unreachable"
+        );
+    }
+}

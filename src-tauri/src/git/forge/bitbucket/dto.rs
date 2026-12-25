@@ -365,3 +365,117 @@ fn first_non_empty<const N: usize>(candidates: [Option<String>; N]) -> Option<St
         .flatten()
         .find(|s| !s.trim().is_empty())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::git::types::PrState;
+
+    #[test]
+    fn maps_state_to_raw_frontend_values() {
+        assert_eq!(map_state("OPEN"), PrState::Open);
+        assert_eq!(map_state("MERGED"), PrState::Merged);
+        assert_eq!(map_state("DECLINED"), PrState::Closed);
+        assert_eq!(map_state("SUPERSEDED"), PrState::Closed);
+    }
+
+    #[test]
+    fn parses_and_maps_a_pr_summary() {
+        let json = r#"{
+            "id": 7,
+            "title": "Add feature",
+            "state": "OPEN",
+            "draft": false,
+            "created_on": "2026-07-01T10:00:00Z",
+            "source": {"branch": {"name": "feat"}},
+            "destination": {"branch": {"name": "main"}},
+            "author": {"display_name": "Ada L.", "nickname": "ada", "account_id": "1:2"},
+            "links": {"html": {"href": "https://bitbucket.org/team/app/pull-requests/7"}}
+        }"#;
+        let pr: BitbucketPr = serde_json::from_str(json).expect("parse PR");
+        let summary = pr.into_summary();
+        assert_eq!(summary.number, 7);
+        assert_eq!(summary.state, PrState::Open);
+        assert_eq!(summary.head_ref, "feat");
+        assert_eq!(summary.base_ref, "main");
+        assert_eq!(summary.author.login, "ada");
+        assert_eq!(summary.author.name, "Ada L.");
+        assert!(!summary.is_draft);
+        assert_eq!(
+            summary.url,
+            "https://bitbucket.org/team/app/pull-requests/7"
+        );
+    }
+
+    #[test]
+    fn detail_reads_body_from_summary_and_maps_reviewers() {
+        let json = r#"{
+            "id": 9, "title": "T", "state": "OPEN",
+            "source": {"branch": {"name": "s"}}, "destination": {"branch": {"name": "t"}},
+            "author": {"nickname": "u"},
+            "summary": {"raw": "Body text"},
+            "reviewers": [{"nickname": "rev2", "display_name": "Rev Two"}],
+            "comment_count": 3
+        }"#;
+        let pr: BitbucketPr = serde_json::from_str(json).unwrap();
+        let detail = pr.into_detail(vec!["a.rs".into(), "b.rs".into()], 12, 4);
+        assert_eq!(detail.body, "Body text");
+        assert_eq!(detail.changed_files, 2);
+        assert_eq!(detail.additions, 12);
+        assert_eq!(detail.deletions, 4);
+        assert_eq!(detail.reviewers[0].login, "rev2");
+        assert_eq!(detail.reviewers[0].name, "Rev Two");
+        assert_eq!(detail.comments, 3);
+        assert!(detail.labels.is_empty());
+    }
+
+    #[test]
+    fn detail_prefers_top_level_description_over_summary() {
+        let json = r#"{
+            "id": 1, "title": "T", "state": "OPEN",
+            "description": "Raw desc", "summary": {"raw": "Rendered"},
+            "author": {"nickname": "u"}
+        }"#;
+        let pr: BitbucketPr = serde_json::from_str(json).unwrap();
+        assert_eq!(pr.into_detail(vec![], 0, 0).body, "Raw desc");
+    }
+
+    #[test]
+    fn maps_a_commit_with_and_without_a_resolved_user() {
+        let with_user: BitbucketCommit = serde_json::from_str(
+            r#"{"hash":"abc","message":"Fix bug\n\nbody","date":"2026-01-01",
+                "author":{"raw":"Ada <a@x.io>","user":{"display_name":"Ada L.","nickname":"ada"}}}"#,
+        )
+        .unwrap();
+        let c = with_user.into_commit();
+        assert_eq!(c.oid, "abc");
+        assert_eq!(c.headline, "Fix bug");
+        assert_eq!(c.author_name, "Ada L.");
+        assert_eq!(c.author_login, "ada");
+        assert!(!c.verified);
+
+        // No resolved Bitbucket account → fall back to the raw author name.
+        let raw_only: BitbucketCommit = serde_json::from_str(
+            r#"{"hash":"def","message":"Tidy","date":"2026-02-02","author":{"raw":"Bob <b@x.io>"}}"#,
+        )
+        .unwrap();
+        let c2 = raw_only.into_commit();
+        assert_eq!(c2.author_name, "Bob");
+        assert_eq!(c2.author_login, "");
+        assert_eq!(c2.authored_date, "2026-02-02");
+    }
+
+    #[test]
+    fn list_and_detail_report_the_same_url() {
+        let json = r#"{
+            "id": 7, "title": "T", "state": "OPEN",
+            "source": {"branch": {"name": "s"}}, "destination": {"branch": {"name": "t"}},
+            "links": {"html": {"href": "https://bitbucket.org/team/app/pull-requests/7"}}
+        }"#;
+        let pr: BitbucketPr = serde_json::from_str(json).expect("parse PR");
+        assert_eq!(
+            pr.clone().into_summary().url,
+            pr.into_detail(Vec::new(), 0, 0).url
+        );
+    }
+}

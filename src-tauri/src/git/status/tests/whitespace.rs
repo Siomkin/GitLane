@@ -1,6 +1,7 @@
 //! Whitespace-ignoring diff tests across all single-file diff reads and
 //! `working_file_differences`, plus serde round-trip and flag mapping checks.
 
+use super::super::diff::literal_file_options;
 use super::support::*;
 use crate::git::types::FileDiff;
 
@@ -11,6 +12,56 @@ fn changed_contents(diff: &FileDiff) -> Vec<(&str, &str)> {
         .filter(|l| l.kind != "ctx")
         .map(|l| (l.kind.as_str(), l.content.as_str()))
         .collect()
+}
+
+#[test]
+fn diff_whitespace_serde_round_trip_and_default() {
+    assert_eq!(DiffWhitespace::default(), DiffWhitespace::None);
+
+    let cases = [
+        (DiffWhitespace::None, "\"none\""),
+        (DiffWhitespace::Eol, "\"eol\""),
+        (DiffWhitespace::Change, "\"change\""),
+        (DiffWhitespace::All, "\"all\""),
+    ];
+    for (variant, expected_json) in cases {
+        let json = serde_json::to_string(&variant).unwrap();
+        assert_eq!(json, expected_json, "serialize {variant:?}");
+        let parsed: DiffWhitespace = serde_json::from_str(&json).unwrap();
+        assert_eq!(parsed, variant, "deserialize {expected_json}");
+    }
+
+    assert!(serde_json::from_str::<DiffWhitespace>("\"bogus\"").is_err());
+}
+
+#[test]
+fn literal_file_options_maps_whitespace_modes_progressively() {
+    let dir = git_init("ws-opts-mapping");
+    let repo = Repository::open(&dir).unwrap();
+    let base = "trailing\n  indent\na+b\nkeep\n";
+    // Line 1: trailing spaces only (ignored by Eol, Change, All)
+    // Line 2: indentation amount change (ignored by Change, All; kept by Eol)
+    // Line 3: new whitespace introduced where none existed (ignored only by All)
+    let next = "trailing   \n    indent\na + b\nkeep\n";
+    let base_oid = commit(&repo, &dir, "f.txt", base);
+    let next_oid = commit(&repo, &dir, "f.txt", next);
+    let base_tree = repo.find_commit(base_oid).unwrap().tree().unwrap();
+    let next_tree = repo.find_commit(next_oid).unwrap().tree().unwrap();
+
+    let count_adds = |mode: DiffWhitespace| {
+        let mut opts = literal_file_options("f.txt", mode, 3).unwrap();
+        let diff = repo
+            .diff_tree_to_tree(Some(&base_tree), Some(&next_tree), Some(&mut opts))
+            .unwrap();
+        diff.stats().unwrap().insertions()
+    };
+
+    assert_eq!(count_adds(DiffWhitespace::None), 3);
+    assert_eq!(count_adds(DiffWhitespace::Eol), 2);
+    assert_eq!(count_adds(DiffWhitespace::Change), 1);
+    assert_eq!(count_adds(DiffWhitespace::All), 0);
+
+    let _ = fs::remove_dir_all(&dir);
 }
 
 #[test]

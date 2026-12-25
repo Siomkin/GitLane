@@ -192,6 +192,35 @@ mod tests {
     use crate::git::oauth::http::testing::MockTransport;
 
     #[test]
+    fn builds_api_v1_url_with_custom_port_subpath_and_token_header() {
+        let http = MockTransport::new(vec![MockTransport::ok(200, "[]")]);
+        let client = RestClient::new(
+            &http,
+            "Gitea",
+            "https://git.example.com:3000/git/",
+            "git.example.com:3000",
+            "gitea-secret-token",
+        );
+        let body = client
+            .get("list pull requests", "repos/alice/acme/pulls?state=all")
+            .unwrap();
+        assert_eq!(body, "[]");
+
+        let reqs = http.requests.lock().unwrap();
+        assert_eq!(reqs.len(), 1);
+        assert_eq!(
+            reqs[0].url,
+            "https://git.example.com:3000/git/api/v1/repos/alice/acme/pulls?state=all"
+        );
+        assert!(
+            reqs[0]
+                .headers
+                .iter()
+                .any(|(k, v)| k == "Authorization" && v == "token gitea-secret-token")
+        );
+    }
+
+    #[test]
     fn maps_401_distinctly_and_redacts_secret_from_errors() {
         let secret = "gt-super-secret-value-99";
         let http = MockTransport::new(vec![
@@ -253,5 +282,30 @@ mod tests {
             .unwrap_err();
         let msg_net = net_err.to_ipc_string();
         assert!(!msg_net.contains(secret), "secret leaked in network error");
+    }
+
+    #[test]
+    fn patch_json_uses_patch_method() {
+        let http = MockTransport::new(vec![MockTransport::ok(200, r#"{"state":"closed"}"#)]);
+        let client = RestClient::new(
+            &http,
+            "Forgejo",
+            "https://code.example.com:8443",
+            "code.example.com:8443",
+            "tok",
+        );
+        client
+            .patch_json(
+                "close pull request",
+                "repos/a/b/pulls/7",
+                r#"{"state":"closed"}"#,
+            )
+            .unwrap();
+        let reqs = http.requests.lock().unwrap();
+        assert_eq!(reqs[0].method, "PATCH");
+        assert_eq!(
+            reqs[0].url,
+            "https://code.example.com:8443/api/v1/repos/a/b/pulls/7"
+        );
     }
 }

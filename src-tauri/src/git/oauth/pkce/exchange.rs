@@ -59,3 +59,62 @@ fn exchange_error(resp: &HttpResponse) -> String {
     }
     format!("Could not complete sign-in (HTTP {}).", resp.status)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn exchanges_code_for_token() {
+        use crate::git::oauth::http::testing::MockTransport;
+        let http = MockTransport::new(vec![MockTransport::ok(
+            200,
+            r#"{"access_token":"bb-secret","token_type":"bearer"}"#,
+        )]);
+        let token = exchange_code(
+            &http,
+            "https://bitbucket.org/site/oauth2/access_token",
+            "cid",
+            "the-code",
+            "http://127.0.0.1:5000/callback",
+            "verifier",
+        )
+        .unwrap();
+        assert_eq!(token, "bb-secret");
+    }
+
+    #[test]
+    fn exchange_surfaces_provider_error() {
+        use crate::git::oauth::http::testing::MockTransport;
+        let http = MockTransport::new(vec![MockTransport::ok(
+            400,
+            r#"{"error":"invalid_grant","error_description":"code expired"}"#,
+        )]);
+        let err = exchange_code(
+            &http,
+            "https://bitbucket.org/site/oauth2/access_token",
+            "cid",
+            "bad",
+            "http://127.0.0.1:5000/callback",
+            "verifier",
+        )
+        .unwrap_err();
+        assert_eq!(err, "code expired");
+    }
+
+    #[test]
+    fn exchange_parse_error_reports_its_position() {
+        use crate::git::oauth::http::testing::MockTransport;
+        let http = MockTransport::new(vec![MockTransport::ok(200, "{not json")]);
+        let message = exchange_code(
+            &http,
+            "https://bitbucket.org/site/oauth2/access_token",
+            "cid",
+            "the-code",
+            "http://127.0.0.1:5000/callback",
+            "verifier",
+        )
+        .unwrap_err();
+        assert!(message.contains("line"), "{message}");
+    }
+}

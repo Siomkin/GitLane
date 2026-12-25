@@ -384,3 +384,131 @@ pub(super) fn parse_json<T: for<'de> Deserialize<'de>>(
         GithubError::InvalidResponse(format!("Could not parse Origin {what}: {err}"))
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_string_and_numeric_pr_numbers() {
+        assert_eq!(parse_pr_number("13").unwrap(), 13);
+        assert!(parse_pr_number("nope").is_err());
+        assert!(parse_pr_number("18446744073709551616").is_err());
+        let pull: OriginPull =
+            serde_json::from_str(r#"{"number":"7","title":"Fix","state":"open"}"#).unwrap();
+        assert_eq!(pull.number, 7);
+        let pull: OriginPull =
+            serde_json::from_str(r#"{"number":8,"title":"Fix","state":"open"}"#).unwrap();
+        assert_eq!(pull.number, 8);
+    }
+
+    #[test]
+    fn maps_merged_closed_and_draft() {
+        let merged: OriginPull = serde_json::from_str(
+            r#"{"number":"1","title":"t","state":"closed","merged":true,"draft":true}"#,
+        )
+        .unwrap();
+        let summary = merged.into_summary("acme", "app");
+        assert_eq!(summary.state, PrState::Merged);
+        assert!(summary.is_draft);
+        assert_eq!(
+            summary.url,
+            format!("{}/acme/app/pull/1", ForgeKind::CURSOR_ORIGIN_WEB_ROOT)
+        );
+    }
+
+    #[test]
+    fn an_unknown_state_passes_through_instead_of_reading_open() {
+        let pull: OriginPull =
+            serde_json::from_str(r#"{"number":"3","title":"t","state":"queued"}"#).unwrap();
+        assert_eq!(
+            pull.into_summary("acme", "app").state,
+            PrState::Other("QUEUED".into())
+        );
+        let open: OriginPull =
+            serde_json::from_str(r#"{"number":"4","title":"t","state":"OPEN"}"#).unwrap();
+        assert_eq!(open.into_summary("acme", "app").state, PrState::Open);
+    }
+
+    #[test]
+    fn parses_origin_api_merged_list_item() {
+        // Origin's REST list item for a merged PR: `state` is "closed" and
+        // `merged` is true (no `status` field). Closed/All must see Merged.
+        let list: OriginPullList = serde_json::from_str(
+            r#"{"pullRequests":[{"number":"1","title":"t","state":"closed","merged":true}]}"#,
+        )
+        .unwrap();
+        let summary = list
+            .pulls
+            .into_iter()
+            .next()
+            .unwrap()
+            .into_summary("acme", "app");
+        assert_eq!(summary.state, PrState::Merged);
+        assert_eq!(summary.number, 1);
+    }
+
+    #[test]
+    fn parses_origin_list_wrapper_pull_requests() {
+        let list: OriginPullList = serde_json::from_str(
+            r#"{"pullRequests":[{"number":"1","title":"Fix","state":"open"}]}"#,
+        )
+        .unwrap();
+        assert_eq!(list.pulls.len(), 1);
+        assert_eq!(list.pulls[0].number, 1);
+        assert_eq!(list.pulls[0].title, "Fix");
+    }
+
+    #[test]
+    fn parses_view_json_comments_and_rejects_rest_wrapper() {
+        let list: OriginCommentList = serde_json::from_str(
+            r#"{"comments":[{"body":"Looks good","author":{"login":"ada"},"createdAt":"t"}]}"#,
+        )
+        .unwrap();
+        assert_eq!(list.comments.len(), 1);
+        let comment = list.comments.into_iter().next().unwrap().into_comment();
+        assert_eq!(comment.body, "Looks good");
+        assert_eq!(comment.author.login, "ada");
+        assert!(
+            serde_json::from_str::<OriginCommentList>(r#"{"pullRequest":{"number":1}}"#).is_err()
+        );
+    }
+
+    #[test]
+    fn parses_commits_wrapper_and_rejects_unrelated_object() {
+        let list: OriginCommitList = serde_json::from_str(
+            r#"{"commits":[{"sha":"abc","commit":{"message":"hi","author":{"name":"Ada"}}}],"truncated":true}"#,
+        )
+        .unwrap();
+        assert!(list.truncated);
+        assert_eq!(list.commits.len(), 1);
+        assert_eq!(
+            list.commits
+                .into_iter()
+                .next()
+                .unwrap()
+                .into_commit()
+                .headline,
+            "hi"
+        );
+        assert!(
+            serde_json::from_str::<OriginCommitList>(r#"{"pullRequest":{"number":1}}"#).is_err()
+        );
+    }
+
+    #[test]
+    fn list_and_detail_report_the_same_url() {
+        for json in [
+            r#"{"number":"7","title":"t","state":"open"}"#,
+            r#"{"number":"7","title":"t","state":"open","html_url":"https://x.test/a/b/pull/7"}"#,
+        ] {
+            let pull = || serde_json::from_str::<OriginPull>(json).unwrap();
+            assert_eq!(
+                pull().into_summary("acme", "app").url,
+                pull()
+                    .into_detail("acme", "app", Vec::new(), Vec::new(), Vec::new())
+                    .url
+            );
+        }
+    }
+}

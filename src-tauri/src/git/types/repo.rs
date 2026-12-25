@@ -265,3 +265,64 @@ pub struct SigningKey {
     /// `gpg.format` for this key: "openpgp" or "ssh".
     pub format: String,
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn captured_identity_deserializes_the_wire_shapes() {
+        // The inbound IPC payload replacing the former identity +
+        // identityCaptured pair; each variant's exact JSON is pinned so the
+        // frontend helper and this enum cannot drift apart.
+        assert_eq!(
+            serde_json::from_value::<CapturedIdentity>(serde_json::json!({"mode": "notCaptured"}))
+                .unwrap(),
+            CapturedIdentity::NotCaptured
+        );
+        assert_eq!(
+            serde_json::from_value::<CapturedIdentity>(serde_json::json!({"mode": "capturedNone"}))
+                .unwrap(),
+            CapturedIdentity::CapturedNone
+        );
+        assert_eq!(
+            serde_json::from_value::<CapturedIdentity>(serde_json::json!({
+                "mode": "card",
+                "identity": {"name": "Ada", "email": "ada@example.test"}
+            }))
+            .unwrap(),
+            CapturedIdentity::Card {
+                identity: RepoIdentity {
+                    name: "Ada".to_string(),
+                    email: "ada@example.test".to_string(),
+                    signing_key: None,
+                    gpg_format: None,
+                    gpg_sign: None,
+                    tag_gpg_sign: None,
+                }
+            }
+        );
+    }
+
+    #[test]
+    fn captured_identity_rejects_the_legacy_flat_shape() {
+        // The old wire sent bare identity/identityCaptured keys — including
+        // the contradictory "not captured" + card combination that routed
+        // through the weaker stale-card guard. Without a `mode` tag those
+        // payloads now fail to deserialize instead of silently degrading.
+        assert!(
+            serde_json::from_value::<CapturedIdentity>(serde_json::json!({
+                "identity": {"name": "Ada", "email": "ada@example.test"},
+                "identityCaptured": false
+            }))
+            .is_err()
+        );
+        assert!(
+            serde_json::from_value::<CapturedIdentity>(serde_json::json!({
+                "identity": null,
+                "identityCaptured": true
+            }))
+            .is_err()
+        );
+    }
+}

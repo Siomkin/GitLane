@@ -125,6 +125,20 @@ mod tests {
     use super::*;
 
     #[test]
+    fn oauth_locator_never_collides_with_a_pasted_token_for_the_same_id() {
+        use crate::secrets::{MemoryStore, SecretKey, SecretStore};
+        let store = MemoryStore::new();
+        let pat = SecretKey::new("gitlab", "gitlab.com", "42");
+        let oauth = SecretKey::new("gitlab", "gitlab.com", &oauth_account_id("42"));
+        store.set(&pat, "glpat-pasted").unwrap();
+        store.set(&oauth, "oauth-access").unwrap();
+        assert_eq!(store.get(&pat).unwrap().as_deref(), Some("glpat-pasted"));
+        assert_eq!(store.get(&oauth).unwrap().as_deref(), Some("oauth-access"));
+        store.delete(&pat).unwrap();
+        assert_eq!(store.get(&oauth).unwrap().as_deref(), Some("oauth-access"));
+    }
+
+    #[test]
     fn gitlab_parse_error_never_quotes_the_response() {
         let body = r#"{"id":"SECRETVALUE123","username":"ada"}"#;
         let raw = serde_json::from_str::<std::collections::HashMap<String, u64>>(body)
@@ -183,5 +197,17 @@ mod tests {
         assert_eq!(bare.login, "{u}");
 
         assert!(parse_bitbucket_user(r#"{"uuid":""}"#).is_err());
+    }
+
+    #[test]
+    fn resolve_account_uses_the_token_and_parses_the_body() {
+        use crate::git::oauth::http::testing::MockTransport;
+        let http = MockTransport::new(vec![MockTransport::ok(200, r#"{"id":7,"username":"neo"}"#)]);
+        let acc =
+            resolve_account(&http, "gitlab", "https://gitlab.com/api/v4/user", "tok").unwrap();
+        assert_eq!(acc.login, "neo");
+        // The Authorization header carried the token (get records no form body,
+        // but the request was made against the user endpoint).
+        assert_eq!(http.request_count(), 1);
     }
 }

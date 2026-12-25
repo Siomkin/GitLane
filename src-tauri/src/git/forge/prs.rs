@@ -67,3 +67,42 @@ pub(super) fn graphql_args<'a>(
 fn gh_api_args<'a>(host: &'a str, path: &'a str) -> Vec<&'a str> {
     vec!["api", "--hostname", host, path]
 }
+
+#[cfg(test)]
+const TARGET: &str = "ghe.example.test:8443/octo/app";
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The one `graphql_args` test: every PR-scoped GraphQL read (PR reads,
+    /// review threads, the merged-head probe) goes through this builder.
+    /// `gh api` defaults to gh's own host; without `--hostname` a GHES
+    /// repo's token would go to github.com.
+    #[test]
+    fn graphql_args_target_the_validated_authority() {
+        assert_eq!(
+            graphql_args(
+                "ghe.example.test:8443",
+                "query=q",
+                "owner=octo",
+                "name=app",
+                "number=7",
+            ),
+            vec![
+                "api",
+                "--hostname",
+                "ghe.example.test:8443",
+                "graphql",
+                "-f",
+                "query=q",
+                "-f",
+                "owner=octo",
+                "-f",
+                "name=app",
+                "-F",
+                "number=7",
+            ]
+        );
+    }
+}

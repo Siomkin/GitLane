@@ -134,3 +134,6 @@ pub fn release_notes(
         channel,
     )
 }
+
+#[cfg(test)]
+mod tests;

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const invokeMock = vi.hoisted(() => vi.fn());
 vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
 
+import { remotesApi } from "./remotes";
 import { repoApi } from "./repo";
 import { worktreesApi } from "./worktrees";
 
@@ -32,6 +33,20 @@ describe("paths from a repository opened over SSH", () => {
     expect(summary.mainPath).toBe(LOCATOR);
   });
 
+  it("a local open_repo is untouched", async () => {
+    const local = {
+      path: "/r",
+      workdir: "/r/",
+      headBranch: null,
+      headOid: null,
+      detached: false,
+      unborn: true,
+      isWorktree: false,
+    };
+    invokeMock.mockResolvedValueOnce(local);
+    await expect(repoApi.openRepo("/r")).resolves.toEqual(local);
+  });
+
   it("worktree paths come back as locators on the same host", async () => {
     invokeMock.mockResolvedValueOnce([
       { name: "app", path: "/srv/app", branch: "main", isMain: true, bare: false, prunable: false, locked: false },
@@ -52,6 +67,38 @@ describe("paths from a repository opened over SSH", () => {
       ["/local", false],
       [LOCATOR, true],
     ]);
+  });
+
+  it("a remote repository's forge is read on its server", async () => {
+    invokeMock.mockResolvedValueOnce({
+      hasRemote: true,
+      kind: "github",
+      forge: "GitHub",
+      host: "github.com",
+      webUrl: "https://github.com/o/r",
+      capabilities: null,
+    });
+    await expect(remotesApi.repoForge(LOCATOR)).resolves.toMatchObject({ webUrl: "https://github.com/o/r" });
+    expect(invokeMock).toHaveBeenCalledWith("remote_invoke", { command: "repo_forge", args: { path: LOCATOR } });
+  });
+
+  it("lists remote tags via list_remote_tags and parses the response", async () => {
+    invokeMock.mockResolvedValueOnce({
+      remote: "origin",
+      tags: { "v1.0.0": { oid: "a".repeat(40), peeledOid: null } },
+      truncated: false,
+      pushMatchesFetch: true,
+    });
+    await expect(remotesApi.listRemoteTags("/local", "origin")).resolves.toMatchObject({
+      remote: "origin",
+      truncated: false,
+      pushMatchesFetch: true,
+    });
+    expect(invokeMock).toHaveBeenCalledWith("list_remote_tags", {
+      path: "/local",
+      remote: "origin",
+      auth: null,
+    });
   });
 
   it("only remote recents means no backend call at all", async () => {

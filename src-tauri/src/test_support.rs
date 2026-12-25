@@ -6,6 +6,12 @@ use std::io::ErrorKind;
 use std::os::unix::fs::DirBuilderExt;
 use std::path::{Path, PathBuf};
 
+/// A temp path unique to this test process, so suites running side by side on one
+/// machine never share a repository. Not created or cleaned up.
+pub(crate) fn pid_temp_dir(name: &str) -> PathBuf {
+    std::env::temp_dir().join(format!("{name}-{}", std::process::id()))
+}
+
 /// An atomically created, unique temporary directory (`0700` on Unix) that is
 /// removed on drop.
 ///
@@ -71,5 +77,31 @@ impl TestRepo {
 
     pub(crate) fn root(&self) -> &Path {
         self.0.path()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::PrivateTempDir;
+
+    #[test]
+    fn creates_unique_private_directories() {
+        let first = PrivateTempDir::new("unit");
+        let second = PrivateTempDir::new("unit");
+        assert_ne!(
+            first.path(),
+            second.path(),
+            "consecutive temp dirs must be unique"
+        );
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(first.path())
+                .unwrap()
+                .permissions()
+                .mode()
+                & 0o777;
+            assert_eq!(mode, 0o700, "private temp dir must be mode 0700");
+        }
     }
 }
