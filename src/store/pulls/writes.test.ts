@@ -320,6 +320,30 @@ describe("createPr opened card", () => {
     expect(openExternalUrl).toHaveBeenLastCalledWith(url);
   });
 
+  it("waits for the list refresh, which is when the dialog closes", async () => {
+    const list = deferred<PullRequestSummary[]>();
+    invokeMock.mockImplementation((command: string) =>
+      command === "create_pull_request" ? Promise.resolve(PR_URL(7)) : list.promise,
+    );
+    const pending = usePulls.getState().createPr(input);
+    await vi.waitFor(() =>
+      expect(invokeMock).toHaveBeenCalledWith("list_pull_requests", expect.anything()),
+    );
+    expect(useNotifications.getState().toasts).toEqual([]);
+    list.resolve([]);
+    await pending;
+    expect(useNotifications.getState().toasts).toHaveLength(1);
+  });
+
+  it("still shows the card when the list refresh fails", async () => {
+    const realLoad = usePulls.getState().loadPullRequests;
+    usePulls.setState({ loadPullRequests: () => Promise.reject(new Error("offline")) });
+    answerCreate(PR_URL(7));
+    await expect(usePulls.getState().createPr(input)).rejects.toThrow("offline");
+    usePulls.setState({ loadPullRequests: realLoad });
+    expect(useNotifications.getState().toasts).toHaveLength(1);
+  });
+
   it("stays silent when the provider returns no URL", async () => {
     answerCreate("Opened pull request #7");
     await usePulls.getState().createPr(input);

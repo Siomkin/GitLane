@@ -8,7 +8,7 @@ import { t } from "@/lib/i18n";
 import { openExternalUrl } from "@/lib/openExternal";
 import { useAccounts } from "@/store/accounts";
 import { storeLinks } from "@/store/links";
-import { useNotifications } from "@/store/notifications";
+import { useNotifications, type NotifyInput } from "@/store/notifications";
 import type { PullsGet, PullsSet, PullsState } from "@/store/pulls";
 import {
   capturePrActionContext,
@@ -190,6 +190,9 @@ export function createPrWriteActions(
             },
           ]
         : undefined;
+      let card: NotifyInput | null = actions
+        ? { kind: "success", title: t("errors:pulls.openedTitle"), body: input.title, actions }
+        : null;
       let linkFailed = false;
       if (stackBelow?.length && created !== null) {
         // Linking targets the repo/account the create ran against — `owner`, not
@@ -209,24 +212,24 @@ export function createPrWriteActions(
           );
         } catch (e) {
           linkFailed = true;
-          useNotifications.getState().notify({
+          // Replaces the success card: it already says the pull request opened.
+          card = {
             kind: "warning",
             title: t("errors:pulls.stackNotLinkedTitle"),
             body: String(e),
             actions,
-          });
+          };
         }
       }
-      // The link-failure card already says the pull request opened and links to it.
-      if (actions && !linkFailed && prActionOwnerIsCurrent(owner)) {
-        useNotifications.getState().notify({
-          kind: "success",
-          title: t("errors:pulls.openedTitle"),
-          body: input.title,
-          actions,
-        });
+      try {
+        await runPrActionFollowUp(owner, () => get().loadPullRequests(true));
+      } finally {
+        // The dialog closes once this resolves, so a card shown any earlier
+        // covers it. A failed refresh must not hide that the pull request exists.
+        if (card && (linkFailed || prActionOwnerIsCurrent(owner))) {
+          useNotifications.getState().notify(card);
+        }
       }
-      await runPrActionFollowUp(owner, () => get().loadPullRequests(true));
       return output;
     },
 
