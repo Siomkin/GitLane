@@ -60,10 +60,18 @@ Releases are tag-driven (`vX.Y.Z` stable, `vX.Y.Z-beta.N` beta) — see
 - **Tauri plugins:** Kept intentionally narrow (`dialog`, `opener`, `window-state`, `updater`,
   `process:allow-restart`). Check [`docs/tauri-plugin-decisions.md`](docs/tauri-plugin-decisions.md)
   before adding plugins, capabilities, or CSP entries.
-- **Pre-PR coverage ratchet:** Before pushing or opening a PR that touches frontend files
-  (`src/`), always run `bun run test:coverage && bun run coverage` alongside `bun check`,
-  `bun run lint`, `bun run sizes`, and `bun run cycles` (thresholds live in
-  `scripts/check-coverage.mjs`; renamed/moved files must update their baseline key).
+- **Pre-PR verification (avoid duplicate runs):** When touching `src/`, run `bun run build`
+  (already runs `bun check && vite build`), `bun run lint`, `bun run sizes`, `bun run cycles`,
+  and `bun run test:coverage && bun run coverage` (already runs the full Vitest suite — no need
+  to run `bun run test` and `bun run test:coverage` back-to-back; thresholds live in
+  `scripts/check-coverage.mjs`, and renamed/moved files must update their baseline key). When
+  touching `src-tauri/`, `cargo clippy --all-targets --all-features -- -D warnings` supersedes a
+  separate `cargo check`.
+- **Compute hygiene for parallel agents & worktrees:** Prefer `sccache`
+  (`RUSTC_WRAPPER=sccache`) with per-worktree target directories over sharing one global
+  `CARGO_TARGET_DIR` (which serializes parallel builds behind Cargo's build-directory lock).
+  Use `cargo test --lib` during iteration, and avoid running the full Vitest suite concurrently
+  with heavy Rust builds on core/RAM-constrained laptops.
 
 ## Routing map
 
