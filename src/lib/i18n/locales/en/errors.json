@@ -320,6 +320,7 @@
     "mergedUndeletedBranchTitle": "Merged #{{num}}, but {{branch}} was not deleted",
     "mergedUndeletedBranchBody": "The branch may be protected, or the account may lack permission to delete it.",
     "repoOrAccountChanged": "The repository or account changed while the pull request was opening.",
+    "openedTitle": "Pull request opened",
     "stackNotLinkedTitle": "Pull request opened, but the stack was not linked",
     "listRefreshCanceled": "PR list refresh canceled.",
     "unavailableForRemote": "Pull requests aren't available for {{target}}.",

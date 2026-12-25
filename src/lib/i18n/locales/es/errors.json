@@ -320,6 +320,7 @@
     "mergedUndeletedBranchTitle": "Se fusionó #{{num}}, pero no se eliminó {{branch}}",
     "mergedUndeletedBranchBody": "Es posible que la rama esté protegida o que la cuenta no tenga permiso para eliminarla.",
     "repoOrAccountChanged": "El repositorio o la cuenta cambiaron mientras se abría el pull request.",
+    "openedTitle": "Pull request abierto",
     "stackNotLinkedTitle": "Pull request abierto, pero el stack no se vinculó",
     "listRefreshCanceled": "Actualización de la lista de PRs cancelada.",
     "unavailableForRemote": "Los pull requests no están disponibles para {{target}}.",

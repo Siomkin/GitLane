@@ -320,6 +320,7 @@
     "mergedUndeletedBranchTitle": "#{{num}} をマージしましたが、{{branch}} は削除されませんでした",
     "mergedUndeletedBranchBody": "ブランチが保護されているか、アカウントに削除する権限がない可能性があります。",
     "repoOrAccountChanged": "プルリクエストの作成中に、リポジトリまたはアカウントが変更されました。",
+    "openedTitle": "プルリクエストを作成しました",
     "stackNotLinkedTitle": "プルリクエストを作成しましたが、スタックは関連付けられませんでした",
     "listRefreshCanceled": "PR 一覧の更新をキャンセルしました。",
     "unavailableForRemote": "プルリクエストは利用できません ({{target}})。",
