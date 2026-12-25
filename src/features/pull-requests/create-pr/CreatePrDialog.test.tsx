@@ -853,6 +853,39 @@ describe("CreatePrDialog publish target & cross-repository guard", () => {
     }
   });
 
+  it("says Pushing only during the push, then Creating until the dialog closes", async () => {
+    let pushed!: (value: string) => void;
+    const publishBranch = vi.fn(() => new Promise<string>((r) => (pushed = r)));
+    const { createPr, resolve } = deferredCreate();
+    useRepo.setState({
+      publishBranch,
+      forge: githubForge("origin"),
+      branches: [
+        { kind: "local", name: "feat/x", target: "aaa", isHead: true, upstream: null, pushRemote: "origin" },
+        { kind: "remote", name: "origin/develop", target: "bbb", isHead: false, upstream: null, remote: "origin" },
+      ] as never,
+    });
+    try {
+      render(<CreatePrDialog />);
+      await userEvent.type(screen.getByPlaceholderText("Title"), "Feature PR");
+      await userEvent.click(screen.getByRole("button", { name: "Push and create pull request" }));
+      expect(await screen.findByRole("button", { name: "Pushing…" })).toBeDisabled();
+
+      await act(async () => pushed("published"));
+      await waitFor(() => expect(createPr).toHaveBeenCalled());
+      expect(screen.getByRole("button", { name: "Creating…" })).toBeDisabled();
+
+      // The store's create entry clears before the list refresh finishes.
+      act(() => usePulls.setState({ prPendingActions: [] }));
+      expect(screen.getByRole("button", { name: "Creating…" })).toBeDisabled();
+
+      await act(async () => resolve("https://github.com/o/r/pull/101"));
+      await waitFor(() => expect(useUi.getState().createPrOpen).toBe(false));
+    } finally {
+      useRepo.setState({ publishBranch: realPublishBranch });
+    }
+  });
+
   it("keeps retries tied to the repository that was verified before publishing", async () => {
     const branch = { kind: "local", name: "feat/x", target: "aaa", isHead: true, upstream: null };
     const publishBranch = vi.fn(async () => {

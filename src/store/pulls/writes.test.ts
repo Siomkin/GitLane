@@ -41,6 +41,9 @@ vi.mock("@tauri-apps/api/core", () => ({
   },
 }));
 
+const openExternalUrl = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/openExternal", () => ({ openExternalUrl }));
+
 const SUMMARY: RepoSummary = {
   path: "/repo",
   workdir: "/repo",
@@ -261,6 +264,9 @@ describe("createPr stack linking", () => {
     );
     const toasts = useNotifications.getState().toasts;
     expect(toasts[toasts.length - 1]?.title).toContain("was not linked");
+    // One card, and it still leads to the pull request that did open.
+    expect(toasts).toHaveLength(1);
+    expect(toasts[0].actions?.[0].label).toBe("View on GitHub");
   });
 
   it("does not link against a repository switched to mid-create", async () => {
@@ -285,6 +291,75 @@ describe("createPr stack linking", () => {
     expect(invokeMock.mock.calls.filter(([c]) => c === "link_pull_request_stack")).toEqual([]);
     const toasts = useNotifications.getState().toasts;
     expect(toasts[toasts.length - 1]?.title).toContain("was not linked");
+  });
+});
+
+describe("createPr opened card", () => {
+  const input = createInput("Add profile tab");
+  const answerCreate = (output: string) =>
+    invokeMock.mockImplementation((command: string) =>
+      command === "create_pull_request" ? Promise.resolve(output) : Promise.resolve([]),
+    );
+
+  it.each([
+    ["GitHub", "Note from gh\nhttps://github.com/o/r/pull/7\n", "https://github.com/o/r/pull/7"],
+    ["GitLab", "https://gitlab.com/o/r/-/merge_requests/7", "https://gitlab.com/o/r/-/merge_requests/7"],
+    ["Bitbucket", "https://bitbucket.org/o/r/pull-requests/7", "https://bitbucket.org/o/r/pull-requests/7"],
+    ["Gitea", "https://gitea.example.com/o/r/pulls/7", "https://gitea.example.com/o/r/pulls/7"],
+  ])("offers to view the new pull request on %s", async (name, output, url) => {
+    useRepo.setState({ forge: forge({ forge: name }) });
+    answerCreate(output);
+
+    await usePulls.getState().createPr(input);
+
+    const [card, ...rest] = useNotifications.getState().toasts;
+    expect(rest).toEqual([]);
+    expect(card).toMatchObject({ kind: "success", body: "Add profile tab" });
+    expect(card.actions?.[0].label).toBe(`View on ${name}`);
+    card.actions?.[0].onClick();
+    expect(openExternalUrl).toHaveBeenLastCalledWith(url);
+  });
+
+  it("waits for the list refresh, which is when the dialog closes", async () => {
+    const list = deferred<PullRequestSummary[]>();
+    invokeMock.mockImplementation((command: string) =>
+      command === "create_pull_request" ? Promise.resolve(PR_URL(7)) : list.promise,
+    );
+    const pending = usePulls.getState().createPr(input);
+    await vi.waitFor(() =>
+      expect(invokeMock).toHaveBeenCalledWith("list_pull_requests", expect.anything()),
+    );
+    expect(useNotifications.getState().toasts).toEqual([]);
+    list.resolve([]);
+    await pending;
+    expect(useNotifications.getState().toasts).toHaveLength(1);
+  });
+
+  it("still shows the card when the list refresh fails", async () => {
+    const realLoad = usePulls.getState().loadPullRequests;
+    usePulls.setState({ loadPullRequests: () => Promise.reject(new Error("offline")) });
+    answerCreate(PR_URL(7));
+    await expect(usePulls.getState().createPr(input)).rejects.toThrow("offline");
+    usePulls.setState({ loadPullRequests: realLoad });
+    expect(useNotifications.getState().toasts).toHaveLength(1);
+  });
+
+  it("stays silent when the provider returns no URL", async () => {
+    answerCreate("Opened pull request #7");
+    await usePulls.getState().createPr(input);
+    expect(useNotifications.getState().toasts).toEqual([]);
+  });
+
+  it("stays silent after a switch to another repository", async () => {
+    beginPublishedRepoSession();
+    const create = deferred<string>();
+    invokeMock.mockReturnValue(create.promise);
+    const pending = usePulls.getState().createPr(input);
+    beginPublishedRepoSession();
+    useRepo.setState({ summary: OTHER_SUMMARY });
+    create.resolve(PR_URL(7));
+    await pending;
+    expect(useNotifications.getState().toasts).toEqual([]);
   });
 });
 

@@ -320,6 +320,7 @@
     "mergedUndeletedBranchTitle": "#{{num}} fusionnée, mais {{branch}} n’a pas été supprimée",
     "mergedUndeletedBranchBody": "La branche est peut-être protégée, ou le compte ne dispose pas de l’autorisation pour la supprimer.",
     "repoOrAccountChanged": "Le dépôt ou le compte a changé pendant l’ouverture de la pull request.",
+    "openedTitle": "Pull request ouverte",
     "stackNotLinkedTitle": "Pull request ouverte, mais la stack n’a pas été liée",
     "listRefreshCanceled": "Actualisation de la liste des PR annulée.",
     "unavailableForRemote": "Les pull requests ne sont pas disponibles pour {{target}}.",

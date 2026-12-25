@@ -183,10 +183,10 @@ function CreatePrDialogBody() {
               className="inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-[var(--accent)] px-4 text-[13px] font-medium text-white hover:brightness-110 disabled:opacity-45"
             >
               {(form.creating || form.submitting) && <InlineSpinner className="h-3.5 w-3.5" />}
-              {form.creating
-                ? t("createPr.submit.creating")
-                : form.submitting
-                  ? t("createPr.submit.pushing")
+              {form.publishing
+                ? t("createPr.submit.pushing")
+                : form.creating || form.submitting
+                  ? t("createPr.submit.creating")
                   : form.publishTarget
                     ? form.draft
                       ? t("createPr.submit.pushAndCreateDraft")

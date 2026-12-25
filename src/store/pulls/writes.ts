@@ -5,9 +5,10 @@
 
 import { api, type GithubAccountRef, type PrStateAction } from "@/lib/api";
 import { t } from "@/lib/i18n";
+import { openExternalUrl } from "@/lib/openExternal";
 import { useAccounts } from "@/store/accounts";
 import { storeLinks } from "@/store/links";
-import { useNotifications } from "@/store/notifications";
+import { useNotifications, type NotifyInput } from "@/store/notifications";
 import type { PullsGet, PullsSet, PullsState } from "@/store/pulls";
 import {
   capturePrActionContext,
@@ -167,6 +168,8 @@ export function createPrWriteActions(
     },
 
     createPr: async (input, stackBelow) => {
+      // Read before the create: the open repo can change while it is in flight.
+      const forge = storeLinks.openRepo().forge?.forge;
       const { output, owner } = await runPrAction(
         set,
         (path, account) => api.createPullRequest(path, input, account),
@@ -176,6 +179,21 @@ export function createPrWriteActions(
       // exists once `gh pr create` returns, so a link failure must read as
       // "opened but not linked" rather than failing the whole action.
       const created = createdPrFromOutput(output);
+      const url = createdUrlFromOutput(output);
+      const actions = url
+        ? [
+            {
+              label: t("errors:remotes.viewOnForge", {
+                forge: forge ?? t("errors:remotes.webFallback"),
+              }),
+              onClick: () => void openExternalUrl(url),
+            },
+          ]
+        : undefined;
+      let card: NotifyInput | null = actions
+        ? { kind: "success", title: t("errors:pulls.openedTitle"), body: input.title, actions }
+        : null;
+      let linkFailed = false;
       if (stackBelow?.length && created !== null) {
         // Linking targets the repo/account the create ran against — `owner`, not
         // whatever is open now. If either changed mid-flight the link cannot run
@@ -193,14 +211,25 @@ export function createPrWriteActions(
             useAccounts.getState().prAccountRef(),
           );
         } catch (e) {
-          useNotifications.getState().notify({
+          linkFailed = true;
+          // Replaces the success card: it already says the pull request opened.
+          card = {
             kind: "warning",
             title: t("errors:pulls.stackNotLinkedTitle"),
             body: String(e),
-          });
+            actions,
+          };
         }
       }
-      await runPrActionFollowUp(owner, () => get().loadPullRequests(true));
+      try {
+        await runPrActionFollowUp(owner, () => get().loadPullRequests(true));
+      } finally {
+        // The dialog closes once this resolves, so a card shown any earlier
+        // covers it. A failed refresh must not hide that the pull request exists.
+        if (card && (linkFailed || prActionOwnerIsCurrent(owner))) {
+          useNotifications.getState().notify(card);
+        }
+      }
       return output;
     },
 
@@ -223,6 +252,12 @@ export function createPrWriteActions(
 function createdPrFromOutput(output: string): { num: number; url: string } | null {
   const match = /\S*\/pull\/(\d+)\S*/.exec(output);
   return match ? { num: Number(match[1]), url: match[0] } : null;
+}
+
+/** The web URL in the create output, whatever the forge's path shape. Null when
+ * the provider answered with prose only ("Opened pull request #7"). */
+function createdUrlFromOutput(output: string): string | null {
+  return output.match(/https?:\/\/[^\s"'<>]+/g)?.pop() ?? null;
 }
 
 // Shared body for PR write ops: require an open repo, run the call pinned to the

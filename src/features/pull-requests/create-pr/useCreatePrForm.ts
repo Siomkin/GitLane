@@ -81,6 +81,7 @@ export function useCreatePrForm() {
   // once `createPr` reaches the store, which leaves the publish window open to
   // a second click — two pushes and two pull requests.
   const [submitting, setSubmitting] = useState(false);
+  const [publishing, setPublishing] = useState(false);
   const [pinnedPrRepositoryId, setPinnedPrRepositoryId] = useState<string>();
   const busyRef = useRef(false);
 
@@ -226,7 +227,12 @@ export function useCreatePrForm() {
     try {
       const ok = await run(async () => {
         if (publishTarget) {
-          await publishBranch(head, publishTarget, publishRemote, prRepositoryId);
+          setPublishing(true);
+          try {
+            await publishBranch(head, publishTarget, publishRemote, prRepositoryId);
+          } finally {
+            setPublishing(false);
+          }
           // Publishing can take a while, and the dialog stays interactive
           // behind it. If it was closed, reopened, or pointed at another repo
           // in the meantime, the pull request must not be created at all —
@@ -318,6 +324,7 @@ export function useCreatePrForm() {
     crossRepoError,
     awaitingForge,
     submitting,
+    publishing,
     pending,
     creating,
     closeCurrent,

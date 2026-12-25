@@ -336,6 +336,7 @@
     "mergedUndeletedBranchTitle": "Слит #{{num}}, но ветка {{branch}} не удалена",
     "mergedUndeletedBranchBody": "Возможно, ветка защищена или у аккаунта нет прав на её удаление.",
     "repoOrAccountChanged": "Репозиторий или аккаунт изменились во время открытия пул-реквеста.",
+    "openedTitle": "Пул-реквест создан",
     "stackNotLinkedTitle": "Пул-реквест создан, но стек не был привязан",
     "listRefreshCanceled": "Обновление списка PR отменено.",
     "unavailableForRemote": "Пул-реквесты недоступны для {{target}}.",

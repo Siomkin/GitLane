@@ -320,6 +320,7 @@
     "mergedUndeletedBranchTitle": "已合并 #{{num}}，但未删除 {{branch}}",
     "mergedUndeletedBranchBody": "该分支可能受保护，或当前账号缺少删除权限。",
     "repoOrAccountChanged": "打开 Pull Request 期间仓库或账号已切换。",
+    "openedTitle": "Pull Request 已创建",
     "stackNotLinkedTitle": "Pull Request 已创建，但未关联到堆叠",
     "listRefreshCanceled": "已取消 PR 列表刷新。",
     "unavailableForRemote": "{{target}} 不支持 Pull Request。",
