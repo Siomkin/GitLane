@@ -31,6 +31,9 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
+  # rust-cache hashes every CARGO* variable into its key. Keep this block the same
+  # as release.yml's, or tag builds never find the cache saved here.
+  CARGO_TARGET_DIR: ${{ github.workspace }}/src-tauri/target
 
 jobs:
   warm-desktop:
@@ -57,7 +60,7 @@ jobs:
           (
             set +e
             sudo apt-get update -o Acquire::Languages=none \
-              && sudo apt-get install -y --no-install-recommends \
+              && sudo apt-get install -y \
                 libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
             echo "$?" > "$RUNNER_TEMP/apt-status"
           ) > "$RUNNER_TEMP/apt.log" 2>&1 < /dev/null &
@@ -80,11 +83,11 @@ jobs:
       - name: Finish installing Linux Tauri dependencies
         if: matrix.name == 'linux'
         shell: bash
-        timeout-minutes: 5
+        timeout-minutes: 16
         run: |
-          for _ in $(seq 280); do test -s "$RUNNER_TEMP/apt-status" && break; sleep 1; done
+          for _ in $(seq 900); do test -s "$RUNNER_TEMP/apt-status" && break; sleep 1; done
           cat "$RUNNER_TEMP/apt.log"
-          test -s "$RUNNER_TEMP/apt-status" || { echo "::error::apt did not finish in 280s"; exit 1; }
+          test -s "$RUNNER_TEMP/apt-status" || { echo "::error::apt did not finish in 15 minutes"; exit 1; }
           exit "$(cat "$RUNNER_TEMP/apt-status")"
 
       # Build the release library so all ~400 third-party dependency rlibs are
@@ -139,43 +142,6 @@ jobs:
               fi
               cargo build --profile agent --no-default-features --features agent --bin gitlane-agent'
           # Keep compiled third-party deps in target-agent, drop the workspace binary
-          # so the cached archive stays lean and fresh across releases.
-          rm -f src-tauri/target-agent/agent/gitlane-agent src-tauri/target-agent/agent/deps/libgitlane*
-
-  warm-agent-darwin:
-    name: Warm remote agent macOS cache (${{ matrix.target }})
-    runs-on: macos-15
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - target: darwin-arm64
-            rust_target: aarch64-apple-darwin
-            macosx_deployment_target: "11.0"
-          - target: darwin-x86_64
-            rust_target: x86_64-apple-darwin
-            macosx_deployment_target: "10.15"
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-
-      - uses: ./.github/actions/setup-rust
-        with:
-          targets: ${{ matrix.rust_target }}
-
-      - name: Cache macOS agent Rust dependencies
-        uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
-        with:
-          workspaces: "./src-tauri -> target"
-          shared-key: "release-agent-${{ matrix.target }}"
-
-      - name: Precompile macOS agent dependencies
-        env:
-          MACOSX_DEPLOYMENT_TARGET: ${{ matrix.macosx_deployment_target }}
-          RUST_TARGET: ${{ matrix.rust_target }}
-        run: |
-          cargo build --manifest-path src-tauri/Cargo.toml \
-            --profile agent --no-default-features --features agent \
-            --bin gitlane-agent --target "$RUST_TARGET"
+          # so the cached archive stays lean and fresh across releases. The container
+          # wrote these as root.
+          sudo rm -f src-tauri/target-agent/agent/gitlane-agent src-tauri/target-agent/agent/deps/libgitlane*
