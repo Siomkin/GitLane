@@ -1,0 +1,8 @@
+# Keep ripgrep and agent code searches out of large build/generated trees.
+node_modules/
+dist/
+coverage/
+src-tauri/target/
+docs/jira/
+.pr-lens/
+.spannercg/
