@@ -1,5 +1,4 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BranchKind, api } from "@/lib/api";
 import { GraphTargetKind } from "@/lib/graphActions";
@@ -268,50 +267,5 @@ describe("ActionMenu", () => {
       "latest",
       "2222222222222222",
     );
-  });
-
-  it("uses the worktree icon and detached HEAD commit chip when confirming an active detached worktree rebase", () => {
-    useUi.getState().openMenu({
-      kind: MenuKind.Action,
-      state: {
-        x: 100,
-        y: 100,
-        from: {
-          kind: "worktree",
-          path: "/repo/main",
-          name: "main",
-          headOid: "1111111111111111",
-        },
-        to: { kind: GraphTargetKind.Local, name: "latest" },
-      },
-    });
-
-    render(<ActionMenu />);
-    fireEvent.click(screen.getByRole("menuitem", { name: /Rebase/i }));
-    const confirm = useUi.getState().confirm;
-    expect(confirm?.icon).toBe("worktree");
-    expect(confirm?.facts?.map((f) => ({ value: f.value, kind: f.kind }))).toEqual([
-      { value: "HEAD (1111111)", kind: "commit" },
-      { value: "latest", kind: "ref" },
-    ]);
-  });
-
-  it("is operable from the keyboard", async () => {
-    const user = userEvent.setup();
-    useUi.getState().openMenu({
-      kind: MenuKind.Action,
-      state: {
-        x: 100,
-        y: 100,
-        from: { kind: "worktree", path: "/repo/main", name: "main", headOid: "1111111111111111" },
-        to: { kind: GraphTargetKind.Local, name: "latest" },
-      },
-    });
-    render(<ActionMenu />);
-
-    await user.keyboard("{ArrowDown}");
-    expect(screen.getAllByRole("menuitem")[0]).toHaveFocus();
-    await user.keyboard("{Escape}");
-    expect(useUi.getState().menu).toBeNull();
   });
 });

@@ -31,7 +31,7 @@ fn change_status_serializes_to_the_wire_letters() {
 
 #[test]
 fn conflicted_bucket_carries_the_dedicated_letter() {
-    let dir = std::env::temp_dir().join("gitlane-status-wire-conflict-test");
+    let dir = crate::test_support::pid_temp_dir("gitlane-status-wire-conflict-test");
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();

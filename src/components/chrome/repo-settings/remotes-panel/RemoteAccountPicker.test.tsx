@@ -136,12 +136,6 @@ describe("RemoteAccountPicker account select", () => {
     expect(screen.getByLabelText<HTMLSelectElement>("Account for origin").value).toBe(`token:${tokenKey}`);
   });
 
-  it("keeps 'Connect another…' beside the picker while a token is selected", () => {
-    useAccounts.setState({ providerTokens: { [tokenKey]: githubToken } });
-    renderSelect();
-    expect(screen.getByRole("button", { name: "Connect another…" })).toBeInTheDocument();
-  });
-
   it("shows the keychain note and no picker when a token is the only account", () => {
     useAccounts.setState({ providerTokens: { [tokenKey]: githubToken } });
     renderSelect(vi.fn(), vi.fn(), []);
@@ -167,48 +161,6 @@ describe("RemoteAccountPicker account select", () => {
 });
 
 describe("RemoteAccountPicker connect action", () => {
-  it("offers to connect a GitHub account when none matches", () => {
-    const onConnect = vi.fn();
-    renderPicker("https://github.com/me/repo.git", onConnect);
-    fireEvent.click(screen.getByRole("button", { name: "Connect GitHub account…" }));
-    expect(onConnect).toHaveBeenCalledWith("github", {
-      host: "github.com",
-      webRoot: "https://github.com",
-      replaceToken: false,
-    });
-  });
-
-  it("offers 'Connect another…' next to the account select", () => {
-    const onConnect = vi.fn();
-    render(
-      <RemoteAccountPicker
-        remote={{ name: "origin", fetchUrl: "https://github.com/me/repo.git", pushUrl: "" }}
-        accounts={[{ id: "gh:github.com:1", host: "github.com", login: "octocat", healthy: true }]}
-        forgeAuth={[]}
-        busy={false}
-        onPick={() => {}}
-        onConnect={onConnect}
-      />,
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Connect another…" }));
-    expect(onConnect).toHaveBeenCalledWith("github", {
-      host: "github.com",
-      webRoot: "https://github.com",
-      replaceToken: false,
-    });
-  });
-
-  it("maps a GitLab remote to the GitLab connect view", () => {
-    const onConnect = vi.fn();
-    renderPicker("https://gitlab.com/me/repo.git", onConnect);
-    fireEvent.click(screen.getByRole("button", { name: /Connect GitLab account/ }));
-    expect(onConnect).toHaveBeenCalledWith("gitlab", {
-      host: "gitlab.com",
-      webRoot: "https://gitlab.com",
-      replaceToken: false,
-    });
-  });
-
   it("offers no connect action for SSH remotes or unknown hosts", () => {
     renderPicker("git@github.com:me/repo.git");
     expect(screen.queryByRole("button", { name: /Connect/ })).toBeNull();

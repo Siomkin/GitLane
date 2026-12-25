@@ -92,14 +92,16 @@ export default defineConfig({
   },
   test: {
     // Worker threads avoid spawning a separate Node child process per worker
-    // (cutting RAM, page faults, and IPC overhead). Locally, cap workers at 60% of host cores so full
-    // runs do not starve concurrent dev servers, Cargo builds, or agent tasks;
+    // (cutting RAM, page faults, and IPC overhead). Under `--coverage`, `@vitest/coverage-v8` contends on
+    // V8 Inspector across worker_threads inside one process (measured 71s vs 31s),
+    // so coverage runs keep `forks`. Locally, cap workers at 60% of host cores so
+    // full runs do not starve concurrent dev servers, Cargo builds, or agent tasks;
     // CI runs on dedicated runners and keeps Vitest's full-core default.
-    pool: "threads",
+    // @ts-expect-error process is a nodejs global
+    pool: process.argv.includes("--coverage") ? "forks" : "threads",
     // @ts-expect-error process is a nodejs global
     maxWorkers: process.env.CI ? undefined : Math.max(2, Math.floor(availableParallelism() * 0.6)),
-    // Stub CSS, except the one file a test reads as text (dndFeedback.test.ts).
-    css: { include: [/repo-tabs\/dndFeedback\.css/] },
+    css: false,
     // The self-hosted CI box runs several jobs concurrently; under contention a
     // render+waitFor test can blow the 5s default even though everything is
     // mocked (seen with ReviewWorkspace's "show full diff" test). A hung test

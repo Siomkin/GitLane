@@ -6,6 +6,12 @@ use std::io::ErrorKind;
 use std::os::unix::fs::DirBuilderExt;
 use std::path::{Path, PathBuf};
 
+/// A temp path unique to this test process, so suites running side by side on one
+/// machine never share a repository. Not created or cleaned up.
+pub(crate) fn pid_temp_dir(name: &str) -> PathBuf {
+    std::env::temp_dir().join(format!("{name}-{}", std::process::id()))
+}
+
 /// An atomically created, unique temporary directory (`0700` on Unix) that is
 /// removed on drop.
 ///

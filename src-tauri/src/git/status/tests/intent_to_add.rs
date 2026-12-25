@@ -6,7 +6,7 @@ use crate::git::types::ChangeStatus;
 
 #[test]
 fn intent_to_add_file_is_unstaged_not_staged() {
-    let dir = std::env::temp_dir().join("gitlane-intent-to-add-test");
+    let dir = crate::test_support::pid_temp_dir("gitlane-intent-to-add-test");
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -47,7 +47,7 @@ fn intent_to_add_file_is_unstaged_not_staged() {
 
 #[test]
 fn empty_intent_to_add_file_is_unstaged() {
-    let dir = std::env::temp_dir().join("gitlane-ita-empty-test");
+    let dir = crate::test_support::pid_temp_dir("gitlane-ita-empty-test");
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -81,7 +81,7 @@ fn empty_intent_to_add_file_is_unstaged() {
 
 #[test]
 fn intent_to_add_then_deleted_shows_unstaged_delete() {
-    let dir = std::env::temp_dir().join("gitlane-ita-then-delete-test");
+    let dir = crate::test_support::pid_temp_dir("gitlane-ita-then-delete-test");
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -114,7 +114,7 @@ fn intent_to_add_then_deleted_shows_unstaged_delete() {
 
 #[test]
 fn intent_to_add_promotes_to_staged_after_full_add() {
-    let dir = std::env::temp_dir().join("gitlane-ita-promote-test");
+    let dir = crate::test_support::pid_temp_dir("gitlane-ita-promote-test");
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -150,7 +150,7 @@ fn intent_to_add_promotes_to_staged_after_full_add() {
 
 #[test]
 fn intent_to_add_file_diff_shows_full_content() {
-    let dir = std::env::temp_dir().join("gitlane-ita-filediff-test");
+    let dir = crate::test_support::pid_temp_dir("gitlane-ita-filediff-test");
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();

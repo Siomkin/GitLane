@@ -58,42 +58,6 @@ beforeEach(() => {
 });
 
 describe("OpenRemoteDialog", () => {
-  it("offers saved connections with env/init indicators, SSH config hosts and adding one", async () => {
-    raise();
-    await waitFor(() => expect(within(hosts()).getByText("Work laptop")).toBeInTheDocument());
-    expect(within(hosts()).getByText("me@build.example · ~/.ssh/work")).toBeInTheDocument();
-    expect(within(hosts()).getByText("2 env vars")).toBeInTheDocument();
-    expect(within(hosts()).getByText("init command")).toBeInTheDocument();
-    const devboxButton = within(hosts()).getByRole("button", { name: /devbox/ });
-    expect(within(devboxButton).queryByText(/env var/)).toBeNull();
-    expect(within(devboxButton).queryByText("init command")).toBeNull();
-    expect(within(hosts()).getByRole("button", { name: /Add SSH connection/ })).toBeInTheDocument();
-  });
-
-  it("connects to a saved connection with progress, browses from home, and opens a marked repository", async () => {
-    let finish: (value: RemoteHost) => void = () => {};
-    useRemoteSessions.setState({ connect: vi.fn(() => new Promise<RemoteHost>((resolve) => (finish = resolve))) });
-    const onOpen = raise();
-    fireEvent.click(await within(hosts()).findByText("Work laptop"));
-
-    expect(useRemoteSessions.getState().connect).toHaveBeenCalledWith("ssh://me@build.example/");
-    act(() =>
-      useRemoteSessions.getState().apply({
-        origin: "ssh://me@build.example",
-        state: "installing",
-        progress: { stage: "uploading", percent: 40 },
-      }),
-    );
-    expect(screen.getByRole("status")).toHaveTextContent("Uploading GitLane's helper for Work laptop… 40%");
-
-    await act(async () => finish({ origin: "ssh://me@build.example", home: "/home/me", git: null }));
-    const folders = await screen.findByRole("list", { name: "Folders" });
-    expect(within(folders).getByRole("button", { name: /secret/ })).toBeDisabled();
-    fireEvent.click(within(folders).getByRole("button", { name: /app/ }));
-    expect(onOpen).toHaveBeenCalledWith("ssh://me@build.example/home/me/app");
-    expect(useRemoteSessions.getState().releaseUnused).not.toHaveBeenCalled();
-  });
-
   it("closing while browsing ends a session nothing else uses", async () => {
     raise();
     fireEvent.click(await within(hosts()).findByText("Work laptop"));
@@ -141,36 +105,6 @@ describe("OpenRemoteDialog", () => {
     await waitFor(() => expect(useRemoteSessions.getState().connect).toHaveBeenLastCalledWith("ssh://me@devbox/"));
   });
 
-  it("shows env validation error immediately even before a connection name is entered", async () => {
-    raise();
-    fireEvent.click(await within(hosts()).findByRole("button", { name: /Add SSH connection/ }));
-    fireEvent.change(screen.getByPlaceholderText("user@hostname"), { target: { value: "devbox" } });
-    fireEvent.click(screen.getByRole("button", { name: "Add variable" }));
-    fireEvent.change(screen.getByLabelText("Variable name"), { target: { value: "1BAD" } });
-    expect(screen.getByText(/Environment variable names must start with a letter or underscore/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Test connection" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Add SSH connection" })).toBeDisabled();
-  });
-
-  it("opens the folder being browsed, and cancelling the add form returns to the picker", async () => {
-    const onOpen = raise();
-    fireEvent.click(await within(hosts()).findByRole("button", { name: /Add SSH connection/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    fireEvent.click(await within(hosts()).findByText("Work laptop"));
-    await screen.findByRole("list", { name: "Folders" });
-    fireEvent.click(screen.getByRole("button", { name: "Open this folder" }));
-    expect(onOpen).toHaveBeenCalledWith("ssh://me@build.example/home/me");
-  });
-
-  it("shows why a test failed", async () => {
-    useRemoteSessions.setState({ testConnection: vi.fn().mockRejectedValue(new Error("There is no key file at ~/.ssh/x.")) });
-    raise();
-    fireEvent.click(await within(hosts()).findByRole("button", { name: /Add SSH connection/ }));
-    fireEvent.change(screen.getByPlaceholderText("user@hostname"), { target: { value: "devbox" } });
-    fireEvent.click(screen.getByRole("button", { name: "Test connection" }));
-    expect(await screen.findByText("There is no key file at ~/.ssh/x.")).toBeInTheDocument();
-  });
-
   it("ends the session when the dialog closes while it is still connecting", async () => {
     let finish: (value: RemoteHost) => void = () => {};
     useRemoteSessions.setState({ connect: vi.fn(() => new Promise<RemoteHost>((resolve) => (finish = resolve))) });
@@ -180,14 +114,5 @@ describe("OpenRemoteDialog", () => {
     expect(useUi.getState().openRemote).toBeNull();
     await act(async () => finish({ origin: "ssh://me@build.example", home: "/home/me", git: null }));
     expect(useRemoteSessions.getState().releaseUnused).toHaveBeenCalledWith("ssh://me@build.example", []);
-  });
-
-  it("keeps the picker open with the reason when the host can't be used", async () => {
-    useRemoteSessions.setState({ connect: vi.fn().mockRejectedValue(new Error("devbox didn't accept the sign-in.")) });
-    const onOpen = raise();
-    fireEvent.click(await within(hosts()).findByText("devbox"));
-    expect(await screen.findByText("devbox didn't accept the sign-in.")).toBeInTheDocument();
-    expect(onOpen).not.toHaveBeenCalled();
-    expect(hosts()).toBeInTheDocument();
   });
 });

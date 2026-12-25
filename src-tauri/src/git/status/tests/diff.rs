@@ -19,7 +19,7 @@ fn capped_commit_diff(path: &str, oid: &str, file: &str) -> FileDiff {
 
 #[test]
 fn large_commit_diff_truncates_until_full_is_requested() {
-    let dir = std::env::temp_dir().join("gitlane-diff-cap-test");
+    let dir = crate::test_support::pid_temp_dir("gitlane-diff-cap-test");
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -58,7 +58,7 @@ fn large_commit_diff_truncates_until_full_is_requested() {
 
 #[test]
 fn diff_skips_no_newline_eofnl_markers() {
-    let dir = std::env::temp_dir().join("gitlane-diff-eofnl-test");
+    let dir = crate::test_support::pid_temp_dir("gitlane-diff-eofnl-test");
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -96,10 +96,7 @@ fn diff_skips_no_newline_eofnl_markers() {
 #[cfg(not(windows))]
 #[test]
 fn per_file_diff_reads_treat_glob_characters_as_a_literal_filename() {
-    let dir = std::env::temp_dir().join(format!(
-        "gitlane-literal-file-diff-test-{}",
-        std::process::id()
-    ));
+    let dir = crate::test_support::pid_temp_dir("gitlane-literal-file-diff-test");
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -183,7 +180,7 @@ fn per_file_diff_reads_treat_glob_characters_as_a_literal_filename() {
 
 #[test]
 fn binary_diff_surfaces_size_oids_and_bytes() {
-    let dir = std::env::temp_dir().join("gitlane-binary-diff-test");
+    let dir = crate::test_support::pid_temp_dir("gitlane-binary-diff-test");
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -239,7 +236,7 @@ fn binary_diff_surfaces_size_oids_and_bytes() {
 
 #[test]
 fn commit_files_marks_gitlink_as_submodule() {
-    let dir = std::env::temp_dir().join("gitlane-commit-gitlink-test");
+    let dir = crate::test_support::pid_temp_dir("gitlane-commit-gitlink-test");
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -282,7 +279,7 @@ fn commit_files_marks_gitlink_as_submodule() {
 
 #[test]
 fn text_diff_carries_blob_oids_for_content_previews() {
-    let dir = std::env::temp_dir().join("gitlane-text-oid-test");
+    let dir = crate::test_support::pid_temp_dir("gitlane-text-oid-test");
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -344,7 +341,7 @@ fn text_diff_carries_blob_oids_for_content_previews() {
 
 #[test]
 fn read_binary_blob_rejects_path_traversal() {
-    let dir = std::env::temp_dir().join("gitlane-binary-traversal-test");
+    let dir = crate::test_support::pid_temp_dir("gitlane-binary-traversal-test");
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();

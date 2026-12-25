@@ -7,7 +7,7 @@ use crate::git::status::{list_commit_files, list_repo_files};
 
 #[test]
 fn list_repo_files_tracks_index_untracked_ignored_and_deleted() {
-    let dir = std::env::temp_dir().join("gitlane-list-files-test");
+    let dir = crate::test_support::pid_temp_dir("gitlane-list-files-test");
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(dir.join("src")).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -53,7 +53,7 @@ fn list_repo_files_tracks_index_untracked_ignored_and_deleted() {
 
 #[test]
 fn list_repo_files_skips_gitlink_submodule_entries() {
-    let dir = std::env::temp_dir().join("gitlane-list-gitlink-test");
+    let dir = crate::test_support::pid_temp_dir("gitlane-list-gitlink-test");
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -126,7 +126,7 @@ fn list_repo_files_is_bounded_and_flags_truncation() {
 
 #[test]
 fn list_commit_files_lists_the_full_tree_at_a_commit() {
-    let dir = std::env::temp_dir().join("gitlane-list-commit-files-test");
+    let dir = crate::test_support::pid_temp_dir("gitlane-list-commit-files-test");
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(dir.join("src")).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -177,7 +177,7 @@ fn list_commit_files_lists_the_full_tree_at_a_commit() {
 fn list_commit_files_skips_gitlinks_and_flags_truncation() {
     use crate::git::status::files::MAX_REPO_FILES;
 
-    let dir = std::env::temp_dir().join("gitlane-list-commit-files-bound-test");
+    let dir = crate::test_support::pid_temp_dir("gitlane-list-commit-files-bound-test");
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -227,7 +227,7 @@ fn list_commit_files_skips_gitlinks_and_flags_truncation() {
 
 #[test]
 fn list_commit_files_empty_tree_and_bad_oids() {
-    let dir = std::env::temp_dir().join("gitlane-list-commit-files-empty-test");
+    let dir = crate::test_support::pid_temp_dir("gitlane-list-commit-files-empty-test");
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -257,7 +257,7 @@ fn list_commit_files_empty_tree_and_bad_oids() {
 
 #[test]
 fn list_commit_files_skips_non_utf8_directories_without_failing_valid_siblings() {
-    let dir = std::env::temp_dir().join("gitlane-list-commit-files-non-utf8-test");
+    let dir = crate::test_support::pid_temp_dir("gitlane-list-commit-files-non-utf8-test");
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
