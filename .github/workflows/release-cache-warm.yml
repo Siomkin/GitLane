@@ -1,0 +1,143 @@
+name: Warm release Rust caches
+
+# GitHub Actions scopes caches per ref: a tag build (`refs/tags/vX.Y.Z`) can
+# only read caches from itself (empty on every new tag) or the default branch
+# (`refs/heads/latest`). Without a default-branch warmer, every tag release
+# misses the Rust cache and compiles all ~400 dependencies from scratch on
+# Linux (~3m30s), Windows (~4m), and both static musl remote agents (~3m each).
+#
+# Runs only when Cargo.lock/Cargo.toml/toolchain/agent image changes on `latest`
+# plus every 5 days (before GitHub's 7-day cache eviction TTL).
+
+on:
+  push:
+    branches: [latest]
+    paths:
+      - "src-tauri/Cargo.toml"
+      - "src-tauri/Cargo.lock"
+      - "rust-toolchain.toml"
+      - ".github/agent-build/Dockerfile"
+      - ".github/workflows/release-cache-warm.yml"
+  schedule:
+    - cron: "23 3 */5 * *"
+  workflow_dispatch:
+
+concurrency:
+  group: release-cache-warm-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  warm-desktop:
+    name: Warm desktop release cache (${{ matrix.name }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux
+            runner: ubuntu-22.04
+          - name: windows
+            runner: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Start installing Linux Tauri dependencies
+        if: matrix.name == 'linux'
+        shell: bash
+        run: |
+          (
+            set +e
+            sudo apt-get update -o Acquire::Languages=none \
+              && sudo apt-get install -y --no-install-recommends \
+                libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+            echo "$?" > "$RUNNER_TEMP/apt-status"
+          ) > "$RUNNER_TEMP/apt.log" 2>&1 < /dev/null &
+
+      - name: Install Rust toolchain
+        uses: ./.github/actions/setup-rust
+
+      # Match release.yml's shared-key and RUSTFLAGS so tag builds hit this cache.
+      - name: Link Linux with the default ld
+        if: matrix.name == 'linux'
+        shell: bash
+        run: echo "RUSTFLAGS=" >> "$GITHUB_ENV"
+
+      - name: Cache Rust release dependencies
+        uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: "./src-tauri -> target"
+          shared-key: "release-app"
+
+      - name: Finish installing Linux Tauri dependencies
+        if: matrix.name == 'linux'
+        shell: bash
+        timeout-minutes: 5
+        run: |
+          for _ in $(seq 280); do test -s "$RUNNER_TEMP/apt-status" && break; sleep 1; done
+          cat "$RUNNER_TEMP/apt.log"
+          test -s "$RUNNER_TEMP/apt-status" || { echo "::error::apt did not finish in 280s"; exit 1; }
+          exit "$(cat "$RUNNER_TEMP/apt-status")"
+
+      # Build the release library so all ~400 third-party dependency rlibs are
+      # compiled and saved into the default-branch cache (rust-cache strips the
+      # workspace crate itself before saving).
+      - name: Precompile release dependencies
+        working-directory: src-tauri
+        run: cargo build --release --lib
+
+  warm-agent:
+    name: Warm remote agent musl cache (${{ matrix.target }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: linux-x86_64
+            runner: ubuntu-24.04
+          - target: linux-arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Cache musl agent Cargo registry and target
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/gitlane-agent-cargo/registry
+            src-tauri/target-agent
+          key: agent-musl-${{ matrix.target }}-${{ hashFiles('src-tauri/Cargo.lock', 'rust-toolchain.toml', '.github/agent-build/Dockerfile') }}
+          restore-keys: |
+            agent-musl-${{ matrix.target }}-
+
+      - name: Precompile static musl agent dependencies
+        run: |
+          mkdir -p "$HOME/.cache/gitlane-agent-cargo/registry" src-tauri/target-agent
+          image="$(sed -n 's/^FROM //p' .github/agent-build/Dockerfile)"
+          toolchain="$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)"
+          docker run --rm \
+            -v "$PWD/src-tauri:/work/src-tauri" \
+            -v "$HOME/.cache/gitlane-agent-cargo/registry:/usr/local/cargo/registry" \
+            -w /work/src-tauri \
+            -e RUSTUP_TOOLCHAIN="$toolchain" \
+            -e CARGO_TARGET_DIR=/work/src-tauri/target-agent \
+            "$image" sh -c '
+              if [ "$RUST_VERSION" != "$RUSTUP_TOOLCHAIN" ]; then
+                echo "::error::The agent build image has Rust $RUST_VERSION but rust-toolchain.toml pins $RUSTUP_TOOLCHAIN."
+                exit 1
+              fi
+              cargo build --profile agent --no-default-features --features agent --bin gitlane-agent'
+          # Keep compiled third-party deps in target-agent, drop the workspace binary
+          # so the cached archive stays lean and fresh across releases.
+          rm -f src-tauri/target-agent/agent/gitlane-agent src-tauri/target-agent/agent/deps/libgitlane*
