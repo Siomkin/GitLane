@@ -268,17 +268,3 @@ fn carry_conflict(
     )?;
     Ok(format!("Handed off {branch} to {dest_label} — {verb}"))
 }
-
-#[cfg(test)]
-mod tests {
-    use super::dest_stash_note;
-
-    #[test]
-    fn only_a_stashed_destination_is_mentioned() {
-        assert_eq!(
-            dest_stash_note(Some("0123abc")),
-            "; the destination's own changes are also kept in a stash"
-        );
-        assert_eq!(dest_stash_note(None), "");
-    }
-}

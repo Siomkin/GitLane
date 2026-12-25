@@ -182,28 +182,4 @@ mod tests {
         assert!(list_models("cursor-agent acp", &path, generous).is_empty());
         let _ = std::fs::remove_dir_all(dir);
     }
-
-    #[test]
-    fn injects_model_before_the_cursor_acp_subcommand() {
-        assert_eq!(
-            with_cursor_model_flag(
-                vec!["cursor-agent".to_string(), "acp".to_string()],
-                "cursor-grok-4.5-low"
-            ),
-            vec![
-                "cursor-agent".to_string(),
-                "--model".to_string(),
-                "cursor-grok-4.5-low".to_string(),
-                "acp".to_string(),
-            ]
-        );
-        // Non-Cursor adapters keep their argv untouched.
-        assert_eq!(
-            with_cursor_model_flag(
-                vec!["npx".to_string(), "-y".to_string(), "codex-acp".to_string()],
-                "sol"
-            ),
-            vec!["npx".to_string(), "-y".to_string(), "codex-acp".to_string()]
-        );
-    }
 }

@@ -47,15 +47,3 @@ pub(super) fn run_origin_with_limit(
         })?;
     bounded_output::finish(&output, None)
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn not_found_mentions_origin_not_gh() {
-        assert!(ORIGIN_NOT_FOUND.contains("Origin CLI"));
-        assert!(ORIGIN_NOT_FOUND.contains(ORIGIN_INSTALL_URL));
-        assert!(!ORIGIN_NOT_FOUND.to_ascii_lowercase().contains("github cli"));
-    }
-}

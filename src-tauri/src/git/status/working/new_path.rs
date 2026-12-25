@@ -191,7 +191,10 @@ mod tests {
     fn an_untracked_file_past_the_byte_cap_is_read_only_up_to_the_cap() {
         // Even an uncapped (`full`) line limit must not allocate a huge
         // untracked file whole: the read stops at the byte cap and says so.
-        let dir = std::env::temp_dir().join("gitlane-untracked-byte-cap-test");
+        let dir = std::env::temp_dir().join(format!(
+            "gitlane-untracked-byte-cap-test-{}",
+            std::process::id()
+        ));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let repo = git2::Repository::init(&dir).unwrap();

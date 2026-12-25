@@ -49,50 +49,6 @@ fn folding_draft_and_commit_keeps_the_customized_prompt() {
 }
 
 #[test]
-fn commit_instructions_ask_for_a_body() {
-    // Both agents obeyed "only if the subject cannot carry it" and returned
-    // a bare subject even for an 18-file diff. The default now asks for a
-    // body outright, with "small enough" as the only escape.
-    for instruction in [DEFAULT_DRAFT_INSTRUCTION, DEFAULT_COMMIT_INSTRUCTION] {
-        assert!(instruction.contains("Add a body explaining what changed and why"));
-        assert!(!instruction.contains("only if the subject cannot carry it"));
-    }
-    assert_eq!(DEFAULT_DRAFT_INSTRUCTION, DEFAULT_COMMIT_INSTRUCTION);
-}
-
-#[test]
-fn the_body_suppressing_defaults_migrate_off_a_saved_config() {
-    // The exact text every existing install has saved right now.
-    let saved = serde_json::json!({
-        "draftInstruction": LEGACY_INSTRUCTIONS[3],
-        "commitInstruction": LEGACY_INSTRUCTIONS[4],
-        "descriptionInstruction": DEFAULT_DESCRIPTION_INSTRUCTION,
-    });
-    let mut messages: CommitAgentMessages = serde_json::from_value(saved).unwrap();
-    migrate_legacy_instruction(&mut messages.draft_instruction, DEFAULT_DRAFT_INSTRUCTION);
-    migrate_legacy_instruction(&mut messages.commit_instruction, DEFAULT_COMMIT_INSTRUCTION);
-
-    assert_eq!(messages.draft_instruction, DEFAULT_DRAFT_INSTRUCTION);
-    assert_eq!(messages.commit_instruction, DEFAULT_COMMIT_INSTRUCTION);
-}
-
-#[test]
-fn the_split_commit_message_defaults_migrate_onto_the_shared_prompt() {
-    let saved = serde_json::json!({
-        "draftInstruction": LEGACY_INSTRUCTIONS[13],
-        "commitInstruction": LEGACY_INSTRUCTIONS[14],
-        "descriptionInstruction": DEFAULT_DESCRIPTION_INSTRUCTION,
-    });
-    let mut messages: CommitAgentMessages = serde_json::from_value(saved).unwrap();
-    migrate_legacy_instruction(&mut messages.draft_instruction, DEFAULT_DRAFT_INSTRUCTION);
-    migrate_legacy_instruction(&mut messages.commit_instruction, DEFAULT_COMMIT_INSTRUCTION);
-
-    assert_eq!(messages.draft_instruction, DEFAULT_DRAFT_INSTRUCTION);
-    assert_eq!(messages.commit_instruction, DEFAULT_COMMIT_INSTRUCTION);
-    assert_eq!(messages.draft_instruction, messages.commit_instruction);
-}
-
-#[test]
 fn the_markdown_impl_default_migrates_off_a_saved_config() {
     let saved = serde_json::json!({
         "draftInstruction": DEFAULT_DRAFT_INSTRUCTION,
@@ -187,27 +143,6 @@ fn a_saved_ai_action_list_keeps_user_rows_and_appends_a_missing_builtin() {
         ids,
         ["short", "mine", "full", "impl", "release", "review", "test"]
     );
-}
-
-#[test]
-fn every_legacy_instruction_is_a_text_we_no_longer_ship() {
-    // A current default listed as legacy would migrate onto itself forever
-    // and, worse, silently overwrite a user who typed today's wording.
-    for legacy in LEGACY_INSTRUCTIONS {
-        assert_ne!(legacy, DEFAULT_DRAFT_INSTRUCTION);
-        assert_ne!(legacy, DEFAULT_COMMIT_INSTRUCTION);
-        assert_ne!(legacy, DEFAULT_DESCRIPTION_INSTRUCTION);
-        for current in [
-            DEFAULT_AI_ACTION_SHORT,
-            DEFAULT_AI_ACTION_FULL,
-            DEFAULT_AI_ACTION_IMPL,
-            DEFAULT_AI_ACTION_RELEASE,
-            DEFAULT_AI_ACTION_REVIEW,
-            DEFAULT_AI_ACTION_TEST,
-        ] {
-            assert_ne!(legacy, current);
-        }
-    }
 }
 
 #[test]

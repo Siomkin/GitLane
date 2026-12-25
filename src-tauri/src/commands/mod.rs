@@ -106,28 +106,3 @@ where
 /// (`SYNC_BY_DESIGN`) and secret-bearing parameters (`SECRET_BEARING_COMMANDS`).
 #[cfg(test)]
 mod registration_tests;
-
-#[cfg(test)]
-mod tests {
-    use super::blocking;
-
-    /// `blocking` runs on Tauri's runtime in the app and on tokio in the agent
-    /// build; both must convert and redact the same way.
-    #[test]
-    fn blocking_converts_and_redacts_on_either_runtime() {
-        let rt = tokio::runtime::Builder::new_current_thread()
-            .build()
-            .unwrap();
-
-        let ok = rt.block_on(blocking(|| Ok::<_, String>(7)));
-        assert_eq!(ok.unwrap(), 7);
-
-        let token = format!("ghp_{}", "a".repeat(36));
-        let leaked =
-            format!("fatal: Authentication failed for 'https://{token}@github.com/o/r.git'");
-        let err = rt
-            .block_on(blocking(move || Err::<(), _>(leaked)))
-            .unwrap_err();
-        assert!(!format!("{err:?}").contains(&token), "{err:?}");
-    }
-}

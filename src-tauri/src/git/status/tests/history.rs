@@ -5,7 +5,8 @@ use crate::git::types::ChangeStatus;
 
 #[test]
 fn file_history_lists_changes_newest_first_and_paginates() {
-    let dir = std::env::temp_dir().join("gitlane-file-history-test");
+    let dir =
+        std::env::temp_dir().join(format!("gitlane-file-history-test-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -34,7 +35,10 @@ fn file_history_lists_changes_newest_first_and_paginates() {
 
 #[test]
 fn file_history_follows_detected_renames_backward() {
-    let dir = std::env::temp_dir().join("gitlane-file-history-rename-test");
+    let dir = std::env::temp_dir().join(format!(
+        "gitlane-file-history-rename-test-{}",
+        std::process::id()
+    ));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -61,7 +65,7 @@ fn file_history_follows_detected_renames_backward() {
 
 #[test]
 fn file_blame_returns_line_attribution() {
-    let dir = std::env::temp_dir().join("gitlane-file-blame-test");
+    let dir = std::env::temp_dir().join(format!("gitlane-file-blame-test-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -97,7 +101,10 @@ fn working_tree_blame_refuses_an_over_cap_file() {
 /// An inserted line must not shift the attribution of the lines below it.
 #[test]
 fn working_tree_blame_keeps_attribution_below_an_inserted_line() {
-    let dir = std::env::temp_dir().join("gitlane-file-blame-worktree-insert-test");
+    let dir = std::env::temp_dir().join(format!(
+        "gitlane-file-blame-worktree-insert-test-{}",
+        std::process::id()
+    ));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -127,7 +134,10 @@ fn working_tree_blame_keeps_attribution_below_an_inserted_line() {
 
 #[test]
 fn file_blame_does_not_treat_a_utf8_named_read_failure_as_binary() {
-    let dir = std::env::temp_dir().join("gitlane-file-blame-utf8-path-test");
+    let dir = std::env::temp_dir().join(format!(
+        "gitlane-file-blame-utf8-path-test-{}",
+        std::process::id()
+    ));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -148,7 +158,10 @@ fn file_blame_does_not_treat_a_utf8_named_read_failure_as_binary() {
 fn working_tree_blame_refuses_an_ancestor_symlink() {
     use std::os::unix::fs::symlink;
 
-    let dir = std::env::temp_dir().join("gitlane-file-blame-symlink-test");
+    let dir = std::env::temp_dir().join(format!(
+        "gitlane-file-blame-symlink-test-{}",
+        std::process::id()
+    ));
     let outside = dir.with_extension("outside");
     let _ = fs::remove_dir_all(&dir);
     let _ = fs::remove_dir_all(&outside);
@@ -172,7 +185,10 @@ fn working_tree_blame_refuses_an_ancestor_symlink() {
 
 #[test]
 fn file_history_reports_line_stats() {
-    let dir = std::env::temp_dir().join("gitlane-file-history-stats-test");
+    let dir = std::env::temp_dir().join(format!(
+        "gitlane-file-history-stats-test-{}",
+        std::process::id()
+    ));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -192,7 +208,8 @@ fn file_history_reports_line_stats() {
 
 #[test]
 fn compare_refs_lists_changed_files_with_counts_and_distance() {
-    let dir = std::env::temp_dir().join("gitlane-compare-refs-test");
+    let dir =
+        std::env::temp_dir().join(format!("gitlane-compare-refs-test-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -214,7 +231,10 @@ fn compare_refs_lists_changed_files_with_counts_and_distance() {
 
 #[test]
 fn compare_refs_against_working_tree() {
-    let dir = std::env::temp_dir().join("gitlane-compare-working-test");
+    let dir = std::env::temp_dir().join(format!(
+        "gitlane-compare-working-test-{}",
+        std::process::id()
+    ));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();

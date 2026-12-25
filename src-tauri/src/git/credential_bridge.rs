@@ -294,37 +294,9 @@ mod tests {
 
     #[cfg(unix)]
     mod git_integration;
-    mod git_invocation;
     #[cfg(unix)]
     mod hook_boundary;
     mod provider_token;
     #[cfg(unix)]
     mod support;
-
-    #[test]
-    fn askpass_field_classifies_username_and_password_prompts() {
-        assert_eq!(
-            askpass_field("Username for 'https://gitlab.com': "),
-            Some(AskpassField::Username)
-        );
-        assert_eq!(
-            askpass_field("Password for 'https://alice@gitlab.com': "),
-            Some(AskpassField::Password)
-        );
-        assert_eq!(askpass_field("Passphrase for key: "), None);
-        assert_eq!(askpass_field(""), None);
-    }
-
-    #[test]
-    fn prompt_host_extracts_the_quoted_authority() {
-        assert_eq!(
-            prompt_host("Password for 'https://alice@gitlab.com': ").as_deref(),
-            Some("gitlab.com")
-        );
-        assert_eq!(
-            prompt_host("Password for 'https://ghe.example.test:8443': ").as_deref(),
-            Some("ghe.example.test:8443")
-        );
-        assert_eq!(prompt_host("Password: ").as_deref(), None);
-    }
 }

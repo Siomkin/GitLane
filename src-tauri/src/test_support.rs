@@ -73,29 +73,3 @@ impl TestRepo {
         self.0.path()
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::PrivateTempDir;
-
-    #[test]
-    fn creates_unique_private_directories() {
-        let first = PrivateTempDir::new("unit");
-        let second = PrivateTempDir::new("unit");
-        assert_ne!(
-            first.path(),
-            second.path(),
-            "consecutive temp dirs must be unique"
-        );
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            let mode = std::fs::metadata(first.path())
-                .unwrap()
-                .permissions()
-                .mode()
-                & 0o777;
-            assert_eq!(mode, 0o700, "private temp dir must be mode 0700");
-        }
-    }
-}

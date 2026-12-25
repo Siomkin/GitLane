@@ -6,7 +6,7 @@ use crate::git::status::repo_file_text;
 
 #[test]
 fn repo_file_text_reads_truncates_and_flags_binary() {
-    let dir = std::env::temp_dir().join("gitlane-file-text-test");
+    let dir = std::env::temp_dir().join(format!("gitlane-file-text-test-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -88,7 +88,10 @@ fn repo_file_text_reads_truncates_and_flags_binary() {
 fn repo_file_text_rejects_growth_truncation_and_replacement_during_read() {
     use crate::git::worktree_fs::set_read_prefix_test_hook;
 
-    let dir = std::env::temp_dir().join("gitlane-file-text-race-test");
+    let dir = std::env::temp_dir().join(format!(
+        "gitlane-file-text-race-test-{}",
+        std::process::id()
+    ));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -125,7 +128,10 @@ fn repo_file_text_rejects_growth_truncation_and_replacement_during_read() {
 
 #[test]
 fn worktree_content_reads_refuse_git_metadata() {
-    let dir = std::env::temp_dir().join("gitlane-file-text-git-metadata-test");
+    let dir = std::env::temp_dir().join(format!(
+        "gitlane-file-text-git-metadata-test-{}",
+        std::process::id()
+    ));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(dir.join("nested/.gIt/hooks")).unwrap();
     fs::create_dir_all(dir.join("docs/.github")).unwrap();

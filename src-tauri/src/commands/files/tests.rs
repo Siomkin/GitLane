@@ -44,11 +44,14 @@ fn open_path_in_editor_rejects_symlink_escapes_and_passes_literal_filenames() {
     );
 
     let out_file = outside.root().join("args.txt");
+    let tmp_file = outside.root().join("args.txt.tmp");
     let script = outside.root().join("mock-editor.sh");
     fs::write(
         &script,
         format!(
-            "#!/bin/sh\nprintf '%s\\n' \"$@\" > \"{}\"\n",
+            "#!/bin/sh\nprintf '%s\\n' \"$@\" > \"{}\" && mv \"{}\" \"{}\"\n",
+            tmp_file.display(),
+            tmp_file.display(),
             out_file.display()
         ),
     )
@@ -58,6 +61,7 @@ fn open_path_in_editor_rejects_symlink_escapes_and_passes_literal_filenames() {
 
     for name in ["a&b|c$(id).txt", "with spaces.txt", "-leading-dash.txt"] {
         let _ = fs::remove_file(&out_file);
+        let _ = fs::remove_file(&tmp_file);
         fs::write(repo.root().join(name), "ok\n").unwrap();
 
         let mut launched = None;
@@ -76,7 +80,7 @@ fn open_path_in_editor_rejects_symlink_escapes_and_passes_literal_filenames() {
         assert!(launched.is_some(), "expected launch success for {name}");
 
         let mut captured = String::new();
-        for _ in 0..100 {
+        for _ in 0..300 {
             if let Ok(text) = fs::read_to_string(&out_file)
                 && !text.is_empty()
             {

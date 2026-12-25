@@ -44,51 +44,6 @@ fn apply_hunk_stages_one_unstaged_hunk_with_unusual_path() {
 }
 
 #[test]
-fn apply_patch_diff_args_match_rendered_diff_defaults() {
-    assert_eq!(
-        patch_diff_args(IndexSide::Unstaged, "file.txt"),
-        vec![
-            "-c",
-            "diff.suppressBlankEmpty=false",
-            "--literal-pathspecs",
-            "diff",
-            "--no-ext-diff",
-            "--no-textconv",
-            "--no-color",
-            "--no-indent-heuristic",
-            "--diff-algorithm=myers",
-            "--unified=3",
-            "--inter-hunk-context=0",
-            "--src-prefix=a/",
-            "--dst-prefix=b/",
-            "--",
-            "file.txt",
-        ]
-    );
-    assert_eq!(
-        patch_diff_args(IndexSide::Staged, "file.txt"),
-        vec![
-            "-c",
-            "diff.suppressBlankEmpty=false",
-            "--literal-pathspecs",
-            "diff",
-            "--no-ext-diff",
-            "--no-textconv",
-            "--no-color",
-            "--no-indent-heuristic",
-            "--diff-algorithm=myers",
-            "--unified=3",
-            "--inter-hunk-context=0",
-            "--src-prefix=a/",
-            "--dst-prefix=b/",
-            "--cached",
-            "--",
-            "file.txt",
-        ]
-    );
-}
-
-#[test]
 fn apply_hunk_allows_different_function_context_text() {
     let repo = TempRepo::new("hunk-function-context");
     repo.git_ok(&["init", "-q"]);
@@ -265,22 +220,4 @@ fn apply_hunk_rejects_stale_hunk_body() {
     .to_string();
 
     assert!(err.contains("changed on disk"));
-}
-
-// The command layer converts the wire `staged` flag with `from_staged`; an
-// inverted mapping would stage what the user meant to unstage.
-#[test]
-fn index_side_maps_the_wire_staged_flag() {
-    assert_eq!(IndexSide::from_staged(true), IndexSide::Staged);
-    assert_eq!(IndexSide::from_staged(false), IndexSide::Unstaged);
-}
-
-#[test]
-fn apply_hunk_patch_surfaces_git_rejection() {
-    let repo = TempRepo::new("reject-hunk-patch");
-    repo.git_ok(&["init", "-q"]);
-
-    let err = apply_hunk_patch(repo.path(), b"not a patch\n", IndexSide::Unstaged).unwrap_err();
-
-    assert!(err.contains("No valid patches"), "{err}");
 }

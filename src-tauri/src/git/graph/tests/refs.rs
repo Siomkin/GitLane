@@ -5,7 +5,7 @@ use super::support::*;
 
 #[test]
 fn fetched_tag_ref_labels_the_visible_commit() {
-    let dir = std::env::temp_dir().join("gitlane-tag-ref-test");
+    let dir = std::env::temp_dir().join(format!("gitlane-tag-ref-test-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -37,7 +37,10 @@ fn fetched_tag_ref_labels_the_visible_commit() {
 
 #[test]
 fn annotated_tag_only_commit_is_included_in_the_graph() {
-    let dir = std::env::temp_dir().join("gitlane-tag-only-commit-test");
+    let dir = std::env::temp_dir().join(format!(
+        "gitlane-tag-only-commit-test-{}",
+        std::process::id()
+    ));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -91,8 +94,12 @@ fn detached_worktree_only_commit_is_included_in_the_graph() {
     // branch was rebased away/deleted). That worktree HEAD must seed the walk,
     // or the commit never enters the graph — no worktree pill, and navigating
     // to it pages through all of history and gives up.
-    let dir = std::env::temp_dir().join("gitlane-wt-only-commit-test");
-    let wt_dir = std::env::temp_dir().join("gitlane-wt-only-commit-wt");
+    let dir = std::env::temp_dir().join(format!(
+        "gitlane-wt-only-commit-test-{}",
+        std::process::id()
+    ));
+    let wt_dir =
+        std::env::temp_dir().join(format!("gitlane-wt-only-commit-wt-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     let _ = fs::remove_dir_all(&wt_dir);
     fs::create_dir_all(&dir).unwrap();
@@ -141,8 +148,10 @@ fn a_linked_worktree_tab_seeds_the_main_checkouts_detached_head() {
     // The same stranded-commit case seen from the other side: the main
     // checkout is detached on a commit no ref reaches, and the graph is built
     // from a linked worktree.
-    let dir = std::env::temp_dir().join("gitlane-main-detached-test");
-    let wt_dir = std::env::temp_dir().join("gitlane-main-detached-wt");
+    let dir =
+        std::env::temp_dir().join(format!("gitlane-main-detached-test-{}", std::process::id()));
+    let wt_dir =
+        std::env::temp_dir().join(format!("gitlane-main-detached-wt-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     let _ = fs::remove_dir_all(&wt_dir);
     fs::create_dir_all(&dir).unwrap();

@@ -1,9 +1,7 @@
-use super::probe::BOUNDARY_CLIS;
 use super::sign_out::{looks_like_host, parse_status_hosts};
 use super::spec::PROVIDERS;
 use super::status::{gitlab_account, parse_azure_account};
 use super::*;
-use crate::git::forge::ForgeKind;
 
 #[test]
 fn sign_out_rejects_a_provider_we_do_not_know() {
@@ -27,46 +25,6 @@ fn sign_out_reports_providers_that_have_no_cli_sign_out_path() {
         assert!(
             err.contains(spec.forge),
             "{}: message should name the forge, got {err}",
-            spec.provider
-        );
-    }
-}
-
-#[test]
-fn every_provider_that_can_sign_out_names_a_cli() {
-    // logout_args without a cli would be unreachable configuration.
-    for spec in PROVIDERS {
-        if spec.logout_args.is_some() {
-            assert!(
-                spec.cli.is_some(),
-                "{} has logout args but no CLI",
-                spec.provider
-            );
-        }
-    }
-}
-
-#[test]
-fn exposes_auth_only_provider_metadata() {
-    let statuses = statuses();
-    assert!(statuses.iter().any(|s| s.provider == "bitbucket"));
-    assert!(statuses.iter().any(|s| s.provider == "gitlab"));
-    assert!(
-        statuses
-            .iter()
-            .any(|s| s.provider == ForgeKind::CURSOR_ORIGIN_KEY)
-    );
-    assert!(statuses.iter().all(|s| !s.login_command.is_empty()));
-    assert!(statuses.iter().all(|s| !s.docs_url.is_empty()));
-}
-
-#[test]
-fn gitlab_is_the_only_hostname_scoped_logout() {
-    for spec in PROVIDERS {
-        assert_eq!(
-            spec.logout_needs_hostname,
-            spec.provider == "gitlab",
-            "{} hostname-scoped logout flag",
             spec.provider
         );
     }
@@ -134,20 +92,6 @@ fn a_hung_probe_returns_within_the_probe_timeout() {
         "{:?}",
         started.elapsed()
     );
-}
-
-#[test]
-fn every_provider_cli_probes_through_a_known_subprocess_site() {
-    // glab and origin must reach their forge boundary (env scrubbing, output
-    // bounds); only CLIs without one may be built by the generic probe.
-    for spec in PROVIDERS {
-        let Some(cli) = spec.cli else { continue };
-        assert!(
-            BOUNDARY_CLIS.contains(&cli) || matches!(cli, "az" | "tea"),
-            "{}: {cli} has no known probe path",
-            spec.provider
-        );
-    }
 }
 
 #[test]

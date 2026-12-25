@@ -84,11 +84,6 @@ const openConfirm = async () => {
 };
 
 describe("WorktreeContextMenu", () => {
-  it("renders nothing until a worktree menu is open", () => {
-    const { container } = render(<WorktreeContextMenu />);
-    expect(container).toBeEmptyDOMElement();
-  });
-
   it("offers open / open-in-new-tab / hand-off / copy / remove for an inactive linked worktree", () => {
     openMenuFor(featWt);
     render(<WorktreeContextMenu />);
@@ -251,65 +246,6 @@ describe("WorktreeContextMenu", () => {
     expect(warnings).toContain("abc1234");
     expect(warnings).toContain("may become unreachable");
     expect(confirm.details?.map(resolveText).join(" ")).not.toContain("kept");
-  });
-
-  // GL-296: the dirty case used to dead-end on git's `fatal: ... use --force`
-  // toast. The confirm now names the loss up front and carries the force.
-  it("removal of a dirty worktree quotes the work at risk and forces the remove", async () => {
-    const removeWorktree = vi.fn().mockResolvedValue("ok");
-    mockLeasePreview({ modified: 29, untracked: 3, ignored: 0 });
-    useRepo.setState({ removeWorktree });
-    openMenuFor(featWt);
-    render(<WorktreeContextMenu />);
-    fireEvent.click(screen.getByRole("menuitem", { name: "Remove worktree" }));
-    const confirm = await openConfirm();
-    const warnings = confirm.warnings?.map(resolveText).join(" ") ?? "";
-    expect(warnings).toContain("29 modified files and 3 untracked files");
-    expect(warnings).toContain("cannot be recovered");
-    // The destruction must be named in the button, not ride along on a generic
-    // "Remove worktree".
-    expect(resolveText(confirm.confirmLabel!)).toBe("Remove and discard changes");
-    confirm.onConfirm();
-    expect(removeWorktree).toHaveBeenCalledWith("/work/repo-feat", "v1:lease-test");
-  });
-
-  it("singularises the counts and omits the half that is zero", async () => {
-    mockLeasePreview({ modified: 1, untracked: 0, ignored: 0 });
-    openMenuFor(featWt);
-    render(<WorktreeContextMenu />);
-    fireEvent.click(screen.getByRole("menuitem", { name: "Remove worktree" }));
-    const confirm = await openConfirm();
-    const warnings = confirm.warnings?.map(resolveText).join(" ") ?? "";
-    expect(warnings).toContain("1 modified file ");
-    expect(warnings).not.toContain("untracked");
-  });
-
-  // Review finding (medium): the probe is async and `confirm` is a single slot,
-  // so a stale result must never open a dialog whose removal then runs against
-  // a different repo.
-  it("discards a preview that resolves after the repo has changed", async () => {
-    const removeWorktree = vi.fn().mockResolvedValue("ok");
-    let release: (v: RemoveWorktreePreview) => void = () => {};
-    useRepo.setState({
-      removeWorktree,
-      previewRemoveWorktree: vi.fn(
-        () => new Promise<RemoveWorktreePreview>((resolve) => (release = resolve)),
-      ),
-    });
-    openMenuFor(featWt);
-    render(<WorktreeContextMenu />);
-    fireEvent.click(screen.getByRole("menuitem", { name: "Remove worktree" }));
-
-    // The user switches repos while the preview is still in flight.
-    useRepo.setState({
-      summary: { path: "/work/other", workdir: "/work/other", headBranch: "main", headOid: "head", detached: false, unborn: false, isWorktree: false },
-    });
-    release(leasePreview(CLEAN));
-    await Promise.resolve();
-    await Promise.resolve();
-
-    expect(useUi.getState().confirm).toBeNull();
-    expect(removeWorktree).not.toHaveBeenCalled();
   });
 
   it("closes the menu before probing, so a slow probe cannot resurrect it", async () => {

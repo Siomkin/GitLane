@@ -8,7 +8,7 @@ use super::support::*;
 /// off the stash's lane, and the stash carries a dashed edge to the base.
 #[test]
 fn in_window_stash_reserves_a_lane_to_its_base() {
-    let dir = std::env::temp_dir().join("gitlane-stash-lane-test");
+    let dir = std::env::temp_dir().join(format!("gitlane-stash-lane-test-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let mut repo = Repository::init(&dir).unwrap();
@@ -84,7 +84,7 @@ fn in_window_stash_reserves_a_lane_to_its_base() {
 /// base (synthetic child before parent), so the reserved lane/edge don't invert.
 #[test]
 fn stash_sharing_its_base_timestamp_renders_above_the_base() {
-    let dir = std::env::temp_dir().join("gitlane-stash-eqts-test");
+    let dir = std::env::temp_dir().join(format!("gitlane-stash-eqts-test-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let mut repo = Repository::init(&dir).unwrap();
@@ -130,7 +130,7 @@ fn stash_sharing_its_base_timestamp_renders_above_the_base() {
 /// a normal commit and must NOT also be injected — no duplicate node id.
 #[test]
 fn stash_already_in_the_walk_is_not_injected_twice() {
-    let dir = std::env::temp_dir().join("gitlane-stash-dup-test");
+    let dir = std::env::temp_dir().join(format!("gitlane-stash-dup-test-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let mut repo = Repository::init(&dir).unwrap();

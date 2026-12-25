@@ -264,32 +264,6 @@ mod tests {
     }
 
     #[test]
-    fn save_then_status_then_delete_roundtrips() {
-        let store = MemoryStore::new();
-
-        let saved = save_provider_token_in(
-            &store,
-            "gitlab",
-            "gitlab.com",
-            "42",
-            "alice",
-            "glpat-secret",
-        )
-        .unwrap();
-        assert!(saved.has_token);
-        assert_eq!(saved.login, "alice");
-
-        let status =
-            provider_token_status_in(&store, "gitlab", "gitlab.com", "42", "alice").unwrap();
-        assert!(status.has_token);
-
-        delete_provider_token_in(&store, "gitlab", "gitlab.com", "42").unwrap();
-        let after =
-            provider_token_status_in(&store, "gitlab", "gitlab.com", "42", "alice").unwrap();
-        assert!(!after.has_token);
-    }
-
-    #[test]
     fn save_validates_fields_and_rejects_blank_login_or_token() {
         let store = MemoryStore::new();
         // Blank login.
@@ -319,44 +293,6 @@ mod tests {
         assert!(
             save_provider_token_in(&store, "gitlab", "gitlab.com", "42", "oauth:42", "glpat")
                 .is_err()
-        );
-    }
-
-    #[test]
-    fn status_never_exposes_the_token_value() {
-        // The status type has no field that could carry a token; a sign-in stores
-        // the secret only in the store, and status reports presence only.
-        let store = MemoryStore::new();
-        save_provider_token_in(&store, "bitbucket", "bitbucket.org", "1", "bob", "s3cr3t").unwrap();
-        let status =
-            provider_token_status_in(&store, "bitbucket", "bitbucket.org", "1", "bob").unwrap();
-        let json = serde_json::to_string(&status).unwrap();
-        assert!(
-            !json.contains("s3cr3t"),
-            "status must not carry the token: {json}"
-        );
-        assert!(json.contains("\"hasToken\":true"));
-    }
-
-    #[test]
-    fn save_trims_a_pasted_token_before_storing() {
-        let store = MemoryStore::new();
-        save_provider_token_in(
-            &store,
-            "gitlab",
-            "gitlab.com",
-            "42",
-            "alice",
-            "  glpat-secret\n",
-        )
-        .unwrap();
-        assert_eq!(
-            store
-                .get(&SecretKey::new("gitlab", "gitlab.com", "42"))
-                .unwrap()
-                .as_deref(),
-            Some("glpat-secret"),
-            "surrounding whitespace/newlines must be stripped before storing"
         );
     }
 

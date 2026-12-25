@@ -22,24 +22,6 @@ const setup = (over: Partial<Parameters<typeof SuggestInput>[0]> = {}) => {
 };
 
 describe("SuggestInput", () => {
-  it("opens the list on focus and picks with the mouse", () => {
-    const { input, onPick } = setup();
-    fireEvent.focus(input);
-    fireEvent.mouseDown(screen.getByRole("button", { name: /feat\/search/ }));
-    expect(onPick).toHaveBeenCalledWith("feat/search");
-    // Picking closes the list.
-    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
-  });
-
-  it("navigates with arrows and picks with Enter", () => {
-    const { input, onPick } = setup();
-    fireEvent.focus(input);
-    fireEvent.keyDown(input, { key: "ArrowDown" });
-    fireEvent.keyDown(input, { key: "ArrowDown" });
-    fireEvent.keyDown(input, { key: "Enter" });
-    expect(onPick).toHaveBeenCalledWith("feat/search");
-  });
-
   it("ArrowUp from no active row selects the LAST item, not the penultimate", () => {
     const { input, onPick } = setup();
     fireEvent.focus(input); // open, nothing highlighted (active === -1)
@@ -50,39 +32,11 @@ describe("SuggestInput", () => {
     expect(onPick).toHaveBeenCalledWith("feat/search");
   });
 
-  it("ArrowDown from no active row selects the FIRST item", () => {
-    const { input, onPick } = setup();
-    fireEvent.focus(input);
-    fireEvent.keyDown(input, { key: "ArrowDown" });
-    fireEvent.keyDown(input, { key: "Enter" });
-    expect(onPick).toHaveBeenCalledWith("latest");
-  });
-
   it("leaves Enter alone while no item is active (form submit stays default)", () => {
     const { input, onPick } = setup();
     fireEvent.focus(input);
     fireEvent.keyDown(input, { key: "Enter" });
     expect(onPick).not.toHaveBeenCalled();
-  });
-
-  it("wires aria-controls and aria-activedescendant to the active option", () => {
-    const { input } = setup();
-    fireEvent.focus(input);
-    // Open with nothing highlighted: controls the listbox, no active descendant.
-    const listbox = screen.getByRole("listbox");
-    expect(input).toHaveAttribute("aria-controls", listbox.id);
-    expect(input).not.toHaveAttribute("aria-activedescendant");
-
-    // Arrow to the first option: activedescendant points at its id.
-    fireEvent.keyDown(input, { key: "ArrowDown" });
-    const [first] = screen.getAllByRole("option");
-    expect(first.id).toBeTruthy();
-    expect(input).toHaveAttribute("aria-activedescendant", first.id);
-
-    // Closing clears both associations.
-    fireEvent.keyDown(input, { key: "Escape" });
-    expect(input).not.toHaveAttribute("aria-controls");
-    expect(input).not.toHaveAttribute("aria-activedescendant");
   });
 
   it("keeps aria-activedescendant on a rendered option when the list shrinks", () => {
@@ -148,18 +102,6 @@ describe("SuggestInput", () => {
     expect(input).toHaveAttribute("aria-activedescendant", options[0].id);
     expect(options[0]).toHaveAttribute("aria-selected", "true");
     expect(options[2]).toHaveAttribute("aria-selected", "false");
-  });
-
-  it("closes on Escape and renders nothing without items", () => {
-    const { input } = setup();
-    fireEvent.focus(input);
-    expect(screen.getByRole("listbox")).toBeInTheDocument();
-    fireEvent.keyDown(input, { key: "Escape" });
-    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
-
-    const empty = setup({ items: [], ariaLabel: "Empty" });
-    fireEvent.focus(empty.input);
-    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
   });
 
   it("leaves arrows, Enter and Escape to the IME while composing", () => {

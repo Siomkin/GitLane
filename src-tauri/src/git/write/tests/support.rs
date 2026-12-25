@@ -46,9 +46,8 @@ pub(super) use super::super::lifecycle::{
 pub(super) use super::super::open_path::{
     ensure_diffable_against_head, open_path_default, open_path_difftool,
 };
-pub(super) use super::super::operands::ensure_operand;
 pub(super) use super::super::patch_staging::{
-    apply_hunk, apply_hunk_patch, apply_line, apply_line_range, patch_diff_args, revert_line_range,
+    apply_hunk, apply_line, apply_line_range, revert_line_range,
 };
 pub(super) use super::super::patches::{
     create_patch, create_patch_range, create_working_tree_patch,
@@ -58,8 +57,8 @@ pub(super) use super::super::recovery::{
     reflog_entries,
 };
 pub(super) use super::super::remotes::{
-    add_remote, branch_pull_target, branch_push_remote, check_remote_access, delete_remote_branch,
-    delete_remote_tag, fetch, force_push, is_concurrent_fetch_ref_update, is_missing_remote_ref,
+    add_remote, branch_pull_target, branch_push_remote, delete_remote_branch, delete_remote_tag,
+    fetch, force_push, is_concurrent_fetch_ref_update, is_missing_remote_ref,
     is_tag_clobber_rejection, publish_branch, publish_remote, pull_branch, push_branch,
     push_endpoint_token, push_target_at, set_remote_url, set_remote_username,
 };
@@ -68,9 +67,7 @@ pub(super) use super::super::restore_path::{
     commit_path_is_restorable, restore_path_from_commit, worktree_differs_from_commit,
 };
 pub(super) use super::super::squash_range::squash_range;
-pub(super) use super::super::staging::{
-    stage_all, stage_files, stop_tracking, unstage_all, unstage_files,
-};
+pub(super) use super::super::staging::{stage_files, stop_tracking, unstage_all, unstage_files};
 pub(super) use super::super::stashes::{
     stash_apply_index_onto, stash_apply_onto, stash_branch, stash_drop, stash_expected, stash_list,
     stash_paths_expected, stash_pop_onto,

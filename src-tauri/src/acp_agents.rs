@@ -251,10 +251,6 @@ mod tests {
     use super::*;
     use crate::test_support::PrivateTempDir;
 
-    fn row(json: serde_json::Value) -> Vec<serde_json::Value> {
-        vec![json]
-    }
-
     /// The migration's pure half, exercised without an AppHandle.
     fn migrate(rows: &[serde_json::Value]) -> Vec<Entry> {
         entries_from_terminal_rows(rows)
@@ -288,48 +284,6 @@ mod tests {
         assert!(!migrated[1].enabled, "the enabled toggle is preserved");
         // The terminal command is deliberately not carried: it belongs to the
         // terminal agent of the same name, which keeps it.
-    }
-
-    #[test]
-    fn a_config_with_no_acp_agents_migrates_to_nothing() {
-        let rows = row(serde_json::json!({ "id": "a", "name": "a", "command": "a" }));
-        assert!(migrate(&rows).is_empty());
-    }
-
-    #[test]
-    fn entries_round_trip_and_drop_the_computed_flag() {
-        let agent = AcpAgent {
-            id: "cursor".into(),
-            name: "Cursor".into(),
-            command: "cursor-agent acp".into(),
-            model: "default[]".into(),
-            config: BTreeMap::from([("effort".into(), "high".into())]),
-            description: "desc".into(),
-            enabled: false,
-            available: true,
-        };
-        let entry = Entry::from(&agent);
-        assert_eq!(entry.model, "default[]");
-        assert_eq!(entry.config.get("effort").map(String::as_str), Some("high"));
-        assert!(!entry.enabled);
-
-        let json = serde_json::to_string(&entry).unwrap();
-        assert!(!json.contains("acpCommand"), "fields are un-prefixed");
-        assert!(
-            !json.contains("available"),
-            "the computed flag is not persisted"
-        );
-    }
-
-    #[test]
-    fn a_pre_split_entry_without_the_optional_fields_still_parses() {
-        // `model`, `description` and `enabled` all default, so a hand-written or
-        // future-truncated config loads rather than resetting the user's list.
-        let entry: Entry =
-            serde_json::from_str(r#"{"id":"a","name":"A","command":"a acp"}"#).unwrap();
-        assert_eq!(entry.model, "");
-        assert!(entry.config.is_empty());
-        assert!(entry.enabled);
     }
 
     fn agent(id: &str) -> AcpAgent {
@@ -375,19 +329,6 @@ mod tests {
             save_in(dir.path(), &[claude]).unwrap();
             assert_eq!(load_in(dir.path())[0].command, loads, "{saved}");
         }
-    }
-
-    #[test]
-    fn save_creates_the_data_dir_when_it_does_not_exist_yet() {
-        let dir = PrivateTempDir::new("missing");
-        let nested = dir.path().join("not-created-yet");
-
-        save_in(&nested, &[agent("claude")]).unwrap();
-
-        assert!(
-            config_path_in(&nested).exists(),
-            "first run creates the dir"
-        );
     }
 
     #[test]

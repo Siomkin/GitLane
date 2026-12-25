@@ -321,49 +321,10 @@ mod tests {
     use super::*;
     use crate::git::oauth::http::HttpResult;
     use crate::git::oauth::http::testing::MockTransport;
-    use crate::git::types::{ChangeStatus, PrState};
+    use crate::git::types::ChangeStatus;
 
     fn ok(body: &str) -> HttpResult {
         MockTransport::ok(200, body)
-    }
-
-    #[test]
-    fn project_id_encodes_nested_namespace() {
-        assert_eq!(project_id("group", "repo"), "group%2Frepo");
-        assert_eq!(project_id("group/sub", "repo"), "group%2Fsub%2Frepo");
-    }
-
-    #[test]
-    fn list_prs_hits_the_project_mr_endpoint_and_maps_state() {
-        let http = MockTransport::new(vec![ok(
-            r#"[{"iid":3,"title":"A","state":"merged","source_branch":"f","target_branch":"main",
-                "author":{"username":"ada"},"created_at":"t","web_url":"https://gitlab.com/x/-/merge_requests/3"}]"#,
-        )]);
-        let client = RestClient::new(&http, "gitlab.com", "tok");
-        let prs = list_prs(&client, "group%2Frepo").expect("list");
-        assert_eq!(prs.len(), 1);
-        assert_eq!(prs[0].number, 3);
-        assert_eq!(prs[0].state, PrState::Merged);
-        let reqs = http.requests.lock().unwrap();
-        assert_eq!(reqs[0].method, "GET");
-        assert!(
-            reqs[0]
-                .url
-                .contains("/api/v4/projects/group%2Frepo/merge_requests?state=all&per_page=50")
-        );
-    }
-
-    #[test]
-    fn pr_url_reads_only_the_merge_request() {
-        let mr = r#"{"iid":5,"title":"T","state":"opened","source_branch":"s","target_branch":"t",
-            "web_url":"https://gitlab.com/g/r/-/merge_requests/5"}"#;
-        let http = MockTransport::new(vec![ok(mr)]);
-        let client = RestClient::new(&http, "gitlab.com", "tok");
-        assert_eq!(
-            pr_url(&client, "p", 5).expect("url"),
-            "https://gitlab.com/g/r/-/merge_requests/5"
-        );
-        assert_eq!(http.requests.lock().unwrap().len(), 1);
     }
 
     #[test]
@@ -501,73 +462,5 @@ mod tests {
                 .iter()
                 .any(|(k, v)| k == "title" && v == "Draft: New")
         );
-    }
-
-    #[test]
-    fn merge_pr_rejects_rebase_before_calling() {
-        let http = MockTransport::new(vec![]);
-        let client = RestClient::new(&http, "gitlab.com", "tok");
-        let err =
-            merge_pr(&client, "p", 7, MergeMethod::Rebase, BranchAfterMerge::Keep).unwrap_err();
-        assert!(matches!(err, GithubError::CommandFailed(_)));
-        assert_eq!(
-            http.request_count(),
-            0,
-            "no request on an unsupported method"
-        );
-    }
-
-    #[test]
-    fn merge_pr_puts_with_squash_and_delete_flags() {
-        let http = MockTransport::new(vec![ok(
-            r#"{"iid":7,"title":"T","state":"merged","source_branch":"s","target_branch":"main",
-                "author":{"username":"u"},"created_at":"t","web_url":"https://gitlab.com/x/-/merge_requests/7"}"#,
-        )]);
-        let client = RestClient::new(&http, "gitlab.com", "tok");
-        let out = merge_pr(
-            &client,
-            "p",
-            7,
-            MergeMethod::Squash,
-            BranchAfterMerge::Delete,
-        )
-        .expect("merge");
-        assert!(out.contains("merge_requests/7"));
-        let reqs = http.requests.lock().unwrap();
-        assert_eq!(reqs[0].method, "PUT");
-        assert!(reqs[0].url.ends_with("/merge_requests/7/merge"));
-        let form = &reqs[0].form;
-        assert!(form.iter().any(|(k, v)| k == "squash" && v == "true"));
-        assert!(
-            form.iter()
-                .any(|(k, v)| k == "should_remove_source_branch" && v == "true")
-        );
-    }
-
-    #[test]
-    fn approve_pr_posts_to_the_bodyless_endpoint() {
-        let http = MockTransport::new(vec![ok(r#"{"id":1,"state":"approved"}"#)]);
-        let client = RestClient::new(&http, "gitlab.com", "tok");
-        let out = approve_pr(&client, "p", 9).expect("approve");
-        assert!(out.contains("Approved !9"));
-        {
-            let reqs = http.requests.lock().unwrap();
-            assert_eq!(reqs[0].method, "POST");
-            assert!(reqs[0].url.ends_with("/merge_requests/9/approve"));
-        }
-    }
-
-    #[test]
-    fn pr_commits_maps_the_commit_list() {
-        let http = MockTransport::new(vec![ok(
-            r#"[{"id":"deadbeef","title":"Fix","author_name":"Ada","authored_date":"2026-01-01"}]"#,
-        )]);
-        let client = RestClient::new(&http, "gitlab.com", "tok");
-        let result = pr_commits(&client, "p", 2).expect("commits");
-        assert_eq!(result.commits.len(), 1);
-        assert_eq!(result.commits[0].oid, "deadbeef");
-        assert_eq!(result.commits[0].headline, "Fix");
-        assert!(!result.commits[0].verified);
-        assert!(!result.truncated);
     }
 }

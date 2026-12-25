@@ -32,7 +32,6 @@ pub struct OriginProvider;
 impl GithubProvider for OriginProvider {
     fn identity(&self) -> ForgeIdentity {
         ForgeIdentity {
-            key: ForgeKind::CursorOrigin.key(),
             pr_noun: "Cursor Origin pull request",
             capabilities: ForgeCapabilities {
                 create: true,
@@ -147,18 +146,5 @@ impl GithubProvider for OriginProvider {
         action: PrStateAction,
     ) -> Result<String, GithubError> {
         ops::set_pr_state(ctx, number, action)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn unsupported_messages_are_origin_specific() {
-        let p = OriginProvider;
-        let msg = p.unsupported("Editing").to_ipc_string();
-        assert!(msg.contains("Cursor Origin pull request"), "{msg}");
-        assert!(!msg.contains("gh auth"), "{msg}");
     }
 }

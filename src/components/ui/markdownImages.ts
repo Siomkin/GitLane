@@ -16,10 +16,9 @@ export function isSafeDataImage(url: string): boolean {
 // IP and client version to the author's server the moment they auto-load. Only
 // data: URIs and GitHub's user-content CDN are trusted to load directly; any
 // other source renders as a labelled placeholder rather than being fetched.
-// Keep `img-src` in `src-tauri/tauri.conf.json` in lockstep — `markdownCsp.test.ts`
-// parses that string and asserts the HTTPS hosts match this helper. Shields
-// badges (`img.shields.io`) stay off both lists: `priorityBadge` renders them
-// as a local chip and never emits `<img>`.
+// Keep `img-src` in `src-tauri/tauri.conf.json` in lockstep with this helper.
+// Shields badges (`img.shields.io`) stay off both lists: `priorityBadge`
+// renders them as a local chip and never emits `<img>`.
 export function isTrustedImageHost(host: string): boolean {
   const normalised = host.toLowerCase();
   return normalised === "githubusercontent.com" || normalised.endsWith(".githubusercontent.com");

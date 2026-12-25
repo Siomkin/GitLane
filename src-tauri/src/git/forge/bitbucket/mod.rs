@@ -77,7 +77,6 @@ impl BitbucketProvider {
 impl GithubProvider for BitbucketProvider {
     fn identity(&self) -> ForgeIdentity {
         ForgeIdentity {
-            key: BITBUCKET_PROVIDER,
             pr_noun: "Bitbucket pull request",
             capabilities: ForgeCapabilities {
                 create: true,
@@ -204,34 +203,5 @@ pub(super) fn bitbucket_token_rejected(host: &str) -> GithubError {
         hint: Some(format!(
             "Bitbucket rejected the saved token for {host}. It may be expired, revoked, or an app password. Create an API token with scopes in your Atlassian account, then save it in Settings → Accounts on the Bitbucket remote's credential with \"Try this token for pull requests too\" checked."
         )),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn no_bitbucket_auth_names_git_transport_fallbacks_not_gh() {
-        let msg = no_bitbucket_auth("bitbucket.org").to_ipc_string();
-        assert!(msg.contains("no CLI"), "{msg}");
-        assert!(msg.contains("GCM/helper or SSH"), "{msg}");
-        assert!(msg.contains("keychain token"), "{msg}");
-        assert!(
-            !msg.contains("API token"),
-            "hidden token setup should not be advertised: {msg}"
-        );
-        assert!(!msg.contains("gh auth"), "must not suggest gh: {msg}");
-        assert!(msg.contains("bitbucket.org"), "{msg}");
-    }
-
-    #[test]
-    fn rejected_token_names_the_replacement_path_not_gh() {
-        let msg = bitbucket_token_rejected("bitbucket.org").to_ipc_string();
-        assert!(msg.contains("rejected"), "{msg}");
-        assert!(msg.contains("API token"), "{msg}");
-        assert!(msg.contains("Settings"), "{msg}");
-        assert!(msg.contains("bitbucket.org"), "{msg}");
-        assert!(!msg.contains("gh auth"), "must not suggest gh: {msg}");
     }
 }

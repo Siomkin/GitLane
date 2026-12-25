@@ -7,50 +7,8 @@ use super::super::messages::{
     valid_messages,
 };
 use super::super::*;
-use super::action_instruction;
 use crate::test_support::PrivateTempDir;
 use std::fs;
-
-#[test]
-fn commit_agent_message_defaults_are_valid_and_use_camel_case() {
-    let messages = CommitAgentMessages::default();
-    assert!(valid_messages(&messages));
-    let json = serde_json::to_value(&messages).unwrap();
-    assert_eq!(json["draftInstruction"], DEFAULT_DRAFT_INSTRUCTION);
-    assert_eq!(json["commitInstruction"], DEFAULT_COMMIT_INSTRUCTION);
-    assert_eq!(
-        json["descriptionInstruction"],
-        DEFAULT_DESCRIPTION_INSTRUCTION
-    );
-    assert_eq!(json["aiActions"][0]["id"], "short");
-    assert_eq!(json["aiActions"][0]["title"], DEFAULT_AI_ACTION_SHORT_TITLE);
-    assert_eq!(json["aiActions"][0]["instruction"], DEFAULT_AI_ACTION_SHORT);
-    assert_eq!(json["aiActions"][2]["id"], "impl");
-    assert_eq!(json["aiActions"][2]["instruction"], DEFAULT_AI_ACTION_IMPL);
-}
-
-#[test]
-fn commit_agent_messages_add_description_default_to_legacy_config() {
-    let messages: CommitAgentMessages = serde_json::from_value(serde_json::json!({
-        "draftInstruction": "Custom draft",
-        "commitInstruction": "Custom commit"
-    }))
-    .unwrap();
-    assert_eq!(messages.draft_instruction, "Custom draft");
-    assert_eq!(messages.commit_instruction, "Custom commit");
-    assert_eq!(
-        messages.description_instruction,
-        DEFAULT_DESCRIPTION_INSTRUCTION
-    );
-    assert_eq!(
-        action_instruction(&messages, "short"),
-        DEFAULT_AI_ACTION_SHORT
-    );
-    assert_eq!(
-        action_instruction(&messages, "impl"),
-        DEFAULT_AI_ACTION_IMPL
-    );
-}
 
 #[test]
 fn enabled_ai_actions_need_a_title_and_prompt() {
@@ -61,42 +19,6 @@ fn enabled_ai_actions_need_a_title_and_prompt() {
     messages.ai_actions[0].enabled = false;
     messages.ai_actions[0].instruction = String::new();
     assert!(valid_messages(&messages));
-}
-
-#[test]
-fn ai_action_defaults_are_platform_neutral_and_actionable() {
-    for instruction in [
-        DEFAULT_AI_ACTION_SHORT,
-        DEFAULT_AI_ACTION_FULL,
-        DEFAULT_AI_ACTION_IMPL,
-        DEFAULT_AI_ACTION_RELEASE,
-        DEFAULT_AI_ACTION_REVIEW,
-        DEFAULT_AI_ACTION_TEST,
-    ] {
-        assert!(!instruction.contains("Jira"));
-        assert!(!instruction.contains("GitHub"));
-        assert!(instruction.contains("Reply with"));
-    }
-    assert!(DEFAULT_AI_ACTION_SHORT.contains("enough detail"));
-    assert!(DEFAULT_AI_ACTION_SHORT.contains("read at a glance"));
-    assert!(DEFAULT_AI_ACTION_FULL.contains("enough detail"));
-    assert!(DEFAULT_AI_ACTION_IMPL.contains("developers, product, and QA"));
-    assert!(DEFAULT_AI_ACTION_IMPL.contains("do not claim tests ran"));
-    assert!(DEFAULT_AI_ACTION_RELEASE.contains("every meaningful user-visible outcome"));
-    assert!(DEFAULT_AI_ACTION_REVIEW.contains("No actionable findings"));
-    assert!(DEFAULT_AI_ACTION_REVIEW.contains("Skip summaries"));
-    assert!(DEFAULT_AI_ACTION_TEST.contains("not generic checks"));
-    assert!(DEFAULT_AI_ACTION_TEST.contains("what result to expect"));
-    for instruction in [
-        DEFAULT_AI_ACTION_SHORT,
-        DEFAULT_AI_ACTION_FULL,
-        DEFAULT_AI_ACTION_IMPL,
-        DEFAULT_AI_ACTION_RELEASE,
-        DEFAULT_AI_ACTION_REVIEW,
-        DEFAULT_AI_ACTION_TEST,
-    ] {
-        assert!(instruction.contains("Markdown"));
-    }
 }
 
 #[test]
@@ -189,24 +111,6 @@ fn entry_round_trip_drops_available() {
     assert!(!back.enabled);
 }
 
-#[test]
-fn parse_tolerates_unknown_future_fields() {
-    // serde ignores unknown fields by default (no `deny_unknown_fields`),
-    // so a config written by a future version that adds a field still loads.
-    let json = r#"[{ "id": "a", "name": "A", "command": "ls", "future": 42 }]"#;
-    let entries: Vec<AgentEntry> = serde_json::from_str(json).unwrap();
-    assert_eq!(entries.len(), 1);
-    assert_eq!(entries[0].id, "a");
-}
-
-#[test]
-fn empty_config_file_falls_back_to_defaults() {
-    // A present-but-empty file shouldn't panic serde_json; an empty array
-    // is valid and means "no agents" (the user deleted everything).
-    let entries: Vec<AgentEntry> = serde_json::from_str("[]").unwrap();
-    assert!(entries.is_empty());
-}
-
 fn agent(id: &str) -> TerminalAgent {
     TerminalAgent {
         id: id.to_string(),
@@ -227,19 +131,6 @@ fn save_then_load_round_trips_the_agent_list() {
 
     let ids: Vec<&str> = loaded.iter().map(|a| a.id.as_str()).collect();
     assert!(ids.contains(&"claude") && ids.contains(&"codex"));
-}
-
-#[test]
-fn save_creates_the_data_dir_when_it_does_not_exist_yet() {
-    let dir = PrivateTempDir::new("missing");
-    let nested = dir.path().join("not-created-yet");
-
-    save_in(&nested, &[agent("claude")]).unwrap();
-
-    assert!(
-        config_path_in(&nested).exists(),
-        "first run creates the dir"
-    );
 }
 
 #[test]

@@ -7,7 +7,10 @@ use crate::git::status::commit_file_text;
 
 #[test]
 fn commit_file_text_reads_the_commit_blob_not_the_worktree() {
-    let dir = std::env::temp_dir().join("gitlane-commit-file-text-test");
+    let dir = std::env::temp_dir().join(format!(
+        "gitlane-commit-file-text-test-{}",
+        std::process::id()
+    ));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -84,7 +87,10 @@ fn commit_file_text_reads_the_commit_blob_not_the_worktree() {
 
 #[test]
 fn commit_file_text_truncates_and_flags_binary() {
-    let dir = std::env::temp_dir().join("gitlane-commit-file-text-caps-test");
+    let dir = std::env::temp_dir().join(format!(
+        "gitlane-commit-file-text-caps-test-{}",
+        std::process::id()
+    ));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();

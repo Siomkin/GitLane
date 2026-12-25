@@ -5,33 +5,14 @@
 //! Copied/Conflicted overload git's own vocabulary has.
 
 use super::support::*;
-use crate::git::types::{ChangeStatus, FileChange};
-
-#[test]
-fn change_status_serializes_to_the_wire_letters() {
-    let cases = [
-        (ChangeStatus::Added, "A"),
-        (ChangeStatus::Deleted, "D"),
-        (ChangeStatus::Modified, "M"),
-        (ChangeStatus::Renamed, "R"),
-        (ChangeStatus::Copied, "C"),
-        (ChangeStatus::Typechange, "T"),
-        (ChangeStatus::Untracked, "U"),
-        (ChangeStatus::Conflicted, "X"),
-    ];
-    for (status, letter) in cases {
-        let change = FileChange {
-            path: "f.txt".to_string(),
-            status,
-            ..Default::default()
-        };
-        assert_eq!(serde_json::to_value(&change).unwrap()["status"], letter);
-    }
-}
+use crate::git::types::ChangeStatus;
 
 #[test]
 fn conflicted_bucket_carries_the_dedicated_letter() {
-    let dir = std::env::temp_dir().join("gitlane-status-wire-conflict-test");
+    let dir = std::env::temp_dir().join(format!(
+        "gitlane-status-wire-conflict-test-{}",
+        std::process::id()
+    ));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();

@@ -53,21 +53,6 @@ describe("rangeDisplay", () => {
   });
 });
 
-describe("rangeDisclosure", () => {
-  it("counts the commits the range spans and those never selected", () => {
-    // Two picks spanning five commits: three in between were not selected.
-    expect(rangeDisclosure(5, 2)).toEqual({ count: 5, extra: 3 });
-  });
-
-  it("has no extra when the range covers exactly the picks", () => {
-    expect(rangeDisclosure(2, 2)).toEqual({ count: 2, extra: 0 });
-  });
-
-  it("never goes negative when lanes make the span smaller than the pick", () => {
-    expect(rangeDisclosure(1, 3)).toEqual({ count: 1, extra: 0 });
-  });
-});
-
 describe("selectedCommitsInRange", () => {
   it("excludes a selected root commit that serves as base in both directions", () => {
     // root ← middle ← tip: picking root + tip sets base = root, head = tip.

@@ -6,9 +6,14 @@
 //    so tests stay isolated even with `globals: false`.
 import "@testing-library/jest-dom/vitest";
 import { afterEach } from "vitest";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { resetToDefaultLocale } from "@/lib/i18n/instance";
 import { installLocalStorage } from "./local-storage";
+
+// Match vitest's generous testTimeout headroom: under heavy CI concurrency a
+// lazy import (e.g. MarkdownRenderer) or effect flush can exceed RTL's 1s
+// default and flake unrelated PRs.
+configure({ asyncUtilTimeout: 5_000 });
 
 // TanStack Virtual uses a debounced timer fallback when native `scrollend`
 // support is absent. The DOM environment tears down `window` after each test

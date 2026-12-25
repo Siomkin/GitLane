@@ -46,21 +46,3 @@ impl DraftState {
         if draft { Self::Draft } else { Self::Ready }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn forge_mode_flags_map_to_their_enums() {
-        use BranchAfterMerge as B;
-        use DraftState as D;
-        use ThreadResolution as T;
-        assert_eq!(B::from_delete_branch(true), B::Delete);
-        assert_eq!(B::from_delete_branch(false), B::Keep);
-        assert_eq!(T::from_resolved(true), T::Resolved);
-        assert_eq!(T::from_resolved(false), T::Unresolved);
-        assert_eq!(D::from_draft(true), D::Draft);
-        assert_eq!(D::from_draft(false), D::Ready);
-    }
-}

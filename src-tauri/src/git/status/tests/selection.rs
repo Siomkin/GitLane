@@ -18,7 +18,10 @@ fn diff_file(path: &str, oids: &[String], file: &str) -> Result<FileDiff, git2::
 
 #[test]
 fn selection_diff_nets_add_then_delete_to_nothing() {
-    let dir = std::env::temp_dir().join("gitlane-selection-add-del-test");
+    let dir = std::env::temp_dir().join(format!(
+        "gitlane-selection-add-del-test-{}",
+        std::process::id()
+    ));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -40,7 +43,10 @@ fn selection_diff_nets_add_then_delete_to_nothing() {
 
 #[test]
 fn selection_diff_nets_add_then_modify_to_add() {
-    let dir = std::env::temp_dir().join("gitlane-selection-add-mod-test");
+    let dir = std::env::temp_dir().join(format!(
+        "gitlane-selection-add-mod-test-{}",
+        std::process::id()
+    ));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -72,7 +78,10 @@ fn selection_diff_nets_add_then_modify_to_add() {
 
 #[test]
 fn selection_diff_nets_modify_then_delete_to_delete() {
-    let dir = std::env::temp_dir().join("gitlane-selection-mod-del-test");
+    let dir = std::env::temp_dir().join(format!(
+        "gitlane-selection-mod-del-test-{}",
+        std::process::id()
+    ));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -91,7 +100,10 @@ fn selection_diff_nets_modify_then_delete_to_delete() {
 
 #[test]
 fn selection_diff_unions_disjoint_commits_excluding_unselected() {
-    let dir = std::env::temp_dir().join("gitlane-selection-disjoint-test");
+    let dir = std::env::temp_dir().join(format!(
+        "gitlane-selection-disjoint-test-{}",
+        std::process::id()
+    ));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -119,7 +131,8 @@ fn selection_diff_excludes_unselected_edits_to_a_shared_file() {
     // The "sandwiched" case: selected A and C both edit f.txt, and an *unselected*
     // commit B edits it in between. The merged diff must reflect only A's and C's
     // edits — B's change must not leak in.
-    let dir = std::env::temp_dir().join("gitlane-selection-gap-test");
+    let dir =
+        std::env::temp_dir().join(format!("gitlane-selection-gap-test-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -168,7 +181,10 @@ fn selection_diff_orders_by_ancestry_not_timestamp() {
     // Skewed history: the parent commit A has a LATER timestamp than its child B
     // (e.g. after a rebase). Timestamp order would put B before A and mis-derive
     // the base; ancestry order must keep A→B so the net is "1\n" → "1\n2\n3\n".
-    let dir = std::env::temp_dir().join("gitlane-selection-skew-test");
+    let dir = std::env::temp_dir().join(format!(
+        "gitlane-selection-skew-test-{}",
+        std::process::id()
+    ));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -211,7 +227,10 @@ fn selection_diff_gapped_uncomposable_file_fails_closed() {
     // A gapped chain that can't compose (binary blobs) must NOT show a blob-range
     // diff (which would include the intervening unselected edit). The file still
     // appears in the list, but its per-file merged diff fails closed.
-    let dir = std::env::temp_dir().join("gitlane-selection-gap-binary-test");
+    let dir = std::env::temp_dir().join(format!(
+        "gitlane-selection-gap-binary-test-{}",
+        std::process::id()
+    ));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -233,7 +252,8 @@ fn selection_diff_gapped_uncomposable_file_fails_closed() {
 
 #[test]
 fn selection_diff_file_carries_blob_oids_for_content_previews() {
-    let dir = std::env::temp_dir().join("gitlane-selection-oid-test");
+    let dir =
+        std::env::temp_dir().join(format!("gitlane-selection-oid-test-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -277,7 +297,10 @@ fn selection_diff_file_carries_blob_oids_for_content_previews() {
 
 #[test]
 fn selection_diff_handles_binary_files() {
-    let dir = std::env::temp_dir().join("gitlane-selection-binary-test");
+    let dir = std::env::temp_dir().join(format!(
+        "gitlane-selection-binary-test-{}",
+        std::process::id()
+    ));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -338,7 +361,10 @@ fn selection_diff_contiguous_run_is_not_gapped_in_any_pick_order() {
     // (the walk stopped at the second-newest pick), so a file every pick edits
     // was reported as changed by unselected commits in between. The union must
     // also not depend on the order the picks arrive in.
-    let dir = std::env::temp_dir().join("gitlane-selection-linear-run-test");
+    let dir = std::env::temp_dir().join(format!(
+        "gitlane-selection-linear-run-test-{}",
+        std::process::id()
+    ));
     let picks = linear_chain(&dir);
     let path = dir.to_str().unwrap();
     let shuffled: Vec<String> = [2, 0, 4, 1, 3].iter().map(|&i| picks[i].clone()).collect();
@@ -361,7 +387,10 @@ fn selection_diff_contiguous_run_is_not_gapped_in_any_pick_order() {
 fn selection_diff_orders_unrelated_picks_by_time() {
     // Two root commits with no common ancestor both add f.txt. With no ancestry
     // to rank them, the later one (Y) must be the head whatever the pick order.
-    let dir = std::env::temp_dir().join("gitlane-selection-unrelated-test");
+    let dir = std::env::temp_dir().join(format!(
+        "gitlane-selection-unrelated-test-{}",
+        std::process::id()
+    ));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();

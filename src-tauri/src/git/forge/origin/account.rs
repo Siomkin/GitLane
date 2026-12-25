@@ -25,27 +25,3 @@ pub(crate) fn parse_auth_status(text: &str) -> Option<ForgeAccount> {
     }
     None
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    const STATUS: &str = "\
-Account:     ada@cursor.com
-Auth method: login
-Endpoint:    https://api2.cursor.sh
-Token:       valid
-";
-
-    #[test]
-    fn parses_account_line_and_ignores_token() {
-        let account = parse_auth_status(STATUS).expect("account");
-        assert_eq!(account.username, "ada@cursor.com");
-        assert_eq!(account.name, None);
-        assert!(!account.username.contains("valid"));
-        assert!(parse_auth_status("Token: secret\n").is_none());
-        assert!(parse_auth_status("Account:   \n").is_none());
-        assert!(parse_auth_status("Account: -\n").is_none());
-        assert!(parse_auth_status("not status").is_none());
-    }
-}

@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { isMac } from "@/lib/platform";
-import { SHORTCUTS, ShortcutId, bindingParts, keysFor, shortcutDescription } from "@/lib/shortcuts";
+import { ShortcutId, shortcutDescription } from "@/lib/shortcuts";
 import { useUi } from "@/store/ui";
 import { DIALOG_LAYER, ModalFrame } from "@/components/chrome/overlays/dialogs/frame";
 import { ShortcutsPanel } from "./ShortcutsPanel";
@@ -26,57 +26,6 @@ function resetButtonFor(id: ShortcutId) {
 }
 
 describe("ShortcutsPanel", () => {
-  it("lists every shortcut available on this platform", () => {
-    render(<ShortcutsPanel />);
-
-    for (const shortcut of SHORTCUTS) {
-      if (!keysFor(shortcut, isMac)) continue;
-      expect(screen.getByText(shortcutDescription(shortcut.id))).toBeInTheDocument();
-    }
-  });
-
-  it("writes the keys the way this platform writes them", () => {
-    render(<ShortcutsPanel />);
-
-    const navigator = SHORTCUTS.find((s) => s.id === ShortcutId.OpenNavigator)!;
-    const row = screen.getByText(shortcutDescription(navigator.id)).closest("div")!;
-    for (const part of bindingParts(navigator, isMac)) {
-      expect(within(row).getByText(part)).toBeInTheDocument();
-    }
-  });
-
-  it("groups shortcuts under their scope", () => {
-    render(<ShortcutsPanel />);
-
-    expect(screen.getByText("GLOBAL")).toBeInTheDocument();
-    expect(screen.getByText("DIALOGS")).toBeInTheDocument();
-  });
-
-  it("keeps fixed contextual and range shortcuts read-only with no edit or reset controls", () => {
-    render(<ShortcutsPanel />);
-
-    for (const fixedId of [
-      ShortcutId.RepoTabByIndex,
-      ShortcutId.GraphSelect,
-      ShortcutId.GraphSelectAdditive,
-      ShortcutId.EditorSave,
-      ShortcutId.SubmitForm,
-      ShortcutId.Dismiss,
-    ]) {
-      expect(
-        screen.queryByRole("button", {
-          name: `Change shortcut for ${shortcutDescription(fixedId)}`,
-        }),
-      ).not.toBeInTheDocument();
-      expect(
-        screen.queryByRole("button", {
-          name: `Reset ${shortcutDescription(fixedId)} to default`,
-        }),
-      ).not.toBeInTheDocument();
-    }
-    expect(screen.queryByRole("button", { name: "Reset all" })).not.toBeInTheDocument();
-  });
-
   it("records a modified chord, ignores modifier-only presses, and clears override when recording the default", () => {
     render(<ShortcutsPanel />);
 

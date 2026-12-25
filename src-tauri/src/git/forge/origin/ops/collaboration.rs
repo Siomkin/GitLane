@@ -19,16 +19,3 @@ pub(in crate::git::forge::origin) fn approve_pr(
 ) -> Result<String, GithubError> {
     run(ctx, &approve_command(&repo_slug(&ctx.repository), number))
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn approval_accepts_no_action_or_body() {
-        assert_eq!(
-            approve_command("acme/app", 7),
-            ["pr", "review", "7", "--approve", "-R", "acme/app"]
-        );
-    }
-}

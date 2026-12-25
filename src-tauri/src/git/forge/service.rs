@@ -32,18 +32,8 @@ use super::gitea::GiteaProvider;
 use super::gitlab::GitLabProvider;
 use super::origin::OriginProvider;
 
-/// How a forge names itself, for the dispatch tests and for the refusals its
-/// adapter declines with. One method rather than three: every fact here is a
-/// constant per adapter, and they are only ever needed together.
+/// How a forge names itself for the refusals its adapter declines with.
 pub struct ForgeIdentity {
-    /// Provider family key (`gh` / `gitlab` / `bitbucket` / `cursor-origin`). Consumed by the
-    /// dispatch tests; the allow keeps non-test builds quiet without dropping
-    /// the contract.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "read by the forge tests to identify the provider")
-    )]
-    pub key: &'static str,
     /// What this forge calls a pull request, forge name included, as it should
     /// read in a message to the user ("GitLab merge request"). One field rather
     /// than name-plus-noun: nothing ever needs the two apart.

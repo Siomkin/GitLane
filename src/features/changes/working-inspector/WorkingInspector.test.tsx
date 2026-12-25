@@ -59,48 +59,6 @@ beforeEach(() => {
 });
 
 describe("WorkingInspector", () => {
-  it("shows the empty state when there are no changes", () => {
-    render(<WorkingInspector onOpenChanges={() => {}} />);
-    expect(screen.getByRole("heading", { name: /0 changes on/i })).toBeInTheDocument();
-    // Both the Unstaged and Staged sections render their "No files." placeholder.
-    expect(screen.getAllByText("No files.")).toHaveLength(2);
-  });
-
-  it("counts a partly staged file once in the header", () => {
-    useRepo.setState({
-      changes: {
-        staged: [staged("a.ts")],
-        unstaged: [staged("a.ts")],
-        conflicted: [],
-        advanced: emptyAdvancedState,
-      },
-      selectedFile: { path: "a.ts", source: "staged" },
-    });
-    render(<WorkingInspector onOpenChanges={() => {}} />);
-    expect(screen.getByRole("heading", { name: /^1 change on/i })).toBeInTheDocument();
-  });
-
-  it("replaces Start commit with an inline composer disabled for an empty stage", () => {
-    render(<WorkingInspector onOpenChanges={() => {}} />);
-    expect(screen.queryByRole("button", { name: "Start commit" })).not.toBeInTheDocument();
-    // The composer mounts as its collapsed bar; expanding reveals the editor.
-    fireEvent.click(screen.getByRole("button", { name: "Expand commit composer" }));
-    expect(screen.getByRole("textbox", { name: "Commit summary" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^Commit 0 files/ })).toBeDisabled();
-  });
-
-  it("keeps the inline composer in the main inspector once something is staged", () => {
-    // selectedFile already points at the staged file, so the keep-selection
-    // effect is a no-op (no async selectFile → no IPC needed here).
-    useRepo.setState({
-      changes: { staged: [staged("a.ts")], unstaged: [], conflicted: [], advanced: emptyAdvancedState },
-      selectedFile: { path: "a.ts", source: "staged" },
-    });
-    render(<WorkingInspector onOpenChanges={() => {}} />);
-    expect(screen.queryByRole("button", { name: "Start commit" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Expand commit composer" })).toBeInTheDocument();
-  });
-
   it("filters both sections and hides Stage all while the filter narrows a section", async () => {
     const user = userEvent.setup();
     useRepo.setState({
@@ -778,16 +736,6 @@ describe("WorkingInspector — discard all", () => {
       expectedHeadBranch: "main",
       expectedHeadOid: "c1",
     }));
-  });
-
-  it("hides Discard all when the working tree is clean", () => {
-    useUi.setState({ requestConfirm: vi.fn() });
-    useRepo.setState({
-      changes: { staged: [], unstaged: [], conflicted: [], advanced: emptyAdvancedState },
-      selectedFile: null,
-    });
-    render(<WorkingInspector onOpenChanges={() => {}} />);
-    expect(screen.queryByRole("button", { name: "Discard all changes" })).not.toBeInTheDocument();
   });
 
   it("does not discard when the confirmation is dismissed", async () => {

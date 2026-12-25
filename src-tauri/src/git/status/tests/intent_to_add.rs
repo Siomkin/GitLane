@@ -6,7 +6,8 @@ use crate::git::types::ChangeStatus;
 
 #[test]
 fn intent_to_add_file_is_unstaged_not_staged() {
-    let dir = std::env::temp_dir().join("gitlane-intent-to-add-test");
+    let dir =
+        std::env::temp_dir().join(format!("gitlane-intent-to-add-test-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -47,7 +48,7 @@ fn intent_to_add_file_is_unstaged_not_staged() {
 
 #[test]
 fn empty_intent_to_add_file_is_unstaged() {
-    let dir = std::env::temp_dir().join("gitlane-ita-empty-test");
+    let dir = std::env::temp_dir().join(format!("gitlane-ita-empty-test-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -81,7 +82,10 @@ fn empty_intent_to_add_file_is_unstaged() {
 
 #[test]
 fn intent_to_add_then_deleted_shows_unstaged_delete() {
-    let dir = std::env::temp_dir().join("gitlane-ita-then-delete-test");
+    let dir = std::env::temp_dir().join(format!(
+        "gitlane-ita-then-delete-test-{}",
+        std::process::id()
+    ));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -114,7 +118,7 @@ fn intent_to_add_then_deleted_shows_unstaged_delete() {
 
 #[test]
 fn intent_to_add_promotes_to_staged_after_full_add() {
-    let dir = std::env::temp_dir().join("gitlane-ita-promote-test");
+    let dir = std::env::temp_dir().join(format!("gitlane-ita-promote-test-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -150,7 +154,8 @@ fn intent_to_add_promotes_to_staged_after_full_add() {
 
 #[test]
 fn intent_to_add_file_diff_shows_full_content() {
-    let dir = std::env::temp_dir().join("gitlane-ita-filediff-test");
+    let dir =
+        std::env::temp_dir().join(format!("gitlane-ita-filediff-test-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();

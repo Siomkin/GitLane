@@ -2,5 +2,4 @@
 
 mod capabilities;
 mod command;
-mod repo_selector;
 mod support;

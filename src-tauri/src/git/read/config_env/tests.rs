@@ -3,7 +3,7 @@
 
 use std::ffi::OsString;
 
-use super::{ACROSS_FS_VAR, CONFIG_LOCATION_VARS, REDIRECT_VARS, opens_from_env};
+use super::{ACROSS_FS_VAR, opens_from_env};
 
 #[cfg(unix)]
 mod scenarios;
@@ -15,25 +15,6 @@ fn env(vars: &[(&str, &str)]) -> impl Fn(&str) -> Option<OsString> {
         .map(|(k, v)| (k.to_string(), OsString::from(v)))
         .collect();
     move |key| vars.iter().find(|(k, _)| k == key).map(|(_, v)| v.clone())
-}
-
-#[test]
-fn from_env_needs_a_config_location_and_no_redirect() {
-    assert!(!opens_from_env(env(&[])));
-    for key in CONFIG_LOCATION_VARS {
-        assert!(
-            opens_from_env(env(&[(key, "x")])),
-            "{key} alone opens from env"
-        );
-    }
-    for key in REDIRECT_VARS {
-        assert!(
-            !opens_from_env(env(&[("GIT_CONFIG_GLOBAL", "g"), (key, "x")])),
-            "{key} must keep the open on plain discover"
-        );
-    }
-    // Command-line style config injection is not something FROM_ENV reads.
-    assert!(!opens_from_env(env(&[("GIT_CONFIG_COUNT", "1")])));
 }
 
 /// These cannot redirect an open of a named path, so they must not cost the

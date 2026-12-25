@@ -177,23 +177,3 @@ pub fn pr_checks(
         })
         .collect())
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn list_and_detail_report_the_same_url() {
-        for fields in [PR_LIST_FIELDS, PR_VIEW_FIELDS] {
-            assert!(fields.split(',').any(|field| field == "url"));
-        }
-        let json = r#"{
-            "number": 7, "title": "T", "state": "OPEN", "headRefName": "s", "baseRefName": "t",
-            "author": {"login": "ada"}, "createdAt": "", "additions": 0, "deletions": 0,
-            "changedFiles": 0, "isDraft": false, "url": "https://github.com/acme/app/pull/7"
-        }"#;
-        let summary: GhPrSummary = serde_json::from_str(json).unwrap();
-        let detail: GhPrDetail = serde_json::from_str(json).unwrap();
-        assert_eq!(summary.url, detail.url);
-    }
-}

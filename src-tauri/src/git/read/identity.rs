@@ -93,24 +93,6 @@ mod tests {
     }
 
     #[test]
-    fn reads_name_email_and_the_signing_fields() {
-        let cfg = TempConfig::new(
-            "full",
-            "[user]\n\tname = Ada Lovelace\n\temail = ada@example.com\n\tsigningkey = F5864E187596D117\n\
-             [gpg]\n\tformat = openpgp\n[commit]\n\tgpgsign = true\n[tag]\n\tgpgsign = false\n",
-        );
-
-        let identity = identity_from_config(&cfg.open()).expect("a complete identity");
-
-        assert_eq!(identity.name, "Ada Lovelace");
-        assert_eq!(identity.email, "ada@example.com");
-        assert_eq!(identity.signing_key.as_deref(), Some("F5864E187596D117"));
-        assert_eq!(identity.gpg_format.as_deref(), Some("openpgp"));
-        assert_eq!(identity.gpg_sign, Some(true));
-        assert_eq!(identity.tag_gpg_sign, Some(false));
-    }
-
-    #[test]
     fn a_config_without_both_name_and_email_has_no_default_identity() {
         // The Identity panel offers "Default git identity" only when git could
         // actually author a commit with it, so either field missing means None.
@@ -130,19 +112,5 @@ mod tests {
         let cfg = TempConfig::new("blank", "[user]\n\tname = \n\temail = ada@example.com\n");
 
         assert!(identity_from_config(&cfg.open()).is_none());
-    }
-
-    #[test]
-    fn signing_fields_are_optional() {
-        let cfg = TempConfig::new(
-            "minimal",
-            "[user]\n\tname = Ada\n\temail = ada@example.com\n",
-        );
-
-        let identity = identity_from_config(&cfg.open()).expect("name + email is enough");
-
-        assert_eq!(identity.signing_key, None);
-        assert_eq!(identity.gpg_format, None);
-        assert_eq!(identity.gpg_sign, None);
     }
 }

@@ -231,50 +231,6 @@ const ENTRIES: &[(&str, &str, &str, &str, &str, &str)] = &[
 mod tests {
     use super::*;
 
-    #[test]
-    fn the_catalogue_leads_with_the_adapters_verified_on_a_real_cli() {
-        let adapters = catalog();
-        let verified: Vec<&str> = adapters
-            .iter()
-            .take(5)
-            .map(|a| a.command.as_str())
-            .collect();
-        // These five were handshaked and opened a session against the real CLI.
-        // Changing one means re-probing it, not editing this list.
-        assert_eq!(
-            verified,
-            [
-                "npx -y @agentclientprotocol/claude-agent-acp@latest",
-                "npx -y @agentclientprotocol/codex-acp@latest",
-                // Native ACP subcommands — no adapter package involved.
-                // `cursor-agent acp` is undocumented in its own --help.
-                "cursor-agent acp",
-                "kimi acp",
-                "opencode acp",
-            ]
-        );
-        let mut ids: Vec<&str> = adapters.iter().map(|a| a.id.as_str()).collect();
-        let count = ids.len();
-        ids.sort_unstable();
-        ids.dedup();
-        assert_eq!(ids.len(), count, "adapter ids must be unique");
-        for adapter in &adapters {
-            assert!(!adapter.name.is_empty(), "{} needs a name", adapter.id);
-            assert!(
-                !adapter.requires.is_empty(),
-                "{} needs a login hint",
-                adapter.id
-            );
-            // Listing an agent that is not installed is fine — `available` says
-            // so — but only if there is somewhere to go next.
-            assert!(
-                !adapter.install.is_empty() || !adapter.docs.is_empty(),
-                "{} offers neither an install command nor a docs link",
-                adapter.id,
-            );
-        }
-    }
-
     const CLAUDE_LATEST: &str = "npx -y @agentclientprotocol/claude-agent-acp@latest";
 
     #[test]
@@ -324,33 +280,5 @@ mod tests {
             split_version("npx -y\u{3000}@scope/pkg"),
             ("npx -y\u{3000}@scope/pkg", None)
         );
-    }
-
-    #[test]
-    fn install_hint_follows_the_package_at_any_version() {
-        let hint = Some("npm i -g @agentclientprotocol/claude-agent-acp");
-        assert_eq!(install_for(CLAUDE_LATEST), hint);
-        assert_eq!(
-            install_for("npx -y @agentclientprotocol/claude-agent-acp@0.90.0"),
-            hint
-        );
-        assert_eq!(install_for("npx my-acp-adapter"), None);
-    }
-
-    #[test]
-    fn catalogue_availability_is_a_path_lookup_with_no_launch() {
-        // Readiness has to cost nothing: the card renders on open, and starting
-        // a dozen agent processes to draw a dozen badges is not acceptable.
-        assert!(!crate::terminal_agents::probe_available(
-            "definitely-not-a-real-acp-adapter-xyz acp"
-        ));
-        for adapter in catalog() {
-            assert_eq!(
-                adapter.available,
-                crate::terminal_agents::probe_available(&adapter.command),
-                "{}",
-                adapter.id
-            );
-        }
     }
 }

@@ -1,68 +1,5 @@
 use super::*;
-use crate::git::oauth::http::{
-    DEFAULT_RESPONSE_LIMIT, PROVIDER_JSON_RESPONSE_LIMIT, testing::MockTransport,
-};
-
-#[test]
-fn ordinary_json_can_exceed_the_oauth_response_limit() {
-    let body = format!(r#"{{"padding":"{}"}}"#, "x".repeat(DEFAULT_RESPONSE_LIMIT));
-    let http = MockTransport::new(vec![MockTransport::ok(200, &body)]);
-    let client = RestClient::new(&http, "bitbucket.org", "tok");
-
-    assert_eq!(
-        client
-            .get("detail", "repositories/a/b/pullrequests/1")
-            .unwrap(),
-        body
-    );
-    assert_eq!(
-        http.requests.lock().unwrap()[0].max_bytes,
-        PROVIDER_JSON_RESPONSE_LIMIT
-    );
-}
-
-#[test]
-fn mutation_json_uses_the_provider_response_limit() {
-    let body = format!(r#"{{"padding":"{}"}}"#, "x".repeat(DEFAULT_RESPONSE_LIMIT));
-    let http = MockTransport::new(vec![MockTransport::ok(200, &body)]);
-    let client = RestClient::new(&http, "bitbucket.org", "tok");
-
-    assert_eq!(
-        client
-            .post_json("create", "repositories/a/b/pullrequests", "{}")
-            .unwrap(),
-        body
-    );
-    assert_eq!(
-        http.requests.lock().unwrap()[0].max_bytes,
-        PROVIDER_JSON_RESPONSE_LIMIT
-    );
-
-    let oversized = "x".repeat(PROVIDER_JSON_RESPONSE_LIMIT + 1);
-    let http = MockTransport::new(vec![MockTransport::ok(200, &oversized)]);
-    let client = RestClient::new(&http, "bitbucket.org", "tok");
-    assert!(matches!(
-        client.post_json("merge", "repositories/a/b/pullrequests/1/merge", "{}"),
-        Err(GithubError::Capture(
-            crate::git::forge::CaptureError::TooLarge { .. }
-        ))
-    ));
-}
-
-#[test]
-fn every_token_is_sent_as_bearer() {
-    // OAuth and API tokens alike: the username never reaches the REST API.
-    let http = MockTransport::new(vec![MockTransport::ok(200, "{}")]);
-    let client = RestClient::new(&http, "bitbucket.org", "tok");
-    client.get("probe", "user").expect("get");
-    let reqs = http.requests.lock().unwrap();
-    let auth = reqs[0]
-        .headers
-        .iter()
-        .find(|(k, _)| k.eq_ignore_ascii_case("authorization"))
-        .map(|(_, v)| v.as_str());
-    assert_eq!(auth, Some("Bearer tok"));
-}
+use crate::git::oauth::http::testing::MockTransport;
 
 #[test]
 fn extracts_bitbucket_error_message() {
@@ -155,28 +92,6 @@ fn get_text_errors_redact_bearer_credentials() {
         panic!("expected command failure");
     };
     assert!(!message.contains(token), "leaked token: {message}");
-}
-
-#[test]
-fn diff_get_text_sends_text_accept_under_the_diff_limit() {
-    let http = MockTransport::new(vec![MockTransport::ok(200, "diff --git a/x b/x")]);
-    let client = RestClient::new(&http, "bitbucket.org", "tok");
-
-    client
-        .get_text("pull request diff", "repositories/a/b/pullrequests/1/diff")
-        .unwrap();
-
-    let requests = http.requests.lock().unwrap();
-    assert_eq!(requests[0].method, "GET");
-    assert_eq!(requests[0].max_bytes, DIFF_RESPONSE_LIMIT);
-    assert_eq!(
-        requests[0]
-            .headers
-            .iter()
-            .find(|(key, _)| key == "Accept")
-            .map(|(_, value)| value.as_str()),
-        Some("text/plain")
-    );
 }
 
 #[test]

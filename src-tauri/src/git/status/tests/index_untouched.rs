@@ -7,7 +7,10 @@ use crate::git::types::ChangeStatus;
 
 #[test]
 fn working_tree_reads_leave_the_index_untouched() {
-    let dir = std::env::temp_dir().join("gitlane-index-untouched-test");
+    let dir = std::env::temp_dir().join(format!(
+        "gitlane-index-untouched-test-{}",
+        std::process::id()
+    ));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();

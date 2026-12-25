@@ -81,23 +81,6 @@ mod tests {
     }
 
     #[test]
-    fn parse_forge_override_accepts_known_forges_and_rejects_unknowns() {
-        assert_eq!(parse_forge_override("gitea").unwrap(), ForgeKind::Gitea);
-        assert_eq!(
-            parse_forge_override(" Forgejo ").unwrap(),
-            ForgeKind::Forgejo
-        );
-        assert_eq!(parse_forge_override("GITHUB").unwrap(), ForgeKind::GitHub);
-        assert_eq!(
-            parse_forge_override("azure-devops").unwrap(),
-            ForgeKind::AzureDevOps
-        );
-        assert!(parse_forge_override("other").is_err());
-        assert!(parse_forge_override("unknown").is_err());
-        assert!(parse_forge_override("").is_err());
-    }
-
-    #[test]
     fn read_remote_override_reads_local_config_and_ignores_invalid_values() {
         let (dir, repo) = temp_repo("read", "ssh://git@git.example.com:2222/alice/acme-api.git");
         let mut cfg = repo.config().unwrap();

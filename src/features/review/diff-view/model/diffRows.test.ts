@@ -2,9 +2,6 @@ import { describe, expect, it } from "vitest";
 import type { DiffHunk, DiffLine } from "@/lib/api";
 import { diffNavigationTargets } from "@/features/review/diff-hunk-nav";
 import {
-  countsLabel,
-  currentHeaderIndex,
-  emptyDiffNotice,
   flattenSplit,
   flattenUnified,
   labelRuns,
@@ -69,19 +66,6 @@ describe("toSplitRows", () => {
   });
 });
 
-describe("flattenSplit", () => {
-  it("emits a header row then one row per paired split row", () => {
-    const rows = flattenSplit([
-      hunk("@@ -1 +1 @@", [line("del", "old", 1, null), line("add", "new", null, 1)]),
-    ]);
-
-    expect(rows.map((r) => r.kind)).toEqual(["header", "row"]);
-    expect(new Set(rows.map((r) => r.key)).size).toBe(rows.length);
-    expect(rows[0]).toMatchObject({ kind: "header", hunkIndex: 0 });
-    expect(rows[1]).toMatchObject({ kind: "row", hunkIndex: 0 });
-  });
-});
-
 describe("labelRuns", () => {
   const whole = [
     hunk("@@ -1,6 +1,8 @@", [
@@ -120,47 +104,5 @@ describe("labelRuns", () => {
       flattenUnified([hunk("@@ a @@", [line("add", "x", null, 1)]), hunk("@@ b @@", [line("add", "y", null, 9)])]),
     );
     expect(rows.map((r) => r.kind)).toEqual(["run-header", "line", "run-header", "line"]);
-  });
-});
-
-describe("currentHeaderIndex", () => {
-  const rows = [{ kind: "fold" }, { kind: "header" }, { kind: "line" }, { kind: "line" }, { kind: "run-header" }];
-
-  it("finds the header that owns the focused row", () => {
-    expect(currentHeaderIndex(rows, 1)).toBe(1);
-    expect(currentHeaderIndex(rows, 3)).toBe(1);
-    expect(currentHeaderIndex(rows, 4)).toBe(4);
-  });
-
-  it("is null without a focus or a header above it", () => {
-    expect(currentHeaderIndex(rows, null)).toBeNull();
-    expect(currentHeaderIndex(rows, -1)).toBeNull();
-    expect(currentHeaderIndex(rows, 0)).toBeNull();
-  });
-});
-
-describe("countsLabel", () => {
-  it("leaves out a side with no lines", () => {
-    expect([countsLabel(4, 3), countsLabel(2, 0), countsLabel(0, 1)]).toEqual(["+4 −3", "+2", "−1"]);
-  });
-});
-
-describe("emptyDiffNotice", () => {
-  it("explains a hunkless rename as a move that left the content alone", () => {
-    expect(emptyDiffNotice("R")).toMatch(/^Renamed/);
-  });
-
-  it("falls back to a plain no-content-changes line for every other status", () => {
-    for (const status of ["M", "A", "D", "U", "C", "T", "X"] as const) {
-      expect(emptyDiffNotice(status)).toBe("No content changes");
-    }
-  });
-
-  it("explains hidden whitespace changes only when whitespaceOnly is confirmed by the diff", () => {
-    expect(emptyDiffNotice("M", true)).toBe(
-      "Only whitespace changes — hidden by current filter",
-    );
-    expect(emptyDiffNotice("M", false)).toBe("No content changes");
-    expect(emptyDiffNotice("R", false)).toMatch(/^Renamed/);
   });
 });

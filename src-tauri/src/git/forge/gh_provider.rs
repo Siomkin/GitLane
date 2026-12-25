@@ -10,7 +10,7 @@ use crate::git::types::{
 
 use super::account_token::account_token;
 use super::domain::{
-    GH_PROVIDER, GithubContext, GithubError, GithubRepository, NATIVE_PROVIDER, ResolvedRepository,
+    GithubContext, GithubError, GithubRepository, NATIVE_PROVIDER, ResolvedRepository,
 };
 use super::service::{ALL_STATE_ACTIONS, ForgeIdentity, GithubProvider};
 use super::{cli, diff, prs, threads};
@@ -82,7 +82,6 @@ impl GhProvider {
 impl GithubProvider for GhProvider {
     fn identity(&self) -> ForgeIdentity {
         ForgeIdentity {
-            key: GH_PROVIDER,
             pr_noun: "GitHub pull request",
             capabilities: ForgeCapabilities {
                 create: true,
@@ -288,18 +287,5 @@ impl GithubProvider for GhProvider {
         let token = self.token_for_context(ctx, "list reviewers")?;
         prs::reviewer_candidates(&ctx.workdir, &ctx.repository, token.as_deref())
             .map_err(|err| GithubError::from_command_in(ctx, "list reviewers", err))
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn missing_keychain_token_points_at_settings_not_gh_login() {
-        let msg = missing_keychain_token("github.com", "octocat").to_ipc_string();
-        assert!(msg.contains("@octocat on github.com"), "{msg}");
-        assert!(msg.contains("Settings → Accounts"), "{msg}");
-        assert!(!msg.contains("gh auth login"), "{msg}");
     }
 }

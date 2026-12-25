@@ -19,7 +19,7 @@ fn capped_commit_diff(path: &str, oid: &str, file: &str) -> FileDiff {
 
 #[test]
 fn large_commit_diff_truncates_until_full_is_requested() {
-    let dir = std::env::temp_dir().join("gitlane-diff-cap-test");
+    let dir = std::env::temp_dir().join(format!("gitlane-diff-cap-test-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -58,7 +58,7 @@ fn large_commit_diff_truncates_until_full_is_requested() {
 
 #[test]
 fn diff_skips_no_newline_eofnl_markers() {
-    let dir = std::env::temp_dir().join("gitlane-diff-eofnl-test");
+    let dir = std::env::temp_dir().join(format!("gitlane-diff-eofnl-test-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -183,7 +183,7 @@ fn per_file_diff_reads_treat_glob_characters_as_a_literal_filename() {
 
 #[test]
 fn binary_diff_surfaces_size_oids_and_bytes() {
-    let dir = std::env::temp_dir().join("gitlane-binary-diff-test");
+    let dir = std::env::temp_dir().join(format!("gitlane-binary-diff-test-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -239,7 +239,10 @@ fn binary_diff_surfaces_size_oids_and_bytes() {
 
 #[test]
 fn commit_files_marks_gitlink_as_submodule() {
-    let dir = std::env::temp_dir().join("gitlane-commit-gitlink-test");
+    let dir = std::env::temp_dir().join(format!(
+        "gitlane-commit-gitlink-test-{}",
+        std::process::id()
+    ));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -282,7 +285,7 @@ fn commit_files_marks_gitlink_as_submodule() {
 
 #[test]
 fn text_diff_carries_blob_oids_for_content_previews() {
-    let dir = std::env::temp_dir().join("gitlane-text-oid-test");
+    let dir = std::env::temp_dir().join(format!("gitlane-text-oid-test-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();
@@ -344,7 +347,10 @@ fn text_diff_carries_blob_oids_for_content_previews() {
 
 #[test]
 fn read_binary_blob_rejects_path_traversal() {
-    let dir = std::env::temp_dir().join("gitlane-binary-traversal-test");
+    let dir = std::env::temp_dir().join(format!(
+        "gitlane-binary-traversal-test-{}",
+        std::process::id()
+    ));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let repo = Repository::init(&dir).unwrap();

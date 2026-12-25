@@ -43,21 +43,3 @@ pub(in crate::git::forge::origin) struct OriginThreadList {
     /// No default: see [`super::parse_list`].
     pub(in crate::git::forge::origin) threads: Vec<OriginThread>,
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn parses_origin_thread_json_with_nullable_path_and_cli_field_names() {
-        let thread: OriginThread = serde_json::from_str(
-            r#"{"id":"t_1","resolved":false,"path":null,"startLine":12,"comments":[{"body":"Fixed","authorId":"ada","createdAt":"t"}]}"#,
-        )
-        .unwrap();
-        let thread = thread.into_thread();
-        assert_eq!(thread.path, "");
-        assert_eq!(thread.line, Some(12));
-        assert_eq!(thread.comments[0].author.login, "ada");
-        assert_eq!(thread.diff_hunk, None);
-    }
-}

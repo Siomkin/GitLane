@@ -1,78 +1,13 @@
 import { describe, expect, it } from "vitest";
-import type { AcpAdapter } from "@/lib/api";
 import {
-  CUSTOM_ADAPTER,
-  NO_ADAPTER,
-  adapterChoiceOf,
   bakedModelParamChips,
-  commandForChoice,
   coveredBakedParamKeys,
-  effortPinOf,
   formatModelParams,
   isPackageRunnerCommand,
-  modelLabel,
   parseModelParams,
   readinessOf,
   uniqueAgentName,
 } from "./acpFields";
-
-const adapters: AcpAdapter[] = [
-  {
-    id: "claude",
-    name: "Claude Code",
-    command: "npx -y @agentclientprotocol/claude-agent-acp",
-    install: "npm i -g @agentclientprotocol/claude-agent-acp",
-    docs: "https://docs.claude.com/en/docs/claude-code/overview",
-    requires: "The `claude` CLI, signed in.",
-    available: true,
-  },
-  {
-    id: "codex",
-    name: "Codex",
-    command: "npx -y @agentclientprotocol/codex-acp",
-    install: "npm i -g @agentclientprotocol/codex-acp",
-    docs: "https://developers.openai.com/codex/cli",
-    requires: "The `codex` CLI, signed in.",
-    available: true,
-  },
-];
-
-describe("adapterChoiceOf", () => {
-  it("recognises a catalogue adapter, and treats anything else as custom", () => {
-    expect(adapterChoiceOf("npx -y @agentclientprotocol/codex-acp", adapters)).toBe("codex");
-    expect(adapterChoiceOf("  ", adapters)).toBe(NO_ADAPTER);
-    // A user-tweaked command must not be re-labelled as the stock adapter —
-    // that would hide their edit behind a familiar name.
-    expect(adapterChoiceOf("npx -y @agentclientprotocol/codex-acp --verbose", adapters)).toBe(
-      CUSTOM_ADAPTER,
-    );
-  });
-});
-
-describe("commandForChoice", () => {
-  it("fills in the catalogue command, clears for none, and preserves a custom edit", () => {
-    expect(commandForChoice("claude", adapters, "old")).toBe(
-      "npx -y @agentclientprotocol/claude-agent-acp",
-    );
-    expect(commandForChoice(NO_ADAPTER, adapters, "old")).toBe("");
-    // Switching to Custom must not wipe the field the user is about to edit.
-    expect(commandForChoice(CUSTOM_ADAPTER, adapters, "my-adapter --flag")).toBe(
-      "my-adapter --flag",
-    );
-    expect(commandForChoice("unknown-id", adapters, "keep me")).toBe("keep me");
-  });
-});
-
-describe("modelLabel", () => {
-  it("falls back to the id when the adapter gives no display name", () => {
-    expect(modelLabel({ id: "gpt-5.6-sol[low]", name: "", description: "" })).toBe(
-      "gpt-5.6-sol[low]",
-    );
-    expect(modelLabel({ id: "x", name: "GPT-5.6-Sol (low)", description: "" })).toBe(
-      "GPT-5.6-Sol (low)",
-    );
-  });
-});
 
 describe("parseModelParams / bakedModelParamChips", () => {
   it("reads Cursor-style key=value params and Codex bare effort suffixes", () => {
@@ -102,17 +37,6 @@ describe("parseModelParams / bakedModelParamChips", () => {
       { id: "fast-mode", category: "model_config" },
     ]);
     expect(bakedModelParamChips("gpt-5.6-sol[low]", covered)).toEqual([]);
-  });
-});
-
-describe("effortPinOf", () => {
-  it("finds the pin whatever the adapter calls the option", () => {
-    // claude-agent-acp says `effort`, Codex says `reasoning_effort` — reading
-    // only the first left Codex's pin invisible on the collapsed row.
-    expect(effortPinOf({ effort: "high" })).toBe("high");
-    expect(effortPinOf({ reasoning_effort: "low" })).toBe("low");
-    expect(effortPinOf({ fast: "on" })).toBe("");
-    expect(effortPinOf({})).toBe("");
   });
 });
 

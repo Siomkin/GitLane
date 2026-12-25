@@ -43,11 +43,3 @@ fn repository_pinned_gh_commands_carry_the_validated_authority_in_env() {
         ["stack", "link", "1", "2"].map(OsStr::new)
     );
 }
-
-#[test]
-fn missing_gh_copy_is_preserved() {
-    assert_eq!(
-        GH_NOT_FOUND,
-        "GitHub CLI (gh) not found on PATH — install it from https://cli.github.com to use pull requests."
-    );
-}

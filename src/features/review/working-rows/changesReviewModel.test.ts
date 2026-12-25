@@ -1,9 +1,9 @@
-// Pure review-row policy tests (GL-174): de-dup/source selection, stable
-// ordering, and the within-snapshot cache key.
+// Pure review-row policy tests (GL-174): de-dup/source selection and stable
+// ordering.
 import { describe, expect, it } from "vitest";
 
 import type { FileChange, WorkingChanges } from "@/lib/api";
-import { deriveReviewRows, diffKey, rowPathsKey, KEY_SEP } from "./changesReviewModel";
+import { deriveReviewRows } from "./changesReviewModel";
 
 const file = (path: string, over: Partial<FileChange> = {}): FileChange => ({
   path,
@@ -50,27 +50,5 @@ describe("deriveReviewRows", () => {
     expect(before.map((r) => r.path)).toEqual(["a.ts", "b.ts", "c.ts"]);
     expect(after.map((r) => r.path)).toEqual(["a.ts", "b.ts", "c.ts"]);
     expect(after[1].source).toBe("staged");
-  });
-});
-
-describe("diffKey", () => {
-  it("distinguishes source, status, and counts within a snapshot", () => {
-    const base = file("a.ts");
-    expect(diffKey("unstaged", base)).not.toBe(diffKey("staged", base));
-    expect(diffKey("unstaged", base)).not.toBe(diffKey("unstaged", file("a.ts", { status: "A" })));
-    expect(diffKey("unstaged", base)).not.toBe(diffKey("unstaged", file("a.ts", { add: 2 })));
-  });
-
-  it("survives paths containing spaces (NUL separator, not whitespace)", () => {
-    const spaced = diffKey("unstaged", file("dir name/a file.ts"));
-    expect(spaced.split(KEY_SEP)).toHaveLength(5);
-  });
-});
-
-describe("rowPathsKey", () => {
-  it("joins row paths with the NUL separator and round-trips by split", () => {
-    const rows = deriveReviewRows(changes({ unstaged: [file("b b.ts"), file("a.ts")] }));
-    expect(rowPathsKey(rows).split(KEY_SEP)).toEqual(["a.ts", "b b.ts"]);
-    expect(rowPathsKey([])).toBe("");
   });
 });

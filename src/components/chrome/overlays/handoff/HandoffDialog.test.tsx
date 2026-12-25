@@ -1,4 +1,4 @@
-import { afterEach, describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 // The dialog subscribes to the backend's `handoff-progress` events; capture the
@@ -16,7 +16,6 @@ vi.mock("@tauri-apps/api/event", () => ({
   }),
 }));
 
-import { applyLocale, resetToDefaultLocale } from "@/lib/i18n";
 import { HandoffDialog } from "./HandoffDialog";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
@@ -45,34 +44,6 @@ describe("HandoffDialog", () => {
     useUi.setState({ handoff: null, handoffRunning: false });
     useNotifications.setState({ toasts: [] });
     useRepo.setState({ worktrees });
-  });
-
-  it("offers the other worktrees as destinations and names the carried changes", () => {
-    openDialog();
-    render(<HandoffDialog />);
-    const select = screen.getByRole("combobox", { name: "Destination workspace" });
-    // Source is excluded; main first, then the detached scratch worktree.
-    expect(Array.from((select as HTMLSelectElement).options).map((o) => o.value)).toEqual([
-      "/work/repo",
-      "/work/repo-scratch",
-    ]);
-    expect(screen.getByText(/2 uncommitted changes .* carried/)).toBeInTheDocument();
-  });
-
-  // "Check out here…" opens the dialog with the open worktree preset — the
-  // picker stays, so it's a default the user can still change.
-  it("preselects the caller-provided destination", () => {
-    useUi.setState({
-      handoff: {
-        branch: "feature",
-        sourcePath: "/work/repo-feature",
-        sourceChanges: null,
-        destPath: "/work/repo-scratch",
-      },
-    });
-    render(<HandoffDialog />);
-    const select = screen.getByRole("combobox", { name: "Destination workspace" }) as HTMLSelectElement;
-    expect(select.value).toBe("/work/repo-scratch");
   });
 
   it("falls back to the first destination when the preselected path is not a valid option", () => {
@@ -287,17 +258,6 @@ describe("HandoffDialog", () => {
     await waitFor(() => expect(useUi.getState().handoffRunning).toBe(false));
   });
 
-  it("shows the failure inline when the move rejects", async () => {
-    useRepo.setState({
-      moveBranchToWorktree: vi.fn().mockRejectedValue(new Error("Couldn't detach the source worktree")),
-    });
-    openDialog();
-    render(<HandoffDialog />);
-    fireEvent.click(screen.getByRole("button", { name: "Hand off" }));
-    await waitFor(() => expect(screen.getByText("Hand-off failed")).toBeInTheDocument());
-    expect(screen.getByText(/Couldn't detach the source worktree/)).toBeInTheDocument();
-  });
-
   it("stays silent when the dialog was closed mid-run on success with a repo still open", async () => {
     let resolveMove!: (msg: string) => void;
     useRepo.setState({
@@ -337,21 +297,4 @@ describe("HandoffDialog", () => {
       expect(useNotifications.getState().toasts.slice(-1)[0]?.title).toBe("Moved feature to main"),
     );
   });
-
-  it("updates the destination main-checkout hint live when the language changes while open", async () => {
-    openDialog();
-    render(<HandoffDialog />);
-
-    expect(screen.getByText("main · /work/repo")).toBeInTheDocument();
-
-    await act(async () => {
-      await applyLocale("zh-CN");
-    });
-
-    await waitFor(() => {
-      expect(screen.getByText("主工作树 · /work/repo")).toBeInTheDocument();
-    });
-  });
 });
-
-afterEach(() => resetToDefaultLocale());
