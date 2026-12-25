@@ -17,8 +17,11 @@ default-run = "GitLane"
 # The `_lib` suffix may seem redundant but it is necessary
 # to make the lib name unique and wouldn't conflict with the bin name.
 # This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
+# Desktop-only: omit Tauri's mobile `staticlib`/`cdylib` crate types, which
+# otherwise archive and link ~650 MB of unused `.a`/`.dylib` artifacts on every
+# `cargo build` and `tauri dev` rebuild.
 name = "gitlane_lib"
-crate-type = ["staticlib", "cdylib", "rlib"]
+crate-type = ["rlib"]
 
 [[bin]]
 name = "GitLane"
@@ -199,6 +202,16 @@ clone_on_ref_ptr = "warn"
 [lints.rust]
 unsafe_op_in_unsafe_fn = "warn" # the edition-2024 default, pinned against an edition change
 rust_2018_idioms = { level = "warn", priority = -1 }
+
+# Dev and test builds: keep file:line backtraces for GitLane itself without
+# emitting full DWARF variable info for ~300 third-party dependency crates.
+# Shrinks debug artifacts and linker I/O across `cargo build`, `tauri dev`,
+# and `cargo test --no-run` while leaving `[profile.release]` untouched.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
 
 # Every --release build (desktop, local and CI): one codegen unit makes the
 # binary ~30% smaller (macOS arm64
