@@ -355,6 +355,8 @@ jobs:
       # GitHub cache API, with incremental compilation enabled so small PR edits
       # recompile only touched CGUs instead of the full crate. One dir per runner
       # prevents build-lock or binary-replacement races between concurrent jobs.
+      # Incremental data grows over time: if the box runs low on disk, delete
+      # ~/.cache/gitlane-ci and cargo rebuilds it.
       - name: Use persistent cargo target dir (self-hosted)
         if: runner.environment == 'self-hosted'
         run: |
@@ -373,7 +375,7 @@ jobs:
         if: runner.environment == 'github-hosted'
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf mold
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf mold
 
       # Runs smoke:: and all unit/lib tests in a single cargo invocation.
       # Avoids compiling the 0-test `GitLane` bin harness or 0 runnable doc-tests;
@@ -421,7 +423,7 @@ jobs:
         if: runner.environment == 'github-hosted'
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf mold
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf mold
 
       - name: Rust Clippy
         working-directory: src-tauri
@@ -490,7 +492,7 @@ jobs:
         if: runner.environment == 'github-hosted'
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf mold
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf mold
 
       # `--lib --bins` lints the headless agent without its `tauri` dev-dependency
       # (90 crates instead of 319) and catches any desktop-only import in shared
