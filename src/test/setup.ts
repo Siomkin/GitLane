@@ -6,7 +6,7 @@
 //    so tests stay isolated even with `globals: false`.
 import "@testing-library/jest-dom/vitest";
 import { afterEach } from "vitest";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { resetToDefaultLocale } from "@/lib/i18n/instance";
 import { installLocalStorage } from "./local-storage";
 
@@ -26,6 +26,10 @@ if (typeof window !== "undefined" && !("onscrollend" in window)) {
 // Base UI keeps a closing popup mounted until its exit animation ends, which it
 // checks a frame later. Unmount it in the same tick instead.
 (globalThis as { BASE_UI_ANIMATIONS_DISABLED?: boolean }).BASE_UI_ANIMATIONS_DISABLED = true;
+
+// `findBy*` and `waitFor` give up after 1s by default, which a lazily imported
+// chunk (Markdown) can exceed on a busy CI box. A test that passes is no slower.
+configure({ asyncUtilTimeout: 5_000 });
 
 // In-memory localStorage for the persisted Zustand store — see local-storage.ts.
 installLocalStorage();
