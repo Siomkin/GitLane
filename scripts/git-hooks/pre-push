@@ -3,6 +3,9 @@
 # (typecheck, lint, coverage ratchet, fmt, clippy) show up before a PR run.
 # Install once per clone: `bun run hooks:install`. Skip once: `git push --no-verify`.
 # Full `cargo test` stays in CI: it takes minutes.
+#
+# The static gates run in parallel first, so a cheap failure stops the push before
+# the two slow lanes (coverage, clippy) start; those then run in parallel too.
 set -eu
 
 changed=""
@@ -19,22 +22,54 @@ $(git diff --name-only "$base" "$local_sha")"
 done
 
 has() { printf '%s\n' "$changed" | grep -Eq "$1"; }
-run() { printf '\npre-push: %s\n' "$*"; "$@"; }
 
 frontend='^(src/|scripts/(check-.*\.(mjs|ts)|coverage-baseline\.json|import-cycle-baseline\.json|oxlint-plugin-gitlane\.js)|index\.html|vite\.config\.ts|vitest\.config\.ts|oxlint\.config\.ts|tsconfig[^/]*\.json|package\.json|bun\.lock)'
 rust='^(src-tauri/|rust-toolchain)'
 
+logs=$(mktemp -d "${TMPDIR:-/tmp}/gitlane-pre-push.XXXXXX")
+trap 'rm -rf "$logs"' EXIT
+# Background jobs ignore Ctrl-C, so stop the whole process group explicitly.
+trap 'rm -rf "$logs"; trap - TERM; kill 0' INT TERM
+
+pids=""
+n=0
+# Start a shell command in the background; its output shows only if it fails.
+spawn() {
+  printf 'pre-push: %s\n' "$1"
+  n=$((n + 1))
+  printf 'pre-push: FAILED %s\n' "$1" >"$logs/$n"
+  sh -c "$1" >>"$logs/$n" 2>&1 &
+  pids="$pids $!:$n"
+}
+# Wait for every spawned command; fail if any of them did.
+wait_all() {
+  failed=0
+  for job in $pids; do
+    wait "${job%:*}" && continue
+    failed=1
+    cat "$logs/${job#*:}" >&2
+  done
+  pids=""
+  return "$failed"
+}
+
 if has "$frontend"; then
-  run bun check
-  run bun run lint
-  run bun run cycles
-  run bun run test:coverage
-  run bun run coverage
+  spawn 'bun check'
+  spawn 'bun run lint'
+  spawn 'bun run cycles'
 fi
 if has "$frontend" || has "$rust" || has '^scripts/file-size-baseline'; then
-  run bun run sizes
+  spawn 'bun run sizes'
 fi
 if has "$rust"; then
-  (cd src-tauri && run cargo fmt --all -- --check)
-  (cd src-tauri && run cargo clippy --all-targets --all-features -- -D warnings)
+  spawn 'cd src-tauri && cargo fmt --all -- --check'
 fi
+wait_all
+
+if has "$frontend"; then
+  spawn 'bun run test:coverage && bun run coverage'
+fi
+if has "$rust"; then
+  spawn 'cd src-tauri && cargo clippy --all-targets --all-features -- -D warnings'
+fi
+wait_all
