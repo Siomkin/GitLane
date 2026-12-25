@@ -114,6 +114,8 @@ jobs:
               - 'tsconfig*.json'
               - 'package.json'
               - 'bun.lock'
+              - 'scripts/check-coverage.mjs'
+              - 'scripts/merge-coverage.mjs'
               - '.github/workflows/ci.yml'
             rust:
               - 'src-tauri/**'
@@ -291,16 +293,15 @@ jobs:
       - name: Enforce the file-size ratchet
         run: node scripts/check-file-sizes.mjs
 
-  # PRs + latest: fast frontend gate when frontend/package/CI inputs changed.
-  frontend:
-    name: Frontend (typecheck + build + tests)
+  # PRs + latest: lightweight frontend checks (lint, import cycles, typecheck +
+  # vite build) run on the light runner in parallel with the 2-way sharded Vitest
+  # suite on `heavy-runner`. Preserves the `changes` trust policy for all jobs.
+  frontend-checks:
+    name: Frontend checks (lint + cycles + build)
     needs: changes
     if: needs.changes.outputs.frontend == 'true'
-    # Runner policy is decided once in `changes` — see the comment there.
-    runs-on: ${{ fromJSON(needs.changes.outputs.heavy-runner) }}
-    # ~1 min on the heavy runners, ~2 min GitHub-hosted. The VPS, at 4 cores,
-    # took 3–6 min and concurrent PR runs there pushed a clean suite past 15.
-    timeout-minutes: 25
+    runs-on: ${{ fromJSON(needs.changes.outputs.runner) }}
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -310,8 +311,25 @@ jobs:
         with:
           bun-version: "1.5.0"
 
+      - name: Restore Bun install cache (github-hosted fallback)
+        id: bun-cache
+        if: runner.environment == 'github-hosted'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-linux-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            bun-linux-
+
       - name: Install dependencies
         run: bun install --frozen-lockfile
+
+      - name: Save Bun install cache (github-hosted fallback)
+        if: runner.environment == 'github-hosted' && github.event_name == 'push' && github.ref == 'refs/heads/latest' && steps.bun-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-linux-${{ hashFiles('bun.lock') }}
 
       - name: Lint (oxlint — architecture import boundaries)
         run: bun run lint
@@ -324,9 +342,96 @@ jobs:
       - name: Build frontend (bun check + vite build)
         run: bun run build
 
-      # Coverage adds ~15% to the suite (measured locally: 24.8s -> 28.6s).
-      - name: Frontend tests (with coverage)
-        run: bun run test:coverage
+  # 2-way sharded Vitest suite with V8 coverage on `heavy-runner`. Splitting
+  # across two processes eliminates single-process V8 Inspector contention under
+  # `--coverage` on the 20-core runners (and doubles concurrency on hosted forks);
+  # `frontend` below merges both Istanbul reports and enforces the ratchet.
+  frontend-tests:
+    name: Frontend tests (${{ matrix.shard }}/2)
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    runs-on: ${{ fromJSON(needs.changes.outputs.heavy-runner) }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: "1.5.0"
+
+      - name: Restore Bun install cache (github-hosted fallback)
+        if: runner.environment == 'github-hosted'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-linux-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            bun-linux-
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Frontend tests (shard ${{ matrix.shard }}/2 with coverage)
+        run: bunx vitest run --coverage --coverage.reporter=json --shard=${{ matrix.shard }}/2
+
+      - name: Upload shard coverage
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: frontend-coverage-${{ matrix.shard }}
+          path: coverage/coverage-final.json
+          retention-days: 1
+          if-no-files-found: error
+
+  # Required status check in the "Protect release branches" ruleset: verifies
+  # `frontend-checks` and both `frontend-tests` shards passed, then merges the
+  # sharded coverage reports and enforces `scripts/check-coverage.mjs`.
+  frontend:
+    name: Frontend (typecheck + build + tests)
+    needs: [changes, frontend-checks, frontend-tests]
+    if: ${{ always() && needs.changes.outputs.frontend == 'true' }}
+    runs-on: ${{ fromJSON(needs.changes.outputs.runner) }}
+    timeout-minutes: 5
+    steps:
+      - name: Verify frontend checks and test shards passed
+        if: ${{ needs.frontend-checks.result != 'success' || needs.frontend-tests.result != 'success' }}
+        run: |
+          echo "::error::Frontend gate failed: frontend-checks=${{ needs.frontend-checks.result }}, frontend-tests=${{ needs.frontend-tests.result }}"
+          exit 1
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: "1.5.0"
+
+      - name: Restore Bun install cache (github-hosted fallback)
+        if: runner.environment == 'github-hosted'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-linux-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            bun-linux-
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Download shard coverage reports
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: frontend-coverage-*
+          path: coverage-shards
+
+      - name: Merge sharded coverage reports
+        run: node scripts/merge-coverage.mjs coverage-shards/*/coverage-final.json
 
       # Per-file line-coverage ratchet: fails when a file drops below its
       # baseline or a new file is under the floor (scripts/check-coverage.mjs).
