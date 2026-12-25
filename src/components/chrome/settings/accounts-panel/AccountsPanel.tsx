@@ -8,21 +8,19 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
-import { supportsPullRequests, supportsPullRequestsViaForgeAuth } from "@/lib/remotes/forgeHelp";
 import { useAccounts } from "@/store/accounts";
 import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
-import { remoteProviderFromOverride } from "@/lib/remotes/remoteForge";
-import { credentialScopePath, detectRemoteUrl, forgeAuthProviderFor, type RemoteProvider } from "@/lib/remotes/remotes";
-import { PROVIDERS, VISIBLE_PROVIDER_KEYS, type ProviderKey } from "./providers";
+import { buildProviderSections } from "./accountsPanelModel";
+import { PROVIDERS, type ProviderKey } from "./providers";
 import { ConnectedAccountCard } from "./ConnectedAccountCard";
 import { ConnectedForgeCard } from "./ConnectedForgeCard";
 import { KeychainAccountCard } from "./KeychainAccountCard";
-import { ProviderSection, type Capability } from "./ProviderSection";
+import { ProviderSection } from "./ProviderSection";
 import { ProviderPicker } from "./ProviderPicker";
 import { ProviderConnect } from "./provider-connect";
 import type { AccountsConnectPrefill, AccountsConnectReason } from "@/store/ui";
-import { TransportCredentialCard, type TransportCredentialAccount } from "./TransportCredentialCard";
+import { TransportCredentialCard } from "./TransportCredentialCard";
 
 type View =
   | { k: "list" }
@@ -33,36 +31,6 @@ type View =
       reason?: AccountsConnectReason | null;
       prefill?: AccountsConnectPrefill | null;
     };
-
-function providerKeyForRemote(provider: RemoteProvider): ProviderKey | null {
-  const key = provider === "github" ? "github" : forgeAuthProviderFor(provider);
-  return key && VISIBLE_PROVIDER_KEYS.includes(key) ? key : null;
-}
-
-function repoTransportCredentials(remotes: ReturnType<typeof useRepo.getState>["remotes"]): TransportCredentialAccount[] {
-  const seen = new Set<string>();
-  const credentials: TransportCredentialAccount[] = [];
-  for (const remote of remotes) {
-    const info = detectRemoteUrl(remote.pushUrl || remote.fetchUrl);
-    const effectiveProvider = remoteProviderFromOverride(remote.forgeOverride) ?? info.provider;
-    const provider = providerKeyForRemote(effectiveProvider);
-    if (!provider || !info.user || !info.credentialHost) continue;
-    const credentialPath = credentialScopePath({ ...info, provider: effectiveProvider });
-    // Azure helper entries are path-scoped, so two repos on dev.azure.com with
-    // the same username remain independently updateable/forgettable.
-    const key = `${provider}\u0000${info.credentialHost}\u0000${credentialPath ?? ""}\u0000${info.user}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    credentials.push({
-      provider,
-      credentialHost: info.credentialHost,
-      credentialPath,
-      login: info.user,
-      remoteName: remote.name,
-    });
-  }
-  return credentials;
-}
 
 export function AccountsPanel() {
   const { t } = useTranslation("settings");
@@ -106,79 +74,14 @@ export function AccountsPanel() {
     void reconcileProviderTokens();
   };
 
-  const connectedForges = forgeAuth.filter((f) => f.authenticated === true);
-  const keychainAccounts = Object.values(providerTokens);
-  const transportCredentials = repoTransportCredentials(remotes);
   const forgeAccountsLoadingSet = new Set(forgeAccountsLoading);
 
-  // Group every connection under its provider so a row's provider is obvious from
-  // the section header (GL-141), and only surface the providers in the picker —
-  // a stray CLI sign-in on another forge is simply not shown here.
-  const providerSections = VISIBLE_PROVIDER_KEYS.map((provider) => {
-    const ghAccounts = provider === "github" ? accounts : [];
-    const forges = provider === "github" ? [] : connectedForges.filter((f) => f.provider === provider);
-    const tokens = keychainAccounts.filter((t) => t.provider === provider);
-    const helpers = transportCredentials.filter((credential) => {
-      if (credential.provider !== provider) return false;
-      const login = credential.login.toLowerCase();
-      if (
-        provider === "github" &&
-        ghAccounts.some(
-          (account) =>
-            account.login.toLowerCase() === login &&
-            (credential.credentialHost === account.host.toLowerCase() ||
-              credential.credentialHost.endsWith(`.${account.host.toLowerCase()}`)),
-        )
-      ) {
-        return false;
-      }
-      if (
-        forges.some(
-          (status) => status.account?.username.toLowerCase() === login && status.authenticated === true,
-        )
-      ) {
-        return false;
-      }
-      return !tokens.some(
-        (token) =>
-          token.credentialHost.toLowerCase() === credential.credentialHost &&
-          (token.transportUsername ?? token.login).toLowerCase() === login,
-      );
-    });
-    if (ghAccounts.length + forges.length + tokens.length + helpers.length === 0) return null;
-
-    // Section-level capability, derived from the members (no repo scope): gh does
-    // PRs, as does a GitHub keychain token; GitLab does MRs once glab is signed in or a token is stored; Bitbucket
-    // does PRs only with a stored keychain token, else it is transport-only.
-    let capability: Capability = null;
-    if (provider === "github") {
-      // A keychain token serves PRs too: gh runs with it instead of a gh login.
-      capability = ghAccounts.some((a) => a.healthy) || tokens.length > 0
-        ? { label: t("accounts.capabilities.pullRequests"), tone: "pr" }
-        : helpers.length > 0
-          ? { label: t("accounts.capabilities.transportOnly"), tone: "muted" }
-        : { label: t("accounts.capabilities.needsReauth"), tone: "warn" };
-    } else if (supportsPullRequests(provider)) {
-      const prReady = (supportsPullRequestsViaForgeAuth(provider) && forges.length > 0) || tokens.length > 0;
-      capability = prReady
-        ? {
-            label: t(
-              provider === "gitlab"
-                ? "accounts.capabilities.mergeRequests"
-                : "accounts.capabilities.pullRequests",
-            ),
-            tone: "pr",
-          }
-        : helpers.length > 0
-          ? { label: t("accounts.capabilities.transportOnly"), tone: "muted" }
-          : { label: t("accounts.capabilities.signInOnly"), tone: "muted" };
-    } else {
-      capability = { label: t("accounts.capabilities.transportOnly"), tone: "muted" };
-    }
-
-    return { provider, capability, ghAccounts, forges, tokens, helpers };
-  }).filter((s): s is NonNullable<typeof s> => s !== null);
-
+  const providerSections = buildProviderSections({
+    accounts,
+    forgeAuth,
+    tokens: Object.values(providerTokens),
+    remotes,
+  });
   const hasConnections = providerSections.length > 0;
 
   return (

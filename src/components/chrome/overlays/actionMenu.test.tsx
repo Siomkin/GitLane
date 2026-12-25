@@ -369,6 +369,21 @@ describe("ActionMenu", () => {
     expect(checkoutBranch).not.toHaveBeenCalled();
   });
 
+  it("starts collapsed when a new drop replaces a menu whose reset was expanded", () => {
+    useRepo.setState({
+      summary: localSummary,
+      branches: [localBranch("feature"), localBranch("main")],
+    });
+    openActionMenu("feature", "main");
+    render(<ActionMenu />);
+    expandReset();
+
+    act(() => openActionMenu("feature", "main"));
+
+    expect(screen.getByRole("menuitem", { name: /Reset feature to main/ })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Soft — keep changes staged" })).not.toBeInTheDocument();
+  });
+
   it("expands the reset verb into the right-click submenu's three modes and collapses on re-click", () => {
     useRepo.setState({
       summary: localSummary,
