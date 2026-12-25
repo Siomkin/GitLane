@@ -25,6 +25,6 @@ GitLane already previews destructive impact before running reset, branch delete,
 
 ## Secrets, Auth & IPC Risk
 
-- No credentials, tokens, or network calls are involved; `git merge-tree` operates purely on local repository objects.
+- No credentials, tokens, or network calls are involved; `git merge-tree` runs with every transport refused, so it uses only objects already present locally.
 - Remote-capable: classify `preview_merge_conflicts` in `src-tauri/src/agent/dispatch.rs` so SSH-hosted repositories preview conflicts on the host without transferring blobs.
 - Existing pattern to mirror: `src-tauri/src/git/write/preview` / `src-tauri/src/git/types/preview.rs` and `src/components/chrome/overlays/menus/action-menu/DropActionRow.tsx`.

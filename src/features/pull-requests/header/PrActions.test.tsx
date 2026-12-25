@@ -29,6 +29,7 @@ function openPr(over: Partial<PrDetail> = {}): PrDetail {
     draft: false,
     title: "feat: thing",
     branch: "feat/thing",
+    headOid: "",
     base: "develop",
     author,
     age: "2h",

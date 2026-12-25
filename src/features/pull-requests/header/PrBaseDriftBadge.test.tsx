@@ -11,7 +11,7 @@ import { useRepo } from "@/store/repo";
 import { useUi } from "@/store/ui";
 import { PrBaseDriftBadge } from "./PrBaseDriftBadge";
 
-const pr = { num: 7, state: "open", branch: "feat", base: "main" } as PrSummary;
+const pr = { num: 7, state: "open", branch: "feat", headOid: "f1", base: "main" } as PrSummary;
 const mergeInto = vi.fn().mockResolvedValue("");
 const branch = (name: string, target: string) => ({
   name,
@@ -72,6 +72,13 @@ describe("PrBaseDriftBadge", () => {
     expect(screen.getByText("a.ts")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Merge & resolve" }));
     expect(mergeInto).toHaveBeenCalledWith("main", "feat");
+  });
+
+  it("asks nothing about a local branch that only shares the PR's name", async () => {
+    useRepo.setState({ branches: [branch("main", "m1"), branch("feat", "mine")] });
+    const { container } = await show({ conflicts });
+    expect(container).toBeEmptyDOMElement();
+    expect(invokeMock).not.toHaveBeenCalledWith("preview_merge_conflicts", expect.anything());
   });
 
   it("asks before checking out a PR branch that isn't current", async () => {

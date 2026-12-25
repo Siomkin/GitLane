@@ -13,14 +13,14 @@ use crate::num::u64_from_usize;
 
 // `mergeable` rides the same GraphQL query (no extra round-trip); GitHub may
 // report "UNKNOWN" until it computes mergeability, which the frontend tolerates.
-const PR_LIST_FIELDS: &str = "number,title,state,headRefName,baseRefName,author,createdAt,additions,deletions,changedFiles,isDraft,url,mergeable";
+const PR_LIST_FIELDS: &str = "number,title,state,headRefName,headRefOid,baseRefName,author,createdAt,additions,deletions,changedFiles,isDraft,url,mergeable";
 
 // `statusCheckRollup` is deliberately excluded — it's the slowest field (extra
 // API round-trips) and is fetched lazily via `pr_checks` only when needed.
 // `commits` is loaded here for a fast first paint of the Commits tab, but it is
 // capped by GitHub's projection limit and has no signature data — so the tab
 // replaces it with the full, verified, paginated list from [`pr_commits`].
-const PR_VIEW_FIELDS: &str = "number,title,state,headRefName,baseRefName,author,createdAt,additions,deletions,changedFiles,isDraft,url,body,comments,files,mergeable,reviewRequests,reviews,assignees,labels,milestone,commits";
+const PR_VIEW_FIELDS: &str = "number,title,state,headRefName,headRefOid,baseRefName,author,createdAt,additions,deletions,changedFiles,isDraft,url,body,comments,files,mergeable,reviewRequests,reviews,assignees,labels,milestone,commits";
 
 /// List pull requests (all states, most recent [`PR_LIST_LIMIT`]) for the repo at `workdir`.
 pub fn list_prs(
@@ -53,6 +53,7 @@ pub fn list_prs(
             title: p.title,
             state: p.state.into(),
             head_ref: p.head_ref_name,
+            head_oid: p.head_ref_oid,
             base_ref: p.base_ref_name,
             author: p.author.into_author(),
             created_at: p.created_at,
@@ -107,6 +108,7 @@ pub fn pr_detail(
         title: p.title,
         state: p.state.into(),
         head_ref: p.head_ref_name,
+        head_oid: p.head_ref_oid,
         base_ref: p.base_ref_name,
         author: p.author.into_author(),
         created_at: p.created_at,
@@ -183,17 +185,20 @@ mod tests {
     use super::*;
 
     #[test]
-    fn list_and_detail_report_the_same_url() {
+    fn list_and_detail_report_the_same_url_and_head() {
         for fields in [PR_LIST_FIELDS, PR_VIEW_FIELDS] {
             assert!(fields.split(',').any(|field| field == "url"));
+            assert!(fields.split(',').any(|field| field == "headRefOid"));
         }
         let json = r#"{
-            "number": 7, "title": "T", "state": "OPEN", "headRefName": "s", "baseRefName": "t",
+            "number": 7, "title": "T", "state": "OPEN", "headRefName": "s", "headRefOid": "abc123", "baseRefName": "t",
             "author": {"login": "ada"}, "createdAt": "", "additions": 0, "deletions": 0,
             "changedFiles": 0, "isDraft": false, "url": "https://github.com/acme/app/pull/7"
         }"#;
         let summary: GhPrSummary = serde_json::from_str(json).unwrap();
         let detail: GhPrDetail = serde_json::from_str(json).unwrap();
         assert_eq!(summary.url, detail.url);
+        assert_eq!(summary.head_ref_oid, "abc123");
+        assert_eq!(detail.head_ref_oid, "abc123");
     }
 }

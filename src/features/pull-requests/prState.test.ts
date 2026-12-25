@@ -9,6 +9,7 @@ const summary = (state: string): PullRequestSummary => ({
   title: "t",
   state,
   headRef: "h",
+  headOid: "",
   baseRef: "b",
   author: { login: "a", name: "A" },
   createdAt: "2026-01-01T00:00:00Z",

@@ -2,12 +2,15 @@
 
 ## Engine Choice
 
-- **Git CLI (read-only dry-run):** Shell out to `git merge-tree --write-tree --name-only --no-messages -z <ours_oid> <theirs_oid>` via the existing audited `run_git_stdout_raw_allow_exit_codes` helper inside `blocking(move || …)`. Do not use `libgit2` merge-tree because real `git` honors `.gitattributes` merge drivers and `ort` rename detection identically to the real merge.
+- **Git CLI (read-only dry-run):** Shell out to `git merge-tree --write-tree --name-only --no-messages -z <ours_oid> <theirs_oid>` via the existing audited `run_git_stdout_raw_allow_exit_codes` helper inside `blocking(move || …)`. Do not use `libgit2` merge-tree because real `git` honors merge attributes and `ort` rename detection the way the real merge does.
 - Resolve `<ours>` and `<theirs>` to full commit OIDs first (via `git2::Repository::revparse_single` or `git rev-parse --verify`).
 - Exit code `0` means clean merge (`conflicts: []`). Exit code `1` means conflicts; parse the NUL-delimited stdout (`<tree_oid>\0<path1>\0<path2>\0`), then read each conflicted blob from `<tree_oid>:<path>` via `libgit2` (opening `git2::Repository` once inside the blocking closure) to count opening markers labelled with `<ours_oid>`. The label check skips markers already committed in the file and works with any `conflict-marker-size`. Any other exit status (Git < 2.38 unknown option, unrelated histories) returns `available: false`.
+- Attributes come from the merge target via `git --attr-source=<ours_oid>`, not from whatever worktree is open. Git before 2.41 lacks the flag, so there the preview is available only while the target is checked out.
+- Every transport is refused (`GIT_ALLOW_PROTOCOL=none`), so a partial clone reports an unavailable preview instead of downloading blobs.
+- The preview is unavailable when any custom merge driver (`merge.<name>.driver`) is configured, because a driver is an arbitrary command that may write to the worktree, or when `branch.<target>.mergeOptions` sets a strategy, which `merge-tree` does not read.
 - `merge-tree` writes the merged objects, unreferenced, to the object database; the watcher already treats object-only writes as no change, and `git gc` collects them.
 - **Bound:** at most 200 conflicted paths are returned, with `truncated` set when more exist.
-- **Caching:** Small bounded in-memory cache (16 entries) keyed by `(canonical_repo_path, ours_oid, theirs_oid)` inside the impl module; commit OIDs are immutable. Unavailable results are not cached. Editing merge attributes or drivers while an entry is cached can leave it out of date until it is evicted.
+- **Caching:** Small bounded in-memory cache (16 entries) keyed by `(canonical_repo_path, ours_oid, theirs_oid)` inside the impl module; commit OIDs are immutable. Unavailable results are not cached, and driver and merge-option config is read before the cache. Editing `info/attributes` or other merge config while an entry is cached can leave it out of date until it is evicted.
 
 ## Four-Layer IPC Contract + Remote Classification
 
@@ -22,7 +25,7 @@
 - **No new Zustand store:** Keep request state local to a focused hook `useMergeConflictPreview(repoPath, ours, theirs)` in `src/hooks/` with cancellation/stale-request guards (matching existing `useActionMenu` / preview dialog patterns).
 - **UI integration:**
   - Extend `src/components/chrome/overlays/menus/action-menu/` with a small `MergeConflictPreviewPanel.tsx` rendered below the merge `DropActionRow` when a branch-on-branch drop opens the menu.
-  - Extend `src/features/pull-requests/header/` with `PrBaseDriftBadge.tsx` displaying commits-behind and expandable conflict preview when the local repo has both refs. The base is the PR remote's tracking ref when present, else the local branch (`prBaseMerge.ts`).
+  - Extend `src/features/pull-requests/header/` with `PrBaseDriftBadge.tsx` displaying commits-behind and expandable conflict preview when the local repo has both refs and the local PR branch is at the PR's head commit (`headOid`, reported by every forge; abbreviated on Bitbucket). A shared branch name alone could be a fork's, and an outdated local branch would report conflicts the PR already resolved. The base is the PR remote's tracking ref when present, else the local branch (`prBaseMerge.ts`).
   - Share the pill and file list from `src/components/chrome/merge-preview/`. The menu's file list starts collapsed so the rows below do not move under the pointer.
 - **Size ceiling:** Keep new files under 180 lines; avoid growing `ActionMenu.tsx` or `PrHeader.tsx` past 250 lines by extracting the preview subcomponents and hook.
 

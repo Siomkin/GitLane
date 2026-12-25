@@ -114,6 +114,8 @@ export const pullRequestSummarySchema = z.object({
   title: z.string(),
   state: prStateRawSchema,
   headRef: z.string(),
+  /** Head commit as the forge reports it: abbreviated on Bitbucket, "" when unknown. */
+  headOid: z.string(),
   baseRef: z.string(),
   author: prAuthorSchema,
   createdAt: z.string(), // ISO-8601

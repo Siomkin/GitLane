@@ -2,7 +2,7 @@
 
 ### Requirement: PR detail header previews base-branch merge conflicts
 
-When a pull request's local base ref is ahead of the checked-out PR head, GitLane SHALL show how many commits the base is ahead and whether merging the base into the PR branch would conflict, without altering the working tree.
+When the local branch named by a pull request is at the pull request's head commit and the base is ahead of it, GitLane SHALL show how many commits the base is ahead and whether merging the base into the PR branch would conflict, without altering the working tree.
 
 #### Scenario: Base branch is ahead with conflicts
 - **GIVEN** an open PR whose base branch has 4 new commits that conflict in 2 files
@@ -14,3 +14,8 @@ When a pull request's local base ref is ahead of the checked-out PR head, GitLan
 - **GIVEN** an open PR whose base branch has new commits with no conflicting changes
 - **WHEN** the user views the PR detail header
 - **THEN** no conflict warning appears
+
+#### Scenario: Local branch is not the PR's head
+- **GIVEN** a fork's PR whose branch shares its name with an unrelated local branch, or a local PR branch that is behind the pushed one
+- **WHEN** the user views the PR detail header
+- **THEN** no conflict preview or merge action is shown for that local branch

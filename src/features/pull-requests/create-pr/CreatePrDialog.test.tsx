@@ -678,6 +678,7 @@ describe("CreatePrDialog stack targeting", () => {
       title: "Restore scroll position",
       state: "OPEN",
       headRef: "fix/scroll",
+      headOid: "",
       baseRef: "develop",
       author: { login: "octocat", name: "Octo Cat" },
       createdAt: new Date().toISOString(),

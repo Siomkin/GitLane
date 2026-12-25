@@ -135,8 +135,9 @@ pub struct DiscardAllPreview {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MergeConflictPreview {
-    /// False when this Git cannot run the dry run (older than 2.38) or refused
-    /// this pair. `conflicts` is then empty without meaning a clean merge.
+    /// False when git could not run the dry run, or config means its answer
+    /// would not match the merge. `conflicts` is then empty without meaning a
+    /// clean merge.
     pub available: bool,
     pub ours_oid: String,
     pub theirs_oid: String,

@@ -19,6 +19,7 @@ function makeSummary(over: Partial<PullRequestSummary> = {}): PullRequestSummary
     title: "t",
     state: "OPEN",
     headRef: "feat",
+    headOid: "",
     baseRef: "main",
     author: { login: "alexsmith", name: "Alex Smith" },
     createdAt: ISO,

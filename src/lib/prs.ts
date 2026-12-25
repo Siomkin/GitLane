@@ -98,6 +98,9 @@ export interface PrSummary {
   draft: boolean;
   title: string;
   branch: string;
+  /** Head commit as the forge reports it: abbreviated on Bitbucket, "" when
+   * unknown. `branch` alone can name an unrelated local branch. */
+  headOid: string;
   base: string;
   author: PrAuthor;
   age: string;
@@ -275,6 +278,7 @@ export function summaryToPr(s: PullRequestSummary): PrSummary {
     draft: s.isDraft,
     title: s.title,
     branch: s.headRef,
+    headOid: s.headOid,
     base: s.baseRef,
     author: uiAuthor(s.author),
     age: relativeAge(s.createdAt),

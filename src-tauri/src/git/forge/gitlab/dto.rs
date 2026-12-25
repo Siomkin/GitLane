@@ -83,6 +83,9 @@ pub struct GitlabMr {
     pub state: String,
     #[serde(default)]
     pub source_branch: String,
+    /// Head commit of the source branch; null while GitLab prepares the MR.
+    #[serde(default)]
+    pub sha: Option<String>,
     #[serde(default)]
     pub target_branch: String,
     #[serde(default)]
@@ -141,6 +144,7 @@ impl GitlabMr {
                 self.merge_status.as_deref(),
             ),
             head_ref: self.source_branch.clone(),
+            head_oid: self.sha.clone().unwrap_or_default(),
             base_ref: self.target_branch.clone(),
             author: self.author_or_default(),
             created_at: self.created_at.clone(),
@@ -171,6 +175,7 @@ impl GitlabMr {
                 self.merge_status.as_deref(),
             ),
             head_ref: self.source_branch.clone(),
+            head_oid: self.sha.clone().unwrap_or_default(),
             base_ref: self.target_branch.clone(),
             author: self.author_or_default(),
             created_at: self.created_at.clone(),
@@ -350,7 +355,7 @@ mod tests {
             "iid": 7,
             "title": "Add feature",
             "state": "opened",
-            "source_branch": "feat",
+            "source_branch": "feat", "sha": "abc123",
             "target_branch": "main",
             "author": {"username": "ada", "name": "Ada L."},
             "created_at": "2026-07-01T10:00:00Z",
@@ -364,6 +369,7 @@ mod tests {
         assert_eq!(summary.number, 7);
         assert_eq!(summary.state, PrState::Open);
         assert_eq!(summary.head_ref, "feat");
+        assert_eq!(summary.head_oid, "abc123");
         assert_eq!(summary.base_ref, "main");
         assert_eq!(summary.author.login, "ada");
         assert_eq!(summary.author.name, "Ada L.");

@@ -30,3 +30,9 @@ When previewing a merge between two commit-ish refs, GitLane SHALL compute wheth
 - **GIVEN** a merge that would conflict in more than 200 files
 - **WHEN** the merge preview runs
 - **THEN** the first 200 paths are listed and the indicator shows the count as a floor (`200+ files`)
+
+#### Scenario: Preview cannot match the real merge
+- **GIVEN** a repository with a custom merge driver, a merge strategy configured for the target branch, or a partial clone missing the needed blobs
+- **WHEN** the merge preview runs
+- **THEN** GitLane returns an unavailable preview state without running the driver or contacting a remote
+- **AND** the merge action stays usable

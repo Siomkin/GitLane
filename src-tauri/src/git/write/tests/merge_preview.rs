@@ -4,6 +4,11 @@
 use super::super::merge_preview::{MAX_PREVIEW_FILES, cached, preview_merge_conflicts};
 use super::support::*;
 
+/// Both sides rewrite `a`, so an unconfigured dry run reports one conflict.
+fn conflicting(tag: &str) -> TempRepo {
+    diverged(tag, &[("a", b"1\n")], &[("a", b"m\n")], &[("a", b"f\n")])
+}
+
 /// `main` and `feature` diverge from one commit holding `base`.
 fn diverged(
     tag: &str,
@@ -176,4 +181,66 @@ fn the_file_list_is_capped_and_says_so() {
     let preview = preview_merge_conflicts(dir.path(), "main", "feature").unwrap();
     assert_eq!(preview.conflicts.len(), MAX_PREVIEW_FILES);
     assert!(preview.truncated);
+}
+
+#[test]
+fn the_target_branch_supplies_the_merge_attributes() {
+    let dir = diverged(
+        "merge-preview-attributes",
+        &[("a", b"1\n")],
+        &[("a", b"m\n"), (".gitattributes", b"a merge=union\n")],
+        &[("a", b"f\n")],
+    );
+    // The worktree has no `.gitattributes` now, but merging into `main` will.
+    dir.git_ok(&["checkout", "-q", "feature"]);
+    let preview = preview_merge_conflicts(dir.path(), "main", "feature").unwrap();
+    // Git before 2.41 cannot read them from a commit and must say so.
+    assert!(!preview.available || preview.conflicts.is_empty());
+}
+
+#[test]
+fn a_custom_merge_driver_is_never_run() {
+    let dir = conflicting("merge-preview-driver");
+    dir.git_ok(&[
+        "config",
+        "merge.regen.driver",
+        "echo ran > driver-ran; exit 1",
+    ]);
+    std::fs::write(dir.0.join(".git/info/attributes"), "a merge=regen\n").unwrap();
+    let preview = preview_merge_conflicts(dir.path(), "main", "feature").unwrap();
+    assert!(!preview.available);
+    assert!(!dir.0.join("driver-ran").exists());
+}
+
+#[test]
+fn a_strategy_configured_for_the_target_makes_the_preview_unavailable() {
+    let dir = conflicting("merge-preview-options");
+    let available = || {
+        preview_merge_conflicts(dir.path(), "main", "feature")
+            .unwrap()
+            .available
+    };
+    dir.git_ok(&["config", "branch.main.mergeOptions", "--no-ff"]);
+    dir.git_ok(&["config", "branch.feature.mergeOptions", "-X ours"]);
+    assert!(available());
+    // The answer above is cached; the new config must still win.
+    dir.git_ok(&["config", "branch.main.mergeOptions", "--no-ff -X ours"]);
+    assert!(!available());
+}
+
+#[test]
+fn a_partial_clone_is_not_completed_over_the_network() {
+    let source = conflicting("merge-preview-partial-source");
+    source.git_ok(&["config", "uploadpack.allowFilter", "true"]);
+    let clone = TempRepo::new("merge-preview-partial-clone");
+    let url = format!("file://{}", source.path());
+    clone.git_ok(&["init", "-q"]);
+    clone.git_ok(&["remote", "add", "origin", &url]);
+    clone.git_ok(&["fetch", "-q", "--filter=blob:none", "origin"]);
+    let preview = preview_merge_conflicts(clone.path(), "origin/main", "origin/feature").unwrap();
+    assert!(!preview.available);
+    let odb = git2::Repository::open(&clone.0).unwrap();
+    let main = odb.revparse_single("origin/main").unwrap();
+    let blob = main.peel_to_tree().unwrap().get_name("a").unwrap().id();
+    assert!(odb.find_blob(blob).is_err(), "the blob was downloaded");
 }

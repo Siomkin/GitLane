@@ -101,6 +101,15 @@ impl BitbucketUser {
 pub struct BitbucketEndpoint {
     #[serde(default)]
     pub branch: Option<BitbucketBranch>,
+    /// Null once the source repository is gone.
+    #[serde(default)]
+    pub commit: Option<BitbucketEndpointCommit>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct BitbucketEndpointCommit {
+    #[serde(default)]
+    pub hash: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -188,6 +197,14 @@ impl BitbucketPr {
             .unwrap_or_default()
     }
 
+    fn head_oid(&self) -> String {
+        self.source
+            .as_ref()
+            .and_then(|source| source.commit.as_ref())
+            .map(|commit| commit.hash.clone())
+            .unwrap_or_default()
+    }
+
     fn base_ref(&self) -> String {
         self.destination
             .as_ref()
@@ -222,6 +239,7 @@ impl BitbucketPr {
             // leave it empty (the UI treats "" as "unknown / not offered").
             mergeable: Mergeable::Unset,
             head_ref: self.head_ref(),
+            head_oid: self.head_oid(),
             base_ref: self.base_ref(),
             author: self.author_or_default(),
             created_at: self.created_on.clone(),
@@ -256,6 +274,7 @@ impl BitbucketPr {
             state: map_state(&self.state),
             mergeable: Mergeable::Unset,
             head_ref: self.head_ref(),
+            head_oid: self.head_oid(),
             base_ref: self.base_ref(),
             author: self.author_or_default(),
             created_at: self.created_on.clone(),
@@ -387,7 +406,7 @@ mod tests {
             "state": "OPEN",
             "draft": false,
             "created_on": "2026-07-01T10:00:00Z",
-            "source": {"branch": {"name": "feat"}},
+            "source": {"branch": {"name": "feat"}, "commit": {"hash": "abc123def456"}},
             "destination": {"branch": {"name": "main"}},
             "author": {"display_name": "Ada L.", "nickname": "ada", "account_id": "1:2"},
             "links": {"html": {"href": "https://bitbucket.org/team/app/pull-requests/7"}}
@@ -397,6 +416,7 @@ mod tests {
         assert_eq!(summary.number, 7);
         assert_eq!(summary.state, PrState::Open);
         assert_eq!(summary.head_ref, "feat");
+        assert_eq!(summary.head_oid, "abc123def456");
         assert_eq!(summary.base_ref, "main");
         assert_eq!(summary.author.login, "ada");
         assert_eq!(summary.author.name, "Ada L.");

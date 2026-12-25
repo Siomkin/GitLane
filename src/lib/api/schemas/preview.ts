@@ -83,8 +83,8 @@ export const mergePreviewFileSchema = z.object({
 });
 
 export const mergeConflictPreviewSchema = z.object({
-  /** False when git could not run the dry run (older than 2.38, unrelated
-   * histories). `conflicts` is then empty without meaning a clean merge. */
+  /** False when git could not run the dry run, or config means its answer would
+   * not match the merge. `conflicts` is then empty without meaning a clean merge. */
   available: z.boolean(),
   oursOid: z.string(),
   theirsOid: z.string(),
