@@ -32,14 +32,13 @@ impl Drop for LinkedDir {
 /// fresh linked worktree — the common starting point for the handoff tests.
 pub(in crate::git::write::tests) fn repo_with_feature_worktree(tag: &str) -> (TempRepo, LinkedDir) {
     let repo = TempRepo::new(tag);
-    repo.git_ok(&["init", "-q"]);
-    repo.git_ok(&["config", "user.name", "GitLane Test"]);
-    repo.git_ok(&["config", "user.email", "gitlane@example.test"]);
-    repo.git_ok(&["branch", "-M", "main"]);
-    std::fs::write(repo.0.join("file.txt"), "base\n").unwrap();
-    repo.git_ok(&["add", "file.txt"]);
-    repo.git_ok(&["commit", "-q", "-m", "initial"]);
-    repo.git_ok(&["branch", "feature"]);
+    {
+        let r = git2_init_configured(&repo.0, "main", "GitLane Test", "gitlane@example.test");
+        let oid = git2_commit_files(&r, &[("file.txt", b"base\n")], "initial");
+        let commit = r.find_commit(oid).expect("find initial commit");
+        r.branch("feature", &commit, false)
+            .expect("create feature branch");
+    }
 
     let linked = LinkedDir::new(tag);
     repo.git_ok(&["worktree", "add", "-q", linked.as_str(), "feature"]);
@@ -47,6 +46,11 @@ pub(in crate::git::write::tests) fn repo_with_feature_worktree(tag: &str) -> (Te
 }
 
 pub(in crate::git::write::tests) fn is_detached(dir: &std::path::Path) -> bool {
+    if let Ok(r) = git2::Repository::open(dir)
+        && let Ok(detached) = r.head_detached()
+    {
+        return detached;
+    }
     !git_at(dir, &["symbolic-ref", "--quiet", "HEAD"])
         .status
         .success()
@@ -91,17 +95,14 @@ pub(in crate::git::write::tests) fn repo_with_dirty_linked_worktree(
     tag: &str,
 ) -> (TempRepo, LinkedDir, PathBuf) {
     let repo = TempRepo::new(tag);
-    repo.git_ok(&["init", "-q"]);
-    repo.git_ok(&["config", "user.name", "GitLane Test"]);
-    repo.git_ok(&["config", "user.email", "gitlane@example.test"]);
-    std::fs::write(repo.0.join("a.txt"), "a\n").unwrap();
-    repo.git_ok(&["add", "."]);
-    repo.git_ok(&["commit", "-q", "-m", "init"]);
+    let r = git2_init_configured(&repo.0, "main", "GitLane Test", "gitlane@example.test");
+    git2_commit_files(&r, &[("a.txt", b"a\n")], "init");
+    drop(r);
 
     let linked = LinkedDir::new(tag);
     repo.git_ok(&["worktree", "add", "-q", "--detach", linked.as_str()]);
     let tracked = linked.0.join("a.txt");
-    std::fs::write(&tracked, "edited once\n").unwrap();
+    std::fs::write(&tracked, "edited once\n").expect("write dirty tracked file");
     (repo, linked, tracked)
 }
 
