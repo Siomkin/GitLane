@@ -66,7 +66,7 @@ jobs:
           echo "$online macOS runner(s) online."
 
   preflight:
-    name: Release preflight
+    name: Release preflight & draft
     needs: runner-check
     if: github.event_name != 'workflow_dispatch' || !inputs.manifest_only
     # Run preflight on the self-hosted Mac mini so a release fails before the
@@ -221,26 +221,13 @@ jobs:
       # now pure release-specific validation (tag shape, Cargo compatibility,
       # on-latest, signing secrets); the matrix legs do the real artifact build.
 
-  prepare-release:
-    name: Prepare private release draft
-    needs: preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          ref: ${{ needs.preflight.outputs.release_commit }}
-          fetch-depth: 0
-          persist-credentials: false
-
+      # Same checkout as the validation above, so no second job and full clone.
       - name: Create or validate the draft
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
-          TAG: ${{ needs.preflight.outputs.release_tag }}
-          COMMIT: ${{ needs.preflight.outputs.release_commit }}
+          TAG: ${{ steps.release-tag.outputs.release_tag }}
+          COMMIT: ${{ steps.release-commit.outputs.release_commit }}
         run: |
           # Version tags are protected from update/deletion by the repository's
           # active tag ruleset. Re-read the remote ref immediately before release
@@ -276,7 +263,7 @@ jobs:
 
   release-app:
     name: Release app (${{ matrix.name }})
-    needs: [preflight, prepare-release]
+    needs: preflight
     runs-on: ${{ matrix.runner }}
     environment: release
     timeout-minutes: 90
@@ -625,7 +612,7 @@ jobs:
   # signed with the updater key, which the app verifies before upload.
   release-agent:
     name: Release remote agent (${{ matrix.target }})
-    needs: [preflight, prepare-release]
+    needs: preflight
     runs-on: ${{ matrix.runner }}
     environment: release
     timeout-minutes: 45
