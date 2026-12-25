@@ -8,5 +8,6 @@ import { installLocalStorage } from "./local-storage";
 installLocalStorage();
 
 afterEach(() => {
+  localStorage.clear();
   resetToDefaultLocale();
 });

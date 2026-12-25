@@ -12,6 +12,7 @@
     "tauri": "tauri",
     "lint": "bun --bun oxlint",
     "test": "vitest run",
+    "test:changed": "vitest run --changed",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "bench:fixture": "bun scripts/generate-graph-fixture.ts",

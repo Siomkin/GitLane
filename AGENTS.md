@@ -20,7 +20,7 @@ bun run tauri dev             # launch app (first Rust build ~1 min); `bun run d
 bun run build                 # frontend only: bun check + vite build
 bun check                     # frontend typecheck (Bun TS 7; primary safety net)
 bun run lint                  # oxlint (enforces frontend layer & store import boundaries)
-bun run test                  # vitest (node + happy-dom); `test:watch` for watch; see src/test/README.md
+bun run test                  # vitest (node + happy-dom); `test:changed` for fast inner-loop; see src/test/README.md
 bun run sizes                 # file-size ceiling ratchet
 bun run cycles                # runtime import-cycle ratchet
 bun run coverage              # per-file line-coverage ratchet (after `bun run test:coverage`)
