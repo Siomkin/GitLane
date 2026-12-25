@@ -18,6 +18,25 @@ import {
 import { useCommitIdentity } from "./useCommitIdentity";
 import { useConventionalFields } from "./useConventionalFields";
 
+/** Capture the checkout on screen; the returned probe yields the live repo state
+ * while that same checkout is still current, else null. Both owner tokens are
+ * needed: a pending newer open invalidates the capture before its summary is
+ * published, while the published session closes same-path close/reopen ABA. */
+const captureCheckout = () => {
+  const summary = useRepo.getState().summary;
+  const repoSession = publishedRepoSession.current();
+  const intent = openIntent.current();
+  return () => {
+    const state = useRepo.getState();
+    return publishedRepoSession.isCurrent(repoSession) &&
+      openIntent.isCurrent(intent) &&
+      state.summary?.path === summary?.path &&
+      state.summary?.headBranch === summary?.headBranch
+      ? state
+      : null;
+  };
+};
+
 export function useCommitExecutionController() {
   const msg = useUi((state) => state.commitMsg);
   const setMsg = useUi((state) => state.setCommitMsg);
@@ -74,9 +93,9 @@ export function useCommitExecutionController() {
     void loadAgentMessages();
   }, [loadAgentMessages]);
 
-  useEffect(() => {
-    if (!model.canAmend) setAmend(false);
-  }, [model.canAmend]);
+  // Cleared, not just masked: amend must not re-arm when a branch is checked out
+  // again. During render, so a stale tick is never painted.
+  if (amend && !model.canAmend) setAmend(false);
 
   const doCommit = async (): Promise<boolean> => {
     if (!model.canCommit) return false;
@@ -114,19 +133,8 @@ export function useCommitExecutionController() {
     const repo = useRepo.getState();
     const repoPath = repo.summary?.path;
     const branch = repo.summary?.headBranch;
-    const repoSession = publishedRepoSession.current();
-    const intent = openIntent.current();
     if (!repoPath || !branch) return;
-
-    const sameCheckout = () => {
-      const state = useRepo.getState();
-      return publishedRepoSession.isCurrent(repoSession) &&
-        openIntent.isCurrent(intent) &&
-        state.summary?.path === repoPath &&
-        state.summary.headBranch === branch
-        ? state
-        : null;
-    };
+    const sameCheckout = captureCheckout();
     const finish = async (action: () => Promise<unknown>) => {
       try {
         await action();
@@ -166,23 +174,10 @@ export function useCommitExecutionController() {
   };
 
   /** Commit, then run `then` only if the same repo + branch are still checked
-   * out. Capture both owner tokens before the commit await: a pending newer
-   * open invalidates the chain before its summary is published, while the
-   * published session closes same-path close/reopen ABA. */
+   * out — captured before the commit await. */
   const commitThen = async (then: () => void) => {
-    const before = useRepo.getState().summary;
-    const repoSession = publishedRepoSession.current();
-    const intent = openIntent.current();
-    if (!(await doCommit())) return;
-    const after = useRepo.getState().summary;
-    if (
-      publishedRepoSession.isCurrent(repoSession) &&
-      openIntent.isCurrent(intent) &&
-      after?.path === before?.path &&
-      after?.headBranch === before?.headBranch
-    ) {
-      then();
-    }
+    const sameCheckout = captureCheckout();
+    if ((await doCommit()) && sameCheckout()) then();
   };
 
   const commitAndPush = () => commitThen(() => pushCurrentBranch());

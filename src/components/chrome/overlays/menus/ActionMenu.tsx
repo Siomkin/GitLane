@@ -50,11 +50,9 @@ export function ActionMenu() {
     targetToSource: false,
     sourceToTarget: false,
   });
-  const [resetOpen, setResetOpen] = useState(false);
-
-  useEffect(() => {
-    setResetOpen(false);
-  }, [menu]);
+  // Held as the menu it was expanded for, so a new menu always starts collapsed.
+  const [resetOpenFor, setResetOpenFor] = useState<typeof menu>(null);
+  const resetOpen = menu !== null && resetOpenFor === menu;
 
   useEffect(() => {
     setFf({ targetToSource: false, sourceToTarget: false });
@@ -130,7 +128,7 @@ export function ActionMenu() {
       t("menus.actionMenu.heldInWorktreeFull", { branch, worktree }),
     requestConfirm,
     act,
-    toggleReset: () => setResetOpen((open) => !open),
+    toggleReset: () => setResetOpenFor(resetOpen ? null : menu),
     mergeInto,
     fastForwardTo,
     rebaseOnto,

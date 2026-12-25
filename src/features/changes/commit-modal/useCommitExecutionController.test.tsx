@@ -168,6 +168,30 @@ describe("useCommitExecutionController", () => {
     expect(result.current.amend).toBe(false);
   });
 
+  it("does not re-arm amend when a branch is checked out again after a detached HEAD", () => {
+    const summary = useRepo.getState().summary!;
+    useRepo.setState({
+      graph: {
+        commits: [headCommit],
+        edges: [],
+        laneCount: 1,
+        wipLane: null,
+        head: headCommit.id,
+        truncated: false,
+      },
+    });
+    const { result } = renderHook(() => useCommitExecutionController());
+    act(() => result.current.toggleAmend());
+    expect(result.current.amend).toBe(true);
+
+    act(() => useRepo.setState({ summary: { ...summary, headBranch: null, detached: true } }));
+    expect(result.current.amend).toBe(false);
+    act(() => useRepo.setState({ summary }));
+
+    expect(result.current.canAmend).toBe(true);
+    expect(result.current.amend).toBe(false);
+  });
+
   it("clears the published commit draft but stops the push after a newer open intent", async () => {
     const commitGate = deferred<boolean>();
     const push = vi.fn(async () => {});
