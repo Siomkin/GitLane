@@ -97,36 +97,11 @@ jobs:
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
         run: echo "apple_signing=$([ -n "$APPLE_CERTIFICATE" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
 
-      # Keep setup logic in the workflow definition rather than a repository-local
-      # action from the checked-out build tree: historical release tags predate
-      # `.github/actions/setup-rust`. Those tags originally built on `stable`, while
-      # newer trees declare an exact channel in rust-toolchain.toml.
-      - name: Resolve release Rust toolchain
-        id: rust-toolchain
-        shell: bash
-        run: |
-          CHANNEL=stable
-          if [[ -f rust-toolchain.toml ]]; then
-            CHANNEL=$(awk -F'"' '/^channel =/ { print $2; exit }' rust-toolchain.toml)
-          fi
-          if [[ ! "$CHANNEL" =~ ^[0-9A-Za-z._+-]+$ ]]; then
-            echo "Invalid Rust channel in release tree."
-            exit 1
-          fi
-          echo "channel=$CHANNEL" >> "$GITHUB_OUTPUT"
-
-      - name: Install Rust ${{ steps.rust-toolchain.outputs.channel }}
-        uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4 # stable
-        with:
-          toolchain: ${{ steps.rust-toolchain.outputs.channel }}
-
-      # No Rust cache here: preflight compiles nothing (see the note at the end of
-      # this job), so restoring a target-dir archive was pure wasted minutes.
-
+      # Preflight compiles no Rust and imports no npm packages: it only needs
+      # bare `bun -e` for the u64 SemVer check below. Skipping Rust toolchain
+      # setup and `bun install` (~52s / 1.3 GB node_modules) frees the single
+      # self-hosted macOS runner sooner so the build matrix starts earlier.
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
 
       - name: Resolve release tag
         id: release-tag
@@ -670,6 +645,22 @@ jobs:
           VERSION="$version" perl -0777 -i -pe 's/^version = "[^"]+"/version = "$ENV{VERSION}"/m or die "no version line\n"' src-tauri/Cargo.toml
           grep -m1 '^version = ' src-tauri/Cargo.toml | grep -qx "version = \"${version}\""
 
+      # Cache the musl agent's Cargo registry and target dir across releases on
+      # ephemeral GitHub-hosted Linux runners (otherwise every tag rebuilds
+      # libgit2-sys, rustls, aws-lc-sys, tokio, etc. from scratch on both arches).
+      - name: Cache Linux agent Cargo build
+        if: startsWith(matrix.target, 'linux-')
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/gitlane-agent-cargo/registry/index
+            ~/.cache/gitlane-agent-cargo/registry/cache
+            ~/.cache/gitlane-agent-cargo/git/db
+            src-tauri/target-agent
+          key: agent-musl-${{ matrix.target }}-${{ hashFiles('.github/agent-build/Dockerfile') }}-${{ hashFiles('src-tauri/Cargo.lock') }}
+          restore-keys: |
+            agent-musl-${{ matrix.target }}-${{ hashFiles('.github/agent-build/Dockerfile') }}-
+
       # The image is named once, in .github/agent-build/Dockerfile, pinned by
       # its multi-arch index digest so a moved tag cannot change the signed
       # agent. Its Rust must be the one rust-toolchain.toml pins: in an image
@@ -684,8 +675,18 @@ jobs:
             echo "::error::Could not read the agent build image or the pinned toolchain."
             exit 1
           fi
-          docker run --rm -v "$PWD/src-tauri:/work/src-tauri" -w /work/src-tauri \
-            -e RUSTUP_TOOLCHAIN="$toolchain" -e CARGO_TARGET_DIR=/work/src-tauri/target-agent \
+          mkdir -p "$HOME/.cache/gitlane-agent-cargo" "$PWD/src-tauri/target-agent"
+          # Run as the host UID/GID so cached registry and target files stay
+          # readable/cleanable by actions/cache and post-job workspace cleanup.
+          docker run --rm \
+            -u "$(id -u):$(id -g)" \
+            -v "$PWD/src-tauri:/work/src-tauri" \
+            -v "$HOME/.cache/gitlane-agent-cargo:/work/cargo-home" \
+            -w /work/src-tauri \
+            -e HOME=/tmp \
+            -e CARGO_HOME=/work/cargo-home \
+            -e RUSTUP_TOOLCHAIN="$toolchain" \
+            -e CARGO_TARGET_DIR=/work/src-tauri/target-agent \
             "$image" sh -c '
               if [ "$RUST_VERSION" != "$RUSTUP_TOOLCHAIN" ]; then
                 echo "::error::The agent build image has Rust $RUST_VERSION but rust-toolchain.toml pins $RUSTUP_TOOLCHAIN. Update .github/agent-build/Dockerfile."
