@@ -18,7 +18,7 @@ import {
 
 import { type DeleteBranchPreview, type RemoveWorktreePreview } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { localizePreviewLine } from "@/lib/i18n";
+import { localizePreviewLine, resolveText } from "@/lib/i18n";
 import { basename } from "@/lib/paths";
 import {
   BranchIcon,
@@ -28,6 +28,7 @@ import {
 import { InlineSpinner } from "@/components/ui/Loading";
 import { useRepo } from "@/store/repo";
 import { useUi, type DeleteWorktreeRequest } from "@/store/ui";
+import { buildRemoveWorktreeConfirm } from "@/components/chrome/overlays/menus/removeWorktreeConfirm";
 import { OutcomeBadge, StepList, useCloseWhenDone } from "@/components/chrome/overlays/progress";
 import {
   deleteWorktreeStepLabels,
@@ -150,7 +151,7 @@ function DeleteWorktreeDialogBody({ req }: { req: DeleteWorktreeRequest }) {
                 />
               </span>
             </div>
-            <ImpactRow state={preview} />
+            <ImpactRow state={preview} worktreePath={req.worktreePath} />
           </div>
           <div className="mt-5 flex gap-2.5">
             <button
@@ -224,7 +225,7 @@ function DeleteWorktreeDialogBody({ req }: { req: DeleteWorktreeRequest }) {
 /** The lower half of the impact card: a spinner while the preview loads, the
  * amber destructive warning once it's ready, or a rose failure line if it
  * couldn't be computed (Delete stays disabled in that case). */
-function ImpactRow({ state }: { state: PreviewState }) {
+function ImpactRow({ state, worktreePath }: { state: PreviewState; worktreePath: string }) {
   const { t } = useTranslation("graph");
   if (state.kind === "loading") {
     return (
@@ -255,7 +256,20 @@ function ImpactRow({ state }: { state: PreviewState }) {
   const ahead = unmerged.length
     ? t("dialogs.deleteWorktree.commitsAhead", { commits: unmerged.map(localizePreviewLine).join("; ") })
     : null;
-  const warnings = [...state.branch.warnings, ...state.worktree.warnings];
+  // Built from the preview's fields, as the remove-worktree confirm does: Rust's
+  // own worktree warnings are English only.
+  const { branch, headOid, locked, dirty } = state.worktree;
+  const warnings = [
+    ...state.branch.warnings.map(localizePreviewLine),
+    ...buildRemoveWorktreeConfirm({
+      name: basename(worktreePath),
+      path: worktreePath,
+      branch,
+      head: headOid,
+      locked,
+      dirty,
+    }).warnings.map(resolveText),
+  ];
   return (
     <div className="flex items-start gap-2.5 bg-amber-500/[0.08] px-3 py-2.5 dark:bg-amber-400/[0.07]">
       <WarningIcon className="mt-px h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />

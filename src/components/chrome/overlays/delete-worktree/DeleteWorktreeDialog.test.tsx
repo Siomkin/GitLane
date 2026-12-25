@@ -108,17 +108,24 @@ describe("DeleteWorktreeDialog", () => {
     });
   });
 
-  it("translates the count of commits it does not list", async () => {
+  it("translates the commit count and every warning", async () => {
     await applyLocale("de");
     try {
       invokeMock.mockImplementation(async (cmd: string) =>
         cmd === "preview_delete_branch"
           ? { ...preview, unmergedCommits: ["abc1234 wip", "… and 3 more"] }
-          : worktreePreview,
+          : {
+              ...worktreePreview,
+              warnings: ["3 ignored entries (such as build output or a local .env) will also be deleted."],
+              dirty: { modified: 0, untracked: 0, ignored: 3 },
+            },
       );
       openDialog();
       render(<DeleteWorktreeDialog />);
       expect(await screen.findByText(/abc1234 wip; … und 3 weitere/)).toBeInTheDocument();
+      const warning = screen.getByText(/Die Branch-Ref wird entfernt/);
+      expect(warning).toHaveTextContent(/3 ignorierte/);
+      expect(warning).not.toHaveTextContent(/will also be deleted|branch ref is removed/);
     } finally {
       await resetToDefaultLocale();
     }
