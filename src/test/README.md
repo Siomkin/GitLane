@@ -7,14 +7,20 @@ The suite is split into two Vitest projects because creating a DOM world per tes
 file was the single largest cost of the run:
 
 - **`node`** — every `*.test.ts` not listed in the config's `DOM_TEST_TS`: pure
-  logic, no DOM. Setup: [`setup.node.ts`](./setup.node.ts) (just the in-memory
-  `localStorage` shim from [`local-storage.ts`](./local-storage.ts)).
+  logic, no DOM. Setup: [`setup.node.ts`](./setup.node.ts) (the in-memory
+  `localStorage` shim from [`local-storage.ts`](./local-storage.ts), plus a lazy
+  i18n reset hook that only runs when a test actually imports `@/lib/i18n`).
 - **`dom`** — every `*.test.tsx`, plus the `DOM_TEST_TS` allowlist of `.test.ts`
   files that genuinely need a DOM (real events, `renderHook`, `window`/`document`).
   Runs on **happy-dom** (≈4× cheaper env creation than
   jsdom). Setup: [`setup.ts`](./setup.ts) (jest-dom matchers, RTL `cleanup`, the
   `localStorage` shim, and a writable `navigator.clipboard` since happy-dom's is
   getter-only).
+
+Both projects run on Vitest's `threads` pool (lower RAM and page-fault overhead
+than child-process `forks`, with full per-file isolation preserved). Outside CI,
+`maxWorkers` is capped at 60 % of host cores so local runs do not starve
+concurrent builds or agent sessions; CI keeps Vitest's full-core default.
 
 A `.test.ts` file that starts needing the DOM usually fails loudly in the node
 project (`document is not defined`, missing jest-dom matchers): add it to

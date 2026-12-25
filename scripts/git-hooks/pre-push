@@ -4,9 +4,8 @@
 # Install once per clone: `bun run hooks:install`. Skip once: `git push --no-verify`.
 # Full `cargo test` stays in CI: it takes minutes.
 #
-# Phase 1 runs the fast static gates in parallel (fail-fast in ~1-2s).
-# Phase 2 runs the heavy frontend coverage and Rust clippy lanes in parallel
-# when both areas changed, instead of paying their durations end to end.
+# The static gates run in parallel first, so a cheap failure stops the push before
+# the two slow lanes (coverage, clippy) start; those then run in parallel too.
 set -eu
 
 changed=""
@@ -24,80 +23,53 @@ done
 
 has() { printf '%s\n' "$changed" | grep -Eq "$1"; }
 
-frontend='^(src/|scripts/|index\.html|vite\.config\.ts|vitest\.config\.ts|oxlint\.config\.ts|tsconfig[^/]*\.json|package\.json|bun\.lock)'
+frontend='^(src/|scripts/(check-.*\.(mjs|ts)|coverage-baseline\.json|import-cycle-baseline\.json|oxlint-plugin-gitlane\.js)|index\.html|vite\.config\.ts|vitest\.config\.ts|oxlint\.config\.ts|tsconfig[^/]*\.json|package\.json|bun\.lock)'
 rust='^(src-tauri/|rust-toolchain)'
 
-touch_fe=0
-touch_rs=0
-if has "$frontend"; then touch_fe=1; fi
-if has "$rust"; then touch_rs=1; fi
-
-if [ "$touch_fe" -eq 0 ] && [ "$touch_rs" -eq 0 ]; then
-  exit 0
-fi
-
-tmp_dir=$(mktemp -d "${TMPDIR:-/tmp}/gitlane-pre-push.XXXXXX")
-trap 'rm -rf "$tmp_dir"' EXIT INT TERM
+logs=$(mktemp -d "${TMPDIR:-/tmp}/gitlane-pre-push.XXXXXX")
+trap 'rm -rf "$logs"' EXIT
+# Background jobs ignore Ctrl-C, so stop the whole process group explicitly.
+trap 'rm -rf "$logs"; trap - TERM; kill 0' INT TERM
 
 pids=""
-labels=""
-logs=""
-
+n=0
+# Start a shell command in the background; its output shows only if it fails.
 spawn() {
-  label="$1"
-  shift
-  idx=$(( $(printf '%s' "$pids" | wc -w) + 1 ))
-  log="$tmp_dir/$idx.log"
-  printf 'pre-push: starting %s\n' "$label"
-  ( "$@" ) >"$log" 2>&1 &
-  pids="$pids $!"
-  labels="$labels|$label"
-  logs="$logs|$log"
+  printf 'pre-push: %s\n' "$1"
+  n=$((n + 1))
+  printf 'pre-push: FAILED %s\n' "$1" >"$logs/$n"
+  sh -c "$1" >>"$logs/$n" 2>&1 &
+  pids="$pids $!:$n"
 }
-
+# Wait for every spawned command; fail if any of them did.
 wait_all() {
   failed=0
-  rest_pids="$pids"
-  rest_labels="${labels#|}"
-  rest_logs="${logs#|}"
-  for pid in $rest_pids; do
-    label="${rest_labels%%|*}"
-    case "$rest_labels" in *\|*) rest_labels="${rest_labels#*|}" ;; *) rest_labels="" ;; esac
-    log="${rest_logs%%|*}"
-    case "$rest_logs" in *\|*) rest_logs="${rest_logs#*|}" ;; *) rest_logs="" ;; esac
-    if ! wait "$pid"; then
-      printf '\npre-push: FAILED %s\n' "$label" >&2
-      cat "$log" >&2
-      failed=1
-    else
-      printf 'pre-push: ok %s\n' "$label"
-    fi
+  for job in $pids; do
+    wait "${job%:*}" && continue
+    failed=1
+    cat "$logs/${job#*:}" >&2
   done
   pids=""
-  labels=""
-  logs=""
-  [ "$failed" -eq 0 ]
+  return "$failed"
 }
 
-# Phase 1: fast static gates in parallel (fail fast before running heavy suites).
-if [ "$touch_fe" -eq 1 ]; then
-  spawn "bun check" bun check
-  spawn "bun run lint" bun run lint
-  spawn "bun run cycles" bun run cycles
+if has "$frontend"; then
+  spawn 'bun check'
+  spawn 'bun run lint'
+  spawn 'bun run cycles'
 fi
-if [ "$touch_fe" -eq 1 ] || [ "$touch_rs" -eq 1 ]; then
-  spawn "bun run sizes" bun run sizes
+if has "$frontend" || has "$rust" || has '^scripts/file-size-baseline'; then
+  spawn 'bun run sizes'
 fi
-if [ "$touch_rs" -eq 1 ]; then
-  spawn "cargo fmt --check" sh -c 'cd src-tauri && cargo fmt --all -- --check'
+if has "$rust"; then
+  spawn 'cd src-tauri && cargo fmt --all -- --check'
 fi
 wait_all
 
-# Phase 2: heavy verification lanes in parallel.
-if [ "$touch_fe" -eq 1 ]; then
-  spawn "bun run test:coverage && bun run coverage" sh -c 'bun run test:coverage && bun run coverage'
+if has "$frontend"; then
+  spawn 'bun run test:coverage && bun run coverage'
 fi
-if [ "$touch_rs" -eq 1 ]; then
-  spawn "cargo clippy" sh -c 'cd src-tauri && cargo clippy --all-targets --all-features -- -D warnings'
+if has "$rust"; then
+  spawn 'cd src-tauri && cargo clippy --all-targets --all-features -- -D warnings'
 fi
 wait_all
