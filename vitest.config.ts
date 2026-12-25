@@ -1,4 +1,5 @@
 /// <reference types="vitest/config" />
+import { availableParallelism } from "node:os";
 import { configDefaults, defineConfig } from "vitest/config";
 
 // *.test.ts files that genuinely need a DOM (dispatch real events, drive
@@ -56,6 +57,14 @@ export default defineConfig({
     alias: { "@": `${process.cwd()}/src` },
   },
   test: {
+    // Worker threads avoid spawning a separate Node child process per worker
+    // (cutting RAM, page faults, and IPC overhead) while preserving full
+    // per-file isolation. Locally, cap workers at 60% of host cores so full
+    // runs do not starve concurrent dev servers, Cargo builds, or agent tasks;
+    // CI runs on dedicated runners and keeps Vitest's full-core default.
+    pool: "threads",
+    // @ts-expect-error process is a nodejs global
+    maxWorkers: process.env.CI ? undefined : Math.max(2, Math.floor(availableParallelism() * 0.6)),
     // Stub CSS, except the one file a test reads as text (dndFeedback.test.ts).
     css: { include: [/repo-tabs\/dndFeedback\.css/] },
     // The self-hosted CI box runs several jobs concurrently; under contention a
