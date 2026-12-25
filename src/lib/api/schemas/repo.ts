@@ -111,6 +111,9 @@ export const remoteInfoSchema = z.object({
   forgeOverride: z.string().optional(),
   /** Explicit per-remote Web/API base URL override from `remote.<name>.gitlaneWebUrl`. */
   webUrlOverride: z.string().optional(),
+  /** Browser URL of the repository this remote pushes to; absent when it has no
+   * web page (e.g. a local path). */
+  webUrl: z.string().optional(),
 });
 
 export const forgeProbeResultSchema = z.object({

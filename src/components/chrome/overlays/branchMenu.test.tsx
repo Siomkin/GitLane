@@ -303,7 +303,7 @@ describe("BranchContextMenu", () => {
     useRepo.setState({
       summary: { path: "/work/repo", workdir: "/work/repo", headBranch: "main", headOid: "h", detached: false, unborn: false, isWorktree: false },
       branches: [localBranch("main"), { ...localBranch("feature"), upstream: "origin/feature", upstreamRemote: "origin" }],
-      forge: { hasRemote: true, kind: "github", forge: "GitHub", host: "github.com", webUrl: "https://github.com/o/r" },
+      remotes: [{ name: "origin", fetchUrl: "https://github.com/o/r.git", pushUrl: "https://github.com/o/r.git", isDefault: true, webUrl: "https://github.com/o/r" }],
     });
     useUi.setState({ menu: { kind: MenuKind.Context, state: { x: 10, y: 10, branch: "feature", isCurrent: false } } });
     render(<BranchContextMenu />);
@@ -328,7 +328,7 @@ describe("BranchContextMenu", () => {
     useRepo.setState({
       summary: { path: "/work/repo", workdir: "/work/repo", headBranch: "main", headOid: "h", detached: false, unborn: false, isWorktree: false },
       branches: [localBranch("main"), localBranch("feature")], // no upstream → unpublished
-      forge: { hasRemote: true, kind: "github", forge: "GitHub", host: "github.com", webUrl: "https://github.com/o/r" },
+      remotes: [{ name: "origin", fetchUrl: "https://github.com/o/r.git", pushUrl: "https://github.com/o/r.git", isDefault: true, webUrl: "https://github.com/o/r" }],
     });
     useUi.setState({ menu: { kind: MenuKind.Context, state: { x: 10, y: 10, branch: "feature", isCurrent: false } } });
     render(<BranchContextMenu />);
@@ -342,7 +342,7 @@ describe("BranchContextMenu", () => {
       summary: { path: "/work/repo", workdir: "/work/repo", headBranch: "main", headOid: "h", detached: false, unborn: false, isWorktree: false },
       // Local `feature-x` tracks origin/main → its forge page is /tree/main.
       branches: [localBranch("main"), { ...localBranch("feature-x"), upstream: "origin/main", upstreamRemote: "origin" }],
-      forge: { hasRemote: true, kind: "github", forge: "GitHub", host: "github.com", webUrl: "https://github.com/o/r" },
+      remotes: [{ name: "origin", fetchUrl: "https://github.com/o/r.git", pushUrl: "https://github.com/o/r.git", isDefault: true, webUrl: "https://github.com/o/r" }],
     });
     useUi.setState({ menu: { kind: MenuKind.Context, state: { x: 10, y: 10, branch: "feature-x", isCurrent: false } } });
     render(<BranchContextMenu />);
@@ -358,7 +358,7 @@ describe("BranchContextMenu", () => {
         localBranch("main"),
         { ...localBranch("feature"), upstream: "origin/feature", upstreamRemote: "origin", sync: { status: "staleUpstream", upstream: "origin/feature", ahead: 0, behind: 0 } },
       ],
-      forge: { hasRemote: true, kind: "github", forge: "GitHub", host: "github.com", webUrl: "https://github.com/o/r" },
+      remotes: [{ name: "origin", fetchUrl: "https://github.com/o/r.git", pushUrl: "https://github.com/o/r.git", isDefault: true, webUrl: "https://github.com/o/r" }],
     });
     useUi.setState({ menu: { kind: MenuKind.Context, state: { x: 10, y: 10, branch: "feature", isCurrent: false } } });
     render(<BranchContextMenu />);

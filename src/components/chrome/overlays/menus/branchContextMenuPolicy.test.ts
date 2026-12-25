@@ -1,17 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { BranchKind, type BranchInfo, type RepoForge, type WorktreeInfo } from "@/lib/api";
+import { BranchKind, type BranchInfo, type RemoteInfo, type WorktreeInfo } from "@/lib/api";
 import {
   deriveBranchContextMenuPolicy,
   MAIN_WORKTREE_DELETE_DISABLED_REASON,
 } from "./branchContextMenuPolicy";
 
-const githubForge: RepoForge = {
-  hasRemote: true,
-  kind: "github",
-  forge: "GitHub",
-  host: "github.com",
-  webUrl: "https://github.com/o/r",
-};
+const remote = (name: string, repo: string, over: Partial<RemoteInfo> = {}): RemoteInfo => ({
+  name,
+  fetchUrl: `https://${repo}.git`,
+  pushUrl: `https://${repo}.git`,
+  isDefault: name === "origin",
+  webUrl: `https://${repo}`,
+  ...over,
+});
+const origin = remote("origin", "github.com/o/r");
 
 const localBranch = (name: string, target = `${name}-oid`): BranchInfo => ({
   name,
@@ -55,9 +57,8 @@ const derive = (
     currentBranch: "main",
     branches: [localBranch("main", "main-oid"), localBranch("feature", "feature-oid")],
     worktrees: [],
-    remotes: [{ name: "origin" }],
+    remotes: [origin],
     workdir: "/work/repo",
-    forge: null,
     ...over,
   });
 
@@ -229,7 +230,7 @@ describe("deriveBranchContextMenuPolicy", () => {
 
   it("resolves the configured remote only from the ref's own remote", () => {
     const configured = (ref: BranchInfo, ...names: string[]) =>
-      derive({ branch: ref.name, branches: [ref], remotes: names.map((name) => ({ name })) }).configuredRemote;
+      derive({ branch: ref.name, branches: [ref], remotes: names.map((name) => remote(name, "github.com/o/r")) }).configuredRemote;
 
     expect(configured(remoteBranch("team/tools/feature", "team/tools"), "team", "team/tools")).toBe("team/tools");
     // Not configured any more, or owned by no remote at all (git-svn).
@@ -293,7 +294,6 @@ describe("deriveBranchContextMenuPolicy", () => {
       // A local `feature` tracking `origin/main` lives at `main` on the forge.
       const policy = derive({
         branches: [localBranch("main", "main-oid"), published({ upstream: "origin/main" })],
-        forge: githubForge,
       });
       expect(policy.branchUrl).toBe("https://github.com/o/r/tree/main");
       expect(policy.forgeName).toBe("GitHub");
@@ -303,16 +303,40 @@ describe("deriveBranchContextMenuPolicy", () => {
       const policy = derive({
         branch: "origin/feature",
         branches: [localBranch("main", "main-oid"), remoteBranch("origin/feature")],
-        forge: githubForge,
       });
       expect(policy.branchUrl).toBe("https://github.com/o/r/tree/feature");
       expect(policy.forgeName).toBe("GitHub");
     });
 
+    it("links to the remote the branch lives on, not the default one", () => {
+      const remotes = [origin, remote("fork", "gitlab.com/alice/r")];
+      const upstream = derive({
+        branches: [localBranch("main", "main-oid"), published({ upstream: "fork/feature", upstreamRemote: "fork" })],
+        remotes,
+      });
+      const tracking = derive({
+        branch: "fork/feature",
+        branches: [localBranch("main", "main-oid"), remoteBranch("fork/feature", "fork")],
+        remotes,
+      });
+      for (const policy of [upstream, tracking]) {
+        expect(policy.branchUrl).toBe("https://gitlab.com/alice/r/-/tree/feature");
+        expect(policy.forgeName).toBe("GitLab");
+      }
+    });
+
+    it("hides the link when the branch's remote has no web page", () => {
+      const policy = derive({
+        branches: [localBranch("main", "main-oid"), published({ upstream: "backup/feature", upstreamRemote: "backup" })],
+        remotes: [origin, { name: "backup", fetchUrl: "../backup.git", pushUrl: "../backup.git", isDefault: false }],
+      });
+      expect(policy.branchUrl).toBeNull();
+    });
+
     it("hides the link on an unknown forge (kind null → would fall back to repo root)", () => {
       const policy = derive({
         branches: [localBranch("main", "main-oid"), published()],
-        forge: { ...githubForge, kind: null },
+        remotes: [remote("origin", "git.example.com/o/r")],
       });
       expect(policy.branchUrl).toBeNull();
       expect(policy.forgeName).toBeNull();
@@ -324,7 +348,6 @@ describe("deriveBranchContextMenuPolicy", () => {
           localBranch("main", "main-oid"),
           published({ sync: { status: "staleUpstream", upstream: "origin/feature", ahead: 1, behind: 0 } }),
         ],
-        forge: githubForge,
       });
       expect(policy.branchUrl).toBeNull();
     });
@@ -335,7 +358,6 @@ describe("deriveBranchContextMenuPolicy", () => {
           localBranch("main", "main-oid"),
           published({ upstream: "main", upstreamRemote: "." }),
         ],
-        forge: githubForge,
       });
       expect(policy.branchUrl).toBeNull();
     });

@@ -189,6 +189,10 @@ pub struct RemoteInfo {
     /// `remote.<name>.gitlaneWebUrl` (e.g. `"https://git.example.com:3000"`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub web_url_override: Option<String>,
+    /// Browser URL of the repository this remote pushes to. `None` when the push
+    /// URL has no web page (a local path, or nothing parseable).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub web_url: Option<String>,
 }
 
 /// Result of an explicit, unauthenticated server probe (`probe_remote_forge`).

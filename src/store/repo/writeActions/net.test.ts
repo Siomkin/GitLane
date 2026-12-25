@@ -7,6 +7,7 @@ import type {
   ForcePushPreview,
   GitTransportAuthRef,
   GithubAccountRef,
+  RemoteInfo,
   RepoForge,
   RepoGraph,
   RepoSummary,
@@ -20,6 +21,8 @@ import { useRepo } from "@/store/repo";
 
 const invokeMock = vi.hoisted(() => vi.fn());
 vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
+const openExternalUrl = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/openExternal", () => ({ openExternalUrl }));
 
 const HEAD_OID = "1111111";
 const summary: RepoSummary = {
@@ -100,11 +103,12 @@ const bucketAuth: GitTransportAuthRef = {
   username: "alice",
 };
 
-const remote = (name: string, url: string, isDefault = false) => ({
+const remote = (name: string, url: string, isDefault = false, webUrl?: string): RemoteInfo => ({
   name,
   fetchUrl: url,
   pushUrl: url,
   isDefault,
+  webUrl,
 });
 const branch = (over: Partial<BranchInfo>): BranchInfo => ({
   name: "main",
@@ -127,8 +131,8 @@ beforeEach(() => {
   useRepo.setState({
     summary,
     remotes: [
-      remote("origin", "https://alice@github.com/owner/repo.git", true),
-      remote("mirror", "https://bob@github.com/owner/mirror.git"),
+      remote("origin", "https://alice@github.com/owner/repo.git", true, "https://github.com/owner/repo"),
+      remote("mirror", "https://bob@github.com/owner/mirror.git", false, "https://github.com/owner/mirror"),
       remote("bucket", "https://alice@bitbucket.org/team/repo.git"),
     ],
     branches: [
@@ -489,13 +493,6 @@ describe("push family — the target remote's account, not a repo-wide one", () 
   });
 
   it("resolves the push progress toast into a success card with commit count + View action", async () => {
-    const forge: RepoForge = {
-      hasRemote: true,
-      kind: ForgeKind.GitHub,
-      forge: "GitHub",
-      host: "github.com",
-      webUrl: "https://github.com/owner/mirror",
-    };
     useRepo.setState({
       branches: [
         branch({
@@ -505,7 +502,6 @@ describe("push family — the target remote's account, not a repo-wide one", () 
           sync: { status: "ahead", upstream: "mirror/main", ahead: 3, behind: 0 },
         }),
       ],
-      forge,
     });
 
     await useRepo.getState().push();
@@ -516,6 +512,37 @@ describe("push family — the target remote's account, not a repo-wide one", () 
     expect(toast?.body).toBe("to mirror/main");
     expect(toast?.duration).toBe(5000);
     expect(toast?.actions?.[0]?.label).toBe("View on GitHub");
+  });
+
+  describe("push link when the pushed remote is not the repo's detected forge", () => {
+    const pushTo = async (target: RemoteInfo) => {
+      useRepo.setState({
+        remotes: [remote("origin", "https://github.com/owner/repo.git", true, "https://github.com/owner/repo"), target],
+        branches: [branch({ name: "main", isHead: true, upstream: `${target.name}/main`, upstreamRemote: target.name })],
+        forge: {
+          hasRemote: true,
+          kind: ForgeKind.GitHub,
+          forge: "GitHub",
+          host: "github.com",
+          webUrl: "https://github.com/owner/repo",
+        },
+      });
+      await useRepo.getState().push();
+      return useNotifications.getState().toasts;
+    };
+
+    it("opens the pushed remote's own page", async () => {
+      const [toast] = await pushTo(
+        remote("fork", "https://bitbucket.org/alice/repo.git", false, "https://bitbucket.org/alice/repo"),
+      );
+      expect(toast.actions?.[0]?.label).toBe("View on Bitbucket");
+      toast.actions?.[0]?.onClick();
+      expect(openExternalUrl).toHaveBeenCalledWith("https://bitbucket.org/alice/repo/branch/main");
+    });
+
+    it("offers no link for a remote without a web page", async () => {
+      expect(await pushTo(remote("local", "../backup.git"))).toHaveLength(0);
+    });
   });
 
   it("labels a local-repository push without origin auth or a forge link", async () => {
@@ -566,15 +593,8 @@ describe("push family — the target remote's account, not a repo-wide one", () 
   });
 
   it("labels the push success with the upstream branch name, not the local name", async () => {
-    const forge: RepoForge = {
-      hasRemote: true,
-      kind: ForgeKind.GitHub,
-      forge: "GitHub",
-      host: "github.com",
-      webUrl: "https://github.com/owner/repo",
-    };
     useRepo.setState({
-      remotes: [remote("origin", "https://alice@github.com/owner/repo.git", true)],
+      remotes: [remote("origin", "https://alice@github.com/owner/repo.git", true, "https://github.com/owner/repo")],
       branches: [
         branch({
           name: "feature-x",
@@ -584,7 +604,6 @@ describe("push family — the target remote's account, not a repo-wide one", () 
           sync: { status: "ahead", upstream: "origin/main", ahead: 1, behind: 0 },
         }),
       ],
-      forge,
     });
 
     await useRepo.getState().push();
@@ -599,13 +618,6 @@ describe("push family — the target remote's account, not a repo-wide one", () 
   it("keeps the push success toast when the post-push refresh fails", async () => {
     // Real refresh, real failure — refresh resolves false, never rejects.
     // Success toast only lands when there's a View action (forge web URL).
-    const forge: RepoForge = {
-      hasRemote: true,
-      kind: ForgeKind.GitHub,
-      forge: "GitHub",
-      host: "github.com",
-      webUrl: "https://github.com/owner/mirror",
-    };
     useRepo.setState({
       branches: [
         branch({
@@ -615,7 +627,6 @@ describe("push family — the target remote's account, not a repo-wide one", () 
           sync: { status: "ahead", upstream: "mirror/main", ahead: 2, behind: 0 },
         }),
       ],
-      forge,
     });
     invokeMock.mockImplementation((cmd: string) =>
       cmd === "commit_graph" ? Promise.reject("graph read failed") : refreshInvoke(cmd),

@@ -3,7 +3,7 @@
 // the one joinable operation and owns the coalescing transport below.
 
 import { api, BranchKind } from "@/lib/api";
-import { branchWebUrl } from "@/lib/remotes/forgeUrls";
+import { branchWebUrl, forgeOfRemote } from "@/lib/remotes/forgeUrls";
 import { friendlyGitError } from "@/lib/gitError";
 import { t } from "@/lib/i18n";
 import { openExternalUrl } from "@/lib/openExternal";
@@ -251,7 +251,7 @@ export function createRemoteActions(
     },
 
     push: async () => {
-      const { summary, forge } = get();
+      const { summary, remotes } = get();
       if (!summary) return;
       const owner = captureOwner(summary);
       // Push the captured HEAD branch explicitly to its configured remote and
@@ -318,7 +318,8 @@ export function createRemoteActions(
       }
       // The push landed. Keep a success card only when there's a View action
       // (open the remote); otherwise drop the progress toast silently.
-      const webUrl = localPush ? null : branchWebUrl(forge, remoteBranch);
+      const forge = forgeOfRemote(remotes, remote);
+      const webUrl = branchWebUrl(forge, remoteBranch);
       if (webUrl) {
         notes.update(toastId, {
           kind: "success",

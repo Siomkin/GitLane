@@ -41,6 +41,8 @@ pub fn list_remotes(path: &str) -> Result<Vec<RemoteInfo>, String> {
         let overrides = forge::read_remote_override(&repo, name);
         out.push(RemoteInfo {
             name: name.to_string(),
+            // From the redacted URL, so a credential can't reach a link.
+            web_url: forge::remote_web_url(&push_url, &overrides),
             fetch_url,
             push_url,
             is_default: default.as_deref() == Some(name),
