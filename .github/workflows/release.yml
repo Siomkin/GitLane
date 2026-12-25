@@ -66,18 +66,21 @@ jobs:
           echo "$online macOS runner(s) online."
 
   preflight:
-    name: Release preflight
+    name: Release preflight & draft
     needs: runner-check
     if: github.event_name != 'workflow_dispatch' || !inputs.manifest_only
-    # Run preflight on the self-hosted Mac mini so a release fails before the
-    # matrix if the macOS runner is unavailable or not started from the GUI
-    # session needed for DMG packaging. (GL-78)
-    runs-on: [self-hosted, macOS, ARM64]
+    # Pure git/gh/SemVer/secret validation + draft creation: no macOS tools are
+    # used here, and `runner-check` above already verified a macOS runner is
+    # online. Running on ubuntu-24.04 avoids 1–5m of single-Mac queue wait and
+    # removes the redundant second full checkout in `prepare-release`.
+    runs-on: ubuntu-24.04
     # Signing secrets live in the `release` environment (v* tags only, required
     # reviewer), so a tag on a branch with an edited release.yml still waits
     # for approval before it can read them.
     environment: release
-    timeout-minutes: 35
+    permissions:
+      contents: write
+    timeout-minutes: 10
     outputs:
       release_tag: ${{ steps.release-tag.outputs.release_tag }}
       release_commit: ${{ steps.release-commit.outputs.release_commit }}
@@ -211,36 +214,14 @@ jobs:
             exit 1
           fi
 
-      # No test/build steps here on purpose. The "Validate release tag is on
-      # latest" step above proves this commit is already reachable from `latest`,
-      # and `latest` only advances through CI-passed PRs (ci.yml runs the
-      # frontend typecheck+build+tests and the Rust/desktop build on every push
-      # to latest). Re-running `bun run build` / `bun run test` / `cargo test`
-      # here would test a tree CI already validated — and block the whole build
-      # matrix behind a redundant full re-test on the Mac runner. Preflight is
-      # now pure release-specific validation (tag shape, Cargo compatibility,
-      # on-latest, signing secrets); the matrix legs do the real artifact build.
-
-  prepare-release:
-    name: Prepare private release draft
-    needs: preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          ref: ${{ needs.preflight.outputs.release_commit }}
-          fetch-depth: 0
-          persist-credentials: false
-
+      # Create or validate the private release draft in the same checkout so the
+      # build matrix starts immediately without a second job hop or full clone.
       - name: Create or validate the draft
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
-          TAG: ${{ needs.preflight.outputs.release_tag }}
-          COMMIT: ${{ needs.preflight.outputs.release_commit }}
+          TAG: ${{ steps.release-tag.outputs.release_tag }}
+          COMMIT: ${{ steps.release-commit.outputs.release_commit }}
         run: |
           # Version tags are protected from update/deletion by the repository's
           # active tag ruleset. Re-read the remote ref immediately before release
@@ -276,7 +257,7 @@ jobs:
 
   release-app:
     name: Release app (${{ matrix.name }})
-    needs: [preflight, prepare-release]
+    needs: preflight
     runs-on: ${{ matrix.runner }}
     environment: release
     timeout-minutes: 90
@@ -638,7 +619,7 @@ jobs:
   # signed with the updater key, which the app verifies before upload.
   release-agent:
     name: Release remote agent (${{ matrix.target }})
-    needs: [preflight, prepare-release]
+    needs: preflight
     runs-on: ${{ matrix.runner }}
     environment: release
     timeout-minutes: 45
@@ -652,12 +633,15 @@ jobs:
             runner: ubuntu-24.04
           - target: linux-arm64
             runner: ubuntu-24.04-arm
+          # Remote agents are headless CLI binaries (no DMG/WindowServer), so
+          # running both darwin targets in parallel on free GitHub-hosted macos-15
+          # removes ~3.5–6 min of serial queue time from the single self-hosted Mac.
           - target: darwin-arm64
-            runner: [self-hosted, macOS, ARM64]
+            runner: macos-15
             rust_target: aarch64-apple-darwin
             macosx_deployment_target: "11.0"
           - target: darwin-x86_64
-            runner: [self-hosted, macOS, ARM64]
+            runner: macos-15
             rust_target: x86_64-apple-darwin
             macosx_deployment_target: "10.15"
     steps:
@@ -725,6 +709,14 @@ jobs:
         with:
           targets: ${{ matrix.rust_target }}
 
+      - name: Restore macOS agent Rust cache (github-hosted)
+        if: startsWith(matrix.target, 'darwin-') && runner.environment == 'github-hosted'
+        uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: "./src-tauri -> target"
+          shared-key: "release-agent-${{ matrix.target }}"
+          save-if: ${{ github.ref == 'refs/heads/latest' }}
+
       - name: Build the agent (macOS)
         if: startsWith(matrix.target, 'darwin-')
         shell: bash
@@ -733,7 +725,9 @@ jobs:
           RUST_TARGET: ${{ matrix.rust_target }}
           AGENT_TARGET: ${{ matrix.target }}
         run: |
-          export CARGO_TARGET_DIR="$HOME/.cache/gitlane-release/target-agent-${AGENT_TARGET}"
+          if [ "${RUNNER_ENVIRONMENT:-}" = "self-hosted" ]; then
+            export CARGO_TARGET_DIR="$HOME/.cache/gitlane-release/target-agent-${AGENT_TARGET}"
+          fi
           cargo build --manifest-path src-tauri/Cargo.toml \
             --profile agent --no-default-features --features agent \
             --bin gitlane-agent --target "$RUST_TARGET"
