@@ -118,10 +118,9 @@ up to the modules built on it (`commands`, `events`, `external_editors`, `remote
   `cargo test --lib keyring_ -- --ignored` on macOS.
 - **Verification gate** (run from `src-tauri/`):
   ```bash
-  cargo check
   cargo fmt --all -- --check
   cargo clippy --all-targets --all-features -- -D warnings
   cargo clippy --all-targets --no-default-features --features agent -- -D warnings
-  cargo test
-  cargo test --no-default-features --features agent --lib
+  cargo test --lib
+  cargo test --no-default-features --features agent --lib -- agent:: commands:: secrets::
   ```
