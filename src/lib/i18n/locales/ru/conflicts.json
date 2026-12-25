@@ -303,5 +303,38 @@
       "unreadable": "Не удалось прочитать файл.",
       "changedOnDisk": "Файл изменился на диске — разрешите его снова."
     }
+  },
+  "mergePreview": {
+    "clean": "Слияние без конфликтов · 0 конфликтов",
+    "files_one": "{{count}} файл",
+    "files_few": "{{count}} файла",
+    "files_many": "{{count}} файлов",
+    "files_other": "{{count}} файла",
+    "filesPlus": "{{count}}+ файлов",
+    "conflicts_one": "{{count}} конфликт",
+    "conflicts_few": "{{count}} конфликта",
+    "conflicts_many": "{{count}} конфликтов",
+    "conflicts_other": "{{count}} конфликта",
+    "unavailable": "Предпросмотр недоступен",
+    "filesHeading": "Файлы с конфликтами",
+    "dryRun": "Пробный запуск · рабочее дерево не изменено",
+    "regions_one": "{{count}} участок",
+    "regions_few": "{{count}} участка",
+    "regions_many": "{{count}} участков",
+    "regions_other": "{{count}} участка",
+    "nonText": "Нетекстовый конфликт",
+    "baseAhead_one": "{{base}} опережает на {{count}} коммит",
+    "baseAhead_few": "{{base}} опережает на {{count}} коммита",
+    "baseAhead_many": "{{base}} опережает на {{count}} коммитов",
+    "baseAhead_other": "{{base}} опережает на {{count}} коммита",
+    "wouldConflict_one": "{{count}} файл будет конфликтовать",
+    "wouldConflict_few": "{{count}} файла будут конфликтовать",
+    "wouldConflict_many": "{{count}} файлов будут конфликтовать",
+    "wouldConflict_other": "{{count}} файла будут конфликтовать",
+    "wouldConflictPlus": "{{count}}+ файлов будут конфликтовать",
+    "mergesCleanly": "сливается без конфликтов",
+    "show": "Предпросмотр",
+    "mergeHint": "Слить локально и открыть разрешение конфликтов",
+    "mergeAndResolve": "Слить и разрешить"
   }
 }

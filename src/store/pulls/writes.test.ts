@@ -89,6 +89,7 @@ const prSummary = (number: number, over: Partial<PullRequestSummary> = {}): Pull
   title: `PR ${number}`,
   state: "OPEN",
   headRef: `branch-${number}`,
+  headOid: "",
   baseRef: "main",
   author: { login: "alex", name: "Alex" },
   createdAt: "2026-01-01T00:00:00Z",

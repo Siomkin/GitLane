@@ -192,6 +192,7 @@ pub fn run() {
             commands::branches::reset_to,
             commands::branches::cherry_pick_many,
             commands::branches::revert_many,
+            commands::branches::preview_merge_conflicts,
             commands::branches::list_merge_history,
             commands::branches::step_merge_history,
             commands::conflicts::operation_status,

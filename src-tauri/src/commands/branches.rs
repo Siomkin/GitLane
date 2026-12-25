@@ -161,6 +161,17 @@ pub async fn revert_many(
     .await
 }
 
+/// Dry-run a merge of `theirs` into `ours`; the repository is not changed.
+#[cfg_attr(feature = "desktop", tauri::command)]
+pub async fn preview_merge_conflicts(
+    path: String,
+    ours: String,
+    theirs: String,
+) -> Result<git::types::MergeConflictPreview, CommandError> {
+    blocking(move || git::write::merge_preview::preview_merge_conflicts(&path, &ours, &theirs))
+        .await
+}
+
 #[cfg_attr(feature = "desktop", tauri::command)]
 pub async fn list_merge_history(
     path: String,

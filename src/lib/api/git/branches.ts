@@ -5,6 +5,7 @@
 import { invoke } from "@/lib/api/invoke";
 import {
   branchDeleteOutcomeSchema,
+  mergeConflictPreviewSchema,
   mergeHistorySchema,
   mergeHistoryStepOutcomeSchema,
   mergeHistoryStepRequestSchema,
@@ -12,7 +13,7 @@ import {
 } from "@/lib/api/schemas";
 import { parse } from "@/lib/api/validate";
 import { z } from "zod";
-import type { MergeHistory, MergeHistoryStepOutcome, MergeHistoryStepRequest, ResetToRequest } from "./types";
+import type { MergeConflictPreview, MergeHistory, MergeHistoryStepOutcome, MergeHistoryStepRequest, ResetToRequest } from "./types";
 
 export const branchesApi = {
   /** Switch to a branch, or detach at a revision. Resolves to the redacted
@@ -143,6 +144,18 @@ export const branchesApi = {
       z.string(),
       await invoke("revert_many", { path, expectedBranch, expectedOid, commits }),
       "revert_many",
+    ),
+
+  /** Dry-run a merge of `theirs` into `ours`. Changes nothing in the repository. */
+  previewMergeConflicts: async (
+    path: string,
+    ours: string,
+    theirs: string,
+  ): Promise<MergeConflictPreview> =>
+    parse(
+      mergeConflictPreviewSchema,
+      await invoke("preview_merge_conflicts", { path, ours, theirs }),
+      "preview_merge_conflicts",
     ),
 
   /** Read the current branch's reflog-backed local merge history and cursor. */

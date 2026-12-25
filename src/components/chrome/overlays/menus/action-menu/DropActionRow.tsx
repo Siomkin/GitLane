@@ -1,4 +1,4 @@
-import type { ComponentType, SVGProps } from "react";
+import type { ComponentType, ReactNode, SVGProps } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
 import { MenuItem } from "@/components/ui/menu";
@@ -35,14 +35,17 @@ interface Props {
   expandable?: boolean;
   /** The expander's open state (only read when `expandable`). */
   expanded?: boolean;
+  /** Outcome shown beside the verb, e.g. the merge dry run's conflict count. */
+  badge?: ReactNode;
 }
 
 /** A drop-menu outcome: tone tile, the verb, and one line saying which side moves. */
-export function DropActionRow({ kind, label, sub, disabled, heldBy, disabledReason, onClick, expandable, expanded }: Props) {
+export function DropActionRow({ kind, label, sub, disabled, heldBy, disabledReason, onClick, expandable, expanded, badge }: Props) {
   const { t } = useTranslation("navigation");
   const { verbKey, Icon, tile } = lookOf(kind);
   const verb = t(`menus.actionMenu.verbs.${verbKey}`);
   const reasonId = disabledReason ? `action-reason-${kind}` : undefined;
+  const badgeId = badge ? `action-badge-${kind}` : undefined;
   const line =
     disabled && heldBy
       ? t("menus.actionMenu.heldInWorktree", { worktree: heldBy })
@@ -53,7 +56,7 @@ export function DropActionRow({ kind, label, sub, disabled, heldBy, disabledReas
       label={verb}
       disabled={disabled}
       aria-label={label}
-      aria-describedby={reasonId}
+      aria-describedby={[badgeId, reasonId].filter(Boolean).join(" ") || undefined}
       title={disabledReason ?? label}
       aria-haspopup={expandable ? "true" : undefined}
       aria-expanded={expandable ? !!expanded : undefined}
@@ -68,8 +71,11 @@ export function DropActionRow({ kind, label, sub, disabled, heldBy, disabledReas
       <span aria-hidden className={cn("grid h-7 w-7 flex-none place-items-center rounded-lg", tile)}>
         <Icon className="h-4 w-4" />
       </span>
-      <span className="flex min-w-0 flex-col">
-        <span className="text-[13px] font-medium text-neutral-800 dark:text-neutral-100">{verb}</span>
+      <span className={cn("flex min-w-0 flex-col", !!badge && "flex-1")}>
+        <span className="flex items-center justify-between gap-2 text-[13px] font-medium text-neutral-800 dark:text-neutral-100">
+          {verb}
+          {badge && <span id={badgeId} className="flex min-w-0">{badge}</span>}
+        </span>
         {/* Only the counterpart rebase names a ref here; cut it in the middle like the chips. */}
         <span className="truncate text-[11.5px] text-neutral-500 dark:text-neutral-400">{middleEllipsis(line, 38)}</span>
       </span>

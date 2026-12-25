@@ -301,5 +301,28 @@
       "unreadable": "ファイルを読み取れませんでした。",
       "changedOnDisk": "ファイルがディスク上で変更されました。もう一度解決してください。"
     }
+  },
+  "mergePreview": {
+    "clean": "競合なしでマージ可能 · 競合 0 件",
+    "files_one": "{{count}} ファイル",
+    "files_other": "{{count}} ファイル",
+    "filesPlus": "{{count}}+ ファイル",
+    "conflicts_one": "競合 {{count}} 件",
+    "conflicts_other": "競合 {{count}} 件",
+    "unavailable": "プレビューを利用できません",
+    "filesHeading": "競合するファイル",
+    "dryRun": "ドライラン · 作業ツリーは変更されません",
+    "regions_one": "{{count}} か所",
+    "regions_other": "{{count}} か所",
+    "nonText": "テキスト以外の競合",
+    "baseAhead_one": "{{base}} は {{count}} コミット先行しています",
+    "baseAhead_other": "{{base}} は {{count}} コミット先行しています",
+    "wouldConflict_one": "{{count}} ファイルが競合します",
+    "wouldConflict_other": "{{count}} ファイルが競合します",
+    "wouldConflictPlus": "{{count}}+ ファイルが競合します",
+    "mergesCleanly": "競合なしでマージできます",
+    "show": "プレビュー",
+    "mergeHint": "ローカルでマージして競合ワークスペースを開きます",
+    "mergeAndResolve": "マージして解決"
   }
 }

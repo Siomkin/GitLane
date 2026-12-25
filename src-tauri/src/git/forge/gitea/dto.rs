@@ -34,6 +34,8 @@ impl GiteaUser {
 pub struct GiteaBranchRef {
     #[serde(default, rename = "ref")]
     pub ref_name: String,
+    #[serde(default)]
+    pub sha: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -124,11 +126,13 @@ impl GiteaPullRequest {
         let state = self.pr_state();
         let mergeable = self.mergeable_state();
         let is_draft = self.is_draft_pr();
+        let (head_ref, head_oid) = self.head.map(|b| (b.ref_name, b.sha)).unwrap_or_default();
         PullRequestSummary {
             number: self.number,
             title: self.title,
             state,
-            head_ref: self.head.map(|b| b.ref_name).unwrap_or_default(),
+            head_ref,
+            head_oid,
             base_ref: self.base.map(|b| b.ref_name).unwrap_or_default(),
             author: self.user.map(GiteaUser::into_author).unwrap_or(PrAuthor {
                 login: String::new(),
@@ -163,11 +167,13 @@ impl GiteaPullRequest {
             .comments
             .max(crate::num::u64_from_usize(comment_list.len()));
 
+        let (head_ref, head_oid) = self.head.map(|b| (b.ref_name, b.sha)).unwrap_or_default();
         PullRequestDetail {
             number: self.number,
             title: self.title,
             state,
-            head_ref: self.head.map(|b| b.ref_name).unwrap_or_default(),
+            head_ref,
+            head_oid,
             base_ref: self.base.map(|b| b.ref_name).unwrap_or_default(),
             author: self.user.map(GiteaUser::into_author).unwrap_or(PrAuthor {
                 login: String::new(),
@@ -371,5 +377,21 @@ impl GiteaCommit {
             author_login,
             verified,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::GiteaPullRequest;
+
+    #[test]
+    fn a_pr_summary_carries_its_head_commit() {
+        let pr: GiteaPullRequest =
+            serde_json::from_str(r#"{"number":7,"head":{"ref":"feat","sha":"abc123"}}"#).unwrap();
+        let summary = pr.into_summary();
+        assert_eq!(
+            (summary.head_ref.as_str(), summary.head_oid.as_str()),
+            ("feat", "abc123")
+        );
     }
 }

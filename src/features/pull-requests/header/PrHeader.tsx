@@ -7,6 +7,7 @@ import type { PrDetail, PrSummary } from "@/lib/prs";
 import { usePulls } from "@/store/pulls";
 import { useUi } from "@/store/ui";
 import { PrHeaderActions } from "./PrActions";
+import { PrBaseDriftBadge } from "./PrBaseDriftBadge";
 import { checkProgressLabel, checkSummary, countChecks, type PrCheckTone } from "@/features/pull-requests/checks-tab/prChecks";
 import { stateView } from "@/features/pull-requests/prState";
 
@@ -62,6 +63,7 @@ export const PrHeader = ({ pr }: { pr: PrSummary | PrDetail }) => {
         </span>
         <PrHeaderActions key={pr.num} pr={pr} />
       </div>
+      {pr.state === "open" && <PrBaseDriftBadge key={pr.num} pr={pr} />}
       <div className="mt-4 flex gap-5 border-b border-black/5 dark:border-white/5">
         <Tab label={t("tabs.info")} active={prTab === "info"} onClick={() => setPrTab("info")} />
         <Tab

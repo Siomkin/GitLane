@@ -34,6 +34,7 @@ pub mod identity;
 pub mod ignore;
 pub mod index_lock;
 pub mod lifecycle;
+pub mod merge_preview;
 pub mod open_path;
 mod operands;
 pub mod patch_staging;

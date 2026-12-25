@@ -89,6 +89,8 @@ impl OriginActor {
 struct OriginRef {
     #[serde(default)]
     r#ref: String,
+    #[serde(default)]
+    sha: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -178,6 +180,11 @@ impl OriginPull {
                 .as_ref()
                 .map(|h| h.r#ref.clone())
                 .unwrap_or_default(),
+            head_oid: self
+                .head
+                .as_ref()
+                .map(|h| h.sha.clone())
+                .unwrap_or_default(),
             base_ref: self
                 .base
                 .as_ref()
@@ -215,6 +222,11 @@ impl OriginPull {
                 .head
                 .as_ref()
                 .map(|h| h.r#ref.clone())
+                .unwrap_or_default(),
+            head_oid: self
+                .head
+                .as_ref()
+                .map(|h| h.sha.clone())
                 .unwrap_or_default(),
             base_ref: self
                 .base
@@ -435,7 +447,7 @@ mod tests {
         // Origin's REST list item for a merged PR: `state` is "closed" and
         // `merged` is true (no `status` field). Closed/All must see Merged.
         let list: OriginPullList = serde_json::from_str(
-            r#"{"pullRequests":[{"number":"1","title":"t","state":"closed","merged":true}]}"#,
+            r#"{"pullRequests":[{"number":"1","title":"t","state":"closed","merged":true,"head":{"ref":"feat","sha":"abc123"}}]}"#,
         )
         .unwrap();
         let summary = list
@@ -446,6 +458,7 @@ mod tests {
             .into_summary("acme", "app");
         assert_eq!(summary.state, PrState::Merged);
         assert_eq!(summary.number, 1);
+        assert_eq!(summary.head_oid, "abc123");
     }
 
     #[test]
