@@ -318,6 +318,29 @@ jobs:
         with:
           ref: ${{ needs.preflight.outputs.release_commit }}
 
+      # Overlap apt-get with Rust toolchain setup, cache restore, and bun install
+      # (saves ~35s on the hosted ubuntu-22.04 Linux critical path). Only hosted
+      # Linux needs this; self-hosted runners are unprivileged with deps preinstalled.
+      - name: Start installing Linux Tauri dependencies
+        if: matrix.name == 'linux' && runner.environment == 'github-hosted'
+        shell: bash
+        run: |
+          (
+            set +e
+            sudo apt-get update -o Acquire::Languages=none \
+              && sudo apt-get install -y \
+                libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+            echo "$?" > "$RUNNER_TEMP/apt-status"
+          ) > "$RUNNER_TEMP/apt.log" 2>&1 < /dev/null &
+
+      - name: Link Linux with the default ld
+        # src-tauri/.cargo/config.toml pins `-fuse-ld=mold` for
+        # x86_64-unknown-linux-gnu, and the hosted ubuntu-22.04 image has no mold:
+        # every link dies with "collect2: fatal error: cannot find 'ld'". Set
+        # before rust-cache so the key/fingerprint matches release-cache-warm.yml.
+        if: matrix.name == 'linux'
+        run: echo "RUSTFLAGS=" >> "$GITHUB_ENV"
+
       - name: Resolve release Rust toolchain
         id: rust-toolchain
         shell: bash
@@ -374,15 +397,18 @@ jobs:
           rm -rf src-tauri/target
           ln -sfn "$PERSIST" src-tauri/target
 
-      # GitHub-hosted (windows) still round-trips the GitHub cache API — its disk
-      # is ephemeral. Saving is safe here; the old save-if:false existed because
-      # saving the packaged target hung on the self-hosted Mac, which no longer
-      # uses this step at all.
+      # GitHub-hosted legs (linux, windows) restore the release dependency cache
+      # warmed on `refs/heads/latest` by release-cache-warm.yml (using the same
+      # `shared-key: release-app`). Skip saving on tag builds: GitHub scopes tag
+      # caches to that single tag ref, so tag-written caches can never be read by
+      # future releases and only burn 30–40s uploading ~500 MB.
       - name: Cache Rust build (github-hosted)
         if: runner.environment == 'github-hosted'
         uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: "./src-tauri -> target"
+          shared-key: "release-app"
+          save-if: ${{ github.ref == 'refs/heads/latest' }}
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
 
@@ -455,26 +481,18 @@ jobs:
             }
           '
 
-      - name: Install Linux Tauri dependencies
-        # Only GitHub-hosted Linux needs this. A self-hosted Linux runner runs as an
-        # unprivileged, sudo-less user with these deps preinstalled on the host, so
-        # `sudo apt-get` there would fail — runner.environment gates it out.
-        if: matrix.name == 'linux' && runner.environment == 'github-hosted'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
-
-      - name: Link Linux with the default ld
-        # src-tauri/.cargo/config.toml pins `-fuse-ld=mold` for
-        # x86_64-unknown-linux-gnu, and the hosted ubuntu-22.04 image has no mold:
-        # every link dies with "collect2: fatal error: cannot find 'ld'". A set
-        # RUSTFLAGS (even empty) replaces target.rustflags, and a one-shot release
-        # build gains nothing from mold's faster relinks.
-        if: matrix.name == 'linux'
-        run: echo "RUSTFLAGS=" >> "$GITHUB_ENV"
-
       - name: Install dependencies
         run: bun install --frozen-lockfile
+
+      - name: Finish installing Linux Tauri dependencies
+        if: matrix.name == 'linux' && runner.environment == 'github-hosted'
+        shell: bash
+        timeout-minutes: 16
+        run: |
+          for _ in $(seq 900); do test -s "$RUNNER_TEMP/apt-status" && break; sleep 1; done
+          cat "$RUNNER_TEMP/apt.log"
+          test -s "$RUNNER_TEMP/apt-status" || { echo "::error::apt did not finish in 15 minutes"; exit 1; }
+          exit "$(cat "$RUNNER_TEMP/apt-status")"
 
       # macOS DMG bundling gotcha (self-hosted Mac mini): `bundle_dmg.sh` (create-dmg)
       # runs an AppleScript `tell application "Finder"` step to lay out the DMG window,
@@ -645,6 +663,20 @@ jobs:
           VERSION="$version" perl -0777 -i -pe 's/^version = "[^"]+"/version = "$ENV{VERSION}"/m or die "no version line\n"' src-tauri/Cargo.toml
           grep -m1 '^version = ' src-tauri/Cargo.toml | grep -qx "version = \"${version}\""
 
+      # Restore the musl dependency cache warmed on `refs/heads/latest` by
+      # release-cache-warm.yml so tag builds compile only `gitlane` (~45s) instead
+      # of downloading crates.io and compiling all dependencies from scratch (~3-4m).
+      - name: Restore musl agent Cargo cache
+        if: startsWith(matrix.target, 'linux-')
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/gitlane-agent-cargo/registry
+            src-tauri/target-agent
+          key: agent-musl-${{ matrix.target }}-${{ hashFiles('src-tauri/Cargo.lock', 'rust-toolchain.toml', '.github/agent-build/Dockerfile') }}
+          restore-keys: |
+            agent-musl-${{ matrix.target }}-
+
       # The image is named once, in .github/agent-build/Dockerfile, pinned by
       # its multi-arch index digest so a moved tag cannot change the signed
       # agent. Its Rust must be the one rust-toolchain.toml pins: in an image
@@ -653,13 +685,17 @@ jobs:
       - name: Build the agent (static musl)
         if: startsWith(matrix.target, 'linux-')
         run: |
+          mkdir -p "$HOME/.cache/gitlane-agent-cargo/registry" src-tauri/target-agent
           image="$(sed -n 's/^FROM //p' .github/agent-build/Dockerfile)"
           toolchain="$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)"
           if [ -z "$image" ] || [ -z "$toolchain" ]; then
             echo "::error::Could not read the agent build image or the pinned toolchain."
             exit 1
           fi
-          docker run --rm -v "$PWD/src-tauri:/work/src-tauri" -w /work/src-tauri \
+          docker run --rm \
+            -v "$PWD/src-tauri:/work/src-tauri" \
+            -v "$HOME/.cache/gitlane-agent-cargo/registry:/usr/local/cargo/registry" \
+            -w /work/src-tauri \
             -e RUSTUP_TOOLCHAIN="$toolchain" -e CARGO_TARGET_DIR=/work/src-tauri/target-agent \
             "$image" sh -c '
               if [ "$RUST_VERSION" != "$RUSTUP_TOOLCHAIN" ]; then
