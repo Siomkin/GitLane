@@ -397,20 +397,22 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf mold
 
-      # Called out as its own step purely for legibility: it also runs inside
-      # `cargo test` below, but it is the only test that crosses the real IPC
-      # boundary, so a failure here means the wire is broken rather than one
-      # function being wrong. Seconds, not minutes — see src-tauri/src/smoke.rs.
+      # Called out as its own step purely for legibility: it is the only test
+      # that crosses the real IPC boundary, so a failure here means the wire is
+      # broken rather than one function being wrong. Seconds, not minutes — see
+      # src-tauri/src/smoke.rs.
       - name: Smoke end-to-end (open, stage, commit, read graph over IPC)
         working-directory: src-tauri
         run: "cargo test --lib smoke::"
 
-      # Smoke already passed in the step above, and the crate has no runnable
-      # doctests, so `--lib --bins -- --skip smoke::` avoids re-running smoke
-      # and compiling doctests on every Rust CI job.
+      # Reuse the already-compiled `--lib` test binary and skip `smoke::` (just
+      # ran above). Avoids linking the 0-test `GitLane` bin harness and running
+      # 0 active doc-tests; `cargo clippy --all-targets` below still checks the
+      # bin targets. Add `--tests` here if integration tests under `src-tauri/tests/`
+      # are introduced later.
       - name: Rust tests
         working-directory: src-tauri
-        run: "cargo test --lib --bins -- --skip smoke::"
+        run: "cargo test --lib -- --skip smoke::"
 
       - name: Rust Clippy
         working-directory: src-tauri
@@ -457,20 +459,24 @@ jobs:
           key: agent
 
       # Hosted fallback only; see the same step in `rust-tests` (mold is required).
+      # The agent itself has no Tauri, but `tauri` is a dev-dependency, so
+      # `cargo test` still builds webkit2gtk-sys and gtk-sys.
       - name: Install Linux Tauri dependencies
         if: runner.environment == 'github-hosted'
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf mold
 
-      # `--lib --bins` checks every line of the headless agent without pulling
-      # `[dev-dependencies] tauri` (90 crates instead of 319). Shared `#[cfg(test)]`
-      # code is already clippy-checked by `rust-tests` under `--all-targets --all-features`.
+      # `--lib --bins` lints the headless agent without its `tauri` dev-dependency
+      # (90 crates instead of 319) and catches any desktop-only import in shared
+      # code; `rust-tests` lints the `#[cfg(test)]` code. `cargo test` still compiles
+      # every test without desktop features, but runs only the headless-divergent
+      # modules: `rust-tests` already runs the ~1,540 identical `git::` tests.
       - name: Headless agent build (clippy + tests)
         working-directory: src-tauri
         run: |
           cargo clippy --no-default-features --features agent --lib --bins -- -D warnings
-          cargo test --no-default-features --features agent --lib
+          cargo test --no-default-features --features agent --lib -- agent:: commands:: secrets::
 
   # PR CI is Linux-only, so `cfg(windows)` code otherwise compiles for the
   # first time at a release tag. A weekly hosted clippy surfaces that a week
