@@ -202,7 +202,7 @@ bun run test:coverage && bun run coverage   # full Vitest suite (node + dom) + p
 # Rust changes (src-tauri/)
 (cd src-tauri && cargo fmt --all -- --check)
 (cd src-tauri && cargo clippy --all-targets --all-features -- -D warnings)
-(cd src-tauri && cargo clippy --all-targets --no-default-features --features agent -- -D warnings)
+(cd src-tauri && cargo clippy --lib --bins --no-default-features --features agent -- -D warnings)
 (cd src-tauri && cargo test --lib)                                         # desktop unit + smoke tests
 (cd src-tauri && cargo test --no-default-features --features agent --lib -- agent:: commands:: secrets::)
 

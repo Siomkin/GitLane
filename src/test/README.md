@@ -3,13 +3,20 @@
 Vitest + Testing Library. Config: [`vitest.config.ts`](../../vitest.config.ts). Tests
 live next to the code as `*.test.ts` / `*.test.tsx`.
 
-The suite is split into two Vitest projects because creating a DOM world per test
-file was the single largest cost of the run:
+The suite is split into three Vitest projects because creating a DOM world, or a
+fresh module graph, per test file was the largest cost of the run:
 
 - **`node`** — every `*.test.ts` not listed in the config's `DOM_TEST_TS`: pure
   logic, no DOM. Setup: [`setup.node.ts`](./setup.node.ts) (the in-memory
   `localStorage` shim from [`local-storage.ts`](./local-storage.ts), plus a lazy
   i18n reset hook that only runs when a test actually imports `@/lib/i18n`).
+  Files share a worker's module cache (`isolate: false`): `localStorage`, spies and
+  the locale are reset after each test, but a test that changes any other
+  module-level state (a store, a cache) must undo it.
+- **`node-isolated`** — the `node` files that call `vi.mock`, `vi.doMock`,
+  `vi.unmock`, `vi.resetModules`, `vi.stubGlobal` or `vi.stubEnv`. The config finds
+  them by content when it loads, so there is no list to update; each file gets its
+  own module graph.
 - **`dom`** — every `*.test.tsx`, plus the `DOM_TEST_TS` allowlist of `.test.ts`
   files that genuinely need a DOM (real events, `renderHook`, `window`/`document`).
   Runs on **happy-dom** (≈4× cheaper env creation than
@@ -17,8 +24,8 @@ file was the single largest cost of the run:
   `localStorage` shim, and a writable `navigator.clipboard` since happy-dom's is
   getter-only).
 
-Both projects run on Vitest's `threads` pool (lower RAM and page-fault overhead
-than child-process `forks`, with full per-file isolation preserved). Outside CI,
+All projects run on Vitest's `threads` pool (lower RAM and page-fault overhead
+than child-process `forks`). Outside CI,
 `maxWorkers` is capped at 60 % of host cores so local runs do not starve
 concurrent builds or agent sessions; CI keeps Vitest's full-core default.
 

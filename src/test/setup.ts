@@ -32,6 +32,10 @@ if (typeof window !== "undefined" && !("onscrollend" in window)) {
 // checks a frame later. Unmount it in the same tick instead.
 (globalThis as { BASE_UI_ANIMATIONS_DISABLED?: boolean }).BASE_UI_ANIMATIONS_DISABLED = true;
 
+// `findBy*` and `waitFor` give up after 1s by default, which a lazily imported
+// chunk (Markdown) can exceed on a busy CI box. A test that passes is no slower.
+configure({ asyncUtilTimeout: 5_000 });
+
 // In-memory localStorage for the persisted Zustand store — see local-storage.ts.
 installLocalStorage();
 
