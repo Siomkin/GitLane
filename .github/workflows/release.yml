@@ -32,47 +32,12 @@ env:
   CARGO_TARGET_DIR: ${{ github.workspace }}/src-tauri/target
 
 jobs:
-  # Fail in seconds, with a message, when no self-hosted macOS runner is online,
-  # instead of leaving preflight queued. Listing runners needs a fine-grained
-  # token with Administration: read; GITHUB_TOKEN cannot. Without the
-  # RUNNER_STATUS_TOKEN secret the check is skipped and the release proceeds.
-  runner-check:
-    name: macOS runner online
-    if: github.event_name != 'workflow_dispatch' || !inputs.manifest_only
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions: {}
-    steps:
-      - name: Fail fast when no macOS runner is online
-        env:
-          GH_TOKEN: ${{ secrets.RUNNER_STATUS_TOKEN }}
-          REPO: ${{ github.repository }}
-        run: |
-          if [ -z "$GH_TOKEN" ]; then
-            echo "::notice::RUNNER_STATUS_TOKEN is not set; skipping the runner check."
-            exit 0
-          fi
-          # A token that can't list runners (expired, revoked, wrong permission)
-          # must not block a release: warn and skip, as if the secret were unset.
-          if ! online=$(gh api "repos/$REPO/actions/runners?per_page=100" \
-            --jq '[.runners[] | select(.os == "macOS" and .status == "online")] | length'); then
-            echo "::warning::RUNNER_STATUS_TOKEN could not list runners (expired, revoked, or missing Administration: read); skipping the runner check."
-            exit 0
-          fi
-          if [ "$online" -eq 0 ]; then
-            echo "::error::No self-hosted macOS runner is online. Start one (see the release runbook), wait until it is online, then re-run this workflow."
-            exit 1
-          fi
-          echo "$online macOS runner(s) online."
-
   preflight:
     name: Release preflight & draft
-    needs: runner-check
     if: github.event_name != 'workflow_dispatch' || !inputs.manifest_only
-    # Pure git/gh/SemVer/secret validation + draft creation: no macOS tools are
-    # used here, and `runner-check` above already verified a macOS runner is
-    # online. Running on ubuntu-24.04 avoids 1–5m of single-Mac queue wait and
-    # removes the redundant second full checkout in `prepare-release`.
+    # Pure git/gh/SemVer/secret validation + draft creation on ubuntu-24.04.
+    # All platform legs (including macOS on free hosted macos-15) run in
+    # parallel immediately after this job without waiting on a local Mac runner.
     runs-on: ubuntu-24.04
     # Signing secrets live in the `release` environment (v* tags only, required
     # reviewer), so a tag on a branch with an edited release.yml still waits
@@ -264,25 +229,20 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Runner assignment: the macOS legs build on self-hosted runners (Mac
-        # `mac-gitlane*`) to save the 10x-billed macOS minutes. These legs only run on
-        # tag / workflow_dispatch (maintainer-only), so self-hosted is safe even once
-        # the repo is public. The Mac runner is started on-demand (`./run.sh`) before a
-        # release; start it BEFORE pushing the tag or the mac legs sit queued.
-        # Linux builds on GitHub's oldest Ubuntu LTS, not the self-hosted host: the
-        # binary and the libraries the AppImage bundles link against the build
-        # system's glibc, so a newer host (glibc 2.43) yields an AppImage/.deb/.rpm
-        # that won't start on Ubuntu 22.04 (the AppImage catalog's test system).
-        # Windows stays GitHub-hosted.
+        # Runner assignment: all 4 desktop legs run in parallel on GitHub-hosted
+        # runners (free on public repos). macOS legs run concurrently on Apple
+        # Silicon `macos-15` (with Aqua GUI session for DMG creation) instead of
+        # serializing behind a single on-demand local Mac runner. Linux stays on
+        # `ubuntu-22.04` for glibc compatibility; Windows stays on `windows-latest`.
         include:
           - name: linux
             runner: ubuntu-22.04
             args: ""
           - name: macos-arm64
-            runner: [self-hosted, macOS, ARM64]
+            runner: macos-15
             args: "--target aarch64-apple-darwin"
           - name: macos-x86_64
-            runner: [self-hosted, macOS, ARM64]
+            runner: macos-15
             args: "--target x86_64-apple-darwin"
           - name: windows
             runner: windows-latest
@@ -378,17 +338,17 @@ jobs:
           rm -rf src-tauri/target
           ln -sfn "$PERSIST" src-tauri/target
 
-      # GitHub-hosted legs (linux, windows) restore the release dependency cache
-      # warmed on `refs/heads/latest` by release-cache-warm.yml (using the same
-      # `shared-key: release-app`). Skip saving on tag builds: GitHub scopes tag
-      # caches to that single tag ref, so tag-written caches can never be read by
-      # future releases and only burn 30–40s uploading ~500 MB.
+      # GitHub-hosted legs (linux, windows, macos-arm64, macos-x86_64) restore
+      # the release dependency cache warmed on `refs/heads/latest` by
+      # release-cache-warm.yml (keyed per matrix leg so both macOS architectures
+      # on `macos-15` have separate target caches). Skip saving on tag builds:
+      # tag-written caches can never be read by future releases.
       - name: Cache Rust build (github-hosted)
         if: runner.environment == 'github-hosted'
         uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: "./src-tauri -> target"
-          shared-key: "release-app"
+          shared-key: "release-app-${{ matrix.name }}"
           save-if: ${{ github.ref == 'refs/heads/latest' }}
 
       # Cache Tauri's downloaded bundler tools (linuxdeploy/AppRun on Linux,

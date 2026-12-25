@@ -43,8 +43,16 @@ jobs:
         include:
           - name: linux
             runner: ubuntu-22.04
+            target: ""
           - name: windows
             runner: windows-latest
+            target: ""
+          - name: macos-arm64
+            runner: macos-15
+            target: aarch64-apple-darwin
+          - name: macos-x86_64
+            runner: macos-15
+            target: x86_64-apple-darwin
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -64,6 +72,8 @@ jobs:
 
       - name: Install Rust toolchain
         uses: ./.github/actions/setup-rust
+        with:
+          targets: ${{ matrix.target }}
 
       # Match release.yml's shared-key and RUSTFLAGS so tag builds hit this cache.
       - name: Link Linux with the default ld
@@ -75,7 +85,7 @@ jobs:
         uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: "./src-tauri -> target"
-          shared-key: "release-app"
+          shared-key: "release-app-${{ matrix.name }}"
 
       - name: Finish installing Linux Tauri dependencies
         if: matrix.name == 'linux'
@@ -92,7 +102,15 @@ jobs:
       # workspace crate itself before saving).
       - name: Precompile release dependencies
         working-directory: src-tauri
-        run: cargo build --release --lib
+        shell: bash
+        env:
+          RUST_TARGET: ${{ matrix.target }}
+        run: |
+          if [ -n "$RUST_TARGET" ]; then
+            cargo build --release --lib --target "$RUST_TARGET"
+          else
+            cargo build --release --lib
+          fi
 
   warm-agent:
     name: Warm remote agent musl cache (${{ matrix.target }})
