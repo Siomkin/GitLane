@@ -64,6 +64,39 @@ fn soft_and_mixed_previews_end_with_the_changed_files() {
     }
 }
 
+/// A long commit list says how many commits it leaves out, so nobody confirms
+/// losing more than the dialog shows.
+#[test]
+fn previews_count_the_commits_they_do_not_list() {
+    let (repo, _) = repo_with_base_commit("preview-commit-count");
+    repo.git_ok(&["checkout", "-q", "-b", "feature"]);
+    for i in 0..10 {
+        repo.git_ok(&["commit", "-q", "--allow-empty", "-m", &format!("work {i}")]);
+    }
+
+    let commits = |target: &str| {
+        let details = preview_reset(repo.path(), target, ResetMode::Soft, "HEAD")
+            .expect("reset preview")
+            .details;
+        let at = details
+            .iter()
+            .position(|line| line == "Commits no longer on the branch tip:")
+            .expect("commit list");
+        details[at + 1..].to_vec()
+    };
+    let ten = commits("main");
+    assert_eq!(ten.len(), 9, "{ten:?}");
+    assert!(ten[0].ends_with(" work 9"), "{ten:?}");
+    assert_eq!(ten[8], "… and 2 more");
+    let eight = commits("HEAD~8");
+    assert_eq!(eight.len(), 8);
+    assert!(eight[7].ends_with(" work 2"), "{eight:?}");
+
+    repo.git_ok(&["checkout", "-q", "main"]);
+    let deleted = preview_delete_branch(repo.path(), "feature").expect("delete preview");
+    assert_eq!(deleted.unmerged_commits, ten);
+}
+
 /// The tracked list comes from the porcelain stdout alone: a git warning on
 /// stderr is not a row, `XY` columns survive, and the cap applies after the
 /// `??` rows are dropped (so untracked noise cannot add a spurious `…`).

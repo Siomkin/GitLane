@@ -18,6 +18,7 @@ import {
 
 import { type DeleteBranchPreview, type RemoveWorktreePreview } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { localizePreviewLine } from "@/lib/i18n";
 import { basename } from "@/lib/paths";
 import {
   BranchIcon,
@@ -252,7 +253,7 @@ function ImpactRow({ state }: { state: PreviewState }) {
   // full list view is the confirm dialog).
   const unmerged = state.branch.unmergedCommits;
   const ahead = unmerged.length
-    ? t("dialogs.deleteWorktree.commitsAhead", { commits: unmerged.join("; ") })
+    ? t("dialogs.deleteWorktree.commitsAhead", { commits: unmerged.map(localizePreviewLine).join("; ") })
     : null;
   const warnings = [...state.branch.warnings, ...state.worktree.warnings];
   return (

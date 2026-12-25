@@ -28,6 +28,13 @@ pub(super) fn rev_parse_short(repo: &str, rev: &str) -> Option<String> {
         .filter(|s| !s.is_empty())
 }
 
+/// The commits in `range` for a preview list: the first 8, then how many more.
+/// Reads the whole range, so a long list never passes for a complete one.
+pub(super) fn limited_commits(repo: &str, range: &str) -> Vec<String> {
+    let log = run_git(repo, &["log", "--oneline", "--no-decorate", range]).unwrap_or_default();
+    limited_lines(&log, 8)
+}
+
 pub(super) fn limited_lines(raw: &str, limit: usize) -> Vec<String> {
     let mut lines: Vec<String> = raw
         .lines()

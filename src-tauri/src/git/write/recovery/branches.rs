@@ -1,6 +1,6 @@
 //! Branch-deletion confirms, local and remote.
 
-use super::refs::{limited_lines, push_list, rev_parse_short};
+use super::refs::{limited_commits, push_list, rev_parse_short};
 use crate::git::types::{DeleteBranchPreview, DestructivePreview};
 
 use super::super::cli::run_git;
@@ -38,20 +38,7 @@ pub fn preview_delete_branch(repo: &str, branch: &str) -> Result<DeleteBranchPre
     // concurrent A -> B -> A move must not let the dialog show B's commits while
     // carrying an A lease that can later succeed.
     let tip = rev_parse_short(repo, &expected_oid).unwrap_or_else(|| "unknown".to_string());
-    let unmerged = limited_lines(
-        &run_git(
-            repo,
-            &[
-                "log",
-                "--oneline",
-                "--no-decorate",
-                "--max-count=8",
-                &format!("HEAD..{expected_oid}"),
-            ],
-        )
-        .unwrap_or_default(),
-        8,
-    );
+    let unmerged = limited_commits(repo, &format!("HEAD..{expected_oid}"));
     let mut details = vec![format!("Local branch {branch} points at {tip}.")];
     if unmerged.is_empty() {
         details.push("No commits are shown ahead of the current HEAD.".to_string());
