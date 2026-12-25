@@ -458,13 +458,14 @@ jobs:
           workspaces: "./src-tauri -> target"
           key: agent
 
-      # Hosted fallback only: the headless agent compiles with no Tauri deps, so
-      # it only needs `mold` (pinned by src-tauri/.cargo/config.toml).
-      - name: Install Linux linker (mold)
+      # Hosted fallback only; see the same step in `rust-tests` (mold is required).
+      # The agent itself has no Tauri, but `tauri` is a dev-dependency, so clippy
+      # `--all-targets` and the tests still build webkit2gtk-sys and gtk-sys.
+      - name: Install Linux Tauri dependencies
         if: runner.environment == 'github-hosted'
         run: |
           sudo apt-get update
-          sudo apt-get install -y mold
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf mold
 
       # Clippy compiles and lints every target and test under `--no-default-features
       # --features agent`, catching any desktop-only import anywhere in shared code.
