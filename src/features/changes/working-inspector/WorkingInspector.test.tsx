@@ -515,7 +515,7 @@ describe("WorkingInspector", () => {
     expect(screen.getByText("Tracked (1 / 2)")).toBeInTheDocument();
     expect(screen.getByText("Untracked (0 / 2)")).toBeInTheDocument();
     expect(screen.getByText("No files match the filter.")).toBeInTheDocument();
-    expect(screen.queryByRole("checkbox", { name: /Include all|Exclude all/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: /^(Stage|Unstage) all$/ })).not.toBeInTheDocument();
 
     // Clicking a partially staged Tracked row opens it, and clicking it again closes even from Staged side.
     const configRow = screen.getByRole("button", { name: /config\s*\.ts/ });

@@ -70,7 +70,7 @@ describe("repo store — advanced write guards", () => {
     }
   });
 
-  it("blocks patch-level staging for a guarded sparse path", async () => {
+  it("blocks patch-level staging and discard for a guarded sparse path", async () => {
     const showToast = vi.fn();
     const originalShowToast = useUi.getState().showToast;
     useUi.setState({ showToast });
@@ -96,14 +96,16 @@ describe("repo store — advanced write guards", () => {
         0,
         { kind: "add", oldNo: null, newNo: 1, content: "two" },
       );
+      await useRepo.getState().discardHunk("docs/hidden.txt", 0, "@@ -1 +1 @@", "-one\n+two");
 
+      expect(invokeMock).not.toHaveBeenCalledWith("discard_hunk", expect.anything());
       expect(invokeMock).not.toHaveBeenCalledWith("apply_hunk", expect.anything());
       expect(invokeMock).not.toHaveBeenCalledWith("apply_line", expect.anything());
       expect(showToast).toHaveBeenCalledWith(
         "Outside sparse checkout. Expand the sparse checkout or use git add --sparse.",
         "error",
       );
-      expect(showToast).toHaveBeenCalledTimes(2);
+      expect(showToast).toHaveBeenCalledTimes(3);
     } finally {
       useUi.setState({ showToast: originalShowToast });
     }

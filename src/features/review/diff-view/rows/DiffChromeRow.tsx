@@ -47,6 +47,7 @@ export function DiffChromeRow({
     );
   }
   if (row.kind === "run-header") return <DiffRunHeader run={row} current={current} />;
+  const discard = staging?.action.onDiscard;
   return (
     <HunkCardHeader
       header={row.header}
@@ -60,6 +61,7 @@ export function DiffChromeRow({
           ? {
               mode: staging.mode,
               onClick: () => staging.action.onApply(row.hunkIndex, row.header, hunkBody(hunks[row.hunkIndex])),
+              onDiscard: discard && (() => discard(row.hunkIndex, row.header, hunkBody(hunks[row.hunkIndex]))),
               disabledReason: staging.disabledReason,
             }
           : null

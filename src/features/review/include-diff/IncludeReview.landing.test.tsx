@@ -206,3 +206,22 @@ describe("IncludeReview landing", () => {
     await expectScroll(1, "a.ts ctx10");
   });
 });
+
+describe("IncludeReview difference controls", () => {
+  it("offers discard on an unstaged difference only, and asks before discarding", async () => {
+    const data = fileDifferences("a.ts");
+    data.differences[1].inclusion = "included";
+    reply = () => data;
+    open();
+    expect(await screen.findByText("2 differences, 1 staged")).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Stage this difference" })).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Unstage this difference" })).toBeChecked();
+
+    const [unstaged, staged] = screen.getAllByRole("button", { name: "Discard this difference" });
+    expect(staged).toBeDisabled();
+    expect(staged).toHaveAttribute("title", "Unstage this difference before discarding it");
+    fireEvent.click(unstaged);
+    expect(useUi.getState().confirm).toMatchObject({ danger: true });
+    expect(invokeMock).not.toHaveBeenCalledWith("revert_line_range", expect.anything());
+  });
+});

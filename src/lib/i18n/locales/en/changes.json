@@ -81,7 +81,8 @@
   "viewToggle": {
     "changesViewAria": "Changes view",
     "stagingArea": "Staging area",
-    "include": "Include"
+    "include": "Include",
+    "includeHint": "Ticked changes are staged and go into the next commit."
   },
   "displayPopover": {
     "triggerAria": "Display options: {{view}}",
@@ -141,12 +142,12 @@
     "stageFileButton": "Stage File",
     "unstageButton": "Unstage",
     "stageButton": "Stage",
-    "excludePath": "Exclude {{path}}",
-    "includePath": "Include {{path}}",
-    "excludeFromCommit": "Exclude from commit",
-    "includeInCommit": "Include in commit",
-    "excludeAll": "Exclude all",
-    "includeAll": "Include all",
+    "excludePath": "Unstage {{path}}",
+    "includePath": "Stage {{path}} for the next commit",
+    "excludeFromCommit": "Unstage",
+    "includeInCommit": "Stage for the next commit",
+    "excludeAll": "Unstage all",
+    "includeAll": "Stage all",
     "changesHeading": "Changes",
     "noFilterMatch": "No files match the filter.",
     "noFiles": "No files.",

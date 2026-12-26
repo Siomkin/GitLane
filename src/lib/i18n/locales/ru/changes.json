@@ -81,7 +81,8 @@
   "viewToggle": {
     "changesViewAria": "Режим просмотра изменений",
     "stagingArea": "Индекс",
-    "include": "Включить"
+    "include": "Включить",
+    "includeHint": "Отмеченные изменения добавлены в индекс и войдут в следующий коммит."
   },
   "displayPopover": {
     "triggerAria": "Параметры отображения: {{view}}",
@@ -143,12 +144,12 @@
     "stageFileButton": "В индекс",
     "unstageButton": "Из индекса",
     "stageButton": "В индекс",
-    "excludePath": "Исключить {{path}}",
-    "includePath": "Включить {{path}}",
-    "excludeFromCommit": "Исключить из коммита",
-    "includeInCommit": "Включить в коммит",
-    "excludeAll": "Исключить все",
-    "includeAll": "Включить все",
+    "excludePath": "Убрать из индекса {{path}}",
+    "includePath": "Добавить в индекс {{path}} для следующего коммита",
+    "excludeFromCommit": "Убрать из индекса",
+    "includeInCommit": "Добавить в индекс для следующего коммита",
+    "excludeAll": "Убрать все из индекса",
+    "includeAll": "Добавить все в индекс",
     "changesHeading": "Изменения",
     "noFilterMatch": "Нет файлов, подходящих под фильтр.",
     "noFiles": "Нет файлов.",

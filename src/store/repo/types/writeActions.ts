@@ -261,6 +261,13 @@ export interface RepoWriteActions {
     expectedHeader: string,
     expectedBody: string,
   ) => Promise<void>;
+  /** Restore one unstaged hunk to its index content in the working tree. */
+  discardHunk: (
+    path: string,
+    hunkIndex: number,
+    expectedHeader: string,
+    expectedBody: string,
+  ) => Promise<void>;
   /** Stage one changed line from an unstaged diff, or unstage one changed line from a staged diff. */
   applyLine: (path: string, staged: boolean, hunkIndex: number, lineIndex: number, line: DiffLine) => Promise<void>;
   /** Stage (or, with `staged`, unstage) several line ranges of one file as one patch. */

@@ -21,6 +21,7 @@ const refreshInvoke = (cmd: string) => {
   switch (cmd) {
     case "apply_line_range":
     case "revert_line_range":
+    case "discard_hunk":
       return Promise.resolve("ok");
     case "open_repo":
       return Promise.resolve(summary);
@@ -62,6 +63,38 @@ describe("repo store — line-range staging", () => {
       path: "/repo",
       request: { file: "src/a.ts", staged: false, ranges },
     });
+  });
+
+  it("discards a hunk through discard_hunk and refreshes", async () => {
+    invokeMock.mockImplementation(refreshInvoke);
+    await useRepo.getState().discardHunk("src/a.ts", 1, "@@ -1 +1 @@", "-a\n+b");
+
+    expect(invokeMock).toHaveBeenCalledWith("discard_hunk", {
+      path: "/repo",
+      file: "src/a.ts",
+      hunkIndex: 1,
+      expectedHeader: "@@ -1 +1 @@",
+      expectedBody: "-a\n+b",
+    });
+    expect(invokeMock).toHaveBeenCalledWith("working_changes", expect.objectContaining({ path: "/repo" }));
+  });
+
+  it("toasts a refused hunk discard instead of throwing", async () => {
+    const showToast = vi.fn();
+    const originalShowToast = useUi.getState().showToast;
+    useUi.setState({ showToast });
+    invokeMock.mockImplementation((cmd: string) =>
+      cmd === "discard_hunk"
+        ? Promise.reject("That hunk changed on disk. Refresh and try again.")
+        : refreshInvoke(cmd),
+    );
+    try {
+      await useRepo.getState().discardHunk("src/a.ts", 0, "@@ -1 +1 @@", "-a\n+b");
+      expect(showToast).toHaveBeenCalledTimes(1);
+      expect(String(showToast.mock.calls[0][0])).toContain("changed on disk");
+    } finally {
+      useUi.setState({ showToast: originalShowToast });
+    }
   });
 
   it("toasts a refused range instead of throwing", async () => {

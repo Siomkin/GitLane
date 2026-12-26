@@ -178,6 +178,9 @@ export function WorkingInspector({ onOpenChanges }: { onOpenChanges: (all?: bool
         {total > 0 && (
           <div className="px-2">
             <ChangesViewToggle view={changesView} onChange={setChangesView} />
+            {including && (
+              <p className="mt-2 text-[12px] text-neutral-500 dark:text-neutral-400">{t("viewToggle.includeHint")}</p>
+            )}
           </div>
         )}
 

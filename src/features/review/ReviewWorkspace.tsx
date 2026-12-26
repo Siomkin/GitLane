@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { DiffLine } from "@/lib/api";
 import { fileWriteGuard } from "@/lib/advancedRepoState";
+import { localized } from "@/lib/i18n";
 import { isMarkdownPath } from "@/lib/paths";
 import { ChangesView, DiffWhitespace } from "@/lib/ui";
 import { useWorkspaceEscape } from "@/hooks/useWorkspaceEscape";
@@ -39,6 +40,7 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
   const diffLoading = useRepo((state) => state.diffLoading);
   const selectedFile = useRepo((state) => state.selectedFile);
   const applyHunk = useRepo((state) => state.applyHunk);
+  const discardHunk = useRepo((state) => state.discardHunk);
   const applyLine = useRepo((state) => state.applyLine);
   const clearSelectedFile = useRepo((state) => state.clearSelectedFile);
   const repoPath = useRepo((state) => state.summary?.path ?? null);
@@ -56,6 +58,7 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
   // remounts and restarts, so it lives in the ui store (GL: issue #687).
   const mode = useUi((state) => state.diffMode);
   const setMode = useUi((state) => state.setDiffMode);
+  const requestConfirm = useUi((state) => state.requestConfirm);
   const diffWhitespace = useUi((state) => state.diffWhitespace);
   const diffWholeFile = useUi((state) => state.diffWholeFile);
   const selectionView = useUi((state) => state.selectionView);
@@ -105,6 +108,18 @@ export function ReviewWorkspace({ onBack }: { onBack?: () => void }) {
               expectedHeader,
               expectedBody,
             ),
+          // Discarding a new file's only hunk would delete the file.
+          onDiscard:
+            selectedFile.source === ChangeSource.Unstaged && fileDiff?.status !== "A"
+              ? (hunkIndex, expectedHeader, expectedBody) =>
+                  requestConfirm({
+                    title: localized("review:diff.discardHunkTitle"),
+                    message: localized("review:diff.discardHunkMessage"),
+                    confirmLabel: localized("review:include.revertConfirm"),
+                    danger: true,
+                    onConfirm: () => void discardHunk(selectedFile.path, hunkIndex, expectedHeader, expectedBody),
+                  })
+              : undefined,
           onApplyLine: (hunkIndex: number, lineIndex: number, line: DiffLine) =>
             applyLine(selectedFile.path, selectedFile.source === ChangeSource.Staged, hunkIndex, lineIndex, line),
         }

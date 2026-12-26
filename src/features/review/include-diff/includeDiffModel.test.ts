@@ -59,18 +59,18 @@ describe("stepDifference", () => {
 });
 
 describe("counts and reasons", () => {
-  it("counts included differences", () => {
+  it("counts staged differences", () => {
     const counts = differenceCounts([diff("included"), diff("excluded"), diff("partial")]);
-    expect(countsLabel(counts)).toBe("3 differences, 1 included");
-    expect(countsLabel({ total: 1, included: 0 })).toBe("1 difference, 0 included");
+    expect(countsLabel(counts)).toBe("3 differences, 1 staged");
+    expect(countsLabel({ total: 1, included: 0 })).toBe("1 difference, 0 staged");
   });
-  it("offers revert only on excluded differences", () => {
+  it("offers discard only on unstaged differences", () => {
     expect(revertUnavailableReason(diff("excluded"))).toBeNull();
-    expect(revertUnavailableReason(diff("included"))).toMatch(/Exclude/);
+    expect(revertUnavailableReason(diff("included"))).toMatch(/Unstage/);
     expect(revertUnavailableReason(diff("partial"))).toMatch(/staged/);
   });
   it("explains whole-file-only files", () => {
-    expect(wholeFileReason(file({ status: "U" }), [])).toMatch(/included as a whole/);
+    expect(wholeFileReason(file({ status: "U" }), [])).toMatch(/staged as a whole/);
     expect(wholeFileReason(file({ truncated: true }), [])).toBeTruthy();
     expect(wholeFileReason(file({ binary: true }), [])).toBeTruthy();
     expect(wholeFileReason(file({ status: "R" }), [])).toBeTruthy();

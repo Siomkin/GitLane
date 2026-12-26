@@ -81,7 +81,8 @@
   "viewToggle": {
     "changesViewAria": "更改视图",
     "stagingArea": "暂存区",
-    "include": "包含"
+    "include": "包含",
+    "includeHint": "勾选的更改会被暂存，并进入下一次提交。"
   },
   "displayPopover": {
     "triggerAria": "显示选项：{{view}}",
@@ -141,12 +142,12 @@
     "stageFileButton": "暂存文件",
     "unstageButton": "取消暂存",
     "stageButton": "暂存",
-    "excludePath": "排除 {{path}}",
-    "includePath": "包含 {{path}}",
-    "excludeFromCommit": "从提交中排除",
-    "includeInCommit": "包含到提交中",
-    "excludeAll": "全部排除",
-    "includeAll": "全部包含",
+    "excludePath": "取消暂存 {{path}}",
+    "includePath": "暂存 {{path}} 以便下次提交",
+    "excludeFromCommit": "取消暂存",
+    "includeInCommit": "暂存以便下次提交",
+    "excludeAll": "全部取消暂存",
+    "includeAll": "全部暂存",
     "changesHeading": "更改",
     "noFilterMatch": "没有匹配筛选条件的文件。",
     "noFiles": "无文件。",

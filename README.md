@@ -75,10 +75,10 @@ searchable, pinnable palette — click anything to jump the graph to it.
 
 ### Staging down to the line
 
-Stage whole files, folders, individual hunks — or a single line. The commit
-composer shows exactly who you're committing as and where it will land, with
-a Conventional Commits mode, amend support, and one-click
-commit-and-push. If you have an AI CLI installed (`claude`, `codex`, …),
+Stage whole files, folders, individual hunks — or a single line — and discard
+a hunk you don't want. The commit composer shows exactly who you're committing
+as and where it will land, with a Conventional Commits mode, amend support, and
+one-click commit-and-push. If you have an AI CLI installed (`claude`, `codex`, …),
 GitLane can draft or improve the commit message from your staged diff, or
 describe the changes you're looking at.
 
@@ -88,8 +88,9 @@ describe the changes you're looking at.
 
 Prefer to review before you stage? Switch the panel from **Staging area** to
 **Include**: each file shows its whole change against `HEAD`, with a checkbox
-per difference. Tick what goes in the commit, revert what you left out, step
-from difference to difference, and edit the working-tree side in place.
+per difference. Tick what goes in the commit (ticking stages it), discard what
+you don't want, step from difference to difference, and edit the working-tree
+side in place.
 
 ![Include view: a checkbox on each difference decides what goes in the commit](docs/screenshots/include-review.png)
 

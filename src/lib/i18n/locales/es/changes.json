@@ -81,7 +81,8 @@
   "viewToggle": {
     "changesViewAria": "Vista de cambios",
     "stagingArea": "Área de preparación",
-    "include": "Incluir"
+    "include": "Incluir",
+    "includeHint": "Los cambios marcados están preparados y entrarán en el próximo commit."
   },
   "displayPopover": {
     "triggerAria": "Opciones de visualización: {{view}}",
@@ -141,12 +142,12 @@
     "stageFileButton": "Preparar archivo",
     "unstageButton": "Despreparar",
     "stageButton": "Preparar",
-    "excludePath": "Excluir {{path}}",
-    "includePath": "Incluir {{path}}",
-    "excludeFromCommit": "Excluir del commit",
-    "includeInCommit": "Incluir en el commit",
-    "excludeAll": "Excluir todo",
-    "includeAll": "Incluir todo",
+    "excludePath": "Despreparar {{path}}",
+    "includePath": "Preparar {{path}} para el próximo commit",
+    "excludeFromCommit": "Despreparar",
+    "includeInCommit": "Preparar para el próximo commit",
+    "excludeAll": "Despreparar todo",
+    "includeAll": "Preparar todo",
     "changesHeading": "Cambios",
     "noFilterMatch": "Ningún archivo coincide con el filtro.",
     "noFiles": "Sin archivos.",

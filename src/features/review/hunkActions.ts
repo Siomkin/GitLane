@@ -3,11 +3,13 @@ import { i18n } from "@/lib/i18n";
 import { DiffWhitespace } from "@/lib/ui";
 import { ChangeSource, type WorkingChangeSource } from "@/store/repo/types";
 
-/** Stage/unstage callbacks for the open file's diff. Null for committed diffs,
+/** Stage/unstage/discard callbacks for the open file's diff. Null for committed diffs,
  * which can't be staged. Built by the review container; both diff views consume it. */
 export type HunkActionApi = {
   source: WorkingChangeSource;
   onApply: (hunkIndex: number, expectedHeader: string, expectedBody: string) => void;
+  /** Discard an unstaged hunk; left out where that isn't offered. */
+  onDiscard?: (hunkIndex: number, expectedHeader: string, expectedBody: string) => void;
   onApplyLine: (hunkIndex: number, lineIndex: number, line: DiffLine) => void;
 };
 

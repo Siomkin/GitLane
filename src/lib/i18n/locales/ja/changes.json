@@ -81,7 +81,8 @@
   "viewToggle": {
     "changesViewAria": "変更の表示",
     "stagingArea": "ステージングエリア",
-    "include": "含める"
+    "include": "含める",
+    "includeHint": "チェックした変更はステージされ、次のコミットに入ります。"
   },
   "displayPopover": {
     "triggerAria": "表示オプション: {{view}}",
@@ -141,12 +142,12 @@
     "stageFileButton": "ファイルをステージ",
     "unstageButton": "ステージ解除",
     "stageButton": "ステージ",
-    "excludePath": "{{path}} を除外",
-    "includePath": "{{path}} を含める",
-    "excludeFromCommit": "コミットから除外",
-    "includeInCommit": "コミットに含める",
-    "excludeAll": "すべて除外",
-    "includeAll": "すべて含める",
+    "excludePath": "{{path}} をステージ解除",
+    "includePath": "{{path}} を次のコミット用にステージ",
+    "excludeFromCommit": "ステージ解除",
+    "includeInCommit": "次のコミット用にステージ",
+    "excludeAll": "すべてステージ解除",
+    "includeAll": "すべてステージ",
     "changesHeading": "変更",
     "noFilterMatch": "フィルターに一致するファイルはありません。",
     "noFiles": "ファイルはありません。",

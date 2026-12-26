@@ -74,7 +74,7 @@ export function FileSection({
   const effectiveExpanded = Boolean(forceExpanded) || !collapsed;
   return (
     <div>
-      <div className="mb-1.5 flex items-center justify-between gap-2 px-2">
+      <div className="mb-0.5 flex items-center justify-between gap-2 px-2">
         <FileSectionToggle
           title={title}
           shownCount={files.length}
