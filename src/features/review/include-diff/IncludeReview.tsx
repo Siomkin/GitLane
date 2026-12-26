@@ -31,6 +31,7 @@ import { EmptyDiff } from "@/features/review/diff-view/EmptyDiff";
 import { ReviewHeader, type DiffMode } from "@/features/review/header/ReviewHeader";
 import { headSide, workingTreeSide } from "@/features/review/diff-view/model/reviewSideLabels";
 import { ReviewStatusFooter } from "@/features/review/ReviewStatusFooter";
+import type { HunkControls } from "@/features/review/diff-view/rows/DiffChromeRow";
 import { SplitDiff, type DiffGutter } from "@/features/review/diff-view/SplitDiff";
 import { UnifiedDiff } from "@/features/review/diff-view/UnifiedDiff";
 import { workSurface } from "@/features/review/reviewSurface";
@@ -41,6 +42,7 @@ import {
   differenceCounts,
   differenceStartingAt,
   filePosition,
+  hunkTarget,
   navigationTargets,
   neighbourFile,
   revertUnavailableReason,
@@ -116,6 +118,7 @@ export function IncludeReview({
   const index = here ? nav.index : null;
 
   const run = (write: () => Promise<void>) => {
+    if (busy) return;
     setBusy(true);
     void write().finally(() => setBusy(false));
   };
@@ -169,6 +172,28 @@ export function IncludeReview({
       danger: true,
       onConfirm: () => run(() => revertLineRange(path, d.stage)),
     });
+
+  const hunkControls: HunkControls = (hunkIndex) => {
+    const target = hunkTarget(differences, hunkIndex);
+    if (!target) return null;
+    const { unstage, ranges } = target;
+    return {
+      mode: unstage ? "unstage" : "stage",
+      onClick: () => run(() => applyLineRange(path, unstage, ranges)),
+      disabledReason: target.stuck ? t("include.useStagingView") : null,
+      onDiscard: unstage
+        ? undefined
+        : () =>
+            requestConfirm({
+              title: localized("review:diff.discardHunkTitle"),
+              message: localized("review:diff.discardHunkMessage"),
+              confirmLabel: localized("review:include.revertConfirm"),
+              danger: true,
+              onConfirm: () => run(() => revertLineRange(path, ranges)),
+            }),
+      discardDisabledReason: target.partlyStaged ? t("include.discardHunkPartlyStaged") : null,
+    };
+  };
 
   const gutter: DiffGutter = (hunkIndex, lineIndexes) => {
     const at = differenceStartingAt(differences, hunkIndex, lineIndexes);
@@ -279,6 +304,7 @@ export function IncludeReview({
           hunkAction={null}
           surface={surface}
           gutter={reason ? undefined : gutter}
+          hunkControls={reason ? undefined : hunkControls}
           focus={focus}
           focusLabel={focusLabel}
           hideHunkHeaders={showingWhole}
@@ -293,6 +319,7 @@ export function IncludeReview({
           hunkAction={null}
           surface={surface}
           gutter={reason ? undefined : gutter}
+          hunkControls={reason ? undefined : hunkControls}
           focus={focus}
           focusLabel={focusLabel}
           hideHunkHeaders={showingWhole}

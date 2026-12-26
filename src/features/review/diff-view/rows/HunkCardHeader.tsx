@@ -12,11 +12,13 @@ export type HunkStage = {
   mode: "stage" | "unstage";
   onClick: () => void;
   onDiscard?: () => void;
+  /** Shows discard disabled, with this title. */
+  discardDisabledReason?: string | null;
   disabledReason?: string | null;
 };
 
 const PILL = cn(
-  "flex h-7 flex-none items-center gap-1 rounded-lg border px-2.5 text-[11.5px] font-semibold transition-colors",
+  "flex h-7 flex-none items-center gap-1 rounded-lg border px-2.5 text-[11.5px] font-semibold",
   focusRing,
 );
 
@@ -56,13 +58,18 @@ export const HunkCardHeader = ({
       {stage?.onDiscard && !disabled && (
         <button
           type="button"
+          disabled={!!stage.discardDisabledReason}
+          title={stage.discardDisabledReason ?? undefined}
           onClick={(e) => {
             e.stopPropagation();
             stage.onDiscard?.();
           }}
           className={cn(
             PILL,
-            "ml-auto border-black/10 text-neutral-600 hover:border-red-500/40 hover:text-red-600 dark:border-white/10 dark:text-neutral-300 dark:hover:text-red-400",
+            "ml-auto border-black/10 dark:border-white/10",
+            stage.discardDisabledReason
+              ? "cursor-not-allowed text-neutral-400 dark:text-neutral-500"
+              : "text-neutral-600 hover:border-red-500/40 hover:text-red-600 dark:text-neutral-300 dark:hover:text-red-400",
           )}
         >
           {t("diff.discardHunk")}

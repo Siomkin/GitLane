@@ -247,6 +247,7 @@
     "counts_other": "{{count}} différences, {{included}} indexée(s)",
     "revertUnavailableIncluded": "Désindexez cette différence avant de l’abandonner",
     "revertUnavailablePartial": "Une partie de cette différence est indexée ; désindexez-la avant de l’abandonner",
+    "discardHunkPartlyStaged": "Une partie de ce bloc est indexée ; désindexez-la avant d’abandonner",
     "wholeFileReason": {
       "untracked": "Les fichiers non suivis ne peuvent être indexés qu’en entier",
       "renamed": "Les fichiers renommés ne peuvent être indexés qu’en entier",
