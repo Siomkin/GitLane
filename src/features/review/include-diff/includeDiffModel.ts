@@ -2,7 +2,7 @@
 // list, stepping between differences (wrapping into the neighbouring file), the
 // header counts, and why a control is unavailable.
 
-import type { Difference, FileDiff, FileDifferences } from "@/lib/api";
+import type { DiffLineRange, Difference, FileDiff, FileDifferences } from "@/lib/api";
 import { i18n } from "@/lib/i18n";
 import { DiffWhitespace } from "@/lib/ui";
 import { diffNavigationTargets, type HunkFocusTarget } from "@/features/review/diff-hunk-nav";
@@ -65,6 +65,33 @@ export function revertUnavailableReason(difference: Difference): string | null {
   if (difference.inclusion === "included") return i18n.t("review:include.revertUnavailableIncluded");
   if (difference.inclusion === "partial") return i18n.t("review:include.revertUnavailablePartial");
   return null;
+}
+
+/** What the header buttons of a hunk act on, or null when it holds no difference. */
+export function hunkTarget(
+  differences: Difference[],
+  hunkIndex: number,
+): {
+  /** Every difference is staged, so the button unstages. */
+  unstage: boolean;
+  ranges: DiffLineRange[];
+  /** Some difference has no range to act on. */
+  stuck: boolean;
+  /** Some, but not all, of the hunk is staged. */
+  partlyStaged: boolean;
+} | null {
+  const inHunk = differences.filter((d) => d.hunkIndex === hunkIndex);
+  if (inHunk.length === 0) return null;
+  const unstage = inHunk.every((d) => d.inclusion === "included");
+  const sides = unstage
+    ? inHunk.map((d) => d.unstage)
+    : inHunk.filter((d) => d.inclusion !== "included").map((d) => d.stage);
+  return {
+    unstage,
+    ranges: sides.flat(),
+    stuck: sides.some((ranges) => ranges.length === 0),
+    partlyStaged: !unstage && inHunk.some((d) => d.inclusion !== "excluded"),
+  };
 }
 
 /** Why the file shows no per-difference controls, or null when it does. */

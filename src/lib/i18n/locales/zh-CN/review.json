@@ -247,6 +247,7 @@
     "counts_other": "{{count}} 处差异，已暂存 {{included}} 处",
     "revertUnavailableIncluded": "放弃前请先取消暂存此差异",
     "revertUnavailablePartial": "此差异部分已暂存；放弃前请先取消暂存",
+    "discardHunkPartlyStaged": "此代码块的一部分已暂存；请先取消暂存再放弃",
     "wholeFileReason": {
       "untracked": "未跟踪文件只能整体暂存",
       "renamed": "重命名文件只能整体暂存",

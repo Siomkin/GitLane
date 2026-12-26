@@ -13,6 +13,10 @@ import { hunkBody, type HunkActionApi } from "@/features/review/hunkActions";
 import { DiffRunHeader } from "./DiffRunHeader";
 import { HunkCardHeader, type HunkStage } from "./HunkCardHeader";
 
+/** Header buttons that differ per hunk: an Include hunk can be staged, unstaged
+ * or partly staged, where a Staging-area diff is all one side. */
+export type HunkControls = (hunkIndex: number) => HunkStage | null;
+
 type ChromeRow = Extract<UnifiedDisplayRow, { kind: "fold" | "header" | "run-header" }>;
 
 export function DiffChromeRow({
@@ -22,6 +26,7 @@ export function DiffChromeRow({
   focusLabel,
   onExpand,
   staging,
+  hunkControls,
 }: {
   row: ChromeRow;
   hunks: DiffHunk[];
@@ -33,6 +38,8 @@ export function DiffChromeRow({
   onExpand: (gap: ContextGap, direction: ExpandDirection) => void;
   /** Hunk staging; leave out for a read-only diff. */
   staging?: { action: HunkActionApi; mode: HunkStage["mode"]; disabledReason: string | null } | null;
+  /** The header buttons of one hunk, instead of `staging`. */
+  hunkControls?: HunkControls;
 }) {
   const { t } = useTranslation("review");
   if (row.kind === "fold") {
@@ -57,14 +64,16 @@ export function DiffChromeRow({
         current ? (focusLabel ?? t("diff.hunkPosition", { current: row.hunkIndex + 1, total: hunks.length })) : null
       }
       stage={
-        staging
-          ? {
-              mode: staging.mode,
-              onClick: () => staging.action.onApply(row.hunkIndex, row.header, hunkBody(hunks[row.hunkIndex])),
-              onDiscard: discard && (() => discard(row.hunkIndex, row.header, hunkBody(hunks[row.hunkIndex]))),
-              disabledReason: staging.disabledReason,
-            }
-          : null
+        hunkControls
+          ? hunkControls(row.hunkIndex)
+          : staging
+            ? {
+                mode: staging.mode,
+                onClick: () => staging.action.onApply(row.hunkIndex, row.header, hunkBody(hunks[row.hunkIndex])),
+                onDiscard: discard && (() => discard(row.hunkIndex, row.header, hunkBody(hunks[row.hunkIndex]))),
+                disabledReason: staging.disabledReason,
+              }
+            : null
       }
     />
   );

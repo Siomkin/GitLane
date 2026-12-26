@@ -247,6 +247,7 @@
     "counts_other": "{{count}} differences, {{included}} staged",
     "revertUnavailableIncluded": "Unstage this difference before discarding it",
     "revertUnavailablePartial": "Part of this difference is staged; unstage it before discarding",
+    "discardHunkPartlyStaged": "Part of this hunk is staged; unstage it before discarding",
     "wholeFileReason": {
       "untracked": "Untracked files can only be staged as a whole",
       "renamed": "Renamed files can only be staged as a whole",

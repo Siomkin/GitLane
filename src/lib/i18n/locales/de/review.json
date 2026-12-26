@@ -247,6 +247,7 @@
     "counts_other": "{{count}} Unterschiede, {{included}} gestagt",
     "revertUnavailableIncluded": "Entstage diesen Unterschied, bevor du ihn verwirfst",
     "revertUnavailablePartial": "Ein Teil dieses Unterschieds ist gestagt; entstage ihn, bevor du ihn verwirfst",
+    "discardHunkPartlyStaged": "Ein Teil dieses Hunks ist gestagt; entstage ihn, bevor du den Hunk verwirfst",
     "wholeFileReason": {
       "untracked": "Unverfolgte Dateien können nur als Ganzes gestagt werden",
       "renamed": "Umbenannte Dateien können nur als Ganzes gestagt werden",

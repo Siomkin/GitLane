@@ -247,6 +247,7 @@
     "counts_other": "{{count}}件の差分、{{included}}件ステージ済み",
     "revertUnavailableIncluded": "破棄する前に、この差分をステージ解除してください",
     "revertUnavailablePartial": "この差分の一部はステージ済みです。破棄する前にステージ解除してください",
+    "discardHunkPartlyStaged": "このハンクの一部はステージ済みです。破棄する前にステージ解除してください",
     "wholeFileReason": {
       "untracked": "未追跡のファイルは全体としてのみステージできます",
       "renamed": "名前が変更されたファイルは全体としてのみステージできます",

@@ -247,6 +247,7 @@
     "counts_other": "{{count}} diferencias, {{included}} preparadas",
     "revertUnavailableIncluded": "Desprepara esta diferencia antes de descartarla",
     "revertUnavailablePartial": "Parte de esta diferencia está preparada; desprepárala antes de descartarla",
+    "discardHunkPartlyStaged": "Parte de este hunk está preparada; desprepárala antes de descartar",
     "wholeFileReason": {
       "untracked": "Los archivos sin rastrear solo se pueden preparar completos",
       "renamed": "Los archivos renombrados solo se pueden preparar completos",

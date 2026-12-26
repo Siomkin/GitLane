@@ -3,7 +3,7 @@ import type { FileDiff } from "@/lib/api";
 import { languageForPath } from "@/lib/highlight";
 import { useUi } from "@/store/ui";
 import { UnifiedLine } from "./DiffBody";
-import { DiffChromeRow } from "./rows/DiffChromeRow";
+import { DiffChromeRow, type HunkControls } from "./rows/DiffChromeRow";
 import { buildLineMeta, useLineComments } from "@/features/review/comments";
 import { unifiedTones } from "./model/diffTones";
 import { hunkStaging, type HunkActionApi } from "@/features/review/hunkActions";
@@ -20,6 +20,7 @@ export function UnifiedDiff({
   hunkAction,
   surface,
   gutter,
+  hunkControls,
   focus,
   focusLabel,
   hideHunkHeaders = false,
@@ -31,6 +32,7 @@ export function UnifiedDiff({
   hunkAction: HunkActionApi | null;
   surface: string;
   gutter?: DiffGutter;
+  hunkControls?: HunkControls;
   focus?: HunkFocusTarget | null;
   /** Position text for the focused hunk's header, when the caller counts
    * something other than hunks. */
@@ -75,6 +77,7 @@ export function UnifiedDiff({
                 focusLabel={focusLabel}
                 onExpand={onExpand}
                 staging={hunkAction && { action: hunkAction, mode, disabledReason: unavailableReason }}
+                hunkControls={hunkControls}
               />
             ) : gutter ? (
               <div className="flex">

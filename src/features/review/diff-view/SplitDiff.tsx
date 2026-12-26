@@ -9,7 +9,7 @@ import { numCell } from "@/lib/ui";
 import { languageForPath, type Language } from "@/lib/highlight";
 import { useUi } from "@/store/ui";
 import { LineStageButton, MONO, wordMarkColor } from "./DiffBody";
-import { DiffChromeRow } from "./rows/DiffChromeRow";
+import { DiffChromeRow, type HunkControls } from "./rows/DiffChromeRow";
 import { DiffLineText } from "./rows/DiffLineText";
 import type { SplitSide } from "./model/reviewSideLabels";
 import { SplitSideHeader } from "./rows/SplitSideHeader";
@@ -47,6 +47,7 @@ export function SplitDiff({
   hunkAction,
   surface,
   gutter,
+  hunkControls,
   focus,
   focusLabel,
   hideHunkHeaders = false,
@@ -59,6 +60,7 @@ export function SplitDiff({
   hunkAction: HunkActionApi | null;
   surface: string;
   gutter?: DiffGutter;
+  hunkControls?: HunkControls;
   /** Scroll the row showing this hunk line into view. */
   focus?: HunkFocusTarget | null;
   /** Position text for the focused hunk's header, when the caller counts
@@ -128,6 +130,7 @@ export function SplitDiff({
                 focusLabel={focusLabel}
                 onExpand={onExpand}
                 staging={hunkAction && { action: hunkAction, mode, disabledReason: unavailableReason }}
+                hunkControls={hunkControls}
               />
             ) : (
               <SplitLine

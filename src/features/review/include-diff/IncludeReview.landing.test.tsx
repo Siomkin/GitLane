@@ -224,4 +224,83 @@ describe("IncludeReview difference controls", () => {
     expect(useUi.getState().confirm).toMatchObject({ danger: true });
     expect(invokeMock).not.toHaveBeenCalledWith("revert_line_range", expect.anything());
   });
+
+  /** Two hunks: the first holds two differences, the second one. */
+  const twoHunks = (first: Difference["inclusion"], second: Difference["inclusion"]) => {
+    const { diff } = fileDifferences("a.ts");
+    const range = (hunkIndex: number, lineStart: number) => ({
+      hunkIndex,
+      lineStart,
+      expected: [diff.hunks[0].lines[lineStart]],
+    });
+    const at = (hunkIndex: number, lineStart: number, inclusion: Difference["inclusion"]): Difference => ({
+      hunkIndex,
+      lineStart,
+      lineEnd: lineStart,
+      inclusion,
+      stage: inclusion === "included" ? [] : [range(hunkIndex, lineStart)],
+      unstage: inclusion === "excluded" ? [] : [range(hunkIndex, lineStart)],
+    });
+    const data: FileDifferences = {
+      diff: { ...diff, hunks: [diff.hunks[0], { ...diff.hunks[0], header: "@@ -40,12 +40,12 @@" }] },
+      differences: [at(0, 3, first), at(0, 8, second), at(1, 3, "excluded")],
+      wholeFile: false,
+    };
+    useUi.setState({ diffWholeFile: false });
+    reply = () => data;
+    return data.differences;
+  };
+
+  it("stages the rest of a partly staged hunk, and will not discard it", async () => {
+    const [, second] = twoHunks("included", "excluded");
+    open();
+    const [discard] = await screen.findAllByRole("button", { name: "Discard hunk" });
+    expect(discard).toBeDisabled();
+    expect(discard).toHaveAttribute("title", "Part of this hunk is staged; unstage it before discarding");
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Stage hunk" })[0]);
+    await waitFor(() =>
+      expect(invokeMock).toHaveBeenCalledWith("apply_line_range", {
+        path: summary.path,
+        request: { file: "a.ts", staged: false, ranges: second.stage },
+      }),
+    );
+  });
+
+  it("unstages a fully staged hunk, which has no discard", async () => {
+    const [first, second] = twoHunks("included", "included");
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: "Unstage hunk" }));
+    await waitFor(() =>
+      expect(invokeMock).toHaveBeenCalledWith("apply_line_range", {
+        path: summary.path,
+        request: { file: "a.ts", staged: true, ranges: [...first.unstage, ...second.unstage] },
+      }),
+    );
+    // Only the other hunk's.
+    expect(screen.getAllByRole("button", { name: "Discard hunk" })).toHaveLength(1);
+  });
+
+  it("discards every difference of one hunk, after confirming", async () => {
+    const [first, second] = twoHunks("excluded", "excluded");
+    open();
+    fireEvent.click((await screen.findAllByRole("button", { name: "Discard hunk" }))[0]);
+    expect(invokeMock).not.toHaveBeenCalledWith("revert_line_range", expect.anything());
+    act(() => useUi.getState().confirm!.onConfirm());
+    await waitFor(() =>
+      expect(invokeMock).toHaveBeenCalledWith("revert_line_range", {
+        path: summary.path,
+        request: { file: "a.ts", staged: false, ranges: [...first.stage, ...second.stage] },
+      }),
+    );
+  });
+
+  it("offers no hunk buttons when the file can only be staged whole", async () => {
+    twoHunks("excluded", "excluded");
+    const whole = { ...reply("a.ts"), differences: [] };
+    reply = () => whole;
+    open();
+    expect(await screen.findByText(/@@ -40,12/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /hunk$/ })).not.toBeInTheDocument();
+  });
 });
