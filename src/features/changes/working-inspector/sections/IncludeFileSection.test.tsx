@@ -74,6 +74,17 @@ describe("WorkingInspector — Include view", () => {
     expect(screen.queryByText(hint)).not.toBeInTheDocument();
   });
 
+  it("counts a partly staged file against HEAD, and only its unstaged lines in the Staging area", () => {
+    const { changes } = useRepo.getState();
+    const partly = { ...file("b.ts"), add: 1, del: 1, headCounts: { add: 7, del: 5, binary: false } };
+    useRepo.setState({ changes: { ...changes, unstaged: [partly] } });
+    render(<WorkingInspector onOpenChanges={vi.fn()} />);
+    expect(screen.getByRole("button", { name: /^b\.ts/ })).toHaveTextContent(/\+7\s*−5/);
+
+    fireEvent.click(screen.getByRole("button", { name: "Staging area" }));
+    for (const row of screen.getAllByRole("button", { name: /^b\.ts/ })) expect(row).not.toHaveTextContent("+7");
+  });
+
   it("blocks Staging-area actions and guards Review all while a diff draft is dirty", () => {
     useUi.setState({ changesView: "staging", confirm: null });
     useRepo.setState({ fileView: {

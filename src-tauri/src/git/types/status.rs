@@ -77,6 +77,20 @@ pub struct FileChange {
     pub previous_path: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub advanced: Option<FileAdvancedState>,
+    /// Counts against HEAD, on the unstaged entry of a file that is also staged.
+    /// The two sides can't be summed: a line staged and then edited again is in
+    /// both. `None` for every other change.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub head_counts: Option<HeadCounts>,
+}
+
+/// Line counts of one file, HEAD to working tree.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HeadCounts {
+    pub add: usize,
+    pub del: usize,
+    pub binary: bool,
 }
 
 /// Status of one configured submodule in the superproject.

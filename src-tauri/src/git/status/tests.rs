@@ -4,6 +4,7 @@ mod compare_renames;
 mod diff;
 mod differences;
 mod files;
+mod head_counts;
 mod history;
 mod index_untouched;
 mod intent_to_add;

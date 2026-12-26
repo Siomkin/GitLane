@@ -4,7 +4,7 @@ import type { WorkingChanges } from "@/lib/api";
 import { FileListSort, FileListView } from "@/lib/ui";
 import { TriStateCheckbox } from "@/components/ui/TriStateCheckbox";
 import { ChangedFileList, filterFilesByName } from "@/features/changes/file-list";
-import { includeRows } from "@/features/review/working-rows/includeList";
+import { includeRows, withHeadCounts } from "@/features/review/working-rows/includeList";
 import { useIncludeActions } from "@/features/changes/working-inspector/model/useIncludeActions";
 import { sortForView } from "@/features/changes/working-inspector/model/workingChangesModel";
 import type { WorkingChangeSource } from "@/store/repo/types";
@@ -39,7 +39,7 @@ export function IncludeFileSection({
   onDirContextMenu: (dirPath: string, e: MouseEvent) => void;
 }) {
   const { t } = useTranslation("changes");
-  const rows = useMemo(() => includeRows(changes), [changes]);
+  const rows = useMemo(() => withHeadCounts(includeRows(changes)), [changes]);
   const displayRows = useMemo(() => {
     const filteredRows = filterFilesByName(rows, query ?? "");
     return sortForView(filteredRows, view, sort);

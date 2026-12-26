@@ -30,6 +30,9 @@ export const fileChangeSchema = z.object({
    * for display only and never staged alongside. Absent for every other change. */
   previousPath: z.string().optional(),
   advanced: fileAdvancedStateSchema.optional(),
+  /** Counts against HEAD, on the unstaged entry of a file that is also staged.
+   * The two sides can't be summed: a line staged and then edited again is in both. */
+  headCounts: z.object({ add: z.number(), del: z.number(), binary: z.boolean() }).optional(),
 });
 
 export const submoduleStateSchema = z.object({

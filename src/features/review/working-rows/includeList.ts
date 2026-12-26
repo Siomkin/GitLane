@@ -23,6 +23,11 @@ export function includeRows(changes: WorkingChanges): IncludeRow[] {
   }));
 }
 
+/** Rows counted against HEAD, like the Include view's diff. Without this a partly
+ * staged file would show only its unstaged lines. */
+export const withHeadCounts = (rows: IncludeRow[]): IncludeRow[] =>
+  rows.map((row) => (row.file.headCounts ? { ...row, file: { ...row.file, ...row.file.headCounts } } : row));
+
 /** Path → row lookup, so a folder's roll-up costs its own size, not the list's. */
 export const includeRowsByPath = (rows: IncludeRow[]): Map<string, IncludeRow> =>
   new Map(rows.map((r) => [r.path, r]));

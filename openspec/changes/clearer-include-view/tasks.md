@@ -6,6 +6,7 @@
 - [x] 1.2 `WorkingInspector`: staging hint under the view switch, in the Include view only.
 - [x] 1.3 `IncludeReview`: trash icon in place of "»".
 - [x] 1.4 File rows: 42px high, no gap between rows, less space under the Staging-area headings.
+- [x] 1.5 `working_changes`: counts against HEAD for partly staged files, shown in the Include list.
 
 ## 2. Wording
 

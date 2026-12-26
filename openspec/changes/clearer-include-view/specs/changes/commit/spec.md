@@ -2,6 +2,19 @@
 
 ## ADDED Requirements
 
+### Requirement: Include list counts match the diff
+
+Each file in the Include list SHALL show the added and removed line counts of its HEAD-to-working-tree
+diff, whether none, some or all of the file is staged.
+
+#### Scenario: Two lines changed, one of them staged
+- **WHEN** a file has two changed lines and only one is staged
+- **THEN** its row reads +2 −2, the same as the header of its diff
+
+#### Scenario: A staged line edited again
+- **WHEN** one line is staged and then edited again
+- **THEN** its row reads +1 −1
+
 ### Requirement: Include view says that ticking stages
 
 While the Include view lists changes, it SHALL say that ticked changes are staged and go into the
