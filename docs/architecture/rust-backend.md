@@ -7,7 +7,7 @@ structural and idiomatic map for `src-tauri/`.
 
 ## Crate targets & feature split
 
-`src-tauri` is one Rust 2024 crate (`rust-version = "1.100"`, pinned in `rust-toolchain.toml`)
+`src-tauri` is one Rust 2024 crate (`rust-version = "1.101"`, pinned in `rust-toolchain.toml`)
 with two binaries gated by additive features:
 
 - **`desktop` (default)** → `src/main.rs` (`GitLane`): Tauri 2 runtime, plugins (`dialog`,

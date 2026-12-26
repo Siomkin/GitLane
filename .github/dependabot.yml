@@ -26,20 +26,13 @@ updates:
         patterns: ["*"]
         update-types: [minor, patch]
 
-  # The image the release builds the remote agent in. Digest refreshes only
-  # (the tag rebuilt for a base-image fix): the Rust version in the tag
-  # follows rust-toolchain.toml by hand, and CI rejects a mismatch.
+  # Base image for the static musl remote agent build. Rust itself is installed
+  # via rustup using the version pinned in rust-toolchain.toml.
   - package-ecosystem: docker
     directory: /.github/agent-build
     target-branch: latest
     schedule:
       interval: weekly
-    ignore:
-      - dependency-name: rust
-        update-types:
-          - version-update:semver-major
-          - version-update:semver-minor
-          - version-update:semver-patch
 
   - package-ecosystem: github-actions
     directory: /

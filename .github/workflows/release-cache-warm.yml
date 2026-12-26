@@ -127,20 +127,22 @@ jobs:
       - name: Precompile static musl agent dependencies
         run: |
           mkdir -p "$HOME/.cache/gitlane-agent-cargo/registry" src-tauri/target-agent
-          image="$(sed -n 's/^FROM //p' .github/agent-build/Dockerfile)"
           toolchain="$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)"
+          if [ -z "$toolchain" ]; then
+            echo "::error::Could not read the pinned toolchain from rust-toolchain.toml."
+            exit 1
+          fi
+          docker build \
+            --build-arg "RUST_TOOLCHAIN=$toolchain" \
+            -t gitlane-agent-build \
+            .github/agent-build
           docker run --rm \
             -v "$PWD/src-tauri:/work/src-tauri" \
             -v "$HOME/.cache/gitlane-agent-cargo/registry:/usr/local/cargo/registry" \
             -w /work/src-tauri \
-            -e RUSTUP_TOOLCHAIN="$toolchain" \
             -e CARGO_TARGET_DIR=/work/src-tauri/target-agent \
-            "$image" sh -c '
-              if [ "$RUST_VERSION" != "$RUSTUP_TOOLCHAIN" ]; then
-                echo "::error::The agent build image has Rust $RUST_VERSION but rust-toolchain.toml pins $RUSTUP_TOOLCHAIN."
-                exit 1
-              fi
-              cargo build --profile agent --no-default-features --features agent --bin gitlane-agent'
+            gitlane-agent-build \
+            cargo build --profile agent --no-default-features --features agent --bin gitlane-agent
           # Keep compiled third-party deps in target-agent, drop the workspace binary
           # so the cached archive stays lean and fresh across releases. The container
           # wrote these as root.

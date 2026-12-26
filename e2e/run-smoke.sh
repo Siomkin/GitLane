@@ -5,7 +5,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-docker build -t gitlane-e2e -f e2e/Dockerfile e2e
+toolchain="$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)"
+docker build --build-arg "RUST_TOOLCHAIN=$toolchain" -t gitlane-e2e -f e2e/Dockerfile e2e
 docker run --rm \
   -v "$PWD:/src:ro" \
   -v gitlane-e2e-registry:/usr/local/cargo/registry \
