@@ -160,6 +160,9 @@
     "hideList": "Masquer la liste des fichiers en conflit",
     "tools": {
       "applyNonConflicting": "Appliquer sans conflit ({{count}})",
+      "autoResolve": "Résoudre automatiquement ({{count}})",
+      "autoResolveTitle": "Résoudre les conflits où seule la mise en forme diffère ou n’a été modifiée que d’un côté",
+      "undoAutoResolved": "Annuler les résolutions automatiques ({{count}})",
       "allLeft": "Tout à gauche",
       "allLeftTitle": "Prendre votre version pour chaque conflit non résolu et appliquer ses modifications sans conflit",
       "allRight": "Tout à droite",
@@ -218,6 +221,12 @@
     "conflictOpen": "Conflit {{number}} sur {{total}} · base affichée · cliquez » / « ou modifiez",
     "conflictOpenNoBase": "Conflit {{number}} sur {{total}} · cliquez » / « ou saisissez",
     "conflictResolved": "Conflit {{number}} résolu · {{how}}",
+    "autoResolved": "Conflit {{number}} · {{how}} · {{why}}",
+    "auto": {
+      "same": "mise en forme seule",
+      "oursReformatted": "la vôtre : mise en forme seule",
+      "theirsReformatted": "l’entrante : mise en forme seule"
+    },
     "how": {
       "ours": "votre version",
       "theirs": "version entrante",

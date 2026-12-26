@@ -160,6 +160,9 @@
     "hideList": "Liste der Konfliktdateien ausblenden",
     "tools": {
       "applyNonConflicting": "Nicht kollidierende übernehmen ({{count}})",
+      "autoResolve": "Automatisch lösen ({{count}})",
+      "autoResolveTitle": "Konflikte lösen, bei denen sich nur die Formatierung unterscheidet oder eine Seite nur umformatiert hat",
+      "undoAutoResolved": "Automatisch gelöste zurücksetzen ({{count}})",
       "allLeft": "Alle links",
       "allLeftTitle": "Für jeden offenen Konflikt deine Version nehmen und ihre nicht kollidierenden Änderungen übernehmen",
       "allRight": "Alle rechts",
@@ -218,6 +221,12 @@
     "conflictOpen": "Konflikt {{number}} von {{total}} · Basis angezeigt · » / « klicken oder bearbeiten",
     "conflictOpenNoBase": "Konflikt {{number}} von {{total}} · » / « klicken oder tippen",
     "conflictResolved": "Konflikt {{number}} gelöst · {{how}}",
+    "autoResolved": "Konflikt {{number}} · {{how}} · {{why}}",
+    "auto": {
+      "same": "nur Formatierung",
+      "oursReformatted": "deine nur umformatiert",
+      "theirsReformatted": "eingehende nur umformatiert"
+    },
     "how": {
       "ours": "deine übernommen",
       "theirs": "eingehende übernommen",

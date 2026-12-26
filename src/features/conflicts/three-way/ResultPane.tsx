@@ -28,6 +28,16 @@ const BlockBar = ({ item, total, actions }: { item: LayoutItem; total: number; a
   const { t } = useTranslation("conflicts");
   const { decided, rewrite, choice, conflictNo } = item;
   const how = choice?.kind === "whole" ? choice.decision : "custom";
+  const auto = choice?.kind === "whole" ? choice.auto : undefined;
+  const why = auto === "same" ? "same" : how === "theirs" ? "oursReformatted" : "theirsReformatted";
+  const taken = { number: conflictNo, how: t(`threeWay.how.${how}`) };
+  const label = rewrite
+    ? t("threeWay.rewrittenFile")
+    : decided
+      ? auto
+        ? t("threeWay.autoResolved", { ...taken, why: t(`threeWay.auto.${why}`) })
+        : t("threeWay.conflictResolved", taken)
+      : t(item.block.base ? "threeWay.conflictOpen" : "threeWay.conflictOpenNoBase", { number: conflictNo, total });
   return (
     <div
       className={cn(
@@ -35,12 +45,8 @@ const BlockBar = ({ item, total, actions }: { item: LayoutItem; total: number; a
         decided ? "text-sky-700 dark:text-sky-300" : "text-amber-700 dark:text-amber-300",
       )}
     >
-      <span className="truncate">
-        {rewrite
-          ? t("threeWay.rewrittenFile")
-          : decided
-            ? t("threeWay.conflictResolved", { number: conflictNo, how: t(`threeWay.how.${how}`) })
-            : t(item.block.base ? "threeWay.conflictOpen" : "threeWay.conflictOpenNoBase", { number: conflictNo, total })}
+      <span className="truncate" title={auto && label}>
+        {label}
       </span>
       <span className="ml-auto flex gap-1">
         {!decided && (

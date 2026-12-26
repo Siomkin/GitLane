@@ -33,6 +33,10 @@ export interface ThreeWayTools {
   current: number;
   total: number;
   baseOpen: boolean;
+  /** Conflicts Auto-resolve would settle, and those it already has. */
+  auto: { available: number; resolved: number };
+  onAutoResolve: () => void;
+  onUndoAuto: () => void;
   onApplyPending: () => void;
   onTakeAll: (side: "ours" | "theirs") => void;
   onToggleBase: () => void;
@@ -41,7 +45,7 @@ export interface ThreeWayTools {
 
 const Tools = ({ tools }: { tools: ThreeWayTools }) => {
   const { t } = useTranslation("conflicts");
-  const { pending, unresolved, current, total, baseOpen, onApplyPending, onTakeAll, onToggleBase, onGo } = tools;
+  const { pending, unresolved, current, total, baseOpen, auto, onApplyPending, onTakeAll, onToggleBase, onGo } = tools;
   return (
     <>
       {pending > 0 && (
@@ -52,6 +56,21 @@ const Tools = ({ tools }: { tools: ThreeWayTools }) => {
         >
           <MergeIcon className="h-3.5 w-3.5" />
           {t("editor.tools.applyNonConflicting", { count: pending })}
+        </button>
+      )}
+      {auto.available > 0 && (
+        <button
+          type="button"
+          title={t("editor.tools.autoResolveTitle")}
+          onClick={tools.onAutoResolve}
+          className={cn(TEXT_BUTTON, NEUTRAL)}
+        >
+          {t("editor.tools.autoResolve", { count: auto.available })}
+        </button>
+      )}
+      {auto.resolved > 0 && (
+        <button type="button" onClick={tools.onUndoAuto} className={cn(TEXT_BUTTON, NEUTRAL)}>
+          {t("editor.tools.undoAutoResolved", { count: auto.resolved })}
         </button>
       )}
       <button

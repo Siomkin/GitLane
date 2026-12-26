@@ -268,3 +268,48 @@ describe("side-by-side editing", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: /^View: Side by side/ })).toHaveFocus());
   });
 });
+
+describe("auto-resolve", () => {
+  const SOURCE = {
+    ...FILE,
+    path: "a.ts",
+    content: `top\n${hunk("f(a, b)", "f(a,c)")}mid\n${hunk("  x()", "x()")}mid\n${hunk("one", "two")}`,
+    base: "top\nf(a,b)\nmid\ny()\nmid\nzero\n",
+    ours: "top\nf(a, b)\nmid\n  x()\nmid\none\n",
+    theirs: "top\nf(a,c)\nmid\nx()\nmid\ntwo\n",
+  };
+  beforeEach(() => {
+    useRepo.setState({
+      operation: {
+        kind: "merge",
+        canSkip: false,
+        files: [{ path: "a.ts", kind: "text", deletedSide: "", resolved: false }],
+      },
+    });
+  });
+
+  it("says what it took and why, and stages it", async () => {
+    await open(SOURCE);
+    click("Auto-resolve (2)");
+    expect(screen.queryByRole("button", { name: /^Auto-resolve/ })).toBeNull();
+    screen.getByText("Conflict 1 · took Theirs · Yours only reformatted");
+    screen.getByText("Conflict 2 · took Yours · formatting only");
+    click("Accept Yours");
+    expect(await staged()).toBe("top\nf(a,c)\nmid\n  x()\nmid\none\n");
+  });
+
+  it("undoes one, then the rest", async () => {
+    await open(SOURCE);
+    click("Auto-resolve (2)");
+    click("Undo");
+    button("Auto-resolve (1)");
+    click("Undo auto-resolved (1)");
+    button("Auto-resolve (2)");
+    expect(screen.queryByRole("button", { name: /^Undo auto-resolved/ })).toBeNull();
+  });
+
+  it("is not offered for other file types", async () => {
+    await open({ ...SOURCE, path: "a.txt" });
+    expect(screen.queryByRole("button", { name: /^Auto-resolve/ })).toBeNull();
+  });
+});

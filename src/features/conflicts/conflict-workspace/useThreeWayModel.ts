@@ -10,6 +10,7 @@ import {
   type HunkChoice,
 } from "@/features/conflicts/conflictModel";
 import type { BlockEdit } from "@/features/conflicts/three-way/blockEdits";
+import { autoResolutions } from "@/features/conflicts/auto-resolve/autoRules";
 import { layoutFile, type LayoutItem, type ThreeWayLayout } from "@/features/conflicts/three-way/layout";
 import { restoreEndings, stripCr } from "@/features/conflicts/three-way/lineDiff";
 import type { MergeFile } from "@/features/conflicts/three-way/mergeBlocks";
@@ -21,6 +22,10 @@ export interface ThreeWayModel {
   actions: ResultActions;
   /** Both sides added the file: it has no common ancestor. */
   noAncestor: boolean;
+  /** Undecided conflicts Auto-resolve would settle, and those it already has. */
+  auto: { available: number; resolved: number };
+  onAutoResolve: () => void;
+  onUndoAuto: () => void;
   onApplyPending: () => void;
   onTakeAll: (side: "ours" | "theirs") => void;
 }
@@ -46,6 +51,10 @@ export function useThreeWayModel({
   resolver: ConflictResolver;
 }): ThreeWayModel {
   const layout = useMemo(() => layoutFile(file, choices, edits, rewrite), [file, choices, edits, rewrite]);
+
+  const available =
+    content && rewrite === null ? autoResolutions(content).filter((r) => !choices[r.regionIdx]).length : 0;
+  const resolved = Object.values(choices).filter((c) => c.kind === "whole" && c.auto).length;
 
   const onEdit = (item: LayoutItem, lines: string[]) => {
     if (item.rewrite) {
@@ -79,6 +88,9 @@ export function useThreeWayModel({
         else resolver.setBlockEdit(path, item.idx, null);
       },
     },
+    auto: { available, resolved },
+    onAutoResolve: () => resolver.autoResolve(path),
+    onUndoAuto: () => resolver.undoAuto(path),
     onApplyPending: () => resolver.applyPending(path),
     onTakeAll: (side) => resolver.takeAll(path, side),
   };

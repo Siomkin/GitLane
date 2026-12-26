@@ -19,6 +19,7 @@ import {
   type HunkChoice,
   type Region,
 } from "@/features/conflicts/conflictModel";
+import { autoStands } from "@/features/conflicts/auto-resolve/autoRules";
 import {
   editedRegions,
   editsFor,
@@ -117,7 +118,8 @@ export function resolvedTextFor(
   for (const idxStr of Object.keys(cells)) {
     const idx = Number(idxStr);
     const region = regions[idx];
-    const valid = region?.kind === "cf" && cells[idx].print === hunkFingerprint(region);
+    const valid =
+      region?.kind === "cf" && cells[idx].print === hunkFingerprint(region) && autoStands(content, idx, cells[idx]);
     if (!valid) delete cells[idx];
   }
   const ready = conflictRegionCount(regions) === 0 || isResolved(regions, cells);

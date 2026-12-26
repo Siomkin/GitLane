@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { i18n } from "@/lib/i18n";
+import { autoStands } from "./auto-resolve/autoRules";
 import { cellMatcher, printsOf, without } from "./conflictResolver/keys";
 import { useDecisionEditing } from "./conflictResolver/useDecisionEditing";
 // eslint-disable-next-line no-restricted-imports -- feature hook owning the conflict-resolution flow (architecture-rules-react.md §1)
@@ -56,6 +57,10 @@ export interface ConflictResolver {
   applyPending: (path: string, side?: "left" | "right") => void;
   /** Take one side for every undecided conflict and apply its pending changes. */
   takeAll: (path: string, decision: "ours" | "theirs") => void;
+  /** Settle the undecided conflicts that differ only in layout. */
+  autoResolve: (path: string) => void;
+  /** Reopen every conflict `autoResolve` settled and the user left as it was. */
+  undoAuto: (path: string) => void;
   undo: (path: string, idx: number) => void;
   /** Drop all local decisions for a file (after it's staged/unstaged). */
   resetFile: (path: string) => void;
@@ -143,9 +148,9 @@ export function useConflictResolver(
   // Latest-value ref: async work (fetch handlers, the revalidation transition,
   // click handlers) reads the values current at that moment without turning
   // them into effect triggers or callback dependencies.
-  const latestInputs = useRef({ files, selected, cache, choices });
+  const latestInputs = useRef({ files, selected, cache, choices, fileText });
   useEffect(() => {
-    latestInputs.current = { files, selected, cache, choices };
+    latestInputs.current = { files, selected, cache, choices, fileText };
   });
 
   // Store freshly-fetched content and invalidate the choices whose hunk no
@@ -173,7 +178,7 @@ export function useConflictResolver(
       for (const k of Object.keys(m)) {
         // No fresh print (hunk gone or the content turned binary) is a mismatch
         // too — a choice only survives when its hunk provably matches.
-        if (isCell(k) && fresh[k] !== m[k].print) {
+        if (isCell(k) && (fresh[k] !== m[k].print || !autoStands(content, Number(k.slice(path.length + 2)), m[k]))) {
           delete next[k];
           changed = true;
         }
@@ -286,6 +291,8 @@ export function useConflictResolver(
     setBlockEdit,
     applyPending,
     takeAll,
+    autoResolve,
+    undoAuto,
     setFileResolution,
     undo,
     resetFile,
@@ -334,6 +341,8 @@ export function useConflictResolver(
       setBlockEdit,
       applyPending,
       takeAll,
+      autoResolve,
+      undoAuto,
       setFileResolution,
       undo,
       resetFile,
@@ -357,6 +366,8 @@ export function useConflictResolver(
       setBlockEdit,
       applyPending,
       takeAll,
+      autoResolve,
+      undoAuto,
       setFileResolution,
       undo,
       resetFile,
