@@ -249,6 +249,26 @@ describe("ChangesWorkspace — expansion and staging dispatch (GL-174)", () => {
     fireEvent.click(getByRole("checkbox", { name: "Unstage b.ts" }));
     expect(unstageFile).toHaveBeenCalledWith("b.ts");
   });
+
+  it("shows a partly staged file as partly checked, and ticking it stages the rest", () => {
+    const stageFile = vi.fn();
+    const unstageFile = vi.fn();
+    invokeMock.mockResolvedValue(null);
+    useRepo.setState({
+      changes: { ...emptyChanges, unstaged: [file("a.ts")], staged: [file("a.ts"), file("b.ts")] },
+      stageFile,
+      unstageFile,
+    });
+
+    const { getByRole } = render(<ChangesWorkspace onBack={() => {}} />);
+
+    expect(getByRole("checkbox", { name: "Unstage b.ts" })).toBeChecked();
+    const box = getByRole("checkbox", { name: "Stage a.ts" });
+    expect(box).toBePartiallyChecked();
+    fireEvent.click(box);
+    expect(stageFile).toHaveBeenCalledWith("a.ts");
+    expect(unstageFile).not.toHaveBeenCalled();
+  });
 });
 
 describe("ChangesWorkspace — expansion resets per repo (GL-174 review)", () => {

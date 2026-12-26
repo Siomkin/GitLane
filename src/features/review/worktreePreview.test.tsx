@@ -91,6 +91,7 @@ describe("working-tree previews read the new side by path", () => {
       <ReviewFileSection
         file={{ path: image.path, status: "M", add: 0, del: 0, binary: true }}
         source="unstaged"
+        checked={false}
         expanded
         loading={false}
         diff={image}

@@ -13,6 +13,7 @@ const file: FileChange = { path: "src/app.ts", status: "M", add: 1, del: 0, bina
 const props = {
   file,
   source: "unstaged" as const,
+  checked: false,
   expanded: false,
   loading: false,
   diff: null,

@@ -52,6 +52,11 @@ tracked and untracked files.
 - **WHEN** a file in the multi-file review is staged
 - **THEN** its checkbox is filled with the accent and shows a white check, the same as a staged file in the Include view
 
+#### Scenario: Partly staged file in review-all
+
+- **WHEN** a file in the multi-file review has both staged and unstaged changes
+- **THEN** its checkbox shows the tinted square with a dash, and ticking it stages the rest of the file
+
 #### Scenario: Partly included folder
 
 - **WHEN** some but not all files under a folder in the Include view are staged

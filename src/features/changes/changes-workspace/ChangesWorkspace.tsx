@@ -150,7 +150,7 @@ export function ChangesWorkspace({ onBack }: { onBack: () => void }) {
             {t("changesWorkspace.noLocalChanges")}
           </div>
         ) : (
-          rows.map(({ path, file, source, key }) => {
+          rows.map(({ path, file, source, key, checked }) => {
             const expanded = !!open[path];
             const staged = source === ChangeSource.Staged;
             return (
@@ -158,6 +158,7 @@ export function ChangesWorkspace({ onBack }: { onBack: () => void }) {
                 key={path}
                 file={file}
                 source={source}
+                checked={checked}
                 expanded={expanded}
                 loading={expanded && diffs[key] === undefined}
                 diff={expanded ? diffs[key] ?? null : null}
