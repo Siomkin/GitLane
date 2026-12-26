@@ -10,14 +10,15 @@ import { useKeyedState } from "@/hooks/useKeyedState";
 import { api, type FileDiff, type WorkingChanges } from "@/lib/api";
 import { useLazyDiffs } from "@/hooks/useLazyDiffs";
 import { useUi } from "@/store/ui";
-import { deriveReviewRows, rowPathsKey, KEY_SEP } from "@/features/review/working-rows/changesReviewModel";
+import { rowPathsKey, KEY_SEP } from "@/features/review/working-rows/changesReviewModel";
+import { includeRows } from "@/features/review/working-rows/includeList";
 import { ChangeSource } from "@/store/repo/types";
 
 const NO_OPEN_FILES: Record<string, boolean> = {};
 
 export function useWorkingTreeDiffs(changes: WorkingChanges, repoPath: string | null) {
   const diffWhitespace = useUi((s) => s.diffWhitespace);
-  const rows = useMemo(() => deriveReviewRows(changes), [changes]);
+  const rows = useMemo(() => includeRows(changes), [changes]);
   const total = rows.length;
   const pathsKey = rowPathsKey(rows);
 

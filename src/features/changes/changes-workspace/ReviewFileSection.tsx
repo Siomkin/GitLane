@@ -16,11 +16,13 @@ import { BinaryDiff } from "@/features/review/diff-view/BinaryDiff";
 import { emptyDiffNotice } from "@/features/review/diff-view/model/diffRows";
 import { TriStateCheckbox } from "@/components/ui/TriStateCheckbox";
 import { workSurface } from "@/features/review/working-rows/changesReviewModel";
+import type { IncludeState } from "@/features/review/working-rows/includeList";
 import { ChangeSource } from "@/store/repo/types";
 
 export function ReviewFileSection({
   file,
   source,
+  checked,
   expanded,
   loading,
   diff,
@@ -32,6 +34,8 @@ export function ReviewFileSection({
 }: {
   file: FileChange;
   source: ChangeSource;
+  /** Staged, partly staged, or not. */
+  checked: IncludeState;
   expanded: boolean;
   loading: boolean;
   diff: FileDiff | null;
@@ -99,7 +103,7 @@ export function ReviewFileSection({
         {/* Keeps Enter/Space on the checkbox from also toggling the row's expansion. */}
         <span className="flex" onKeyDown={(e) => e.stopPropagation()}>
           <TriStateCheckbox
-            checked={staged}
+            checked={checked}
             label={
               staged
                 ? t("changesWorkspace.unstagePath", { path: file.path })
