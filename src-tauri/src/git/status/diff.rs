@@ -300,6 +300,7 @@ pub(super) fn diffs_to_changes(diff: &Diff<'_>) -> Result<Vec<FileChange>, git2:
             line_count_truncated: false,
             previous_path,
             advanced,
+            head_counts: None,
         });
     }
 

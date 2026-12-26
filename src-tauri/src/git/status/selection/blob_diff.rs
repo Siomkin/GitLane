@@ -74,6 +74,7 @@ pub(super) fn file_change(
         // resolved into the net add/delete), so there is no distinct old side.
         previous_path: None,
         advanced: None,
+        head_counts: None,
     })
 }
 

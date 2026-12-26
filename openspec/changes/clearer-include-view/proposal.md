@@ -19,6 +19,8 @@ looks almost the same as a staged one.
 - Its tooltips and the diff header say "stage", "unstage" and "staged" instead of "include", "exclude"
   and "included".
 - The "»" control becomes the trash icon used for the other discard actions, and is labelled as discard.
+- A partly staged file in the Include list shows its line counts against HEAD, the same as its diff,
+  instead of only its unstaged lines.
 - File rows are more compact and one height in every flat file list, with no gap between them, so the
   hover and selected colours touch.
 
@@ -35,8 +37,8 @@ None.
 
 ## Impact
 
-- Frontend, all seven locales, plus the wording of one Rust error message. No IPC, store, secret or
-  auth change.
+- Frontend, all seven locales, plus the wording of one Rust error message. `working_changes` gains an
+  optional `headCounts` on partly staged files. No new command, store, secret or auth change.
 - `TriStateCheckbox` is shared, so the new look also applies to the multi-file review and to the
   Staging area when it is grouped by tracked and untracked files.
 
@@ -44,5 +46,4 @@ None.
 
 - Renaming the "Include" tab.
 - New discard actions on file rows, hunks, folders or renamed files.
-- The line count shown on partly staged rows.
 - Any change to what ticking or discarding does.

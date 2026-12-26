@@ -1,11 +1,13 @@
 //! Working-tree status and per-file working diff reads.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use git2::{DiffOptions, Repository, Status};
 
 use crate::git::read::open;
-use crate::git::types::{ChangeStatus, DiffWhitespace, FileChange, FileDiff, WorkingChanges};
+use crate::git::types::{
+    ChangeStatus, DiffWhitespace, FileChange, FileDiff, HeadCounts, WorkingChanges,
+};
 
 mod entry;
 mod new_path;
@@ -86,6 +88,39 @@ fn unstaged_line_counts(repo: &Repository) -> Result<LineCounts, git2::Error> {
     line_counts(&diff)
 }
 
+/// Give the unstaged entry of every partly staged file its counts against HEAD,
+/// from the same comparison as the Include view's diff. Reads only those files.
+fn fill_head_counts(
+    repo: &Repository,
+    head: Option<&git2::Tree<'_>>,
+    staged: &[FileChange],
+    unstaged: &mut [FileChange],
+) -> Result<(), git2::Error> {
+    let staged_paths: HashSet<&str> = staged.iter().map(|f| f.path.as_str()).collect();
+    // An untracked file whose old version is staged as deleted shows as a new
+    // file in that diff, so its own counts are already the right ones.
+    let mut partly: Vec<&mut FileChange> = unstaged
+        .iter_mut()
+        .filter(|f| f.status != ChangeStatus::Untracked && staged_paths.contains(f.path.as_str()))
+        .collect();
+    // An empty pathspec would diff the whole tree.
+    if partly.is_empty() {
+        return Ok(());
+    }
+    let mut opts = DiffOptions::new();
+    opts.update_index(false).disable_pathspec_match(true);
+    for file in &partly {
+        opts.pathspec(&file.path)?;
+    }
+    let counts = line_counts(&repo.diff_tree_to_workdir_with_index(head, Some(&mut opts))?)?;
+    for file in &mut partly {
+        // No delta: the working tree is back to what HEAD has.
+        let (add, del, binary) = counts.get(&file.path).copied().unwrap_or((0, 0, false));
+        file.head_counts = Some(HeadCounts { add, del, binary });
+    }
+    Ok(())
+}
+
 /// Working-tree status split into staged (index vs HEAD) and unstaged
 /// (worktree vs index) buckets. A file can appear in both.
 pub fn working_changes(path: &str) -> Result<WorkingChanges, git2::Error> {
@@ -136,6 +171,7 @@ pub fn working_changes(path: &str) -> Result<WorkingChanges, git2::Error> {
                 line_count_truncated: false,
                 previous_path: None,
                 advanced: None,
+                head_counts: None,
             });
             continue;
         }
@@ -163,6 +199,7 @@ pub fn working_changes(path: &str) -> Result<WorkingChanges, git2::Error> {
                 line_count_truncated: false,
                 previous_path,
                 advanced: None,
+                head_counts: None,
             });
         }
 
@@ -207,9 +244,12 @@ pub fn working_changes(path: &str) -> Result<WorkingChanges, git2::Error> {
                 line_count_truncated,
                 previous_path,
                 advanced: None,
+                head_counts: None,
             });
         }
     }
+
+    fill_head_counts(&repo, head.as_ref(), &staged, &mut unstaged)?;
 
     let changed_paths: Vec<String> = staged
         .iter()

@@ -91,6 +91,7 @@ pub(super) fn text_change(path: &str, base: &[u8], new: &[u8]) -> Result<FileCha
         line_count_truncated: false,
         previous_path: None,
         advanced: None,
+        head_counts: None,
     })
 }
 
