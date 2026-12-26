@@ -12,7 +12,9 @@ const invokeMock = vi.hoisted(() => vi.fn());
 vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
 
 import { useConflictResolver } from "./useConflictResolver";
+import { resolvedTextFor } from "./conflict-workspace/conflictWorkspaceModel";
 import type { HunkChoice } from "./conflictModel";
+import type { ConflictFileContent } from "@/lib/api";
 import type { OperationState } from "@/store/repo";
 
 const wholeOf = (c: HunkChoice | undefined) => (c?.kind === "whole" ? c.decision : undefined);
@@ -528,5 +530,84 @@ describe("useConflictResolver — one-side changes", () => {
       await result.current.revalidate("a.txt");
     });
     expect(result.current.blockEdits["a.txt"]?.blocks ?? {}).toEqual({});
+  });
+});
+
+describe("useConflictResolver — auto-resolve", () => {
+  const hunk = (ours: string, theirs: string) => `<<<<<<< HEAD\n${ours}\n=======\n${theirs}\n>>>>>>> feat\n`;
+  const content = `${hunk("a", "  a")}m\n${hunk("b", "  b")}m\n${hunk("c", "d")}`;
+  const keys = (choices: Record<string, HunkChoice>) => Object.keys(choices).sort();
+  const serve = (text: string) =>
+    invokeMock.mockImplementation((_cmd: string, args?: Record<string, unknown>) =>
+      Promise.resolve({ path: args?.file, content: text, binary: false, tooLarge: false, base: null, ours: null, theirs: null }),
+    );
+  const open = async () => {
+    serve(content);
+    const view = renderResolver(op([{ path: "a.ts" }]));
+    await flush();
+    return view;
+  };
+
+  it("fills only undecided conflicts, and undoes one", async () => {
+    const { result } = await open();
+    act(() => result.current.decide("a.ts", 0, "theirs"));
+    act(() => result.current.autoResolve("a.ts"));
+    expect(result.current.choices["a.ts::0"]).toMatchObject({ decision: "theirs" });
+    expect(result.current.choices["a.ts::0"]).not.toHaveProperty("auto");
+    expect(result.current.choices["a.ts::2"]).toMatchObject({ decision: "ours", auto: "same" });
+    expect(keys(result.current.choices)).toEqual(["a.ts::0", "a.ts::2"]);
+
+    act(() => result.current.undo("a.ts", 2));
+    expect(keys(result.current.choices)).toEqual(["a.ts::0"]);
+  });
+
+  it("undoing all keeps a conflict the user edited since", async () => {
+    const { result } = await open();
+    act(() => result.current.autoResolve("a.ts"));
+    act(() => result.current.setCustomResolution("a.ts", 2, ["mine"]));
+    act(() => result.current.undoAuto("a.ts"));
+    expect(keys(result.current.choices)).toEqual(["a.ts::2"]);
+    expect(customOf(result.current.choices["a.ts::2"])).toEqual(["mine"]);
+  });
+
+  it("leaves an agent's whole-file rewrite alone", async () => {
+    const { result } = await open();
+    act(() => result.current.setFileResolution("a.ts", "agent text", content));
+    act(() => result.current.autoResolve("a.ts"));
+    expect(result.current.choices).toEqual({});
+    expect(result.current.fileText["a.ts"].text).toBe("agent text");
+  });
+
+  it("drops the decision when that conflict changes on disk", async () => {
+    const { result } = await open();
+    act(() => result.current.autoResolve("a.ts"));
+    serve(content.replace("  b", "  changed"));
+    await act(async () => {
+      await result.current.revalidate("a.ts");
+    });
+    expect(keys(result.current.choices)).toEqual(["a.ts::0"]);
+  });
+
+  it("drops the decision when only the ancestor changes", async () => {
+    const markers = hunk("f(a, b)", "f(a,c)");
+    const withBase = (base: string) =>
+      invokeMock.mockImplementation((_cmd: string, args?: Record<string, unknown>) =>
+        Promise.resolve({ path: args?.file, content: markers, binary: false, tooLarge: false, base, ours: "f(a, b)\n", theirs: "f(a,c)\n" }),
+      );
+    withBase("f(a,b)\n");
+    const { result } = renderResolver(op([{ path: "a.ts" }]));
+    await flush();
+    act(() => result.current.autoResolve("a.ts"));
+    expect(result.current.choices["a.ts::0"]).toMatchObject({ decision: "theirs", auto: "reformat" });
+    const decided = result.current;
+
+    withBase("f(z)\n");
+    let fresh: ConflictFileContent | null = null;
+    await act(async () => {
+      fresh = await result.current.revalidate("a.ts");
+    });
+    expect(result.current.choices).toEqual({});
+    // Staging checks the decisions it started with against the fresh copy.
+    expect(resolvedTextFor(fresh!, "a.ts", decided)).toBeNull();
   });
 });

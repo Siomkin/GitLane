@@ -89,7 +89,8 @@ export function parseConflict(content: string): Region[] {
  * made against, so when a file changes on disk only the hunks that actually
  * changed lose their decisions — a watcher refresh with identical content
  * preserves everything. Base (diff3) lines are excluded: they are display-only
- * and never contribute to the reconstructed resolution.
+ * and never contribute to the reconstructed resolution. Automatic decisions do
+ * depend on the ancestor, so they are rechecked whenever content arrives.
  */
 export function hunkFingerprint(region: ConflictRegion): string {
   const s = JSON.stringify([region.ours, region.theirs]);

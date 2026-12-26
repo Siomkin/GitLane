@@ -213,7 +213,7 @@ describe("SplitConflict — editable output", () => {
       />,
     );
 
-    expect(screen.getByText("const").className).toMatch(/violet/);
+    expect(screen.getByText("const").className).toMatch(/c678dd/);
     expect(screen.getByLabelText("Conflict 1 resolution")).toHaveClass("text-transparent");
     // Hunk lines continue the Output file sequence (`a` is 1, this line is 2).
     expect(document.querySelector("[data-start-no]")).toHaveAttribute("data-start-no", "2");

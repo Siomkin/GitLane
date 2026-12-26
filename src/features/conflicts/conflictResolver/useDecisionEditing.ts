@@ -19,7 +19,8 @@ import {
   type FileBlockEdits,
 } from "@/features/conflicts/three-way/blockEdits";
 import { mergeFileOf, type MergeBlock } from "@/features/conflicts/three-way/mergeBlocks";
-import { cell, dropFileCells, printAt, printsOf, without } from "./keys";
+import { autoResolutions } from "@/features/conflicts/auto-resolve/autoRules";
+import { cell, cellMatcher, dropFileCells, printAt, printsOf, without } from "./keys";
 
 type Setter<T> = React.Dispatch<React.SetStateAction<T>>;
 
@@ -34,7 +35,10 @@ export function useDecisionEditing(
   setters: DecisionEditingSetters,
   /** Latest cached content, read at call time so a choice fingerprints the hunk
    * as it stands now rather than as it stood when the callback was created. */
-  latestInputs: React.RefObject<{ cache: Record<string, ConflictFileContent> }>,
+  latestInputs: React.RefObject<{
+    cache: Record<string, ConflictFileContent>;
+    fileText: Record<string, { text: string; from: string }>;
+  }>,
 ) {
   const { setSelected, setChoices, setFileText, setBlockEdits } = setters;
   const select = useCallback((path: string) => setSelected(path), [setSelected]);
@@ -139,6 +143,37 @@ export function useDecisionEditing(
     [applyPending, latestInputs, setChoices],
   );
 
+  const autoResolve = useCallback(
+    (path: string) => {
+      const { cache, fileText } = latestInputs.current;
+      const content = cache[path];
+      // An agent's whole-file rewrite is waiting for review: not ours to replace.
+      if (!content || fileText[path]) return;
+      const prints = printsOf(path, content);
+      setChoices((m) => {
+        const next = { ...m };
+        for (const { regionIdx, rule, decision } of autoResolutions(content)) {
+          const key = cell(path, regionIdx);
+          next[key] ??= { kind: "whole", decision, print: prints[key], auto: rule };
+        }
+        return next;
+      });
+    },
+    [latestInputs, setChoices],
+  );
+
+  const undoAuto = useCallback(
+    (path: string) => {
+      const isCell = cellMatcher(path);
+      setChoices((m) =>
+        Object.fromEntries(
+          Object.entries(m).filter(([key, choice]) => !(isCell(key) && choice.kind === "whole" && choice.auto)),
+        ),
+      );
+    },
+    [setChoices],
+  );
+
   const setFileResolution = useCallback(
     (path: string, text: string, from: string) => {
       setChoices(dropFileCells(path));
@@ -173,6 +208,8 @@ export function useDecisionEditing(
     setBlockEdit,
     applyPending,
     takeAll,
+    autoResolve,
+    undoAuto,
     setFileResolution,
     undo,
     resetFile,

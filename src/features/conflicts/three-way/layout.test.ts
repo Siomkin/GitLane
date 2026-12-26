@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ConflictFileContent } from "@/lib/api";
 import { layoutFile } from "./layout";
 import { mergeFileOf } from "./mergeBlocks";
-import { marksFor } from "./wordMarks";
+import { baseMarksFor, marksFor } from "./wordMarks";
 
 // Yours added "left" on top, both changed "old", Theirs added "right" below.
 const content: ConflictFileContent = {
@@ -23,7 +23,7 @@ describe("layoutFile", () => {
     expect(items.map((i) => [i.block.kind, i.top, i.height])).toEqual([
       ["left", 0, 1],
       ["context", 1, 1],
-      ["conflict", 2, 2], // title bar + ancestor line, beside two incoming lines
+      ["conflict", 2, 2], // the ancestor line, beside two incoming lines
       ["context", 4, 1],
       ["right", 5, 1],
     ]);
@@ -37,7 +37,7 @@ describe("layoutFile", () => {
 
     const done = layoutFile(file, { 1: { kind: "whole", decision: "both", print } }, { 0: { kind: "apply" } }).items;
     expect(done[0]).toMatchObject({ placeholder: false, result: ["left"], decided: true });
-    expect(done[2]).toMatchObject({ result: ["old mine", "old yours", "more"], decided: true, height: 4 });
+    expect(done[2]).toMatchObject({ result: ["old mine", "old yours", "more"], decided: true, height: 3 });
     // Line numbers follow what the Result holds right now.
     expect(done[3].startNo).toEqual({ ours: 4, result: 6, theirs: 4 });
   });
@@ -54,10 +54,16 @@ describe("marksFor", () => {
   it("marks what a side changed against the ancestor", () => {
     const [[from, to]] = marksFor(conflict, "ours", 0)!;
     expect("old mine".slice(from, to).trim()).toBe("mine");
-    expect(marksFor(conflict, "theirs", 1)).toEqual([[0, 4]]);
+    expect(marksFor(conflict, "theirs", 1)).toBeUndefined();
   });
 
   it("leaves one-side additions to the tint", () => {
     expect(marksFor(file.blocks[0], "ours", 0)).toBeUndefined();
+  });
+
+  it("marks the ancestor's words that either side changed", () => {
+    const block = { ...file.blocks[2], base: ["f(a, b)", "gone"], ours: ["f(x, b)", "gone"], theirs: ["f(a, y)"] };
+    expect(baseMarksFor(block, 0)).toEqual([[2, 3], [5, 6]]);
+    expect(baseMarksFor(block, 1)).toEqual([]);
   });
 });

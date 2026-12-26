@@ -91,6 +91,8 @@ acyclic ([architecture-rules-react.md §1](../rules/architecture-rules-react.md)
   - `features/review/stacked-review/StackedReview` — all files of one commit in a scrollable review.
   - `features/pull-requests/PullRequestDetail` — PR body, files, lazily-loaded CI checks.
   - `features/conflicts/conflict-workspace/ConflictWorkspace.tsx` — merge/rebase conflict UI.
+    `features/conflicts/auto-resolve/` holds the pure rules that settle layout-only conflicts;
+    `layoutKeys.ts` decides which differences count as layout.
   - `features/history-inspect/HistoryInspectWorkspace.tsx` — commit/range inspector.
   - `features/repo-files/` — worktree file tree (`FilesPanel`) + `file-workspace/RepoFileWorkspace.tsx`.
 - Shared diff renderer: `features/review/diff-view/DiffBody`. Working inspector (`RightPanel` →

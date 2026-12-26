@@ -67,6 +67,15 @@ beforeEach(() => {
 });
 
 describe("three-way editing", () => {
+  it("applies an added line from its own button", async () => {
+    await open();
+    click("Apply");
+    click("Accept Yours");
+    click("Accept Yours");
+    click("Ignore this change from Theirs");
+    expect(await staged()).toBe("left\ntop\none ours\nmid\ntwo ours\nend\n");
+  });
+
   it("needs every one-side change applied or ignored before staging", async () => {
     await open();
     click("Accept Yours");
@@ -152,7 +161,7 @@ describe("three-way editing", () => {
     click("Undo");
     click(/Current \(ours\)/);
     view("3-Way");
-    expect(screen.getByText(/Conflict 1 resolved · took Yours/)).toBeInTheDocument();
+    expect(screen.getByTitle(/Conflict 1 resolved · took Yours/)).toBeInTheDocument();
   });
 
   it("keeps a pending change read-only until it is applied or ignored", async () => {
@@ -223,7 +232,7 @@ describe("side-by-side editing", () => {
     await openSplit();
     click(TICK, 0);
     view("3-Way");
-    expect(screen.getByText(/Conflict 1 resolved · took Yours/)).toBeInTheDocument();
+    expect(screen.getByTitle(/Conflict 1 resolved · took Yours/)).toBeInTheDocument();
     view("Side by side");
     click(BLOCK, 0);
     expect(screen.getByText("0 of 2 conflicts resolved")).toBeInTheDocument();
@@ -266,5 +275,58 @@ describe("side-by-side editing", () => {
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("menu")).toBeNull();
     await waitFor(() => expect(screen.getByRole("button", { name: /^View: Side by side/ })).toHaveFocus());
+  });
+});
+
+describe("auto-resolve", () => {
+  const SOURCE = {
+    ...FILE,
+    path: "a.ts",
+    content: `top\n${hunk("f(a, b)", "f(a,c)")}mid\n${hunk("  x()", "x()")}mid\n${hunk("one", "two")}`,
+    base: "top\nf(a,b)\nmid\ny()\nmid\nzero\n",
+    ours: "top\nf(a, b)\nmid\n  x()\nmid\none\n",
+    theirs: "top\nf(a,c)\nmid\nx()\nmid\ntwo\n",
+  };
+  beforeEach(() => {
+    useRepo.setState({
+      operation: {
+        kind: "merge",
+        canSkip: false,
+        files: [{ path: "a.ts", kind: "text", deletedSide: "", resolved: false }],
+      },
+    });
+  });
+
+  it("says what it took and why, and stages it", async () => {
+    await open(SOURCE);
+    click("Auto-resolve (2)");
+    expect(screen.queryByRole("button", { name: /^Auto-resolve/ })).toBeNull();
+    screen.getByTitle("Conflict 1 · took Theirs · Yours only reformatted");
+    screen.getByTitle("Conflict 2 · took Yours · formatting only");
+    click("Accept Yours");
+    expect(await staged()).toBe("top\nf(a,c)\nmid\n  x()\nmid\none\n");
+  });
+
+  it("marks an open conflict and offers both sides on its own line", async () => {
+    await open(SOURCE);
+    screen.getByText("Conflict 3 of 3 · original shown");
+    fireEvent.click(screen.getAllByRole("button", { name: "Both" })[2]);
+    screen.getByTitle("Conflict 3 resolved · kept both");
+    expect(screen.queryByText(/^Conflict 3 of/)).toBeNull();
+  });
+
+  it("undoes one, then the rest", async () => {
+    await open(SOURCE);
+    click("Auto-resolve (2)");
+    click("Undo");
+    button("Auto-resolve (1)");
+    click("Undo auto-resolved (1)");
+    button("Auto-resolve (2)");
+    expect(screen.queryByRole("button", { name: /^Undo auto-resolved/ })).toBeNull();
+  });
+
+  it("is not offered for other file types", async () => {
+    await open({ ...SOURCE, path: "a.txt" });
+    expect(screen.queryByRole("button", { name: /^Auto-resolve/ })).toBeNull();
   });
 });

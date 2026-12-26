@@ -2,23 +2,23 @@
 // both sides of it, and the buttons that move them across.
 
 import { useTranslation } from "react-i18next";
-import { CheckIcon, CloseIcon, UndoIcon } from "@/components/ui/icons";
+import { CheckIcon, ChevronsRightIcon, CloseIcon, UndoIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/lib/ui";
 import type { LayoutItem, ThreeWayLayout } from "./layout";
 import type { ResultActions } from "./ResultPane";
-import { LINE_H, involves, type Side } from "./styles";
+import { LINE_H, involves, resultRows, type Side } from "./styles";
 
 const WIDTH = 34;
 
 function ribbonColor(item: LayoutItem, side: Side): string {
-  if (item.block.kind === "conflict") return item.decided ? "text-sky-500/20" : "text-amber-400/25";
+  if (item.block.kind === "conflict") return item.decided ? "text-sky-500/10" : "text-[color:var(--conflict-soft)]";
   return side === "ours" ? "text-[color:var(--accent)]/20" : "text-[color:var(--theirs)]/20";
 }
 
 const Ribbon = ({ item, side }: { item: LayoutItem; side: Side }) => {
   const own = item.block[side].length * LINE_H;
-  const result = (item.placeholder ? item.height : item.header + item.result.length) * LINE_H;
+  const result = (item.placeholder ? item.height : resultRows(item)) * LINE_H;
   const [left, right] = side === "ours" ? [own, result] : [result, own];
   const mid = WIDTH / 2;
   return (
@@ -33,7 +33,7 @@ const Ribbon = ({ item, side }: { item: LayoutItem; side: Side }) => {
   );
 };
 
-const BUTTON = cn("grid h-4 shrink-0 place-items-center rounded border text-[11px] font-bold leading-none", focusRing);
+const BUTTON = cn("grid h-4 shrink-0 place-items-center rounded hover:bg-black/10 dark:hover:bg-white/10", focusRing);
 
 const GutterButtons = ({ item, side, actions }: { item: LayoutItem; side: Side; actions: ResultActions }) => {
   const { t } = useTranslation("conflicts");
@@ -47,7 +47,7 @@ const GutterButtons = ({ item, side, actions }: { item: LayoutItem; side: Side; 
         title={label}
         aria-label={label}
         onClick={() => actions.onUndo(item)}
-        className={cn(BUTTON, "w-[22px] border-sky-500/40 bg-sky-500/15 text-sky-700 dark:text-sky-300")}
+        className={cn(BUTTON, "w-[22px] text-sky-700 dark:text-sky-300")}
       >
         <Icon className="h-3 w-3" />
       </button>
@@ -66,12 +66,10 @@ const GutterButtons = ({ item, side, actions }: { item: LayoutItem; side: Side; 
         className={cn(
           BUTTON,
           "w-[14px]",
-          side === "ours"
-            ? "border-transparent bg-[var(--accent)] text-white hover:brightness-110"
-            : "border-transparent bg-[var(--theirs)] text-[color:var(--bg)] hover:brightness-110",
+          side === "ours" ? "text-[color:var(--accent)]" : "text-[color:var(--theirs)]",
         )}
       >
-        {side === "ours" ? "»" : "«"}
+        <ChevronsRightIcon strokeWidth="2.5" className={cn("h-3.5 w-3.5", side === "theirs" && "rotate-180")} />
       </button>
       <button
         type="button"
@@ -80,10 +78,10 @@ const GutterButtons = ({ item, side, actions }: { item: LayoutItem; side: Side; 
         onClick={() => (conflict ? actions.onDecide(item.block.regionIdx, other) : actions.onIgnore(item))}
         className={cn(
           BUTTON,
-          "w-[14px] border-black/10 bg-white text-neutral-500 hover:bg-neutral-100 dark:border-white/15 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700",
+          "w-[14px] text-neutral-500 dark:text-neutral-400",
         )}
       >
-        <CloseIcon className="h-2.5 w-2.5" />
+        <CloseIcon className="h-3 w-3" />
       </button>
     </>
   );

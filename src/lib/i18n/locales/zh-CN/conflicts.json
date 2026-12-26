@@ -160,6 +160,9 @@
     "hideList": "隐藏冲突文件列表",
     "tools": {
       "applyNonConflicting": "应用非冲突更改 ({{count}})",
+      "autoResolve": "自动解决 ({{count}})",
+      "autoResolveTitle": "解决双方仅格式不同，或一方仅调整了格式的冲突",
+      "undoAutoResolved": "撤销自动解决 ({{count}})",
       "allLeft": "全部采用左侧",
       "allLeftTitle": "所有未解决的冲突采用你的版本，并应用其非冲突更改",
       "allRight": "全部采用右侧",
@@ -215,9 +218,15 @@
     "editable": "可编辑",
     "unresolved": "{{count}} 个未解决",
     "rewrittenFile": "代理重写了整个文件 · 可编辑",
-    "conflictOpen": "冲突 {{number}} / {{total}} · 显示基准 · 点击 » / « 或直接编辑",
-    "conflictOpenNoBase": "冲突 {{number}} / {{total}} · 点击 » / « 或直接输入",
+    "conflictOpen": "冲突 {{number}} / {{total}}",
+    "originalShown": "显示原始代码",
     "conflictResolved": "冲突 {{number}} 已解决 · {{how}}",
+    "autoResolved": "冲突 {{number}} · {{how}} · {{why}}",
+    "auto": {
+      "same": "仅格式不同",
+      "oursReformatted": "你的仅更改了格式",
+      "theirsReformatted": "对方仅更改了格式"
+    },
     "how": {
       "ours": "采用你的",
       "theirs": "采用对方",

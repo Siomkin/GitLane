@@ -8,14 +8,16 @@ const KEYWORDS = new Set([
   "null", "class", "for", "while", "switch", "case", "break", "continue", "default", "this",
 ]);
 
+// The colours of `@/lib/highlight`, so code looks the same as in the 3-way view.
 const TOKEN_CLASS: Record<string, string> = {
-  plain: "text-neutral-700 dark:text-neutral-200",
-  kw: "text-violet-600 dark:text-violet-400",
-  str: "text-amber-600 dark:text-amber-400",
-  com: "text-neutral-400 italic",
-  num: "text-teal-600 dark:text-teal-400",
-  type: "text-sky-600 dark:text-sky-400",
-  punct: "text-neutral-500 dark:text-neutral-400",
+  plain: "text-[#222732] dark:text-[#b8bfcc]",
+  kw: "text-[#a626a4] dark:text-[#c678dd]",
+  str: "text-[#b56305] dark:text-[#d99a6a]",
+  com: "text-[#6e7781] dark:text-[#7f848e] italic",
+  num: "text-[#8a6d1f] dark:text-[#d19a66]",
+  type: "text-[#9a6700] dark:text-[#e5c07b]",
+  fn: "text-[#3a6fd8] dark:text-[#61afef]",
+  punct: "text-[#5a626d] dark:text-[#7f8696]",
 };
 
 const TOKEN_RE =
@@ -45,7 +47,7 @@ export function tokenize(line: string): Token[] {
       value = match[4];
     } else if (match[5]) {
       value = match[5];
-      cls = KEYWORDS.has(value) ? "kw" : /^[A-Z]/.test(value) ? "type" : "plain";
+      cls = KEYWORDS.has(value) ? "kw" : /^[A-Z]/.test(value) ? "type" : line[TOKEN_RE.lastIndex] === "(" ? "fn" : "plain";
     } else {
       cls = "punct";
       value = match[6];

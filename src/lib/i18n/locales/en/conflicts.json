@@ -160,6 +160,9 @@
     "hideList": "Hide the conflicted files list",
     "tools": {
       "applyNonConflicting": "Apply non-conflicting ({{count}})",
+      "autoResolve": "Auto-resolve ({{count}})",
+      "autoResolveTitle": "Resolve conflicts where the sides differ only in formatting, or one side only reformatted",
+      "undoAutoResolved": "Undo auto-resolved ({{count}})",
       "allLeft": "All Left",
       "allLeftTitle": "Take Yours for every unresolved conflict and apply its non-conflicting changes",
       "allRight": "All Right",
@@ -215,9 +218,15 @@
     "editable": "editable",
     "unresolved": "{{count}} unresolved",
     "rewrittenFile": "Whole file rewritten by the agent · editable",
-    "conflictOpen": "Conflict {{number}} of {{total}} · Base shown · click » / « or edit",
-    "conflictOpenNoBase": "Conflict {{number}} of {{total}} · click » / « or type",
+    "conflictOpen": "Conflict {{number}} of {{total}}",
+    "originalShown": "original shown",
     "conflictResolved": "Conflict {{number}} resolved · {{how}}",
+    "autoResolved": "Conflict {{number}} · {{how}} · {{why}}",
+    "auto": {
+      "same": "formatting only",
+      "oursReformatted": "Yours only reformatted",
+      "theirsReformatted": "Theirs only reformatted"
+    },
     "how": {
       "ours": "took Yours",
       "theirs": "took Theirs",

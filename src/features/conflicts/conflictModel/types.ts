@@ -35,6 +35,10 @@ export type RegionDecision = "ours" | "theirs" | "both" | "lines" | "custom";
 /** The decisions that resolve a hunk in one click. */
 export type WholeDecision = Exclude<RegionDecision, "lines" | "custom">;
 
+/** Why GitLane settled a hunk itself: both sides differ only in layout, or one
+ * side only changed layout. */
+export type AutoRule = "same" | "reformat";
+
 /** Exactly one in-progress resolution for one conflict hunk: a whole side (or
  * both), picked lines, or custom (rewritten) text — never more than one, which is
  * structural instead of a reader-side precedence rule. Each variant also
@@ -42,7 +46,8 @@ export type WholeDecision = Exclude<RegionDecision, "lines" | "custom">;
  * without a fingerprint cannot be invalidated when the hunk changes on disk,
  * so the two travel together. */
 export type HunkChoice =
-  | { kind: "whole"; decision: WholeDecision; print: string }
+  /** `auto` marks a choice GitLane made; any decision of the user's replaces it. */
+  | { kind: "whole"; decision: WholeDecision; print: string; auto?: AutoRule }
   /** Never empty, and never exactly a whole side: those are the other states. */
   | { kind: "lines"; selection: LineSelection; print: string }
   | { kind: "custom"; lines: string[]; print: string };

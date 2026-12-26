@@ -27,21 +27,28 @@ export const MARK: Record<Side, string> = {
   theirs: "color-mix(in srgb, var(--theirs) 38%, transparent)",
 };
 
+/** An open conflict has one color in every column, so its parts read as one block. */
+export const CONFLICT_MARK = "var(--conflict-mark)";
+
 /** Whether this side's version of the block is one the user decides about. */
 export const involves = (item: LayoutItem, side: Side) =>
   !item.rewrite && (item.block.kind === "conflict" || item.block.kind === (side === "ours" ? "left" : "right"));
 
-/** Background of a side's lines. The outer edge names the state: amber for an
- * open conflict, the side's own color for a one-side change. */
+/** Background of a side's lines: the conflict color while it is open, otherwise
+ * the side's own. */
 export function sideTint(item: LayoutItem, side: Side): string {
   if (!involves(item, side)) return "";
-  const open = item.block.kind === "conflict" && !item.decided;
+  if (item.block.kind === "conflict" && !item.decided) return "bg-[var(--conflict-soft)]";
   return cn(
     side === "ours" ? "border-l-2 bg-[var(--accent-soft)]" : "border-r-2 bg-[var(--theirs-soft)]",
-    open ? "border-amber-400" : side === "ours" ? "border-[color:var(--accent)]" : "border-[color:var(--theirs)]",
+    side === "ours" ? "border-[color:var(--accent)]" : "border-[color:var(--theirs)]",
     item.decided && "opacity-60",
   );
 }
+
+/** Rows the block's own lines take in Result; a conflict keeps one to type in. */
+export const resultRows = ({ block, result }: LayoutItem) =>
+  Math.max(result.length, block.kind === "conflict" ? 1 : 0);
 
 /** Background of the block in the Result column. */
 export function resultTint({ block, decided, rewrite, edit }: LayoutItem): string {
@@ -49,7 +56,7 @@ export function resultTint({ block, decided, rewrite, edit }: LayoutItem): strin
   if (block.kind === "conflict") {
     return decided
       ? "border-l-2 border-sky-400 bg-sky-500/10"
-      : "border-y border-dashed border-amber-400/70 bg-amber-400/10";
+      : "bg-[var(--conflict-soft)]";
   }
   if (edit?.kind === "custom") return "border-l-2 border-sky-400 bg-sky-500/[0.06]";
   if (block.kind === "context" || edit?.kind === "ignore") return "";

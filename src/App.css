@@ -30,19 +30,21 @@ body,
 }
 
 /* "Theirs" — the incoming side of a conflict, always tinted apart from "ours"
-   (which wears the accent). A fixed fuchsia (hue ≈292°): roughly opposite the
-   default green accent, and ~40° from the nearest accents (purple ≈253°, pink
-   ≈334°). Lime would fit the orange…green gap but reads as green beside the
-   default accent; amber is the warning colour. Text on the solid uses
-   `var(--bg)`. Dark values here, light override below (≥4.5:1 on white). */
+   (which wears the accent). A neutral slate: every accent is saturated, so it
+   can't be mistaken for one, and it stays quiet next to syntax colors. Text on
+   the solid uses `var(--bg)`. Dark values here, light override below (≥4.5:1). */
 .gp-root {
-  --theirs: #e879f9;
-  --theirs-soft: rgba(232, 121, 249, 0.14);
+  --theirs: #a3b1c2;
+  --theirs-soft: rgba(163, 177, 194, 0.14);
+  --conflict-soft: rgba(187, 128, 9, 0.1);
+  --conflict-mark: rgba(187, 128, 9, 0.16);
 }
 
 .gp-root:not(.dark) {
-  --theirs: #a21caf;
-  --theirs-soft: rgba(192, 38, 211, 0.1);
+  --theirs: #526477;
+  --theirs-soft: rgba(82, 100, 119, 0.12);
+  --conflict-soft: rgba(154, 103, 0, 0.06);
+  --conflict-mark: rgba(154, 103, 0, 0.13);
 }
 
 button,

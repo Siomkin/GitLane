@@ -22,7 +22,7 @@ export const LINE_H = 20;
 // `h-5` keeps the block separator inside the fixed line height.
 const ROW = "grid h-5 grid-cols-[26px_max(32px,calc(var(--line-no)+6px))_18px_1fr] font-mono text-[12px] leading-[20px]";
 export const NUM = "select-none pr-1.5 text-right text-neutral-300 dark:text-neutral-600";
-const tint = (side: Side) => (side === "a" ? "bg-[var(--accent-soft)]" : "bg-[var(--theirs-soft)]");
+const tint = (side: Side) => (side === "a" ? "bg-[var(--accent-body)]" : "bg-[var(--theirs-body)]");
 
 // Small square toggle (per-line and per-block), tinted by side + state.
 const box = (side: Side, on: boolean, partial = false) =>

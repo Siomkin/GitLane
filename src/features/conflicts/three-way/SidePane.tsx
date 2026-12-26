@@ -9,7 +9,7 @@ import type { Language } from "@/lib/highlight";
 import type { LayoutItem, ThreeWayLayout } from "./layout";
 import { stripCr } from "./lineDiff";
 import { marksFor } from "./wordMarks";
-import { CODE_BOX, LINE_H, MARK, NUM, NUM_W, PADDING_FILL, involves, sideTint, type Side } from "./styles";
+import { CODE_BOX, CONFLICT_MARK, LINE_H, MARK, NUM, NUM_W, PADDING_FILL, involves, sideTint, type Side } from "./styles";
 
 const SideLine = ({ item, side, index, lang }: { item: LayoutItem; side: Side; index: number; lang: Language }) => {
   const marked = involves(item, side) && !item.decided;
@@ -22,10 +22,12 @@ const SideLine = ({ item, side, index, lang }: { item: LayoutItem; side: Side; i
       <span className={NUM} style={{ width: NUM_W }}>
         {item.startNo[side] + index}
       </span>
-      <CodeTokens content={stripCr(item.block[side][index] ?? "")} lang={lang} marks={marks} markColor={MARK[side]} />
+      <CodeTokens content={stripCr(item.block[side][index] ?? "")} lang={lang} marks={marks} markColor={item.block.kind === "conflict" ? CONFLICT_MARK : MARK[side]} />
     </>
   );
 };
+
+const rowOf = ({ item, index }: { item: LayoutItem; index: number }) => item.top + item.header + index;
 
 export const SidePane = ({
   side,
@@ -48,8 +50,9 @@ export const SidePane = ({
   const ends = useVirtualCopy(listRef, lines.length, useCallback((i: number) => stripCr(lines[i] ?? ""), [lines]));
 
   const rows = visible.flatMap((item) => {
-    const from = Math.max(0, first - item.top);
-    const to = Math.min(item.block[side].length, last - item.top + 1);
+    const start = item.top + item.header;
+    const from = Math.max(0, first - start);
+    const to = Math.min(item.block[side].length, last - start + 1);
     return Array.from({ length: Math.max(0, to - from) }, (_, i) => ({ item, index: from + i }));
   });
   // Where the user's selection starts and ends stays mounted while scrolled away.
@@ -60,7 +63,7 @@ export const SidePane = ({
     );
     if (item) rows.push({ item, index: end - (item.startNo[side] - 1) });
   }
-  rows.sort((a, b) => a.item.top + a.index - (b.item.top + b.index));
+  rows.sort((a, b) => rowOf(a) - rowOf(b));
 
   return (
     <div className="overflow-x-auto overflow-y-hidden" data-side={side}>
@@ -71,10 +74,10 @@ export const SidePane = ({
         {visible.map((item) => {
           const own = item.block[side].length;
           return (
-            <div key={item.idx} aria-hidden className="absolute inset-x-0" style={{ top: item.top * LINE_H }}>
+            <div key={item.idx} aria-hidden className="absolute inset-x-0" style={{ top: (item.top + item.header) * LINE_H }}>
               <div className={cn("box-border", sideTint(item, side))} style={{ height: own * LINE_H }} />
-              {item.block.kind !== "context" && (
-                <div className={PADDING_FILL} style={{ height: (item.height - own) * LINE_H }} />
+              {(item.block.kind === "left" || item.block.kind === "right") && (
+                <div className={PADDING_FILL} style={{ height: (item.height - item.header - own) * LINE_H }} />
               )}
             </div>
           );
@@ -85,7 +88,7 @@ export const SidePane = ({
               key={`${item.idx}:${index}`}
               data-index={item.startNo[side] - 1 + index}
               className={cn("absolute inset-x-0 flex", item.decided && involves(item, side) && "opacity-60")}
-              style={{ top: (item.top + index) * LINE_H, height: LINE_H }}
+              style={{ top: rowOf({ item, index }) * LINE_H, height: LINE_H }}
             >
               <SideLine item={item} side={side} index={index} lang={lang} />
             </div>

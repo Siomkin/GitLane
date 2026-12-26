@@ -36,6 +36,9 @@ const props = (over: Partial<Props> = {}): Props => ({
     layout: layoutFile({ regions: [], blocks: [] }, {}, {}),
     actions: { onDecide: vi.fn(), onApply: vi.fn(), onIgnore: vi.fn(), onUndo: vi.fn(), onEdit: vi.fn() },
     noAncestor: false,
+    auto: { available: 0, resolved: 0 },
+    onAutoResolve: vi.fn(),
+    onUndoAuto: vi.fn(),
     onApplyPending: vi.fn(),
     onTakeAll: vi.fn(),
   },
@@ -178,8 +181,8 @@ describe("ConflictEditor", () => {
       />,
     );
 
-    expect(screen.getByText("import").className).toMatch(/violet/);
-    expect(screen.getByText("20").className).toMatch(/teal/);
+    expect(screen.getByText("import").className).toMatch(/c678dd/);
+    expect(screen.getByText("20").className).toMatch(/d19a66/);
   });
 
   it("switches files from the toolbar while the list is hidden", () => {

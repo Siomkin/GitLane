@@ -160,6 +160,9 @@
     "hideList": "コンフリクトファイル一覧を隠す",
     "tools": {
       "applyNonConflicting": "競合しない変更を適用 ({{count}})",
+      "autoResolve": "自動解決 ({{count}})",
+      "autoResolveTitle": "書式だけが異なる、または片方が書式だけを変更したコンフリクトを解決します",
+      "undoAutoResolved": "自動解決を元に戻す ({{count}})",
       "allLeft": "すべて左",
       "allLeftTitle": "未解決のコンフリクトすべてで自分側を採用し、自分側の競合しない変更を適用",
       "allRight": "すべて右",
@@ -215,9 +218,15 @@
     "editable": "編集可能",
     "unresolved": "未解決 {{count}}",
     "rewrittenFile": "エージェントがファイル全体を書き換えました · 編集可能",
-    "conflictOpen": "コンフリクト {{number}} / {{total}} · ベースを表示中 · » / « をクリックまたは編集",
-    "conflictOpenNoBase": "コンフリクト {{number}} / {{total}} · » / « をクリックまたは入力",
+    "conflictOpen": "コンフリクト {{number}} / {{total}}",
+    "originalShown": "元のコードを表示中",
     "conflictResolved": "コンフリクト {{number}} 解決済み · {{how}}",
+    "autoResolved": "コンフリクト {{number}} · {{how}} · {{why}}",
+    "auto": {
+      "same": "書式のみの違い",
+      "oursReformatted": "自分側は書式のみ変更",
+      "theirsReformatted": "相手側は書式のみ変更"
+    },
     "how": {
       "ours": "自分側を採用",
       "theirs": "相手側を採用",
