@@ -7,7 +7,7 @@ license = "GPL-3.0-or-later"
 edition = "2024"
 # Matches rust-toolchain.toml. Edition 2024 turns on Cargo's MSRV-aware
 # resolver (resolver 3), which reads this when picking dependency versions.
-rust-version = "1.100"
+rust-version = "1.101"
 # The agent is a second bin; `cargo run` and `tauri dev` start the app.
 default-run = "GitLane"
 

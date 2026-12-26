@@ -664,32 +664,29 @@ jobs:
           restore-keys: |
             agent-musl-${{ matrix.target }}-
 
-      # The image is named once, in .github/agent-build/Dockerfile, pinned by
-      # its multi-arch index digest so a moved tag cannot change the signed
-      # agent. Its Rust must be the one rust-toolchain.toml pins: in an image
-      # built for another version rustup would download the pinned toolchain
-      # at build time, which is an unpinned compiler, so that is refused.
+      # Build the static musl agent inside the digest-pinned Alpine base image
+      # with the exact Rust toolchain from rust-toolchain.toml, installed by a
+      # checksum-pinned rustup.
       - name: Build the agent (static musl)
         if: startsWith(matrix.target, 'linux-')
         run: |
           mkdir -p "$HOME/.cache/gitlane-agent-cargo/registry" src-tauri/target-agent
-          image="$(sed -n 's/^FROM //p' .github/agent-build/Dockerfile)"
           toolchain="$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)"
-          if [ -z "$image" ] || [ -z "$toolchain" ]; then
-            echo "::error::Could not read the agent build image or the pinned toolchain."
+          if [ -z "$toolchain" ]; then
+            echo "::error::Could not read the pinned toolchain from rust-toolchain.toml."
             exit 1
           fi
+          docker build \
+            --build-arg "RUST_TOOLCHAIN=$toolchain" \
+            -t gitlane-agent-build \
+            .github/agent-build
           docker run --rm \
             -v "$PWD/src-tauri:/work/src-tauri" \
             -v "$HOME/.cache/gitlane-agent-cargo/registry:/usr/local/cargo/registry" \
             -w /work/src-tauri \
-            -e RUSTUP_TOOLCHAIN="$toolchain" -e CARGO_TARGET_DIR=/work/src-tauri/target-agent \
-            "$image" sh -c '
-              if [ "$RUST_VERSION" != "$RUSTUP_TOOLCHAIN" ]; then
-                echo "::error::The agent build image has Rust $RUST_VERSION but rust-toolchain.toml pins $RUSTUP_TOOLCHAIN. Update .github/agent-build/Dockerfile."
-                exit 1
-              fi
-              cargo build --profile agent --no-default-features --features agent --bin gitlane-agent'
+            -e CARGO_TARGET_DIR=/work/src-tauri/target-agent \
+            gitlane-agent-build \
+            cargo build --profile agent --no-default-features --features agent --bin gitlane-agent
           asset="gitlane-agent-${{ matrix.target }}"
           cp src-tauri/target-agent/agent/gitlane-agent "$asset"
           gzip -9 -n "$asset"
