@@ -37,8 +37,10 @@ overrides under `.gp-root:not(.dark)`. New themed tokens need both.
   active tabs, and additions. `--accent-soft` is its wash for selected rows and
   chips. It is green (`#2e9e62`) by default and user-selectable through
   `src/lib/accent.ts`, so never assume green.
-- `--theirs` and `--theirs-soft` mark the incoming side of a conflict. The fixed
-  fuchsia stays distinct from "ours", which uses the accent.
+- `--theirs` and `--theirs-soft` mark the incoming side of a conflict. The
+  neutral slate stays distinct from "ours", which uses the accent.
+- `--conflict-soft` fills an open conflict in the 3-way view and the side-by-side
+  result, and `--conflict-mark` its changed words. Both stay faint so syntax colors read on top.
 - Graph geometry and lane colors are in `src/features/graph/palette.ts`; Rust
   assigns each commit's color index.
 

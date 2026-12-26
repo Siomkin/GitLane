@@ -28,13 +28,44 @@ function pairLines(block: MergeBlock, side: "ours" | "theirs"): Counterparts {
   return out;
 }
 
-/** The changed ranges of one line. Only conflicts mark whole new lines: in a
- * one-side addition every line is new, and the tint already says so. */
+/** The changed ranges of one line. A wholly new line has none: the block's tint
+ * already says it, and marking every word makes it hard to read. */
 export function marksFor(block: MergeBlock, side: "ours" | "theirs", index: number): CharRange[] | undefined {
   const line = stripCr(block[side][index] ?? "");
   const old = counterparts(block, side)[index];
-  if (old === undefined) return undefined;
-  if (old !== null) return wordDiff(old, line)?.b;
-  const indent = line.length - line.trimStart().length;
-  return block.kind === "conflict" && line.trim() ? [[indent, line.length]] : undefined;
+  return typeof old === "string" ? joinRanges(line, wordDiff(old, line)?.b ?? []) : undefined;
+}
+
+const baseCache = new WeakMap<MergeBlock, CharRange[][]>();
+
+/** The ranges of one ancestor line that either side of a conflict changed. */
+export function baseMarksFor(block: MergeBlock, index: number): CharRange[] | undefined {
+  let marks = baseCache.get(block);
+  if (!marks) baseCache.set(block, (marks = markBase(block)));
+  return marks[index];
+}
+
+function markBase(block: MergeBlock): CharRange[][] {
+  const base = (block.base ?? []).map(stripCr);
+  const found: CharRange[][] = base.map(() => []);
+  for (const side of [block.ours, block.theirs]) {
+    for (const c of diffLines(base, side) ?? []) {
+      for (let i = c.a0; i < c.a1; i++) {
+        const j = c.b0 + (i - c.a0);
+        if (j < c.b1) found[i].push(...(wordDiff(base[i], stripCr(side[j]))?.a ?? []));
+      }
+    }
+  }
+  return found.map((ranges, i) => joinRanges(base[i], ranges));
+}
+
+/** Sorted, with ranges joined when they overlap or only spaces part them. */
+function joinRanges(line: string, ranges: CharRange[]): CharRange[] {
+  const out: CharRange[] = [];
+  for (const [from, to] of ranges.filter(([a, b]) => a < b).sort((x, y) => x[0] - y[0])) {
+    const last = out[out.length - 1];
+    if (last && !line.slice(last[1], from).trim()) last[1] = Math.max(last[1], to);
+    else out.push([from, to]);
+  }
+  return out;
 }

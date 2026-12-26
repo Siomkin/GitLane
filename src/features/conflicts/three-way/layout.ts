@@ -14,7 +14,8 @@ export interface LayoutItem {
   /** First row and row count, shared by all columns. */
   top: number;
   height: number;
-  /** Rows the block's title bar takes at the top of the Result column. */
+  /** Rows taken by the title bar above an agent's whole-file rewrite. Conflicts
+   * have none, so their lines stay level in all three columns. */
   header: 0 | 1;
   /** The Result lines on screen: for an undecided conflict or a pending change
    * that is what the ancestor had. */
@@ -78,7 +79,7 @@ export function layoutFile(
             const region = file.regions[block.regionIdx] as ConflictRegion;
             const result = choice ? resolvedRows(region, choice).map((r) => r.line) : (block.base ?? []);
             conflictNo += 1;
-            return { block, idx, header: 1 as const, result, conflictNo, decided: !!choice, placeholder: false, rewrite: false, choice };
+            return { block, idx, header: 0 as const, result, conflictNo, decided: !!choice, placeholder: false, rewrite: false, choice };
           }
           const edit = edits[idx];
           const pending = isOneSided(block) && !edit;
@@ -93,7 +94,7 @@ export function layoutFile(
   const no = { ours: 1, result: 1, theirs: 1 };
   const items = parts.map((part): LayoutItem => {
     const { block, header, result } = part;
-    const height = Math.max(block.ours.length, block.theirs.length, header + result.length, header + 1);
+    const height = header + Math.max(block.ours.length, block.theirs.length, result.length, 1);
     const item = { ...part, top, height, startNo: { ...no } };
     top += height;
     no.ours += block.ours.length;

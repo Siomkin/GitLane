@@ -75,7 +75,7 @@ const SidePreview = ({
     </div>
     <VirtualLines lines={lines} lineHeight={LINE_H}>
       {(i) => (
-        <div className={cn(ROW, tone === "ours" ? "bg-[var(--accent-body)]" : "bg-[var(--theirs-soft)]")}>
+        <div className={cn(ROW, tone === "ours" ? "bg-[var(--accent-body)]" : "bg-[var(--theirs-body)]")}>
           <span className={NUM} />
           <Tokens tokens={tokenize(lines[i] ?? "")} />
         </div>
@@ -94,10 +94,10 @@ const ResolvedLines = ({ region, choice }: { region: ConflictRegion; choice: Hun
           className={cn(
             ROW,
             rows[i]?.side === "ai"
-              ? "bg-emerald-500/10"
+              ? "bg-sky-500/10"
               : rows[i]?.side === "a"
                 ? "bg-[var(--accent-body)]"
-                : "bg-[var(--theirs-soft)]",
+                : "bg-[var(--theirs-body)]",
           )}
         >
           <span className={NUM} />

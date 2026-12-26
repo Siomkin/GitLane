@@ -219,8 +219,14 @@ describe("tokenize", () => {
     const tokens = tokenize('const x = "hi";');
     expect(tokens.map((t) => t.v).join("")).toBe('const x = "hi";');
     // keyword `const` gets the keyword class, string literal the string class.
-    expect(tokens[0].cls).toContain("violet");
-    expect(tokens.some((t) => t.cls.includes("amber"))).toBe(true);
+    expect(tokens[0].cls).toContain("c678dd");
+    expect(tokens.some((t) => t.cls.includes("d99a6a"))).toBe(true);
+  });
+
+  it("colours a called name apart from a plain one", () => {
+    const [name] = tokenize("total(order)");
+    expect(name.cls).toContain("61afef");
+    expect(tokenize("total = 1")[0].cls).not.toContain("61afef");
   });
 
   it("never returns an empty token list", () => {

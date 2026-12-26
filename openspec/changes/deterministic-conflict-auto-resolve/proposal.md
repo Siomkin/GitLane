@@ -17,7 +17,7 @@ In the conflict workspace the user either decides every conflict by hand or asks
   - `reformat`: one side differs from the common ancestor only in layout, so the other side is taken.
 - "Layout" is deliberately narrow: indentation and trailing whitespace, plus spacing next to brackets, commas and semicolons in files that cannot contain JSX. Line breaks, trailing commas, comments and string contents always count as meaningful.
 - Only TypeScript/JavaScript, Rust and JSON files qualify. In every other file type the action does not appear.
-- An auto-resolved conflict names its rule in the existing Result status line and uses the existing per-conflict Undo. One more action undoes all auto-resolved conflicts in the file.
+- An auto-resolved conflict names its rule in the note on its first line in Result and uses the existing per-conflict Undo. One more action undoes all auto-resolved conflicts in the file.
 
 ## Non-goals
 

@@ -72,7 +72,7 @@ Neither calls `applyPending`: pending non-conflicting changes keep their own act
 ## UI
 
 - `ConflictEditorHeader` tools: an "Auto-resolve (n)" button beside "Apply non-conflicting", and "Undo auto-resolved (n)" while any remain. Each is hidden at zero.
-- `ResultPane` status line: "Conflict 2 · took Theirs · Yours only reformatted". The existing Undo button applies.
+- `ResultPane` note at the end of the conflict's first line: "took Theirs · Yours only reformatted", with the conflict number in its tooltip. The existing Undo button applies. Conflicts have no title row, so their lines stay level in all three columns. An open conflict has one color in all three columns, joined by ribbons, with the changed words marked in the original lines too, and a Both button.
 - Side by side and Inline show these conflicts as decided, through the shared choices. They get no new controls.
 
 The Doop frame "Conflict Workspace — Deterministic Auto-Resolve" is a draft of an earlier idea. It shows stacked cards, an `apart` rule and an Inspect button that this change does not have. This document wins where they differ.

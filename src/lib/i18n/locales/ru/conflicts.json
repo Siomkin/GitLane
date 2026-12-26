@@ -220,8 +220,8 @@
     "editable": "можно править",
     "unresolved": "не разрешено: {{count}}",
     "rewrittenFile": "Агент переписал весь файл · можно править",
-    "conflictOpen": "Конфликт {{number}} из {{total}} · показана база · нажмите » / « или правьте",
-    "conflictOpenNoBase": "Конфликт {{number}} из {{total}} · нажмите » / « или введите текст",
+    "conflictOpen": "Конфликт {{number}} из {{total}}",
+    "originalShown": "показан исходный код",
     "conflictResolved": "Конфликт {{number}} разрешён · {{how}}",
     "autoResolved": "Конфликт {{number}} · {{how}} · {{why}}",
     "auto": {

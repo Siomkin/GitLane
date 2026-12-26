@@ -181,8 +181,8 @@ describe("ConflictEditor", () => {
       />,
     );
 
-    expect(screen.getByText("import").className).toMatch(/violet/);
-    expect(screen.getByText("20").className).toMatch(/teal/);
+    expect(screen.getByText("import").className).toMatch(/c678dd/);
+    expect(screen.getByText("20").className).toMatch(/d19a66/);
   });
 
   it("switches files from the toolbar while the list is hidden", () => {

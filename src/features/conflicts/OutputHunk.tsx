@@ -78,8 +78,8 @@ export function OutputHunk({
       className={cn(
         "mx-1.5 my-1 rounded-lg border px-2 py-1.5",
         open
-          ? "border-dashed border-amber-400/60 bg-amber-50/60 dark:bg-amber-400/[0.06]"
-          : "border-black/5 bg-emerald-500/[0.06] dark:border-white/10",
+          ? "border-amber-300/60 bg-[var(--conflict-soft)] dark:border-amber-400/30"
+          : "border-black/5 bg-sky-500/[0.06] dark:border-white/10",
       )}
     >
       <div className="mb-1 flex items-center justify-between gap-2">

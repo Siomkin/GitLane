@@ -218,8 +218,8 @@
     "editable": "編集可能",
     "unresolved": "未解決 {{count}}",
     "rewrittenFile": "エージェントがファイル全体を書き換えました · 編集可能",
-    "conflictOpen": "コンフリクト {{number}} / {{total}} · ベースを表示中 · » / « をクリックまたは編集",
-    "conflictOpenNoBase": "コンフリクト {{number}} / {{total}} · » / « をクリックまたは入力",
+    "conflictOpen": "コンフリクト {{number}} / {{total}}",
+    "originalShown": "元のコードを表示中",
     "conflictResolved": "コンフリクト {{number}} 解決済み · {{how}}",
     "autoResolved": "コンフリクト {{number}} · {{how}} · {{why}}",
     "auto": {

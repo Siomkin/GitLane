@@ -218,8 +218,8 @@
     "editable": "editable",
     "unresolved": "{{count}} unresolved",
     "rewrittenFile": "Whole file rewritten by the agent · editable",
-    "conflictOpen": "Conflict {{number}} of {{total}} · Base shown · click » / « or edit",
-    "conflictOpenNoBase": "Conflict {{number}} of {{total}} · click » / « or type",
+    "conflictOpen": "Conflict {{number}} of {{total}}",
+    "originalShown": "original shown",
     "conflictResolved": "Conflict {{number}} resolved · {{how}}",
     "autoResolved": "Conflict {{number}} · {{how}} · {{why}}",
     "auto": {

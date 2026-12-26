@@ -218,8 +218,8 @@
     "editable": "可编辑",
     "unresolved": "{{count}} 个未解决",
     "rewrittenFile": "代理重写了整个文件 · 可编辑",
-    "conflictOpen": "冲突 {{number}} / {{total}} · 显示基准 · 点击 » / « 或直接编辑",
-    "conflictOpenNoBase": "冲突 {{number}} / {{total}} · 点击 » / « 或直接输入",
+    "conflictOpen": "冲突 {{number}} / {{total}}",
+    "originalShown": "显示原始代码",
     "conflictResolved": "冲突 {{number}} 已解决 · {{how}}",
     "autoResolved": "冲突 {{number}} · {{how}} · {{why}}",
     "auto": {

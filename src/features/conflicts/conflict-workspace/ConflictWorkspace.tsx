@@ -13,11 +13,12 @@ import { AiConflictResolve, aiRunState, landProposal, useAiResolveRuns } from "@
 import { draftProgress, nextUnresolved, stagePlanFor } from "./conflictWorkspaceModel";
 import { useConflictWorkspaceModel } from "./useConflictWorkspaceModel";
 
-// The conflict body tint the design uses, derived once here so every child can
+// The tints behind each side's code, faint so it stays readable, derived once here so every child can
 // reference it. `--accent-soft` is not redefined: the app's theme-aware one
 // (`accentVars`) must match the components and portaled menus outside this view.
 const ACCENT_TINTS = {
   "--accent-body": "color-mix(in srgb, var(--accent) 10%, transparent)",
+  "--theirs-body": "color-mix(in srgb, var(--theirs) 8%, transparent)",
 } as CSSProperties;
 
 /** The first-class merge/rebase/cherry-pick/revert conflict-resolution view

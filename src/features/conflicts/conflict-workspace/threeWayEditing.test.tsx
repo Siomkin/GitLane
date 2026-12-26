@@ -67,6 +67,15 @@ beforeEach(() => {
 });
 
 describe("three-way editing", () => {
+  it("applies an added line from its own button", async () => {
+    await open();
+    click("Apply");
+    click("Accept Yours");
+    click("Accept Yours");
+    click("Ignore this change from Theirs");
+    expect(await staged()).toBe("left\ntop\none ours\nmid\ntwo ours\nend\n");
+  });
+
   it("needs every one-side change applied or ignored before staging", async () => {
     await open();
     click("Accept Yours");
@@ -152,7 +161,7 @@ describe("three-way editing", () => {
     click("Undo");
     click(/Current \(ours\)/);
     view("3-Way");
-    expect(screen.getByText(/Conflict 1 resolved · took Yours/)).toBeInTheDocument();
+    expect(screen.getByTitle(/Conflict 1 resolved · took Yours/)).toBeInTheDocument();
   });
 
   it("keeps a pending change read-only until it is applied or ignored", async () => {
@@ -223,7 +232,7 @@ describe("side-by-side editing", () => {
     await openSplit();
     click(TICK, 0);
     view("3-Way");
-    expect(screen.getByText(/Conflict 1 resolved · took Yours/)).toBeInTheDocument();
+    expect(screen.getByTitle(/Conflict 1 resolved · took Yours/)).toBeInTheDocument();
     view("Side by side");
     click(BLOCK, 0);
     expect(screen.getByText("0 of 2 conflicts resolved")).toBeInTheDocument();
@@ -292,10 +301,18 @@ describe("auto-resolve", () => {
     await open(SOURCE);
     click("Auto-resolve (2)");
     expect(screen.queryByRole("button", { name: /^Auto-resolve/ })).toBeNull();
-    screen.getByText("Conflict 1 · took Theirs · Yours only reformatted");
-    screen.getByText("Conflict 2 · took Yours · formatting only");
+    screen.getByTitle("Conflict 1 · took Theirs · Yours only reformatted");
+    screen.getByTitle("Conflict 2 · took Yours · formatting only");
     click("Accept Yours");
     expect(await staged()).toBe("top\nf(a,c)\nmid\n  x()\nmid\none\n");
+  });
+
+  it("marks an open conflict and offers both sides on its own line", async () => {
+    await open(SOURCE);
+    screen.getByText("Conflict 3 of 3 · original shown");
+    fireEvent.click(screen.getAllByRole("button", { name: "Both" })[2]);
+    screen.getByTitle("Conflict 3 resolved · kept both");
+    expect(screen.queryByText(/^Conflict 3 of/)).toBeNull();
   });
 
   it("undoes one, then the rest", async () => {

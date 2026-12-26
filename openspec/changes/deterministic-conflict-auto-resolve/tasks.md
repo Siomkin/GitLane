@@ -13,7 +13,7 @@
 ## 3. UI
 - [x] 3.1 Compute the qualifying and auto-resolved counts in `conflict-workspace/useThreeWayModel.ts` and pass them through `ConflictEditor.tsx`.
 - [x] 3.2 Add the Auto-resolve and Undo auto-resolved buttons to `ConflictEditorHeader.tsx`, hidden at zero.
-- [x] 3.3 Show the rule in the resolved status line in `three-way/ResultPane.tsx`.
+- [x] 3.3 Show the rule in the note on a resolved conflict in `three-way/ResultPane.tsx`.
 - [x] 3.4 Add the strings to all seven locales in `src/lib/i18n/locales/`.
 
 ## 4. Tests & Docs
