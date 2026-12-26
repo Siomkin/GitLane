@@ -24,13 +24,13 @@ const ResolveRow = ({ file, query }: { file: FileChange; query: string }) => {
       : t("conflicted.draft")
     : null;
   return (
-    <li className="flex h-12 items-center gap-2.5 px-2">
+    <li className="flex h-[42px] items-center gap-2.5 px-2">
       <FileIcon path={file.path} size={20} />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[13px] text-neutral-800 dark:text-neutral-100">
+        <span className="block truncate text-[13px] leading-[17px] text-neutral-800 dark:text-neutral-100">
           <HighlightMatch text={basename(file.path)} query={query} />
         </span>
-        <span className="block truncate text-[11px] text-neutral-400">
+        <span className="block truncate text-[11px] leading-[14px] text-neutral-400">
           {[dir, saved].filter(Boolean).join(" · ")}
         </span>
       </span>

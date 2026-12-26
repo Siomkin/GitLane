@@ -1,7 +1,6 @@
 // Index writes and the per-path working-tree operations beside them: stage and
 // unstage whole files, folder roll-ups, hunks, lines and line ranges, line-range
-// revert, discard, ignore,
-// untrack, and restore-from-commit. Mirrors `commands/staging.rs`.
+// revert, hunk and file discard, ignore, untrack, and restore-from-commit. Mirrors `commands/staging.rs`.
 
 import { invoke } from "@/lib/api/invoke";
 import {
@@ -45,6 +44,21 @@ export const stagingApi = {
       z.string(),
       await invoke("apply_hunk", { path, file, staged, hunkIndex, expectedHeader, expectedBody }),
       "apply_hunk",
+    ),
+
+  /** Restore one unstaged hunk to its index content in the working tree. Same
+   * stale-hunk check as `applyHunk`. */
+  discardHunk: async (
+    path: string,
+    file: string,
+    hunkIndex: number,
+    expectedHeader: string,
+    expectedBody: string,
+  ) =>
+    parse(
+      z.string(),
+      await invoke("discard_hunk", { path, file, hunkIndex, expectedHeader, expectedBody }),
+      "discard_hunk",
     ),
 
   /** Stage one changed line from an unstaged diff, or unstage one changed line from a staged diff. */

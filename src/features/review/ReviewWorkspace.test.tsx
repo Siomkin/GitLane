@@ -170,6 +170,39 @@ describe("ReviewWorkspace — virtualized diff", () => {
     );
   });
 
+  it("discards an unstaged hunk only after confirming", () => {
+    const discardHunk = vi.fn(async () => {});
+    useRepo.setState({
+      summary: { path: "/r", workdir: "/r", headBranch: "main", headOid: "c1", detached: false, unborn: false, isWorktree: false },
+      selectedFile: { path: "src/huge.ts", source: "unstaged" },
+      fileDiff: bigDiff(2),
+      diffLoading: false,
+      discardHunk,
+    });
+    render(<ReviewWorkspace />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Discard hunk" }));
+    expect(discardHunk).not.toHaveBeenCalled();
+    useUi.getState().confirm!.onConfirm();
+    useUi.setState({ confirm: null });
+    expect(discardHunk).toHaveBeenCalledWith("src/huge.ts", 0, "@@ -1 +1 @@", "+line 0\n+line 1");
+  });
+
+  it.each([
+    ["a staged hunk", "staged", "M"],
+    ["a new file, which it would delete", "unstaged", "A"],
+  ] as const)("does not offer to discard %s", (_, source, status) => {
+    useRepo.setState({
+      summary: { path: "/r", workdir: "/r", headBranch: "main", headOid: "c1", detached: false, unborn: false, isWorktree: false },
+      selectedFile: { path: "src/huge.ts", source },
+      fileDiff: { ...bigDiff(2), status },
+      diffLoading: false,
+    });
+    render(<ReviewWorkspace />);
+    expect(screen.getByRole("button", { name: /^(Stage|Unstage) hunk$/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Discard hunk" })).not.toBeInTheDocument();
+  });
+
   it("does not expose patch staging for guarded advanced files", () => {
     const applyHunk = vi.fn(async () => {});
     const applyLine = vi.fn(async () => {});

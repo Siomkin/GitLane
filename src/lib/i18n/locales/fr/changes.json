@@ -81,7 +81,8 @@
   "viewToggle": {
     "changesViewAria": "Vue des modifications",
     "stagingArea": "Zone d’index",
-    "include": "Inclure"
+    "include": "Inclure",
+    "includeHint": "Les modifications cochées sont indexées et feront partie du prochain commit."
   },
   "displayPopover": {
     "triggerAria": "Options d’affichage : {{view}}",
@@ -141,12 +142,12 @@
     "stageFileButton": "Indexer le fichier",
     "unstageButton": "Désindexer",
     "stageButton": "Indexer",
-    "excludePath": "Exclure {{path}}",
-    "includePath": "Inclure {{path}}",
-    "excludeFromCommit": "Exclure du commit",
-    "includeInCommit": "Inclure dans le commit",
-    "excludeAll": "Tout exclure",
-    "includeAll": "Tout inclure",
+    "excludePath": "Désindexer {{path}}",
+    "includePath": "Indexer {{path}} pour le prochain commit",
+    "excludeFromCommit": "Désindexer",
+    "includeInCommit": "Indexer pour le prochain commit",
+    "excludeAll": "Tout désindexer",
+    "includeAll": "Tout indexer",
     "changesHeading": "Modifications",
     "noFilterMatch": "Aucun fichier ne correspond au filtre.",
     "noFiles": "Aucun fichier.",

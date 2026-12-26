@@ -17,6 +17,7 @@ import { selectFileGuarded as selectFile } from "@/store/guardedExits";
 import { useRepo } from "@/store/repo";
 import { ChangeSource } from "@/store/repo/types";
 import { useUi } from "@/store/ui";
+import { TrashIcon } from "@/components/ui/icons";
 import { TriStateCheckbox } from "@/components/ui/TriStateCheckbox";
 import { includeRows } from "@/features/review/working-rows/includeList";
 import { BinaryDiff } from "@/features/review/diff-view/BinaryDiff";
@@ -193,11 +194,11 @@ export function IncludeReview({
           disabled={busy || !!revertReason}
           onClick={() => revert(d)}
           className={cn(
-            "rounded px-0.5 text-[13px] leading-none text-[color:var(--accent)] disabled:cursor-not-allowed disabled:text-neutral-300 dark:disabled:text-neutral-600",
+            "rounded p-0.5 text-neutral-500 hover:text-red-600 disabled:cursor-not-allowed disabled:text-neutral-300 dark:text-neutral-400 dark:hover:text-red-400 dark:disabled:text-neutral-600",
             focusRing,
           )}
         >
-          »
+          <TrashIcon className="h-3 w-3" />
         </button>
       </span>
     );

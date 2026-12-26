@@ -246,6 +246,7 @@ pub fn run() {
             commands::repo::default_base_branch,
             commands::status::compare_file_diff,
             commands::staging::apply_hunk,
+            commands::staging::discard_hunk,
             commands::staging::apply_line,
             commands::staging::apply_line_range,
             commands::staging::revert_line_range,

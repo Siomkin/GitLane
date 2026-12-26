@@ -41,7 +41,7 @@ pub fn revert_line_range(
     let staged = run_git_stdout_raw(repo, &patch_diff_args(IndexSide::Staged, &request.file))?;
     if touches_staged(&diff, &request.ranges, &staged)? {
         return Err(WriteError::Git(
-            "Part of this change is staged; exclude it before reverting".to_string(),
+            "Part of this change is staged; unstage it before discarding".to_string(),
         ));
     }
     run_git_with_bytes(

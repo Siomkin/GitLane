@@ -172,6 +172,7 @@ remote_commands! {
     repo::ancestor_refs(path, head, candidates),
     repo::default_base_branch(path, head),
     staging::apply_hunk(path, file, staged, hunk_index, expected_header, expected_body),
+    staging::discard_hunk(path, file, hunk_index, expected_header, expected_body),
     staging::apply_line(path, request),
     staging::apply_line_range(path, request),
     staging::revert_line_range(path, request),

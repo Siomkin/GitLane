@@ -81,7 +81,8 @@
   "viewToggle": {
     "changesViewAria": "Änderungsansicht",
     "stagingArea": "Staging-Bereich",
-    "include": "Einbeziehen"
+    "include": "Einbeziehen",
+    "includeHint": "Angehakte Änderungen sind gestagt und kommen in den nächsten Commit."
   },
   "displayPopover": {
     "triggerAria": "Anzeigeoptionen: {{view}}",
@@ -141,12 +142,12 @@
     "stageFileButton": "Datei stagen",
     "unstageButton": "Entstagen",
     "stageButton": "Stagen",
-    "excludePath": "{{path}} ausschließen",
-    "includePath": "{{path}} einbeziehen",
-    "excludeFromCommit": "Vom Commit ausschließen",
-    "includeInCommit": "In Commit einbeziehen",
-    "excludeAll": "Alle ausschließen",
-    "includeAll": "Alle einbeziehen",
+    "excludePath": "{{path}} entstagen",
+    "includePath": "{{path}} für den nächsten Commit stagen",
+    "excludeFromCommit": "Entstagen",
+    "includeInCommit": "Für den nächsten Commit stagen",
+    "excludeAll": "Alle entstagen",
+    "includeAll": "Alle stagen",
     "changesHeading": "Änderungen",
     "noFilterMatch": "Keine Dateien entsprechen dem Filter.",
     "noFiles": "Keine Dateien.",

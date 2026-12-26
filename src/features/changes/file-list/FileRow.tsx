@@ -59,7 +59,7 @@ export function FileRow({
         className={cn(
           "flex w-full items-center gap-2.5 rounded-none px-2 text-left hover:bg-black/5 dark:hover:bg-white/5",
           focusRing,
-          file.advanced ? "h-14" : compact ? "h-11" : "h-12",
+          file.advanced ? "h-14" : "h-[42px]",
           active && "bg-[var(--accent-soft)]",
           menuActive && "bg-[var(--accent-soft)] ring-1 ring-inset ring-[color:var(--accent)]",
         )}
@@ -68,13 +68,13 @@ export function FileRow({
       >
         <FileIcon path={file.path} size={compact ? 16 : 20} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13px] text-neutral-800 dark:text-neutral-100">
+          <span className="block truncate text-[13px] leading-[17px] text-neutral-800 dark:text-neutral-100">
             <HighlightMatch text={basename(file.path)} query={highlight ?? ""} />
           </span>
           {/* Always show the directory — in compact rows too (a selected commit's
               file list), so the location is clear, matching the working-changes
               rows. */}
-          <span className="block truncate text-[11px] text-neutral-400">{dirname(file.path)}</span>
+          <span className="block truncate text-[11px] leading-[14px] text-neutral-400">{dirname(file.path)}</span>
           {file.advanced && (
             <span className="mt-0.5 block truncate text-[10.5px] font-medium text-amber-600 dark:text-amber-400">
               {file.advanced.message}

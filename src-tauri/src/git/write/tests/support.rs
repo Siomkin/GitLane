@@ -48,7 +48,8 @@ pub(super) use super::super::open_path::{
 };
 pub(super) use super::super::operands::ensure_operand;
 pub(super) use super::super::patch_staging::{
-    apply_hunk, apply_hunk_patch, apply_line, apply_line_range, patch_diff_args, revert_line_range,
+    apply_hunk, apply_hunk_patch, apply_line, apply_line_range, discard_hunk, patch_diff_args,
+    revert_line_range,
 };
 pub(super) use super::super::patches::{
     create_patch, create_patch_range, create_working_tree_patch,

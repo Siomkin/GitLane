@@ -55,7 +55,7 @@ export function TrackedFileSection({
 
   return (
     <div>
-      <div className="group mb-1.5 flex items-center gap-1.5 px-2">
+      <div className="mb-1.5 flex items-center gap-1.5 px-2">
         {rows.length > 0 && !filtered && (
           <TriStateCheckbox
             checked={actions.sectionRollup}

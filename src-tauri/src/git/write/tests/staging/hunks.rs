@@ -284,3 +284,91 @@ fn apply_hunk_patch_surfaces_git_rejection() {
 
     assert!(err.contains("No valid patches"), "{err}");
 }
+
+/// `file.txt` committed as twelve numbered lines, then rewritten to `edited`.
+fn twelve_lines(tag: &str, edited: &str) -> TempRepo {
+    let repo = TempRepo::new(tag);
+    repo.git_ok(&["init", "-q"]);
+    repo.git_ok(&["config", "user.name", "GitLane Test"]);
+    repo.git_ok(&["config", "user.email", "gitlane@example.test"]);
+    repo.git_ok(&["config", "core.autocrlf", "false"]);
+    std::fs::write(
+        repo.0.join("file.txt"),
+        "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n",
+    )
+    .unwrap();
+    repo.git_ok(&["add", "file.txt"]);
+    repo.git_ok(&["commit", "-q", "-m", "initial"]);
+    std::fs::write(repo.0.join("file.txt"), edited).unwrap();
+    repo
+}
+
+fn worktree(repo: &TempRepo) -> String {
+    std::fs::read_to_string(repo.0.join("file.txt")).unwrap()
+}
+
+#[test]
+fn discard_hunk_restores_only_that_hunk() {
+    let repo = twelve_lines(
+        "discard-hunk",
+        "ONE\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\nTWELVE\n",
+    );
+
+    let (header, body) = ("@@ -9,4 +9,4 @@", " 9\n 10\n 11\n-12\n+TWELVE");
+    discard_hunk(repo.path(), "file.txt", 1, header, body).expect("discard second hunk");
+
+    assert_eq!(worktree(&repo), "ONE\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n");
+    let cached = repo.git(&["diff", "--cached"]);
+    assert!(cached.stdout.is_empty(), "the index must not change");
+}
+
+#[test]
+fn discard_hunk_on_a_staged_line_goes_back_to_the_staged_version() {
+    let staged = "STAGED\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n";
+    let repo = twelve_lines("discard-hunk-staged", staged);
+    repo.git_ok(&["add", "file.txt"]);
+    std::fs::write(
+        repo.0.join("file.txt"),
+        staged.replace("STAGED", "EDITED AGAIN"),
+    )
+    .unwrap();
+
+    let (header, body) = ("@@ -1,4 +1,4 @@", "-STAGED\n+EDITED AGAIN\n 2\n 3\n 4");
+    discard_hunk(repo.path(), "file.txt", 0, header, body).expect("discard");
+
+    assert_eq!(worktree(&repo), staged);
+    let index = repo.git(&["show", ":file.txt"]);
+    assert_eq!(String::from_utf8_lossy(&index.stdout), staged);
+}
+
+#[test]
+fn discard_hunk_refuses_a_hunk_that_changed_since_it_was_shown() {
+    let edited = "NEWER\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n";
+    let repo = twelve_lines("discard-hunk-stale", edited);
+
+    let err = discard_hunk(
+        repo.path(),
+        "file.txt",
+        0,
+        "@@ -1,4 +1,4 @@",
+        "-1\n+SHOWN\n 2\n 3\n 4",
+    )
+    .expect_err("stale hunk");
+
+    assert!(err.to_string().contains("changed on disk"), "{err}");
+    assert_eq!(worktree(&repo), edited);
+}
+
+#[test]
+fn discard_hunk_never_deletes_an_intent_to_add_file() {
+    let repo = twelve_lines("discard-hunk-new", "1\n");
+    std::fs::write(repo.0.join("new.txt"), "only copy\n").unwrap();
+    repo.git_ok(&["add", "-N", "new.txt"]);
+
+    discard_hunk(repo.path(), "new.txt", 0, "@@ -0,0 +1 @@", "+only copy").expect_err("new file");
+
+    assert_eq!(
+        std::fs::read_to_string(repo.0.join("new.txt")).unwrap(),
+        "only copy\n"
+    );
+}

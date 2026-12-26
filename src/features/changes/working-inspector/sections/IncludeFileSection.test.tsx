@@ -61,6 +61,19 @@ beforeEach(() => {
 });
 
 describe("WorkingInspector — Include view", () => {
+  it("says that ticking stages, and names each checkbox by what it does", () => {
+    const hint = "Ticked changes are staged and go into the next commit.";
+    render(<WorkingInspector onOpenChanges={vi.fn()} />);
+    expect(screen.getByText(hint)).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Unstage a.ts" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Stage b.ts for the next commit" })).toBePartiallyChecked();
+    expect(screen.getByRole("checkbox", { name: "Stage c.ts for the next commit" })).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Stage all" })).toBePartiallyChecked();
+
+    fireEvent.click(screen.getByRole("button", { name: "Staging area" }));
+    expect(screen.queryByText(hint)).not.toBeInTheDocument();
+  });
+
   it("blocks Staging-area actions and guards Review all while a diff draft is dirty", () => {
     useUi.setState({ changesView: "staging", confirm: null });
     useRepo.setState({ fileView: {

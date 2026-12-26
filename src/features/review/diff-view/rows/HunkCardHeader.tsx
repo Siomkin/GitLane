@@ -8,10 +8,20 @@ import { countsLabel } from "@/features/review/diff-view/model/diffRows";
 
 /** A hunk's stage/unstage affordance. `mode` flips label + icon; `disabledReason`
  * (e.g. truncated/untracked) shows a disabled pill with an explanatory title. */
-export type HunkStage = { mode: "stage" | "unstage"; onClick: () => void; disabledReason?: string | null };
+export type HunkStage = {
+  mode: "stage" | "unstage";
+  onClick: () => void;
+  onDiscard?: () => void;
+  disabledReason?: string | null;
+};
+
+const PILL = cn(
+  "flex h-7 flex-none items-center gap-1 rounded-lg border px-2.5 text-[11.5px] font-semibold transition-colors",
+  focusRing,
+);
 
 /** Flat full-width hunk header bar: the @@ header, the added/removed counts, and
- * (when staging is available) a Stage/Unstage hunk pill. */
+ * (when staging is available) Discard and Stage/Unstage hunk pills. */
 export const HunkCardHeader = ({
   header,
   add,
@@ -43,6 +53,21 @@ export const HunkCardHeader = ({
       >
         {countsLabel(add, del)}
       </span>
+      {stage?.onDiscard && !disabled && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            stage.onDiscard?.();
+          }}
+          className={cn(
+            PILL,
+            "ml-auto border-black/10 text-neutral-600 hover:border-red-500/40 hover:text-red-600 dark:border-white/10 dark:text-neutral-300 dark:hover:text-red-400",
+          )}
+        >
+          {t("diff.discardHunk")}
+        </button>
+      )}
       {stage && (
         <button
           type="button"
@@ -53,8 +78,8 @@ export const HunkCardHeader = ({
             stage.onClick();
           }}
           className={cn(
-            "ml-auto flex h-7 flex-none items-center gap-1 rounded-lg border px-2.5 text-[11.5px] font-semibold transition-colors",
-            focusRing,
+            PILL,
+            (!stage.onDiscard || disabled) && "ml-auto",
             disabled
               ? "cursor-not-allowed border-black/10 text-neutral-400 dark:border-white/10"
               : stage.mode === "unstage"

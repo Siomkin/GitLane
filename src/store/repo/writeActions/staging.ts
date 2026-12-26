@@ -1,6 +1,7 @@
 // Index writes: staging and unstaging whole files, folder roll-ups, and single
-// hunks/lines/line ranges, plus the working-tree line-range revert. Every one re-points the file selection after its refresh so the
-// diff pane never renders a bucket the path just left.
+// hunks/lines/line ranges, plus the working-tree hunk discard and line-range
+// revert. Every one re-points the file selection after its refresh so the diff
+// pane never renders a bucket the path just left.
 
 import { api } from "@/lib/api";
 import { operationFileGuard, stageAllGuardMessage, unstageAllGuardMessage } from "@/lib/advancedRepoState";
@@ -69,6 +70,7 @@ export function createStagingActions(
   | "stagePaths"
   | "unstagePaths"
   | "applyHunk"
+  | "discardHunk"
   | "applyLine"
   | "applyLineRange"
   | "revertLineRange"
@@ -172,6 +174,22 @@ export function createStagingActions(
       } catch (e) {
         toastWriteError(get, owner, e, () =>
           get().applyHunk(path, staged, hunkIndex, expectedHeader, expectedBody),
+        );
+      }
+    },
+
+    discardHunk: async (path, hunkIndex, expectedHeader, expectedBody) => {
+      const { summary } = get();
+      if (!summary) return;
+      const owner = captureOwner(summary);
+      const fileSelection = captureFileSelection(get);
+      if (toastAdvancedGuard(guardedPathMessage(get, path))) return;
+      try {
+        await api.discardHunk(summary.path, path, hunkIndex, expectedHeader, expectedBody);
+        await reselectAfterPatch(set, get, path, false, owner, fileSelection);
+      } catch (e) {
+        toastWriteError(get, owner, e, () =>
+          get().discardHunk(path, hunkIndex, expectedHeader, expectedBody),
         );
       }
     },

@@ -17,9 +17,8 @@ const FILE_LIST_NAV = shortcutById(ShortcutId.FileListNav);
 
 /** Tree rows are a fixed `h-[26px]`. */
 const TREE_ROW = 26;
-/** Path rows are `FileRow`'s h-11 / h-12 / h-14 plus the 2px gap below each. */
-const pathRowHeight = (file: FileChange, compact: boolean) =>
-  (file.advanced ? 56 : compact ? 44 : 48) + 2;
+/** Path rows are `FileRow`'s h-[42px] / h-14, with no gap so highlights touch. */
+const pathRowHeight = (file: FileChange) => (file.advanced ? 56 : 42);
 
 /** A changed-files list in either flat **Path** mode (the shared `FileRow`) or
  * grouped **Tree** mode (directory headers via the shared `buildRows`). Shared by
@@ -61,9 +60,8 @@ export function ChangedFileList({
   /** Right-click on a Tree-view directory header, with the folder's repo-relative
    * path. Omitted → folders have no context menu. */
   onDirContextMenu?: (dirPath: string, e: MouseEvent) => void;
-  /** Row height for **Path** mode: `true` for the compact commit/selection lists,
-   * `false` for the taller working-changes rows that also carry a stage/unstage
-   * action. Tree mode always uses the compact Files-tab row height regardless. */
+  /** File icon size in **Path** mode: `true` for the smaller one in the
+   * commit/selection lists, `false` for the working-changes rows. */
   compact?: boolean;
   /** Per-file stage/unstage affordance (working changes). Omitted → read-only. */
   rowAction?: (file: FileChange) => FileRowAction | undefined;
@@ -98,9 +96,9 @@ export function ChangedFileList({
     (index: number) => {
       const row = rows[index];
       if (isTree || !row || row.kind !== "file") return TREE_ROW;
-      return pathRowHeight(row.file, compact);
+      return pathRowHeight(row.file);
     },
-    [rows, isTree, compact],
+    [rows, isTree],
   );
   const getItemKey = useCallback((index: number) => rows[index]?.key ?? String(index), [rows]);
   const virtualizer = useVirtualRows(listRef, rows.length, estimateSize, getItemKey);

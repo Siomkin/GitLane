@@ -1,4 +1,4 @@
-//! Stage/unstage (file, hunk, line, line range), revert line ranges, discard-file, ignore, and restore-from-commit.
+//! Stage/unstage (file, hunk, line, line range), revert line ranges, discard hunk, discard-file, ignore, and restore-from-commit.
 
 use super::{CommandError, blocking};
 use crate::git;
@@ -18,6 +18,27 @@ pub async fn apply_hunk(
             &path,
             &file,
             git::status::IndexSide::from_staged(staged),
+            hunk_index,
+            &expected_header,
+            &expected_body,
+        )
+    })
+    .await
+}
+
+/// Restore one unstaged hunk to the index content in the working tree.
+#[cfg_attr(feature = "desktop", tauri::command)]
+pub async fn discard_hunk(
+    path: String,
+    file: String,
+    hunk_index: usize,
+    expected_header: String,
+    expected_body: String,
+) -> Result<String, CommandError> {
+    blocking(move || {
+        git::write::patch_staging::discard_hunk(
+            &path,
+            &file,
             hunk_index,
             &expected_header,
             &expected_body,
