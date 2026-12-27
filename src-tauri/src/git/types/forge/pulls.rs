@@ -21,6 +21,10 @@ pub struct PullRequestSummary {
     pub author: PrAuthor,
     /// ISO-8601 creation timestamp; the frontend renders a relative age.
     pub created_at: String,
+    /// ISO-8601 time of the last activity, reviews and comments included; empty
+    /// when the forge sent none. Lets the frontend reload a cached detail that
+    /// no other field here shows as changed.
+    pub updated_at: String,
     pub additions: u64,
     pub deletions: u64,
     pub changed_files: u64,
@@ -58,6 +62,8 @@ pub struct PullRequestDetail {
     pub base_ref: String,
     pub author: PrAuthor,
     pub created_at: String,
+    /// See [`PullRequestSummary::updated_at`].
+    pub updated_at: String,
     pub additions: u64,
     pub deletions: u64,
     pub changed_files: u64,

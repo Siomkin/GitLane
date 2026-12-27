@@ -160,6 +160,8 @@ pub struct BitbucketPr {
     #[serde(default)]
     pub created_on: String,
     #[serde(default)]
+    pub updated_on: String,
+    #[serde(default)]
     pub source: Option<BitbucketEndpoint>,
     #[serde(default)]
     pub destination: Option<BitbucketEndpoint>,
@@ -243,6 +245,7 @@ impl BitbucketPr {
             base_ref: self.base_ref(),
             author: self.author_or_default(),
             created_at: self.created_on.clone(),
+            updated_at: self.updated_on.clone(),
             is_draft: self.draft,
             url: self.web_url(),
             additions: 0,
@@ -278,6 +281,7 @@ impl BitbucketPr {
             base_ref: self.base_ref(),
             author: self.author_or_default(),
             created_at: self.created_on.clone(),
+            updated_at: self.updated_on.clone(),
             is_draft: self.draft,
             url: self.web_url(),
             additions,

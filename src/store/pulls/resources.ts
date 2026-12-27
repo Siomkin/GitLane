@@ -4,15 +4,40 @@
 // lives here is only the per-resource fetch and how its result is published.
 
 import { api } from "@/lib/api";
-import { detailToPr, uiCommits } from "@/lib/prs";
+import { detailToPr, uiCommits, type PrDetail } from "@/lib/prs";
 import type { PullsGet, PullsSet, PullsState } from "@/store/pulls";
 import { storeLinks } from "@/store/links";
+import { detailBehindList } from "@/store/pullsCache";
 import {
   loadPrResource,
   omit,
   patchPrResource,
   PR_RESOURCE,
+  type PrResources,
 } from "@/store/pullsResource";
+
+// Cache a fetched detail. Its commits are the capped, unverified fast path, so
+// the full list already loaded for the same head and base is carried over;
+// otherwise the applied marker is dropped so the lazy commits fetch re-runs.
+function publishDetail(s: PullsState, fresh: PrDetail): PrResources {
+  const { detail, commits } = s.prResources;
+  const cached = detail.data[fresh.num];
+  const keepCommits =
+    fresh.num in commits.data &&
+    !!fresh.headOid &&
+    cached?.headOid === fresh.headOid &&
+    cached.base === fresh.base;
+  const next = keepCommits ? { ...fresh, commits: cached.commits } : fresh;
+  return patchPrResource(
+    keepCommits
+      ? s.prResources
+      : patchPrResource(s.prResources, PR_RESOURCE.Commits, {
+          data: omit(commits.data, fresh.num),
+        }),
+    PR_RESOURCE.Detail,
+    { data: { ...detail.data, [fresh.num]: next } },
+  );
+}
 
 export function createPrResourceActions(
   set: PullsSet,
@@ -22,12 +47,17 @@ export function createPrResourceActions(
   "loadPrDetail" | "loadPrChecks" | "loadPrCommits" | "loadPrDiff" | "loadPrThreads"
 > {
   return {
-    // Cached by number — re-opening a previously-viewed PR is instant.
-    loadPrDetail: (num, force) =>
-      loadPrResource(set, get, {
+    // Cached by number — re-opening a previously-viewed PR is instant, until the
+    // list reports newer activity on it.
+    loadPrDetail: async (num, force) => {
+      // Threads carry no timestamp of their own, so cached ones reload alongside.
+      const reloadThreads =
+        num in get().prResources.threads.data && detailBehindList(get(), num);
+      const detailLoad = loadPrResource(set, get, {
         kind: PR_RESOURCE.Detail,
         num,
         force,
+        skip: (s) => num in s.prResources.detail.data && !detailBehindList(s, num),
         // The stack rides the detail request rather than owning a lazy slot of its
         // own: it is one small GraphQL read, the card renders with the PR body, and
         // it inherits the shared staleness guards instead of duplicating them. A
@@ -38,15 +68,7 @@ export function createPrResourceActions(
             api.pullRequestStack(path, n, account).catch(() => undefined),
           ]),
         publish: (s, [detail, stack]) => ({
-          prResources: patchPrResource(
-            // Fresh commits (verified: false) — drop the applied marker so the
-            // lazy verified-commits fetch re-runs for this PR.
-            patchPrResource(s.prResources, PR_RESOURCE.Commits, {
-              data: omit(s.prResources.commits.data, num),
-            }),
-            PR_RESOURCE.Detail,
-            { data: { ...s.prResources.detail.data, [num]: detailToPr(detail, storeLinks.openRepo().forge) } },
-          ),
+          prResources: publishDetail(s, detailToPr(detail, storeLinks.openRepo().forge)),
           // Stacked → publish. Confirmed unstacked (null) → clear, so a stack this
           // PR left doesn't linger. Unreadable (undefined) → keep whatever was
           // there; a failed read is not evidence the stack is gone. Collapsing the
@@ -60,7 +82,9 @@ export function createPrResourceActions(
                 ? omit(s.prStacks, num)
                 : { ...s.prStacks, [num]: stack },
         }),
-      }),
+      });
+      await Promise.all([detailLoad, reloadThreads && get().loadPrThreads(num, true)]);
+    },
 
     // Lazily loaded (the slow statusCheckRollup) and cached by number. Unlike its
     // siblings an unforced load also skips while one is already in flight — the
@@ -128,6 +152,9 @@ export function createPrResourceActions(
         kind: PR_RESOURCE.Threads,
         num,
         force,
+        // A failed in-place reload keeps the old threads on screen; retry it on
+        // the next pass instead of treating them as current.
+        skip: ({ prResources: { threads } }) => num in threads.data && !(num in threads.errors),
         fetch: (path, n, account) => api.pullRequestReviewThreads(path, n, account),
       }),
   };

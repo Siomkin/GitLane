@@ -97,6 +97,17 @@ export function detailMatchesSummary(cached: PrSummary, summary: PrSummary): boo
   );
 }
 
+/** Whether the list reports newer activity than the cached detail: a review or a
+ * comment, which `detailMatchesSummary` can't see. Such a PR is reloaded in place
+ * rather than evicted, so the open panel keeps its content meanwhile. A missing
+ * timestamp parses to NaN and compares false. */
+export function detailBehindList(s: PrCacheSlice, num: number): boolean {
+  const cached = s.prResources.detail.data[num];
+  const listed = s.pullRequests.find((p) => p.num === num);
+  if (!cached || !listed) return false;
+  return Date.parse(cached.updatedAt) < Date.parse(listed.updatedAt);
+}
+
 // On a non-force list refresh, evict every per-PR resource (detail, diff,
 // checks, threads, commit markers, and their errors) for PRs that left the list
 // or whose summary changed, so the prsFetchedAt-keyed tab effects refetch fresh

@@ -119,6 +119,8 @@ export const pullRequestSummarySchema = z.object({
   baseRef: z.string(),
   author: prAuthorSchema,
   createdAt: z.string(), // ISO-8601
+  /** ISO-8601 time of the last activity, reviews and comments included; "" when unknown. */
+  updatedAt: z.string(),
   additions: z.number(),
   deletions: z.number(),
   changedFiles: z.number(),
