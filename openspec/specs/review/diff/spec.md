@@ -31,7 +31,7 @@ When the user selects a merge commit that is not a stash, GitLane MUST show ever
 
 ### Requirement: Multi-commit merged diff follows ancestry order
 
-When the user selects several commits, GitLane MUST compose the merged diff in ancestry order, oldest first, regardless of selection order, count, or committer timestamps. A file MUST be reported as changed by unselected in-between commits only when an unselected commit actually edited it between two selected commits.
+When the Merged view of several selected commits is shown, GitLane MUST compose the merged diff in ancestry order, oldest first, regardless of selection order, count, or committer timestamps. A file MUST be reported as changed by unselected in-between commits only when an unselected commit actually edited it between two selected commits.
 
 #### Scenario: Contiguous run of several commits touching one file
 - **GIVEN** a linear branch where five consecutive commits each edit the same file and no other commit touches it in that span
@@ -50,7 +50,7 @@ When the user selects several commits, GitLane MUST compose the merged diff in a
 
 #### Scenario: Genuine gap is still detected
 - **GIVEN** selected commits A and C both edit a file and an unselected commit B between them also edits it
-- **WHEN** the user selects A and C
+- **WHEN** the user selects A and C and switches to Merged
 - **THEN** the merged diff excludes B's edit, or explains that it cannot be shown when the selected edits cannot be separated from B's
 
 ### Requirement: Working-tree blame attributes each line to the commit that last changed it
