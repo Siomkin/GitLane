@@ -19,6 +19,10 @@ stays grey, because nothing passed.
 the token cannot read checks. An empty list reads "No checks to show", because forges whose checks GitLane does not
 read also return one. *Alternative:* a `checks` capability in every forge adapter. Rejected for one line of copy.
 
+**5. One status icon for the toolbar and the PR page.** Both draw `CheckIcon`, and a running check fades with
+the existing pulse animation. It stands still when the system asks for reduced motion. *Alternatives:* a spinner,
+ripple or orbiting arc. Rejected: too busy beside the pull request number.
+
 Store: `usePulls`, unchanged.
 
 ## Risks / Trade-offs

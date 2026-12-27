@@ -1,3 +1,4 @@
+import { cn } from "@/lib/cn";
 import type { PrCheckTone } from "./prChecks";
 
 export const checkToneClass: Record<PrCheckTone, string> = {
@@ -7,6 +8,10 @@ export const checkToneClass: Record<PrCheckTone, string> = {
   skipped: "text-neutral-400",
   none: "text-neutral-400",
 };
+
+/** Fades a running check in and out, so it does not look finished. */
+export const checkMotionClass = (tone: PrCheckTone) =>
+  tone === "pending" && "animate-pulse motion-reduce:animate-none";
 
 export const CheckIcon = ({
   tone,
@@ -22,7 +27,7 @@ export const CheckIcon = ({
     fill="none"
     stroke="currentColor"
     strokeWidth={strokeWidth}
-    className={className ?? "h-4 w-4"}
+    className={cn(className ?? "h-4 w-4", checkMotionClass(tone))}
   >
     {tone === "pass" ? (
       <path d="M20 6 9 17l-5-5" />

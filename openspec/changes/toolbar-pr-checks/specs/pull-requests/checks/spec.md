@@ -35,6 +35,19 @@ When the checked-out branch has an open pull request, the toolbar SHALL show a s
 - **WHEN** the user chooses the action to open the pull request on its provider
 - **THEN** the pull request opens in the default browser
 
+### Requirement: Running checks look active
+
+While checks are running, the toolbar and the pull request page SHALL show an animated indicator for them. The indicator SHALL be still, and remain distinct from the other states, when the system asks for reduced motion.
+
+#### Scenario: Checks are running
+- **WHEN** the current branch's open pull request has a pending check
+- **THEN** the toolbar dot and that check's icon on the pull request page fade in and out
+
+#### Scenario: Reduced motion
+- **GIVEN** the system asks for reduced motion
+- **WHEN** a check is pending
+- **THEN** its indicator does not move
+
 ### Requirement: The toolbar explains a missing check result
 
 When there is no result for the current branch's open pull request, the dot SHALL be grey and activating it SHALL state why: the checks are loading, there are none to show, or they could not be read, with the provider's error. Activating the reason SHALL open the pull request's Checks tab.

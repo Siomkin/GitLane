@@ -58,6 +58,14 @@ describe("PrChecksIndicator", () => {
     expect(onOpenChecks).toHaveBeenCalledOnce();
   });
 
+  it("fades only while checks are running", () => {
+    setChecks(["pending", "pass"]);
+    const { container } = show();
+    expect(container.querySelector(".animate-pulse")).toBeInTheDocument();
+    act(() => setChecks(["pass", "pass"]));
+    expect(container.querySelector(".animate-pulse")).not.toBeInTheDocument();
+  });
+
   it("opens the pull request on its forge", async () => {
     setChecks(["pass"]);
     show();

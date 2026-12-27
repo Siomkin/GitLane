@@ -5,7 +5,7 @@ import type { PrSummary } from "@/lib/prs";
 import { focusRing } from "@/lib/ui";
 import { ExternalLinkIcon } from "@/components/ui/icons";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { CheckIcon, checkToneClass } from "@/features/pull-requests/checks-tab/CheckIcon";
+import { CheckIcon, checkMotionClass, checkToneClass } from "@/features/pull-requests/checks-tab/CheckIcon";
 import {
   checkStatusLabel,
   checkSummary,
@@ -80,7 +80,9 @@ export const PrChecksIndicator = ({
         aria-label={`${t("tabs.checks")}: ${status}`}
         className={cn("-ml-1.5 grid h-6 w-6 flex-none place-items-center rounded-full", focusRing)}
       >
-        <span className={cn("h-2 w-2 rounded-full bg-current", checkToneClass[tone])} />
+        <span
+          className={cn("h-2 w-2 rounded-full bg-current", checkToneClass[tone], checkMotionClass(tone))}
+        />
       </PopoverTrigger>
       <PopoverContent
         aria-label={t("tabs.checks")}

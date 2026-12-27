@@ -12,6 +12,7 @@ skipped, so a healthy pull request does not look healthy.
   and grey when there is no result to show.
 - Clicking the dot shows how many checks failed, are running, passed or were skipped, or why there is no result.
   From there the user can open the Checks tab, or the pull request on its provider.
+- Running checks fade in and out in the toolbar, its popover and the Checks tab.
 - Passed checks with some skipped now count as passed, in the toolbar and on the PR page.
 
 ## Capabilities
