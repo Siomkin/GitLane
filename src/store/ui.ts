@@ -265,7 +265,9 @@ const LEGACY_DEFAULT_DATE_COLUMN_WIDTH = 76;
  * default), so drop it and let the Staging-area default apply.
  * v1 → v2: #701 saved `graphColumnWidths.date: 76` for everyone (it was the
  * default before year-bearing dates in #706), so drop that legacy default and
- * let `DEFAULT_GRAPH_COLUMN_WIDTHS.date` apply while keeping distinct custom widths. */
+ * let `DEFAULT_GRAPH_COLUMN_WIDTHS.date` apply while keeping distinct custom widths.
+ * v2 → v3: `selectionView: "merged"` was the saved default for everyone, so drop it
+ * and let the Range default apply (#881). */
 export const migrateUiState = (persisted: unknown, version: number) => {
   const saved = { ...((persisted ?? {}) as Record<string, unknown>) };
   if (version < 1) delete saved.changesView;
@@ -276,6 +278,7 @@ export const migrateUiState = (persisted: unknown, version: number) => {
       saved.graphColumnWidths = widths;
     }
   }
+  if (version < 3) delete saved.selectionView;
   // Partial in truth; `merge` below spreads it over the defaults.
   return saved as ReturnType<typeof persistedUiState>;
 };
@@ -332,7 +335,7 @@ export const useUi = create<UiState>()(
       // Only persist user-chosen view preferences — never transient overlays
       // (menus, toasts, drag state) or repo/account data that lives elsewhere.
       partialize: persistedUiState,
-      version: 2,
+      version: 3,
       migrate: migrateUiState,
       // Repository names/groups are the one persisted shape a user can end up
       // hand-editing or half-writing (they key off paths and grow over time);

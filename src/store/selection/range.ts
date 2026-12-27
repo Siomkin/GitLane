@@ -1,4 +1,4 @@
-// Range endpoints for a multi-commit selection (issue #692). Pure: no Zustand,
+// Range endpoints for a two-commit selection (issue #692). Pure: no Zustand,
 // no IPC — the route derivation and the range inspector both read this so the
 // diff direction and the header labels cannot disagree.
 //
@@ -12,8 +12,8 @@ import { realCommits } from "./graphRows";
 
 export interface RangeEndpoints {
   /** Diff base: the oldest pick's first parent when newest descends from oldest,
-   *  so the oldest selected commit's own change is part of the range. Falls back
-   *  to the oldest pick itself for a root commit or unrelated parallel picks. */
+   *  so the oldest selected commit's own change is part of the range — the empty
+   *  tree for a root commit. Unrelated parallel picks diff from the oldest itself. */
   base: string;
   /** Diff head: the newest pick. */
   head: string;
@@ -23,37 +23,36 @@ export interface RangeEndpoints {
   newest: CommitNode;
 }
 
-/** Bounded graph traversal over `edgesOf`, visiting each reachable node once. */
-function walkReachable(
-  seeds: Iterable<string>,
-  edgesOf: (id: string) => readonly string[] | undefined,
-): Set<string> {
+/** Git's built-in empty tree, in the hash format (SHA-1 or SHA-256) of `oid`. The
+ *  backend's range reads and `git diff` both accept it as an endpoint. */
+const emptyTreeOid = (oid: string): string =>
+  oid.length === 64
+    ? "6ef19b41225c5369f1c104d45d8d85efa9b057b53b14b4b9b939dd74decc5321"
+    : "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
+
+/** Whether `ancestor` is reachable from `commit` through parent links in the
+ *  loaded graph. Visits each commit at most once. */
+function descendsFrom(
+  commit: CommitNode,
+  ancestor: CommitNode,
+  byId: ReadonlyMap<string, CommitNode>,
+): boolean {
   const seen = new Set<string>();
-  const stack: string[] = [];
-  for (const id of seeds) {
-    if (seen.has(id)) continue;
-    seen.add(id);
-    stack.push(id);
-  }
+  const stack = [...commit.parents];
   while (stack.length > 0) {
     const id = stack.pop()!;
-    const next = edgesOf(id);
-    if (!next) continue;
-    for (const neighbor of next) {
-      if (seen.has(neighbor)) continue;
-      seen.add(neighbor);
-      stack.push(neighbor);
-    }
+    if (id === ancestor.id) return true;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    stack.push(...(byId.get(id)?.parents ?? []));
   }
-  return seen;
+  return false;
 }
 
 /**
- * Resolve the picked commits into range endpoints, oldest first. Direction
- * follows **ancestry** — the pick every other pick descends from is the oldest
- * — so it is independent of click order and of commit timestamps (which can run
- * backwards after a rebase). Runs in O(N + E) over the loaded graph window so
- * large Shift-selections (e.g. 2,000 commits) stay instantaneous during render.
+ * Resolve two picked commits into range endpoints, oldest first. Direction
+ * follows **ancestry**, so it is independent of click order and of commit
+ * timestamps (which can run backwards after a rebase).
  *
  * Picks with no ancestry relationship within the loaded window (parallel lanes,
  * or a span wider than the window) fall back to commit timestamp, then graph
@@ -61,89 +60,34 @@ function walkReachable(
  * unrelated picks. A wrong guess is one swap click away; nothing else depends
  * on it.
  *
- * Returns null when the pick can't describe a range at all: no graph, fewer
- * than two picks found in the window, or a single pick after dropping stash
- * nodes / trimmed commits.
+ * Returns null unless there are exactly two picks, both real commits in the
+ * loaded graph. This is the one rule for when a selection can be a range: the
+ * route and the Range/Merged switch both read it (issue #881).
  */
 export function rangeEndpoints(graph: RepoGraph | null, ids: string[]): RangeEndpoints | null {
-  if (!graph || ids.length < 2) return null;
-  const byId = new Map(realCommits(graph).map((commit) => [commit.id, commit]));
-  const pickIds = new Set<string>();
-  const picks: CommitNode[] = [];
-  for (const id of ids) {
-    if (pickIds.has(id)) continue;
-    const commit = byId.get(id);
-    if (!commit) continue;
-    pickIds.add(id);
-    picks.push(commit);
-  }
-  if (picks.length < 2) return null;
+  if (!graph || ids.length !== 2) return null;
+  const commits = realCommits(graph);
+  // Rows are newest-first, so the filtered pair is [upper row, lower row].
+  const picks = commits.filter((commit) => ids.includes(commit.id));
+  if (picks.length !== 2) return null;
+  const [upper, lower] = picks;
 
-  // Build reverse adjacency (parent → children within the loaded window) once
-  // so finding and verifying both ancestry extremes stays O(N + E).
-  const childrenOf = new Map<string, string[]>();
-  for (const commit of byId.values()) {
-    for (const parent of commit.parents) {
-      if (!byId.has(parent)) continue;
-      const list = childrenOf.get(parent);
-      if (list) list.push(commit.id);
-      else childrenOf.set(parent, [commit.id]);
-    }
-  }
-
-  // A pick reached as a proper ancestor of another pick cannot be `newest`; a
-  // pick reached as a proper descendant of another pick cannot be `oldest`. In
-  // a finite DAG, a unique maximal and unique minimal pick are the only
-  // possible ancestry extremes — verified in one bounded walk per extreme.
-  const properAncestors = walkReachable(
-    picks.flatMap((pick) => pick.parents),
-    (id) => byId.get(id)?.parents,
-  );
-  const maximal = picks.filter((pick) => !properAncestors.has(pick.id));
-
-  const properDescendants = walkReachable(
-    picks.flatMap((pick) => childrenOf.get(pick.id) ?? []),
-    (id) => childrenOf.get(id),
-  );
-  const minimal = picks.filter((pick) => !properDescendants.has(pick.id));
-
-  let oldest: CommitNode | null = null;
-  let newest: CommitNode | null = null;
-  if (maximal.length === 1 && minimal.length === 1) {
-    const candNewest = maximal[0];
-    const candOldest = minimal[0];
-    const reachedFromNewest = walkReachable([candNewest.id], (id) => byId.get(id)?.parents);
-    const reachingOldest = walkReachable([candOldest.id], (id) => childrenOf.get(id));
-    if (
-      picks.every((pick) => reachedFromNewest.has(pick.id)) &&
-      picks.every((pick) => reachingOldest.has(pick.id))
-    ) {
-      newest = candNewest;
-      oldest = candOldest;
-    }
-  }
-
-  const byAncestry = oldest !== null && newest !== null;
-  if (!byAncestry) {
-    // Fall back to timestamp, then graph position (rows are newest-first, so
-    // the later row is the older commit).
-    const rowOf = new Map(graph.commits.map((commit, index) => [commit.id, index]));
-    const sorted = [...picks].sort(
-      (a, b) =>
-        a.timestamp - b.timestamp || (rowOf.get(b.id) ?? 0) - (rowOf.get(a.id) ?? 0),
-    );
-    oldest = sorted[0];
-    newest = sorted[sorted.length - 1];
-  }
+  const byId = new Map(commits.map((commit) => [commit.id, commit]));
+  const upperIsNewest = descendsFrom(upper, lower, byId);
+  const byAncestry = upperIsNewest || descendsFrom(lower, upper, byId);
+  const [newest, oldest] = (byAncestry ? upperIsNewest : upper.timestamp >= lower.timestamp)
+    ? [upper, lower]
+    : [lower, upper];
 
   return {
-    oldest: oldest!,
-    newest: newest!,
+    oldest,
+    newest,
     // Step back to oldest's first parent only when newest descends from oldest
-    // (inclusive range `oldest^..newest`). For unrelated commits on parallel
+    // (inclusive range `oldest^..newest`); a first commit has none, so its range
+    // starts from the empty tree. For unrelated commits on parallel
     // branches, stepping back to oldest's parent would drop oldest from the
     // diff entirely — compare the two trees directly (`oldest..newest`) instead.
-    base: byAncestry ? (oldest!.parents[0] ?? oldest!.id) : oldest!.id,
-    head: newest!.id,
+    base: byAncestry ? (oldest.parents[0] ?? emptyTreeOid(oldest.id)) : oldest.id,
+    head: newest.id,
   };
 }

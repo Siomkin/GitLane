@@ -13,15 +13,21 @@ import { ChangeTypeCounts } from "@/features/review/ChangeTypeCounts";
 import { useCommittedFileMenu } from "@/features/changes/file-menu/useCommittedFileMenu";
 import { ChangedFileList } from "@/features/changes/file-list";
 import { WorkingDisplayPopover } from "@/features/changes/file-list/WorkingDisplayPopover";
+import { SelectionCommitList } from "@/features/changes/merged-selection/SelectionCommitList";
 import { sortForView } from "@/features/changes/working-inspector/model/workingChangesModel";
 import { SelectionViewToggle } from "./SelectionViewToggle";
-import { rangeDisclosure, rangeDisplay, selectedCommitsInRange } from "./rangeSelection";
+import {
+  rangeCommitRows,
+  rangeDisclosure,
+  rangeDisplay,
+  selectedCommitsInRange,
+} from "./rangeSelection";
 import { useRangeFiles } from "./useRangeFiles";
 import { ChangeSource } from "@/store/repo/types";
 
-/** Inspector for the range view of a multi-commit selection (issue #692): the
+/** Inspector for the range view of a two-commit selection (issue #692): the
  * **accumulated** diff between the picked endpoints — `base..head`, every
- * commit in between contributing, selected or not. The toggle flips to the
+ * commit in between contributing, selected or not, and listed. The toggle flips to the
  * merged ("union") net diff of just the picks, and the swap button flips the
  * display direction without touching the selection. The file list and per-file
  * diffs reuse the compare data layer (`compare_refs` / `compare_file_diff`)
@@ -50,6 +56,10 @@ export function RangeSelectionInspector({ base, head }: { base: string; head: st
     spanned !== null
       ? rangeDisclosure(spanned, selectedCommitsInRange(graph, selectedCommits, base, head))
       : null;
+  const commitRows = useMemo(() => rangeCommitRows(graph, base, head), [graph, base, head]);
+  // The list only holds commits in the loaded graph window; say how many of the
+  // range's commits are outside it.
+  const notShown = Math.max((spanned ?? 0) - commitRows.length, 0);
   const centerView = useCenterView();
   const activePath = activeCommittedFilePath(centerView, selectedFile);
   const cursorPath = selectedFile?.source === ChangeSource.Commit ? selectedFile.path : null;
@@ -104,9 +114,16 @@ export function RangeSelectionInspector({ base, head }: { base: string; head: st
             {disclosure.extra > 0
               ? t("rangeSelection.viewingRangeExtra", { count: disclosure.count, extra: disclosure.extra })
               : t("rangeSelection.viewingRange", { count: disclosure.count })}
+            {notShown > 0 ? t("mergedSelection.notShown", { count: notShown }) : ""}
           </p>
         )}
       </div>
+
+      {commitRows.length > 0 && (
+        <div className="px-2">
+          <SelectionCommitList rows={commitRows} picked={selectedCommits} />
+        </div>
+      )}
 
       <div className="mx-2 h-px bg-black/5 dark:bg-white/5" />
 

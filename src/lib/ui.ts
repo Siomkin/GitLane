@@ -88,10 +88,10 @@ export const StagingSection = {
 } as const;
 export type StagingSectionKey = (typeof StagingSection)[keyof typeof StagingSection];
 
-/** Which inspector a multi-commit selection shows (issue #692): the picked
- * commits' net merged diff (`Merged`, default) or the accumulated range between
- * the endpoints (`Range`). Persisted in the ui store so a user's preference
- * survives selections and restarts. */
+/** Which inspector a two-commit selection shows (issue #692): the accumulated
+ * range between them (`Range`, default) or the picked commits' net merged diff
+ * (`Merged`). Persisted in the ui store so a user's preference survives
+ * selections and restarts. Three or more commits always show merged (#881). */
 export const SelectionViewMode = {
   Merged: "merged",
   Range: "range",

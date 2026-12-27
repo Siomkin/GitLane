@@ -13,11 +13,12 @@ const btn = (active: boolean) =>
       : "text-neutral-500 dark:text-neutral-400",
   );
 
-/** Range / Merged switch for a multi-commit selection (issue #692): the
+/** Range / Merged switch for a two-commit selection (issue #692): the
  * accumulated diff between the endpoints vs. the picked commits' net merged
  * diff. Both read the same selection — this only picks the semantics — so it
- * renders in whichever inspector is currently up, and never for a selection
- * that includes the WIP row (that one is a working-tree range either way). */
+ * renders in whichever inspector is currently up. Never for three or more
+ * commits (always merged, #881), nor for a selection that includes the WIP row
+ * (that one is a working-tree range either way). */
 export function SelectionViewToggle({ className }: { className?: string }) {
   const { t } = useTranslation("changes");
   const selectionView = useUi((s) => s.selectionView);
@@ -33,19 +34,19 @@ export function SelectionViewToggle({ className }: { className?: string }) {
     >
       <button
         type="button"
-        aria-pressed={selectionView === SelectionViewMode.Merged}
-        className={btn(selectionView === SelectionViewMode.Merged)}
-        onClick={() => setSelectionView(SelectionViewMode.Merged)}
-      >
-        {t("rangeSelection.viewMerged")}
-      </button>
-      <button
-        type="button"
         aria-pressed={selectionView === SelectionViewMode.Range}
         className={btn(selectionView === SelectionViewMode.Range)}
         onClick={() => setSelectionView(SelectionViewMode.Range)}
       >
         {t("rangeSelection.viewRange")}
+      </button>
+      <button
+        type="button"
+        aria-pressed={selectionView === SelectionViewMode.Merged}
+        className={btn(selectionView === SelectionViewMode.Merged)}
+        onClick={() => setSelectionView(SelectionViewMode.Merged)}
+      >
+        {t("rangeSelection.viewMerged")}
       </button>
     </div>
   );

@@ -319,6 +319,7 @@
     "viewingRange_other": "両端の間にあるすべてを表示中 — {{count}}件のコミット",
     "viewingRangeExtra_one": "両端の間にあるすべてを表示中 — {{count}}件のコミット (うち{{extra}}件は未選択)",
     "viewingRangeExtra_other": "両端の間にあるすべてを表示中 — {{count}}件のコミット (うち{{extra}}件は未選択)",
+    "notSelected": "未選択",
     "loading": "範囲の差分を読み込み中…",
     "empty": "両端の間にファイルの変更はありません。",
     "reviewTitle_one": "{{count}}個のファイルをレビュー中 · {{base}}…{{head}}",

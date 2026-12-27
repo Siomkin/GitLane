@@ -9,9 +9,17 @@ import type { SelectionCommitRow } from "./mergedSelection";
  * (rather than virtualize) and note the remainder. */
 const ROW_CAP = 200;
 
-/** The compact, scrollable list of the commits in a multi-commit selection
- * (newest first): author initials, summary, "<age> · <author>", short SHA. */
-export function SelectionCommitList({ rows }: { rows: SelectionCommitRow[] }) {
+/** The compact, scrollable list of the commits behind a multi-commit diff
+ * (newest first): author initials, summary, "<age> · <author>", short SHA.
+ * With `picked`, rows outside it are marked as not selected — a range also
+ * covers the commits between the picks. */
+export function SelectionCommitList({
+  rows,
+  picked,
+}: {
+  rows: SelectionCommitRow[];
+  picked?: string[];
+}) {
   const { t } = useTranslation("changes");
   const shown = rows.length > ROW_CAP ? rows.slice(0, ROW_CAP) : rows;
   const hidden = rows.length - shown.length;
@@ -32,6 +40,11 @@ export function SelectionCommitList({ rows }: { rows: SelectionCommitRow[] }) {
           <div className="min-w-0 flex-1">
             <div className="truncate text-[13px] text-neutral-800 dark:text-neutral-100">{row.summary}</div>
             <div className="truncate text-[11px] text-neutral-400">
+              {picked && !picked.includes(row.id) && (
+                <span className="font-medium text-neutral-600 dark:text-neutral-300">
+                  {t("rangeSelection.notSelected")} ·{" "}
+                </span>
+              )}
               {relativeTime(row.timestamp)} · {row.authorName}
             </div>
           </div>

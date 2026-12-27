@@ -5,6 +5,11 @@
 
 import type { CommitNode, RepoGraph } from "@/lib/api";
 import { rangeEndpoints } from "@/store/selection";
+// Deep imports: the merged-selection index leads back here (import cycle).
+import {
+  mergedCommitRows,
+  type SelectionCommitRow,
+} from "@/features/changes/merged-selection/mergedSelection";
 
 /** One range endpoint as the header renders it. */
 export interface RangeEndpointRow {
@@ -66,15 +71,36 @@ function ancestorsOf(startId: string, byId: Map<string, CommitNode>): Set<string
   return seen;
 }
 
-/** Count how many unique selected commits belong to the symmetric commit set
- *  between `base` and `head` — `(ancestors(head) \ ancestors(base)) ∪
- *  (ancestors(base) \ ancestors(head))`, whose exact cardinality is
- *  `compare_refs`'s `ahead + behind`.
+/** The symmetric commit set between `base` and `head` —
+ *  `(ancestors(head) \ ancestors(base)) ∪ (ancestors(base) \ ancestors(head))`,
+ *  whose exact cardinality is `compare_refs`'s `ahead + behind`. Symmetric in
+ *  `(base, head)`, so swapping direction keeps it. */
+function commitsInRange(graph: RepoGraph, base: string, head: string): string[] {
+  const byId = new Map(graph.commits.filter((c) => !c.stash).map((commit) => [commit.id, commit]));
+  const baseAnc = ancestorsOf(base, byId);
+  const headAnc = ancestorsOf(head, byId);
+  return [
+    ...[...headAnc].filter((id) => !baseAnc.has(id)),
+    ...[...baseAnc].filter((id) => !headAnc.has(id)),
+  ];
+}
+
+/** Every commit in the range that the loaded graph holds, newest first — the
+ *  unpicked ones too, so the diff never includes a commit the user can't see.
+ *  Can be shorter than `compare_refs`'s count when the window is truncated. */
+export function rangeCommitRows(
+  graph: RepoGraph | null,
+  base: string,
+  head: string,
+): SelectionCommitRow[] {
+  return graph ? mergedCommitRows(graph, commitsInRange(graph, base, head)) : [];
+}
+
+/** Count how many unique selected commits belong to the range's commit set.
  *
  *  Subtracting `selectedCommits.length` blindly undercounts unselected commits
  *  whenever a selected commit sits outside that set (e.g. a selected root
- *  commit that acts as `base`, or a third pick outside the spanned branches).
- *  Symmetric in `(base, head)`, so swapping direction preserves the count. */
+ *  commit that acts as `base`). */
 export function selectedCommitsInRange(
   graph: RepoGraph | null,
   ids: string[],
@@ -83,14 +109,7 @@ export function selectedCommitsInRange(
 ): number {
   const unique = new Set(ids);
   if (!graph) return unique.size;
-  const byId = new Map(graph.commits.filter((c) => !c.stash).map((commit) => [commit.id, commit]));
-  const baseAnc = ancestorsOf(base, byId);
-  const headAnc = ancestorsOf(head, byId);
-  let count = 0;
-  for (const id of unique) {
-    if (baseAnc.has(id) !== headAnc.has(id)) count += 1;
-  }
-  return count;
+  return commitsInRange(graph, base, head).filter((id) => unique.has(id)).length;
 }
 
 /** The disclosure counts behind "— N commits (M not selected)": `spanned` is

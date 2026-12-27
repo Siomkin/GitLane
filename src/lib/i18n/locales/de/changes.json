@@ -319,6 +319,7 @@
     "viewingRange_other": "Alles zwischen den Endpunkten — {{count}} Commits",
     "viewingRangeExtra_one": "Alles zwischen den Endpunkten — {{count}} Commit ({{extra}} nicht ausgewählt)",
     "viewingRangeExtra_other": "Alles zwischen den Endpunkten — {{count}} Commits ({{extra}} nicht ausgewählt)",
+    "notSelected": "nicht ausgewählt",
     "loading": "Bereichs-Diff wird geladen…",
     "empty": "Keine Dateiänderungen zwischen den Endpunkten.",
     "reviewTitle_one": "{{count}} Datei im Review · {{base}}…{{head}}",

@@ -419,7 +419,7 @@ describe("commitDiffRoute — range view", () => {
     commits: [
       { id: "c3", parents: ["c2"] },
       { id: "c2", parents: ["c1"] },
-      { id: "c1", parents: [] },
+      { id: "c1", parents: ["c0"] },
     ].map((c, index, all) => ({
       id: c.id,
       shortId: c.id,
@@ -449,7 +449,7 @@ describe("commitDiffRoute — range view", () => {
   it("routes a two-commit pick in range mode to the accumulated range", () => {
     expect(commitDiffRoute({ ...base, graph: rangeGraph, selectionView: "range" })).toEqual({
       kind: COMMIT_DIFF_ROUTE.Range,
-      base: "c1",
+      base: "c0",
       head: "c3",
     });
   });
@@ -462,16 +462,16 @@ describe("commitDiffRoute — range view", () => {
         graph: rangeGraph,
         selectionView: "range",
       }),
-    ).toEqual({ kind: COMMIT_DIFF_ROUTE.Range, base: "c1", head: "c3" });
+    ).toEqual({ kind: COMMIT_DIFF_ROUTE.Range, base: "c0", head: "c3" });
   });
 
   it("swapped flips base and head (display direction only)", () => {
     expect(
       commitDiffRoute({ ...base, graph: rangeGraph, selectionView: "range", rangeSwapped: true }),
-    ).toEqual({ kind: COMMIT_DIFF_ROUTE.Range, base: "c3", head: "c1" });
+    ).toEqual({ kind: COMMIT_DIFF_ROUTE.Range, base: "c3", head: "c0" });
   });
 
-  it("three picks span oldest..newest", () => {
+  it("three picks stay merged even when Range is the saved choice", () => {
     expect(
       commitDiffRoute({
         ...base,
@@ -479,7 +479,30 @@ describe("commitDiffRoute — range view", () => {
         graph: rangeGraph,
         selectionView: "range",
       }),
-    ).toEqual({ kind: COMMIT_DIFF_ROUTE.Range, base: "c1", head: "c3" });
+    ).toEqual({ kind: COMMIT_DIFF_ROUTE.Selection, commits: ["c3", "c2", "c1"] });
+  });
+
+  it("a Shift pick that catches another lane's commit stays merged (#881)", () => {
+    // `x` sits between the rows of a → b → c but is not on their line. As a
+    // range this pick used to start at `a` itself and lose a's own change.
+    const [row] = rangeGraph.commits;
+    const lanes: RepoGraph = {
+      ...rangeGraph,
+      commits: [
+        { ...row, id: "c", parents: ["b"], timestamp: 50 },
+        { ...row, id: "b", parents: ["a"], timestamp: 40 },
+        { ...row, id: "x", parents: ["p"], timestamp: 30 },
+        { ...row, id: "a", parents: ["p"], timestamp: 20 },
+        { ...row, id: "p", parents: ["o"], timestamp: 10 },
+      ],
+    };
+    const route = (commits: string[]) =>
+      commitDiffRoute({ ...base, selectionDiff: { commits }, graph: lanes, selectionView: "range" });
+    expect(route(["c", "b", "x", "a"])).toEqual({
+      kind: COMMIT_DIFF_ROUTE.Selection,
+      commits: ["c", "b", "x", "a"],
+    });
+    expect(route(["a", "c"])).toEqual({ kind: COMMIT_DIFF_ROUTE.Range, base: "p", head: "c" });
   });
 
   it("without the view knobs it stays the merged selection (pre-range callers)", () => {
@@ -538,7 +561,7 @@ describe("commitDiffRoute — range view", () => {
         selectionView: "range",
         rangeSwapped: true,
       }),
-    ).toEqual({ kind: COMMIT_DIFF_ROUTE.Range, base: "c3", head: "c1" });
+    ).toEqual({ kind: COMMIT_DIFF_ROUTE.Range, base: "c3", head: "c0" });
   });
 });
 
@@ -593,10 +616,10 @@ describe("buildCommitBatchPlan mixed mergeness", () => {
 // they would fetch the same diff.
 describe("sameCommitDiffRoute", () => {
   it("matches range routes by both endpoints, order-sensitively", () => {
-    const a = { kind: COMMIT_DIFF_ROUTE.Range, base: "c1", head: "c3" };
-    expect(sameCommitDiffRoute(a, { kind: COMMIT_DIFF_ROUTE.Range, base: "c1", head: "c3" })).toBe(true);
+    const a = { kind: COMMIT_DIFF_ROUTE.Range, base: "c0", head: "c3" };
+    expect(sameCommitDiffRoute(a, { kind: COMMIT_DIFF_ROUTE.Range, base: "c0", head: "c3" })).toBe(true);
     // A swap is a different diff — the guard must not let it publish over.
-    expect(sameCommitDiffRoute(a, { kind: COMMIT_DIFF_ROUTE.Range, base: "c3", head: "c1" })).toBe(false);
+    expect(sameCommitDiffRoute(a, { kind: COMMIT_DIFF_ROUTE.Range, base: "c3", head: "c0" })).toBe(false);
     expect(sameCommitDiffRoute(a, { kind: COMMIT_DIFF_ROUTE.Selection, commits: ["c3", "c1"] })).toBe(false);
   });
 });

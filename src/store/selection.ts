@@ -108,11 +108,11 @@ export function commitDiffRoute({
     if (wipSelected) return { kind: COMMIT_DIFF_ROUTE.Working, staged: false };
     if (selectionDiff) {
       const commits = selectionDiff.commits;
-      // The range view (issue #692): the accumulated `base..head` diff across
-      // the picked endpoints, middle commits included. Falls back to the merged
-      // selection whenever the endpoints can't be resolved against the loaded
-      // graph (e.g. the picks were trimmed out of the window).
-      if (selectionView === SelectionViewMode.Range && commits.length >= 2) {
+      // The range view (issue #692): the accumulated `base..head` diff between
+      // two picks, middle commits included. `rangeEndpoints` decides whether the
+      // selection can be a range at all — not for 3+ picks (#881), nor when a
+      // pick is outside the loaded graph — and those stay merged.
+      if (selectionView === SelectionViewMode.Range) {
         const range = rangeEndpoints(graph ?? null, commits);
         if (range) {
           return rangeSwapped

@@ -186,8 +186,8 @@ export interface RepoDataState {
   /** The range view's display direction flipped: the newest pick becomes the
    * diff base, so the per-file diffs and the endpoint labels read new → old.
    * Pure presentation — the selection itself is untouched, and this resets
-   * whenever the selection changes. (The range/merged choice itself is a
-   * persisted preference on `useUi.selectionView`.) */
+   * whenever the selection changes. (The range/merged choice for two
+   * commits is a persisted preference on `useUi.selectionView`.) */
   rangeSwapped: boolean;
   /** A pending request to scroll the graph to this commit, raised when the user
    * picks a branch in the navigator. HistoryWorkspace consumes it (scrolls the
