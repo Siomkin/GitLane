@@ -115,14 +115,18 @@ pub fn install() -> Result<CliLauncherStatus, String> {
 }
 
 /// Rewrite an installed launcher that an earlier version wrote, so an app update
-/// does not leave the user an Update button to press.
-pub fn refresh_outdated() -> Result<(), String> {
-    with_launcher_lock(|| {
+/// does not leave the user an Update button to press. After a failure that button
+/// stays in Settings.
+pub fn refresh_outdated() {
+    let refreshed = with_launcher_lock(|| {
         if status_unlocked()?.can_refresh() {
             install_unlocked()?;
         }
-        Ok(())
-    })
+        Ok::<(), String>(())
+    });
+    if let Err(error) = refreshed {
+        crate::log::warn!("could not refresh the gitlane launcher: {error}");
+    }
 }
 
 /// Remove the GitLane-owned CLI launcher (refusing to delete unmanaged files)
