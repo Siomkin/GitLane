@@ -7,7 +7,10 @@
   },
   "checks": {
     "empty": "此 PR 暂无检查。",
+    "loadFailed": "无法加载检查",
     "loading": "正在加载检查…",
+    "nothingToShow": "没有可显示的检查",
+    "open": "打开检查",
     "status": {
       "fail": "失败",
       "pass": "已通过",

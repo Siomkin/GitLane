@@ -35,6 +35,9 @@ export const checkSummary = (counts: PrCheckCounts): PrCheckSummary => {
       label: t("pulls:checks.summary.running", { count: counts.pending }),
     };
   }
+  // Skipping is how CI leaves out jobs a change does not need, so it does not
+  // take away from the ones that passed.
+  if (counts.passed > 0) return { tone: "pass", label: t("pulls:checks.summary.passed") };
   if (counts.skipped > 0) {
     return {
       tone: "skipped",
@@ -43,10 +46,7 @@ export const checkSummary = (counts: PrCheckCounts): PrCheckSummary => {
   }
   // No checks at all (empty rollup: no configured CI, or commits predating it) is
   // neutral, not passing — don't imply CI ran and succeeded.
-  if (counts.passed === 0) {
-    return { tone: "none", label: t("pulls:checks.summary.none") };
-  }
-  return { tone: "pass", label: t("pulls:checks.summary.passed") };
+  return { tone: "none", label: t("pulls:checks.summary.none") };
 };
 
 export const checkProgressLabel = (counts: PrCheckCounts): string => {

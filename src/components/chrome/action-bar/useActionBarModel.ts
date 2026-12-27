@@ -70,6 +70,7 @@ export interface ActionBarModel {
   openSettings: (tab?: SettingsTab) => void;
   openRepoSettings: (section?: RepoSettingsSection) => void;
   selectPr: (num: number) => void;
+  setPrTab: ReturnType<typeof useUi.getState>["setPrTab"];
 }
 
 export function useActionBarModel(): ActionBarModel {
@@ -120,6 +121,7 @@ export function useActionBarModel(): ActionBarModel {
   const requestPrompt = useUi((state) => state.requestPrompt);
   const requestConfirm = useUi((state) => state.requestConfirm);
   const selectPr = useUi((state) => state.selectPr);
+  const setPrTab = useUi((state) => state.setPrTab);
   const accounts = useAccounts((state) => state.accounts);
   const accountsError = useAccounts((state) => state.accountsError);
   const accountsLoading = useAccounts((state) => state.accountsLoading);
@@ -310,5 +312,6 @@ export function useActionBarModel(): ActionBarModel {
     openSettings,
     openRepoSettings,
     selectPr,
+    setPrTab,
   };
 }

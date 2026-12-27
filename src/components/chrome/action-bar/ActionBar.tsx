@@ -20,6 +20,7 @@ import { SegTab } from "./SegTab";
 import { ToolbarAction } from "./ToolbarAction";
 import { Separator } from "./Separator";
 import { WorktreeIndicator } from "./WorktreeIndicator";
+import { PrChecksIndicator } from "./PrChecksIndicator";
 import { ProviderIndicator } from "./provider-indicator";
 import { RemoteHostIndicator } from "./RemoteHostIndicator";
 import { MergeHistoryControls, useMergeHistoryActions } from "./merge-history";
@@ -149,6 +150,17 @@ export const ActionBar = () => {
             <PullRequestIcon className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
             <span className="font-mono text-emerald-600 dark:text-emerald-400">#{openPr.num}</span>
           </button>
+        )}
+        {openPr && (
+          <PrChecksIndicator
+            pr={openPr}
+            onOpen={m.closeNav}
+            onOpenChecks={() => {
+              m.selectPr(openPr.num);
+              m.setPrTab("checks");
+              m.selectTab("pulls");
+            }}
+          />
         )}
 
         {!remote && forge && providerState && (

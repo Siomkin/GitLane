@@ -7,7 +7,10 @@
   },
   "checks": {
     "empty": "Aucune vérification sur cette PR.",
+    "loadFailed": "Impossible de charger les vérifications",
     "loading": "Chargement des vérifications…",
+    "nothingToShow": "Aucune vérification à afficher",
+    "open": "Ouvrir les vérifications",
     "status": {
       "fail": "échoué",
       "pass": "réussi",
