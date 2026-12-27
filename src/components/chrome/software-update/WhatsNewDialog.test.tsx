@@ -52,6 +52,18 @@ describe("WhatsNewDialog", () => {
     expect(button("Skip this version")).toBeInTheDocument();
   });
 
+  it.each([
+    ["2.4.3", true, false],
+    ["2.5.0-beta.1", true, true],
+    // Switched back to stable while a beta update was still pending.
+    ["2.5.0-beta.1", false, true],
+  ])("badges %s (beta channel: %s) as Beta: %s", (newVersion, betaUpdates, badged) => {
+    useUi.setState({ betaUpdates });
+    useUpdates.setState({ newVersion });
+    render(<WhatsNewDialog />);
+    expect(screen.queryByText("Beta") !== null).toBe(badged);
+  });
+
   it("closes on Later and keeps the update pending", () => {
     render(<WhatsNewDialog />);
     fireEvent.click(button("Later"));

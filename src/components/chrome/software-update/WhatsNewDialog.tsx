@@ -96,13 +96,14 @@ export const WhatsNewDialog = () => {
   const { t } = useTranslation("chrome");
   const open = useUi((s) => s.whatsNewOpen);
   const close = useUi((s) => s.closeWhatsNew);
-  const beta = useUi((s) => s.betaUpdates);
   const version = useUpdates((s) => s.version);
   const newVersion = useUpdates((s) => s.newVersion);
   const update = useUpdates((s) => s.update);
 
   if (!open) return null;
   const from = update?.currentVersion || version;
+  // From the version, not the channel: the beta channel also offers stable releases.
+  const beta = newVersion?.includes("-beta");
 
   return (
     <ModalFrame
