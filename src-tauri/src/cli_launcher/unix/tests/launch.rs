@@ -25,6 +25,17 @@ fn launcher_from_an_earlier_version_is_usable_but_needs_an_update() {
     let status = status_in(&env);
     assert_eq!(status.state, CliLauncherState::NeedsUpdate);
     assert!(status.usable, "it still starts this GitLane");
+    assert!(status.can_refresh(), "startup may rewrite it");
+
+    let moved = status_in(&UnixEnv {
+        target_exe: root.join("Other GitLane"),
+        ..env
+    });
+    assert_eq!(moved.state, CliLauncherState::NeedsUpdate);
+    assert!(
+        !moved.can_refresh(),
+        "a launcher for another copy of GitLane is the user's to repoint"
+    );
 }
 
 #[test]

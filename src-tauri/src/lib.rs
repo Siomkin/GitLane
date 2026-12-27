@@ -147,6 +147,11 @@ pub fn run() {
             // real call hits a warm `OnceLock`.
             tauri::async_runtime::spawn_blocking(|| {
                 let _ = crate::shell::path();
+                // Reads that PATH too, so it follows on the same worker. A failure
+                // leaves the Update button in Settings.
+                if let Err(error) = cli_launcher::refresh_outdated() {
+                    crate::log::warn!("could not refresh the gitlane launcher: {error}");
+                }
             });
 
             // The updater is desktop-only; registering it here (rather than in the
