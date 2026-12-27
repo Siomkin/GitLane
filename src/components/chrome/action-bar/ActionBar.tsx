@@ -20,6 +20,7 @@ import { SegTab } from "./SegTab";
 import { ToolbarAction } from "./ToolbarAction";
 import { Separator } from "./Separator";
 import { WorktreeIndicator } from "./WorktreeIndicator";
+import { PrChecksIndicator } from "./PrChecksIndicator";
 import { ProviderIndicator } from "./provider-indicator";
 import { RemoteHostIndicator } from "./RemoteHostIndicator";
 import { MergeHistoryControls, useMergeHistoryActions } from "./merge-history";
@@ -133,12 +134,7 @@ export const ActionBar = () => {
 
         {openPr && (
           <button type="button"
-            onClick={() => {
-              // Select the PR first so the detail pane shows this one, not a
-              // stale selection, when the PRs view opens.
-              m.selectPr(openPr.num);
-              m.selectTab("pulls");
-            }}
+            onClick={() => m.showOpenPr(openPr.num)}
             title={t("actionBar.openPrTitle", { num: openPr.num, title: openPr.title })}
             className={cn(
               "flex h-8 flex-none items-center gap-1 rounded-lg border px-2 text-[12.5px] font-medium",
@@ -149,6 +145,13 @@ export const ActionBar = () => {
             <PullRequestIcon className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
             <span className="font-mono text-emerald-600 dark:text-emerald-400">#{openPr.num}</span>
           </button>
+        )}
+        {openPr && (
+          <PrChecksIndicator
+            pr={openPr}
+            onOpen={m.closeNav}
+            onOpenChecks={() => m.showOpenPr(openPr.num, "checks")}
+          />
         )}
 
         {!remote && forge && providerState && (

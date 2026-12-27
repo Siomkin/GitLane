@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { PrSummary } from "@/lib/prs";
 import { usePulls } from "@/store/pulls";
 import { Loading, LoadError } from "@/components/ui/Loading";
+import { CheckIcon, checkToneClass } from "./CheckIcon";
 import { checkStatusLabel, checkSummary, countChecks, type PrCheckTone } from "./prChecks";
 
 const summaryToneClass: Record<PrCheckTone, string> = {
@@ -12,14 +13,6 @@ const summaryToneClass: Record<PrCheckTone, string> = {
   pending: "text-amber-600 dark:text-amber-400",
   skipped: "text-neutral-500 dark:text-neutral-400",
   none: "text-neutral-500 dark:text-neutral-400",
-};
-
-const rowIconClass: Record<PrCheckTone, string> = {
-  pass: "text-emerald-500",
-  fail: "text-rose-500",
-  pending: "text-amber-500",
-  skipped: "text-neutral-400",
-  none: "text-neutral-400",
 };
 
 export const PrChecksTab = ({ pr }: { pr: PrSummary }) => {
@@ -54,7 +47,7 @@ export const PrChecksTab = ({ pr }: { pr: PrSummary }) => {
           <div key={check.name} className="flex h-11 items-center gap-2.5 px-3.5">
             <CheckIcon
               tone={check.state}
-              className={`h-4 w-4 ${rowIconClass[check.state]}`}
+              className={`h-4 w-4 ${checkToneClass[check.state]}`}
               strokeWidth="2.2"
             />
             <span className="flex-1 truncate text-[13px] text-neutral-700 dark:text-neutral-200">
@@ -69,40 +62,3 @@ export const PrChecksTab = ({ pr }: { pr: PrSummary }) => {
     </div>
   );
 };
-
-const CheckIcon = ({
-  tone,
-  className,
-  strokeWidth = "2",
-}: {
-  tone: PrCheckTone;
-  className?: string;
-  strokeWidth?: string;
-}) => (
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth={strokeWidth}
-    className={className ?? "h-4 w-4"}
-  >
-    {tone === "pass" ? (
-      <path d="M20 6 9 17l-5-5" />
-    ) : tone === "fail" ? (
-      <>
-        <circle cx="12" cy="12" r="9" />
-        <path d="M12 8v4M12 16h.01" />
-      </>
-    ) : tone === "pending" ? (
-      <>
-        <circle cx="12" cy="12" r="9" />
-        <path d="M12 7v5l3 2" />
-      </>
-    ) : (
-      <>
-        <circle cx="12" cy="12" r="9" strokeDasharray="3 3" />
-        <path d="M9 12h6" />
-      </>
-    )}
-  </svg>
-);

@@ -7,7 +7,10 @@
   },
   "checks": {
     "empty": "No checks on this PR.",
+    "loadFailed": "Couldn't load checks",
     "loading": "Loading checks…",
+    "nothingToShow": "No checks to show",
+    "open": "Open checks",
     "status": {
       "fail": "failed",
       "pass": "passed",

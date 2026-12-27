@@ -24,6 +24,7 @@ import {
   type RepoForge,
   type RepoSummary,
 } from "@/lib/api";
+import type { PrSummary } from "@/lib/prs";
 import { emptyAdvancedState } from "@/lib/advancedRepoState";
 import { useRepo } from "@/store/repo";
 import { useRemoteSessions } from "@/store/remoteSessions";
@@ -99,7 +100,7 @@ beforeEach(() => {
     deleteWorktree: null,
     handoff: null,
   });
-  usePulls.setState({ pullRequests: [] });
+  usePulls.setState(usePulls.getInitialState(), true);
   useAccounts.setState({
     accounts: [],
     accountsError: null,
@@ -646,6 +647,30 @@ describe("ActionBar PR badge polling (GL-182)", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("opens the current branch's PR on its Checks tab from the checks popover", async () => {
+    const pr = { num: 7, title: "t", state: "open", branch: "main" } as PrSummary;
+    usePulls.setState((s) => ({
+      pullRequests: [pr],
+      loadPullRequests: () => Promise.resolve(),
+      prResources: {
+        ...s.prResources,
+        checks: { ...s.prResources.checks, data: { 7: [{ name: "build", state: "pass" }] } },
+      },
+    }));
+    useUi.setState({ prFilter: "closed" });
+    render(<ActionBar />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^Checks:/ }));
+    fireEvent.click(await screen.findByTitle("Open checks"));
+
+    expect(useUi.getState()).toMatchObject({
+      leftTab: "pulls",
+      prFilter: "open",
+      prSelected: 7,
+      prTab: "checks",
+    });
   });
 
   it("skips the quiet refresh while the window is hidden", async () => {

@@ -69,7 +69,8 @@ export interface ActionBarModel {
   toggleTerminal: () => void;
   openSettings: (tab?: SettingsTab) => void;
   openRepoSettings: (section?: RepoSettingsSection) => void;
-  selectPr: (num: number) => void;
+  /** Open the PRs view on this open pull request. */
+  showOpenPr: (num: number, tab?: Parameters<ReturnType<typeof useUi.getState>["setPrTab"]>[0]) => void;
 }
 
 export function useActionBarModel(): ActionBarModel {
@@ -120,6 +121,8 @@ export function useActionBarModel(): ActionBarModel {
   const requestPrompt = useUi((state) => state.requestPrompt);
   const requestConfirm = useUi((state) => state.requestConfirm);
   const selectPr = useUi((state) => state.selectPr);
+  const setPrTab = useUi((state) => state.setPrTab);
+  const setPrFilter = useUi((state) => state.setPrFilter);
   const accounts = useAccounts((state) => state.accounts);
   const accountsError = useAccounts((state) => state.accountsError);
   const accountsLoading = useAccounts((state) => state.accountsLoading);
@@ -309,6 +312,12 @@ export function useActionBarModel(): ActionBarModel {
     toggleTerminal,
     openSettings,
     openRepoSettings,
-    selectPr,
+    showOpenPr: (num, tab = "info") => {
+      // The detail pane only shows a PR that the list's filter lets through.
+      if (useUi.getState().prFilter === "closed") setPrFilter("open");
+      selectPr(num);
+      setPrTab(tab);
+      selectTab("pulls");
+    },
   };
 }

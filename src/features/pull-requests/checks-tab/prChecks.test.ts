@@ -6,8 +6,13 @@ import { checkProgressLabel, checkStatusLabel, checkSummary, countChecks } from 
 const check = (state: PrCheck["state"]): PrCheck => ({ name: state, state });
 
 describe("prChecks", () => {
-  it("does not report skipped checks as passed", () => {
+  it("reports passed checks as passed when others were skipped", () => {
     const summary = checkSummary(countChecks([check("pass"), check("skipped")]));
+    expect(summary).toEqual({ tone: "pass", label: "All checks have passed" });
+  });
+
+  it("does not report a rollup with only skipped checks as passed", () => {
+    const summary = checkSummary(countChecks([check("skipped")]));
     expect(summary).toEqual({ tone: "skipped", label: "1 check skipped" });
   });
 
