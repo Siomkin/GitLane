@@ -47,6 +47,8 @@ mod percent;
 #[cfg(all(feature = "desktop", target_os = "macos"))]
 mod quit_menu;
 mod redact;
+#[cfg(all(feature = "desktop", target_os = "macos"))]
+mod relaunch;
 #[cfg(feature = "desktop")]
 mod remote;
 mod secrets;
@@ -388,12 +390,8 @@ pub fn run() {
         // exit is the contract.
         .expect("error while building tauri application")
         .run(|app, event| {
+            launch_paths::on_run_event(app, &event);
             #[cfg(target_os = "macos")]
-            if let tauri::RunEvent::Opened { urls } = event {
-                let paths = launch_paths::parse_file_urls(&urls);
-                launch_paths::deliver_open_paths(app, paths);
-            }
-            #[cfg(not(target_os = "macos"))]
-            let _ = (app, event);
+            relaunch::on_run_event(app, &event);
         });
 }
