@@ -59,14 +59,17 @@ describe("PrChecksIndicator", () => {
     expect(onOpenChecks).toHaveBeenCalledOnce();
   });
 
-  it("keeps the last counts and says so when a later refresh fails", async () => {
+  it("turns grey, keeps the last counts and says why when a later refresh fails", async () => {
     setChecks(["pass"]);
-    show();
+    const { container } = show();
+    expect(container.querySelector(".text-emerald-500")).toBeInTheDocument();
     act(() =>
       usePulls.setState((s) => ({
         prResources: { ...s.prResources, checks: { ...s.prResources.checks, errors: { 7: "offline" } } },
       })),
     );
+    expect(container.querySelector(".text-emerald-500")).not.toBeInTheDocument();
+    expect(container.querySelector(".text-neutral-400")).toBeInTheDocument();
     fireEvent.click(
       screen.getByRole("button", { name: "Checks: All checks have passed · Couldn't load checks" }),
     );

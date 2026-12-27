@@ -69,7 +69,7 @@ When there is no result for the current branch's open pull request, the dot SHAL
 
 ### Requirement: The toolbar check status stays current
 
-While the dot is shown, GitLane SHALL read the checks again every minute while the window is visible, and whenever a refresh finds that the pull request changed. It SHALL NOT read them on a timer while the window is hidden. When a later read fails, GitLane SHALL keep the last result and state that the checks could not be loaded, with the provider's error.
+While the dot is shown, GitLane SHALL read the checks again every minute while the window is visible, and whenever a refresh finds that the pull request changed. It SHALL NOT read them on a timer while the window is hidden. When a later read fails, the dot SHALL turn grey until a read succeeds, and GitLane SHALL keep the last counts and state that the checks could not be loaded, with the provider's error.
 
 #### Scenario: Checks finish
 - **GIVEN** the toolbar shows running checks
@@ -83,4 +83,4 @@ While the dot is shown, GitLane SHALL read the checks again every minute while t
 #### Scenario: A later read fails
 - **GIVEN** the toolbar shows passed checks
 - **WHEN** the next read fails
-- **THEN** the counts stay, and the dot's name and its popover say the checks could not be loaded
+- **THEN** the dot turns grey and stays grey during retries, the counts stay, and the dot's name and its popover say the checks could not be loaded

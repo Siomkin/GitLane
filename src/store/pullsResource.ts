@@ -227,7 +227,12 @@ export async function loadPrResource<K extends PrResourceKind, T, S extends PrRe
   set((s) => ({
     prResources: patchPrResource(s.prResources, kind, {
       slots: { ...s.prResources[kind].slots, [num]: requestId },
-      errors: omit(s.prResources[kind].errors, num),
+      // With an earlier result on screen, a retry that has not answered yet does
+      // not make it current again: its error stays until a load succeeds.
+      errors:
+        num in s.prResources[kind].data
+          ? s.prResources[kind].errors
+          : omit(s.prResources[kind].errors, num),
     }),
   }) as Partial<S>);
 
@@ -268,7 +273,14 @@ export async function loadPrResource<K extends PrResourceKind, T, S extends PrRe
     // the default, free `T` for a custom one); the cast re-joins what the
     // union split for the compiler.
     const value = (await fetch(summary.path, num, account)) as T;
-    settle((s) => publish(s, value));
+    settle((s) => {
+      const cleared = {
+        prResources: patchPrResource(s.prResources, kind, {
+          errors: omit(s.prResources[kind].errors, num),
+        }),
+      } as Partial<S>;
+      return { ...cleared, ...publish({ ...s, ...cleared }, value) };
+    });
   } catch (e) {
     settle((s) => ({
       prResources: patchPrResource(s.prResources, kind, {

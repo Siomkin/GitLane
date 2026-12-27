@@ -294,6 +294,20 @@ describe("pulls lazy-load error isolation", () => {
     expect(s.prResources.checks.data[7]).toEqual([{ name: "build", state: "pass" }]);
   });
 
+  it("keeps a cached PR's refresh error until a retry succeeds", async () => {
+    const checksError = () => usePulls.getState().prResources.checks.errors[7];
+    invokeMock.mockResolvedValueOnce([{ name: "build", state: "pass" }]);
+    await usePulls.getState().loadPrChecks(7);
+    invokeMock.mockRejectedValueOnce("offline");
+    await usePulls.getState().loadPrChecks(7, true);
+
+    invokeMock.mockResolvedValueOnce([{ name: "build", state: "pass" }]);
+    const retry = usePulls.getState().loadPrChecks(7, true);
+    expect(checksError()).toBe("offline");
+    await retry;
+    expect(checksError()).toBeUndefined();
+  });
+
   it("keeps one PR's error from leaking into another PR's tab", async () => {
     invokeMock.mockRejectedValueOnce("diff blew up");
     await usePulls.getState().loadPrDiff(7);

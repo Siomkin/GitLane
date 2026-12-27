@@ -17,7 +17,7 @@ import { usePulls } from "@/store/pulls";
 const CHECKS_REFRESH_MS = 60_000;
 
 /** The current branch's PR checks: a status dot that opens the counts. Grey, with
- * the reason in its popover, when there is no result to show. */
+ * the reason in its popover, without a current result. */
 export const PrChecksIndicator = ({
   pr,
   onOpen,
@@ -60,8 +60,9 @@ export const PrChecksIndicator = ({
       ? t("checks.loadFailed")
       : t("checks.loading");
   const result = tone === "none" ? emptyText : label;
-  // A failed refresh keeps the last result, so say that it may be out of date.
+  // A failed refresh keeps the last counts, but the dot must not vouch for them.
   const stale = checks && error;
+  const dotTone = stale ? "none" : tone;
   const status = stale ? `${result} · ${t("checks.loadFailed")}` : result;
   const rows = [
     { state: "fail", count: counts.failed },
@@ -84,7 +85,7 @@ export const PrChecksIndicator = ({
         className={cn("-ml-1.5 grid h-6 w-6 flex-none place-items-center rounded-full", focusRing)}
       >
         <span
-          className={cn("h-2 w-2 rounded-full bg-current", checkToneClass[tone], checkMotionClass(tone))}
+          className={cn("h-2 w-2 rounded-full bg-current", checkToneClass[dotTone], checkMotionClass(dotTone))}
         />
       </PopoverTrigger>
       <PopoverContent
