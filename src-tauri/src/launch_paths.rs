@@ -250,6 +250,16 @@ pub(crate) fn detach_from_caller() {
     }
 }
 
+/// Deliver the paths macOS asks the running app to open (`RunEvent::Opened`).
+pub(crate) fn on_run_event(app: &tauri::AppHandle, event: &tauri::RunEvent) {
+    #[cfg(target_os = "macos")]
+    if let tauri::RunEvent::Opened { urls } = event {
+        deliver_open_paths(app, parse_file_urls(urls));
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _ = (app, event);
+}
+
 /// The environment Tauri relaunches from after an update, without the launch
 /// paths: replaying `.` would resolve against the new process's directory (`/`
 /// on macOS) and replace the restored session. Managed on the builder, where it
