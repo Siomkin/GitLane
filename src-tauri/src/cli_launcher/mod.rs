@@ -58,11 +58,9 @@ pub struct CliLauncherStatus {
 
 impl CliLauncherStatus {
     /// Whether only the launcher's contents are outdated, so rewriting it changes
-    /// nothing the user chose. One that starts another copy of GitLane stays as
-    /// is, and on Windows so does one whose `PATH` entry the user removed:
-    /// installing would add it back.
+    /// nothing the user chose. One that starts another copy of GitLane stays as is.
     fn can_refresh(&self) -> bool {
-        self.state == CliLauncherState::NeedsUpdate && self.usable && (cfg!(unix) || self.on_path)
+        self.state == CliLauncherState::NeedsUpdate && self.usable
     }
 }
 
@@ -93,6 +91,16 @@ fn install_unlocked() -> Result<CliLauncherStatus, String> {
     }
 }
 
+fn refresh_unlocked() -> Result<(), String> {
+    #[cfg(unix)]
+    if unix::status()?.can_refresh() {
+        unix::install()?;
+    }
+    #[cfg(target_os = "windows")]
+    windows::refresh()?;
+    Ok(())
+}
+
 fn uninstall_unlocked() -> Result<CliLauncherStatus, String> {
     #[cfg(unix)]
     {
@@ -118,13 +126,7 @@ pub fn install() -> Result<CliLauncherStatus, String> {
 /// does not leave the user an Update button to press. After a failure that button
 /// stays in Settings.
 pub fn refresh_outdated() {
-    let refreshed = with_launcher_lock(|| {
-        if status_unlocked()?.can_refresh() {
-            install_unlocked()?;
-        }
-        Ok::<(), String>(())
-    });
-    if let Err(error) = refreshed {
+    if let Err(error) = with_launcher_lock(refresh_unlocked) {
         crate::log::warn!("could not refresh the gitlane launcher: {error}");
     }
 }

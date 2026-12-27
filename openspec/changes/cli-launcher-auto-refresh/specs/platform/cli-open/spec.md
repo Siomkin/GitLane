@@ -21,6 +21,11 @@ At startup, GitLane SHALL rewrite an installed launcher it owns when that launch
 - **WHEN** GitLane starts
 - **THEN** no launcher is written
 
+#### Scenario: The user removed the Windows PATH entry
+- **GIVEN** an outdated launcher on Windows whose directory the user removed from their user `PATH`
+- **WHEN** GitLane starts
+- **THEN** the user `PATH` is unchanged and Settings still offers Update
+
 #### Scenario: The launcher cannot be written
 - **GIVEN** an outdated launcher in a directory the user cannot write to
 - **WHEN** GitLane starts

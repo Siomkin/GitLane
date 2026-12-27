@@ -1,4 +1,5 @@
 mod git_bash;
+mod path_entry;
 
 use std::cell::{Cell, RefCell};
 use std::fs;
@@ -42,6 +43,7 @@ impl Drop for TestDir {
 
 struct FakeWindowsEnv {
     user_path: RefCell<UserPathValue>,
+    process_path: RefCell<String>,
     fail_read: Cell<bool>,
     fail_write: Cell<bool>,
     write_calls: Cell<usize>,
@@ -59,6 +61,7 @@ impl FakeWindowsEnv {
                 value: initial_path.to_owned(),
                 kind,
             }),
+            process_path: RefCell::default(),
             fail_read: Cell::new(false),
             fail_write: Cell::new(false),
             write_calls: Cell::new(0),
@@ -101,7 +104,7 @@ impl WindowsEnv for FakeWindowsEnv {
     }
 
     fn process_path(&self) -> String {
-        String::new()
+        self.process_path.borrow().clone()
     }
 }
 
@@ -313,27 +316,6 @@ fn inspect_status_propagates_registry_read_errors() {
 
     let err = inspect_status(&paths, &env).expect_err("status must propagate registry read errors");
     assert!(err.contains("registry read denied"), "err: {err}");
-}
-
-#[test]
-fn inspect_status_omits_setx_hint_and_install_repairs_missing_path() {
-    let tmp = TestDir::new("repair-path");
-    let paths = make_paths(tmp.path(), r"C:\Program Files\GitLane\GitLane.exe");
-    let env = FakeWindowsEnv::new(r"C:\Tools");
-    install_with(&paths, &env).expect("initial install");
-
-    // Simulate user removing bin_dir from HKCU\Environment\Path while shim stays installed.
-    env.set_path(r"C:\Tools");
-    let status = inspect_status(&paths, &env).expect("inspect status");
-    assert_eq!(status.state, CliLauncherState::Installed);
-    assert!(!status.on_path);
-    assert!(status.path_hint.is_none());
-
-    // Re-running install repairs HKCU\Environment\Path without losing ownership.
-    let repaired = install_with(&paths, &env).expect("repair install");
-    assert_eq!(repaired.state, CliLauncherState::Installed);
-    assert!(repaired.on_path);
-    assert!(read_existing_path_managed(&paths));
 }
 
 #[cfg(unix)]

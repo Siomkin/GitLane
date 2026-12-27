@@ -11,8 +11,9 @@ executable and only its text differs.
 `notInstalled`, so neither is touched. *Alternative:* compare the script without reporting `needsUpdate`.
 Rejected: users would keep an outdated script and miss its fixes.
 
-**2. On Windows, also require the launcher directory on `PATH`.** Install adds a missing `PATH` entry, which
-would undo a user's own removal without asking.
+**2. On Windows, also require the launcher directory in the saved user `PATH`.** Install adds a missing entry,
+which would undo a user's own removal without asking. The process `PATH` is not enough: after an update GitLane
+restarts with the one it had before the removal.
 
 **3. Run on the startup worker that resolves the login-shell `PATH`.** The status check reads that value, so
 this adds no wait on the main thread. The existing launcher lock orders it against Settings.
