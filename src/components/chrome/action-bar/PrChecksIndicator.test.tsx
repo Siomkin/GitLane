@@ -17,6 +17,7 @@ const setChecks = (states: PrCheck["state"][]) =>
       ...s.prResources,
       checks: {
         ...s.prResources.checks,
+        errors: {},
         data: { 7: states.map((state, i) => ({ name: `check-${i}`, state })) },
       },
     },
@@ -56,6 +57,22 @@ describe("PrChecksIndicator", () => {
     expect(screen.queryByText("token has no access")).not.toBeInTheDocument();
     fireEvent.click(screen.getByText("No checks to show"));
     expect(onOpenChecks).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the last counts and says so when a later refresh fails", async () => {
+    setChecks(["pass"]);
+    show();
+    act(() =>
+      usePulls.setState((s) => ({
+        prResources: { ...s.prResources, checks: { ...s.prResources.checks, errors: { 7: "offline" } } },
+      })),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Checks: All checks have passed · Couldn't load checks" }),
+    );
+    expect(await screen.findByText("passed")).toBeInTheDocument();
+    expect(screen.getByText("Couldn't load checks")).toBeInTheDocument();
+    expect(screen.getByText("offline")).toBeInTheDocument();
   });
 
   it("fades only while checks are running", () => {

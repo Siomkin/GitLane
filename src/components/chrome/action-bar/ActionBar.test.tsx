@@ -659,12 +659,18 @@ describe("ActionBar PR badge polling (GL-182)", () => {
         checks: { ...s.prResources.checks, data: { 7: [{ name: "build", state: "pass" }] } },
       },
     }));
+    useUi.setState({ prFilter: "closed" });
     render(<ActionBar />);
 
     fireEvent.click(screen.getByRole("button", { name: /^Checks:/ }));
     fireEvent.click(await screen.findByTitle("Open checks"));
 
-    expect(useUi.getState()).toMatchObject({ leftTab: "pulls", prSelected: 7, prTab: "checks" });
+    expect(useUi.getState()).toMatchObject({
+      leftTab: "pulls",
+      prFilter: "open",
+      prSelected: 7,
+      prTab: "checks",
+    });
   });
 
   it("skips the quiet refresh while the window is hidden", async () => {

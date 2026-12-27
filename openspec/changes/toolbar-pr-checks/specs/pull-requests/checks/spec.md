@@ -31,6 +31,11 @@ When the checked-out branch has an open pull request, the toolbar SHALL show a s
 - **WHEN** the user activates the counts
 - **THEN** the PRs view opens on that pull request's Checks tab
 
+#### Scenario: The list is filtered to closed pull requests
+- **GIVEN** the pull request list shows only closed pull requests
+- **WHEN** the user opens the current branch's pull request or its checks from the toolbar
+- **THEN** the list switches to open pull requests and shows that pull request
+
 #### Scenario: Opening the pull request on its provider
 - **WHEN** the user chooses the action to open the pull request on its provider
 - **THEN** the pull request opens in the default browser
@@ -64,7 +69,7 @@ When there is no result for the current branch's open pull request, the dot SHAL
 
 ### Requirement: The toolbar check status stays current
 
-While the dot is shown, GitLane SHALL read the checks again every minute while the window is visible, and whenever a refresh finds that the pull request changed. It SHALL NOT read them on a timer while the window is hidden.
+While the dot is shown, GitLane SHALL read the checks again every minute while the window is visible, and whenever a refresh finds that the pull request changed. It SHALL NOT read them on a timer while the window is hidden. When a later read fails, GitLane SHALL keep the last result and state that the checks could not be loaded, with the provider's error.
 
 #### Scenario: Checks finish
 - **GIVEN** the toolbar shows running checks
@@ -74,3 +79,8 @@ While the dot is shown, GitLane SHALL read the checks again every minute while t
 #### Scenario: The window is hidden
 - **WHEN** the window stays hidden for several minutes
 - **THEN** GitLane does not read the checks on a timer
+
+#### Scenario: A later read fails
+- **GIVEN** the toolbar shows passed checks
+- **WHEN** the next read fails
+- **THEN** the counts stay, and the dot's name and its popover say the checks could not be loaded

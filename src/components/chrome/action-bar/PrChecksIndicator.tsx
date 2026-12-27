@@ -59,7 +59,10 @@ export const PrChecksIndicator = ({
     : error
       ? t("checks.loadFailed")
       : t("checks.loading");
-  const status = tone === "none" ? emptyText : label;
+  const result = tone === "none" ? emptyText : label;
+  // A failed refresh keeps the last result, so say that it may be out of date.
+  const stale = checks && error;
+  const status = stale ? `${result} · ${t("checks.loadFailed")}` : result;
   const rows = [
     { state: "fail", count: counts.failed },
     { state: "pending", count: counts.pending },
@@ -134,7 +137,10 @@ export const PrChecksIndicator = ({
           {tone === "none" && (
             <span className="block py-1 text-neutral-700 dark:text-neutral-200">{emptyText}</span>
           )}
-          {!checks && error && (
+          {stale && (
+            <span className="block py-1 text-neutral-700 dark:text-neutral-200">{t("checks.loadFailed")}</span>
+          )}
+          {error && (
             <span className="line-clamp-3 break-words pb-1 text-[12px] text-neutral-500 dark:text-neutral-400">
               {error}
             </span>

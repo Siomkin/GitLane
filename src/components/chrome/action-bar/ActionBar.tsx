@@ -134,12 +134,7 @@ export const ActionBar = () => {
 
         {openPr && (
           <button type="button"
-            onClick={() => {
-              // Select the PR first so the detail pane shows this one, not a
-              // stale selection, when the PRs view opens.
-              m.selectPr(openPr.num);
-              m.selectTab("pulls");
-            }}
+            onClick={() => m.showOpenPr(openPr.num)}
             title={t("actionBar.openPrTitle", { num: openPr.num, title: openPr.title })}
             className={cn(
               "flex h-8 flex-none items-center gap-1 rounded-lg border px-2 text-[12.5px] font-medium",
@@ -155,11 +150,7 @@ export const ActionBar = () => {
           <PrChecksIndicator
             pr={openPr}
             onOpen={m.closeNav}
-            onOpenChecks={() => {
-              m.selectPr(openPr.num);
-              m.setPrTab("checks");
-              m.selectTab("pulls");
-            }}
+            onOpenChecks={() => m.showOpenPr(openPr.num, "checks")}
           />
         )}
 
