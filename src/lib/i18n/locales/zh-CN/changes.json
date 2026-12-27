@@ -319,6 +319,7 @@
     "viewingRange_other": "正在查看两端之间的全部更改 — {{count}} 个提交",
     "viewingRangeExtra_one": "正在查看两端之间的全部更改 — {{count}} 个提交（含 {{extra}} 个未选中）",
     "viewingRangeExtra_other": "正在查看两端之间的全部更改 — {{count}} 个提交（含 {{extra}} 个未选中）",
+    "notSelected": "未选中",
     "loading": "正在加载区间差异…",
     "empty": "两端之间没有文件更改。",
     "reviewTitle_one": "正在审查 {{count}} 个文件 · {{base}}…{{head}}",

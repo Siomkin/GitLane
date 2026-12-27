@@ -14,9 +14,9 @@ export function sanitizeDiffMode(value: unknown): DiffMode {
 }
 
 export function sanitizeSelectionView(value: unknown): SelectionViewMode {
-  return value === SelectionViewMode.Range
-    ? SelectionViewMode.Range
-    : SelectionViewMode.Merged;
+  return value === SelectionViewMode.Merged
+    ? SelectionViewMode.Merged
+    : SelectionViewMode.Range;
 }
 
 const VALID_DIFF_WHITESPACE = new Set<string>(Object.values(DiffWhitespace));
@@ -45,10 +45,10 @@ export interface ReviewSlice {
    * repo switches, and restarts. */
   diffWholeFile: boolean;
   setDiffWholeFile: (wholeFile: boolean) => void;
-  /** Which inspector a multi-commit selection shows (issue #692): the picked
-   * commits' net merged diff (`Merged`, default) or the accumulated range
-   * between the endpoints (`Range`). Persisted so the user's choice carries
-   * across selections and app restarts. */
+  /** Which inspector a two-commit selection shows (issue #692): the accumulated
+   * range between them (`Range`, default) or the picked commits' net merged diff
+   * (`Merged`). Persisted so the user's choice carries across selections and app
+   * restarts. Three or more commits ignore it and always show merged (#881). */
   selectionView: SelectionViewMode;
   setSelectionView: (mode: SelectionViewMode) => void;
 }
@@ -61,7 +61,7 @@ export function createReviewSlice(set: SliceSet<ReviewSlice>): ReviewSlice {
     diffMode: "unified",
     diffWhitespace: DiffWhitespace.None,
     diffWholeFile: false,
-    selectionView: SelectionViewMode.Merged,
+    selectionView: SelectionViewMode.Range,
 
     setDiffMode: (mode) => set((s) => (s.diffMode === mode ? s : { diffMode: mode })),
     setDiffWhitespace: (mode) => {

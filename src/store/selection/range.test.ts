@@ -58,8 +58,18 @@ describe("rangeEndpoints", () => {
     expect(rangeEndpoints(linear, ["d", "b"])).toMatchObject({ base: "a", head: "d" });
   });
 
-  it("a root commit diffs from itself (nothing older to diff from)", () => {
-    expect(rangeEndpoints(linear, ["c", "a"])).toMatchObject({ base: "a", head: "c" });
+  it("a root commit diffs from the empty tree, so its own change is included", () => {
+    expect(rangeEndpoints(linear, ["c", "a"])).toMatchObject({
+      oldest: { id: "a" },
+      base: "4b825dc642cb6eb9a060e54bf8d69288fbee4904",
+      head: "c",
+    });
+    // SHA-256 repositories have their own empty tree.
+    const [root, tip] = ["a".repeat(64), "b".repeat(64)];
+    const sha256 = graph([{ id: root }, { id: tip, parents: [root] }]);
+    expect(rangeEndpoints(sha256, [tip, root])?.base).toBe(
+      "6ef19b41225c5369f1c104d45d8d85efa9b057b53b14b4b9b939dd74decc5321",
+    );
   });
 
   it("follows ancestry over commit timestamps", () => {
@@ -90,11 +100,8 @@ describe("rangeEndpoints", () => {
     });
   });
 
-  it("three picks reduce to the oldest..newest extremes", () => {
-    expect(rangeEndpoints(linear, ["d", "b", "a"])).toMatchObject({
-      oldest: { id: "a" },
-      newest: { id: "d" },
-    });
+  it("is null for three picks, which always show the merged view", () => {
+    expect(rangeEndpoints(linear, ["d", "b", "a"])).toBeNull();
   });
 
   it("falls back to commit time for picks on parallel lanes and diffs them directly", () => {
@@ -138,45 +145,5 @@ describe("rangeEndpoints", () => {
       ],
     };
     expect(rangeEndpoints(withStash, ["d", "stash-1"])).toBeNull();
-  });
-
-  it("resolves a 2,000-commit linear Shift-selection in linear time", () => {
-    const count = 2_000;
-    const commits: CommitNode[] = [];
-    for (let i = count - 1; i >= 0; i--) {
-      commits.push(
-        node({
-          id: `c${i}`,
-          shortId: `c${i}`,
-          summary: `commit ${i}`,
-          timestamp: i,
-          parents: i > 0 ? [`c${i - 1}`] : [],
-          row: count - 1 - i,
-        }),
-      );
-    }
-    const largeGraph: RepoGraph = {
-      commits,
-      edges: [],
-      laneCount: 1,
-      wipLane: null,
-      head: `c${count - 1}`,
-      truncated: false,
-    };
-    // Select c1..c1999 (1,999 commits, leaving c0 as the oldest pick's parent).
-    const pickedIds = commits.slice(0, count - 1).map((c) => c.id);
-
-    const start = performance.now();
-    const result = rangeEndpoints(largeGraph, pickedIds);
-    const elapsedMs = performance.now() - start;
-
-    expect(result).toMatchObject({
-      oldest: { id: "c1" },
-      newest: { id: `c${count - 1}` },
-      base: "c0",
-      head: `c${count - 1}`,
-    });
-    // O(N + E) finishes in single-digit milliseconds vs >60s for O(K^2 * N).
-    expect(elapsedMs).toBeLessThan(500);
   });
 });

@@ -65,3 +65,41 @@ describe("diff whole-file preference", () => {
     expect(sanitizeDiffWholeFile(true)).toBe(true);
   });
 });
+
+describe("selection view preference", () => {
+  it("defaults to range, persists, and survives a repo switch", () => {
+    try {
+      expect(useUi.getState().selectionView).toBe("range");
+
+      useUi.getState().setSelectionView("merged");
+      expect(useUi.getState().selectionView).toBe("merged");
+
+      const { partialize } = useUi.persist.getOptions();
+      expect(partialize?.(useUi.getState())).toMatchObject({ selectionView: "merged" });
+
+      useUi.getState().onRepoSwitched();
+      expect(useUi.getState().selectionView).toBe("merged");
+    } finally {
+      useUi.getState().setSelectionView("range");
+    }
+  });
+
+  it("drops the old saved merged default once, then keeps a deliberate choice (#881)", () => {
+    const { migrate, merge } = useUi.persist.getOptions();
+    const current = useUi.getState();
+    const hydrate = (fromVersion: number) =>
+      merge?.(migrate?.({ selectionView: "merged" }, fromVersion), current);
+    expect(hydrate(2)?.selectionView).toBe("range");
+    expect(hydrate(3)?.selectionView).toBe("merged");
+  });
+
+  it("sanitizes corrupt persisted values to range on rehydrate", () => {
+    const { merge } = useUi.persist.getOptions();
+    const current = useUi.getState();
+    expect(merge?.({ selectionView: "range" }, current).selectionView).toBe("range");
+    expect(merge?.({ selectionView: "merged" }, current).selectionView).toBe("merged");
+    expect(merge?.({ selectionView: "invalid" }, current).selectionView).toBe("range");
+    expect(merge?.({ selectionView: 42 }, current).selectionView).toBe("range");
+    expect(merge?.({ selectionView: null }, current).selectionView).toBe("range");
+  });
+});

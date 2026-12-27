@@ -146,8 +146,8 @@ export interface RepoActions {
   ) => Promise<void>;
   /** Clear every selected commit (used after a destructive batch op). */
   clearSelection: () => void;
-  /** Show a multi-commit selection as the accumulated range between its
-   * endpoints (issue #692) instead of the merged net diff. Re-loads the open
+  /** Show a two-commit selection as the accumulated range between its
+   * endpoints (issue #692) or as the merged net diff. Re-loads the open
    * file's diff so the review pane follows the route. */
   setSelectionView: (mode: SelectionViewMode) => void;
   /** Change the global whitespace-ignore mode for local diffs and refetch any

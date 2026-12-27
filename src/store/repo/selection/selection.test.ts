@@ -4,7 +4,7 @@
 // shared data fixtures live in @/test/repoFixtures.
 
 import { emptyIpcInvoke } from "@/test/ipcFixtures";
-import { WIP_SELECTION_ID } from "@/store/selection";
+import { COMMIT_DIFF_ROUTE, commitDiffRouteFromRepo, WIP_SELECTION_ID } from "@/store/selection";
 import { reconcileWorkingUnion } from "@/store/repo/selectionDiff";
 import { emptyAdvancedState } from "@/lib/advancedRepoState";
 import { describe, it, expect, beforeEach, vi } from "vitest";
@@ -581,9 +581,9 @@ describe("repo store — merged selection (GL-69)", () => {
   });
 });
 
-// Issue #692: multi-commit selections default to Merged; the user's Range/Merged
-// choice persists in `useUi` across selections, while `rangeSwapped` resets on
-// every new selection.
+// Issues #692/#881: two commits open the saved Range/Merged choice (Range by
+// default), three or more always open Merged without touching that choice, and
+// `rangeSwapped` resets on every new selection.
 describe("repo store — selection view mode (#692)", () => {
   const chain: RepoGraph = {
     ...emptyGraph,
@@ -605,35 +605,81 @@ describe("repo store — selection view mode (#692)", () => {
       wipSelected: false,
       rangeSwapped: false,
     });
-    useUi.setState({ selectionView: "merged" });
+    useUi.setState({ selectionView: "range" });
     invokeMock.mockImplementation((cmd: string) =>
       cmd === "selection_diff" ? Promise.resolve([]) : defaultInvoke(cmd),
     );
   });
 
-  it("defaults both two-commit and three-commit picks to merged", async () => {
+  it("opens two commits in range, three in merged, and leaves the saved choice alone", async () => {
+    const routeKind = () =>
+      commitDiffRouteFromRepo({
+        ...useRepo.getState(),
+        selectionView: useUi.getState().selectionView,
+      }).kind;
+
     await useRepo.getState().selectCommitMulti("c3", { additive: true });
     await useRepo.getState().selectCommitMulti("c1", { additive: true });
-    expect(useRepo.getState().selectedCommits).toEqual(["c3", "c1"]);
-    expect(useUi.getState().selectionView).toBe("merged");
+    expect(routeKind()).toBe(COMMIT_DIFF_ROUTE.Range);
 
     await useRepo.getState().selectCommitMulti("c2", { additive: true });
     expect(useRepo.getState().selectedCommits).toEqual(["c3", "c1", "c2"]);
-    expect(useUi.getState().selectionView).toBe("merged");
+    expect(routeKind()).toBe(COMMIT_DIFF_ROUTE.Selection);
+    expect(useUi.getState().selectionView).toBe("range");
+
+    await useRepo.getState().selectCommitMulti("c2", { additive: true });
+    expect(routeKind()).toBe(COMMIT_DIFF_ROUTE.Range);
+  });
+
+  it("reads a failed range again on refresh, but only while it is on screen (#881)", async () => {
+    const flush = () => new Promise((r) => setTimeout(r, 0));
+    let failing = true;
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "open_repo") return Promise.resolve(summary);
+      if (cmd === "commit_graph") return Promise.resolve(chain);
+      if (cmd === "selection_diff") return Promise.resolve([]);
+      if (cmd === "compare_refs") {
+        return failing
+          ? Promise.reject(new Error("connection lost"))
+          : Promise.resolve({ files: [], add: 0, del: 0, ahead: 2, behind: 0 });
+      }
+      return defaultInvoke(cmd);
+    });
+    const reads = () => invokeMock.mock.calls.filter(([cmd]) => cmd === "compare_refs").length;
+    useRepo.setState({ selectedCommit: "c3", selectedCommits: ["c3", "c2"] });
+    await useRepo.getState().fetchRangeFiles("c1", "c3");
+    expect(useRepo.getState().rangeFiles?.error).toContain("connection lost");
+
+    failing = false;
+    useUi.setState({ selectionView: "merged" });
+    await useRepo.getState().refresh({ prs: false, quiet: true });
+    await flush();
+    expect(reads()).toBe(1);
+
+    useUi.setState({ selectionView: "range" });
+    await useRepo.getState().refresh({ prs: false, quiet: true });
+    await flush();
+    expect(reads()).toBe(2);
+    expect(useRepo.getState().rangeFiles).toMatchObject({ error: null, spanned: 2 });
+
+    // A healthy range is immutable by commit id, so a refresh leaves it alone.
+    await useRepo.getState().refresh({ prs: false, quiet: true });
+    await flush();
+    expect(reads()).toBe(2);
   });
 
   it("persists selectionView across new selections while resetting rangeSwapped", async () => {
     await useRepo.getState().selectCommitMulti("c3", { additive: true });
     await useRepo.getState().selectCommitMulti("c1", { additive: true });
 
-    useRepo.getState().setSelectionView("range");
-    expect(useUi.getState().selectionView).toBe("range");
     useRepo.getState().swapRangeDirection();
     expect(useRepo.getState().rangeSwapped).toBe(true);
+    useRepo.getState().setSelectionView("merged");
+    expect(useUi.getState().selectionView).toBe("merged");
 
-    // A fresh pick remembers the user's Range preference but clears swap direction.
+    // A fresh pick remembers the user's Merged preference but clears swap direction.
     await useRepo.getState().selectCommitMulti("c2", {});
-    expect(useUi.getState().selectionView).toBe("range");
+    expect(useUi.getState().selectionView).toBe("merged");
     expect(useRepo.getState().rangeSwapped).toBe(false);
   });
 

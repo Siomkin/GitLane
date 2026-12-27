@@ -319,6 +319,7 @@
     "viewingRange_other": "Viewing everything between the endpoints — {{count}} commits",
     "viewingRangeExtra_one": "Viewing everything between the endpoints — {{count}} commit ({{extra}} not selected)",
     "viewingRangeExtra_other": "Viewing everything between the endpoints — {{count}} commits ({{extra}} not selected)",
+    "notSelected": "not selected",
     "loading": "Loading range diff…",
     "empty": "No file changes between the endpoints.",
     "reviewTitle_one": "Reviewing {{count}} file · {{base}}…{{head}}",

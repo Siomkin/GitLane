@@ -31,6 +31,7 @@ import {
 } from "@/store/repoRequests";
 import { loadSelectionUnion } from "./selectionDiff";
 import { fetchInspectFileList } from "./selection/inspectFiles";
+import { retryFailedRange } from "./selection/viewMode";
 import { persistTabInfo } from "./session";
 import { probeDirtyWorktrees } from "./worktreeDirty";
 import { type RepoGet, type RepoSet, type RepoState } from "./types";
@@ -302,6 +303,7 @@ export function createRepoRefreshActions(
             selectionReconciliation.workingBase,
           );
         }
+        retryFailedRange(get);
         if (selectionReconciliation.selectionCommitToLoad) {
           const selectionCommitToLoad = selectionReconciliation.selectionCommitToLoad;
           const parentIndex = get().inspectParentIndex;

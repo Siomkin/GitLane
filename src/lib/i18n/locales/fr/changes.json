@@ -319,6 +319,7 @@
     "viewingRange_other": "Affichage de tout entre les deux bornes — {{count}} commits",
     "viewingRangeExtra_one": "Affichage de tout entre les deux bornes — {{count}} commit ({{extra}} non sélectionné(s))",
     "viewingRangeExtra_other": "Affichage de tout entre les deux bornes — {{count}} commits ({{extra}} non sélectionné(s))",
+    "notSelected": "non sélectionné",
     "loading": "Chargement du diff de la plage…",
     "empty": "Aucun fichier modifié entre les deux bornes.",
     "reviewTitle_one": "Revue de {{count}} fichier · {{base}}…{{head}}",

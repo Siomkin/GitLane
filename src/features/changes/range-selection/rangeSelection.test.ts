@@ -1,6 +1,12 @@
 import { describe, it, expect } from "vitest";
 import type { CommitNode, RepoGraph } from "@/lib/api";
-import { rangeDisplay, rangeDisclosure, selectedCommitsInRange } from "./rangeSelection";
+import { rangeEndpoints } from "@/store/selection";
+import {
+  rangeCommitRows,
+  rangeDisplay,
+  rangeDisclosure,
+  selectedCommitsInRange,
+} from "./rangeSelection";
 
 const node = (over: Partial<CommitNode>): CommitNode => ({
   id: "c",
@@ -69,29 +75,21 @@ describe("rangeDisclosure", () => {
 });
 
 describe("selectedCommitsInRange", () => {
-  it("excludes a selected root commit that serves as base in both directions", () => {
-    // root ← middle ← tip: picking root + tip sets base = root, head = tip.
-    // The counted set is {middle, tip} (ahead = 2); root is outside it, so
-    // only tip is counted as selected and middle is disclosed (extra = 1).
+  it("counts a selected root commit in both directions", () => {
     const rootGraph: RepoGraph = {
+      ...graph,
       commits: [
         node({ id: "tip", parents: ["middle"], row: 0 }),
         node({ id: "middle", parents: ["root"], row: 1 }),
         node({ id: "root", parents: [], row: 2 }),
       ],
-      edges: [],
-      laneCount: 1,
-      wipLane: null,
-      head: "tip",
-      truncated: false,
     };
-
-    const forward = selectedCommitsInRange(rootGraph, ["tip", "root"], "root", "tip");
-    const swapped = selectedCommitsInRange(rootGraph, ["tip", "root"], "tip", "root");
-    expect(forward).toBe(1);
-    expect(swapped).toBe(1);
-    expect(rangeDisclosure(2, forward)).toEqual({ count: 2, extra: 1 });
-    expect(rangeDisclosure(2, swapped)).toEqual({ count: 2, extra: 1 });
+    const { base, head } = rangeEndpoints(rootGraph, ["tip", "root"])!;
+    const forward = selectedCommitsInRange(rootGraph, ["tip", "root"], base, head);
+    const swapped = selectedCommitsInRange(rootGraph, ["tip", "root"], head, base);
+    expect(forward).toBe(2);
+    expect(swapped).toBe(2);
+    expect(rangeDisclosure(3, forward)).toEqual({ count: 3, extra: 1 });
   });
 
   it("counts selected commits on both sides of a divergent range in both directions", () => {
@@ -119,8 +117,51 @@ describe("selectedCommitsInRange", () => {
     expect(swapped).toBe(2);
     expect(rangeDisclosure(4, forward)).toEqual({ count: 4, extra: 2 });
     expect(rangeDisclosure(4, swapped)).toEqual({ count: 4, extra: 2 });
+  });
+});
 
-    // A third pick at the shared merge-base `m` is outside the symmetric diff.
-    expect(selectedCommitsInRange(divergent, ["q2", "p2", "m"], "p2", "q2")).toBe(2);
+describe("rangeCommitRows", () => {
+  const graphOf = (rows: [id: string, ...parents: string[]][]): RepoGraph => ({
+    ...graph,
+    commits: rows.map(([id, ...parents], row) => node({ id, parents, row })),
+  });
+  /** Row ids in both directions, which must always agree. */
+  const ids = (g: RepoGraph, base: string, head: string) => {
+    const forward = rangeCommitRows(g, base, head).map((r) => r.id);
+    expect(rangeCommitRows(g, head, base).map((r) => r.id)).toEqual(forward);
+    return forward;
+  };
+
+  it("lists the commit between two picks, without the base (#881)", () => {
+    const linear = graphOf([["c", "b"], ["b", "a"], ["a", "p"], ["p"]]);
+    expect(ids(linear, "p", "c")).toEqual(["c", "b", "a"]);
+  });
+
+  it("leaves out another branch's commit that only sits between the rows", () => {
+    // main: tag ← squash ← tip, with an unmerged branch commit drawn between.
+    const lanes = graphOf([["tip", "squash"], ["squash", "tag"], ["branch", "tag"], ["tag", "p"], ["p"]]);
+    expect(ids(lanes, "p", "tip")).toEqual(["tip", "squash", "tag"]);
+    // Picking the branch commit itself compares the two sides, so it is listed.
+    expect(ids(lanes, "branch", "tip")).toEqual(["tip", "squash", "branch"]);
+  });
+
+  it("lists both sides of two branch tips, without the shared commit", () => {
+    const lanes = graphOf([["q2", "q1"], ["p2", "p1"], ["q1", "m"], ["p1", "m"], ["m"]]);
+    expect(ids(lanes, "p2", "q2")).toEqual(["q2", "p2", "q1", "p1"]);
+  });
+
+  it("lists a picked root commit", () => {
+    const linear = graphOf([["tip", "middle"], ["middle", "root"], ["root"]]);
+    const { base, head } = rangeEndpoints(linear, ["root", "tip"])!;
+    expect(ids(linear, base, head)).toEqual(["tip", "middle", "root"]);
+  });
+
+  it("keeps to loaded commits when the base is outside the window", () => {
+    expect(ids(graphOf([["c", "b"], ["b", "a"], ["a", "gone"]]), "gone", "c")).toEqual([
+      "c",
+      "b",
+      "a",
+    ]);
+    expect(rangeCommitRows(null, "a", "c")).toEqual([]);
   });
 });

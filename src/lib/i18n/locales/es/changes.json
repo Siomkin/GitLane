@@ -319,6 +319,7 @@
     "viewingRange_other": "Viendo todo entre los extremos — {{count}} commits",
     "viewingRangeExtra_one": "Viendo todo entre los extremos — {{count}} commit ({{extra}} sin seleccionar)",
     "viewingRangeExtra_other": "Viendo todo entre los extremos — {{count}} commits ({{extra}} sin seleccionar)",
+    "notSelected": "sin seleccionar",
     "loading": "Cargando diff del rango…",
     "empty": "No hay cambios de archivos entre los extremos.",
     "reviewTitle_one": "Revisando {{count}} archivo · {{base}}…{{head}}",

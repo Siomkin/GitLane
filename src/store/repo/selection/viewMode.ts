@@ -10,7 +10,11 @@ import { invalidateFileDiffReconciles } from "@/store/repo/fileDiff";
 import { repoSessionIsCurrent } from "@/store/repo/guards";
 import { publishedRepoSession } from "@/store/repoRequests";
 import { requestLease } from "@/store/requestLease";
-import type { SelectionViewMode } from "@/store/selection";
+import {
+  COMMIT_DIFF_ROUTE,
+  commitDiffRouteFromRepo,
+  type SelectionViewMode,
+} from "@/store/selection";
 import { ChangeSource, type RepoGet, type RepoSet, type RepoState } from "@/store/repo/types";
 import { useUi } from "@/store/ui";
 
@@ -71,6 +75,24 @@ function refetchOpenDiffs(set: RepoSet, get: RepoGet): void {
   }
 }
 
+/** Read the range on screen again after a failed load. Its endpoints have not
+ * changed, so the inspector itself never asks twice. */
+export function retryFailedRange(get: RepoGet): void {
+  const { rangeFiles } = get();
+  if (!rangeFiles?.error) return;
+  const route = commitDiffRouteFromRepo({
+    ...get(),
+    selectionView: useUi.getState().selectionView,
+  });
+  if (
+    route.kind === COMMIT_DIFF_ROUTE.Range &&
+    route.base === rangeFiles.base &&
+    route.head === rangeFiles.head
+  ) {
+    void get().fetchRangeFiles(route.base, route.head);
+  }
+}
+
 export function createSelectionViewActions(
   set: RepoSet,
   get: RepoGet,
@@ -83,8 +105,8 @@ export function createSelectionViewActions(
   | "fetchRangeFiles"
 > {
   return {
-    // Switch a multi-commit selection between the merged union (default) and
-    // the accumulated range view. Persisted on `useUi` so the user's choice
+    // Switch a two-commit selection between the accumulated range view (default)
+    // and the merged union. Persisted on `useUi` so the user's choice
     // carries to future selections and restarts; a no-op when already active.
     setSelectionView: (mode: SelectionViewMode) => {
       const ui = useUi.getState();
