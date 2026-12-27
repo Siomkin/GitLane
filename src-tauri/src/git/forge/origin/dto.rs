@@ -4,14 +4,15 @@ use serde::Deserialize;
 use super::super::ForgeKind;
 use super::super::domain::GithubError;
 use crate::git::types::{
-    Mergeable, PrAuthor, PrComment, PrCommit, PrReview, PrState, PullRequestDetail,
-    PullRequestSummary,
+    Mergeable, PrAuthor, PrComment, PrReview, PrState, PullRequestDetail, PullRequestSummary,
 };
 
 mod checks;
+mod commits;
 mod reviews;
 mod threads;
 pub(super) use checks::OriginCheck;
+pub(super) use commits::OriginCommitList;
 pub(super) use reviews::{OriginReview, OriginReviewList};
 pub(super) use threads::{OriginThread, OriginThreadList};
 
@@ -115,6 +116,8 @@ pub(super) struct OriginPull {
     #[serde(default)]
     created_at: String,
     #[serde(default)]
+    updated_at: String,
+    #[serde(default)]
     additions: u64,
     #[serde(default)]
     deletions: u64,
@@ -192,6 +195,7 @@ impl OriginPull {
                 .unwrap_or_default(),
             author: self.author(),
             created_at: self.created_at.clone(),
+            updated_at: self.updated_at.clone(),
             additions: self.additions,
             deletions: self.deletions,
             changed_files: self.changed_files,
@@ -235,6 +239,7 @@ impl OriginPull {
                 .unwrap_or_default(),
             author: self.author(),
             created_at: self.created_at.clone(),
+            updated_at: self.updated_at.clone(),
             additions: self.additions,
             deletions: self.deletions,
             changed_files: self.changed_files.max(u64_from_usize(files.len())),
@@ -310,65 +315,6 @@ pub(super) struct OriginCommentList {
     /// of silently yielding [].
     #[serde(alias = "discussionComments")]
     pub(super) comments: Vec<OriginComment>,
-}
-
-#[derive(Debug, Deserialize)]
-pub(super) struct OriginCommit {
-    #[serde(default)]
-    sha: String,
-    #[serde(default)]
-    commit: Option<OriginCommitBody>,
-}
-
-#[derive(Debug, Deserialize)]
-struct OriginCommitBody {
-    #[serde(default)]
-    message: String,
-    #[serde(default)]
-    author: Option<OriginCommitAuthor>,
-}
-
-#[derive(Debug, Deserialize)]
-struct OriginCommitAuthor {
-    #[serde(default)]
-    name: String,
-    #[serde(default)]
-    email: String,
-    #[serde(default)]
-    date: String,
-}
-
-impl OriginCommit {
-    pub(super) fn into_commit(self) -> PrCommit {
-        let body = self.commit.unwrap_or(OriginCommitBody {
-            message: String::new(),
-            author: None,
-        });
-        let headline = body.message.lines().next().unwrap_or("").to_string();
-        let author = body.author.unwrap_or(OriginCommitAuthor {
-            name: String::new(),
-            email: String::new(),
-            date: String::new(),
-        });
-        PrCommit {
-            oid: self.sha,
-            headline,
-            authored_date: author.date,
-            author_name: author.name,
-            author_login: author.email,
-            verified: false,
-        }
-    }
-}
-
-#[derive(Debug, Deserialize)]
-pub(super) struct OriginCommitList {
-    /// Origin's REST commits endpoint is `{ "commits": [...] }`. No default:
-    /// a missing field must fail so we don't silently yield [].
-    #[serde(alias = "commitList")]
-    pub(super) commits: Vec<OriginCommit>,
-    #[serde(default)]
-    pub(super) truncated: bool,
 }
 
 /// Parse an Origin list that arrives either wrapped (`W`, e.g.

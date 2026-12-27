@@ -72,6 +72,8 @@ pub struct GiteaPullRequest {
     #[serde(default)]
     pub created_at: Option<String>,
     #[serde(default)]
+    pub updated_at: Option<String>,
+    #[serde(default)]
     pub comments: u64,
     #[serde(default)]
     pub additions: Option<u64>,
@@ -139,6 +141,7 @@ impl GiteaPullRequest {
                 name: String::new(),
             }),
             created_at: self.created_at.unwrap_or_default(),
+            updated_at: self.updated_at.unwrap_or_default(),
             additions: self.additions.unwrap_or(0),
             deletions: self.deletions.unwrap_or(0),
             changed_files: self.changed_files.unwrap_or(0),
@@ -180,6 +183,7 @@ impl GiteaPullRequest {
                 name: String::new(),
             }),
             created_at: self.created_at.unwrap_or_default(),
+            updated_at: self.updated_at.unwrap_or_default(),
             additions: self.additions.unwrap_or(additions),
             deletions: self.deletions.unwrap_or(deletions),
             changed_files,

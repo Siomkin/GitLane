@@ -23,6 +23,7 @@ function makeSummary(over: Partial<PullRequestSummary> = {}): PullRequestSummary
     baseRef: "main",
     author: { login: "alexsmith", name: "Alex Smith" },
     createdAt: ISO,
+    updatedAt: "2026-01-01T00:00:00Z",
     additions: 3,
     deletions: 2,
     changedFiles: 4,

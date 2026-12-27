@@ -93,6 +93,7 @@ const prSummary = (number: number, over: Partial<PullRequestSummary> = {}): Pull
   baseRef: "main",
   author: { login: "alex", name: "Alex" },
   createdAt: "2026-01-01T00:00:00Z",
+  updatedAt: "2026-01-01T00:00:00Z",
   additions: 1,
   deletions: 0,
   changedFiles: 1,

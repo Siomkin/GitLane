@@ -7,7 +7,7 @@
 // *policy* — which PRs are stale.
 
 import type { PrStack } from "@/lib/api";
-import type { PrSummary } from "@/lib/prs";
+import { PR_STATE, type PrSummary } from "@/lib/prs";
 import {
   evictPrResources,
   omitMany,
@@ -60,12 +60,11 @@ export function knownPrNums(s: PrCacheSlice): number[] {
 // A cached detail is stale if its PR vanished from the refreshed list or any
 // summary-level field changed: state/rawState/draft (header Open/Merge controls
 // and the raw label of an unrecognised state), title/
-// base/branch (header), additions/deletions/changedFiles (new commits pushed —
-// the Diff/Commits tabs would otherwise stay stale, even if net +/- is equal but
-// files moved), or a definitive mergeable verdict (a base advance flipping
-// Merge↔Conflicts). All are returned by both `gh pr list` and `gh pr view`, so an
-// unchanged PR never falsely invalidates. `cached` is the cached detail
-// (`PrDetail`) or the previous list summary — both carry every compared field.
+// base/branch (header), headOid or additions/deletions/changedFiles (new commits
+// pushed — the Diff/Commits tabs would otherwise stay stale), or a definitive
+// mergeable verdict (a base advance flipping Merge↔Conflicts). `cached` is the
+// cached detail (`PrDetail`) or the previous list summary — both carry every
+// compared field.
 export function detailMatchesSummary(cached: PrSummary, summary: PrSummary): boolean {
   // Mergeability is compared only when the list reports a definitive verdict —
   // `gh pr list` returns "UNKNOWN" (or "") until GitHub computes it, so an
@@ -73,6 +72,18 @@ export function detailMatchesSummary(cached: PrSummary, summary: PrSummary): boo
   const mergeableChanged =
     (summary.mergeable === "MERGEABLE" || summary.mergeable === "CONFLICTING") &&
     summary.mergeable !== cached.mergeable;
+  // GitLab, Bitbucket and Gitea lists omit diff stats, which arrive as 0.
+  const statsChanged =
+    summary.changedFiles !== 0 &&
+    (cached.add !== summary.add ||
+      cached.del !== summary.del ||
+      cached.changedFiles !== summary.changedFiles);
+  // Prefix match: a head may be abbreviated, or "" when unknown. Open PRs only: once
+  // merged, Gitea's detail follows the source branch while its list keeps the PR head.
+  const headChanged =
+    summary.state === PR_STATE.Open &&
+    !cached.headOid.startsWith(summary.headOid) &&
+    !summary.headOid.startsWith(cached.headOid);
   return (
     cached.state === summary.state &&
     cached.rawState === summary.rawState &&
@@ -80,11 +91,21 @@ export function detailMatchesSummary(cached: PrSummary, summary: PrSummary): boo
     cached.title === summary.title &&
     cached.base === summary.base &&
     cached.branch === summary.branch &&
-    cached.add === summary.add &&
-    cached.del === summary.del &&
-    cached.changedFiles === summary.changedFiles &&
+    !statsChanged &&
+    !headChanged &&
     !mergeableChanged
   );
+}
+
+/** Whether the list reports newer activity than the cached detail: a review or a
+ * comment, which `detailMatchesSummary` can't see. Such a PR is reloaded in place
+ * rather than evicted, so the open panel keeps its content meanwhile. A missing
+ * timestamp parses to NaN and compares false. */
+export function detailBehindList(s: PrCacheSlice, num: number): boolean {
+  const cached = s.prResources.detail.data[num];
+  const listed = s.pullRequests.find((p) => p.num === num);
+  if (!cached || !listed) return false;
+  return Date.parse(cached.updatedAt) < Date.parse(listed.updatedAt);
 }
 
 // On a non-force list refresh, evict every per-PR resource (detail, diff,

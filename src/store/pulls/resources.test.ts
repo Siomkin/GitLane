@@ -86,6 +86,7 @@ const prSummary = (number: number, over: Partial<PullRequestSummary> = {}): Pull
   baseRef: "main",
   author: { login: "alex", name: "Alex" },
   createdAt: "2026-01-01T00:00:00Z",
+  updatedAt: "2026-01-01T00:00:00Z",
   additions: 1,
   deletions: 0,
   changedFiles: 1,
@@ -794,5 +795,109 @@ describe("per-PR resource staleness (one rule, five resources)", () => {
     invokeMock.mockResolvedValueOnce(r.response);
     await r.load(true);
     expect(r.cached()).toBeDefined();
+  });
+});
+
+describe("reload on newer activity (a review or comment changes nothing else)", () => {
+  const LATER = "2026-01-02T00:00:00Z";
+  const detailResponse = (over: Partial<PullRequestSummary> = {}, commentCount = 0) => ({
+    ...prSummary(7, over),
+    body: "",
+    comments: commentCount,
+    files: [],
+    commentList: [],
+    reviewers: [],
+    reviews: [],
+    assignees: [],
+    labels: [],
+    milestone: null,
+    commits: [],
+  });
+  const oldThreads = { threads: [], truncated: false };
+  const newThreads = { threads: [], truncated: true };
+  const calls = (command: string) =>
+    invokeMock.mock.calls.filter(([name]) => name === command).length;
+  /** What the list poll and then the open panel do, in order. */
+  const pollThenLoad = async () => {
+    await usePulls.getState().loadPullRequests(false, true);
+    await usePulls.getState().loadPrDetail(7);
+  };
+
+  let listed: PullRequestSummary;
+  let detail: () => Promise<unknown>;
+  let threads: () => Promise<unknown>;
+
+  beforeEach(() => {
+    listed = prSummary(7, { headOid: "abc", updatedAt: LATER });
+    detail = () => Promise.resolve(detailResponse({ headOid: "abc", updatedAt: LATER }, 1));
+    threads = () => Promise.resolve(newThreads);
+    invokeMock.mockImplementation((command: string) => {
+      if (command === "list_pull_requests") return Promise.resolve([listed]);
+      if (command === "pull_request_detail") return detail();
+      if (command === "pull_request_review_threads") return threads();
+      return Promise.reject(new Error(`unexpected ${command}`));
+    });
+    const cached = prDetail(prSummary(7, { headOid: "abc" }));
+    usePulls.setState({ pullRequests: [cached] });
+    seedPrResource(PR_RESOURCE.Detail, { data: { 7: cached } });
+    seedPrResource(PR_RESOURCE.Threads, { data: { 7: oldThreads } });
+  });
+
+  it("reloads the detail and threads once, keeping the old ones on screen meanwhile", async () => {
+    const pending = deferred<unknown>();
+    detail = () => pending.promise;
+
+    await usePulls.getState().loadPullRequests(false, true);
+    const load = usePulls.getState().loadPrDetail(7);
+    // Still cached while the reload is in flight: evicting would show the skeleton.
+    expect(usePulls.getState().prResources.detail.data[7]?.comments).toBe(0);
+    expect(usePulls.getState().prResources.threads.data[7]).toBeDefined();
+
+    pending.resolve(detailResponse({ headOid: "abc", updatedAt: LATER }, 1));
+    await load;
+    expect(usePulls.getState().prResources.detail.data[7]?.comments).toBe(1);
+    expect(usePulls.getState().prResources.threads.data[7]?.truncated).toBe(true);
+
+    await pollThenLoad();
+    expect(calls("pull_request_detail")).toBe(1);
+    expect(calls("pull_request_review_threads")).toBe(1);
+  });
+
+  it.each([
+    ["has not moved", "2026-01-01T00:00:00Z"],
+    ["is older than the detail's", "2025-12-31T00:00:00Z"],
+    ["is not reported by the forge", ""],
+  ])("does not reload when the list's timestamp %s", async (_, updatedAt) => {
+    listed = prSummary(7, { headOid: "abc", updatedAt });
+    await pollThenLoad();
+    expect(calls("pull_request_detail")).toBe(0);
+    expect(calls("pull_request_review_threads")).toBe(0);
+  });
+
+  it("retries threads on the next pass when their reload failed", async () => {
+    threads = () => Promise.reject(new Error("offline"));
+    await pollThenLoad();
+    expect(usePulls.getState().prResources.threads.data[7]).toEqual(oldThreads);
+
+    threads = () => Promise.resolve(newThreads);
+    await usePulls.getState().loadPrThreads(7);
+    expect(usePulls.getState().prResources.threads.data[7]).toEqual(newThreads);
+  });
+
+  it.each([
+    ["keeps", "the head is the same", "abc", true],
+    ["drops", "the head moved", "def", false],
+  ])("%s the full commit list when %s", async (_verb, _when, headOid, kept) => {
+    const full = [{ oid: "c0", verified: true }] as PrDetail["commits"];
+    const cached = { ...prDetail(prSummary(7, { headOid: "abc" })), commits: full };
+    seedPrResource(PR_RESOURCE.Detail, { data: { 7: cached } });
+    seedPrResource(PR_RESOURCE.Commits, { data: { 7: { truncated: false } } });
+    detail = () => Promise.resolve(detailResponse({ headOid, updatedAt: LATER }));
+
+    await pollThenLoad();
+
+    const { detail: details, commits } = usePulls.getState().prResources;
+    expect(details.data[7]?.commits).toEqual(kept ? full : []);
+    expect(7 in commits.data).toBe(kept);
   });
 });

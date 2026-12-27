@@ -33,6 +33,7 @@ const pr = (num: number, over: Partial<PrDetail> = {}): PrDetail =>
     draft: false,
     title: `PR ${num}`,
     branch: `feat/${num}`,
+    headOid: "abc123def456",
     base: "latest",
     add: 1,
     del: 1,
@@ -125,9 +126,29 @@ describe("detailMatchesSummary", () => {
       { add: 9 },
       { del: 9 },
       { changedFiles: 9 },
+      { headOid: "fff999" },
     ] as Partial<PrSummary>[]) {
       expect(detailMatchesSummary(pr(1), pr(1, change))).toBe(false);
     }
+  });
+
+  // GitLab, Bitbucket and Gitea lists carry no diff stats, so they read as 0.
+  const noStats = { add: 0, del: 0, changedFiles: 0 };
+
+  it("does not read stats missing from the list as a change", () => {
+    expect(detailMatchesSummary(pr(1), pr(1, noStats))).toBe(true);
+  });
+
+  it("notices new commits by head when the list has no stats", () => {
+    expect(detailMatchesSummary(pr(1), pr(1, { ...noStats, headOid: "fff999" }))).toBe(false);
+  });
+
+  it("ignores an abbreviated or unknown head, and a head that moved after the merge", () => {
+    expect(detailMatchesSummary(pr(1), pr(1, { headOid: "abc123" }))).toBe(true);
+    expect(detailMatchesSummary(pr(1, { headOid: "abc123" }), pr(1))).toBe(true);
+    expect(detailMatchesSummary(pr(1), pr(1, { headOid: "" }))).toBe(true);
+    const merged = pr(1, { state: "merged" });
+    expect(detailMatchesSummary(merged, { ...merged, headOid: "fff999" })).toBe(true);
   });
 
   it("flags a move between two unrecognised forge states", () => {
@@ -152,6 +173,8 @@ describe("pruneStalePrCaches", () => {
       prResources: resources({ detail: { data: { 1: pr(1) } } }),
     });
     expect(pruneStalePrCaches(s, [pr(1)])).toEqual({});
+    // A list without diff stats must not evict the open PR on every poll.
+    expect(pruneStalePrCaches(s, [pr(1, { add: 0, del: 0, changedFiles: 0 })])).toEqual({});
   });
 
   it("evicts every resource and bumps the version for a PR that left the list", () => {

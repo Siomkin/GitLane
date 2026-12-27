@@ -33,6 +33,8 @@ pub(in crate::git::forge) struct GhPrSummary {
     pub(in crate::git::forge) base_ref_name: String,
     pub(in crate::git::forge) author: GhAuthor,
     pub(in crate::git::forge) created_at: String,
+    #[serde(default)]
+    pub(in crate::git::forge) updated_at: String,
     pub(in crate::git::forge) additions: u64,
     pub(in crate::git::forge) deletions: u64,
     pub(in crate::git::forge) changed_files: u64,
@@ -231,6 +233,8 @@ pub(in crate::git::forge) struct GhPrDetail {
     pub(in crate::git::forge) base_ref_name: String,
     pub(in crate::git::forge) author: GhAuthor,
     pub(in crate::git::forge) created_at: String,
+    #[serde(default)]
+    pub(in crate::git::forge) updated_at: String,
     pub(in crate::git::forge) additions: u64,
     pub(in crate::git::forge) deletions: u64,
     pub(in crate::git::forge) changed_files: u64,

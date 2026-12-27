@@ -33,6 +33,7 @@ function openPr(over: Partial<PrDetail> = {}): PrDetail {
     base: "develop",
     author,
     age: "2h",
+    updatedAt: "2026-01-01T00:00:00Z",
     add: 10,
     del: 2,
     changedFiles: 0,

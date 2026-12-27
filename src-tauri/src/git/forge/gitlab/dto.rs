@@ -93,6 +93,8 @@ pub struct GitlabMr {
     #[serde(default)]
     pub created_at: String,
     #[serde(default)]
+    pub updated_at: String,
+    #[serde(default)]
     pub draft: bool,
     /// Legacy draft flag on older GitLab; folded into [`GitlabMr::is_draft`].
     #[serde(default)]
@@ -148,6 +150,7 @@ impl GitlabMr {
             base_ref: self.target_branch.clone(),
             author: self.author_or_default(),
             created_at: self.created_at.clone(),
+            updated_at: self.updated_at.clone(),
             is_draft: self.is_draft(),
             url: self.web_url.clone(),
             additions: 0,
@@ -179,6 +182,7 @@ impl GitlabMr {
             base_ref: self.target_branch.clone(),
             author: self.author_or_default(),
             created_at: self.created_at.clone(),
+            updated_at: self.updated_at.clone(),
             is_draft: self.is_draft(),
             url: self.web_url.clone(),
             additions,

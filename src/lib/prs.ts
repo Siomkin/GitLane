@@ -104,6 +104,9 @@ export interface PrSummary {
   base: string;
   author: PrAuthor;
   age: string;
+  /** ISO-8601 time of the last activity (reviews and comments included), "" when
+   * unknown. Tells a cached detail that newer activity exists. */
+  updatedAt: string;
   add: number;
   del: number;
   /** Changed-file count (both list and detail report it). The Diff badge
@@ -282,6 +285,7 @@ export function summaryToPr(s: PullRequestSummary): PrSummary {
     base: s.baseRef,
     author: uiAuthor(s.author),
     age: relativeAge(s.createdAt),
+    updatedAt: s.updatedAt,
     add: s.additions,
     del: s.deletions,
     changedFiles: s.changedFiles,

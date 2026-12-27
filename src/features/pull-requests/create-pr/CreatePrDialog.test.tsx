@@ -682,6 +682,7 @@ describe("CreatePrDialog stack targeting", () => {
       baseRef: "develop",
       author: { login: "octocat", name: "Octo Cat" },
       createdAt: new Date().toISOString(),
+      updatedAt: "2026-01-01T00:00:00Z",
       additions: 1,
       deletions: 0,
       changedFiles: 1,
