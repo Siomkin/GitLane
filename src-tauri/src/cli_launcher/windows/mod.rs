@@ -118,6 +118,11 @@ pub(super) fn install() -> Result<CliLauncherStatus, String> {
 }
 
 #[cfg(target_os = "windows")]
+pub(super) fn refresh() -> Result<(), String> {
+    refresh_with(&WindowsPaths::resolve()?, &registry::Win32Env)
+}
+
+#[cfg(target_os = "windows")]
 pub(super) fn uninstall() -> Result<CliLauncherStatus, String> {
     let paths = WindowsPaths::resolve()?;
     uninstall_with(&paths, &registry::Win32Env)
@@ -178,6 +183,18 @@ fn install_with(paths: &WindowsPaths, env: &dyn WindowsEnv) -> Result<CliLaunche
     }
 
     inspect_status(paths, env)
+}
+
+/// Installing adds a missing user `PATH` entry, so skip a launcher whose entry the
+/// user removed. `on_path` cannot tell: it also accepts this process's older `PATH`.
+fn refresh_with(paths: &WindowsPaths, env: &dyn WindowsEnv) -> Result<(), String> {
+    let user_path = env.read_user_path()?.value;
+    if inspect_status(paths, env)?.can_refresh()
+        && windows_path_contains_dir(&user_path, &paths.bin_dir.to_string_lossy())
+    {
+        install_with(paths, env)?;
+    }
+    Ok(())
 }
 
 fn write_file_atomic(parent: &Path, target: &Path, bytes: &[u8]) -> Result<(), String> {

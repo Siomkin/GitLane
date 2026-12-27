@@ -56,6 +56,14 @@ pub struct CliLauncherStatus {
     pub shadowed_by: Option<String>,
 }
 
+impl CliLauncherStatus {
+    /// Whether only the launcher's contents are outdated, so rewriting it changes
+    /// nothing the user chose. One that starts another copy of GitLane stays as is.
+    fn can_refresh(&self) -> bool {
+        self.state == CliLauncherState::NeedsUpdate && self.usable
+    }
+}
+
 fn with_launcher_lock<T>(op: impl FnOnce() -> T) -> T {
     let _guard = LAUNCHER_LOCK.lock().expect("cli_launcher lock poisoned");
     op()
@@ -83,6 +91,16 @@ fn install_unlocked() -> Result<CliLauncherStatus, String> {
     }
 }
 
+fn refresh_unlocked() -> Result<(), String> {
+    #[cfg(unix)]
+    if unix::status()?.can_refresh() {
+        unix::install()?;
+    }
+    #[cfg(target_os = "windows")]
+    windows::refresh()?;
+    Ok(())
+}
+
 fn uninstall_unlocked() -> Result<CliLauncherStatus, String> {
     #[cfg(unix)]
     {
@@ -102,6 +120,15 @@ pub fn status() -> Result<CliLauncherStatus, String> {
 /// Install or update the GitLane-owned CLI launcher under the shared lock.
 pub fn install() -> Result<CliLauncherStatus, String> {
     with_launcher_lock(install_unlocked)
+}
+
+/// Rewrite an installed launcher that an earlier version wrote, so an app update
+/// does not leave the user an Update button to press. After a failure that button
+/// stays in Settings.
+pub fn refresh_outdated() {
+    if let Err(error) = with_launcher_lock(refresh_unlocked) {
+        crate::log::warn!("could not refresh the gitlane launcher: {error}");
+    }
 }
 
 /// Remove the GitLane-owned CLI launcher (refusing to delete unmanaged files)
