@@ -449,7 +449,7 @@ describe("commitDiffRoute — range view", () => {
   it("routes a two-commit pick in range mode to the accumulated range", () => {
     expect(commitDiffRoute({ ...base, graph: rangeGraph, selectionView: "range" })).toEqual({
       kind: COMMIT_DIFF_ROUTE.Range,
-      base: "c0",
+      base: "c1",
       head: "c3",
     });
   });
@@ -462,13 +462,13 @@ describe("commitDiffRoute — range view", () => {
         graph: rangeGraph,
         selectionView: "range",
       }),
-    ).toEqual({ kind: COMMIT_DIFF_ROUTE.Range, base: "c0", head: "c3" });
+    ).toEqual({ kind: COMMIT_DIFF_ROUTE.Range, base: "c1", head: "c3" });
   });
 
   it("swapped flips base and head (display direction only)", () => {
     expect(
       commitDiffRoute({ ...base, graph: rangeGraph, selectionView: "range", rangeSwapped: true }),
-    ).toEqual({ kind: COMMIT_DIFF_ROUTE.Range, base: "c3", head: "c0" });
+    ).toEqual({ kind: COMMIT_DIFF_ROUTE.Range, base: "c3", head: "c1" });
   });
 
   it("three picks stay merged even when Range is the saved choice", () => {
@@ -483,8 +483,8 @@ describe("commitDiffRoute — range view", () => {
   });
 
   it("a Shift pick that catches another lane's commit stays merged (#881)", () => {
-    // `x` sits between the rows of a → b → c but is not on their line. As a
-    // range this pick used to start at `a` itself and lose a's own change.
+    // `x` sits between the rows of a → b → c but is not on their line, so a
+    // range from `a` to `c` would leave it out.
     const [row] = rangeGraph.commits;
     const lanes: RepoGraph = {
       ...rangeGraph,
@@ -502,7 +502,7 @@ describe("commitDiffRoute — range view", () => {
       kind: COMMIT_DIFF_ROUTE.Selection,
       commits: ["c", "b", "x", "a"],
     });
-    expect(route(["a", "c"])).toEqual({ kind: COMMIT_DIFF_ROUTE.Range, base: "p", head: "c" });
+    expect(route(["a", "c"])).toEqual({ kind: COMMIT_DIFF_ROUTE.Range, base: "a", head: "c" });
   });
 
   it("without the view knobs it stays the merged selection (pre-range callers)", () => {
@@ -561,7 +561,7 @@ describe("commitDiffRoute — range view", () => {
         selectionView: "range",
         rangeSwapped: true,
       }),
-    ).toEqual({ kind: COMMIT_DIFF_ROUTE.Range, base: "c3", head: "c0" });
+    ).toEqual({ kind: COMMIT_DIFF_ROUTE.Range, base: "c3", head: "c1" });
   });
 });
 

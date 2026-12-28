@@ -37,9 +37,9 @@ const rowOf = (commit: CommitNode): RangeEndpointRow => ({
 });
 
 /** Header endpoints for the current display direction. `base`/`head` are the
- * route's diff endpoints; the resolved range's own endpoints are picks, so
- * matching against them recovers the flip state (a swap exchanges the route's
- * base and head, and with it the displayed order). */
+ * route's diff endpoints; matching them against the resolved range recovers the
+ * flip state (a swap exchanges the route's base and head, and with it the
+ * displayed order). */
 export function rangeDisplay(
   graph: RepoGraph | null,
   ids: string[],
@@ -99,8 +99,8 @@ export function rangeCommitRows(
 /** Count how many unique selected commits belong to the range's commit set.
  *
  *  Subtracting `selectedCommits.length` blindly undercounts unselected commits
- *  whenever a selected commit sits outside that set (e.g. a selected root
- *  commit that acts as `base`). */
+ *  whenever a selected commit sits outside that set (e.g. the older of two
+ *  picks on one line, which is the diff's baseline). */
 export function selectedCommitsInRange(
   graph: RepoGraph | null,
   ids: string[],

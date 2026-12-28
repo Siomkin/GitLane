@@ -646,7 +646,7 @@ describe("repo store — selection view mode (#692)", () => {
       return defaultInvoke(cmd);
     });
     const reads = () => invokeMock.mock.calls.filter(([cmd]) => cmd === "compare_refs").length;
-    useRepo.setState({ selectedCommit: "c3", selectedCommits: ["c3", "c2"] });
+    useRepo.setState({ selectedCommit: "c3", selectedCommits: ["c3", "c1"] });
     await useRepo.getState().fetchRangeFiles("c1", "c3");
     expect(useRepo.getState().rangeFiles?.error).toContain("connection lost");
 

@@ -33,7 +33,7 @@ pub fn diff_patch(
         }
         (Some(base), Some(head)) => {
             let (base, head) = (tree_for(&repo, base)?, tree_for(&repo, head)?);
-            repo.diff_tree_to_tree(base.as_ref(), head.as_ref(), None)?
+            repo.diff_tree_to_tree(Some(&base), Some(&head), None)?
         }
         (Some(base), None) => {
             let base = tree_for(&repo, base)?;
@@ -42,7 +42,7 @@ pub fn diff_patch(
                 .include_untracked(true)
                 .recurse_untracked_dirs(true)
                 .show_untracked_content(true);
-            repo.diff_tree_to_workdir_with_index(base.as_ref(), Some(&mut opts))?
+            repo.diff_tree_to_workdir_with_index(Some(&base), Some(&mut opts))?
         }
         (None, None) => return Err(git2::Error::from_str("diff_patch needs a base or a head")),
     };

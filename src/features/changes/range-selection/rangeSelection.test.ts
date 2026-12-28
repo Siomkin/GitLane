@@ -38,21 +38,21 @@ const graph: RepoGraph = {
 
 describe("rangeDisplay", () => {
   it("shows oldest on the left for the natural direction", () => {
-    const display = rangeDisplay(graph, ["c2", "c1"], "c0", "c2");
+    const display = rangeDisplay(graph, ["c2", "c1"], "c1", "c2");
     expect(display.swapped).toBe(false);
     expect(display.left).toMatchObject({ id: "c1", shortId: "aaa111", summary: "older commit" });
     expect(display.right).toMatchObject({ id: "c2", shortId: "bbb222" });
   });
 
   it("flips the endpoints when the route is swapped", () => {
-    const display = rangeDisplay(graph, ["c2", "c1"], "c2", "c0");
+    const display = rangeDisplay(graph, ["c2", "c1"], "c2", "c1");
     expect(display.swapped).toBe(true);
     expect(display.left).toMatchObject({ id: "c2" });
     expect(display.right).toMatchObject({ id: "c1" });
   });
 
   it("degrades to null rows when the graph can't resolve the picks", () => {
-    const display = rangeDisplay(null, ["c2", "c1"], "c0", "c2");
+    const display = rangeDisplay(null, ["c2", "c1"], "c1", "c2");
     expect(display.swapped).toBe(false);
     expect(display.left).toBeNull();
     expect(display.right).toBeNull();
@@ -75,7 +75,7 @@ describe("rangeDisclosure", () => {
 });
 
 describe("selectedCommitsInRange", () => {
-  it("counts a selected root commit in both directions", () => {
+  it("leaves the older pick, the baseline, out of the count in both directions", () => {
     const rootGraph: RepoGraph = {
       ...graph,
       commits: [
@@ -87,9 +87,9 @@ describe("selectedCommitsInRange", () => {
     const { base, head } = rangeEndpoints(rootGraph, ["tip", "root"])!;
     const forward = selectedCommitsInRange(rootGraph, ["tip", "root"], base, head);
     const swapped = selectedCommitsInRange(rootGraph, ["tip", "root"], head, base);
-    expect(forward).toBe(2);
-    expect(swapped).toBe(2);
-    expect(rangeDisclosure(3, forward)).toEqual({ count: 3, extra: 1 });
+    expect(forward).toBe(1);
+    expect(swapped).toBe(1);
+    expect(rangeDisclosure(2, forward)).toEqual({ count: 2, extra: 1 });
   });
 
   it("counts selected commits on both sides of a divergent range in both directions", () => {
@@ -150,10 +150,10 @@ describe("rangeCommitRows", () => {
     expect(ids(lanes, "p2", "q2")).toEqual(["q2", "p2", "q1", "p1"]);
   });
 
-  it("lists a picked root commit", () => {
+  it("leaves the older pick, the baseline, out of the list (#889)", () => {
     const linear = graphOf([["tip", "middle"], ["middle", "root"], ["root"]]);
     const { base, head } = rangeEndpoints(linear, ["root", "tip"])!;
-    expect(ids(linear, base, head)).toEqual(["tip", "middle", "root"]);
+    expect(ids(linear, base, head)).toEqual(["tip", "middle"]);
   });
 
   it("keeps to loaded commits when the base is outside the window", () => {

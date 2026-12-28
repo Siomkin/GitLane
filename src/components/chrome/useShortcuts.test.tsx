@@ -181,8 +181,7 @@ describe("global shortcuts", () => {
   });
 
   it("reviews the displayed range on mod+Enter for a two-commit range selection (#692)", () => {
-    // Non-root older pick (`parents: ["baseParent"]`): diff base is `baseParent`,
-    // while the title displays the picked endpoints `olderab…newerab`, not the parent SHA.
+    // The diff base is the older pick itself, not its parent (#889).
     useUi.setState({ selectionView: "range" });
     useRepo.setState({
       wipSelected: false,
@@ -244,7 +243,7 @@ describe("global shortcuts", () => {
 
     expect(useUi.getState().stackedReview).toMatchObject({
       kind: "range",
-      base: "baseParent",
+      base: "older",
       head: "newer",
       title: "olderab…newerab",
     });
