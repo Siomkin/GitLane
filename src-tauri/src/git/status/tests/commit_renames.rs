@@ -281,64 +281,83 @@ fn a_stash_keeps_the_new_file_at_a_moved_files_old_path() {
     let _ = fs::remove_dir_all(&dir);
 }
 
-#[test]
-fn above_the_pair_limit_only_unchanged_moves_are_paired() {
-    // One deletion more than the limit allows for these additions.
-    const ADDED: usize = 1_000;
-    let deleted = MAX_RENAME_PAIRS / ADDED + 1;
-    let dir = git_temp("rename-limit");
-    let repo = Repository::init(&dir).unwrap();
-    let edited = BASE.replace("five\n", "5\n");
-    let commit_tree = |files: Vec<(String, String)>| {
-        let mut tree = repo.treebuilder(None).unwrap();
-        for (name, text) in files {
-            let blob = repo.blob(text.as_bytes()).unwrap();
-            tree.insert(name, blob, 0o100_644).unwrap();
-        }
-        let tree = repo.find_tree(tree.write().unwrap()).unwrap();
-        let sig = Signature::now("Bench", "bench@example.test").unwrap();
-        let parent = repo.head().ok().and_then(|h| h.peel_to_commit().ok());
-        let parents: Vec<&git2::Commit<'_>> = parent.iter().collect();
-        repo.commit(Some("HEAD"), &sig, &sig, "tree", &tree, &parents)
-            .unwrap()
-            .to_string()
-    };
-    let filler = |side: &str, count: usize| {
-        let side = side.to_string();
-        (0..count).map(move |n| (format!("{side}-{n:04}"), format!("{side} {n}\n")))
-    };
-    let own = |names: [&str; 2], texts: [&str; 2]| {
-        names
-            .map(str::to_string)
-            .into_iter()
-            .zip(texts.map(str::to_string))
-            .collect::<Vec<_>>()
-    };
-    let upper = BASE.to_uppercase();
-    let mut before = own(["a-edited", "a-pure"], [BASE, &upper]);
-    before.extend(filler("old", deleted - 2));
-    let mut after = own(["b-edited", "b-pure"], [&edited, &upper]);
-    after.extend(filler("new", ADDED - 2));
-    let base = commit_tree(before);
-    let head = commit_tree(after);
-    let path = dir.to_str().unwrap();
+/// Commit exactly `files` (name, text), without going through a worktree.
+fn commit_tree(repo: &Repository, files: &[(String, String)]) -> String {
+    let mut tree = repo.treebuilder(None).unwrap();
+    for (name, text) in files {
+        let blob = repo.blob(text.as_bytes()).unwrap();
+        tree.insert(name, blob, 0o100_644).unwrap();
+    }
+    let tree = repo.find_tree(tree.write().unwrap()).unwrap();
+    let sig = Signature::now("Bench", "bench@example.test").unwrap();
+    let parent = repo.head().ok().and_then(|h| h.peel_to_commit().ok());
+    let parents: Vec<&git2::Commit<'_>> = parent.iter().collect();
+    repo.commit(Some("HEAD"), &sig, &sig, "tree", &tree, &parents)
+        .unwrap()
+        .to_string()
+}
 
-    let commit = commit_files(path, &head).unwrap();
-    let compare = compare_refs(path, &base, Some(&head)).unwrap().files;
+/// `named` plus `count` unrelated one-line files called `<side>-<n>`.
+fn with_filler(named: &[(&str, &str)], side: &str, count: usize) -> Vec<(String, String)> {
+    let named = named.iter().map(|&(n, t)| (n.to_string(), t.to_string()));
+    let filler = (0..count).map(|n| (format!("{side}-{n:04}"), format!("{side} {n}\n")));
+    named.chain(filler).collect()
+}
+
+/// The commit list, the compare list and both per-file diffs give each path `status`.
+fn assert_statuses(path: &str, base: &str, head: &str, expected: &[(&str, ChangeStatus)]) {
+    let commit = commit_files(path, head).unwrap();
+    let compare = compare_refs(path, base, Some(head)).unwrap().files;
     assert_eq!(format!("{commit:?}"), format!("{compare:?}"));
-    for (name, status) in [
-        ("b-pure", ChangeStatus::Renamed),
-        ("b-edited", ChangeStatus::Added),
-    ] {
+    for &(name, status) in expected {
         let row = commit.iter().find(|f| f.path == name).unwrap();
         assert_eq!(row.status, status, "{name}");
-        assert_eq!(commit_file(path, &head, name).status, status, "{name}");
-        assert_eq!(
-            compare_file(path, &base, &head, name).status,
-            status,
-            "{name}"
-        );
+        assert_eq!(commit_file(path, head, name).status, status, "{name}");
+        let compared = compare_file(path, base, head, name);
+        assert_eq!(compared.status, status, "{name}");
     }
+}
+
+// Both tests put a source after the 1,000th deletion, where libgit2's own
+// default limit stops looking.
+
+#[test]
+fn above_the_pair_limit_every_unchanged_move_is_paired_and_no_edited_one() {
+    const ADDED: usize = 1_000;
+    let dir = git_temp("rename-above-limit");
+    let repo = Repository::init(&dir).unwrap();
+    let upper = BASE.to_uppercase();
+    let edited = BASE.replace("five\n", "5\n");
+    let before = [("a-edited", BASE), ("a-pure", &upper), ("z-pure", "last\n")];
+    let after = [
+        ("b-edited", &*edited),
+        ("b-pure", &upper),
+        ("b-late", "last\n"),
+    ];
+    let deleted = MAX_RENAME_PAIRS / ADDED + 100;
+    let base = commit_tree(&repo, &with_filler(&before, "old", deleted));
+    let head = commit_tree(&repo, &with_filler(&after, "new", ADDED));
+
+    let expected = [
+        ("b-pure", ChangeStatus::Renamed),
+        ("b-late", ChangeStatus::Renamed),
+        ("b-edited", ChangeStatus::Added),
+    ];
+    assert_statuses(dir.to_str().unwrap(), &base, &head, &expected);
+
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn below_the_pair_limit_an_edited_move_is_paired_among_many_deletions() {
+    let dir = git_temp("rename-below-limit");
+    let repo = Repository::init(&dir).unwrap();
+    let edited = BASE.replace("five\n", "5\n");
+    let base = commit_tree(&repo, &with_filler(&[("z-edited", BASE)], "old", 1_100));
+    let head = commit_tree(&repo, &with_filler(&[("b-late", &edited)], "new", 2));
+
+    let expected = [("b-late", ChangeStatus::Renamed)];
+    assert_statuses(dir.to_str().unwrap(), &base, &head, &expected);
 
     let _ = fs::remove_dir_all(&dir);
 }

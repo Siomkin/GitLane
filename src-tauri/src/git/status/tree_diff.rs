@@ -71,6 +71,11 @@ fn paired_diff<'repo>(
         .count();
     let mut find = DiffFindOptions::new();
     find.exact_match_only(sources.saturating_mul(added) > MAX_RENAME_PAIRS);
+    // libgit2 otherwise tries only the first 1,000 sources (or `diff.renameLimit`)
+    // for each added file and leaves later moves out.
+    // shortcut: matching unchanged moves still visits every pair (1.8 s for 20,000
+    // moved files), pair them by blob id if larger commits need to open faster.
+    find.rename_limit(sources);
     diff.find_similar(Some(&mut find))?;
 
     let text = |path: Option<&Path>| path.map(|p| p.to_string_lossy().to_string());
