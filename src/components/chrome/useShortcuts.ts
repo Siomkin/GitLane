@@ -107,7 +107,7 @@ function reviewTarget() {
   if (route.kind === COMMIT_DIFF_ROUTE.Selection)
     return { kind: COMMIT_DIFF_ROUTE.Selection, commits: route.commits } as const;
   // The range view reviews what the panel shows (#692): the same range review
-  // surface as "review all →", titled with the picked endpoints (not base's parent).
+  // surface as "review all →", titled with the picked endpoints.
   if (route.kind === COMMIT_DIFF_ROUTE.Range) {
     const { left, right } = rangeDisplay(graph, state.selectedCommits, route.base, route.head);
     const leftShort = left?.shortId ?? route.base.slice(0, 7);

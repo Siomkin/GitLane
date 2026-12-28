@@ -53,23 +53,11 @@ describe("rangeEndpoints", () => {
     expect(oneWay).toMatchObject({ oldest: { id: "b" }, newest: { id: "d" } });
   });
 
-  it("diffs from the oldest pick's first parent, so its own change is included", () => {
-    // Compare-with… parity (#692): base is b's parent, not b's tree.
-    expect(rangeEndpoints(linear, ["d", "b"])).toMatchObject({ base: "a", head: "d" });
-  });
-
-  it("a root commit diffs from the empty tree, so its own change is included", () => {
-    expect(rangeEndpoints(linear, ["c", "a"])).toMatchObject({
-      oldest: { id: "a" },
-      base: "4b825dc642cb6eb9a060e54bf8d69288fbee4904",
-      head: "c",
-    });
-    // SHA-256 repositories have their own empty tree.
-    const [root, tip] = ["a".repeat(64), "b".repeat(64)];
-    const sha256 = graph([{ id: root }, { id: tip, parents: [root] }]);
-    expect(rangeEndpoints(sha256, [tip, root])?.base).toBe(
-      "6ef19b41225c5369f1c104d45d8d85efa9b057b53b14b4b9b939dd74decc5321",
-    );
+  it("diffs from the oldest pick itself, so its own change is left out (#889)", () => {
+    // The same as `git diff b d`; neighbours and a root commit are no exception.
+    expect(rangeEndpoints(linear, ["d", "b"])).toMatchObject({ base: "b", head: "d" });
+    expect(rangeEndpoints(linear, ["d", "c"])).toMatchObject({ base: "c", head: "d" });
+    expect(rangeEndpoints(linear, ["c", "a"])).toMatchObject({ base: "a", head: "c" });
   });
 
   it("follows ancestry over commit timestamps", () => {
@@ -95,7 +83,7 @@ describe("rangeEndpoints", () => {
     expect(rangeEndpoints(merged, ["m", "x"])).toMatchObject({
       oldest: { id: "x" },
       newest: { id: "m" },
-      base: "a",
+      base: "x",
       head: "m",
     });
   });
@@ -106,8 +94,7 @@ describe("rangeEndpoints", () => {
 
   it("falls back to commit time for picks on parallel lanes and diffs them directly", () => {
     // Two parallel branches sharing a common parent `m` — no ancestry between
-    // `p` and `q`. Base must be `p` itself (NOT `p`'s parent `m`, which would
-    // drop `p` from the diff completely!).
+    // `p` and `q`.
     const lanes = graph([
       { id: "m", timestamp: 5 },
       { id: "p", parents: ["m"], timestamp: 10 },
