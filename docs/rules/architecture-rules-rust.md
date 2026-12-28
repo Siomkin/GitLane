@@ -129,10 +129,12 @@ means changing it here too.
 | Merge dry run (`preview_merge_conflicts`) | 200 conflicted paths | `MAX_PREVIEW_FILES` | `git/write/merge_preview.rs` | first paths kept, `MergeConflictPreview.truncated`; the pill shows the count as a floor ("200+") |
 | Local merge history (`list_merge_history`) | 500 steps (default 120), 2 000 reflog entries scanned | `DEFAULT_MERGE_HISTORY_LIMIT`, `MAX_MERGE_HISTORY_LIMIT`, `MAX_MERGE_REFLOG_SCAN` | `git/read/merge_history.rs` | limit clamped; scan stops at cap, `MergeHistory.truncated` |
 
-Two bounds that are deliberately *not* in this table because they bound work rather than a
+Three bounds that are deliberately *not* in this table because they bound work rather than a
 response payload: the provider pagination page caps (`MAX_*_PAGES` under `git/forge/`,
-surfaced as `truncated` by `forge/pagination.rs`) and input-scan caps such as
-`MAX_GITATTRIBUTES_BYTES` (`git/status/advanced.rs`).
+surfaced as `truncated` by `forge/pagination.rs`), input-scan caps such as
+`MAX_GITATTRIBUTES_BYTES` (`git/status/advanced.rs`), and `MAX_RENAME_PAIRS`
+(`git/status/tree_diff.rs`: above 1 000 000 deleted × added files a committed diff pairs only
+unchanged moves; an edited move lists as a deletion plus an addition).
 
 ---
 

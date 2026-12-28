@@ -3,7 +3,7 @@
 //! side of a rename (whose source the pathspec filtered away, so nothing could
 //! pair) and a genuinely new file (whose content libgit2 doesn't reliably emit
 //! hunks for). Used as fallbacks by [`super::file_diff`]; the rename probe also
-//! backs the ref-to-ref compare view (`status::compare::compare_file_diff`).
+//! backs a ref compared with the working tree (`status::compare::compare_file_diff`).
 
 use crate::num::u64_from_usize;
 use std::io::Read;
@@ -18,7 +18,7 @@ use crate::git::status::diff::{apply_whitespace, delta_to_file};
 
 /// The diff of `file` as the new side of a rename within `compare`, or `None`
 /// when it isn't one. `compare` builds the comparison being rendered (HEAD→index,
-/// index→worktree, tree→tree, …) with the given options; `find` is the rename
+/// index→worktree, tree→worktree) with the given options; `find` is the rename
 /// detection its file list used, so list and pane agree (`None` = libgit2's
 /// defaults).
 ///

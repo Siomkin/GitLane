@@ -9,7 +9,7 @@ import {
 } from "@/lib/shortcuts";
 import { buildRows } from "@/lib/commitTree";
 import { FileRow } from "./FileRow";
-import { FileListView, type FileRowAction } from "./types";
+import { FileListView, pathRowHeight, type FileRowAction } from "./types";
 import { DirRow, TreeFileRow } from "./treeRows";
 import { useVirtualRows } from "@/hooks/useVirtualRows";
 
@@ -17,8 +17,6 @@ const FILE_LIST_NAV = shortcutById(ShortcutId.FileListNav);
 
 /** Tree rows are a fixed `h-[26px]`. */
 const TREE_ROW = 26;
-/** Path rows are `FileRow`'s h-[42px] / h-14, with no gap so highlights touch. */
-const pathRowHeight = (file: FileChange) => (file.advanced ? 56 : 42);
 
 /** A changed-files list in either flat **Path** mode (the shared `FileRow`) or
  * grouped **Tree** mode (directory headers via the shared `buildRows`). Shared by

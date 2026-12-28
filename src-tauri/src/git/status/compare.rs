@@ -1,9 +1,9 @@
 //! Two-endpoint comparison reads: branch/commit ranges and working-tree diffs.
 //!
-//! `head = Some(spec)` compares two commit-ishes (`base..head`); `head = None`
-//! compares `base` against the current working tree (index + worktree). Both
-//! reuse the shared diff helpers so the file list and per-file diffs match the
-//! rest of the review surfaces.
+//! `head = Some(spec)` compares two commit-ishes (`base..head`) through the range
+//! reads; `head = None` compares `base` against the current working tree (index +
+//! worktree). Both reuse the shared diff helpers so the file list and per-file
+//! diffs match the rest of the review surfaces.
 
 use git2::{DiffOptions, Oid, Repository};
 
@@ -14,31 +14,22 @@ use super::diff::{
     DiffLayout, DiffLimit, diffs_to_changes, diffs_to_files, literal_file_options,
     populate_new_line_count, render_with_layout,
 };
-use super::range::tree_for;
+use super::range::{diff_range, diff_range_file, tree_for};
 use super::working::renamed_diff;
 
 fn commit_oid(repo: &Repository, spec: &str) -> Result<Oid, git2::Error> {
     Ok(repo.revparse_single(spec)?.peel_to_commit()?.id())
 }
 
-/// Build the diff for `base..head`, where `head = None` means the working tree.
-fn build_diff<'a>(
+/// The diff of `base` against the working tree (index + worktree).
+fn worktree_diff<'a>(
     repo: &'a Repository,
     base: &str,
-    head: Option<&str>,
     opts: &mut DiffOptions,
 ) -> Result<git2::Diff<'a>, git2::Error> {
     let base_tree = tree_for(repo, base)?;
-    match head {
-        Some(head) => {
-            let head_tree = tree_for(repo, head)?;
-            repo.diff_tree_to_tree(Some(&base_tree), Some(&head_tree), Some(opts))
-        }
-        None => {
-            opts.update_index(false);
-            repo.diff_tree_to_workdir_with_index(Some(&base_tree), Some(opts))
-        }
-    }
+    opts.update_index(false);
+    repo.diff_tree_to_workdir_with_index(Some(&base_tree), Some(opts))
 }
 
 /// Changed files plus aggregate add/del and ahead/behind for a comparison.
@@ -48,10 +39,14 @@ pub fn compare_refs(
     head: Option<&str>,
 ) -> Result<CompareResult, git2::Error> {
     let repo = open(path)?;
-    let mut opts = DiffOptions::new();
-    let mut diff = build_diff(&repo, base, head, &mut opts)?;
-    diff.find_similar(None)?;
-    let files: Vec<FileChange> = diffs_to_changes(&diff)?;
+    let files: Vec<FileChange> = match head {
+        Some(head) => diff_range(path, base, head)?,
+        None => {
+            let mut diff = worktree_diff(&repo, base, &mut DiffOptions::new())?;
+            diff.find_similar(None)?;
+            diffs_to_changes(&diff)?
+        }
+    };
 
     let add = files.iter().map(|f| f.add).sum();
     let del = files.iter().map(|f| f.del).sum();
@@ -86,10 +81,13 @@ pub fn compare_file_diff(
     whitespace: DiffWhitespace,
     layout: DiffLayout,
 ) -> Result<FileDiff, git2::Error> {
+    if let Some(head) = head {
+        return diff_range_file(path, base, head, file, limit, whitespace, layout);
+    }
     let repo = open(path)?;
     let mut out = render_with_layout(layout, limit, |context_lines, line_limit| {
         let mut opts = literal_file_options(file, whitespace, context_lines)?;
-        let mut diff = build_diff(&repo, base, head, &mut opts)?;
+        let mut diff = worktree_diff(&repo, base, &mut opts)?;
         diff.find_similar(None)?;
 
         let mut files = diffs_to_files(&diff, line_limit, whitespace)?;
@@ -103,7 +101,7 @@ pub fn compare_file_diff(
             .as_ref()
             .is_none_or(|f| matches!(f.status, ChangeStatus::Added | ChangeStatus::Untracked));
         if looks_added {
-            let compare = |opts: &mut DiffOptions| build_diff(&repo, base, head, opts);
+            let compare = |opts: &mut DiffOptions| worktree_diff(&repo, base, opts);
             if let Ok(Some(renamed)) =
                 renamed_diff(file, line_limit, whitespace, context_lines, compare, None)
             {
@@ -117,6 +115,6 @@ pub fn compare_file_diff(
             ..Default::default()
         }))
     })?;
-    populate_new_line_count(&repo, &mut out, head.is_none());
+    populate_new_line_count(&repo, &mut out, true);
     Ok(out)
 }

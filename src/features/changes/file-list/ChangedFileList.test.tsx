@@ -22,6 +22,28 @@ const files = [
 ];
 
 describe("ChangedFileList", () => {
+  it.each([FileListView.Path, FileListView.Tree])("names a renamed file's old path in %s mode", (view) => {
+    const renamed = file("src/new.ts", { status: "R", previousPath: "lib/old.ts" });
+    const copied = file("src/copy.ts", { status: "C", previousPath: "lib/source.ts" });
+    render(<ChangedFileList files={[renamed, copied]} view={view} activePath={null} onSelect={() => {}} />);
+    // In the row button's own text, so a screen reader reads it with the file.
+    expect(screen.getByRole("button", { name: /new\.ts.*renamed from lib\/old\.ts/ })).toBeInTheDocument();
+    // A copy's source is still there: it was not renamed.
+    expect(screen.queryByText(/source\.ts/)).not.toBeInTheDocument();
+  });
+
+  it("makes room for the old path, so rows below do not overlap", () => {
+    const rows = [
+      file("a.ts"),
+      file("b.ts", { status: "R", previousPath: "old.ts" }),
+      file("c.ts", { status: "R", previousPath: "old-c.ts", advanced: { kind: "sparse", message: "Sparse" } }),
+    ];
+    render(<ChangedFileList files={rows} view={FileListView.Path} activePath={null} onSelect={() => {}} />);
+    const items = screen.getAllByRole("listitem");
+    expect(items.map((item) => item.style.height)).toEqual(["42px", "56px", "70px"]);
+    expect(items.map((item) => item.querySelector("button")?.style.height)).toEqual(["42px", "56px", "70px"]);
+  });
+
   it("path mode lists every file and fires onSelect with the path", async () => {
     const onSelect = vi.fn();
     const user = userEvent.setup();
@@ -54,6 +76,15 @@ describe("ChangedFileList", () => {
     expect(screen.queryByText("Foo.tsx")).not.toBeInTheDocument();
   });
 
+  it("keeps every folder open while a filter forces the tree open", async () => {
+    const user = userEvent.setup();
+    render(
+      <ChangedFileList files={files} view={FileListView.Tree} activePath={null} onSelect={() => {}} forceExpanded />,
+    );
+    await user.click(screen.getByText("ui"));
+    expect(screen.getByText("Foo.tsx")).toBeInTheDocument();
+  });
+
   it("fires onDirContextMenu with the folder's full path on right-click", () => {
     const onDirContextMenu = vi.fn();
     render(
@@ -69,6 +100,21 @@ describe("ChangedFileList", () => {
     fireEvent.contextMenu(screen.getByText("ui"));
     expect(onDirContextMenu).toHaveBeenCalledTimes(1);
     expect(onDirContextMenu.mock.calls[0][0]).toBe("src/ui");
+  });
+
+  it("fires onContextMenu with the file's full path on right-click in tree mode", () => {
+    const onContextMenu = vi.fn();
+    render(
+      <ChangedFileList
+        files={files}
+        view={FileListView.Tree}
+        activePath={null}
+        onSelect={() => {}}
+        onContextMenu={onContextMenu}
+      />,
+    );
+    fireEvent.contextMenu(screen.getByText("Foo.tsx"));
+    expect(onContextMenu.mock.calls.map(([path]) => path)).toEqual(["src/ui/Foo.tsx"]);
   });
 
   it("renders a per-file stage action in tree mode and fires it without selecting", async () => {
