@@ -2,6 +2,8 @@
 // mode) used by every changed-files surface — the selected-commit inspector, the
 // working-changes inspector, and the merged multi-commit selection (GL-28).
 
+import type { FileChange } from "@/lib/api";
+
 /** The two ways a changed-files list can be laid out — the `FileListView` const
  * (values) and its type. Canonical definition lives in `@/lib/ui` so the ui
  * store can share it without importing from features. */
@@ -20,3 +22,12 @@ export interface FileRowAction {
 
 /** Extra leading inset a row needs when it carries an include checkbox. */
 export const CHECKBOX_INSET = 22;
+
+/** The old path a renamed file's row shows. A copy keeps its source, so it has none. */
+export const movedFrom = (file: Pick<FileChange, "status" | "previousPath">) =>
+  file.status === "R" ? file.previousPath : undefined;
+
+/** Height of a Path-mode row: name and folder, plus a line each for the old path
+ * and the advanced-state message. The virtual list positions rows by it. */
+export const pathRowHeight = (file: FileChange) =>
+  42 + (movedFrom(file) ? 14 : 0) + (file.advanced ? 14 : 0);

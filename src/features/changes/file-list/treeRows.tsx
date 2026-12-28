@@ -10,7 +10,7 @@ import { ChangeCounts } from "@/components/ui/ChangeCounts";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TriStateCheckbox } from "@/components/ui/TriStateCheckbox";
 import { HighlightMatch } from "@/components/ui/HighlightMatch";
-import { CHECKBOX_INSET, type FileRowAction } from "./types";
+import { CHECKBOX_INSET, movedFrom, type FileRowAction } from "./types";
 
 /** Indent per tree depth level, in px — matches the repository Files tab
  * (`repo-files/rows.tsx`) so the two trees read identically. */
@@ -90,6 +90,9 @@ export function TreeFileRow({
   action?: FileRowAction;
   highlight?: string;
 }) {
+  const { t } = useTranslation("review");
+  const oldPath = movedFrom(file);
+  const renamed = oldPath && t("fileHistory.renamedFrom", { path: oldPath });
   return (
     <div className="group relative select-none" onContextMenu={onContextMenu}>
       <button
@@ -100,7 +103,7 @@ export function TreeFileRow({
         // Tree rows show only the basename, so the full repo-relative path lives
         // in the tooltip (parity with the Files tab) to disambiguate same-named
         // files in different folders.
-        title={file.path}
+        title={renamed ? `${file.path}\n${renamed}` : file.path}
         // Files sit one chevron-width in from their parent folder's label, the
         // same offset the Files tab uses so the two trees align.
         style={{ paddingLeft: 8 + depth * INDENT + 18 + inset(action) }}
@@ -115,6 +118,7 @@ export function TreeFileRow({
         <FileIcon path={file.path} size={15} />
         <span className="min-w-0 flex-1 truncate">
           <HighlightMatch text={basename(file.path)} query={highlight ?? ""} />
+          {renamed && <span className="font-normal text-neutral-400"> {renamed}</span>}
         </span>
         <span
           className={cn(

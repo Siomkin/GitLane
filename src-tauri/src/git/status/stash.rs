@@ -9,10 +9,8 @@ use git2::{Commit, DiffOptions, Oid, Repository, Tree};
 
 use crate::git::types::{ChangeStatus, DiffWhitespace, FileChange, FileDiff};
 
-use super::diff::{
-    DiffLayout, DiffLimit, diffs_to_changes, diffs_to_files, literal_file_options,
-    populate_new_line_count, render_with_layout,
-};
+use super::diff::{DiffLayout, DiffLimit};
+use super::tree_diff::{TreePair, tree_changes, tree_file_diff};
 
 /// One path's old/new blobs in a stash (or first-parent) snapshot.
 pub(super) struct FileBlobDelta {
@@ -44,6 +42,9 @@ struct StashSource<'repo> {
     tree: Tree<'repo>,
     /// Untracked files diff against nothing; the other two against the base.
     untracked: bool,
+    /// Only the worktree pairs renames: a rename in the index can end on a path
+    /// the worktree already listed, and dropping that row would hide its deletion.
+    pair_renames: bool,
 }
 
 /// The stash's base tree (`^1`) and its change trees in file-list precedence:
@@ -57,6 +58,7 @@ fn stash_sources<'repo>(
         oid: commit.id(),
         tree: commit.tree()?,
         untracked: false,
+        pair_renames: true,
     }];
     for (index, untracked) in [(1, false), (2, true)] {
         if let Ok(parent) = commit.parent(index) {
@@ -64,6 +66,7 @@ fn stash_sources<'repo>(
                 oid: parent.id(),
                 tree: parent.tree()?,
                 untracked,
+                pair_renames: false,
             });
         }
     }
@@ -74,6 +77,14 @@ impl<'repo> StashSource<'repo> {
     /// The tree this source's changes are measured against.
     fn old<'a>(&self, base: Option<&'a Tree<'repo>>) -> Option<&'a Tree<'repo>> {
         if self.untracked { None } else { base }
+    }
+
+    fn trees<'a>(&'a self, base: Option<&'a Tree<'repo>>) -> TreePair<'a, 'repo> {
+        TreePair {
+            old: self.old(base),
+            new: Some(&self.tree),
+            pair_renames: self.pair_renames,
+        }
     }
 }
 
@@ -113,14 +124,21 @@ pub(super) fn stash_files(
     let mut files = Vec::new();
     let mut seen = HashSet::new();
     for source in &sources {
-        for mut file in diff_changes(repo, source.old(base.as_ref()), Some(&source.tree))? {
+        let mut moved_from = Vec::new();
+        for mut file in tree_changes(repo, source.trees(base.as_ref()))? {
             if seen.insert(file.path.clone()) {
+                if file.status == ChangeStatus::Renamed {
+                    moved_from.extend(file.previous_path.clone());
+                }
                 if source.untracked {
                     file.status = ChangeStatus::Untracked;
                 }
                 files.push(file);
             }
         }
+        // The index still lists a rename's old path as deleted. Skipped only from
+        // here on: this same tree can hold a new file at that path.
+        seen.extend(moved_from);
     }
     Ok(files)
 }
@@ -137,25 +155,11 @@ pub(super) fn stash_file_diff(
     let (base, sources) = stash_sources(commit)?;
     // Nothing changes `file`: diff the worktree tree, which yields no hunks.
     let source = source_for(base.as_ref(), &sources, file).unwrap_or(&sources[0]);
-
-    let mut out = render_with_layout(layout, limit, |context_lines, line_limit| {
-        let mut opts = literal_file_options(file, whitespace, context_lines)?;
-        let diff = repo.diff_tree_to_tree(
-            source.old(base.as_ref()),
-            Some(&source.tree),
-            Some(&mut opts),
-        )?;
-        let mut files = diffs_to_files(&diff, line_limit, whitespace)?;
-        Ok(files.pop().unwrap_or_else(|| FileDiff {
-            path: file.to_string(),
-            status: ChangeStatus::Modified,
-            ..Default::default()
-        }))
-    })?;
+    let trees = source.trees(base.as_ref());
+    let mut out = tree_file_diff(repo, trees, file, limit, whitespace, layout)?;
     if source.untracked {
         out.status = ChangeStatus::Untracked;
     }
-    populate_new_line_count(repo, &mut out, false);
     Ok(out)
 }
 
@@ -181,16 +185,6 @@ pub(super) fn stash_file_blobs(
         }
     }
     Ok(out)
-}
-
-fn diff_changes(
-    repo: &Repository,
-    old: Option<&Tree<'_>>,
-    new: Option<&Tree<'_>>,
-) -> Result<Vec<FileChange>, git2::Error> {
-    let mut opts = DiffOptions::new();
-    let diff = repo.diff_tree_to_tree(old, new, Some(&mut opts))?;
-    diffs_to_changes(&diff)
 }
 
 fn tree_diff_blobs(

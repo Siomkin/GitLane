@@ -9,7 +9,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { ChangeCounts } from "@/components/ui/ChangeCounts";
 import { HighlightMatch } from "@/components/ui/HighlightMatch";
 import { TriStateCheckbox } from "@/components/ui/TriStateCheckbox";
-import { CHECKBOX_INSET, type FileRowAction } from "./types";
+import { CHECKBOX_INSET, movedFrom, pathRowHeight, type FileRowAction } from "./types";
 
 /** The shared file row: working changes (with a stage/unstage action) and
  * commit changed-file lists (no action).
@@ -42,7 +42,8 @@ export function FileRow({
   /** Active filter query — its first occurrence is marked in the name/dir. */
   highlight?: string;
 }) {
-  const { t } = useTranslation("changes");
+  const { t } = useTranslation(["changes", "review"]);
+  const oldPath = movedFrom(file);
   const actionLabel = action?.tone === "stage" ? t("fileList.stageFileAria") : t("fileList.unstageFileAria");
   const actionDisabled = !!action?.disabledReason;
   // An include checkbox is always visible at the leading edge; the classic
@@ -59,11 +60,13 @@ export function FileRow({
         className={cn(
           "flex w-full items-center gap-2.5 rounded-none px-2 text-left hover:bg-black/5 dark:hover:bg-white/5",
           focusRing,
-          file.advanced ? "h-14" : "h-[42px]",
           active && "bg-[var(--accent-soft)]",
           menuActive && "bg-[var(--accent-soft)] ring-1 ring-inset ring-[color:var(--accent)]",
         )}
-        style={checkbox ? { paddingLeft: 8 + CHECKBOX_INSET } : undefined}
+        style={{
+          height: pathRowHeight(file),
+          ...(checkbox && { paddingLeft: 8 + CHECKBOX_INSET }),
+        }}
         onClick={onClick}
       >
         <FileIcon path={file.path} size={compact ? 16 : 20} />
@@ -75,6 +78,11 @@ export function FileRow({
               file list), so the location is clear, matching the working-changes
               rows. */}
           <span className="block truncate text-[11px] leading-[14px] text-neutral-400">{dirname(file.path)}</span>
+          {oldPath && (
+            <span title={oldPath} className="block truncate text-[11px] leading-[14px] text-neutral-400">
+              {t("review:fileHistory.renamedFrom", { path: oldPath })}
+            </span>
+          )}
           {file.advanced && (
             <span className="mt-0.5 block truncate text-[10.5px] font-medium text-amber-600 dark:text-amber-400">
               {file.advanced.message}

@@ -14,7 +14,7 @@ use super::diff::{
     DiffLayout, DiffLimit, diffs_to_changes, diffs_to_files, literal_file_options,
     populate_new_line_count, render_with_layout,
 };
-use super::range::{is_empty_tree, tree_for};
+use super::range::{diff_range, diff_range_file, is_empty_tree, tree_for};
 use super::working::renamed_diff;
 
 fn commit_oid(repo: &Repository, spec: &str) -> Result<Oid, git2::Error> {
@@ -68,10 +68,14 @@ pub fn compare_refs(
     head: Option<&str>,
 ) -> Result<CompareResult, git2::Error> {
     let repo = open(path)?;
-    let mut opts = DiffOptions::new();
-    let mut diff = build_diff(&repo, base, head, &mut opts)?;
-    diff.find_similar(None)?;
-    let files: Vec<FileChange> = diffs_to_changes(&diff)?;
+    let files: Vec<FileChange> = match head {
+        Some(head) => diff_range(path, base, head)?,
+        None => {
+            let mut diff = build_diff(&repo, base, None, &mut DiffOptions::new())?;
+            diff.find_similar(None)?;
+            diffs_to_changes(&diff)?
+        }
+    };
 
     let add = files.iter().map(|f| f.add).sum();
     let del = files.iter().map(|f| f.del).sum();
@@ -102,6 +106,9 @@ pub fn compare_file_diff(
     whitespace: DiffWhitespace,
     layout: DiffLayout,
 ) -> Result<FileDiff, git2::Error> {
+    if let Some(head) = head {
+        return diff_range_file(path, base, head, file, limit, whitespace, layout);
+    }
     let repo = open(path)?;
     let mut out = render_with_layout(layout, limit, |context_lines, line_limit| {
         let mut opts = literal_file_options(file, whitespace, context_lines)?;

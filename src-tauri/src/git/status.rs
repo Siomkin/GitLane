@@ -22,6 +22,7 @@ mod staged_patch;
 mod stash;
 #[cfg(test)]
 mod tests;
+mod tree_diff;
 mod working;
 
 pub use blob::read_binary_blob;
