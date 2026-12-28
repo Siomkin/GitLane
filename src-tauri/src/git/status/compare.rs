@@ -14,31 +14,11 @@ use super::diff::{
     DiffLayout, DiffLimit, diffs_to_changes, diffs_to_files, literal_file_options,
     populate_new_line_count, render_with_layout,
 };
-use super::range::{diff_range, diff_range_file, is_empty_tree, tree_for};
+use super::range::{diff_range, diff_range_file, tree_for};
 use super::working::renamed_diff;
 
 fn commit_oid(repo: &Repository, spec: &str) -> Result<Oid, git2::Error> {
     Ok(repo.revparse_single(spec)?.peel_to_commit()?.id())
-}
-
-/// How many commits `head` is ahead of and behind `base`. The empty tree stands
-/// before the first commit, so the other side's whole history counts.
-fn commit_distance(
-    repo: &Repository,
-    base: &str,
-    head: &str,
-) -> Result<(usize, usize), git2::Error> {
-    let history = |spec: &str| {
-        let mut walk = repo.revwalk()?;
-        walk.push(commit_oid(repo, spec)?)?;
-        walk.try_fold(0, |count, oid| oid.map(|_| count + 1))
-    };
-    match (is_empty_tree(base), is_empty_tree(head)) {
-        (false, false) => repo.graph_ahead_behind(commit_oid(repo, head)?, commit_oid(repo, base)?),
-        (true, false) => Ok((history(head)?, 0)),
-        (false, true) => Ok((0, history(base)?)),
-        (true, true) => Ok((0, 0)),
-    }
 }
 
 /// Build the diff for `base..head`, where `head = None` means the working tree.
@@ -52,11 +32,11 @@ fn build_diff<'a>(
     match head {
         Some(head) => {
             let head_tree = tree_for(repo, head)?;
-            repo.diff_tree_to_tree(base_tree.as_ref(), head_tree.as_ref(), Some(opts))
+            repo.diff_tree_to_tree(Some(&base_tree), Some(&head_tree), Some(opts))
         }
         None => {
             opts.update_index(false);
-            repo.diff_tree_to_workdir_with_index(base_tree.as_ref(), Some(opts))
+            repo.diff_tree_to_workdir_with_index(Some(&base_tree), Some(opts))
         }
     }
 }
@@ -83,7 +63,11 @@ pub fn compare_refs(
     // Commit distance is only meaningful between two commits; a working-tree
     // comparison has no second commit to count against.
     let (ahead, behind) = match head {
-        Some(head) => commit_distance(&repo, base, head)?,
+        Some(head) => {
+            let base_oid = commit_oid(&repo, base)?;
+            let head_oid = commit_oid(&repo, head)?;
+            repo.graph_ahead_behind(head_oid, base_oid)?
+        }
         None => (0, 0),
     };
 

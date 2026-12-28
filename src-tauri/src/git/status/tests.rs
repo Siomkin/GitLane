@@ -9,7 +9,6 @@ mod head_counts;
 mod history;
 mod index_untouched;
 mod intent_to_add;
-mod range_from_root;
 mod renames;
 mod selection;
 mod staged_patch;
