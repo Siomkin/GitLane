@@ -7,7 +7,7 @@
 
 ## 2. Rust cleanup
 
-- [ ] 2.1 Remove the empty-tree handling from `range.rs`, `compare.rs` and any other range read, with `tests/range_from_root.rs`; run `cargo clippy`, `cargo fmt --check` and `cargo test`
+- [x] 2.1 Remove the empty-tree handling from `range.rs`, `compare.rs` and any other range read, with `tests/range_from_root.rs`; run `cargo clippy`, `cargo fmt --check` and `cargo test`
 
 ## 3. Checks
 
