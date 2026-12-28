@@ -12,4 +12,4 @@
 ## 3. Checks
 
 - [x] 3.1 Run `bun run build`, `bun run lint`, `bun run sizes`, `bun run cycles` and `bun run test:coverage && bun run coverage`
-- [ ] 3.2 In `bun run tauri dev`, on a scratch repository: select two commits with a gap, two neighbours, the first commit and a later one, and two branch tips; swap direction, open "Review all", and switch to Merged. Verify the files match `git diff <older> <newer>`
+- [x] 3.2 In a debug build, on a scratch repository: select two commits with a gap, two neighbours, the first commit and a later one, and two branch tips; swap direction, open "Review all", and switch to Merged. Verify the files match `git diff <older> <newer>`
