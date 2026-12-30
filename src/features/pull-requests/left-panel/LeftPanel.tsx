@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/cn";
-import { selectVisiblePrs } from "@/lib/prs";
+import { prLineStats, selectVisiblePrs } from "@/lib/prs";
 import { headStateOf } from "@/lib/api";
 import { canCreatePullRequests } from "@/lib/remotes/forgeHelp";
 import { usePulls } from "@/store/pulls";
@@ -35,6 +35,7 @@ function PullRequestsPanel() {
   const prSelected = useUi((state) => state.prSelected);
   const selectPr = useUi((state) => state.selectPr);
   const pullRequests = usePulls((state) => state.pullRequests);
+  const details = usePulls((state) => state.prResources.detail.data);
   const stackBadges = usePulls((state) => state.prStackBadges);
   const prsLoading = usePulls((state) => state.prsLoading);
   const prError = usePulls((state) => state.prError);
@@ -162,6 +163,7 @@ function PullRequestsPanel() {
           visible.map((pr) => {
             const sv = stateView(pr);
             const selected = pr.num === prSelected;
+            const stats = prLineStats(pr, details[pr.num]);
             return (
               <div
                 key={pr.num}
@@ -201,10 +203,12 @@ function PullRequestsPanel() {
                     <span className="shrink-0">→</span>
                     <span className="shrink-0">{pr.base}</span>
                   </span>
-                  <span className="ml-auto flex shrink-0 items-center gap-1.5">
-                    <span className="text-[color:var(--accent)]">+{pr.add}</span>
-                    <span className="text-rose-500">−{pr.del}</span>
-                  </span>
+                  {stats && (
+                    <span className="ml-auto flex shrink-0 items-center gap-1.5">
+                      <span className="text-[color:var(--accent)]">+{stats.add}</span>
+                      <span className="text-rose-500">−{stats.del}</span>
+                    </span>
+                  )}
                 </div>
               </div>
             );

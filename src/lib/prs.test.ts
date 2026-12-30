@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { detailToPr, selectVisiblePrs, summaryToPr, uiCommits } from "./prs";
+import { detailToPr, prLineStats, selectVisiblePrs, summaryToPr, uiCommits } from "./prs";
 import { ForgeKind, type PrComment, type PullRequestDetail, type PullRequestSummary, type RepoForge } from "./api";
 
 const ISO = "2026-01-01T00:00:00Z";
@@ -231,5 +231,22 @@ describe("uiCommits", () => {
 
   it("returns an empty list for an empty commit set", () => {
     expect(uiCommits([], GH)).toEqual([]);
+  });
+});
+
+describe("prLineStats", () => {
+  const omitted = summaryToPr(makeSummary({ additions: 0, deletions: 0, changedFiles: 0 }));
+  const detail = detailToPr(makeDetail({ additions: 40, deletions: 7, changedFiles: 6 }), GH);
+
+  it("uses the counts the list carries", () => {
+    expect(prLineStats(summaryToPr(makeSummary()), detail)).toMatchObject({ add: 3, del: 2 });
+  });
+
+  it("takes counts the list omits from the loaded detail", () => {
+    expect(prLineStats(omitted, detail)).toMatchObject({ add: 40, del: 7 });
+  });
+
+  it("has no counts until the detail loads, rather than a false +0 −0", () => {
+    expect(prLineStats(omitted, undefined)).toBeUndefined();
   });
 });
