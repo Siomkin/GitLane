@@ -6,6 +6,7 @@
 //! scoping, display labels, and error copy while delegating all operations to
 //! the shared [`ops`] and [`transport`] modules.
 
+mod checks;
 mod dto;
 mod ops;
 mod pagination;
@@ -15,8 +16,8 @@ use super::account_token::account_token;
 use crate::git::forge::{self, BranchAfterMerge, DraftState, ForgeKind};
 use crate::git::oauth::http::{HttpTransport, UreqTransport};
 use crate::git::types::{
-    FileDiff, ForgeCapabilities, GithubAccountRef, MergeMethod, PrCommitList, PrCreateInput,
-    PrStateAction, PullRequestDetail, PullRequestMergeOutcome, PullRequestSummary,
+    FileDiff, ForgeCapabilities, GithubAccountRef, MergeMethod, PrCheck, PrCommitList,
+    PrCreateInput, PrStateAction, PullRequestDetail, PullRequestMergeOutcome, PullRequestSummary,
 };
 
 use super::domain::{GithubContext, GithubError, GithubRepository, ResolvedRepository};
@@ -149,6 +150,10 @@ impl GithubProvider for GiteaProvider {
 
     fn pr_url(&self, ctx: &GithubContext, number: u64) -> Result<String, GithubError> {
         self.with_api(ctx, |api, repo| ops::pr_url(api, repo, number))
+    }
+
+    fn pr_checks(&self, ctx: &GithubContext, number: u64) -> Result<Vec<PrCheck>, GithubError> {
+        self.with_api(ctx, |api, repo| checks::pr_checks(api, repo, number))
     }
 
     fn pr_commits(&self, ctx: &GithubContext, number: u64) -> Result<PrCommitList, GithubError> {
