@@ -327,6 +327,15 @@ export function selectVisiblePrs(prs: PrSummary[], filter: PrFilter): PrSummary[
   );
 }
 
+/** Where a list row's +/− counts come from: the list, else the loaded detail, else
+ * nowhere. GitLab, Bitbucket and Gitea lists omit diff stats, which arrive as 0. */
+export function prLineStats(
+  listed: PrSummary,
+  detail: PrDetail | undefined,
+): Pick<PrSummary, "add" | "del"> | undefined {
+  return listed.changedFiles > 0 ? listed : detail;
+}
+
 /** Compact "x ago" age from an epoch-ms timestamp (for last-fetched labels). */
 export function relativeSince(ms: number, now = Date.now()): string {
   return formatRelativeSeconds(Math.max(0, (now - ms) / 1000));
