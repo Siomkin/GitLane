@@ -108,8 +108,9 @@ pub trait GithubProvider {
     fn create_pr(&self, ctx: &GithubContext, input: &PrCreateInput) -> Result<String, GithubError>;
 
     // ---- Defaults below have exactly one real GitHub implementation
-    // (`GhProvider`). Origin also implements review threads and
-    // resolve/reopen; GitLab/Bitbucket keep these defaults.
+    // (`GhProvider`). Origin also implements checks, review threads and
+    // resolve/reopen, and Gitea/Forgejo checks; GitLab/Bitbucket keep these
+    // defaults.
     //
     // Two kinds of default, and the distinction is the point. Where the honest
     // answer on another forge is *"there is nothing here"* the default returns
