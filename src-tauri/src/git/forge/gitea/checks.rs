@@ -8,11 +8,30 @@ use crate::num::u64_from_usize;
 
 use super::super::domain::GithubError;
 use super::super::rest::parse;
-use super::dto::GiteaPullRequest;
 use super::pagination::PAGE_SIZE;
 use super::transport::GiteaApi;
 
 const MAX_CHECK_PAGES: usize = 20;
+
+/// `git/refs` answers with one object on an exact match and an array otherwise.
+#[derive(Debug, Deserialize)]
+#[serde(untagged)]
+enum GitRefs {
+    One(GitRef),
+    Many(Vec<GitRef>),
+}
+
+#[derive(Debug, Deserialize)]
+struct GitRef {
+    #[serde(rename = "ref")]
+    name: String,
+    object: GitRefObject,
+}
+
+#[derive(Debug, Deserialize)]
+struct GitRefObject {
+    sha: String,
+}
 
 #[derive(Debug, Deserialize)]
 struct CombinedStatus {
@@ -45,21 +64,32 @@ impl CommitStatus {
     }
 }
 
+/// The commit the pull request ends on. Its detail won't do: once merged, that reports
+/// the source branch's tip, which may have moved on to unrelated commits.
+fn head_sha(api: &dyn GiteaApi, repo: &str, number: u64) -> Result<String, GithubError> {
+    let raw = api.get(
+        "pull request head",
+        &format!("{repo}/git/refs/pull/{number}/head"),
+    )?;
+    let refs = match parse(&raw, "pull request head")? {
+        GitRefs::One(one) => vec![one],
+        GitRefs::Many(many) => many,
+    };
+    let name = format!("refs/pull/{number}/head");
+    refs.into_iter()
+        .find(|r| r.name == name)
+        .map(|r| r.object.sha)
+        .ok_or_else(|| {
+            GithubError::CommandFailed(format!("Pull request #{number} has no head commit."))
+        })
+}
+
 pub(super) fn pr_checks(
     api: &dyn GiteaApi,
     repo: &str,
     number: u64,
 ) -> Result<Vec<PrCheck>, GithubError> {
-    let raw = api.get("pull request detail", &format!("{repo}/pulls/{number}"))?;
-    let pr: GiteaPullRequest = parse(&raw, "pull request detail")?;
-    let sha = pr
-        .head
-        .map(|head| head.sha)
-        .filter(|sha| !sha.is_empty())
-        .ok_or_else(|| {
-            GithubError::CommandFailed(format!("Pull request #{number} has no head commit."))
-        })?;
-
+    let sha = head_sha(api, repo, number)?;
     let mut checks = Vec::new();
     for page in 1..=MAX_CHECK_PAGES {
         let resp = api.get_page(
@@ -89,7 +119,7 @@ mod tests {
     use super::*;
     use crate::git::oauth::http::testing::MockTransport;
 
-    const PR: &str = r#"{"number":7,"head":{"ref":"feat","sha":"abc123"}}"#;
+    const HEAD: &str = r#"[{"ref":"refs/pull/7/head","object":{"type":"commit","sha":"abc123"}}]"#;
 
     fn client(http: &MockTransport) -> RestClient<'_> {
         RestClient::new(
@@ -105,7 +135,7 @@ mod tests {
     fn reads_every_page_of_the_head_commits_statuses() {
         let total = &[("X-Total-Count", "7")];
         let http = MockTransport::new(vec![
-            MockTransport::ok(200, PR),
+            MockTransport::ok(200, HEAD),
             MockTransport::ok_with_headers(
                 200,
                 r#"{"state":"failure","total_count":4,"statuses":[
@@ -143,15 +173,33 @@ mod tests {
         let requests = http.requests.lock().unwrap();
         assert_eq!(requests.len(), 3);
         assert_eq!(
+            requests[0].url,
+            "https://git.example.com/api/v1/repos/alice/acme/git/refs/pull/7/head"
+        );
+        assert_eq!(
             requests[1].url,
             "https://git.example.com/api/v1/repos/alice/acme/commits/abc123/status?page=1&limit=50"
         );
     }
 
     #[test]
+    fn the_head_is_the_pull_requests_own_ref_in_either_response_shape() {
+        let head = |body: &str| {
+            let http = MockTransport::new(vec![MockTransport::ok(200, body)]);
+            head_sha(&client(&http), "repos/alice/acme", 7)
+        };
+        let one = r#"{"ref":"refs/pull/7/head","object":{"sha":"abc123"}}"#;
+        let other = r#"{"ref":"refs/pull/7/head-old","object":{"sha":"fff999"}}"#;
+
+        assert_eq!(head(one).unwrap(), "abc123");
+        assert_eq!(head(&format!("[{other},{one}]")).unwrap(), "abc123");
+        assert!(head(&format!("[{other}]")).is_err());
+    }
+
+    #[test]
     fn a_commit_without_statuses_has_no_checks() {
         let http = MockTransport::new(vec![
-            MockTransport::ok(200, PR),
+            MockTransport::ok(200, HEAD),
             MockTransport::ok(200, r#"{"state":"pending","statuses":null}"#),
         ]);
         assert!(
@@ -164,7 +212,7 @@ mod tests {
     #[test]
     fn a_refused_status_read_is_an_error_not_an_empty_list() {
         let http = MockTransport::new(vec![
-            MockTransport::ok(200, PR),
+            MockTransport::ok(200, HEAD),
             MockTransport::ok(403, r#"{"message":"forbidden"}"#),
         ]);
         assert!(matches!(
